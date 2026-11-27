@@ -52,8 +52,24 @@ func syncSingleMailboxWithOptions(
 	_ = db.QueryRow(`SELECT uid_validity, last_uid, oldest_uid FROM remote_mailboxes WHERE id=?`, mbID).Scan(&prevValidity, &prevLastUID, &prevOldestUID)
 	validityReset := prevValidity > 0 && sel.UIDValidity > 0 && prevValidity != sel.UIDValidity
 	if validityReset {
-		_, _ = db.Exec(`DELETE FROM messages_fts WHERE message_id IN (SELECT id FROM messages WHERE account_id=? AND remote_mailbox_id=?)`, acc.ID, mbID)
-		_, _ = db.Exec(`DELETE FROM messages WHERE account_id=? AND remote_mailbox_id=?`, acc.ID, mbID)
+		tx, err := db.Begin()
+		if err != nil {
+			return nil, cli, err
+		}
+		// 清除整代 UID 的写回（包括本轮 LIMIT 之外的记录），再允许推进 UIDValidity。
+		if _, err = tx.Exec(`DELETE FROM imap_op_queue WHERE account_id=? AND remote_mailbox=?`, acc.ID, mb.RemoteName); err == nil {
+			_, err = tx.Exec(`DELETE FROM messages_fts WHERE message_id IN (SELECT id FROM messages WHERE account_id=? AND remote_mailbox_id=?)`, acc.ID, mbID)
+		}
+		if err == nil {
+			_, err = tx.Exec(`DELETE FROM messages WHERE account_id=? AND remote_mailbox_id=?`, acc.ID, mbID)
+		}
+		if err != nil {
+			tx.Rollback()
+			return nil, cli, err
+		}
+		if err = tx.Commit(); err != nil {
+			return nil, cli, err
+		}
 		prevLastUID, prevOldestUID = 0, 0
 	}
 

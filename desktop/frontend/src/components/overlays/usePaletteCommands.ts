@@ -23,8 +23,14 @@ export function usePaletteCommands(
   category: PaletteCategory,
   close: () => void,
 ): PaletteCommand[] {
-  const { workspace, mailStore, composeStore, aiStore, triggerSyncAll } =
-    useApp();
+  const {
+    workspace,
+    mailStore,
+    composeStore,
+    aiStore,
+    triggerSyncAll,
+    requestCurrentMarkAllRead,
+  } = useApp();
   const { lang, t, localizeText } = useI18n();
 
   return useMemo<PaletteCommand[]>(() => {
@@ -37,6 +43,22 @@ export function usePaletteCommands(
       close();
     };
     const list: PaletteCommand[] = [
+      ...(workspace.screen === "mail"
+        ? [
+            {
+              id: "cmd-mark-all-read",
+              cat: "actions" as const,
+              icon: "checkCheck" as const,
+              title: t("overlays.cmdMarkAllReadTitle"),
+              hint: t("overlays.cmdMarkAllReadHint"),
+              shortcut: "Ctrl Shift A",
+              run: () => {
+                close();
+                void requestCurrentMarkAllRead();
+              },
+            },
+          ]
+        : []),
       {
         id: "cmd-compose",
         cat: "actions",
@@ -164,6 +186,7 @@ export function usePaletteCommands(
     composeStore,
     aiStore,
     triggerSyncAll,
+    requestCurrentMarkAllRead,
     query,
     category,
     close,

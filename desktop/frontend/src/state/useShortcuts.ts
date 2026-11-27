@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import type { OverlayModal } from "../types/ui";
 
 interface ShortcutHandlers {
+  onMarkAllRead?: () => void;
   onOpenPalette: () => void;
   onNewCompose: () => void;
   onOpenSettings: () => void;
@@ -24,6 +25,19 @@ export function useGlobalShortcuts(handlers: ShortcutHandlers) {
         target?.tagName === "TEXTAREA" ||
         target?.isContentEditable;
       const lower = e.key.toLowerCase();
+      if (
+        (e.ctrlKey || e.metaKey) &&
+        e.shiftKey &&
+        lower === "a" &&
+        !isEditing &&
+        handlers.onMarkAllRead &&
+        !handlers.composeOpen &&
+        handlers.overlay.type === "none"
+      ) {
+        e.preventDefault();
+        if (!e.repeat) handlers.onMarkAllRead();
+        return;
+      }
 
       if ((e.ctrlKey || e.metaKey) && lower === "k") {
         e.preventDefault();

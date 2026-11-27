@@ -4,10 +4,12 @@ import { Icon } from "../common/Icon";
 import { Tooltip } from "../common/Tooltip";
 import { FadeScroll } from "../common/scroll-fade/FadeScroll";
 import { ProfileSwitcherCard } from "./ProfileSwitcherCard";
+import { useFolderReadMenu } from "./useFolderReadMenu";
 import { SidebarAccountsAndLabels } from "./SidebarAccountsAndLabels";
 import { countForFolder, getMainFolders } from "./SidebarIconRail";
 
 export function LeftNavDrawer({ closing = false }: { closing?: boolean }) {
+  const menu = useFolderReadMenu();
   const { workspace, mailStore, composeStore } = useApp();
   const { t } = useI18n();
   const { mails, folderCounts, activeFolder, activeLabelId, searchQuery } =
@@ -29,6 +31,7 @@ export function LeftNavDrawer({ closing = false }: { closing?: boolean }) {
         aria-label={t("sidebar.drawerScrimAria")}
       />
       <aside className="panel-card left-nav-drawer">
+        {menu.popup}
         <div className="sidebar-core-fixed">
           <div className="drawer-head-row">
             <div className="row" style={{ gap: 6, minWidth: 0 }}>
@@ -77,6 +80,7 @@ export function LeftNavDrawer({ closing = false }: { closing?: boolean }) {
               return (
                 <button
                   key={item.id}
+                  onContextMenu={(e) => menu.open(e, item.id, item.label)}
                   type="button"
                   className={`nav-item nav-item-drawer ${isActive ? "active" : ""}`}
                   onClick={() => {
@@ -107,6 +111,7 @@ export function LeftNavDrawer({ closing = false }: { closing?: boolean }) {
             <button
               type="button"
               className={`sidebar-mini-btn ${workspace.screen === "mail" && activeFolder === "spam" && !activeLabelId ? "active" : ""}`}
+              onContextMenu={(e) => menu.open(e, "spam", t("sidebar.spam"))}
               onClick={() => {
                 workspace.setScreen("mail");
                 mailStore.selectFolder("spam");
@@ -119,6 +124,7 @@ export function LeftNavDrawer({ closing = false }: { closing?: boolean }) {
             <button
               type="button"
               className={`sidebar-mini-btn ${workspace.screen === "mail" && activeFolder === "trash" && !activeLabelId ? "active" : ""}`}
+              onContextMenu={(e) => menu.open(e, "trash", t("sidebar.trash"))}
               onClick={() => {
                 workspace.setScreen("mail");
                 mailStore.selectFolder("trash");

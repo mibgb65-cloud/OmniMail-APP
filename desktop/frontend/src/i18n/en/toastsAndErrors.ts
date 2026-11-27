@@ -4,6 +4,9 @@ import type {
 } from "../zh/toastsAndErrors.ts";
 
 export const toasts = {
+  markedAllReadCount: "Marked {count} emails as read",
+  undoMarkAllReadDetail: "Undo within 6s to restore unread state",
+  restoredUnreadCount: "Restored {count} emails to unread",
   syncAllDone: "Synced {count, plural, one {# account} other {# accounts}}",
   syncProblem: "Problem encountered while syncing mail",
   externalFileReceived: "Opened external file: {name}",

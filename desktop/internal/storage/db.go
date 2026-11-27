@@ -13,6 +13,7 @@ import (
 
 func buildSQLiteDSN(dbPath string) string {
 	q := url.Values{}
+	q.Add("_txlock", "immediate")
 	q.Add("_pragma", "journal_mode(WAL)")
 	q.Add("_pragma", "synchronous(NORMAL)")
 	q.Add("_pragma", "foreign_keys(ON)")
@@ -114,6 +115,9 @@ func RunMigrations(db *sql.DB) error {
 	}
 	if err := ensureMailTranslationMigration(db); err != nil {
 		return err
+	}
+	if !hasMigrationVersion(db, 6) {
+		return migrateUnreadScopeIndexes(db)
 	}
 	return nil
 }

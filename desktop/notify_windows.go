@@ -108,15 +108,3 @@ func windowsToastXML(title, subtitle string) ([]byte, error) {
 	doc.Binding.Text = []string{limitToastText(title, 120), limitToastText(subtitle, 240)}
 	return xml.Marshal(doc)
 }
-
-func limitToastText(text string, maxRunes int) string {
-	text = strings.TrimSpace(text)
-	count := 0
-	for pos := range text {
-		if count == maxRunes {
-			return text[:pos] + "…"
-		}
-		count++
-	}
-	return text
-}

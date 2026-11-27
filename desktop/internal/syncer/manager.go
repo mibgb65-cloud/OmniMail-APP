@@ -192,3 +192,5 @@ func (m *Manager) notifyTrayUnread() {
 		cb(counts.Counts["inbox"])
 	}
 }
+
+func (m *Manager) RefreshUnreadCount() { m.notifyTrayUnread() }

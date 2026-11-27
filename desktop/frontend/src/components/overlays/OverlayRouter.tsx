@@ -144,6 +144,7 @@ function renderModal(
       return (
         <DangerConfirmModal
           kind={ov.kind}
+          markAllScope={ov.markAllScope}
           targetId={ov.targetId}
           targetLabel={ov.targetLabel}
         />

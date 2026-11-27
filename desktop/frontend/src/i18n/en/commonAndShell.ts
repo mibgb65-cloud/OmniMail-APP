@@ -5,6 +5,7 @@ import type {
 } from "../zh/commonAndShell.ts";
 
 export const common = {
+  undo: "Undo",
   close: "Close",
   closeModal: "Close dialog",
   modalBody: "Dialog content",
@@ -139,6 +140,10 @@ export const topbar = {
 } satisfies typeof zhTopbar;
 
 export const sidebar = {
+  markFolderReadMenu: "Mark all as read",
+  markFolderReadCountMenu: "Mark all as read ({count})",
+  markAccountReadMenu: "Mark account as read",
+  markAccountReadCountMenu: "Mark all as read ({count})",
   ariaNav: "Accounts and folders navigation",
   ariaFolders: "Mail folders",
   ariaCoreFolders: "Core mail folders",

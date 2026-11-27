@@ -33,6 +33,10 @@ func fetchAndIngestTargetUIDs(
 	var firstErr error
 	var highestContiguous, lowestSucceeded uint32
 	canAdvance := true
+	source := IngestSourceInitial
+	if incremental {
+		source = IngestSourceIncremental
+	}
 	processed, total := 0, len(targetUIDs)
 
 	reportInboxProgress := func() {
@@ -69,6 +73,7 @@ func fetchAndIngestTargetUIDs(
 				continue
 			}
 			mid, created, ingErr := IngestMessage(db, blobs, hooks, IngestInput{
+				Source:    source,
 				AccountID: acc.ID, AccountEmail: acc.Email, RemoteMailboxID: mbID,
 				RemoteUID: uint32(fm.UID), Folder: mb.LocalFolder,
 				IsUnread:   !slices.Contains(fm.Flags, imap.FlagSeen),

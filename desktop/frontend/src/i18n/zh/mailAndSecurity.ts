@@ -1,4 +1,6 @@
 export const mailList = {
+  markAllReadCountTip: "全部标为已读 ({count})",
+  markAllReadEmptyTip: "当前无未读邮件",
   ariaPane: "邮件列表",
   searchTitle: "搜索：“{query}”",
   labelTitle: "标签 · {name}",

@@ -68,6 +68,7 @@ import {
   XMarkIcon,
 } from "@heroicons/react/24/outline";
 
+import { CheckCheckIcon } from "./CheckCheckIcon.ts";
 // 语义名称供应用复用；组件对应设计稿里的 heroicons:<name> 图层。
 export const appIcons = {
   inbox: InboxIcon,
@@ -103,6 +104,7 @@ export const appIcons = {
   square: StopIcon,
   plus: PlusIcon,
   check: CheckIcon,
+  checkCheck: CheckCheckIcon,
   chevronUp: ChevronUpIcon,
   chevronDown: ChevronDownIcon,
   chevronRight: ChevronRightIcon,

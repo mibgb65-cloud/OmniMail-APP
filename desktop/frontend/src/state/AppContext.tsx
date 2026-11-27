@@ -8,6 +8,7 @@ import {
 import { READER_LABEL_SHORTCUT_EVENT } from "../components/mail/reader/ReaderToolbar";
 import { useAiStore } from "./useAiStore";
 import { useAppActions } from "./useAppActions";
+import { useMarkAllRead } from "./useMarkAllRead";
 import { useComposeStore } from "./useComposeStore";
 import { useDesktopBridge } from "./useDesktopBridge";
 import { useMailStore } from "./useMailStore";
@@ -32,6 +33,7 @@ function useAppController() {
   const { refreshAfterMailDelta } = mailStore;
   const aiStore = useAiStore();
   const toastStore = useToasts();
+  const readActions = useMarkAllRead(workspace, mailStore, toastStore);
   const museStore = useMuseMailStore(
     workspace.activeProfileId,
     workspace.screen,
@@ -125,6 +127,7 @@ function useAppController() {
   );
 
   useGlobalShortcuts({
+    onMarkAllRead: readActions.requestCurrentMarkAllRead,
     onOpenPalette: () => workspace.setOverlay({ type: "command-palette" }),
     onNewCompose: () => composeStore.openNewCompose(),
     onOpenSettings: () =>
@@ -163,6 +166,7 @@ function useAppController() {
   });
 
   return {
+    ...readActions,
     viewport,
     workspace,
     desktopBridge,

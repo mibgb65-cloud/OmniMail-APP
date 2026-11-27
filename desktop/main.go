@@ -146,16 +146,18 @@ func main() {
 	attachWindowLifecycle(app, mainWin, desktopSvc, geom, hideBoot)
 
 	tray := setupSystemTray(app, desktopSvc, profMgr)
+	toastQueue := startSystemToastQueue()
+	defer toastQueue.Stop()
+	services.AttachToastCleaner(mailSvc, toastQueue.ClearPending)
 	bus.Subscribe(func(name string, _ any) {
 		if name == events.ProfileSwitched {
+			toastQueue.ClearPending("")
 			rebuildTrayMenu(app, tray, desktopSvc, profMgr)
 		}
 	})
-	enqueueToast, stopToasts := startSystemToastQueue()
-	defer stopToasts()
-	pipeline.SetNotifier(func(mailID, sender, subject, accountTag string) {
-		enqueueToast("新邮件 · "+sender, accountTag+" · "+subject)
-		bus.Emit(events.DesktopIntent, events.DesktopIntentPayload{Type: "new-mail-toast", Payload: mailID})
+	pipeline.SetNotifier(func(ev services.NotifyMailEvent) {
+		toastQueue.EnqueueMail(ev)
+		bus.Emit(events.DesktopIntent, events.DesktopIntentPayload{Type: "new-mail-toast", Payload: ev.MailID})
 	})
 	syncMgr.SetUnreadCallback(func(unread int) {
 		updateTrayUnreadCount(tray, unread)

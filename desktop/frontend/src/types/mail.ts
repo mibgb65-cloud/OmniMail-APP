@@ -1,4 +1,5 @@
 import type { ProviderId } from "./account";
+import type { MailSearchQuery } from "../../bindings/omnimail/internal/search/models";
 
 export type FolderId =
   | "inbox"
@@ -13,6 +14,20 @@ export type FolderId =
   | "trash";
 
 export type MailFilterTab = "all" | "unread" | "starred" | "attachments";
+
+export interface MarkAllReadScope {
+  profileId?: string;
+  view?: MailSearchQuery;
+  smallOnly?: boolean;
+  accountId?: string;
+  folder?: FolderId | "all";
+  labelId?: string;
+  mailIds?: string[];
+}
+export interface MarkAllReadResult {
+  updatedCount: number;
+  mailIds: string[];
+}
 
 export interface MailLabel {
   id: string;

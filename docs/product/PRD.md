@@ -4,6 +4,8 @@ OmniMail 是一款开源、无云端登录、本地优先（Local-First）的多
 
 ## 当前已实现验收范围
 
+- **作用域全部已读**：列表顶栏、文件夹/账户右键、命令面板和 `Ctrl+Shift+A` 共用同一操作。1–50 封直接执行，超过 50 封先确认；6 秒内可撤销，只恢复本次实际改过的邮件。首次接入、UID 重建和历史回填不弹新邮件通知，也不发送休假回复。
+
 - **无登录本地多空间与安全存储**：支持多独立本地空间（`profiles/<id>/`）自由切换与物理目录隔离、Argon2id 空间 PIN 锁、Windows DPAPI 加密凭据盒（`secrets.vault`）、SQLite WAL 16 表本地关系库与 Zstd 压缩 CAS 内容寻址存储（`blobs/raw/*.eml.zst`、`blobs/attachments/`）。
 - **10 家服务商预设与 PKCE OAuth2 / 授权码接入**：内置 Gmail（含 OAuth2 与 16 位应用专用密码去空格回退）、Outlook、QQ、网易（含 RFC2971 `ID` 握手）、iCloud、Yahoo、Yandex、韩国 Naver（`@naver.com`）、Linux.do 与通用企业 IMAP/SMTP，提供 4 阶段（DNS/TLS/IMAP/SMTP）连接探测报告。
 - **Meta Muse Mail（`@muse.ai`）独立网页登录与原生只读接入**：零外部 Python/`muse-cli` 依赖，通过隔离临时用户数据目录的原生 WebView2 登录窗口完成官方认证，由 Go 后端同连接核验 `@muse.ai` 身份并经加密 WSS 只读浏览会话与纯文本正文；不混入常规 IMAP 账户表、统一收件箱、发件人选择器、规则或 AI 管道，切空间/锁屏/断开即刻清空。

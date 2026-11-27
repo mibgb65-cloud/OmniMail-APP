@@ -12,15 +12,13 @@ import type {
   MeetingInvite,
 } from "../types/mail";
 import { mapAttachment, mapMailDTO } from "./mailMapper";
+import { unreadScopeApi } from "./unreadScopeApi";
 
-export {
-  mapAttachment,
-  mapMailDTO,
-  type LoadOlderResult,
-  type MailSearchQuery,
-};
+export { mapAttachment, mapMailDTO };
+export type { LoadOlderResult, MailSearchQuery };
 
 export const mailApi = {
+  ...unreadScopeApi,
   async matchMailIds(query: MailSearchQuery, ids: string[]): Promise<string[]> {
     return isWailsDesktop()
       ? ((await MailService.MatchMailIDs(query, ids)) ?? [])

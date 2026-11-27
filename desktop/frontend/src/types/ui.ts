@@ -1,5 +1,5 @@
 import type { ProviderId } from "./account";
-import type { AttachmentItem } from "./mail";
+import type { AttachmentItem, MarkAllReadScope } from "./mail";
 import type { MailAiAction } from "./mailAi";
 import type { SettingsTabId } from "./settings";
 
@@ -10,6 +10,7 @@ export type RuntimeBannerMode =
   "none" | "offline" | "auth-expired" | "auto-reply" | "partial-sync";
 
 export type DangerConfirmKind =
+  | "mark-all-read"
   | "remove-account"
   | "delete-profile"
   | "empty-trash"
@@ -103,6 +104,7 @@ export type OverlayModal =
   | {
       type: "danger-confirm";
       kind: DangerConfirmKind;
+      markAllScope?: MarkAllReadScope;
       targetId?: string;
       targetLabel?: string;
     }

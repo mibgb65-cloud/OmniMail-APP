@@ -150,6 +150,7 @@ func backfillSingleMailboxIMAP(
 				continue
 			}
 			_, created, ingErr := IngestMessage(sess.DB, sess.Blobs, hooks, IngestInput{
+				Source:    IngestSourceBackfill,
 				AccountID: accDTO.ID, AccountEmail: accDTO.Email, RemoteMailboxID: mb.ID,
 				RemoteUID: uint32(fm.UID), Folder: mb.LocalFolder,
 				IsUnread:   !slices.Contains(fm.Flags, imap.FlagSeen),
