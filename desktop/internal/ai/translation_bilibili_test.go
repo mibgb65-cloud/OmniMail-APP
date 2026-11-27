@@ -96,8 +96,8 @@ func TestFreeMailTranslationWithoutAIAndWithBatchEvents(t *testing.T) {
 	if _, err := sess.DB.Exec(`UPDATE messages SET body_html_sanitized='<p>Your verification <b>code</b> is 405827</p>' WHERE id='mail-a'`); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := gateway.TranslateMail(ctx, sess, req); apperr.CodeOf(err) != apperr.CodeAiSensitiveBlocked || calls.Load() != 3 {
-		t.Fatalf("HTML 敏感邮件不得产生额外网络调用：%v", err)
+	if _, err := gateway.TranslateMail(ctx, sess, req); apperr.CodeOf(err) != apperr.CodeAiSensitiveSoftBlocked || calls.Load() != 3 {
+		t.Fatalf("HTML 敏感邮件未授权放行时不得产生额外网络调用：%v", err)
 	}
 	settings.TranslationProvider = config.TranslationProviderAI
 	saveActionSettings(t, sess, settings)

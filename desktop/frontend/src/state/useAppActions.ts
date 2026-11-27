@@ -115,12 +115,7 @@ export function useAppActions(
       }
       workspace.setLeftNavOpen(false);
       aiStore.setAiOpen(true);
-      if (
-        cur.folder === "spam" ||
-        cur.folder === "trash" ||
-        cur.securityWarning?.level === "danger" ||
-        aiStore.sensitive.has(cur.id)
-      ) {
+      if (aiStore.isSensitiveBlocked(cur)) {
         return;
       }
       if (workspace.settings.aiRequireConfirmEachTime) {

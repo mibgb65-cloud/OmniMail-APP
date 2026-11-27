@@ -15,14 +15,15 @@ import (
 )
 
 type TranslateMailRequest struct {
-	ProfileID        string `json:"profileId"`
-	MailID           string `json:"mailId"`
-	RequestID        string `json:"requestId"`
-	Provider         string `json:"provider,omitempty"`
-	Source           string `json:"source"`
-	Target           string `json:"target"`
-	IncludeSubject   bool   `json:"includeSubject"`
-	ConsentConfirmed bool   `json:"consentConfirmed"`
+	ProfileID              string `json:"profileId"`
+	MailID                 string `json:"mailId"`
+	RequestID              string `json:"requestId"`
+	Provider               string `json:"provider,omitempty"`
+	Source                 string `json:"source"`
+	Target                 string `json:"target"`
+	IncludeSubject         bool   `json:"includeSubject"`
+	ConsentConfirmed       bool   `json:"consentConfirmed"`
+	AllowSensitiveOverride bool   `json:"allowSensitiveOverride,omitempty"`
 }
 
 type MailTranslation struct {
@@ -76,23 +77,29 @@ func (g *Gateway) TranslateMail(callCtx context.Context, sess *profilemgr.Sessio
 	if err := callCtx.Err(); err != nil {
 		return MailTranslation{}, err
 	}
-	var folder, subject, text, markup, snippet, securityJSON string
+	var folder, subject, text, markup, snippet, rawHeaders, securityJSON string
 	var blocked bool
-	err = sess.DB.QueryRowContext(ctx, `SELECT folder, subject, body_text, body_html_sanitized, snippet, security_json, ai_blocked
-		FROM messages WHERE id = ?`, req.MailID).Scan(&folder, &subject, &text, &markup, &snippet, &securityJSON, &blocked)
+	err = sess.DB.QueryRowContext(ctx, `SELECT folder, subject, body_text, body_html_sanitized, snippet, raw_headers, security_json, ai_blocked
+		FROM messages WHERE id = ?`, req.MailID).Scan(&folder, &subject, &text, &markup, &snippet, &rawHeaders, &securityJSON, &blocked)
 	if err != nil {
 		return MailTranslation{}, apperr.New(apperr.CodeNotFound, "未找到要翻译的邮件")
 	}
-	sensitiveErr := apperr.New(apperr.CodeAiSensitiveBlocked, "已在本地拦截敏感邮件，不向翻译引擎发送")
-	if IsSensitiveMail(folder, subject, text, securityJSON, blocked) || hasSensitiveMailText(snippet) || hasSensitiveMailText(markup) {
-		return MailTranslation{}, sensitiveErr
+	cls := ClassifySensitiveMail(folder, subject, text, snippet, rawHeaders, securityJSON, blocked)
+	if cls.Tier == SensitiveHard {
+		return MailTranslation{}, apperr.New(apperr.CodeAiSensitiveBlocked, cls.Reason)
 	}
 	segments, err := mailTranslationSegments(markup, text)
 	if err != nil {
 		return MailTranslation{}, err
 	}
-	if hasSensitiveMailText(strings.Join(segments, " ")) {
-		return MailTranslation{}, sensitiveErr
+	if segCls := ClassifySensitiveMail(folder, subject, strings.Join(segments, "\n"), snippet, rawHeaders, securityJSON, blocked); segCls.Tier == SensitiveHard || (segCls.Tier == SensitiveSoft && cls.Tier == SensitiveNone) {
+		cls = segCls
+	}
+	if cls.Tier == SensitiveHard {
+		return MailTranslation{}, apperr.New(apperr.CodeAiSensitiveBlocked, cls.Reason)
+	}
+	if cls.Tier == SensitiveSoft && !req.AllowSensitiveOverride {
+		return MailTranslation{}, apperr.New(apperr.CodeAiSensitiveSoftBlocked, cls.Reason)
 	}
 	subject = strings.TrimSpace(subject)
 	hasSubject := req.IncludeSubject && canTranslateText(subject)
@@ -112,14 +119,26 @@ func (g *Gateway) TranslateMail(callCtx context.Context, sess *profilemgr.Sessio
 	if err != nil {
 		return MailTranslation{}, err
 	}
+	var redactedSegments []string
+	if cls.Tier == SensitiveSoft && req.AllowSensitiveOverride {
+		redactedSegments = redactOTPInSegments(segments)
+		for i, seg := range redactedSegments {
+			redactedSegments[i] = RedactOutgoingPrompt(seg)
+		}
+	}
 	result := MailTranslation{
 		ProfileID: req.ProfileID, MailID: req.MailID, RequestID: req.RequestID,
 		Source: req.Source, Target: req.Target, Segments: make(map[string]string), TotalBatches: len(batches),
 	}
+	segOffset := 0
 	for _, batch := range batches {
-		src, translated, err := engine(ctx, req.Source, req.Target, batch)
+		outbound := batch
+		if redactedSegments != nil {
+			outbound = redactedSegments[segOffset : segOffset+len(batch)]
+		}
+		segOffset += len(batch)
+		src, translated, err := engine(ctx, req.Source, req.Target, outbound)
 		if err != nil {
-			// Wails 出错时只传错误对象；已完成的内容必须随终态快照返回，不能仅依赖事件。
 			if result.CompletedBatches > 0 {
 				var failure *apperr.AppError
 				if errors.As(err, &failure) && failure.Code == apperr.CodeTranslationFailed {

@@ -120,6 +120,7 @@ export const aiApi = {
     mailId: string;
     question: string;
     consentConfirmed: boolean;
+    allowSensitiveOverride?: boolean;
   }): Promise<string> {
     return AiService.AskMailStream(req);
   },

@@ -14,9 +14,13 @@ export function useAiMailOnOpen(open: boolean, blocked: boolean) {
     onCacheReadFailure,
     autoSummarize,
     stopGeneration,
+    overriddenSensitiveIds,
   } = aiStore;
+  const isOverridden = Boolean(mailId && overriddenSensitiveIds.has(mailId));
   const readable = open && settings.aiEnabled && !blocked;
-  const autoEnabled = settings.aiAutoSummarizeOnOpen && explicitlyOpened;
+  // 已脱敏放行的敏感邮件绝不走自动摘要，仅响应显式手动操作。
+  const autoEnabled =
+    settings.aiAutoSummarizeOnOpen && explicitlyOpened && !isOverridden;
   const uiLanguage = settings.language === "en-US" ? "en" : "zh-CN";
 
   const startSummary = useEffectEvent((id: string, profileId: string) => {

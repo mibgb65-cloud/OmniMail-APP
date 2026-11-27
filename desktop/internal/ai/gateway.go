@@ -51,7 +51,11 @@ func (g *Gateway) AskMailStream(sess *profilemgr.Session, req AskMailRequest) (s
 	}
 	reqID := req.RequestID
 	settings := config.LoadProfileSettings(sess.ProfileDir)
-	mailCtx, err := PrepareMailContext(sess.Ctx, sess.DB, settings, req.MailID, req.ConsentConfirmed, false)
+	mail, err := loadGuardedMail(sess.Ctx, sess.DB, settings, req.MailID, false, req.AllowSensitiveOverride)
+	if err != nil {
+		return "", err
+	}
+	mailCtx, err := mail.prepare(settings, req.ConsentConfirmed, false)
 	if err != nil {
 		return "", err
 	}
@@ -61,7 +65,8 @@ func (g *Gateway) AskMailStream(sess *profilemgr.Session, req AskMailRequest) (s
 	if err != nil {
 		return "", errors.New("无法读取本地 AI 对话")
 	}
-	msgs := buildAskMessages(mailCtx, history, req.Question, requiresPromptRedaction(pCfg.Provider, pCfg.BaseURL), mailUILanguage(settings.Language))
+	redact := mail.forceRedactOTP || requiresPromptRedaction(pCfg.Provider, pCfg.BaseURL)
+	msgs := buildAskMessages(mailCtx, history, req.Question, redact, mailUILanguage(settings.Language))
 	ctx, cancel := context.WithTimeout(sess.Ctx, 90*time.Second)
 	if !g.registerCancel(reqID, cancel) {
 		cancel()

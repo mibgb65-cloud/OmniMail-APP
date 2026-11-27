@@ -3,6 +3,7 @@ import { useEffect, useRef } from "react";
 import { TranslateMail } from "../../../../bindings/omnimail/services/aiservice";
 import { useI18n } from "../../../i18n";
 import { parseBackendError } from "../../../services/backendClient";
+import type { SensitiveBlockTier } from "../../../state/sensitiveGuardState";
 import { isWailsDesktop } from "../../../state/storageHelpers";
 import type { TranslationProvider } from "../../../types/settings";
 import { isLanguage } from "./translationLanguages";
@@ -69,6 +70,8 @@ export function useTranslationRequests({
   token,
   disabled,
   entry,
+  isSensitiveOverridden,
+  onSensitiveBlock,
   update,
 }: {
   profileId: string;
@@ -77,6 +80,12 @@ export function useTranslationRequests({
   token: object;
   disabled: boolean;
   entry?: TranslationEntry;
+  isSensitiveOverridden: boolean;
+  onSensitiveBlock: (
+    mailId: string,
+    tier: SensitiveBlockTier,
+    reason: string,
+  ) => void;
   update: UpdateTranslationEntry;
 }) {
   const { t } = useI18n();
@@ -89,7 +98,11 @@ export function useTranslationRequests({
     };
   }, [token]);
 
-  return async (options: TranslationOptions, preserveMode = false) => {
+  return async (
+    options: TranslationOptions,
+    preserveMode = false,
+    allowSensitiveOverride?: boolean,
+  ) => {
     if (!mailId || disabled || entry?.phase === "pending") return;
     if (canReuseTranslation(entry, options, provider)) {
       update(
@@ -102,6 +115,9 @@ export function useTranslationRequests({
     scope.set(mailId, () => undefined);
     running.current.set(token, scope);
     const key = { profileId, mailId, requestId: crypto.randomUUID() };
+    const shouldOverride = Boolean(
+      allowSensitiveOverride ?? isSensitiveOverridden,
+    );
     update((previous) =>
       startTranslation(key, options, provider, previous, preserveMode),
     );
@@ -121,6 +137,7 @@ export function useTranslationRequests({
             target: options.target,
             includeSubject: options.includeSubject,
             consentConfirmed: true,
+            allowSensitiveOverride: shouldOverride || undefined,
           });
           scope.set(mailId, () => void request.cancel().catch(() => undefined));
           return request;
@@ -136,11 +153,17 @@ export function useTranslationRequests({
       update((current) => finishTranslation(current, result));
     } catch (err) {
       const { code, message } = parseBackendError(err);
+      if (code === "ERR_AI_SENSITIVE_SOFT_BLOCKED") {
+        onSensitiveBlock(mailId, "soft", message);
+      } else if (code === "ERR_AI_SENSITIVE_BLOCKED") {
+        onSensitiveBlock(mailId, "hard", message);
+      }
       update((current) =>
         failTranslation(
           current,
           key,
           code ? message : t("translation.failedCheckSettings"),
+          code || undefined,
         ),
       );
     } finally {

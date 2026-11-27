@@ -1,0 +1,190 @@
+/* 敏感邮件分级守卫卡片（软拦截琥珀 / 硬拦截红 / 已脱敏放行绿） */
+.ai-privacy-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ai-sensitive-card {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid var(--ai-guard-soft-border);
+  background: var(--ai-guard-soft-bg);
+  font-size: 12px;
+  flex-shrink: 0;
+}
+
+.ai-sensitive-card.is-hard {
+  border-color: var(--ai-guard-hard-border);
+  background: var(--ai-guard-hard-bg);
+}
+
+.ai-sensitive-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ai-sensitive-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--ai-guard-soft-title);
+  min-width: 0;
+}
+
+.ai-sensitive-card.is-hard .ai-sensitive-title {
+  color: var(--ai-guard-hard-title);
+}
+
+.ai-sensitive-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
+  background: var(--ai-guard-soft-pill-bg);
+  color: var(--ai-guard-soft-pill-ink);
+  border: 1px solid var(--ai-guard-soft-border);
+}
+
+.ai-sensitive-pill.is-hard {
+  background: var(--ai-guard-hard-pill-bg);
+  color: var(--ai-guard-hard-pill-ink);
+  border-color: var(--ai-guard-hard-border);
+}
+
+.ai-sensitive-evidence {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--ai-guard-soft-box-bg);
+  border: 1px solid var(--ai-guard-soft-border);
+}
+
+.ai-sensitive-evidence.is-hard {
+  background: var(--ai-guard-hard-box-bg);
+  border-color: var(--ai-guard-hard-border);
+}
+
+.ai-sensitive-evidence-label {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.ai-sensitive-evidence-text {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-ink);
+  overflow-wrap: anywhere;
+}
+
+.ai-sensitive-desc {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.55;
+  color: var(--text-body);
+}
+
+.ai-sensitive-allow-btn {
+  width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: none;
+  background: var(--ai-guard-soft-cta-bg);
+  color: var(--ai-guard-soft-cta-ink);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background var(--dur-fast) var(--ease-standard);
+}
+
+.ai-sensitive-allow-btn:hover:not(:disabled) {
+  background: var(--ai-guard-soft-cta-hover);
+}
+
+.ai-sensitive-allow-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.ai-sensitive-footnote {
+  text-align: center;
+  font-size: 10.5px;
+  color: var(--text-muted);
+}
+
+.ai-sensitive-locked-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 8px;
+  background: var(--ai-guard-hard-lock-bg);
+  border: 1px solid var(--ai-guard-hard-border);
+  color: var(--ai-guard-hard-title);
+  font-size: 11.5px;
+  font-weight: 600;
+  user-select: none;
+}
+
+.ai-sensitive-override-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 9px;
+  border-radius: 8px;
+  background: var(--ai-guard-override-bg);
+  border: 1px solid var(--ai-guard-override-border);
+  color: var(--ai-guard-override-ink);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.ai-sensitive-override-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.ai-override-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ai-guard-override-ink);
+  flex-shrink: 0;
+}
+
+.ai-override-revoke-btn {
+  flex-shrink: 0;
+  padding: 0 4px;
+  border: none;
+  background: transparent;
+  color: var(--ai-guard-override-ink);
+  font-size: 11px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}

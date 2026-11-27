@@ -29,6 +29,7 @@ export interface TranslationEntry {
   completedBatches: number;
   totalBatches: number;
   error?: string;
+  errorCode?: string;
 }
 
 export function matchesTranslationRequest(
@@ -166,6 +167,7 @@ export function failTranslation(
   entry: TranslationEntry | undefined,
   key: TranslationRequestKey,
   error: string,
+  errorCode?: string,
 ) {
   if (
     !entry ||
@@ -180,6 +182,7 @@ export function failTranslation(
         ? "partial"
         : "failed",
     error,
+    errorCode,
   } satisfies TranslationEntry;
 }
 

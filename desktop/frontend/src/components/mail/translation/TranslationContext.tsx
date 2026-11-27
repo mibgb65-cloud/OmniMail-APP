@@ -7,16 +7,21 @@ import {
 } from "react";
 import { t as globalT, useI18n } from "../../../i18n";
 import { useApp } from "../../../state/AppContext";
+import { localizeSensitiveReason } from "../../../state/sensitiveGuardState";
 import { detectMailLanguage } from "./translationLanguages";
 import {
   readTranslationPreferences,
   type TranslationPreferences,
 } from "./translationPreferences";
 import {
+  deriveEffectiveTranslationEntry,
+  revokeSoftTranslationEntry,
+} from "./translationSensitiveSync";
+import { updateScopedTranslation } from "./translationSessionCache";
+import {
   changeTranslationMode,
   type TranslationEntry,
 } from "./translationStreamState";
-import { updateScopedTranslation } from "./translationSessionCache";
 import type { TranslationMode } from "./translationTypes";
 import {
   useTranslationRequests,
@@ -31,8 +36,8 @@ type ProfileTranslationState = {
 };
 
 function useMailTranslations() {
-  const { isEn, t } = useI18n();
-  const { workspace, mailStore } = useApp();
+  const { lang, isEn, t } = useI18n();
+  const { workspace, mailStore, aiStore } = useApp();
   const mail = mailStore.selectedMail;
   const profileId = workspace.activeProfileId;
   const key = `omnimail.translation.${profileId}`;
@@ -60,9 +65,26 @@ function useMailTranslations() {
   if (saved !== state) setSaved(state);
   const { entries, preferences, token } = state;
   const id = mail?.id ?? "";
-  const entry = Object.prototype.hasOwnProperty.call(entries, id)
+  const rawEntry = Object.prototype.hasOwnProperty.call(entries, id)
     ? entries[id]
     : undefined;
+  const recordedBlock = id ? aiStore.sensitiveBlocks[id] : undefined;
+  const hardBlocked =
+    mail?.folder === "spam" ||
+    mail?.folder === "trash" ||
+    mail?.securityWarning?.level === "danger" ||
+    recordedBlock?.tier === "hard";
+  const isSensitiveOverridden =
+    !hardBlocked && Boolean(id) && aiStore.overriddenSensitiveIds.has(id);
+  const softReason = recordedBlock
+    ? localizeSensitiveReason(recordedBlock.reason, lang)
+    : "";
+  const entry = deriveEffectiveTranslationEntry(
+    rawEntry,
+    recordedBlock,
+    isSensitiveOverridden,
+    softReason,
+  );
   const result = entry?.result;
   const selectedMessage = mail?.messages.find((m) => m.id === id);
   const detectedLanguage = useMemo(
@@ -79,13 +101,9 @@ function useMailTranslations() {
     result && result.content.source !== "auto"
       ? result.content.source
       : detectedLanguage;
-  const blocked =
-    mail?.folder === "spam" ||
-    mail?.folder === "trash" ||
-    mail?.securityWarning?.level === "danger";
   const disabledReason = !settings.translationEnabled
     ? t("translation.disabledInSettings")
-    : blocked
+    : hardBlocked
       ? t("translation.blockedByPrivacy")
       : !providerEnabled
         ? t("translation.aiEngineNotReady")
@@ -93,9 +111,7 @@ function useMailTranslations() {
   const disabled = !id || Boolean(disabledReason);
 
   const savePreferences = (next: TranslationPreferences) => {
-    setSaved((prev) =>
-      prev.token === token ? { ...prev, preferences: next } : prev,
-    );
+    setSaved((p) => (p.token === token ? { ...p, preferences: next } : p));
     try {
       localStorage.setItem(key, JSON.stringify(next));
     } catch {
@@ -103,10 +119,15 @@ function useMailTranslations() {
     }
   };
   const update: UpdateTranslationEntry = (change) =>
-    setSaved((prev) => updateScopedTranslation(prev, token, id, change));
-  const setMode = (mode: TranslationMode) => {
+    setSaved((p) => updateScopedTranslation(p, token, id, change));
+  const setMode = (mode: TranslationMode) =>
     update((current) => current && changeTranslationMode(current, mode));
+  const revokeSensitiveTranslation = () => {
+    if (!id) return;
+    aiStore.revokeSensitiveOverride(id);
+    update((cur) => revokeSoftTranslationEntry(cur, softReason));
   };
+
   const translate = useTranslationRequests({
     profileId,
     provider: settings.translationProvider,
@@ -114,6 +135,8 @@ function useMailTranslations() {
     token,
     disabled,
     entry,
+    isSensitiveOverridden,
+    onSensitiveBlock: aiStore.recordSensitiveBlock,
     update,
   });
   return {
@@ -138,6 +161,9 @@ function useMailTranslations() {
     completedBatches: entry?.completedBatches ?? 0,
     totalBatches: entry?.totalBatches ?? 0,
     error: entry?.error,
+    errorCode: entry?.errorCode,
+    isSensitiveOverridden,
+    revokeSensitiveTranslation,
     mode: entry?.mode ?? ("original" as TranslationMode),
     preferredMode: result?.options.mode ?? preferences.mode,
   };

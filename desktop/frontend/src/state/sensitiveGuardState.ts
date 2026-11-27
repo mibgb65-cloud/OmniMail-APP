@@ -1,0 +1,168 @@
+import type { LanguageCode } from "../types/settings.ts";
+
+export type SensitiveBlockTier = "soft" | "hard";
+
+export interface SensitiveBlockInfo {
+  tier: SensitiveBlockTier;
+  reason: string;
+}
+
+export interface SensitiveGuardSnapshot {
+  sensitiveBlocks: Record<string, SensitiveBlockInfo>;
+  overriddenSensitiveIds: ReadonlySet<string>;
+}
+
+export interface GuardCheckMail {
+  id: string;
+  folder: string;
+  securityWarning?: { level: string };
+}
+
+const SENSITIVE_REASON_EN_MAP: Record<string, string> = {
+  当前邮件已被手动标记为禁止AI读取:
+    "This email was manually marked as blocked from AI access.",
+  "当前邮件已被手动标记为禁止 AI 读取":
+    "This email was manually marked as blocked from AI access.",
+  "邮件位于垃圾邮件箱，已按隐私策略禁止外发":
+    "Email is in Spam and is permanently blocked by privacy policy.",
+  "邮件位于回收站，已按隐私策略禁止外发":
+    "Email is in Trash and is permanently blocked by privacy policy.",
+  本地安全检查判定为高危钓鱼风险邮件:
+    "Local security checks flagged this email as high-risk phishing.",
+  "检测到 PEM 私钥文本块，严禁外发":
+    "Detected a PEM private key block — sending is strictly prohibited.",
+  "主题命中一次性验证码/动态口令特征":
+    "Subject matched a one-time verification code / OTP pattern.",
+  正文检测到验证码标签及邻近独立验证码数字:
+    "Detected a verification code label with an adjacent standalone code.",
+  主题命中账号密码重置通知特征:
+    "Subject matched an account password reset notification pattern.",
+  正文检测到密码重置指引与验证链接特征:
+    "Body matched password reset instructions and verification links.",
+};
+
+export function localizeSensitiveReason(
+  reason: string,
+  lang: LanguageCode,
+): string {
+  const trimmed = reason.trim();
+  if (!trimmed || lang !== "en-US") return trimmed;
+  return SENSITIVE_REASON_EN_MAP[trimmed] ?? trimmed;
+}
+
+export function createSensitiveGuardState(): SensitiveGuardSnapshot {
+  return {
+    sensitiveBlocks: {},
+    overriddenSensitiveIds: new Set<string>(),
+  };
+}
+
+export function recordSensitiveBlockInState(
+  state: SensitiveGuardSnapshot,
+  mailId: string,
+  tier: SensitiveBlockTier,
+  reason: string,
+): SensitiveGuardSnapshot {
+  if (!mailId) return state;
+  const existing = state.sensitiveBlocks[mailId];
+  // 已确认硬拦截的邮件不允许被降级为软拦截。
+  if (existing?.tier === "hard" && tier === "soft") {
+    return state;
+  }
+  const nextReason = reason.trim() || existing?.reason || "";
+  const nextBlocks: Record<string, SensitiveBlockInfo> = {
+    ...state.sensitiveBlocks,
+    [mailId]: { tier, reason: nextReason },
+  };
+  let nextOverrides = state.overriddenSensitiveIds;
+  if (tier === "hard" && state.overriddenSensitiveIds.has(mailId)) {
+    const updated = new Set(state.overriddenSensitiveIds);
+    updated.delete(mailId);
+    nextOverrides = updated;
+  }
+  return {
+    sensitiveBlocks: nextBlocks,
+    overriddenSensitiveIds: nextOverrides,
+  };
+}
+
+export function allowSensitiveOnceInState(
+  state: SensitiveGuardSnapshot,
+  mailId: string,
+): SensitiveGuardSnapshot {
+  if (!mailId || state.sensitiveBlocks[mailId]?.tier === "hard") {
+    return state;
+  }
+  if (state.overriddenSensitiveIds.has(mailId)) return state;
+  const next = new Set(state.overriddenSensitiveIds);
+  next.add(mailId);
+  return {
+    sensitiveBlocks: state.sensitiveBlocks,
+    overriddenSensitiveIds: next,
+  };
+}
+
+export function revokeSensitiveOverrideInState(
+  state: SensitiveGuardSnapshot,
+  mailId: string,
+): SensitiveGuardSnapshot {
+  if (!mailId || !state.overriddenSensitiveIds.has(mailId)) return state;
+  const next = new Set(state.overriddenSensitiveIds);
+  next.delete(mailId);
+  return {
+    sensitiveBlocks: state.sensitiveBlocks,
+    overriddenSensitiveIds: next,
+  };
+}
+
+export function resolveMailSensitiveBlock(
+  mail: GuardCheckMail | null | undefined,
+  sensitiveBlocks: Record<string, SensitiveBlockInfo>,
+  lang: LanguageCode = "zh-CN",
+): SensitiveBlockInfo | null {
+  if (!mail) return null;
+  if (mail.folder === "spam") {
+    return {
+      tier: "hard",
+      reason: localizeSensitiveReason(
+        "邮件位于垃圾邮件箱，已按隐私策略禁止外发",
+        lang,
+      ),
+    };
+  }
+  if (mail.folder === "trash") {
+    return {
+      tier: "hard",
+      reason: localizeSensitiveReason(
+        "邮件位于回收站，已按隐私策略禁止外发",
+        lang,
+      ),
+    };
+  }
+  if (mail.securityWarning?.level === "danger") {
+    return {
+      tier: "hard",
+      reason: localizeSensitiveReason(
+        "本地安全检查判定为高危钓鱼风险邮件",
+        lang,
+      ),
+    };
+  }
+  const recorded = sensitiveBlocks[mail.id];
+  if (!recorded) return null;
+  return {
+    tier: recorded.tier,
+    reason: localizeSensitiveReason(recorded.reason, lang),
+  };
+}
+
+export function isMailBlockedForAi(
+  mail: GuardCheckMail | null | undefined,
+  state: SensitiveGuardSnapshot,
+): boolean {
+  if (!mail) return false;
+  const block = resolveMailSensitiveBlock(mail, state.sensitiveBlocks);
+  if (!block) return false;
+  if (block.tier === "hard") return true;
+  return !state.overriddenSensitiveIds.has(mail.id);
+}

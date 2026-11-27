@@ -3,6 +3,7 @@ import {
   translateWithLang,
   type TranslationKey,
 } from "../i18n/index.ts";
+import { localizeSensitiveReason } from "../state/sensitiveGuardState.ts";
 import type { LanguageCode } from "../types/settings.ts";
 
 export interface ParsedBackendError {
@@ -19,6 +20,7 @@ const ERROR_CODE_KEYS: Record<string, TranslationKey> = {
   ERR_AI_DISABLED: "errors.ERR_AI_DISABLED",
   ERR_AI_CONSENT_REQUIRED: "errors.ERR_AI_CONSENT_REQUIRED",
   ERR_AI_SENSITIVE_BLOCKED: "errors.ERR_AI_SENSITIVE_BLOCKED",
+  ERR_AI_SENSITIVE_SOFT_BLOCKED: "errors.ERR_AI_SENSITIVE_SOFT_BLOCKED",
   ERR_TRANSLATION_FAILED: "errors.ERR_TRANSLATION_FAILED",
   ERR_NETWORK_OFFLINE: "errors.ERR_NETWORK_OFFLINE",
   ERR_DISK_FULL: "errors.ERR_DISK_FULL",
@@ -77,6 +79,14 @@ export function parseBackendError(
     const code = match[1] ?? match[2] ?? "";
     const detail = match[3]?.trim() ?? "";
     const mappedKey = ERROR_CODE_KEYS[code];
+    // 敏感邮件软/硬拦截保留后端本地命中原因，避免被泛化错误文案覆盖。
+    if (
+      (code === "ERR_AI_SENSITIVE_SOFT_BLOCKED" ||
+        code === "ERR_AI_SENSITIVE_BLOCKED") &&
+      detail
+    ) {
+      return { code, message: localizeSensitiveReason(detail, lang) };
+    }
     if (mappedKey && (lang === "en-US" || !detail)) {
       const baseMsg = translateWithLang(lang, mappedKey);
       const stageMatch = /^\[([a-z0-9_]+)\]/i.exec(detail);
