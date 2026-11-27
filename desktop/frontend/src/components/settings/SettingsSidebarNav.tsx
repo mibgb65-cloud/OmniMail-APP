@@ -1,7 +1,10 @@
 import { useI18n } from "../../i18n";
 import { useApp } from "../../state/AppContext";
 import type { SettingsTabId } from "../../types/settings";
-import { formatVersionTag } from "../../utils/updateFormat";
+import {
+  formatVersionTag,
+  resolveBuildChannel,
+} from "../../utils/updateFormat";
 import { Icon } from "../common/Icon";
 import { FadeScroll } from "../common/scroll-fade/FadeScroll";
 import type { getSettingsNav } from "./settingsNav";
@@ -22,6 +25,10 @@ export function SettingsSidebarNav({
   const { workspace, updateStore } = useApp();
   const { t } = useI18n();
   const hasUpdate = updateStore.chipVisible;
+  const buildChannel = resolveBuildChannel(
+    updateStore.buildInfo.channel,
+    updateStore.buildInfo.version,
+  );
   const updateTone =
     updateStore.flowState === "ready" || updateStore.flowState === "installing"
       ? "ready"
@@ -80,14 +87,21 @@ export function SettingsSidebarNav({
           <span className="settings-footer-title truncate">
             {t("settings.footerAboutTitle")}
           </span>
-          {hasUpdate && (
+          {hasUpdate ? (
             <span
               className="settings-footer-update-pill"
               data-tone={updateTone}
             >
               {t("updater.aboutFooterHasUpdate")}
             </span>
-          )}
+          ) : buildChannel === "alpha" || buildChannel === "beta" ? (
+            <span
+              className="settings-footer-update-pill"
+              data-tone={buildChannel}
+            >
+              {buildChannel === "alpha" ? "Alpha" : "Beta"}
+            </span>
+          ) : null}
         </div>
         <div className="text-xs text-muted truncate" style={{ width: "100%" }}>
           {t("settings.footerVersion", {

@@ -73,9 +73,9 @@ export const updater = {
   aboutAutoCheckTitle: "启动时自动检测更新",
   aboutAutoCheckDesc:
     "应用启动 10 秒后及每 12 小时在后台静默检查新版本，失败不打扰工作流",
-  aboutChannelTitle: "更新通道偏好",
+  aboutChannelTitle: "更新接收通道偏好（GitHub Releases 订阅源）",
   aboutChannelDesc:
-    "切换后将在下次检测或立即检查时按所选通道匹配 GitHub Release",
+    "与上方当前安装包通道独立；预发布构建默认包含 Beta 测试版以便及时升级至后续 Beta 或正式版",
   aboutChannelStable: "仅稳定版",
   aboutChannelBeta: "包含 Beta 测试版",
   aboutSecurityTitle: "校验安全与静默安装说明",

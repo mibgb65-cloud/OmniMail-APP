@@ -43,6 +43,22 @@
   color: var(--status-success);
 }
 
+.settings-footer-update-pill[data-tone="alpha"] {
+  background: var(--bg-ai-subtle);
+  border-color: var(--border-ai);
+  color: var(--brand-ai);
+}
+
+[data-theme="dark"] .settings-footer-update-pill[data-tone="alpha"] {
+  color: #a5b4fc;
+}
+
+.settings-footer-update-pill[data-tone="beta"] {
+  background: var(--status-warning-bg);
+  border-color: color-mix(in srgb, var(--status-warning) 32%, transparent);
+  color: var(--status-warning);
+}
+
 .about-product-title {
   font-size: 17px;
   font-weight: 800;
@@ -158,4 +174,10 @@
   color: var(--text-body);
   white-space: pre-line;
   word-break: break-word;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .about-channel-seg-btn {
+    transition: none;
+  }
 }

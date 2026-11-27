@@ -141,6 +141,7 @@ export const settingsAdvanced = {
   storageBackupTitle: "备份导出与 .mbox 批量归档",
   storageBackupDesc: "导出当前空间完整 ZIP 备份包或批量导出收件箱为标准 .mbox",
   storageOpenBackupBtn: "打开备份与导出",
+  aboutAlphaBadge: "Alpha 预览版",
   aboutBetaBadge: "Beta 测试版",
   aboutStableBadge: "Stable 正式版",
   aboutVersionRow:

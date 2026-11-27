@@ -80,9 +80,9 @@ export const updater = {
   aboutAutoCheckTitle: "Check for updates automatically on launch",
   aboutAutoCheckDesc:
     "Checks quietly 10s after launch and every 12 hours without interrupting your workflow",
-  aboutChannelTitle: "Update channel preference",
+  aboutChannelTitle: "Update channel preference (GitHub Releases feed)",
   aboutChannelDesc:
-    "Applies to the next scheduled check or manual Check for updates",
+    "Independent of the installed build track above; prerelease builds include Beta by default for smooth upgrades",
   aboutChannelStable: "Stable only",
   aboutChannelBeta: "Include Beta builds",
   aboutSecurityTitle: "Cryptographic verification & silent upgrade",

@@ -4,7 +4,10 @@ import { DEFAULT_GITHUB_RELEASES_URL } from "../../services/updaterApi";
 import { useApp } from "../../state/AppContext";
 import { openSafeExternalUrl } from "../../state/desktopActions";
 import type { UpdateStage } from "../../types/ui";
-import { formatVersionTag } from "../../utils/updateFormat";
+import {
+  formatVersionTag,
+  resolveBuildChannel,
+} from "../../utils/updateFormat";
 import {
   AsyncActionButton,
   type AsyncActionStatus,
@@ -41,6 +44,16 @@ export function UpdateFlowModal({
   const curVer = formatVersionTag(
     checkResult?.currentVersion || buildInfo.version,
   );
+  const buildChannel = resolveBuildChannel(
+    buildInfo.channel,
+    buildInfo.version,
+  );
+  const channelSuffix =
+    buildChannel === "alpha"
+      ? " (Alpha)"
+      : buildChannel === "beta"
+        ? " (Beta)"
+        : "";
   const latestVer = formatVersionTag(
     progress?.version || checkResult?.latestVersion || curVer,
   );
@@ -64,10 +77,7 @@ export function UpdateFlowModal({
       heading={t("overlays.updateHeading")}
       subtitle={`${t("overlays.updateSubtitle", {
         version: curVer,
-        beta:
-          (checkResult?.channel || buildInfo.channel) === "beta"
-            ? " (Beta)"
-            : "",
+        beta: channelSuffix,
       })}${checkedSuffix}`}
       maxWidth={600}
       onClose={() => workspace.setOverlay({ type: "none" })}

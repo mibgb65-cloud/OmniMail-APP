@@ -15,11 +15,20 @@ type UpdatePreferencesDTO = updater.UpdatePreferencesDTO
 type UpdateDownloadRequest = updater.UpdateDownloadRequest
 
 // GetUpdatePreferences 返回持久化的自动更新检测、渠道与跳过版本配置。
+// 用户首次运行未显式指定渠道偏好时，预发布构建（Alpha / Beta）默认跟随 beta 更新流。
 func (s *DesktopService) GetUpdatePreferences() UpdatePreferencesDTO {
 	prefs := s.ensureStore().readPreferences()
+	ch := sanitizeStoredUpdateChannel(prefs.UpdateChannel)
+	if ch == "" {
+		if rel := normalizedReleaseChannel(); rel == "alpha" || rel == "beta" {
+			ch = "beta"
+		} else {
+			ch = "stable"
+		}
+	}
 	return UpdatePreferencesDTO{
 		AutoCheckUpdates:  prefs.AutoCheckUpdates,
-		UpdateChannel:     sanitizeUpdateChannel(prefs.UpdateChannel),
+		UpdateChannel:     ch,
 		SkippedVersion:    prefs.SkippedVersion,
 		LastUpdateCheckAt: prefs.LastUpdateCheckAt,
 	}

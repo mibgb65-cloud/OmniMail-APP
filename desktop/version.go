@@ -16,10 +16,12 @@ var (
 )
 
 type AppBuildInfo struct {
-	Version   string `json:"version"`
-	Channel   string `json:"channel"`
-	BuildTime string `json:"buildTime"`
-	IsBeta    bool   `json:"isBeta"`
+	Version      string `json:"version"`
+	Channel      string `json:"channel"` // "alpha" | "beta" | "stable"
+	BuildTime    string `json:"buildTime"`
+	IsAlpha      bool   `json:"isAlpha"`
+	IsBeta       bool   `json:"isBeta"`       // 严格仅当 ch == "beta" 时为 true
+	IsPrerelease bool   `json:"isPrerelease"` // ch == "alpha" || ch == "beta"
 }
 
 func normalizedAppVersion() string {
@@ -50,10 +52,12 @@ func (s *DesktopService) GetAppBuildInfo() AppBuildInfo {
 		bt = "dev"
 	}
 	return AppBuildInfo{
-		Version:   ver,
-		Channel:   ch,
-		BuildTime: bt,
-		IsBeta:    ch == "beta" || ch == "alpha",
+		Version:      ver,
+		Channel:      ch,
+		BuildTime:    bt,
+		IsAlpha:      ch == "alpha",
+		IsBeta:       ch == "beta",
+		IsPrerelease: ch == "alpha" || ch == "beta",
 	}
 }
 

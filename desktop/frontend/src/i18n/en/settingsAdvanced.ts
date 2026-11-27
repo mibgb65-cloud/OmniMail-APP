@@ -160,6 +160,7 @@ export const settingsAdvanced = {
   storageBackupDesc:
     "Export full workspace .zip snapshot or batch-export Inbox as standard .mbox",
   storageOpenBackupBtn: "Backup & Export",
+  aboutAlphaBadge: "Alpha",
   aboutBetaBadge: "Beta",
   aboutStableBadge: "Stable",
   aboutVersionRow:

@@ -43,7 +43,9 @@ const DEFAULT_BUILD_INFO: AppBuildInfo = {
   version: "v0.0.1",
   channel: "stable",
   buildTime: "dev",
+  isAlpha: false,
   isBeta: false,
+  isPrerelease: false,
 };
 
 const DEFAULT_PREFS: UpdatePreferencesDTO = {

@@ -1,16 +1,37 @@
 import { formatUnixTimestamp, useI18n } from "../../i18n";
 import { useApp } from "../../state/AppContext";
-import { formatSpeedBps, formatVersionTag } from "../../utils/updateFormat";
+import {
+  formatBuildTimestamp,
+  formatSpeedBps,
+  formatVersionTag,
+  resolveBuildChannel,
+} from "../../utils/updateFormat";
 import { BrandLogo } from "../common/BrandLogo";
 import { Icon } from "../common/Icon";
 
 export function AboutVersionCard() {
   const { workspace, updateStore } = useApp();
-  const { lang, t, formatTime } = useI18n();
+  const { lang, t } = useI18n();
   const { buildInfo, prefs, checkResult, checking, flowState, progress } =
     updateStore;
 
   const curVer = formatVersionTag(buildInfo.version);
+  const buildChannel = resolveBuildChannel(
+    buildInfo.channel,
+    buildInfo.version,
+  );
+  const channelBadgeClass =
+    buildChannel === "alpha"
+      ? "pill pill-alpha"
+      : buildChannel === "beta"
+        ? "pill pill-warning"
+        : "pill pill-accent";
+  const channelBadgeLabel =
+    buildChannel === "alpha"
+      ? t("settings.aboutAlphaBadge")
+      : buildChannel === "beta"
+        ? t("settings.aboutBetaBadge")
+        : t("settings.aboutStableBadge");
   const latestVer = formatVersionTag(
     progress?.version || checkResult?.latestVersion || buildInfo.version,
   );
@@ -20,12 +41,10 @@ export function AboutVersionCard() {
     ? t("updater.chipDownloadingSpeedPart", { speed })
     : "";
 
-  const builtAt =
-    buildInfo.buildTime && buildInfo.buildTime !== "dev"
-      ? t("settings.aboutBuiltAtPart", {
-          time: formatTime(buildInfo.buildTime),
-        })
-      : "";
+  const formattedBuildTime = formatBuildTimestamp(buildInfo.buildTime);
+  const builtAt = formattedBuildTime
+    ? t("settings.aboutBuiltAtPart", { time: formattedBuildTime })
+    : "";
   const lastCheckLine =
     prefs.lastUpdateCheckAt > 0
       ? t("updater.aboutLastCheckedLabel", {
@@ -55,26 +74,17 @@ export function AboutVersionCard() {
 
   return (
     <div className="settings-card about-hero-card">
-      <div className="row-between" style={{ gap: 12, flexWrap: "wrap" }}>
-        <div className="row" style={{ gap: 12, minWidth: 0 }}>
-          <BrandLogo size={42} />
+      <div className="row-between" style={{ gap: 12, alignItems: "center" }}>
+        <div className="row" style={{ gap: 12, flex: "1 1 auto", minWidth: 0 }}>
+          <BrandLogo size={42} showWordmark={false} />
           <div style={{ minWidth: 0 }}>
             <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
               <span className="about-product-title">OmniMail Desktop</span>
-              <span
-                className={`pill ${buildInfo.isBeta ? "pill-warning" : "pill-accent"}`}
-              >
-                {buildInfo.isBeta
-                  ? t("settings.aboutBetaBadge")
-                  : t("settings.aboutStableBadge")}
-              </span>
+              <span className={channelBadgeClass}>{channelBadgeLabel}</span>
               <span className={statusPillClass}>{statusPillLabel}</span>
             </div>
             <div className="text-xs text-muted" style={{ marginTop: 3 }}>
-              {t("settings.aboutVersionRow", {
-                version: curVer,
-                builtAt,
-              })}
+              {t("settings.aboutVersionRow", { version: curVer, builtAt })}
             </div>
             <div className="text-xs text-muted" style={{ marginTop: 2 }}>
               {lastCheckLine}
@@ -85,6 +95,7 @@ export function AboutVersionCard() {
         <button
           type="button"
           className="btn btn-secondary btn-sm"
+          style={{ flexShrink: 0 }}
           disabled={checking}
           onClick={() =>
             void updateStore.runCheck({ manual: true, toastOnLatest: true })
