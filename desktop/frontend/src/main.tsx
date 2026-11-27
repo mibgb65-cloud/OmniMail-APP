@@ -79,6 +79,7 @@ import "./styles/about-updater.css";
 import "./styles/ai-provider-settings.css";
 import "./styles/translation-settings.css";
 import "./styles/pages.css";
+import "./styles/contact-directory-table.css";
 import "./styles/contact-directory-toolbar.css";
 import "./styles/contact-duplicate-review.css";
 import "./styles/drawers.css";

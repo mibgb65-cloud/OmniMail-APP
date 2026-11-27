@@ -155,25 +155,3 @@ func updateTrayUnreadCount(tray *application.SystemTray, unread int) {
 		tray.SetTooltip("OmniMail · 所有邮件已读")
 	}
 }
-
-func syncSystemAutostart(app *application.App, enabled bool) {
-	syncSystemAutostartWithMode(app, enabled, false)
-}
-
-func syncSystemAutostartWithMode(app *application.App, enabled bool, silentToTray bool) {
-	if app == nil || app.Autostart == nil {
-		return
-	}
-	if enabled {
-		args := []string{"--autostart"}
-		if silentToTray {
-			args = append(args, "--silent-tray")
-		}
-		_ = app.Autostart.EnableWithOptions(application.AutostartOptions{
-			Identifier: "OmniMail",
-			Arguments:  args,
-		})
-		return
-	}
-	_ = app.Autostart.Disable()
-}

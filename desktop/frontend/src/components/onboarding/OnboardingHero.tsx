@@ -1,4 +1,6 @@
 import { useI18n, type TranslationKey } from "../../i18n";
+import { useApp } from "../../state/AppContext";
+import { formatVersionTag } from "../../utils/updateFormat";
 import { Icon, type IconName } from "../common/Icon";
 
 const HIGHLIGHTS: Array<{
@@ -24,11 +26,15 @@ const HIGHLIGHTS: Array<{
 ];
 
 export function OnboardingHero() {
+  const { updateStore } = useApp();
   const { t } = useI18n();
+  const version = formatVersionTag(updateStore.buildInfo.version);
 
   return (
     <div>
-      <span className="pill pill-accent">{t("onboarding.heroPill")}</span>
+      <span className="pill pill-accent">
+        {t("onboarding.heroPill", { version })}
+      </span>
       <h1 className="onboarding-hero-title">
         {t("onboarding.heroTitleLine1")}
         <br />
