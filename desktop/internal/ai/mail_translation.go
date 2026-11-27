@@ -2,7 +2,6 @@ package ai
 
 import (
 	"context"
-	"errors"
 	"regexp"
 	"strings"
 	"time"
@@ -10,7 +9,6 @@ import (
 
 	"omnimail/internal/apperr"
 	"omnimail/internal/config"
-	"omnimail/internal/events"
 	"omnimail/internal/profilemgr"
 )
 
@@ -24,19 +22,24 @@ type TranslateMailRequest struct {
 	IncludeSubject         bool   `json:"includeSubject"`
 	ConsentConfirmed       bool   `json:"consentConfirmed"`
 	AllowSensitiveOverride bool   `json:"allowSensitiveOverride,omitempty"`
+	Resume                 bool   `json:"resume,omitempty"`
+	ForceRefresh           bool   `json:"forceRefresh,omitempty"`
 }
 
 type MailTranslation struct {
-	ProfileID        string            `json:"profileId"`
-	MailID           string            `json:"mailId"`
-	RequestID        string            `json:"requestId"`
-	Source           string            `json:"source"`
-	Target           string            `json:"target"`
-	Subject          string            `json:"subject"`
-	Segments         map[string]string `json:"segments"`
-	CompletedBatches int               `json:"completedBatches"`
-	TotalBatches     int               `json:"totalBatches"`
-	FailureMessage   string            `json:"failureMessage,omitempty"`
+	ProfileID         string            `json:"profileId"`
+	MailID            string            `json:"mailId"`
+	RequestID         string            `json:"requestId"`
+	Source            string            `json:"source"`
+	Target            string            `json:"target"`
+	Subject           string            `json:"subject"`
+	Segments          map[string]string `json:"segments"`
+	CompletedBatches  int               `json:"completedBatches"`
+	TotalBatches      int               `json:"totalBatches"`
+	FailureMessage    string            `json:"failureMessage,omitempty"`
+	CompletedSegments int               `json:"completedSegments"`
+	TotalSegments     int               `json:"totalSegments"`
+	Cached            bool              `json:"cached,omitempty"`
 }
 
 var translationRequestID = regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`)
@@ -71,108 +74,31 @@ func (g *Gateway) TranslateMail(callCtx context.Context, sess *profilemgr.Sessio
 		return MailTranslation{}, err
 	}
 	ctx, cancel := context.WithTimeout(sess.Ctx, 120*time.Second)
+	if !g.registerCancel(req.RequestID, cancel) {
+		cancel()
+		return MailTranslation{}, apperr.New(apperr.CodeInvalidInput, "翻译请求已在运行")
+	}
+	defer g.finishRequest(req.RequestID)
 	stop := context.AfterFunc(callCtx, cancel)
 	defer stop()
-	defer cancel()
 	if err := callCtx.Err(); err != nil {
 		return MailTranslation{}, err
 	}
-	var folder, subject, text, markup, snippet, rawHeaders, securityJSON string
-	var blocked bool
-	err = sess.DB.QueryRowContext(ctx, `SELECT folder, subject, body_text, body_html_sanitized, snippet, raw_headers, security_json, ai_blocked
-		FROM messages WHERE id = ?`, req.MailID).Scan(&folder, &subject, &text, &markup, &snippet, &rawHeaders, &securityJSON, &blocked)
-	if err != nil {
-		return MailTranslation{}, apperr.New(apperr.CodeNotFound, "未找到要翻译的邮件")
+	key := translationCacheKey{req.MailID, req.Target, settings.TranslationProvider, translationEngineKey(settings), req.IncludeSubject}
+	// 不允许同一检查点上的重翻与续翻交错覆盖。
+	lock := struct {
+		profile string
+		key     translationCacheKey
+	}{sess.ProfileDir, key}
+	if _, busy := g.translating.LoadOrStore(lock, true); busy {
+		return MailTranslation{}, apperr.New(apperr.CodeInvalidInput, "此邮件正在翻译")
 	}
-	cls := ClassifySensitiveMail(folder, subject, text, snippet, rawHeaders, securityJSON, blocked)
-	if cls.Tier == SensitiveHard {
-		return MailTranslation{}, apperr.New(apperr.CodeAiSensitiveBlocked, cls.Reason)
-	}
-	segments, err := mailTranslationSegments(markup, text)
-	if err != nil {
-		return MailTranslation{}, err
-	}
-	if segCls := ClassifySensitiveMail(folder, subject, strings.Join(segments, "\n"), snippet, rawHeaders, securityJSON, blocked); segCls.Tier == SensitiveHard || (segCls.Tier == SensitiveSoft && cls.Tier == SensitiveNone) {
-		cls = segCls
-	}
-	if cls.Tier == SensitiveHard {
-		return MailTranslation{}, apperr.New(apperr.CodeAiSensitiveBlocked, cls.Reason)
-	}
-	if cls.Tier == SensitiveSoft && !req.AllowSensitiveOverride {
-		return MailTranslation{}, apperr.New(apperr.CodeAiSensitiveSoftBlocked, cls.Reason)
-	}
-	subject = strings.TrimSpace(subject)
-	hasSubject := req.IncludeSubject && canTranslateText(subject)
-	if hasSubject {
-		withSubject := []string{subject}
-		for _, segment := range segments {
-			if segment != subject {
-				withSubject = append(withSubject, segment)
-			}
-		}
-		segments = withSubject
-	}
-	if len(segments) == 0 {
-		return MailTranslation{}, apperr.New(apperr.CodeInvalidInput, "此邮件没有可翻译的正文文字")
-	}
-	batches, err := batchTranslationSegmentsForProvider(segments, settings.TranslationProvider)
+	defer g.translating.Delete(lock)
+	input, err := prepareMailTranslation(ctx, sess.DB, key, req.AllowSensitiveOverride)
 	if err != nil {
 		return MailTranslation{}, err
 	}
-	var redactedSegments []string
-	if cls.Tier == SensitiveSoft && req.AllowSensitiveOverride {
-		redactedSegments = redactOTPInSegments(segments)
-		for i, seg := range redactedSegments {
-			redactedSegments[i] = RedactOutgoingPrompt(seg)
-		}
-	}
-	result := MailTranslation{
-		ProfileID: req.ProfileID, MailID: req.MailID, RequestID: req.RequestID,
-		Source: req.Source, Target: req.Target, Segments: make(map[string]string), TotalBatches: len(batches),
-	}
-	segOffset := 0
-	for _, batch := range batches {
-		outbound := batch
-		if redactedSegments != nil {
-			outbound = redactedSegments[segOffset : segOffset+len(batch)]
-		}
-		segOffset += len(batch)
-		src, translated, err := engine(ctx, req.Source, req.Target, outbound)
-		if err != nil {
-			if result.CompletedBatches > 0 {
-				var failure *apperr.AppError
-				if errors.As(err, &failure) && failure.Code == apperr.CodeTranslationFailed {
-					result.FailureMessage = failure.Message
-				}
-				return result, nil
-			}
-			return MailTranslation{}, err
-		}
-		if result.Source == "auto" && translationLanguages[src] != "" {
-			result.Source = src
-		}
-		delta := make(map[string]string, len(batch))
-		for i, original := range batch {
-			result.Segments[original] = translated[i]
-			delta[original] = translated[i]
-		}
-		result.CompletedBatches++
-		subjectDelta := ""
-		if hasSubject && result.CompletedBatches == 1 {
-			subjectDelta = translated[0]
-			result.Subject = subjectDelta
-		}
-		if g.bus != nil && ctx.Err() == nil {
-			g.bus.Emit(events.MailTranslationBatch, events.MailTranslationBatchPayload{
-				MailTranslationRequestKey: events.MailTranslationRequestKey{
-					ProfileID: req.ProfileID, MailID: req.MailID, RequestID: req.RequestID,
-				},
-				Source: result.Source, Subject: subjectDelta, Segments: delta,
-				CompletedBatches: result.CompletedBatches, TotalBatches: result.TotalBatches,
-			})
-		}
-	}
-	return result, nil
+	return g.translatePending(ctx, sess.DB, key, input, req, engine)
 }
 
 func canTranslateText(text string) bool {

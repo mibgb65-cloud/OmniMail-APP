@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createBodyTranslationRenderer } from "../src/components/mail/translation/translatedText.ts";
 import { runTranslationRequest } from "../src/components/mail/translation/translationRequest.ts";
 import {
   applyTranslationBatch,
@@ -11,77 +10,14 @@ import {
   matchesTranslationRequest,
   startTranslation,
 } from "../src/components/mail/translation/translationStreamState.ts";
-
-const key = {
-  profileId: "profile-a",
-  mailId: "mail-a",
-  requestId: "request-a",
-};
-const options = {
-  source: "auto",
-  target: "zh-CN",
-  mode: "translated",
-  includeSubject: true,
-};
-const first = {
-  ...key,
-  source: "en",
-  subject: "更新主题",
-  segments: { "First paragraph": "第一段", "Mail subject": "更新主题" },
-  completedBatches: 1,
-  totalBatches: 2,
-};
-const second = {
-  ...key,
-  source: "en",
-  segments: { "Second paragraph": "第二段" },
-  completedBatches: 2,
-  totalBatches: 2,
-};
-const complete = {
-  ...second,
-  subject: first.subject,
-  segments: { ...first.segments, ...second.segments },
-};
-
-function fakeMailBody() {
-  const container = { closest: () => null };
-  const spans = new Map();
-  const nodes = ["First paragraph", "Second paragraph"].map((data, index) => ({
-    data,
-    parentElement: container,
-    after: (span) => {
-      spans.set(index, span);
-    },
-  }));
-  const document = {
-    createTreeWalker() {
-      let i = -1;
-      return {
-        get currentNode() {
-          return nodes[i];
-        },
-        nextNode: () => nodes[++i],
-      };
-    },
-    createElement() {
-      return {
-        remove() {
-          for (const [index, span] of spans)
-            if (span === this) spans.delete(index);
-        },
-      };
-    },
-  };
-  const inner = Object.assign(container, { ownerDocument: document });
-  const before = globalThis.NodeFilter;
-  globalThis.NodeFilter = { SHOW_TEXT: 4 };
-  try {
-    return { nodes, spans, render: createBodyTranslationRenderer(inner) };
-  } finally {
-    globalThis.NodeFilter = before;
-  }
-}
+import {
+  complete,
+  fakeMailBody,
+  first,
+  key,
+  options,
+  second,
+} from "./helpers/fakeTranslationBody.mjs";
 
 test("第二批挂起时第一批的标题和正文已进入渲染，第二段保持原文", async () => {
   const body = fakeMailBody();
@@ -111,10 +47,7 @@ test("第二批挂起时第一批的标题和正文已进入渲染，第二段�
       body.render(
         entry.mode === "original"
           ? undefined
-          : {
-              mode: entry.mode,
-              ...entry.result.content,
-            },
+          : { mode: entry.mode, ...entry.result.content },
       );
     },
     matchesTranslationRequest,
@@ -182,6 +115,12 @@ test("部分失败、终态先到与重试不会丢失有效译文或误标完�
   );
   assert.equal(retried.mode, "original");
   assert.equal(retried.completedBatches, 0);
+  assert.equal(retried.completedSegments, 2);
+  assert.equal(
+    startTranslation(retryKey, options, "bilibili", partial, true, true)
+      .completedSegments,
+    0,
+  );
   assert.equal(retried.result.content.subject, first.subject);
   assert.equal(applyTranslationBatch(retried, first), retried);
   assert.equal(failTranslation(retried, retryKey, "网络失败").phase, "partial");
@@ -189,4 +128,27 @@ test("部分失败、终态先到与重试不会丢失有效译文或误标完�
   assert.equal(canReuseTranslation(final, options, "bilibili"), true);
   assert.deepEqual(final.result.content.segments, complete.segments);
   assert.equal(applyTranslationBatch(final, { ...first, ...retryKey }), final);
+});
+
+test("缓存回填不闪烁，只有新到的双语段落加入浮现类", () => {
+  const body = fakeMailBody();
+  const entry = finishTranslation(startTranslation(key, options, "ai"), {
+    ...complete,
+    cached: true,
+  });
+  assert.equal(entry.animateNew, false);
+  body.render({
+    mode: "bilingual",
+    target: "zh-CN",
+    segments: first.segments,
+    animateNew: entry.animateNew,
+  });
+  body.render({
+    mode: "bilingual",
+    target: "zh-CN",
+    segments: complete.segments,
+    animateNew: true,
+  });
+  assert.equal(body.spans.get(0).classList.has("omnimail-tr-enter"), false);
+  assert.equal(body.spans.get(1).classList.has("omnimail-tr-enter"), true);
 });

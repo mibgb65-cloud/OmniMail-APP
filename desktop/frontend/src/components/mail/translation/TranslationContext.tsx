@@ -1,39 +1,17 @@
-import {
-  createContext,
-  useContext,
-  useMemo,
-  useState,
-  type ReactNode,
-} from "react";
+import { createContext, useContext, useMemo, type ReactNode } from "react";
 import { t as globalT, useI18n } from "../../../i18n";
 import { useApp } from "../../../state/AppContext";
 import { localizeSensitiveReason } from "../../../state/sensitiveGuardState";
 import { detectMailLanguage } from "./translationLanguages";
-import {
-  readTranslationPreferences,
-  type TranslationPreferences,
-} from "./translationPreferences";
+import { useTranslationSession } from "./useTranslationSession";
 import {
   deriveEffectiveTranslationEntry,
   revokeSoftTranslationEntry,
 } from "./translationSensitiveSync";
-import { updateScopedTranslation } from "./translationSessionCache";
-import {
-  changeTranslationMode,
-  type TranslationEntry,
-} from "./translationStreamState";
+import { useCachedTranslation } from "./useCachedTranslation";
+import { changeTranslationMode } from "./translationStreamState";
 import type { TranslationMode } from "./translationTypes";
-import {
-  useTranslationRequests,
-  type UpdateTranslationEntry,
-} from "./useTranslationRequests";
-
-type ProfileTranslationState = {
-  scope: string;
-  token: object;
-  entries: Record<string, TranslationEntry>;
-  preferences: TranslationPreferences;
-};
+import { useTranslationRequests } from "./useTranslationRequests";
 
 function useMailTranslations() {
   const { lang, isEn, t } = useI18n();
@@ -54,20 +32,17 @@ function useMailTranslations() {
       ? [settings.aiProvider, settings.aiBaseUrl, settings.aiModel]
       : [settings.translationEndpoint, settings.translationTimeoutSec]),
   ]);
-  const initialState = (): ProfileTranslationState => ({
-    scope,
-    token: {},
-    entries: {},
-    preferences: readTranslationPreferences(key, isEn),
-  });
-  const [saved, setSaved] = useState(initialState);
-  const state = saved.scope === scope ? saved : initialState();
-  if (saved !== state) setSaved(state);
-  const { entries, preferences, token } = state;
   const id = mail?.id ?? "";
-  const rawEntry = Object.prototype.hasOwnProperty.call(entries, id)
-    ? entries[id]
-    : undefined;
+  const selectedMessage = mail?.messages.find((m) => m.id === id);
+  const { rawEntry, preferences, token, update, updateFor, savePreferences } =
+    useTranslationSession(
+      scope,
+      key,
+      isEn,
+      id,
+      mail?.subject ?? "",
+      selectedMessage,
+    );
   const recordedBlock = id ? aiStore.sensitiveBlocks[id] : undefined;
   const hardBlocked =
     mail?.folder === "spam" ||
@@ -80,13 +55,14 @@ function useMailTranslations() {
     ? localizeSensitiveReason(recordedBlock.reason, lang)
     : "";
   const entry = deriveEffectiveTranslationEntry(
-    rawEntry,
+    hardBlocked && rawEntry?.errorCode !== "ERR_AI_SENSITIVE_BLOCKED"
+      ? undefined
+      : rawEntry,
     recordedBlock,
     isSensitiveOverridden,
     softReason,
   );
   const result = entry?.result;
-  const selectedMessage = mail?.messages.find((m) => m.id === id);
   const detectedLanguage = useMemo(
     () =>
       detectMailLanguage(
@@ -110,16 +86,14 @@ function useMailTranslations() {
         : "";
   const disabled = !id || Boolean(disabledReason);
 
-  const savePreferences = (next: TranslationPreferences) => {
-    setSaved((p) => (p.token === token ? { ...p, preferences: next } : p));
-    try {
-      localStorage.setItem(key, JSON.stringify(next));
-    } catch {
-      /* 本次进程仍可使用。 */
-    }
-  };
-  const update: UpdateTranslationEntry = (change) =>
-    setSaved((p) => updateScopedTranslation(p, token, id, change));
+  useCachedTranslation(
+    profileId,
+    id,
+    settings.translationProvider,
+    preferences,
+    disabled || !!rawEntry,
+    update,
+  );
   const setMode = (mode: TranslationMode) =>
     update((current) => current && changeTranslationMode(current, mode));
   const revokeSensitiveTranslation = () => {
@@ -128,7 +102,7 @@ function useMailTranslations() {
     update((cur) => revokeSoftTranslationEntry(cur, softReason));
   };
 
-  const translate = useTranslationRequests({
+  const { translate, cancel } = useTranslationRequests({
     profileId,
     provider: settings.translationProvider,
     mailId: id,
@@ -137,7 +111,7 @@ function useMailTranslations() {
     entry,
     isSensitiveOverridden,
     onSensitiveBlock: aiStore.recordSensitiveBlock,
-    update,
+    updateFor,
   });
   return {
     mailId: id,
@@ -152,14 +126,16 @@ function useMailTranslations() {
     preferences,
     savePreferences,
     translate,
+    cancel,
     setMode,
     pending: entry?.phase === "pending",
     partial: entry?.phase === "partial",
-    hasTranslation:
-      entry?.phase === "partial" || Boolean(entry?.completedBatches),
+    hasTranslation: Boolean(entry?.completedSegments),
     failed: entry?.phase === "failed" || entry?.phase === "partial",
-    completedBatches: entry?.completedBatches ?? 0,
-    totalBatches: entry?.totalBatches ?? 0,
+    completedSegments: entry?.completedSegments ?? 0,
+    totalSegments: entry?.totalSegments ?? 0,
+    cached: !!entry?.cached,
+    animateNew: !!entry?.animateNew,
     error: entry?.error,
     errorCode: entry?.errorCode,
     isSensitiveOverridden,

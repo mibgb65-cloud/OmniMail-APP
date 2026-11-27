@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { useI18n } from "../../../i18n";
 import { openSafeExternalUrl } from "../../../state/desktopActions";
 import scrollbarReset from "../../../styles/scrollbar-reset.css?raw";
+import translationMotion from "../../../styles/translation-text-motion.css?raw";
 import type { DarkHtmlMode, ThemeMode } from "../../../types/settings";
 import type { LightboxImageItem } from "../../../types/ui";
 import {
@@ -45,7 +46,7 @@ export function SafeMailHtmlView({
     const host = hostRef.current;
     if (!host) return;
     const root = host.shadowRoot ?? host.attachShadow({ mode: "open" });
-    root.innerHTML = `<style>${scrollbarReset}\n${SHADOW_BASE_CSS}</style><div class="mail-html-inner">${normalizedHtml}</div><style class="omnimail-theme-style"></style>`;
+    root.innerHTML = `<style>${scrollbarReset}\n${SHADOW_BASE_CSS}\n${translationMotion}</style><div class="mail-html-inner">${normalizedHtml}</div><style class="omnimail-theme-style"></style>`;
     renderTranslation.current = null;
   }, [normalizedHtml]);
 

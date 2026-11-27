@@ -1,12 +1,15 @@
 import { Events } from "@wailsio/runtime";
 import { useEffect, useRef } from "react";
-import { TranslateMail } from "../../../../bindings/omnimail/services/aiservice";
+import {
+  CancelAiRequest,
+  TranslateMail,
+} from "../../../../bindings/omnimail/services/aiservice";
 import { useI18n } from "../../../i18n";
 import { parseBackendError } from "../../../services/backendClient";
 import type { SensitiveBlockTier } from "../../../state/sensitiveGuardState";
 import { isWailsDesktop } from "../../../state/storageHelpers";
 import type { TranslationProvider } from "../../../types/settings";
-import { isLanguage } from "./translationLanguages";
+import { readBatch } from "./translationProgress";
 import { runTranslationRequest } from "./translationRequest";
 import {
   applyTranslationBatch,
@@ -16,52 +19,13 @@ import {
   finishTranslation,
   matchesTranslationRequest,
   startTranslation,
-  type TranslationBatch,
   type TranslationEntry,
-  type TranslationRequestKey,
 } from "./translationStreamState";
 import type { TranslationOptions } from "./translationTypes";
 
 export type UpdateTranslationEntry = (
   update: (entry?: TranslationEntry) => TranslationEntry | undefined,
 ) => void;
-
-function readBatch(
-  key: TranslationRequestKey,
-  payload: unknown,
-): TranslationBatch | undefined {
-  if (!matchesTranslationRequest(key, payload)) return;
-  const data = payload as Record<string, unknown>;
-  const { totalBatches, completedBatches } = data;
-  if (
-    typeof totalBatches !== "number" ||
-    !Number.isInteger(totalBatches) ||
-    totalBatches < 1 ||
-    typeof completedBatches !== "number" ||
-    !Number.isInteger(completedBatches) ||
-    completedBatches < 1 ||
-    completedBatches > totalBatches ||
-    typeof data.segments !== "object" ||
-    !data.segments ||
-    Array.isArray(data.segments)
-  )
-    return;
-  const segments = Object.fromEntries(
-    Object.entries(data.segments).filter(
-      ([, value]) => typeof value === "string",
-    ),
-  );
-  return {
-    ...key,
-    completedBatches,
-    totalBatches,
-    segments,
-    source: isLanguage(data.source) ? data.source : "auto",
-    subject: typeof data.subject === "string" ? data.subject : undefined,
-    failureMessage:
-      typeof data.failureMessage === "string" ? data.failureMessage : undefined,
-  };
-}
 
 export function useTranslationRequests({
   profileId,
@@ -72,7 +36,7 @@ export function useTranslationRequests({
   entry,
   isSensitiveOverridden,
   onSensitiveBlock,
-  update,
+  updateFor,
 }: {
   profileId: string;
   provider: TranslationProvider;
@@ -86,7 +50,7 @@ export function useTranslationRequests({
     tier: SensitiveBlockTier,
     reason: string,
   ) => void;
-  update: UpdateTranslationEntry;
+  updateFor: (options: TranslationOptions) => UpdateTranslationEntry;
 }) {
   const { t } = useI18n();
   const running = useRef(new Map<object, Map<string, () => void>>());
@@ -98,13 +62,15 @@ export function useTranslationRequests({
     };
   }, [token]);
 
-  return async (
+  const translate = async (
     options: TranslationOptions,
     preserveMode = false,
     allowSensitiveOverride?: boolean,
+    forceRefresh = false,
   ) => {
     if (!mailId || disabled || entry?.phase === "pending") return;
-    if (canReuseTranslation(entry, options, provider)) {
+    const update = updateFor(options);
+    if (!forceRefresh && canReuseTranslation(entry, options, provider)) {
       update(
         (current) => current && changeTranslationMode(current, options.mode),
       );
@@ -112,14 +78,26 @@ export function useTranslationRequests({
     }
     const scope = running.current.get(token) ?? new Map<string, () => void>();
     if (scope.has(mailId)) return;
-    scope.set(mailId, () => undefined);
     running.current.set(token, scope);
     const key = { profileId, mailId, requestId: crypto.randomUUID() };
+    let stopped = false;
+    const cancel = () => {
+      stopped = true;
+      void CancelAiRequest(key.requestId).catch(() => undefined);
+    };
+    scope.set(mailId, cancel);
     const shouldOverride = Boolean(
       allowSensitiveOverride ?? isSensitiveOverridden,
     );
     update((previous) =>
-      startTranslation(key, options, provider, previous, preserveMode),
+      startTranslation(
+        key,
+        options,
+        provider,
+        previous,
+        preserveMode,
+        forceRefresh,
+      ),
     );
     try {
       if (!isWailsDesktop()) throw new Error(t("translation.desktopOnlyError"));
@@ -137,13 +115,15 @@ export function useTranslationRequests({
             target: options.target,
             includeSubject: options.includeSubject,
             consentConfirmed: true,
+            resume: !forceRefresh && entry?.phase === "partial",
+            forceRefresh,
             allowSensitiveOverride: shouldOverride || undefined,
           });
-          scope.set(mailId, () => void request.cancel().catch(() => undefined));
           return request;
         },
         (payload) => {
           const batch = readBatch(key, payload);
+          if (batch?.initial && stopped) cancel();
           if (batch) update((current) => applyTranslationBatch(current, batch));
         },
         matchesTranslationRequest,
@@ -162,13 +142,18 @@ export function useTranslationRequests({
         failTranslation(
           current,
           key,
-          code ? message : t("translation.failedCheckSettings"),
+          stopped ? "" : code ? message : t("translation.failedCheckSettings"),
           code || undefined,
+          stopped && !code?.includes("SENSITIVE"),
         ),
       );
     } finally {
       scope.delete(mailId);
       if (!scope.size) running.current.delete(token);
     }
+  };
+  return {
+    translate,
+    cancel: () => running.current.get(token)?.get(mailId)?.(),
   };
 }

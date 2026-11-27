@@ -15,9 +15,10 @@ import (
 )
 
 type Gateway struct {
-	mu      sync.Mutex
-	bus     *events.Bus
-	cancels map[string]context.CancelFunc
+	translating sync.Map
+	mu          sync.Mutex
+	bus         *events.Bus
+	cancels     map[string]context.CancelFunc
 }
 
 func NewGateway(bus *events.Bus) *Gateway {

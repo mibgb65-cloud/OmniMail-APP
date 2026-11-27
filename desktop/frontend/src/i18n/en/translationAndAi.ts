@@ -4,6 +4,23 @@ import type {
 } from "../zh/translationAndAi.ts";
 
 export const translation = {
+  liveBadge: "Translating",
+  failedBadge: "Translation failed",
+  streaming: "Live preview",
+  stop: "Stop",
+  preparing: "Preparing segments…",
+  segmentProgress: "{done} / {total} segments translated ({percent}%)",
+  toolbarPercent: "Translating {percent}%",
+  savedFailure: "Saved {done} / {total} · Segment {next} failed ({error})",
+  savedPaused: "Paused · Saved {done} / {total} segments",
+  resumeAt: "Resume at segment {next}",
+  firstFailed: "0 / {total} segments complete · {error}",
+  retryFailed: "Try again",
+  refresh: "Retranslate",
+  localBadge: "Cached locally",
+  localHint:
+    "Saved on this device. No retranslation is needed after restarting.",
+  segmentTotal: "{total} segments",
   translate: "Translate",
   translating: "Translating…",
   translated: "Translated",

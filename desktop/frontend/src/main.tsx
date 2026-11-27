@@ -34,6 +34,8 @@ import "./styles/mail-card.css";
 import "./styles/mail-reader.css";
 import "./styles/mail-security-banner.css";
 import "./styles/mail-translation.css";
+import "./styles/translation-progress.css";
+import "./styles/translation-text-motion.css";
 import "./styles/mail-translation-guard.css";
 import "./styles/mail-reader-extras.css";
 import "./styles/reader-html-theme.css";

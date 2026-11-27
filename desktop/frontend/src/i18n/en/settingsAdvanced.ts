@@ -101,7 +101,7 @@ export const settingsAdvanced = {
     "When off, only message body is translated. Adjustable per email in Translation options.",
   transPrivacyCacheSection: "Session Cache & Privacy Boundary",
   transPrivacyCacheDesc:
-    "Only visible body text and optional subject are sent after clicking Translate; headers, images, and attachments stay local. Cached in memory for the current session.",
+    "Only visible text and the optional subject are sent when you translate. Each completed batch is saved in this workspace so you can resume after restarting.",
   transEngineSection: "Translation Engine & Endpoint",
   transBilibiliFreeOption: "Bilibili Free Translate (Recommended)",
   transNoApiKeySub: "No API Key required",

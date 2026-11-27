@@ -108,7 +108,12 @@ func RunMigrations(db *sql.DB) error {
 		}
 	}
 	if !hasMigrationVersion(db, 4) {
-		return migrateDraftInlineImages(db)
+		if err := migrateDraftInlineImages(db); err != nil {
+			return err
+		}
+	}
+	if err := ensureMailTranslationMigration(db); err != nil {
+		return err
 	}
 	return nil
 }

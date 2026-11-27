@@ -1,5 +1,7 @@
 import { useI18n } from "../../../i18n/index.ts";
-import { Icon } from "../../common/Icon.tsx";
+import { TranslationStatusBadge } from "./TranslationStatusBadge";
+import { progressNote, retryLabel } from "./bannerProgress.ts";
+import { TranslationTrack } from "./TranslationTrack.tsx";
 import { getLanguages, type SourceLanguage } from "./translationLanguages.ts";
 import {
   getTranslationModes,
@@ -15,8 +17,10 @@ export interface TranslationBannerViewProps {
   hasTranslation: boolean;
   failed: boolean;
   disabled: boolean;
-  completedBatches: number;
-  totalBatches: number;
+  completedSegments: number;
+  totalSegments: number;
+  cached: boolean;
+  onCancel: () => void;
   error?: string;
   errorCode?: string;
   isSensitiveOverridden: boolean;
@@ -32,23 +36,14 @@ export function TranslationBannerView(props: TranslationBannerViewProps) {
   const { lang, t: tr } = useI18n();
   const {
     result,
-    language,
     pending,
     partial,
     hasTranslation,
     failed,
-    disabled,
-    completedBatches,
-    totalBatches,
+    completedSegments: done,
+    totalSegments: total,
     error,
     errorCode,
-    isSensitiveOverridden,
-    mode,
-    onSetMode,
-    onRetry,
-    onTranslateAnyway,
-    onRevokeOverride,
-    onOpenSettings,
   } = props;
   if (!result && !error && !pending) return null;
 
@@ -58,45 +53,32 @@ export function TranslationBannerView(props: TranslationBannerViewProps) {
     errorCode === "ERR_AI_SENSITIVE_SOFT_BLOCKED";
   const isHardBlocked = !pending && errorCode === "ERR_AI_SENSITIVE_BLOCKED";
   const showOverrideTag =
-    isSensitiveOverridden && hasTranslation && !pending && !isHardBlocked;
+    props.isSensitiveOverridden && hasTranslation && !pending && !isHardBlocked;
 
   const languageMap = getLanguages(lang);
   const modes = getTranslationModes(tr);
   const value = result?.content;
   const detectedSource =
-    value && value.source !== "auto" ? value.source : language;
+    value && value.source !== "auto" ? value.source : props.language;
   const source =
     detectedSource === "auto"
       ? tr("translation.autoDetect")
       : languageMap[detectedSource];
-  const progress =
-    totalBatches > 0
-      ? tr("translation.bannerBatchProgress", {
-          done: completedBatches,
-          total: totalBatches,
-        })
-      : "";
-  const renderedLabel =
-    mode === "original"
-      ? tr("translation.bannerShowingOriginal")
-      : mode === "translated"
-        ? tr("translation.bannerInlineRendered")
-        : tr("translation.bannerBilingualRendered");
+  const phase = pending
+    ? "pending"
+    : partial
+      ? "partial"
+      : failed
+        ? "failed"
+        : "complete";
+  const pair = `${source} → ${value ? languageMap[value.target] : ""}`;
   const note = isSoftBlocked
     ? error
       ? tr("translation.softBlockedWithReason", { reason: error })
       : tr("translation.softBlockedDefaultNote")
     : isHardBlocked
       ? error || tr("translation.hardBlockedDefaultNote")
-      : pending
-        ? tr("translation.bannerTranslating", { progress })
-        : partial
-          ? tr("translation.bannerPartialFailed", {
-              progress,
-              error: error ?? "",
-            })
-          : error ||
-            `${source} → ${value ? languageMap[value.target] : ""} · ${renderedLabel}`;
+      : progressNote(tr, phase, pair, done, total, error);
 
   const toneClass = isSoftBlocked
     ? " is-sensitive-soft"
@@ -107,28 +89,27 @@ export function TranslationBannerView(props: TranslationBannerViewProps) {
   return (
     <div
       className={`translation-banner${toneClass}`}
+      data-phase={toneClass ? undefined : phase}
       data-sensitive-banner={
         isSoftBlocked ? "soft" : isHardBlocked ? "hard" : undefined
       }
     >
       <div className="translation-banner-status" role="status">
-        {isSoftBlocked ? (
-          <span className="pill translation-badge is-soft">
-            <Icon name="shieldWarning" size={14} />
-            {tr("translation.privacyGuardBadge")}
-          </span>
-        ) : isHardBlocked ? (
-          <span className="pill translation-badge is-hard">
-            <Icon name="lock" size={14} />
-            {tr("translation.hardBlockedBadge")}
-          </span>
-        ) : (
-          <span className="pill translation-badge">
-            <Icon name="language" size={14} />
-            {tr("translation.translate")}
-          </span>
-        )}
+        <TranslationStatusBadge
+          phase={phase}
+          soft={isSoftBlocked}
+          hard={isHardBlocked}
+        />
         <span>{note}</span>
+        {pending && <small>{tr("translation.streaming")}</small>}
+        {phase === "complete" && (
+          <small
+            className="translation-local"
+            title={tr("translation.localHint")}
+          >
+            {tr("translation.localBadge")}
+          </small>
+        )}
         {showOverrideTag && (
           <span className="pill translation-override-pill">
             <span className="ai-override-dot" aria-hidden="true" />
@@ -141,12 +122,12 @@ export function TranslationBannerView(props: TranslationBannerViewProps) {
           <button
             type="button"
             className="btn btn-ghost btn-sm translation-override-revoke"
-            onClick={onRevokeOverride}
+            onClick={props.onRevokeOverride}
           >
             {tr("translation.revokeOverrideBtn")}
           </button>
         )}
-        {value && (pending || hasTranslation) && (
+        {value && (pending || partial || hasTranslation) && (
           <div
             className="translation-display-modes"
             role="group"
@@ -156,8 +137,8 @@ export function TranslationBannerView(props: TranslationBannerViewProps) {
               <button
                 type="button"
                 key={id}
-                aria-pressed={mode === id}
-                onClick={() => onSetMode(id)}
+                aria-pressed={props.mode === id}
+                onClick={() => props.onSetMode(id)}
               >
                 {label}
               </button>
@@ -168,8 +149,8 @@ export function TranslationBannerView(props: TranslationBannerViewProps) {
           <button
             type="button"
             className="btn btn-sm translation-override-cta"
-            disabled={disabled}
-            onClick={onTranslateAnyway}
+            disabled={props.disabled}
+            onClick={props.onTranslateAnyway}
           >
             {tr("translation.translateAnywayBtn")}
           </button>
@@ -177,21 +158,43 @@ export function TranslationBannerView(props: TranslationBannerViewProps) {
         {failed && result && !isSoftBlocked && !isHardBlocked && (
           <button
             type="button"
-            className="btn btn-secondary btn-sm"
-            disabled={disabled}
-            onClick={onRetry}
+            className="btn translation-retry btn-sm"
+            disabled={props.disabled}
+            onClick={props.onRetry}
           >
-            {tr("translation.retryTranslate")}
+            {retryLabel(tr, partial, done)}
+          </button>
+        )}
+        {pending && (
+          <button className="btn btn-ghost btn-sm" onClick={props.onCancel}>
+            {tr("translation.stop")}
+          </button>
+        )}
+        {phase === "complete" && (
+          <button
+            className="btn btn-ghost btn-sm"
+            disabled={props.disabled}
+            onClick={props.onRetry}
+          >
+            {tr("translation.refresh")}
           </button>
         )}
         <button
           type="button"
           className="btn btn-ghost btn-sm"
-          onClick={onOpenSettings}
+          onClick={props.onOpenSettings}
         >
           {tr("translation.bannerSettingsShort")}
         </button>
       </div>
+      {!toneClass && (
+        <TranslationTrack
+          phase={phase}
+          done={done}
+          total={total}
+          cached={props.cached}
+        />
+      )}
     </div>
   );
 }

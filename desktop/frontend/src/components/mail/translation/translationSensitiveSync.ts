@@ -12,6 +12,10 @@ export function revokeSoftTranslationEntry(
     phase: "failed",
     completedBatches: 0,
     totalBatches: 0,
+    completedSegments: 0,
+    totalSegments: 0,
+    animateNew: false,
+    cached: false,
     error: reason,
     errorCode: "ERR_AI_SENSITIVE_SOFT_BLOCKED",
     result: {

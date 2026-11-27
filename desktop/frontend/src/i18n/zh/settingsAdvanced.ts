@@ -88,7 +88,7 @@ export const settingsAdvanced = {
   transSyncSubjectDesc: "关闭时只翻译正文。可在邮件顶部翻译选项中按封调整。",
   transPrivacyCacheSection: "本地译文缓存与隐私边界",
   transPrivacyCacheDesc:
-    "仅在点击「开始翻译」后发送可见文字和所选主题，不发送邮件头、图片或附件。译文只在当前工作空间会话中缓存。",
+    "仅在翻译时发送可见文字和所选主题，不发送邮件头、图片或附件。每批译文保存在本地工作空间，重启后可继续。",
   transEngineSection: "翻译引擎与接口配置",
   transBilibiliFreeOption: "哔哩哔哩免费翻译",
   transNoApiKeySub: "默认推荐 · 无需 API Key",

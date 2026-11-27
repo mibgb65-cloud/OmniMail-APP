@@ -74,9 +74,9 @@ func batchTranslationSegmentsForProvider(segments []string, provider string) ([]
 		return nil, translationSizeError()
 	}
 	const batchLimit = 4800
-	maxSegments, preferredSize := 45, batchLimit
+	maxSegments, preferredSize := 10, 2400
 	if provider == config.TranslationProviderFree {
-		maxSegments, preferredSize = 12, 1600
+		maxSegments, preferredSize = 6, 1100
 	}
 	var batches [][]string
 	var batch []string

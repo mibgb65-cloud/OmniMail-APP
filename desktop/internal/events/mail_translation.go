@@ -10,9 +10,13 @@ type MailTranslationRequestKey struct {
 
 type MailTranslationBatchPayload struct {
 	MailTranslationRequestKey
-	Source           string            `json:"source"`
-	Subject          string            `json:"subject,omitempty"`
-	Segments         map[string]string `json:"segments"`
-	CompletedBatches int               `json:"completedBatches"`
-	TotalBatches     int               `json:"totalBatches"`
+	Source            string            `json:"source"`
+	Subject           string            `json:"subject,omitempty"`
+	Segments          map[string]string `json:"segments"`
+	CompletedBatches  int               `json:"completedBatches"`
+	TotalBatches      int               `json:"totalBatches"`
+	CompletedSegments int               `json:"completedSegments"`
+	TotalSegments     int               `json:"totalSegments"`
+	Cached            bool              `json:"cached,omitempty"`
+	Initial           bool              `json:"initial,omitempty"`
 }
