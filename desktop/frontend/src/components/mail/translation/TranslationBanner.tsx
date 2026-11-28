@@ -19,6 +19,7 @@ export function TranslationBanner() {
       disabled={t.disabled}
       completedSegments={t.completedSegments}
       totalSegments={t.totalSegments}
+      failedSegments={t.failedSegments}
       cached={t.cached}
       onCancel={t.cancel}
       error={t.error}

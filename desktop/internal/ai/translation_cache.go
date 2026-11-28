@@ -47,7 +47,6 @@ func (g *Gateway) GetCachedMailTranslation(ctx context.Context, sess *profilemgr
 		return CachedMailTranslation{}, apperr.New(apperr.CodeInvalidInput, "邮件或翻译设置无效")
 	}
 	key := translationCacheKey{id, req.Target, req.Provider, translationEngineKey(settings), req.IncludeSubject}
-	// 正常浏览未翻译的邮件只做主键探测，不为一次缓存未命中扫描整封 HTML。
 	var found bool
 	if err := sess.DB.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM mail_translations WHERE `+translationIdentity+`)`,
 		id, key.target, key.provider, key.engine, key.includeSubject).Scan(&found); err != nil {
@@ -70,9 +69,10 @@ const translationIdentity = `mail_id=? AND target_lang=? AND provider=? AND engi
 func loadMailTranslationCache(ctx context.Context, db *sql.DB, k translationCacheKey, in translationInput) (CachedMailTranslation, error) {
 	var c CachedMailTranslation
 	var raw string
-	err := db.QueryRowContext(ctx, `SELECT segments_json,source_lang,failure_message,updated_at FROM mail_translations
+	var failedSegs int
+	err := db.QueryRowContext(ctx, `SELECT segments_json,source_lang,failure_message,failed_segments,updated_at FROM mail_translations
 	WHERE `+translationIdentity+` AND content_hash=?`,
-		k.mailID, k.target, k.provider, k.engine, k.includeSubject, in.hash).Scan(&raw, &c.Source, &c.FailureMessage, &c.UpdatedAt)
+		k.mailID, k.target, k.provider, k.engine, k.includeSubject, in.hash).Scan(&raw, &c.Source, &c.FailureMessage, &failedSegs, &c.UpdatedAt)
 	if errors.Is(err, sql.ErrNoRows) {
 		return c, nil
 	}
@@ -98,6 +98,8 @@ func loadMailTranslationCache(ctx context.Context, db *sql.DB, k translationCach
 		}
 	}
 	c.CompletedSegments = len(c.Segments)
+	rem := max(0, c.TotalSegments-c.CompletedSegments)
+	c.FailedSegments = min(max(0, failedSegs), rem)
 	c.Subject, c.Target, c.MailID = c.Segments[in.subject], k.target, k.mailID
 	c.Status = translationStatus(c.MailTranslation)
 	c.Found, c.Cached = true, true
@@ -116,14 +118,15 @@ func upsertMailTranslationCache(ctx context.Context, db *sql.DB, k translationCa
 	if err != nil {
 		return err
 	}
+	failed := min(max(0, r.FailedSegments), max(0, r.TotalSegments-r.CompletedSegments))
 	_, err = db.ExecContext(ctx, `INSERT INTO mail_translations(mail_id,target_lang,provider,engine_key,include_subject,
-	source_lang,subject_translated,segments_json,total_segments,completed_segments,status,failure_message,content_hash,updated_at)
-	VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(mail_id,target_lang,provider,engine_key,include_subject) DO UPDATE SET
+	source_lang,subject_translated,segments_json,total_segments,completed_segments,failed_segments,status,failure_message,content_hash,updated_at)
+	VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(mail_id,target_lang,provider,engine_key,include_subject) DO UPDATE SET
 	source_lang=excluded.source_lang,subject_translated=excluded.subject_translated,segments_json=excluded.segments_json,
-	total_segments=excluded.total_segments,completed_segments=excluded.completed_segments,status=excluded.status,
-	failure_message=excluded.failure_message,content_hash=excluded.content_hash,updated_at=excluded.updated_at`,
-		k.mailID, k.target, k.provider, k.engine, k.includeSubject, r.Source, r.Subject, string(raw), r.TotalSegments, r.CompletedSegments,
-		translationStatus(r), r.FailureMessage, hash, time.Now().UnixMilli())
+	total_segments=excluded.total_segments,completed_segments=excluded.completed_segments,failed_segments=excluded.failed_segments,
+	status=excluded.status,failure_message=excluded.failure_message,content_hash=excluded.content_hash,updated_at=excluded.updated_at`,
+		k.mailID, k.target, k.provider, k.engine, k.includeSubject, r.Source, r.Subject, string(raw),
+		r.TotalSegments, r.CompletedSegments, failed, translationStatus(r), r.FailureMessage, hash, time.Now().UnixMilli())
 	if err != nil {
 		return apperr.New(apperr.CodeInternal, "无法保存本地翻译进度")
 	}

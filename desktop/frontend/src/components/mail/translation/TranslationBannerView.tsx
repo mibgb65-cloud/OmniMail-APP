@@ -19,6 +19,7 @@ export interface TranslationBannerViewProps {
   disabled: boolean;
   completedSegments: number;
   totalSegments: number;
+  failedSegments?: number;
   cached: boolean;
   onCancel: () => void;
   error?: string;
@@ -34,16 +35,12 @@ export interface TranslationBannerViewProps {
 
 export function TranslationBannerView(props: TranslationBannerViewProps) {
   const { lang, t: tr } = useI18n();
+  const { result, pending, partial, hasTranslation, failed, error, errorCode } =
+    props;
   const {
-    result,
-    pending,
-    partial,
-    hasTranslation,
-    failed,
     completedSegments: done,
     totalSegments: total,
-    error,
-    errorCode,
+    failedSegments = 0,
   } = props;
   if (!result && !error && !pending) return null;
 
@@ -78,8 +75,7 @@ export function TranslationBannerView(props: TranslationBannerViewProps) {
       : tr("translation.softBlockedDefaultNote")
     : isHardBlocked
       ? error || tr("translation.hardBlockedDefaultNote")
-      : progressNote(tr, phase, pair, done, total, error);
-
+      : progressNote(tr, phase, pair, done, total, error, failedSegments);
   const toneClass = isSoftBlocked
     ? " is-sensitive-soft"
     : isHardBlocked
@@ -162,7 +158,7 @@ export function TranslationBannerView(props: TranslationBannerViewProps) {
             disabled={props.disabled}
             onClick={props.onRetry}
           >
-            {retryLabel(tr, partial, done)}
+            {retryLabel(tr, partial, done, total, failedSegments)}
           </button>
         )}
         {pending && (

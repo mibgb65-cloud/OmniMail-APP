@@ -17,6 +17,7 @@ type MailTranslationBatchPayload struct {
 	TotalBatches      int               `json:"totalBatches"`
 	CompletedSegments int               `json:"completedSegments"`
 	TotalSegments     int               `json:"totalSegments"`
+	FailedSegments    int               `json:"failedSegments,omitempty"`
 	Cached            bool              `json:"cached,omitempty"`
 	Initial           bool              `json:"initial,omitempty"`
 }

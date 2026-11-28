@@ -134,6 +134,7 @@ function useMailTranslations() {
     failed: entry?.phase === "failed" || entry?.phase === "partial",
     completedSegments: entry?.completedSegments ?? 0,
     totalSegments: entry?.totalSegments ?? 0,
+    failedSegments: entry?.failedSegments ?? 0,
     cached: !!entry?.cached,
     animateNew: !!entry?.animateNew,
     error: entry?.error,

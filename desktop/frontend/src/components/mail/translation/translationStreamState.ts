@@ -1,18 +1,18 @@
 import type { TranslationMode, TranslationOptions } from "./translationTypes";
 import type { TranslationProvider } from "../../../types/settings";
-
 import {
   matchesTranslationRequest,
   type TranslationRequestKey,
   type TranslationBatch,
   type TranslationEntry,
 } from "./translationProgress.ts";
+
 export {
   matchesTranslationRequest,
   type TranslationRequestKey,
   type TranslationBatch,
   type TranslationEntry,
-} from "./translationProgress.ts";
+};
 
 export function sameTranslationSettings(
   a: TranslationOptions,
@@ -58,6 +58,7 @@ export function startTranslation(
     totalBatches: 0,
     completedSegments: retry?.completedSegments ?? 0,
     totalSegments: retry?.totalSegments ?? 0,
+    failedSegments: 0,
     animateNew: false,
   };
 }
@@ -73,10 +74,7 @@ export function changeTranslationMode(
     result:
       mode === "original"
         ? entry.result
-        : {
-            ...entry.result,
-            options: { ...entry.result.options, mode },
-          },
+        : { ...entry.result, options: { ...entry.result.options, mode } },
   };
 }
 
@@ -103,6 +101,7 @@ export function applyTranslationBatch(
     totalBatches: batch.totalBatches,
     completedSegments: batch.completedSegments,
     totalSegments: batch.totalSegments,
+    failedSegments: batch.failedSegments ?? 0,
     cached: batch.cached,
     animateNew: !replace,
     result: {
@@ -138,6 +137,7 @@ export function finishTranslation(
   return {
     ...updated,
     phase: "complete",
+    failedSegments: 0,
     completedBatches: snapshot.completedBatches,
     result: {
       ...updated.result,
@@ -176,12 +176,10 @@ export function failTranslation(
       errorCode,
     } satisfies TranslationEntry;
   }
+  const hasDone = Object.keys(entry.result.content.segments).length > 0;
   return {
     ...entry,
-    phase:
-      paused || Object.keys(entry.result.content.segments).length > 0
-        ? "partial"
-        : "failed",
+    phase: paused || hasDone ? "partial" : "failed",
     error,
     errorCode,
   } satisfies TranslationEntry;

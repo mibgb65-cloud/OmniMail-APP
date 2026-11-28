@@ -12,8 +12,12 @@ export const translation = {
   segmentProgress: "{done} / {total} segments translated ({percent}%)",
   toolbarPercent: "Translating {percent}%",
   savedFailure: "Saved {done} / {total} · Segment {next} failed ({error})",
+  savedSkipped:
+    "{done} / {total} translated · {failed} kept original ({error})",
+  savedSkippedPlain: "{done} / {total} translated · {failed} kept original",
   savedPaused: "Paused · Saved {done} / {total} segments",
   resumeAt: "Resume at segment {next}",
+  retrySkipped: "Retry failed items",
   firstFailed: "0 / {total} segments complete · {error}",
   retryFailed: "Try again",
   refresh: "Retranslate",

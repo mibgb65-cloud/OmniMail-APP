@@ -17,6 +17,7 @@ interface Progress {
   totalBatches: number;
   completedSegments: number;
   totalSegments: number;
+  failedSegments?: number;
   cached?: boolean;
 }
 
@@ -71,7 +72,7 @@ export function readBatch(
   if (!matchesTranslationRequest(key, payload)) return;
   const d = payload as Record<string, unknown>;
   if (
-    !count(d.totalSegments, 1, 400) ||
+    !count(d.totalSegments, 1, 800) ||
     !count(d.completedSegments, 0, d.totalSegments) ||
     !count(d.totalBatches, 1, d.totalSegments) ||
     !count(d.completedBatches, 0, d.totalBatches) ||
@@ -80,16 +81,18 @@ export function readBatch(
     Array.isArray(d.segments)
   )
     return;
+  const failedSegments = d.failedSegments === undefined ? 0 : d.failedSegments;
+  if (!count(failedSegments, 0, d.totalSegments - d.completedSegments)) return;
   const segments = Object.entries(d.segments);
   if (
     segments.length > d.completedSegments ||
     !segments.every(
       ([k, v]) =>
         k.length > 0 &&
-        k.length <= 9600 &&
+        k.length <= 120000 &&
         typeof v === "string" &&
         v.length > 0 &&
-        v.length <= 32000,
+        v.length <= 200000,
     )
   )
     return;
@@ -102,6 +105,7 @@ export function readBatch(
       typeof d.failureMessage === "string" ? d.failureMessage : undefined,
     completedSegments: d.completedSegments,
     totalSegments: d.totalSegments,
+    failedSegments,
     completedBatches: d.completedBatches,
     totalBatches: d.totalBatches,
     cached: d.cached === true,

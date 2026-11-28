@@ -156,9 +156,13 @@ func runTwoTranslationBatches(t *testing.T, failSecond bool) {
 	case <-ctx.Done():
 		t.Fatal("等待终态快照超时")
 	}
+	wantCalls := int32(2)
+	if failSecond {
+		wantCalls = 3
+	}
 	if final.err != nil || final.result.Subject != first.Subject || final.result.TotalBatches != 2 ||
-		final.result.Segments[paragraphs[0]] != first.Segments[paragraphs[0]] || requests.Load() != 2 {
-		t.Fatalf("终态应包含已校验的第一批，且只发出两次批量请求：%v", final.err)
+		final.result.Segments[paragraphs[0]] != first.Segments[paragraphs[0]] || requests.Load() != wantCalls {
+		t.Fatalf("终态应包含已校验的第一批（调用次数 got=%d want=%d）：%v", requests.Load(), wantCalls, final.err)
 	}
 	if failSecond {
 		if final.result.CompletedBatches != 1 || len(batches) != 0 || final.result.Segments[paragraphs[13]] != "" {

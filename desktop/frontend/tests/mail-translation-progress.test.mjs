@@ -98,9 +98,11 @@ test("部分失败、终态先到与重试不会丢失有效译文或误标完�
   const started = startTranslation(key, options, "bilibili");
   const partial = finishTranslation(started, {
     ...first,
+    failedSegments: 1,
     failureMessage: "翻译服务暂时限制请求，请稍后再试。",
   });
   assert.equal(partial.phase, "partial");
+  assert.equal(partial.failedSegments, 1);
   assert.match(partial.error, /限制请求/);
   assert.equal(partial.result.content.segments["First paragraph"], "第一段");
   assert.equal(canReuseTranslation(partial, options, "bilibili"), false);

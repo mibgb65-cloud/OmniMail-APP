@@ -4,8 +4,8 @@ import (
 	"context"
 	"regexp"
 	"strings"
-	"time"
 	"unicode"
+	"unicode/utf8"
 
 	"omnimail/internal/apperr"
 	"omnimail/internal/config"
@@ -39,6 +39,7 @@ type MailTranslation struct {
 	FailureMessage    string            `json:"failureMessage,omitempty"`
 	CompletedSegments int               `json:"completedSegments"`
 	TotalSegments     int               `json:"totalSegments"`
+	FailedSegments    int               `json:"failedSegments,omitempty"`
 	Cached            bool              `json:"cached,omitempty"`
 }
 
@@ -73,7 +74,7 @@ func (g *Gateway) TranslateMail(callCtx context.Context, sess *profilemgr.Sessio
 	if err != nil {
 		return MailTranslation{}, err
 	}
-	ctx, cancel := context.WithTimeout(sess.Ctx, 120*time.Second)
+	ctx, cancel := context.WithCancel(sess.Ctx)
 	if !g.registerCancel(req.RequestID, cancel) {
 		cancel()
 		return MailTranslation{}, apperr.New(apperr.CodeInvalidInput, "翻译请求已在运行")
@@ -101,10 +102,20 @@ func (g *Gateway) TranslateMail(callCtx context.Context, sess *profilemgr.Sessio
 	return g.translatePending(ctx, sess.DB, key, input, req, engine)
 }
 
+func isEastAsianScript(r rune) bool {
+	return unicode.Is(unicode.Han, r) || unicode.Is(unicode.Hiragana, r) ||
+		unicode.Is(unicode.Katakana, r) || unicode.Is(unicode.Hangul, r)
+}
+
 func canTranslateText(text string) bool {
-	if !strings.ContainsAny(text, " \t\r\n") &&
-		(strings.Contains(text, "@") || strings.Contains(text, "://") || strings.HasPrefix(text, "www.")) {
-		return false
+	if !strings.ContainsAny(text, " \t\r\n") {
+		if strings.Contains(text, "@") || strings.Contains(text, "://") || strings.HasPrefix(text, "www.") {
+			return false
+		}
+		// 过滤无空白的超长哈希、追踪参数、Base64/JWT 等非自然语言噪声串（保留正常中日韩长句）。
+		if utf8.RuneCountInString(text) > 120 && !strings.ContainsFunc(text, isEastAsianScript) {
+			return false
+		}
 	}
 	return strings.ContainsFunc(text, unicode.IsLetter)
 }
