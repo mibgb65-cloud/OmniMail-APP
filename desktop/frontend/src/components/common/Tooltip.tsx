@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
+import { formatPlatformShortcut, isMacClient } from "../../utils/platform";
 
 export type TooltipPlacement = "bottom" | "top" | "right" | "left";
 
@@ -168,7 +169,11 @@ export function Tooltip({
             {badge !== undefined && Number(badge) > 0 && (
               <span className="tooltip-badge">{badge}</span>
             )}
-            {shortcut && <kbd className="tooltip-kbd">{shortcut}</kbd>}
+            {shortcut && (
+              <kbd className="tooltip-kbd">
+                {formatPlatformShortcut(shortcut, isMacClient())}
+              </kbd>
+            )}
           </div>,
           document.body,
         )}

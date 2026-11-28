@@ -22,6 +22,7 @@ import {
 import { useI18n } from "./i18n";
 import { AppProvider, useApp } from "./state/AppContext";
 import { useLaunchSplash } from "./state/useLaunchSplash";
+import { usePlatformDomSync } from "./state/usePlatformDomSync";
 import { usePresence } from "./state/usePresence";
 
 function blockChromeContextMenu(e: MouseEvent<HTMLElement>) {
@@ -31,8 +32,11 @@ function blockChromeContextMenu(e: MouseEvent<HTMLElement>) {
 }
 
 function OmniMailShell() {
-  const { viewport, workspace, aiStore, toastStore } = useApp();
+  const { viewport, workspace, aiStore, toastStore, updateStore } = useApp();
   const { t } = useI18n();
+  const { isMac, dataPlatform, isFullscreen } = usePlatformDomSync(
+    updateStore.buildInfo.platform,
+  );
   const contactsNav = useContactsNavState();
   const splash = useLaunchSplash(workspace.accounts.length);
   const activeRoute = resolveStageRoute(workspace.screen);
@@ -54,6 +58,8 @@ function OmniMailShell() {
     <div onContextMenu={blockChromeContextMenu}>
       <div
         className="app-boot-stage"
+        data-platform={dataPlatform}
+        data-fullscreen={isMac && isFullscreen ? "true" : undefined}
         data-splash-state={splash.workspaceSplashState}
       >
         {isOnboarding ? (
@@ -61,6 +67,8 @@ function OmniMailShell() {
         ) : (
           <div
             className="app-shell"
+            data-platform={dataPlatform}
+            data-fullscreen={isMac && isFullscreen ? "true" : undefined}
             data-density={workspace.settings.density}
             data-viewport={viewport}
           >

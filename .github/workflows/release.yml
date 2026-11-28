@@ -21,8 +21,16 @@ permissions:
   contents: write
 
 jobs:
-  release-windows:
-    runs-on: windows-latest
+  prepare:
+    runs-on: ubuntu-latest
+    outputs:
+      skip: ${{ steps.meta.outputs.skip }}
+      tag: ${{ steps.meta.outputs.tag }}
+      sha: ${{ steps.meta.outputs.sha }}
+      channel: ${{ steps.meta.outputs.channel }}
+      win_pkg: ${{ steps.meta.outputs.win_pkg }}
+      mac_pkg: ${{ steps.meta.outputs.mac_pkg }}
+      notes_file: ${{ steps.meta.outputs.notes_file }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -30,79 +38,90 @@ jobs:
 
       - name: 校验发布标签语义、所属分支与版本更新文档
         id: meta
-        shell: pwsh
         env:
           INPUT_TAG: ${{ inputs.tag }}
         run: |
-          $ErrorActionPreference = 'Stop'
+          set -euo pipefail
           git fetch origin prod:refs/remotes/origin/prod test:refs/remotes/origin/test --tags --force
 
-          $isDispatch = "${{ github.event_name }}" -eq "workflow_dispatch"
-          $tag = if ($isDispatch) { $env:INPUT_TAG.Trim() } else { "${{ github.ref_name }}".Trim() }
+          if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
+            TAG="$(printf '%s' "$INPUT_TAG" | xargs)"
+          else
+            TAG="$(printf '%s' "${{ github.ref_name }}" | xargs)"
+          fi
 
-          if ($tag -match '[.-]alpha\.') {
-            Write-Host "检测到 alpha 标签 '$tag'：按分支治理规范仅保留标签，跳过线上打包。"
-            "skip=true" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          if [[ "$TAG" =~ [.-]alpha\. ]]; then
+            echo "检测到 alpha 标签 '$TAG'：按分支治理规范仅保留标签，跳过线上打包。"
+            echo "skip=true" >> "$GITHUB_OUTPUT"
             exit 0
-          }
+          fi
 
-          $tagSha = (git rev-list -n 1 "refs/tags/$tag" 2>$null)
-          if ($LASTEXITCODE -ne 0 -or -not $tagSha) {
-            throw "远端未找到标签 'refs/tags/$tag'，请先在对应分支创建并推送标签。"
-          }
-          $tagSha = $tagSha.Trim()
+          TAG_SHA="$(git rev-list -n 1 "refs/tags/$TAG" 2>/dev/null || true)"
+          if [[ -z "$TAG_SHA" ]]; then
+            echo "远端未找到标签 'refs/tags/$TAG'，请先在对应分支创建并推送标签。" >&2
+            exit 1
+          fi
 
-          $stableRegex = '^v(?<major>0|[1-9]\d*)\.(?<minor>0|[1-9]\d*)\.(?<patch>0|[1-9]\d*)$'
-          $betaRegex   = '^v(?<major>0|[1-9]\d*)\.(?<minor>0|[1-9]\d*)\.(?<patch>0|[1-9]\d*)[.-]beta\.(?<pre>[1-9]\d*)$'
+          STABLE_RE='^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$'
+          BETA_RE='^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)[.-]beta\.([1-9][0-9]*)$'
 
-          if ($tag -match $stableRegex) {
-            $channel = "stable"
-            $pkgVer = "v$($Matches.major).$($Matches.minor).$($Matches.patch)"
-            git merge-base --is-ancestor $tagSha refs/remotes/origin/prod
-            if ($LASTEXITCODE -ne 0) {
-              throw "正式生产版标签 '$tag' ($tagSha) 不属于 prod 分支提交历史，已拒绝发版。"
-            }
-          } elseif ($tag -match $betaRegex) {
-            $channel = "beta"
-            $pkgVer = "v$($Matches.major).$($Matches.minor).$($Matches.patch).beta.$($Matches.pre)"
-            git merge-base --is-ancestor $tagSha refs/remotes/origin/test
-            if ($LASTEXITCODE -ne 0) {
-              throw "Beta 测试版标签 '$tag' ($tagSha) 不属于 test 分支提交历史，已拒绝发版。"
-            }
-          } else {
-            throw "非法发布标签 '$tag'。仅支持 prod 正式版 vX.Y.Z 或 test 测试版 vX.Y.Z-beta.N。"
-          }
+          if [[ "$TAG" =~ $STABLE_RE ]]; then
+            CHANNEL="stable"
+            PKG_VER="v${BASH_REMATCH[1]}.${BASH_REMATCH[2]}.${BASH_REMATCH[3]}"
+            if ! git merge-base --is-ancestor "$TAG_SHA" refs/remotes/origin/prod; then
+              echo "正式生产版标签 '$TAG' ($TAG_SHA) 不属于 prod 分支提交历史，已拒绝发版。" >&2
+              exit 1
+            fi
+          elif [[ "$TAG" =~ $BETA_RE ]]; then
+            CHANNEL="beta"
+            PKG_VER="v${BASH_REMATCH[1]}.${BASH_REMATCH[2]}.${BASH_REMATCH[3]}.beta.${BASH_REMATCH[4]}"
+            if ! git merge-base --is-ancestor "$TAG_SHA" refs/remotes/origin/test; then
+              echo "Beta 测试版标签 '$TAG' ($TAG_SHA) 不属于 test 分支提交历史，已拒绝发版。" >&2
+              exit 1
+            fi
+          else
+            echo "非法发布标签 '$TAG'。仅支持 prod 正式版 vX.Y.Z 或 test 测试版 vX.Y.Z-beta.N。" >&2
+            exit 1
+          fi
 
-          git checkout --detach $tagSha
-          if ($LASTEXITCODE -ne 0) { throw "检出标签提交 $tagSha 失败" }
+          git checkout --detach "$TAG_SHA"
+          NOTES_FILE="docs/releases/$TAG.md"
+          if [[ ! -f "$NOTES_FILE" ]] || (( $(wc -c < "$NOTES_FILE") < 20 )); then
+            echo "缺少版本更新文档 '$NOTES_FILE'。必须先在 docs/releases/ 新增对应版本更新文档并合入目标分支，再推送标签发版。" >&2
+            exit 1
+          fi
 
-          $notesFile = "docs/releases/$tag.md"
-          if (-not (Test-Path -LiteralPath $notesFile) -or (Get-Item -LiteralPath $notesFile).Length -lt 20) {
-            throw "缺少版本更新文档 '$notesFile'。按项目发版规范，必须先在 docs/releases/ 新增对应版本更新文档并合入目标分支，再推送标签触发机器人发版。"
-          }
+          WIN_PKG="OmniMail-windows-Setup-${PKG_VER}.exe"
+          MAC_PKG="OmniMail-macos-universal-${PKG_VER}.dmg"
+          {
+            echo "skip=false"
+            echo "tag=$TAG"
+            echo "sha=$TAG_SHA"
+            echo "channel=$CHANNEL"
+            echo "win_pkg=$WIN_PKG"
+            echo "mac_pkg=$MAC_PKG"
+            echo "notes_file=$NOTES_FILE"
+          } >> "$GITHUB_OUTPUT"
 
-          $pkgFile = "OmniMail-windows-Setup-$pkgVer.exe"
-          "skip=false" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
-          "tag=$tag" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
-          "sha=$tagSha" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
-          "channel=$channel" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
-          "pkg_file=$pkgFile" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
-          "notes_file=$notesFile" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
-          Write-Host "Verified release tag: tag=$tag sha=$tagSha channel=$channel pkg_file=$pkgFile notes=$notesFile"
+  build-windows:
+    needs: prepare
+    if: needs.prepare.outputs.skip != 'true'
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.prepare.outputs.sha }}
 
       - uses: actions/setup-go@v5
-        if: steps.meta.outputs.skip != 'true'
         with:
           go-version: '1.26.x'
           cache-dependency-path: desktop/go.sum
 
       - uses: actions/setup-node@v4
-        if: steps.meta.outputs.skip != 'true'
         with:
           node-version-file: .nvmrc
 
       - name: 安装 pnpm、Task、Wails 与 NSIS
-        if: steps.meta.outputs.skip != 'true'
         shell: pwsh
         run: |
           npm install -g pnpm@12.6.0
@@ -116,7 +135,6 @@ jobs:
           }
 
       - name: 执行全量门禁验证并构建带 OmniMail 签名的 Windows NSIS 安装包
-        if: steps.meta.outputs.skip != 'true'
         shell: pwsh
         env:
           WINDOWS_SIGN_PFX_BASE64: ${{ secrets.WINDOWS_SIGN_PFX_BASE64 }}
@@ -128,40 +146,119 @@ jobs:
           task verify
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           powershell -NoProfile -ExecutionPolicy Bypass -File ./desktop/build/windows/package-windows.ps1 `
-            -Version "${{ steps.meta.outputs.tag }}" `
+            -Version "${{ needs.prepare.outputs.tag }}" `
             -ReleaseRepo "${{ github.repository }}"
 
-          $exe = "dist/release/${{ steps.meta.outputs.tag }}/${{ steps.meta.outputs.pkg_file }}"
+          $exe = "dist/release/${{ needs.prepare.outputs.tag }}/${{ needs.prepare.outputs.win_pkg }}"
           $sig = Get-AuthenticodeSignature -FilePath $exe
           if (-not $sig.SignerCertificate -or $sig.SignerCertificate.Subject -notmatch "CN=OmniMail") {
             throw "构建产物未通过 CN=OmniMail 数字签名复核：$exe"
           }
-          Write-Host "Verified installer signature: $($sig.SignerCertificate.Subject) ($($sig.SignerCertificate.Thumbprint))"
 
-      - name: 由机器人读取更新文档自动创建并发布 GitHub Release
-        if: steps.meta.outputs.skip != 'true'
-        shell: pwsh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-windows
+          path: dist/release/${{ needs.prepare.outputs.tag }}/${{ needs.prepare.outputs.win_pkg }}
+          if-no-files-found: error
+
+  build-macos:
+    needs: prepare
+    if: needs.prepare.outputs.skip != 'true'
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.prepare.outputs.sha }}
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.26.x'
+          cache-dependency-path: desktop/go.sum
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+
+      - name: 安装 pnpm、Task 与 Wails
+        run: |
+          npm install -g pnpm@12.6.0
+          go install github.com/go-task/task/v3/cmd/task@v3.53.1
+          go install github.com/wailsapp/wails/v3/cmd/wails3@v3.1.0
+          task setup
+
+      - name: 执行 Go 单元测试与 macOS Universal DMG 打包
+        env:
+          APPLE_CERT_P12_BASE64: ${{ secrets.APPLE_CERT_P12_BASE64 }}
+          APPLE_CERT_PASSWORD: ${{ secrets.APPLE_CERT_PASSWORD }}
+          APPLE_SIGN_IDENTITY: ${{ secrets.APPLE_SIGN_IDENTITY }}
+          APPLE_NOTARY_KEY_ID: ${{ secrets.APPLE_NOTARY_KEY_ID }}
+          APPLE_NOTARY_ISSUER_ID: ${{ secrets.APPLE_NOTARY_ISSUER_ID }}
+          APPLE_NOTARY_PRIVATE_KEY_BASE64: ${{ secrets.APPLE_NOTARY_PRIVATE_KEY_BASE64 }}
+        run: |
+          set -euo pipefail
+          task bindings
+          task frontend:build
+          (cd desktop && go test ./...)
+          bash ./desktop/build/darwin/package-darwin.sh \
+            --version "${{ needs.prepare.outputs.tag }}" \
+            --repo "${{ github.repository }}"
+          DMG="dist/release/${{ needs.prepare.outputs.tag }}/${{ needs.prepare.outputs.mac_pkg }}"
+          test -s "$DMG"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-macos
+          path: dist/release/${{ needs.prepare.outputs.tag }}/${{ needs.prepare.outputs.mac_pkg }}
+          if-no-files-found: error
+
+  publish-release:
+    needs: [prepare, build-windows, build-macos]
+    if: needs.prepare.outputs.skip != 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.prepare.outputs.sha }}
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-windows
+          path: dist/publish
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-macos
+          path: dist/publish
+
+      - name: 生成统一双平台 SHA256SUMS.txt 并原子发布 GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.prepare.outputs.tag }}
+          SHA: ${{ needs.prepare.outputs.sha }}
+          CHANNEL: ${{ needs.prepare.outputs.channel }}
+          WIN_PKG: ${{ needs.prepare.outputs.win_pkg }}
+          MAC_PKG: ${{ needs.prepare.outputs.mac_pkg }}
+          NOTES_FILE: ${{ needs.prepare.outputs.notes_file }}
         run: |
-          $ErrorActionPreference = 'Stop'
-          $tag   = "${{ steps.meta.outputs.tag }}"
-          $sha   = "${{ steps.meta.outputs.sha }}"
-          $ch    = "${{ steps.meta.outputs.channel }}"
-          $notes = "${{ steps.meta.outputs.notes_file }}"
-          $dir   = "dist/release/$tag"
-          $exe   = "$dir/${{ steps.meta.outputs.pkg_file }}"
-          $sum   = "$dir/SHA256SUMS.txt"
+          set -euo pipefail
+          test -s "dist/publish/$WIN_PKG"
+          test -s "dist/publish/$MAC_PKG"
+          test -s "$NOTES_FILE"
 
-          if (-not (Test-Path -LiteralPath $exe)) { throw "未找到安装包产物：$exe" }
-          if (-not (Test-Path -LiteralPath $sum)) { throw "未找到校验文件：$sum" }
+          pushd dist/publish >/dev/null
+          sha256sum "$WIN_PKG" "$MAC_PKG" > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+          popd >/dev/null
 
-          gh release view $tag >$null 2>&1
-          if ($LASTEXITCODE -eq 0) {
-            gh release upload $tag $exe $sum --clobber
-            gh release edit $tag --title "OmniMail $tag" --notes-file $notes
-          } else {
-            $flags = @("--notes-file", $notes, "--target", $sha, "--title", "OmniMail $tag")
-            if ($ch -eq "beta") { $flags += "--prerelease" } else { $flags += "--latest" }
-            gh release create $tag $exe $sum @flags
-          }
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "dist/publish/$WIN_PKG" "dist/publish/$MAC_PKG" "dist/publish/SHA256SUMS.txt" --clobber
+            gh release edit "$TAG" --title "OmniMail $TAG" --notes-file "$NOTES_FILE"
+          else
+            FLAGS=(--notes-file "$NOTES_FILE" --target "$SHA" --title "OmniMail $TAG")
+            if [[ "$CHANNEL" == "beta" ]]; then
+              FLAGS+=(--prerelease)
+            else
+              FLAGS+=(--latest)
+            fi
+            gh release create "$TAG" "dist/publish/$WIN_PKG" "dist/publish/$MAC_PKG" "dist/publish/SHA256SUMS.txt" "${FLAGS[@]}"
+          fi

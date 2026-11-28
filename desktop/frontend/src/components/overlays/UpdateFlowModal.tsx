@@ -4,6 +4,7 @@ import { DEFAULT_GITHUB_RELEASES_URL } from "../../services/updaterApi";
 import { useApp } from "../../state/AppContext";
 import { openSafeExternalUrl } from "../../state/desktopActions";
 import type { UpdateStage } from "../../types/ui";
+import { isMacClient } from "../../utils/platform";
 import {
   formatVersionTag,
   resolveBuildChannel,
@@ -24,6 +25,7 @@ export function UpdateFlowModal({
   const { workspace, updateStore } = useApp();
   const { isEn, t, formatTime } = useI18n();
   const { buildInfo, checkResult, checking, flowState, progress } = updateStore;
+  const isMac = isMacClient(buildInfo.platform);
   const [btnStatus, setBtnStatus] = useState<AsyncActionStatus>("idle");
 
   const triggerManualCheck = useCallback(async () => {
@@ -108,7 +110,13 @@ export function UpdateFlowModal({
                 onClick={() => void updateStore.openDownloadFolder()}
               >
                 <Icon name="folder" size={14} />
-                <span>{t("updater.modalOpenDownloadDirBtn")}</span>
+                <span>
+                  {t(
+                    isMac
+                      ? "updater.macRevealInFinderBtn"
+                      : "updater.modalOpenDownloadDirBtn",
+                  )}
+                </span>
               </button>
             )}
           </div>
@@ -135,10 +143,16 @@ export function UpdateFlowModal({
                 type="button"
                 className="btn btn-primary btn-sm tup-btn-ready"
                 disabled={flowState === "installing"}
-                onClick={() => void updateStore.installReadyUpdate(true)}
+                onClick={() => void updateStore.installReadyUpdate(!isMac)}
               >
                 <Icon name="checkCircle" size={14} />
-                <span>{t("updater.popSilentRestartBtn")}</span>
+                <span>
+                  {t(
+                    isMac
+                      ? "updater.macOpenDmgBtn"
+                      : "updater.popSilentRestartBtn",
+                  )}
+                </span>
               </button>
             ) : checkResult?.hasUpdate ? (
               <button

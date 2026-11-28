@@ -24,6 +24,17 @@ export interface FilteredPickerDirectory {
   showEnterpriseExtras: boolean;
 }
 
+export function adaptPickerPresetsForPlatform(
+  items: ProviderCatalogItem[],
+  isMac: boolean,
+  macMuseSubtitle: string,
+): ProviderCatalogItem[] {
+  if (!isMac) return items;
+  return items.map((item) =>
+    item.id === "muse" ? { ...item, subtitle: macMuseSubtitle } : item,
+  );
+}
+
 export function countProvidersByCategory(
   items: ProviderCatalogItem[],
 ): PickerCounts {

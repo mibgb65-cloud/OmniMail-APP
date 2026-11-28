@@ -2,10 +2,12 @@ import { useI18n } from "../../i18n";
 import { museMailApi, parseBackendError } from "../../services/backendClient";
 import { useApp } from "../../state/AppContext";
 import { MUSE_OFFICIAL_GUIDE_URL } from "../../types/muse";
+import { isMacClient } from "../../utils/platform";
 import {
   AsyncActionButton,
   waitSuccessHold,
 } from "../common/AsyncActionButton";
+import { Icon } from "../common/Icon";
 import { MuseConnectForm } from "./MuseConnectForm";
 import { resolveInitialMuseAccountName } from "./museConnectPolling";
 import { PreparationGuideCard } from "./ProbeReportList";
@@ -16,8 +18,9 @@ import {
 import { useMuseLoginAutoFlow } from "./useMuseLoginAutoFlow";
 
 export function MuseConnectModal() {
-  const { workspace, museStore, toastStore } = useApp();
+  const { workspace, museStore, toastStore, updateStore } = useApp();
   const { t } = useI18n();
+  const isMac = isMacClient(updateStore.buildInfo.platform);
   const flow = useMuseLoginAutoFlow(museStore.status);
 
   const steps = [t("muse.prepStep1"), t("muse.prepStep2"), t("muse.prepStep3")];
@@ -63,7 +66,7 @@ export function MuseConnectModal() {
   };
 
   const canSubmit =
-    Boolean(flow.verifiedEmail) || flow.loginStage === "login_open";
+    !isMac && (Boolean(flow.verifiedEmail) || flow.loginStage === "login_open");
 
   return (
     <ProviderConnectShell
@@ -94,8 +97,26 @@ export function MuseConnectModal() {
         provider="muse"
         name={t("muse.providerName")}
         domainHint={t("muse.providerDomain")}
-        pillLabel={t("muse.summaryPill")}
+        pillLabel={isMac ? t("muse.macWindowsOnlySub") : t("muse.summaryPill")}
       />
+
+      {isMac && (
+        <div
+          className="settings-card"
+          style={{
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 8,
+            padding: "9px 12px",
+            background: "var(--status-warning-bg)",
+            color: "var(--status-warning)",
+            fontSize: 12.5,
+          }}
+        >
+          <Icon name="alertCircle" size={15} />
+          <span>{t("muse.macWindowsOnlyBanner")}</span>
+        </div>
+      )}
 
       <div className="pcm-columns">
         <PreparationGuideCard

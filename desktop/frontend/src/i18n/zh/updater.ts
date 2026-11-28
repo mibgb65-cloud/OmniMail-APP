@@ -93,4 +93,28 @@ export const updater = {
   modalManualInstallBtn: "向导模式安装",
   modalOpenDownloadDirBtn: "打开安装包目录",
   modalErrorRetryBtn: "重试检查",
+
+  macOpenDmgBtn: "打开 DMG 安装映像",
+  macRevealInFinderBtn: "在 Finder 中显示",
+  macReadyStage: "SHA-256 校验通过，点击打开 DMG 拖入应用程序即可升级",
+  macPopSilentHint:
+    "点击下载并完成 SHA-256 校验后，将自动挂载 DMG 卷宗，拖入 Applications 覆盖即可保留全部本地数据",
+  macChipReadyWide: "已校验 · 打开 DMG",
+  macChipReadyLaptop: "打开 DMG",
+  macChipTooltipReady:
+    "新版本 {version} 已通过 SHA-256 校验 · 点击打开 DMG 安装映像",
+  macToastReadyTitle: "新版本 {version} DMG 已校验就绪",
+  macToastReadyDetail:
+    "点击顶栏或关于页「打开 DMG 安装映像」并拖入 Applications 完成覆盖升级",
+  macAboutStatusReady: "DMG 已就绪",
+  macAboutCardBannerReady:
+    "新版本 {version} 已通过 SHA-256 强校验，点击打开 DMG 并拖入 Applications 完成升级",
+  macAboutSecurityDesc:
+    "仅从受信任 HTTPS 源流式下载 Universal DMG，强制比对 SHA256SUMS.txt；覆盖升级时 100% 保留本地空间与钥匙串凭据",
+  macUpgradeStepsTitle: "macOS 三步覆盖升级说明",
+  macUpgradeStep1: "点击下方「打开 DMG 安装映像」自动挂载新版本磁盘卷宗；",
+  macUpgradeStep2:
+    "先退出当前 OmniMail（⌘Q），再将卷宗内的 OmniMail.app 拖入 Applications 文件夹选择「替换」；",
+  macUpgradeStep3:
+    "重新打开应用即可，位于 ~/Library/Application Support/OmniMail 的全部本地空间与缓存将无损保留。",
 };

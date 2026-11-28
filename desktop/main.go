@@ -144,6 +144,7 @@ func main() {
 	services.AttachDiagnosticRuntime(diagSvc, app, mainWin)
 	services.AttachWorkBuddyRuntime(wbMailSvc, app, mainWin)
 	attachWindowLifecycle(app, mainWin, desktopSvc, geom, hideBoot)
+	setupPlatformRuntime(app, desktopSvc)
 
 	tray := setupSystemTray(app, desktopSvc, profMgr)
 	toastQueue := startSystemToastQueue()

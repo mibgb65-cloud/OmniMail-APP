@@ -4,6 +4,7 @@ import (
 	_ "embed"
 	"fmt"
 	"path/filepath"
+	"runtime"
 	"strings"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
@@ -76,7 +77,11 @@ func emitLaunchIntent(app *application.App, intent LaunchIntent) {
 
 func setupSystemTray(app *application.App, svc *DesktopService, profMgr *profilemgr.Manager) *application.SystemTray {
 	tray := app.SystemTray.New()
-	if len(embeddedWindowsICO) > 0 {
+	if runtime.GOOS == "darwin" {
+		if len(embeddedAppIconPNG) > 0 {
+			tray.SetIcon(embeddedAppIconPNG)
+		}
+	} else if len(embeddedWindowsICO) > 0 {
 		tray.SetIcon(embeddedWindowsICO)
 	} else if len(embeddedAppIconPNG) > 0 {
 		tray.SetIcon(embeddedAppIconPNG)

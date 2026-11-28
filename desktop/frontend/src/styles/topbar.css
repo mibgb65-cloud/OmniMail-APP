@@ -1,5 +1,6 @@
-/* 顶栏恒定 52px 浮层卡与中央连续自适应搜索框（垂直恒定、水平平滑） */
+/* 顶栏恒定 52px 浮层卡与中央连续自适应搜索框（含 macOS 原生红绿灯避让） */
 .topbar {
+  --topbar-mac-inset: 76px;
   height: 52px;
   min-height: 52px;
   flex-shrink: 0;
@@ -15,6 +16,33 @@
   overflow: hidden;
   --wails-draggable: drag;
   -webkit-app-region: drag;
+}
+
+[data-platform="darwin"] .topbar {
+  padding-left: var(--topbar-mac-inset, 76px);
+  transition: padding-left 180ms var(--ease-standard);
+}
+
+[data-platform="darwin"][data-fullscreen="true"] .topbar {
+  padding-left: 14px;
+}
+
+[data-platform="darwin"] .onboarding-page .window-drag-region {
+  padding-left: 68px;
+  transition: padding-left 180ms var(--ease-standard);
+}
+
+[data-platform="darwin"][data-fullscreen="true"]
+  .onboarding-page
+  .window-drag-region {
+  padding-left: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-platform="darwin"] .topbar,
+  [data-platform="darwin"] .onboarding-page .window-drag-region {
+    transition: none !important;
+  }
 }
 
 .window-drag-region {
@@ -139,61 +167,4 @@
   height: 20px;
   padding: 0 6px;
   font-size: 11px;
-}
-.topbar-lang-btn,
-.topbar-settings-btn {
-  height: 32px;
-  border-radius: 8px;
-  background: var(--bg-surface);
-}
-.topbar-lang-btn {
-  padding: 0 10px;
-  font-size: 12px;
-}
-.topbar-settings-btn {
-  width: 32px;
-}
-.theme-segmented {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  padding: 2px;
-  height: 32px;
-  border-radius: 8px;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-default);
-  gap: 2px;
-}
-.theme-seg-btn {
-  position: relative;
-  z-index: 1;
-  width: 26px;
-  height: 26px;
-  border-radius: 6px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--text-muted);
-}
-html:not([data-theme="dark"]) .theme-seg-btn[data-seg-theme="light"],
-html[data-theme="dark"] .theme-seg-btn[data-seg-theme="dark"] {
-  color: var(--text-ink);
-}
-.win-controls {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  padding-left: 8px;
-  margin-left: 2px;
-  border-left: 1px solid var(--border-default);
-  flex-shrink: 0;
-}
-.win-controls .icon-btn {
-  width: 28px;
-  height: 28px;
-  border-radius: 6px;
-}
-.win-close-btn:hover {
-  background: var(--status-danger-bg);
-  color: var(--status-danger);
 }

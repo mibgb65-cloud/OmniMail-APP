@@ -1,5 +1,6 @@
 import { formatUnixTimestamp, useI18n } from "../../i18n";
 import { useApp } from "../../state/AppContext";
+import { isMacClient } from "../../utils/platform";
 import {
   formatBuildTimestamp,
   formatSpeedBps,
@@ -14,22 +15,20 @@ export function AboutVersionCard() {
   const { lang, t } = useI18n();
   const { buildInfo, prefs, checkResult, checking, flowState, progress } =
     updateStore;
+  const isMac = isMacClient(buildInfo.platform);
 
   const curVer = formatVersionTag(buildInfo.version);
-  const buildChannel = resolveBuildChannel(
-    buildInfo.channel,
-    buildInfo.version,
-  );
+  const ch = resolveBuildChannel(buildInfo.channel, buildInfo.version);
   const channelBadgeClass =
-    buildChannel === "alpha"
+    ch === "alpha"
       ? "pill pill-alpha"
-      : buildChannel === "beta"
+      : ch === "beta"
         ? "pill pill-warning"
         : "pill pill-accent";
   const channelBadgeLabel =
-    buildChannel === "alpha"
+    ch === "alpha"
       ? t("settings.aboutAlphaBadge")
-      : buildChannel === "beta"
+      : ch === "beta"
         ? t("settings.aboutBetaBadge")
         : t("settings.aboutStableBadge");
   const latestVer = formatVersionTag(
@@ -40,7 +39,6 @@ export function AboutVersionCard() {
   const speedPart = speed
     ? t("updater.chipDownloadingSpeedPart", { speed })
     : "";
-
   const formattedBuildTime = formatBuildTimestamp(buildInfo.buildTime);
   const builtAt = formattedBuildTime
     ? t("settings.aboutBuiltAtPart", { time: formattedBuildTime })
@@ -65,12 +63,41 @@ export function AboutVersionCard() {
       ? "pill pill-accent"
       : "pill pill-neutral";
   const statusPillLabel = isReady
-    ? t("updater.aboutStatusReady")
+    ? t(isMac ? "updater.macAboutStatusReady" : "updater.aboutStatusReady")
     : isDownloading
       ? t("updater.aboutStatusDownloading", { percent: pct })
       : hasAvail
         ? t("updater.aboutStatusHasUpdate", { version: latestVer })
         : t("updater.aboutStatusLatest");
+  const readyBannerKey = isMac
+    ? "updater.macAboutCardBannerReady"
+    : "updater.aboutCardBannerReady";
+  const readyBtnKey = isMac
+    ? "updater.macOpenDmgBtn"
+    : "updater.popSilentRestartBtn";
+  const bannerIcon = isReady
+    ? "checkCircle"
+    : isError
+      ? "alertCircle"
+      : "sparkle";
+  const bannerText = isReady
+    ? t(readyBannerKey, { version: latestVer })
+    : flowState === "verifying"
+      ? t("updater.aboutCardBannerVerifying")
+      : isDownloading
+        ? t("updater.aboutCardBannerDownloading", {
+            version: latestVer,
+            percent: pct,
+            speedPart,
+          })
+        : isError
+          ? t("updater.aboutCardBannerError", {
+              error:
+                progress?.error ||
+                updateStore.checkError ||
+                t("updater.chipErrorWide"),
+            })
+          : t("updater.aboutCardBannerAvailable", { version: latestVer });
 
   return (
     <div className="settings-card about-hero-card">
@@ -91,7 +118,6 @@ export function AboutVersionCard() {
             </div>
           </div>
         </div>
-
         <button
           type="button"
           className="btn btn-secondary btn-sm"
@@ -116,36 +142,9 @@ export function AboutVersionCard() {
           data-tone={isReady ? "ready" : isError ? "error" : "accent"}
         >
           <div className="about-update-subbanner-text">
-            <Icon
-              name={
-                isReady ? "checkCircle" : isError ? "alertCircle" : "sparkle"
-              }
-              size={15}
-            />
-            <span>
-              {isReady
-                ? t("updater.aboutCardBannerReady", { version: latestVer })
-                : flowState === "verifying"
-                  ? t("updater.aboutCardBannerVerifying")
-                  : isDownloading
-                    ? t("updater.aboutCardBannerDownloading", {
-                        version: latestVer,
-                        percent: pct,
-                        speedPart,
-                      })
-                    : isError
-                      ? t("updater.aboutCardBannerError", {
-                          error:
-                            progress?.error ||
-                            updateStore.checkError ||
-                            t("updater.chipErrorWide"),
-                        })
-                      : t("updater.aboutCardBannerAvailable", {
-                          version: latestVer,
-                        })}
-            </span>
+            <Icon name={bannerIcon} size={15} />
+            <span>{bannerText}</span>
           </div>
-
           <div className="row" style={{ gap: 8, flexShrink: 0 }}>
             <button
               type="button"
@@ -172,9 +171,9 @@ export function AboutVersionCard() {
                 type="button"
                 className="btn btn-primary btn-sm tup-btn-ready"
                 disabled={flowState === "installing"}
-                onClick={() => void updateStore.installReadyUpdate(true)}
+                onClick={() => void updateStore.installReadyUpdate(!isMac)}
               >
-                {t("updater.popSilentRestartBtn")}
+                {t(readyBtnKey)}
               </button>
             ) : (
               <button

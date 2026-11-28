@@ -43,6 +43,8 @@ const DEFAULT_BUILD_INFO: AppBuildInfo = {
   version: "v0.0.1",
   channel: "stable",
   buildTime: "dev",
+  platform: "",
+  arch: "",
   isAlpha: false,
   isBeta: false,
   isPrerelease: false,
