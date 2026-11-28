@@ -1,3 +1,5 @@
+import { connectDock } from "./connectDock.ts";
+
 export const onboarding = {
   pageScrollLabel: "首次使用引导",
   brandTagline: "本地优先的多邮箱桌面工作空间",
@@ -106,19 +108,7 @@ export const onboarding = {
   smtpServerLabel: "发件服务器（SMTP）",
   smtpPortLabel: "SMTP 端口",
   encryptionModeLabel: "加密方式",
-  syncProgressHeading: "连接完成与首次同步",
-  runInBackgroundBtn: "后台继续运行",
-  enterUnifiedInboxBtn: "进入统一收件箱",
-  syncStageSoon: "首次同步即将开始",
-  syncBadgeWaiting: "等待同步",
-  syncBadgeSyncing: "首次同步中",
-  syncBadgeDone: "同步完成",
-  syncBadgePartial: "部分同步失败",
-  syncBadgeFailed: "同步失败",
-  syncProcessedCount: "已处理 {current} / {total} 封待同步的收件箱邮件",
-  syncFailedOrPartialHint: "可进入收件箱查看已下载的邮件，或稍后手动重试同步。",
-  syncOnDemandAttHint: "附件按需下载，不影响阅读。",
-  dpapiSavedHint: "凭据已加密写入本地 DPAPI 凭据盒",
+  ...connectDock,
   legalTermsTab: "用户协议",
   legalPrivacyTab: "隐私政策",
   legalOpenOnlineBtn: "官网在线版",

@@ -39,20 +39,15 @@ export type OverlayModal =
   | { type: "command-palette" }
   | { type: "advanced-search" }
   | { type: "add-account" }
-  | { type: "provider-guide"; provider: ProviderId }
+  | { type: "provider-guide"; provider: ProviderId; restoreTaskId?: string }
   | {
       type: "oauth-flow";
       provider: ProviderId;
       stage: "waiting" | "incomplete";
     }
-  | { type: "manual-imap" }
+  | { type: "manual-imap"; restoreTaskId?: string }
   | { type: "muse-connect" }
   | { type: "workbuddy-connect" }
-  | {
-      type: "sync-progress";
-      accountId: string;
-      accountName: string;
-    }
   | {
       type: "profile-manage";
       mode?: "switch" | "create" | "unlock";

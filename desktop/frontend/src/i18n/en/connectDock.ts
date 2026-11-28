@@ -1,0 +1,38 @@
+import type { connectDock as zhConnectDock } from "../zh/connectDock.ts";
+
+export const connectDock = {
+  connectDockRegionAria: "Background account connection & initial sync",
+  connectDockCloseAria: "Dismiss progress card for {name}",
+  connectDockOverflowExpand: "+{count} background tasks",
+  connectDockOverflowCollapse: "Collapse extra tasks",
+  connectDockTestingTitle: "Testing connection · {name}",
+  connectDockStep1Short: "1/4 DNS",
+  connectDockStep2Short: "2/4 TLS",
+  connectDockStep3Short: "3/4 IMAP",
+  connectDockStep4Short: "4/4 SMTP",
+  connectDockStep1Hint: "Resolving host & checking port reachability…",
+  connectDockStep2Hint: "DNS ✓ · Establishing TLS handshake…",
+  connectDockStep3Hint: "DNS ✓ · TLS ✓ · Verifying IMAP sign-in…",
+  connectDockStep4Hint: "DNS ✓ · TLS ✓ · IMAP ✓ · Verifying SMTP send…",
+  connectDockBgBadge: "Background",
+  connectDockSyncingTitle: "Syncing inbox for the first time…",
+  connectDockSyncingBadgeSoon: "Queued",
+  connectDockSyncingSoonHint: "Starting initial sync…",
+  connectDockSyncProcessed: "Processed {current} / {total} inbox messages",
+  connectDockEncryptedHint: "Encrypted locally",
+  connectDockDoneTitle: "{name} ready · Initial sync complete",
+  connectDockDoneHoverHint: "Hover to pause auto-dismiss, or click × to close",
+  connectDockFailedTitle: "Connection failed · {name}",
+  connectDockFailedBadge: "Action needed",
+  connectDockFailedFallback:
+    "Connection check failed — verify your app password or server settings",
+  connectDockFailedSavedHint: "Form preserved · Click to edit",
+  connectDockExpandEditBtn: "Edit settings",
+  connectDockIssueTitle: "{name} · Initial sync incomplete",
+  connectDockIssueBadge: "Sync issue",
+  connectDockIssueFallback:
+    "Some folders did not finish syncing — retry anytime",
+  connectDockIssueNoPwdHint: "Account connected · No password re-entry needed",
+  connectDockViewDetailsBtn: "View details",
+  connectDockRetrySyncBtn: "Retry sync",
+} satisfies typeof zhConnectDock;

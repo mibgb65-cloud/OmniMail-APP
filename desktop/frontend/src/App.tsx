@@ -8,6 +8,7 @@ import { ContactsSidebar } from "./components/contacts/ContactsSidebar";
 import { DuplicateCenter } from "./components/contacts/duplicates/DuplicateCenter";
 import { useContactsNavState } from "./components/contacts/ContactsWorkspace";
 import { TranslationProvider } from "./components/mail/translation/TranslationContext";
+import { ConnectSyncDock } from "./components/onboarding/ConnectSyncDock";
 import { OnboardingScreen } from "./components/onboarding/OnboardingScreen";
 import { OverlayRouter } from "./components/overlays/OverlayRouter";
 import { LaunchSplash } from "./components/shell/LaunchSplash";
@@ -118,6 +119,7 @@ function OmniMailShell() {
             <ComposeDock />
           </>
         )}
+        <ConnectSyncDock />
         <OverlayRouter />
         <ToastStack
           toasts={toastStore.toasts}

@@ -40,34 +40,17 @@ export interface ProviderGuideFormProps {
   onStepLabelChange: (label: string) => void;
 }
 
-export function ProviderGuideForm({
-  provider,
-  meta,
-  email,
-  accountName,
-  secret,
-  imapHost,
-  imapPort,
-  smtpHost,
-  smtpPort,
-  detectedMxHost,
-  detectedProviderLabel,
-  status,
-  report,
-  onEmailChange,
-  onEmailBlur,
-  onAccountNameChange,
-  onSecretChange,
-  onImapHostChange,
-  onImapPortChange,
-  onSmtpHostChange,
-  onSmtpPortChange,
-  onStepLabelChange,
-}: ProviderGuideFormProps) {
+export function ProviderGuideForm(p: ProviderGuideFormProps) {
   const { t } = useI18n();
-  const [serverOpen, setServerOpen] = useState(false);
-  const secretLabel = t(resolveSecretLabelKey(provider));
-  const showHandshake = status !== "idle" || Boolean(report);
+  const [serverOpen, setServerOpen] = useState(
+    () =>
+      p.imapHost !== p.meta.defaultImapHost ||
+      p.imapPort !== (p.meta.defaultImapPort || 993) ||
+      p.smtpHost !== p.meta.defaultSmtpHost ||
+      p.smtpPort !== (p.meta.defaultSmtpPort || 465),
+  );
+  const secretLabel = t(resolveSecretLabelKey(p.provider));
+  const showHandshake = p.status !== "idle" || Boolean(p.report);
 
   return (
     <div className="pcm-form-col">
@@ -76,37 +59,37 @@ export function ProviderGuideForm({
           <label className="pcm-label">
             {t("onboarding.emailAddressLabel")}
           </label>
-          {detectedMxHost && detectedProviderLabel && (
+          {p.detectedMxHost && p.detectedProviderLabel && (
             <MxDetectedBanner
-              mxHost={detectedMxHost}
-              providerLabel={detectedProviderLabel}
+              mxHost={p.detectedMxHost}
+              providerLabel={p.detectedProviderLabel}
             />
           )}
         </div>
         <input
           type="email"
           className="input"
-          value={email}
-          onChange={(e) => onEmailChange(e.target.value)}
-          onBlur={(e) => onEmailBlur(e.target.value)}
+          value={p.email}
+          onChange={(e) => p.onEmailChange(e.target.value)}
+          onBlur={(e) => p.onEmailBlur(e.target.value)}
           placeholder={
-            meta.emailPlaceholder || t("onboarding.fullEmailPlaceholder")
+            p.meta.emailPlaceholder || t("onboarding.fullEmailPlaceholder")
           }
         />
       </div>
 
       <AccountDisplayNameField
-        provider={provider}
-        email={email}
-        value={accountName}
-        onChange={onAccountNameChange}
+        provider={p.provider}
+        email={p.email}
+        value={p.accountName}
+        onChange={p.onAccountNameChange}
       />
 
       <div className="pcm-field">
         <label className="pcm-label">{secretLabel}</label>
         <PasswordInput
-          value={secret}
-          onChange={onSecretChange}
+          value={p.secret}
+          onChange={p.onSecretChange}
           badgeText={t("onboarding.localEncryptedPill")}
           placeholder={t("onboarding.secretInputPlaceholder")}
           ariaLabel={secretLabel}
@@ -123,7 +106,7 @@ export function ProviderGuideForm({
           onClick={() => setServerOpen((v) => !v)}
         >
           <span className="truncate">
-            {t("onboarding.serverConfigToggle", { provider: meta.name })}
+            {t("onboarding.serverConfigToggle", { provider: p.meta.name })}
           </span>
           <span className="pcm-server-chevron" aria-hidden="true">
             <Icon name="chevronDown" size={15} />
@@ -138,8 +121,8 @@ export function ProviderGuideForm({
               </label>
               <input
                 className="input"
-                value={imapHost}
-                onChange={(e) => onImapHostChange(e.target.value)}
+                value={p.imapHost}
+                onChange={(e) => p.onImapHostChange(e.target.value)}
               />
             </div>
             <div className="pcm-field">
@@ -149,9 +132,9 @@ export function ProviderGuideForm({
               <input
                 className="input"
                 inputMode="numeric"
-                value={String(imapPort)}
+                value={String(p.imapPort)}
                 onChange={(e) =>
-                  onImapPortChange(Number(e.target.value.trim()) || 993)
+                  p.onImapPortChange(Number(e.target.value.trim()) || 993)
                 }
               />
             </div>
@@ -161,8 +144,8 @@ export function ProviderGuideForm({
               </label>
               <input
                 className="input"
-                value={smtpHost}
-                onChange={(e) => onSmtpHostChange(e.target.value)}
+                value={p.smtpHost}
+                onChange={(e) => p.onSmtpHostChange(e.target.value)}
               />
             </div>
             <div className="pcm-field">
@@ -172,9 +155,9 @@ export function ProviderGuideForm({
               <input
                 className="input"
                 inputMode="numeric"
-                value={String(smtpPort)}
+                value={String(p.smtpPort)}
                 onChange={(e) =>
-                  onSmtpPortChange(Number(e.target.value.trim()) || 465)
+                  p.onSmtpPortChange(Number(e.target.value.trim()) || 465)
                 }
               />
             </div>
@@ -184,10 +167,10 @@ export function ProviderGuideForm({
 
       {showHandshake ? (
         <HandshakeSteps
-          running={status === "loading"}
-          report={report}
-          endpointHint={`${imapHost.trim()}:${imapPort}`}
-          onStepLabelChange={onStepLabelChange}
+          running={p.status === "loading"}
+          report={p.report}
+          endpointHint={`${p.imapHost.trim()}:${p.imapPort}`}
+          onStepLabelChange={p.onStepLabelChange}
         />
       ) : (
         <ProviderConnectInfoBanner

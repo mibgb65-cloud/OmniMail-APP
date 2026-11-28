@@ -1,12 +1,7 @@
 import { Events } from "@wailsio/runtime";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { findProviderCatalogItem } from "../../data/providers";
-import {
-  getCurrentLanguage,
-  localizeProviderPreset,
-  t as translateNow,
-  useI18n,
-} from "../../i18n";
+import { localizeProviderPreset, t as translateNow, useI18n } from "../../i18n";
 import { accountApi, parseBackendError } from "../../services/backendClient";
 import { useApp } from "../../state/AppContext";
 import { openSafeExternalUrl } from "../../state/desktopActions";
@@ -27,9 +22,15 @@ export function OAuthFlowModal({
   provider: ProviderId;
   stage: "waiting" | "incomplete";
 }) {
-  const { workspace, toastStore } = useApp();
+  const { workspace, connectStore, toastStore } = useApp();
   const { lang, t } = useI18n();
-  const { refreshProfilesAndAccounts, setOverlay } = workspace;
+  const { refreshProfilesAndAccounts, setOverlay, setScreen } = workspace;
+  const { trackOAuthInitialSync } = connectStore;
+  const screenRef = useRef(workspace.screen);
+  useEffect(() => {
+    screenRef.current = workspace.screen;
+  }, [workspace.screen]);
+
   const rawMeta = findProviderCatalogItem(provider);
   const meta = localizeProviderPreset(rawMeta, lang);
 
@@ -80,15 +81,17 @@ export function OAuthFlowModal({
         if (d.ok && d.account) {
           const account = d.account;
           void refreshProfilesAndAccounts().then(() => {
-            if (!mounted) return;
-            setOverlay({
-              type: "sync-progress",
+            trackOAuthInitialSync({
               accountId: account.id,
-              accountName:
-                getCurrentLanguage() === "en-US"
-                  ? `${account.name} (${account.email})`
-                  : `${account.name}（${account.email}）`,
+              provider,
+              accountName: account.name,
+              email: account.email,
             });
+            if (!mounted) return;
+            setOverlay({ type: "none" });
+            if (screenRef.current === "onboarding") {
+              setScreen("mail");
+            }
           });
         } else {
           setFlowId("");
@@ -107,7 +110,14 @@ export function OAuthFlowModal({
       off();
       if (activeFlow && !finished) void accountApi.cancelOAuthFlow(activeFlow);
     };
-  }, [provider, refreshProfilesAndAccounts, retryTick, setOverlay]);
+  }, [
+    provider,
+    refreshProfilesAndAccounts,
+    retryTick,
+    setOverlay,
+    setScreen,
+    trackOAuthInitialSync,
+  ]);
 
   const cancelAndClose = () => {
     if (flowId) void accountApi.cancelOAuthFlow(flowId);
@@ -148,7 +158,6 @@ export function OAuthFlowModal({
 
       <div className="pcm-columns">
         <PreparationGuideCard
-          provider={provider}
           steps={meta.oauthSteps ?? meta.steps}
           officialGuideUrl={meta.officialGuideUrl}
         />

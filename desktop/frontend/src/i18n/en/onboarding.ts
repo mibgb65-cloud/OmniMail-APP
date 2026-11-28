@@ -1,4 +1,5 @@
 import type { onboarding as zhOnboarding } from "../zh/onboarding.ts";
+import { connectDock } from "./connectDock.ts";
 
 export const onboarding = {
   pageScrollLabel: "First-run setup guide",
@@ -113,21 +114,7 @@ export const onboarding = {
   smtpServerLabel: "Outgoing server (SMTP)",
   smtpPortLabel: "SMTP port",
   encryptionModeLabel: "Security",
-  syncProgressHeading: "Account Connected & Initial Sync",
-  runInBackgroundBtn: "Run in background",
-  enterUnifiedInboxBtn: "Open Unified Inbox",
-  syncStageSoon: "Starting initial sync…",
-  syncBadgeWaiting: "Queued",
-  syncBadgeSyncing: "Syncing",
-  syncBadgeDone: "Completed",
-  syncBadgePartial: "Partial issue",
-  syncBadgeFailed: "Sync failed",
-  syncProcessedCount: "Processed {current} / {total} inbox messages",
-  syncFailedOrPartialHint:
-    "Open Unified Inbox to read downloaded messages, or retry sync later.",
-  syncOnDemandAttHint:
-    "Attachments download on demand without blocking reading.",
-  dpapiSavedHint: "Credentials encrypted in local DPAPI vault",
+  ...connectDock,
   legalTermsTab: "Terms of Service",
   legalPrivacyTab: "Privacy Policy",
   legalOpenOnlineBtn: "View Online",
