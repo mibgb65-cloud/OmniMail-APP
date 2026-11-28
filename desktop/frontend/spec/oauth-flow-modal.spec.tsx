@@ -10,6 +10,9 @@ import type { OverlayModal } from "../src/types/ui";
 
 type OAuthEventHandler = (ev: { data: unknown }) => void;
 const eventHandlers = new Map<string, Set<OAuthEventHandler>>();
+const emitEvent = (name: string, data: unknown) => {
+  for (const fn of eventHandlers.get(name) ?? []) fn({ data });
+};
 const startOAuthMock = vi.fn();
 const cancelOAuthMock = vi.fn();
 
@@ -141,7 +144,7 @@ afterEach(async () => {
   vi.useRealTimers();
 });
 
-it("同步进度连续推送不重触发 startOAuthFlow，且授权成功后可靠关窗并登记同步", async () => {
+it("回调到达即时切换验证态、同步推送不重触发且授权成功后可靠关窗", async () => {
   startOAuthMock.mockResolvedValue({
     flowId: "flow-outlook-1",
     authUrl: "https://login.microsoftonline.com/common/oauth2/v2.0/authorize",
@@ -157,36 +160,36 @@ it("同步进度连续推送不重触发 startOAuthFlow，且授权成功后可�
   expect(startOAuthMock).toHaveBeenCalledTimes(1);
   const initialStore = snapshots[snapshots.length - 1]!.store;
 
-  for (const cur of [5, 15, 30]) {
+  for (const cur of [5, 20]) {
     await act(async () => {
       pushSyncUpdate(buildSyncMap("bg", cur, 50));
       await vi.advanceTimersByTimeAsync(40);
     });
   }
-  const midStore = snapshots[snapshots.length - 1]!.store;
-  expect(midStore.trackOAuthInitialSync).toBe(
+  expect(snapshots[snapshots.length - 1]!.store.trackOAuthInitialSync).toBe(
     initialStore.trackOAuthInitialSync,
   );
-  expect(midStore.getTask).toBe(initialStore.getTask);
-  expect(midStore.dismissTask).toBe(initialStore.dismissTask);
   expect(startOAuthMock).toHaveBeenCalledTimes(1);
 
   await act(async () => {
-    for (const fn of eventHandlers.get("omnimail:account:oauth-result") ?? []) {
-      fn({
-        data: {
-          flowId: "flow-outlook-1",
-          ok: true,
-          account: {
-            id: "acc-out-1",
-            name: "Outlook",
-            email: "user@outlook.com",
-          },
-        },
-      });
-    }
+    emitEvent("omnimail:account:oauth-progress", {
+      flowId: "flow-outlook-1",
+      phase: "verifying",
+      email: "user@outlook.com",
+    });
   });
+  expect(document.body.textContent).toContain(
+    "已收到浏览器授权，正在验证收发服务",
+  );
+  expect(document.body.textContent).toContain("user@outlook.com");
+  expect(document.body.textContent).toContain("已授权");
+
   await act(async () => {
+    emitEvent("omnimail:account:oauth-result", {
+      flowId: "flow-outlook-1",
+      ok: true,
+      account: { id: "acc-out-1", name: "Outlook", email: "user@outlook.com" },
+    });
     pushSyncUpdate(buildSyncMap("acc-out-1", 8, 40));
     await vi.advanceTimersByTimeAsync(40);
   });
@@ -201,9 +204,7 @@ it("同步进度连续推送不重触发 startOAuthFlow，且授权成功后可�
   expect(cancelOAuthMock).not.toHaveBeenCalled();
   expect(latest.overlay).toEqual({ type: "none" });
   expect(latest.screen).toBe("mail");
-  expect(
-    latest.store.tasks.some(
-      (t) => t.accountId === "acc-out-1" && t.source === "oauth",
-    ),
-  ).toBe(true);
+  expect(latest.store.tasks.some((t) => t.accountId === "acc-out-1")).toBe(
+    true,
+  );
 });

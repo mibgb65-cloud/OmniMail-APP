@@ -62,4 +62,11 @@ export const providerConnect = {
   oauthOutlookFallbackHint:
     "个人 Outlook / Hotmail 与 Microsoft 365 均采用 PKCE S256 公开客户端授权（回调地址 http://localhost），无需配置 Client Secret 或旧版密码。",
   oauthConfigureClientIdBtn: "前往设置填写 Client ID",
+  oauthVerifyingTitle: "已收到浏览器授权，正在验证收发服务…",
+  oauthVerifyingPill: "正在握手验证…",
+  oauthExchangingHint: "已收到本机浏览器回调，正在向官方服务换取离线访问令牌…",
+  oauthVerifyingHint:
+    "已识别账号 {email}，正在测试 IMAP 收信与 SMTP 发信服务器连通性，请稍候…",
+  oauthStatusGranted: "已授权",
+  oauthStatusVerifying: "验证中…",
 };

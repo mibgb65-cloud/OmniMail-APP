@@ -179,4 +179,10 @@ func TestUpsertOAuthAccountReauthAndOutlookSmtpDefault(t *testing.T) {
 	if _, dupErr := Create(db, vault, ConnectRequest{Email: "USER@hotmail.com", Provider: "outlook", SkipProbe: true}); dupErr == nil {
 		t.Fatal("普通 Create 对同邮箱重复添加应拦截报错")
 	}
+
+	if _, _, crossErr := UpsertOAuthAccount(db, vault, ConnectRequest{
+		Email: "user@hotmail.com", Provider: "gmail", AuthMode: "oauth", SkipProbe: true,
+	}); crossErr == nil {
+		t.Fatal("UpsertOAuthAccount 严禁使用不同服务商覆盖已接入的同名邮箱账户")
+	}
 }

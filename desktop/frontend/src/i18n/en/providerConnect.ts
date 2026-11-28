@@ -68,4 +68,12 @@ export const providerConnect = {
   oauthOutlookFallbackHint:
     "Personal Outlook / Hotmail and Microsoft 365 use PKCE S256 public-client OAuth (redirect URI http://localhost) with no Client Secret or legacy password required.",
   oauthConfigureClientIdBtn: "Configure OAuth Client ID",
+  oauthVerifyingTitle: "Authorization received — verifying mail servers…",
+  oauthVerifyingPill: "Verifying IMAP / SMTP…",
+  oauthExchangingHint:
+    "Received local browser callback — exchanging offline OAuth tokens…",
+  oauthVerifyingHint:
+    "Detected {email} — testing incoming IMAP and outgoing SMTP servers…",
+  oauthStatusGranted: "Granted",
+  oauthStatusVerifying: "Verifying…",
 } satisfies typeof zhProviderConnect;

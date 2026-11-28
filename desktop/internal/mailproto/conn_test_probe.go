@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/tls"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/emersion/go-imap/v2"
@@ -156,16 +157,31 @@ func imapAuthAdvice(provider string) string {
 	}
 }
 
+func isLikelyNetworkError(lowerErr string) bool {
+	for _, kw := range []string{"timeout", "deadline exceeded", "connection refused", "no such host", "eof", "forcibly closed", "reset by peer"} {
+		if strings.Contains(lowerErr, kw) {
+			return true
+		}
+	}
+	return false
+}
+
 func smtpAuthAdvice(provider, authMode string, err error) string {
+	raw := ""
+	if err != nil {
+		raw = strings.TrimSpace(security.RedactSensitive(err.Error()))
+	}
+	low := strings.ToLower(raw)
+	if isLikelyNetworkError(low) {
+		return "收件已通，但连接 SMTP 发件服务器超时或网络中断（" + raw + "），请检查当前网络或系统代理对发信端口的连通性后重试"
+	}
 	if provider == "outlook" {
-		low := ""
-		if err != nil {
-			low = err.Error()
-		}
 		if authMode == "oauth" {
-			return "Outlook 收件已通但 SMTP 发件认证被拒绝：请确认已授予 SMTP.Send 权限，且个人邮箱在 Outlook 网页端开启发件或 Microsoft 365 管理员已为该邮箱开启「经过身份验证的 SMTP (Authenticated SMTP)」"
+			if strings.Contains(low, "5.7.139") || strings.Contains(low, "smtpclientauthentication") {
+				return "Outlook 收件已通，但服务端返回 535 5.7.139（已禁用客户端 SMTP 认证）：个人邮箱请打开 outlook.live.com「设置 → 邮件 → 转发和 IMAP」开启客户端访问；组织邮箱请联系管理员开启 Authenticated SMTP"
+			}
+			return "Outlook 收件已通但 SMTP 发件认证被拒绝（" + raw + "）：请确认在 Outlook 网页端开启客户端 IMAP/SMTP，并在 account.live.com/activity 确认近期登录安全提醒后重试"
 		}
-		_ = low
 		return "Outlook / Hotmail 已停用基本密码发信，请返回使用浏览器 OAuth 2.0 授权接入"
 	}
 	return "收件配置已通，但发件 SMTP 认证失败，请核对发件服务器端口（465 SSL 或 587 STARTTLS）"

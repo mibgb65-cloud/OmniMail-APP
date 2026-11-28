@@ -7,24 +7,31 @@ import (
 )
 
 const (
-	ProfileSwitched    = "omnimail:profile:switched"
-	AccountOAuthResult = "omnimail:account:oauth-result"
-	AccountStatus      = "omnimail:account:status"
-	SyncProgress       = "omnimail:sync:progress"
-	MailDelta          = "omnimail:mail:delta"
-	OutboxUpdated      = "omnimail:outbox:updated"
-	AttachmentProgress = "omnimail:attachment:progress"
-	AiChunk            = "omnimail:ai:chunk"
-	AiDone             = "omnimail:ai:done"
-	AiError            = "omnimail:ai:error"
-	DesktopIntent      = "omnimail:desktop:intent"
-	UpdaterProgress    = "updater:progress"
+	ProfileSwitched      = "omnimail:profile:switched"
+	AccountOAuthProgress = "omnimail:account:oauth-progress"
+	AccountOAuthResult   = "omnimail:account:oauth-result"
+	AccountStatus        = "omnimail:account:status"
+	SyncProgress         = "omnimail:sync:progress"
+	MailDelta            = "omnimail:mail:delta"
+	OutboxUpdated        = "omnimail:outbox:updated"
+	AttachmentProgress   = "omnimail:attachment:progress"
+	AiChunk              = "omnimail:ai:chunk"
+	AiDone               = "omnimail:ai:done"
+	AiError              = "omnimail:ai:error"
+	DesktopIntent        = "omnimail:desktop:intent"
+	UpdaterProgress      = "updater:progress"
 )
 
 type ProfileSwitchedPayload struct {
 	ProfileID       string `json:"profileId"`
 	ProfileName     string `json:"profileName"`
 	ThemePreference string `json:"themePreference"`
+}
+
+type AccountOAuthProgressPayload struct {
+	FlowID string `json:"flowId"`
+	Phase  string `json:"phase"`
+	Email  string `json:"email,omitempty"`
 }
 
 type AccountOAuthResultPayload struct {

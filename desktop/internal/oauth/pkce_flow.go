@@ -3,9 +3,7 @@ package oauth
 import (
 	"context"
 	"crypto/rand"
-	"encoding/base64"
 	"encoding/hex"
-	"encoding/json"
 	"fmt"
 	"net"
 	"net/http"
@@ -45,6 +43,7 @@ type CompletedOAuth struct {
 	Provider    string
 	Email       string
 	DisplayName string
+	TenantID    string
 	Token       StoredToken
 }
 
@@ -157,31 +156,6 @@ func randomHex(nBytes int) (string, error) {
 		return "", err
 	}
 	return hex.EncodeToString(b), nil
-}
-
-func parseIDTokenClaims(rawIDToken string) (email, name string) {
-	parts := strings.Split(rawIDToken, ".")
-	if len(parts) < 2 {
-		return "", ""
-	}
-	payload, err := base64.RawURLEncoding.DecodeString(parts[1])
-	if err != nil {
-		return "", ""
-	}
-	var claims map[string]any
-	if json.Unmarshal(payload, &claims) != nil {
-		return "", ""
-	}
-	for _, k := range []string{"email", "preferred_username", "upn"} {
-		if v, ok := claims[k].(string); ok && strings.Contains(strings.TrimSpace(v), "@") {
-			email = strings.TrimSpace(v)
-			break
-		}
-	}
-	if v, ok := claims["name"].(string); ok {
-		name = strings.TrimSpace(v)
-	}
-	return email, name
 }
 
 func callbackHTML(ok bool, detail string) string {

@@ -34,7 +34,7 @@ func IsOutlookConsumerEmail(email string) bool {
 
 func isOutlookConsumerDomain(domain string) bool {
 	d := strings.ToLower(strings.TrimSuffix(strings.TrimSpace(domain), "."))
-	if d == "msn.com" {
+	if d == "msn.com" || d == "windowslive.com" || d == "livemail.tw" {
 		return true
 	}
 	for _, prefix := range []string{"outlook.", "hotmail.", "live."} {
@@ -51,6 +51,14 @@ func ResolveOutlookSMTPHost(email string) string {
 		return "smtp-mail.outlook.com"
 	}
 	return "smtp.office365.com"
+}
+
+// AlternateOutlookSMTPHost 返回另一组微软官方 SMTP 节点，用于跨集群迁移邮箱握手回退。
+func AlternateOutlookSMTPHost(currentHost string) string {
+	if strings.EqualFold(strings.TrimSpace(currentHost), "smtp-mail.outlook.com") {
+		return "smtp.office365.com"
+	}
+	return "smtp-mail.outlook.com"
 }
 
 // ResolveProviderByEmail 根据邮箱域名识别内置预设，未知自定义企业域名优先通过 DNS MX 自动识别服务商，再回退 SRV/常见主机探测。

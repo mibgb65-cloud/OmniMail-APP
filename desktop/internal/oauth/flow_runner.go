@@ -26,6 +26,14 @@ func (m *Manager) StartFlow(
 	provider, customClientID string,
 	onComplete func(res CompletedOAuth, err error),
 ) (FlowStartResult, error) {
+	return m.StartFlowWithProgress(provider, customClientID, nil, onComplete)
+}
+
+func (m *Manager) StartFlowWithProgress(
+	provider, customClientID string,
+	onProgress func(flowID, phase string),
+	onComplete func(res CompletedOAuth, err error),
+) (FlowStartResult, error) {
 	clientID := ResolveClientID(provider, customClientID)
 	if clientID == "" {
 		return FlowStartResult{}, apperr.New(apperr.CodeInvalidInput, missingClientIDAdvice(provider))
@@ -114,6 +122,9 @@ func (m *Manager) StartFlow(
 			go onComplete(CompletedOAuth{FlowID: flowID, Provider: provider}, apperr.New(apperr.CodeAuthExpired, "授权回调缺少 code 参数"))
 			return
 		}
+		if onProgress != nil {
+			go onProgress(flowID, "exchanging")
+		}
 		exCtx := context.WithValue(context.Background(), oauth2.HTTPClient, sysproxy.NewHTTPClient(25*time.Second))
 		exCtx, exCancel := context.WithTimeout(exCtx, 25*time.Second)
 		defer exCancel()
@@ -130,14 +141,14 @@ func (m *Manager) StartFlow(
 			return
 		}
 
-		var email, disp string
+		var email, disp, tenantID string
 		if idTok, ok := tok.Extra("id_token").(string); ok {
-			email, disp = parseIDTokenClaims(idTok)
+			email, disp, tenantID = parseIDTokenClaimsForProvider(provider, idTok)
 		}
 		grantedScope, _ := tok.Extra("scope").(string)
 		writeCallbackPage(w, http.StatusOK, true, "授权凭证已接收，正在连接邮箱服务器验证，您可以关闭此页面并回到 OmniMail。")
 		go onComplete(CompletedOAuth{
-			FlowID: flowID, Provider: provider, Email: email, DisplayName: disp,
+			FlowID: flowID, Provider: provider, Email: email, DisplayName: disp, TenantID: tenantID,
 			Token: StoredToken{
 				Provider: provider, ClientID: clientID, AccessToken: tok.AccessToken,
 				RefreshToken: tok.RefreshToken, Scope: strings.TrimSpace(grantedScope), ExpiryUnixMs: tok.Expiry.UnixMilli(),

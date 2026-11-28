@@ -133,3 +133,29 @@ func TestOutlookAuthURLAndCallbackPKCEExchange(t *testing.T) {
 		t.Fatal("等待 Outlook onComplete 超时")
 	}
 }
+
+func TestParseIDTokenClaimsForOutlookPrefersConsumerAliasAndOrgUPN(t *testing.T) {
+	hdr := base64.RawURLEncoding.EncodeToString([]byte(`{"alg":"RS256"}`))
+	// 1) 个人 MSA 账户：claims["email"] 为第三方联系邮箱 @qq.com，preferred_username 为 @outlook.com，必须优先取 @outlook.com
+	msaBody, _ := json.Marshal(map[string]string{
+		"tid":                MicrosoftConsumerTenantID,
+		"email":              "recovery@qq.com",
+		"preferred_username": "realbox@outlook.com",
+		"name":               "MSA User",
+	})
+	email, _, tid := parseIDTokenClaimsForProvider("outlook", hdr+"."+base64.RawURLEncoding.EncodeToString(msaBody)+".sig")
+	if email != "realbox@outlook.com" || tid != MicrosoftConsumerTenantID {
+		t.Fatalf("MSA 账户应优先提取 @outlook.com 地址而非第三方联系邮箱: email=%q tid=%q", email, tid)
+	}
+
+	// 2) M365 组织账户：preferred_username (UPN) 优先于显示别名 email，满足 Exchange SASL XOAUTH2 要求
+	orgBody, _ := json.Marshal(map[string]string{
+		"tid":                "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
+		"email":              "alias@brand.example",
+		"preferred_username": "staff@tenant.onmicrosoft.com",
+	})
+	orgEmail, _, _ := parseIDTokenClaimsForProvider("outlook", hdr+"."+base64.RawURLEncoding.EncodeToString(orgBody)+".sig")
+	if orgEmail != "staff@tenant.onmicrosoft.com" {
+		t.Fatalf("组织账户应优先提取 preferred_username (UPN): got=%q", orgEmail)
+	}
+}

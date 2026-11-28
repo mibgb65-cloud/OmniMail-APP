@@ -1,9 +1,7 @@
 package services
 
 import (
-	"context"
 	"strings"
-	"time"
 
 	"omnimail/internal/accounts"
 	"omnimail/internal/apperr"
@@ -58,6 +56,22 @@ func buildEndpointFromConnect(req accounts.ConnectRequest) mailproto.EndpointCon
 	}
 }
 
+func (s *AccountService) emitOAuthProgress(flowID, phase, email string) {
+	if s.bus != nil {
+		s.bus.Emit(events.AccountOAuthProgress, events.AccountOAuthProgressPayload{
+			FlowID: flowID, Phase: phase, Email: email,
+		})
+	}
+}
+
+func (s *AccountService) emitOAuthFailure(flowID, code, msg string) {
+	if s.bus != nil {
+		s.bus.Emit(events.AccountOAuthResult, events.AccountOAuthResultPayload{
+			FlowID: flowID, OK: false, ErrorCode: code, ErrorMessage: msg,
+		})
+	}
+}
+
 func (s *AccountService) StartOAuthFlow(provider string) (oauth.FlowStartResult, error) {
 	sess, err := s.mgr.ActiveSession()
 	if err != nil {
@@ -69,44 +83,26 @@ func (s *AccountService) StartOAuthFlow(provider string) (oauth.FlowStartResult,
 		customClientID = settings.OAuthOutlookClientID
 	}
 
-	res, err := s.oauthMgr.StartFlow(provider, customClientID, func(done oauth.CompletedOAuth, flowErr error) {
+	onProgress := func(flowID, phase string) {
+		s.emitOAuthProgress(flowID, phase, "")
+	}
+
+	res, err := s.oauthMgr.StartFlowWithProgress(provider, customClientID, onProgress, func(done oauth.CompletedOAuth, flowErr error) {
 		if flowErr != nil {
-			if s.bus != nil {
-				s.bus.Emit(events.AccountOAuthResult, events.AccountOAuthResultPayload{
-					FlowID: done.FlowID, OK: false,
-					ErrorCode: apperr.CodeOf(flowErr), ErrorMessage: flowErr.Error(),
-				})
-			}
+			s.emitOAuthFailure(done.FlowID, apperr.CodeOf(flowErr), flowErr.Error())
 			return
 		}
 		preset := mailproto.PresetByID(provider)
 		email := strings.TrimSpace(done.Email)
 		if email == "" {
-			if s.bus != nil {
-				s.bus.Emit(events.AccountOAuthResult, events.AccountOAuthResultPayload{
-					FlowID: done.FlowID, OK: false,
-					ErrorCode: apperr.CodeAuthExpired, ErrorMessage: "未能从 OAuth ID Token 解析出邮箱地址",
-				})
-			}
+			s.emitOAuthFailure(done.FlowID, apperr.CodeAuthExpired, "未能从 OAuth ID Token 解析出邮箱地址")
 			return
 		}
-		smtpHost := preset.DefaultSmtpHost
-		if provider == "outlook" {
-			smtpHost = mailproto.ResolveOutlookSMTPHost(email)
-		}
-		probeCtx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
-		probe := mailproto.TestConnection(probeCtx, mailproto.EndpointConfig{
-			Provider: provider, Email: email, AuthMode: "oauth", Secret: done.Token.AccessToken,
-			ImapHost: preset.DefaultImapHost, ImapPort: preset.DefaultImapPort, ImapSecurity: preset.DefaultImapSecurity,
-			SmtpHost: smtpHost, SmtpPort: preset.DefaultSmtpPort, SmtpSecurity: preset.DefaultSmtpSecurity,
-		})
-		cancel()
+		s.emitOAuthProgress(done.FlowID, "verifying", email)
+
+		probe, smtpHost := probeOAuthConnectionWithOutlookFallback(done, email, preset)
 		if !probe.OK {
-			if s.bus != nil {
-				s.bus.Emit(events.AccountOAuthResult, events.AccountOAuthResultPayload{
-					FlowID: done.FlowID, OK: false, ErrorCode: probe.ErrorCode, ErrorMessage: probe.Summary,
-				})
-			}
+			s.emitOAuthFailure(done.FlowID, probe.ErrorCode, probe.Summary)
 			return
 		}
 		saved, existed, saveErr := accounts.UpsertOAuthAccount(sess.DB, sess.Vault, accounts.ConnectRequest{
@@ -116,19 +112,11 @@ func (s *AccountService) StartOAuthFlow(provider string) (oauth.FlowStartResult,
 			SmtpHost: smtpHost, SmtpPort: preset.DefaultSmtpPort, SmtpSecurity: preset.DefaultSmtpSecurity,
 		})
 		if saveErr != nil {
-			if s.bus != nil {
-				s.bus.Emit(events.AccountOAuthResult, events.AccountOAuthResultPayload{
-					FlowID: done.FlowID, OK: false, ErrorCode: apperr.CodeOf(saveErr), ErrorMessage: saveErr.Error(),
-				})
-			}
+			s.emitOAuthFailure(done.FlowID, apperr.CodeOf(saveErr), saveErr.Error())
 			return
 		}
 		if vaultErr := oauth.SaveTokenToVault(sess.Vault, saved.ID, done.Token); vaultErr != nil {
-			if s.bus != nil {
-				s.bus.Emit(events.AccountOAuthResult, events.AccountOAuthResultPayload{
-					FlowID: done.FlowID, OK: false, ErrorCode: apperr.CodeInternal, ErrorMessage: "写入本地加密凭据盒失败: " + vaultErr.Error(),
-				})
-			}
+			s.emitOAuthFailure(done.FlowID, apperr.CodeInternal, "写入本地加密凭据盒失败: "+vaultErr.Error())
 			return
 		}
 		saved.HasCredential = true
