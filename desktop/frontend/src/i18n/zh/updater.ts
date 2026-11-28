@@ -84,6 +84,7 @@ export const updater = {
   aboutSecurityBadge: "SHA-256 强校验",
 
   aboutLinksCardTitle: "协议、开源与诊断支持",
+  aboutOfficialWebsiteBtn: "官方网站",
   aboutGithubReleasesBtn: "GitHub 发布页",
   aboutTermsCleanBtn: "查看《用户协议》",
   aboutPrivacyCleanBtn: "查看《隐私政策》",

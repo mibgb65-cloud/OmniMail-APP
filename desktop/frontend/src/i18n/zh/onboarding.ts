@@ -121,6 +121,7 @@ export const onboarding = {
   dpapiSavedHint: "凭据已加密写入本地 DPAPI 凭据盒",
   legalTermsTab: "用户协议",
   legalPrivacyTab: "隐私政策",
+  legalOpenOnlineBtn: "官网在线版",
   legalGotItBtn: "我已知晓",
   legalTermsPledge:
     "MIT 开源许可 · 无中心化云账号 · 本地数据主权完全归用户所有",

@@ -1,5 +1,8 @@
 import { getShortcutGroups, useI18n } from "../../i18n";
-import { DEFAULT_GITHUB_RELEASES_URL } from "../../services/updaterApi";
+import {
+  DEFAULT_GITHUB_RELEASES_URL,
+  OFFICIAL_WEBSITE_URL,
+} from "../../services/updaterApi";
 import { useApp } from "../../state/AppContext";
 import { openSafeExternalUrl } from "../../state/desktopActions";
 import { adaptShortcutKeys, isMacClient } from "../../utils/platform";
@@ -134,6 +137,14 @@ export function AboutTab() {
           {t("updater.aboutLinksCardTitle")}
         </strong>
         <div className="row" style={{ flexWrap: "wrap", gap: 8 }}>
+          <button
+            type="button"
+            className="btn btn-secondary btn-sm"
+            onClick={() => void openSafeExternalUrl(OFFICIAL_WEBSITE_URL)}
+          >
+            <Icon name="external" size={13} />
+            <span>{t("updater.aboutOfficialWebsiteBtn")}</span>
+          </button>
           <button
             type="button"
             className="btn btn-secondary btn-sm"

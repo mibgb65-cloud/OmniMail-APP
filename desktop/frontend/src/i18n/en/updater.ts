@@ -91,6 +91,7 @@ export const updater = {
   aboutSecurityBadge: "SHA-256 Enforced",
 
   aboutLinksCardTitle: "Legal, Open Source & Diagnostics",
+  aboutOfficialWebsiteBtn: "Official Website",
   aboutGithubReleasesBtn: "GitHub Releases",
   aboutTermsCleanBtn: "Terms of Service",
   aboutPrivacyCleanBtn: "Privacy Policy",

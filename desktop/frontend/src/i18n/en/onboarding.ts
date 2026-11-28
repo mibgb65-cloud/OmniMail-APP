@@ -130,6 +130,7 @@ export const onboarding = {
   dpapiSavedHint: "Credentials encrypted in local DPAPI vault",
   legalTermsTab: "Terms of Service",
   legalPrivacyTab: "Privacy Policy",
+  legalOpenOnlineBtn: "View Online",
   legalGotItBtn: "Got it",
   legalTermsPledge:
     "MIT Open Source · No Cloud Account · Full Local Data Ownership",
