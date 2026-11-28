@@ -21,8 +21,9 @@ import (
 )
 
 var (
-	googleClientID  string
-	outlookClientID string
+	googleClientID     string
+	googleClientSecret string
+	outlookClientID    string
 )
 
 type StoredToken struct {
@@ -82,14 +83,33 @@ func ResolveClientID(provider, customID string) string {
 	return ""
 }
 
+func resolveGoogleClientSecret(activeClientID string) string {
+	active := strings.TrimSpace(activeClientID)
+	if active == "" {
+		return ""
+	}
+	envCID := strings.TrimSpace(os.Getenv("OMNIMAIL_GOOGLE_CLIENT_ID"))
+	envSec := strings.TrimSpace(os.Getenv("OMNIMAIL_GOOGLE_CLIENT_SECRET"))
+	if envSec != "" && (envCID == "" || strings.EqualFold(active, envCID)) {
+		return envSec
+	}
+	builtCID := strings.TrimSpace(googleClientID)
+	builtSec := strings.TrimSpace(googleClientSecret)
+	if builtSec != "" && builtCID != "" && strings.EqualFold(active, builtCID) {
+		return builtSec
+	}
+	return ""
+}
+
 func buildOAuthConfig(provider, clientID, redirectURL string) (*oauth2.Config, error) {
 	switch provider {
 	case "gmail":
 		return &oauth2.Config{
-			ClientID:    clientID,
-			Endpoint:    google.Endpoint,
-			RedirectURL: redirectURL,
-			Scopes:      []string{"https://mail.google.com/", "openid", "email", "profile"},
+			ClientID:     clientID,
+			ClientSecret: resolveGoogleClientSecret(clientID),
+			Endpoint:     google.Endpoint,
+			RedirectURL:  redirectURL,
+			Scopes:       []string{"https://mail.google.com/", "openid", "email", "profile"},
 		}, nil
 	case "outlook":
 		return &oauth2.Config{

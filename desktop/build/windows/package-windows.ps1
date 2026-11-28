@@ -54,6 +54,22 @@ if (-not (Test-Path $licenseFile)) {
   throw "仓库根目录缺少 LICENSE 开源许可协议文件：$licenseFile"
 }
 
+$localOAuthEnv = Join-Path $repoRoot ".env.oauth.local"
+if (Test-Path -LiteralPath $localOAuthEnv) {
+  Get-Content -LiteralPath $localOAuthEnv -Encoding UTF8 | ForEach-Object {
+    $line = $_.Trim()
+    if (-not $line -or $line.StartsWith("#")) { return }
+    $idx = $line.IndexOf("=")
+    if ($idx -gt 0) {
+      $k = $line.Substring(0, $idx).Trim()
+      $v = $line.Substring($idx + 1).Trim().Trim('"').Trim("'")
+      if ($k -and -not [Environment]::GetEnvironmentVariable($k)) {
+        [Environment]::SetEnvironmentVariable($k, $v, "Process")
+      }
+    }
+  }
+}
+
 Write-Host "==> 发布构建元数据：Version=$Version | PackageVer=$pkgVer | Channel=$channel | FileVersion=$fileVersion | OutDir=$releaseDir" -ForegroundColor Magenta
 
 $tempInfoJson = Join-Path $desktopDir "build\windows\.info.generated.json"
@@ -108,6 +124,12 @@ try {
     $env:GOARCH = "amd64"
     $env:CGO_ENABLED = "0"
     $ldflags = "-s -w -H windowsgui -X main.AppVersion=$Version -X main.ReleaseChannel=$channel -X main.BuildTime=$buildTime -X main.ReleaseRepo=$ReleaseRepo"
+    $gCid = if ($env:GOOGLE_OAUTH_CLIENT_ID) { $env:GOOGLE_OAUTH_CLIENT_ID.Trim() } elseif ($env:OMNIMAIL_GOOGLE_CLIENT_ID) { $env:OMNIMAIL_GOOGLE_CLIENT_ID.Trim() } else { "" }
+    $gSec = if ($env:GOOGLE_OAUTH_CLIENT_SECRET) { $env:GOOGLE_OAUTH_CLIENT_SECRET.Trim() } elseif ($env:OMNIMAIL_GOOGLE_CLIENT_SECRET) { $env:OMNIMAIL_GOOGLE_CLIENT_SECRET.Trim() } else { "" }
+    $oCid = if ($env:OUTLOOK_OAUTH_CLIENT_ID) { $env:OUTLOOK_OAUTH_CLIENT_ID.Trim() } elseif ($env:OMNIMAIL_OUTLOOK_CLIENT_ID) { $env:OMNIMAIL_OUTLOOK_CLIENT_ID.Trim() } else { "" }
+    if ($gCid) { $ldflags += " -X omnimail/internal/oauth.googleClientID=$gCid" }
+    if ($gSec) { $ldflags += " -X omnimail/internal/oauth.googleClientSecret=$gSec" }
+    if ($oCid) { $ldflags += " -X omnimail/internal/oauth.outlookClientID=$oCid" }
     go build -tags production -trimpath -buildvcs=false -ldflags="$ldflags" -o $exeOut .
     if ($LASTEXITCODE -ne 0) { throw "Go 生产编译失败" }
     & $signScript -FilePath $exeOut

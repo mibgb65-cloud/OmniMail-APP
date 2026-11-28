@@ -78,7 +78,19 @@ ICNS_OUT="$WORK_DIR/icon.icns"
 iconutil -c icns "$ICONSET_DIR" -o "$ICNS_OUT"
 
 echo "==> [3/5] 编译 macOS 双架构二进制并合成 Universal Binary..."
+if [[ -f "$REPO_ROOT/.env.oauth.local" ]]; then
+  set -a
+  # shellcheck disable=SC1091
+  source "$REPO_ROOT/.env.oauth.local"
+  set +a
+fi
 LDFLAGS="-s -w -X main.AppVersion=${VERSION} -X main.ReleaseChannel=${CHANNEL} -X main.BuildTime=${BUILD_TIME} -X main.ReleaseRepo=${RELEASE_REPO}"
+G_CID="${GOOGLE_OAUTH_CLIENT_ID:-${OMNIMAIL_GOOGLE_CLIENT_ID:-}}"
+G_SEC="${GOOGLE_OAUTH_CLIENT_SECRET:-${OMNIMAIL_GOOGLE_CLIENT_SECRET:-}}"
+O_CID="${OUTLOOK_OAUTH_CLIENT_ID:-${OMNIMAIL_OUTLOOK_CLIENT_ID:-}}"
+[[ -n "$G_CID" ]] && LDFLAGS="$LDFLAGS -X omnimail/internal/oauth.googleClientID=${G_CID}"
+[[ -n "$G_SEC" ]] && LDFLAGS="$LDFLAGS -X omnimail/internal/oauth.googleClientSecret=${G_SEC}"
+[[ -n "$O_CID" ]] && LDFLAGS="$LDFLAGS -X omnimail/internal/oauth.outlookClientID=${O_CID}"
 CGO_ENABLED=0 GOOS=darwin GOARCH=arm64 go build -tags "production,purego" -trimpath -buildvcs=false -ldflags="$LDFLAGS" -o "$WORK_DIR/bin_arm64" .
 CGO_ENABLED=0 GOOS=darwin GOARCH=amd64 go build -tags "production,purego" -trimpath -buildvcs=false -ldflags="$LDFLAGS" -o "$WORK_DIR/bin_amd64" .
 popd >/dev/null
