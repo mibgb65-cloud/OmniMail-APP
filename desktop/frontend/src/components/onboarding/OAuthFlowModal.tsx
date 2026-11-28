@@ -158,17 +158,23 @@ export function OAuthFlowModal({
 
       <div className="pcm-columns">
         <PreparationGuideCard
+          provider={provider}
           steps={meta.oauthSteps ?? meta.steps}
           officialGuideUrl={meta.officialGuideUrl}
         />
 
         <OAuthStatusColumn
+          provider={provider}
           stage={stage}
           authUrl={authUrl}
           errorMsg={errorMsg}
           onSwitchAppPassword={() => {
             if (flowId) void accountApi.cancelOAuthFlow(flowId);
             workspace.setOverlay({ type: "provider-guide", provider });
+          }}
+          onOpenOAuthSettings={() => {
+            if (flowId) void accountApi.cancelOAuthFlow(flowId);
+            workspace.setOverlay({ type: "settings", tab: "accounts" });
           }}
           onCopyLink={() => {
             void navigator.clipboard?.writeText(authUrl);

@@ -79,10 +79,22 @@ iconutil -c icns "$ICONSET_DIR" -o "$ICNS_OUT"
 
 echo "==> [3/5] 编译 macOS 双架构二进制并合成 Universal Binary..."
 if [[ -f "$REPO_ROOT/.env.oauth.local" ]]; then
-  set -a
-  # shellcheck disable=SC1091
-  source "$REPO_ROOT/.env.oauth.local"
-  set +a
+  while IFS= read -r raw_line || [[ -n "$raw_line" ]]; do
+    line="${raw_line%$'\r'}"
+    line="${line#"${line%%[![:space:]]*}"}"
+    line="${line%"${line##*[![:space:]]}"}"
+    [[ -z "$line" || "$line" == \#* || "$line" != *=* ]] && continue
+    k="${line%%=*}"
+    v="${line#*=}"
+    k="${k%"${k##*[![:space:]]}"}"
+    v="${v#"${v%%[![:space:]]*}"}"
+    v="${v%"${v##*[![:space:]]}"}"
+    v="${v%\"}"; v="${v#\"}"
+    v="${v%\'}"; v="${v#\'}"
+    if [[ -n "$k" && -z "${!k:-}" ]]; then
+      export "$k=$v"
+    fi
+  done < "$REPO_ROOT/.env.oauth.local"
 fi
 LDFLAGS="-s -w -X main.AppVersion=${VERSION} -X main.ReleaseChannel=${CHANNEL} -X main.BuildTime=${BUILD_TIME} -X main.ReleaseRepo=${RELEASE_REPO}"
 G_CID="${GOOGLE_OAUTH_CLIENT_ID:-${OMNIMAIL_GOOGLE_CLIENT_ID:-}}"

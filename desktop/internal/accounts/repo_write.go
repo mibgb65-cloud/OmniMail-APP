@@ -16,14 +16,22 @@ func Create(db *sql.DB, vault *security.Vault, req ConnectRequest) (EmailAccount
 	if !strings.Contains(email, "@") || len(email) > 160 {
 		return EmailAccountDTO{}, apperr.New(apperr.CodeInvalidInput, "请输入有效的完整邮箱地址")
 	}
+	var dupCount int
+	if err := db.QueryRow(`SELECT COUNT(1) FROM accounts WHERE LOWER(email) = ?`, email).Scan(&dupCount); err == nil && dupCount > 0 {
+		return EmailAccountDTO{}, apperr.New(apperr.CodeInvalidInput, "该邮箱账户已接入当前工作空间，请勿重复添加")
+	}
 	preset := mailproto.PresetByID(req.Provider)
 	if req.Provider == "" {
 		preset = mailproto.ResolveProviderByEmail(email)
 	}
+	defaultSmtpHost := preset.DefaultSmtpHost
+	if preset.ID == "outlook" {
+		defaultSmtpHost = mailproto.ResolveOutlookSMTPHost(email)
+	}
 	imapHost := strOrDefault(req.ImapHost, preset.DefaultImapHost)
 	imapPort := intOrDefault(req.ImapPort, preset.DefaultImapPort)
 	imapSec := strOrDefault(req.ImapSecurity, preset.DefaultImapSecurity)
-	smtpHost := strOrDefault(req.SmtpHost, preset.DefaultSmtpHost)
+	smtpHost := strOrDefault(req.SmtpHost, defaultSmtpHost)
 	smtpPort := intOrDefault(req.SmtpPort, preset.DefaultSmtpPort)
 	smtpSec := strOrDefault(req.SmtpSecurity, preset.DefaultSmtpSecurity)
 	authMode := strOrDefault(req.AuthMode, preset.AuthMode)

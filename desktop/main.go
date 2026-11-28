@@ -21,6 +21,7 @@ import (
 )
 
 func main() {
+	oauth.LoadLocalOAuthEnv()
 	args := os.Args[1:]
 	silent := isSilentAutostart(args)
 	initialIntent := extractLaunchIntent(args)

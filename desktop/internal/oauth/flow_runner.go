@@ -2,7 +2,6 @@ package oauth
 
 import (
 	"context"
-	"fmt"
 	"net"
 	"net/http"
 	"strings"
@@ -15,31 +14,6 @@ import (
 	"omnimail/internal/security"
 	"omnimail/internal/sysproxy"
 )
-
-func hasRequiredMailScope(provider, grantedScope string) bool {
-	s := strings.TrimSpace(grantedScope)
-	if s == "" {
-		return true
-	}
-	fields := strings.Fields(s)
-	if provider == "gmail" {
-		for _, f := range fields {
-			if strings.EqualFold(f, "https://mail.google.com/") {
-				return true
-			}
-		}
-		return false
-	}
-	if provider == "outlook" {
-		for _, f := range fields {
-			if strings.Contains(strings.ToLower(f), "imap.accessasuser.all") {
-				return true
-			}
-		}
-		return false
-	}
-	return true
-}
 
 func writeCallbackPage(w http.ResponseWriter, status int, ok bool, detail string) {
 	body := []byte(callbackHTML(ok, detail))
@@ -66,22 +40,24 @@ func (m *Manager) StartFlow(
 ) (FlowStartResult, error) {
 	clientID := ResolveClientID(provider, customClientID)
 	if clientID == "" {
-		return FlowStartResult{}, apperr.New(
-			apperr.CodeInvalidInput,
-			"当前开源构建未预置 OAuth Client ID，可在设置中填入自建 Client ID，或改用「16 位应用专用密码」直接连接",
-		)
+		return FlowStartResult{}, apperr.New(apperr.CodeInvalidInput, missingClientIDAdvice(provider))
 	}
-	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	ln, err := net.Listen("tcp4", "127.0.0.1:0")
 	if err != nil {
 		return FlowStartResult{}, err
 	}
 	port := ln.Addr().(*net.TCPAddr).Port
-	redirectURI := fmt.Sprintf("http://127.0.0.1:%d/oauth/callback", port)
+	redirectURI := redirectURIForProvider(provider, port)
 	oauthCfg, err := buildOAuthConfig(provider, clientID, redirectURI)
 	if err != nil {
 		_ = ln.Close()
 		return FlowStartResult{}, err
 	}
+	m.mu.Lock()
+	if ep, ok := m.endpointOverride[provider]; ok {
+		oauthCfg.Endpoint = ep
+	}
+	m.mu.Unlock()
 
 	flowID, err := randomHex(12)
 	if err != nil {
@@ -94,14 +70,11 @@ func (m *Manager) StartFlow(
 		return FlowStartResult{}, err
 	}
 	verifier := oauth2.GenerateVerifier()
-	authURL := oauthCfg.AuthCodeURL(
-		state,
-		oauth2.AccessTypeOffline,
-		oauth2.S256ChallengeOption(verifier),
-		oauth2.SetAuthURLParam("prompt", "consent"),
-	)
+	authURL := buildAuthCodeURL(oauthCfg, provider, state, verifier)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
+	cbRoute := callbackRouteForProvider(provider)
+	wantHost := expectedHostForProvider(provider, port)
 	mux := http.NewServeMux()
 	srv := &http.Server{Handler: mux, ReadHeaderTimeout: 10 * time.Second}
 	pf := &pendingFlow{id: flowID, server: srv, listener: ln, cancel: cancel}
@@ -111,7 +84,11 @@ func (m *Manager) StartFlow(
 	m.mu.Unlock()
 
 	var handled atomic.Bool
-	mux.HandleFunc("/oauth/callback", func(w http.ResponseWriter, r *http.Request) {
+	mux.HandleFunc(cbRoute, func(w http.ResponseWriter, r *http.Request) {
+		if codeStatus, rejectMsg := validateCallbackHTTPRequest(r, cbRoute, wantHost); codeStatus != 0 {
+			writeCallbackPage(w, codeStatus, false, rejectMsg)
+			return
+		}
 		if !handled.CompareAndSwap(false, true) {
 			writeCallbackPage(w, http.StatusOK, true, "该授权回调正在处理中，请直接回到 OmniMail 客户端查看结果。")
 			return
@@ -119,7 +96,7 @@ func (m *Manager) StartFlow(
 		defer m.scheduleGracefulStop(flowID)
 
 		q := r.URL.Query()
-		if q.Get("state") != state {
+		if !constantTimeStateMatch(q.Get("state"), state) {
 			writeCallbackPage(w, http.StatusBadRequest, false, "安全校验参数 state 不匹配，已中止本次授权。")
 			go onComplete(CompletedOAuth{FlowID: flowID, Provider: provider}, apperr.New(apperr.CodeAuthExpired, "OAuth state 校验不匹配"))
 			return
@@ -129,14 +106,22 @@ func (m *Manager) StartFlow(
 			go onComplete(CompletedOAuth{FlowID: flowID, Provider: provider}, apperr.New(apperr.CodeAuthExpired, "浏览器授权未完成: "+errParam))
 			return
 		}
-		if !hasRequiredMailScope(provider, q.Get("scope")) {
-			msg := "未授予 Gmail 邮件访问权限：请在浏览器授权页勾选「查看、撰写、发送电子邮件」复选框（并确认 Google Cloud 已启用 Gmail API）后重试。"
-			writeCallbackPage(w, http.StatusOK, false, msg)
-			go onComplete(CompletedOAuth{FlowID: flowID, Provider: provider}, apperr.New(apperr.CodeAuthExpired, msg))
-			return
+		// Gmail 授权回调 query 中直接附带 granted scope；微软回调不含 scope，将在下方 Exchange 后校验。
+		if provider == "gmail" {
+			if qs := strings.TrimSpace(q.Get("scope")); qs != "" && !hasScopeToken(qs, "https://mail.google.com/") {
+				msg := missingScopeAdvice("gmail", false)
+				writeCallbackPage(w, http.StatusOK, false, msg)
+				go onComplete(CompletedOAuth{FlowID: flowID, Provider: provider}, apperr.New(apperr.CodeAuthExpired, msg))
+				return
+			}
 		}
 
 		code := strings.TrimSpace(q.Get("code"))
+		if code == "" {
+			writeCallbackPage(w, http.StatusBadRequest, false, "回调缺少授权码（code），请返回 OmniMail 重新发起登录。")
+			go onComplete(CompletedOAuth{FlowID: flowID, Provider: provider}, apperr.New(apperr.CodeAuthExpired, "授权回调缺少 code 参数"))
+			return
+		}
 		exCtx := context.WithValue(context.Background(), oauth2.HTTPClient, sysproxy.NewHTTPClient(25*time.Second))
 		exCtx, exCancel := context.WithTimeout(exCtx, 25*time.Second)
 		defer exCancel()
@@ -147,16 +132,23 @@ func (m *Manager) StartFlow(
 			go onComplete(CompletedOAuth{FlowID: flowID, Provider: provider}, apperr.New(apperr.CodeAuthExpired, "换取访问令牌失败: "+security.RedactSensitive(exErr.Error())))
 			return
 		}
+		if scopeErr := validateExchangedToken(provider, tok, q.Get("scope")); scopeErr != "" {
+			writeCallbackPage(w, http.StatusOK, false, scopeErr)
+			go onComplete(CompletedOAuth{FlowID: flowID, Provider: provider}, apperr.New(apperr.CodeAuthExpired, scopeErr))
+			return
+		}
+
 		var email, disp string
 		if idTok, ok := tok.Extra("id_token").(string); ok {
 			email, disp = parseIDTokenClaims(idTok)
 		}
+		grantedScope, _ := tok.Extra("scope").(string)
 		writeCallbackPage(w, http.StatusOK, true, "授权凭证已接收，正在连接邮箱服务器验证，您可以关闭此页面并回到 OmniMail。")
 		go onComplete(CompletedOAuth{
 			FlowID: flowID, Provider: provider, Email: email, DisplayName: disp,
 			Token: StoredToken{
 				Provider: provider, ClientID: clientID, AccessToken: tok.AccessToken,
-				RefreshToken: tok.RefreshToken, ExpiryUnixMs: tok.Expiry.UnixMilli(),
+				RefreshToken: tok.RefreshToken, Scope: strings.TrimSpace(grantedScope), ExpiryUnixMs: tok.Expiry.UnixMilli(),
 			},
 		}, nil)
 	})

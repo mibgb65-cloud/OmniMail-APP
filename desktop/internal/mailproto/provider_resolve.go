@@ -23,6 +23,36 @@ func PresetByID(id string) ProviderPreset {
 	return all[len(all)-1]
 }
 
+func IsOutlookConsumerEmail(email string) bool {
+	cleaned := strings.ToLower(strings.TrimSpace(email))
+	at := strings.LastIndexByte(cleaned, '@')
+	if at < 0 || at == len(cleaned)-1 {
+		return false
+	}
+	return isOutlookConsumerDomain(cleaned[at+1:])
+}
+
+func isOutlookConsumerDomain(domain string) bool {
+	d := strings.ToLower(strings.TrimSuffix(strings.TrimSpace(domain), "."))
+	if d == "msn.com" {
+		return true
+	}
+	for _, prefix := range []string{"outlook.", "hotmail.", "live."} {
+		if strings.HasPrefix(d, prefix) && len(d) > len(prefix) {
+			return true
+		}
+	}
+	return false
+}
+
+// ResolveOutlookSMTPHost 按邮箱域名区分个人版（smtp-mail.outlook.com）与 Microsoft 365 组织版（smtp.office365.com）。
+func ResolveOutlookSMTPHost(email string) string {
+	if IsOutlookConsumerEmail(email) {
+		return "smtp-mail.outlook.com"
+	}
+	return "smtp.office365.com"
+}
+
 // ResolveProviderByEmail 根据邮箱域名识别内置预设，未知自定义企业域名优先通过 DNS MX 自动识别服务商，再回退 SRV/常见主机探测。
 func ResolveProviderByEmail(email string) ProviderPreset {
 	cleaned := strings.ToLower(strings.TrimSpace(email))
@@ -32,10 +62,16 @@ func ResolveProviderByEmail(email string) ProviderPreset {
 	}
 	domain := cleaned[at+1:]
 
+	if isOutlookConsumerDomain(domain) {
+		p := PresetByID("outlook")
+		p.DefaultSmtpHost = "smtp-mail.outlook.com"
+		return p
+	}
+
 	switch domain {
 	case "gmail.com", "googlemail.com":
 		return PresetByID("gmail")
-	case "outlook.com", "hotmail.com", "live.com", "msn.com", "office365.com":
+	case "office365.com":
 		return PresetByID("outlook")
 	case "qq.com", "foxmail.com", "vip.qq.com":
 		return PresetByID("qq")
@@ -73,8 +109,15 @@ func ResolveProviderByEmail(email string) ProviderPreset {
 		return PresetByID("mail263")
 	}
 
+	if strings.HasSuffix(domain, ".onmicrosoft.com") {
+		return PresetByID("outlook")
+	}
+
 	if mxRecords, err := lookupMXFn(domain); err == nil && len(mxRecords) > 0 {
 		if matched, ok := ResolveProviderByMXRecords(mxRecords); ok {
+			if matched.ID == "outlook" {
+				matched.DefaultSmtpHost = ResolveOutlookSMTPHost(email)
+			}
 			return matched
 		}
 	}

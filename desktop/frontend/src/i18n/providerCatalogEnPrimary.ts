@@ -37,22 +37,22 @@ export const EN_PROVIDERS_PRIMARY: Partial<
   },
   outlook: {
     name: "Outlook",
-    subtitle: "Microsoft 365 / Hotmail · Browser OAuth",
+    subtitle: "Microsoft 365 / Hotmail · Browser OAuth 2.0",
     domainHint: "outlook.com / hotmail.com / Microsoft 365",
     emailPlaceholder: "Enter your full Outlook or Hotmail address",
     badgeText: "OAuth",
     guideTitle: "Outlook · Browser OAuth 2.0",
     guideSummary:
-      "Sign in with PKCE on Microsoft's official portal without exposing your password.",
+      "Sign in with Microsoft Entra public-client PKCE S256 and auto-route personal or Microsoft 365 SMTP.",
     steps: [
-      "Confirm IMAP/SMTP client access is enabled on your Microsoft / Outlook account.",
-      "Generate an App Password in Microsoft Security — do not enter your web password.",
-      "Return here to enter your email and dedicated credential, then test incoming and outgoing mail.",
+      "Open the authorization page in your default browser and sign in to Outlook, Hotmail, or Microsoft 365.",
+      "Approve IMAP and SMTP.Send offline scopes without entering your web password.",
+      "For self-built clients, enter your Azure public-client Application ID in Settings > Accounts.",
     ],
     oauthSteps: [
-      "Sign in to Microsoft / Outlook in your default browser and confirm mail scopes.",
-      "Or switch to an App Password if enabled on your organization or personal account.",
-      "Tokens are encrypted directly into your local workspace vault.",
+      "Sign in to Microsoft / Outlook in your default browser and approve IMAP and SMTP.Send scopes.",
+      "Receive PKCE tokens over localhost loopback with automatic personal vs. Microsoft 365 SMTP routing.",
+      "If no built-in Client ID is present, open Settings > Accounts below to configure your Azure Client ID.",
     ],
   },
   qq: {

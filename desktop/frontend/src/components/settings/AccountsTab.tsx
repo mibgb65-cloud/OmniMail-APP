@@ -4,6 +4,7 @@ import { resolveSidebarAccountTitle } from "../../utils/accountDisplay";
 import { Icon } from "../common/Icon";
 import { ProviderIcon } from "../common/ProviderIcon";
 import { AccountDetailView } from "./AccountDetailView";
+import { OAuthClientIdCard } from "./OAuthClientIdCard";
 import { WorkBuddyAccountsSection } from "./WorkBuddyAccountsSection";
 
 export function AccountsTab({
@@ -78,7 +79,23 @@ export function AccountsTab({
                 </div>
               </div>
             </div>
-            <div className="row">
+            <div className="row" style={{ gap: 6 }}>
+              {acc.status === "auth-expired" && acc.authMode === "oauth" && (
+                <button
+                  type="button"
+                  className="btn btn-primary btn-sm"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    workspace.setOverlay({
+                      type: "oauth-flow",
+                      provider: acc.provider,
+                      stage: "waiting",
+                    });
+                  }}
+                >
+                  {t("settings.reauthorizeOAuthBtn")}
+                </button>
+              )}
               <button
                 type="button"
                 className="btn btn-secondary btn-sm"
@@ -99,6 +116,9 @@ export function AccountsTab({
       ))}
 
       <WorkBuddyAccountsSection />
+      <OAuthClientIdCard
+        key={`${workspace.settings.oauthOutlookClientId ?? ""}|${workspace.settings.oauthGoogleClientId ?? ""}`}
+      />
 
       {museStore.status.bound && museStore.status.verifiedEmail && (
         <div className="settings-card">

@@ -62,4 +62,10 @@ export const providerConnect = {
   oauthStatusPending: "Awaiting consent",
   oauthFallbackHint:
     "If browser callback is blocked or no OAuth Client ID is configured, switch to a 16-character App Password anytime.",
+  oauthCallbackListeningLocalhost: "Listening on localhost callback",
+  oauthOutlookDefaultHint:
+    "Opened Microsoft sign-in in your default browser. If no built-in Client ID is present, click “Configure OAuth Client ID” below to set your Azure public client ID.",
+  oauthOutlookFallbackHint:
+    "Personal Outlook / Hotmail and Microsoft 365 use PKCE S256 public-client OAuth (redirect URI http://localhost) with no Client Secret or legacy password required.",
+  oauthConfigureClientIdBtn: "Configure OAuth Client ID",
 } satisfies typeof zhProviderConnect;

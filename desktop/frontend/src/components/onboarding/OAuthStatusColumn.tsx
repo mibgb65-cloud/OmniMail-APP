@@ -1,22 +1,38 @@
 import { useI18n } from "../../i18n";
+import type { ProviderId } from "../../types/account";
 import { Icon } from "../common/Icon";
 import { ProviderConnectInfoBanner } from "./ProviderConnectShell";
 
 export function OAuthStatusColumn({
+  provider,
   stage,
   authUrl,
   errorMsg,
   onCopyLink,
   onSwitchAppPassword,
+  onOpenOAuthSettings,
 }: {
+  provider: ProviderId;
   stage: "waiting" | "incomplete";
   authUrl: string;
   errorMsg: string;
   onCopyLink: () => void;
   onSwitchAppPassword: () => void;
+  onOpenOAuthSettings: () => void;
 }) {
   const { t } = useI18n();
   const waiting = stage === "waiting";
+  const isOutlook = provider === "outlook";
+
+  const listeningLabel = isOutlook
+    ? t("onboarding.oauthCallbackListeningLocalhost")
+    : t("onboarding.oauthCallbackListening");
+  const defaultHint = isOutlook
+    ? t("onboarding.oauthOutlookDefaultHint")
+    : t("onboarding.oauthDefaultHint");
+  const fallbackBannerDesc = isOutlook
+    ? t("onboarding.oauthOutlookFallbackHint")
+    : t("onboarding.oauthFallbackHint");
 
   return (
     <div className="pcm-form-col">
@@ -35,15 +51,13 @@ export function OAuthStatusColumn({
           >
             <Icon name={waiting ? "external" : "alertCircle"} size={13} />
             <span>
-              {waiting
-                ? t("onboarding.oauthCallbackListening")
-                : t("onboarding.oauthWaitingManual")}
+              {waiting ? listeningLabel : t("onboarding.oauthWaitingManual")}
             </span>
           </span>
         </div>
 
         <div className="text-xs text-muted" style={{ lineHeight: 1.6 }}>
-          {errorMsg || t("onboarding.oauthDefaultHint")}
+          {errorMsg || defaultHint}
         </div>
 
         <div style={{ display: "flex", flexDirection: "column", gap: 7 }}>
@@ -72,13 +86,23 @@ export function OAuthStatusColumn({
         </div>
 
         <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
+          {!isOutlook && (
+            <button
+              type="button"
+              className="btn pcm-btn-back"
+              onClick={onSwitchAppPassword}
+            >
+              <Icon name="lock" size={14} />
+              <span>{t("onboarding.use16CharAppPwd")}</span>
+            </button>
+          )}
           <button
             type="button"
             className="btn pcm-btn-back"
-            onClick={onSwitchAppPassword}
+            onClick={onOpenOAuthSettings}
           >
-            <Icon name="lock" size={14} />
-            <span>{t("onboarding.use16CharAppPwd")}</span>
+            <Icon name="settings" size={14} />
+            <span>{t("onboarding.oauthConfigureClientIdBtn")}</span>
           </button>
           {authUrl && (
             <button
@@ -95,7 +119,7 @@ export function OAuthStatusColumn({
 
       <ProviderConnectInfoBanner
         title={t("onboarding.oauthBrowserCardTitle")}
-        description={t("onboarding.oauthFallbackHint")}
+        description={fallbackBannerDesc}
       />
     </div>
   );

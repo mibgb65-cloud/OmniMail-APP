@@ -31,7 +31,11 @@ func buildEndpointFromConnect(req accounts.ConnectRequest) mailproto.EndpointCon
 	}
 	smtpHost := strings.TrimSpace(req.SmtpHost)
 	if smtpHost == "" {
-		smtpHost = preset.DefaultSmtpHost
+		if preset.ID == "outlook" {
+			smtpHost = mailproto.ResolveOutlookSMTPHost(req.Email)
+		} else {
+			smtpHost = preset.DefaultSmtpHost
+		}
 	}
 	smtpPort := req.SmtpPort
 	if smtpPort <= 0 {
@@ -86,11 +90,15 @@ func (s *AccountService) StartOAuthFlow(provider string) (oauth.FlowStartResult,
 			}
 			return
 		}
+		smtpHost := preset.DefaultSmtpHost
+		if provider == "outlook" {
+			smtpHost = mailproto.ResolveOutlookSMTPHost(email)
+		}
 		probeCtx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 		probe := mailproto.TestConnection(probeCtx, mailproto.EndpointConfig{
 			Provider: provider, Email: email, AuthMode: "oauth", Secret: done.Token.AccessToken,
 			ImapHost: preset.DefaultImapHost, ImapPort: preset.DefaultImapPort, ImapSecurity: preset.DefaultImapSecurity,
-			SmtpHost: preset.DefaultSmtpHost, SmtpPort: preset.DefaultSmtpPort, SmtpSecurity: preset.DefaultSmtpSecurity,
+			SmtpHost: smtpHost, SmtpPort: preset.DefaultSmtpPort, SmtpSecurity: preset.DefaultSmtpSecurity,
 		})
 		cancel()
 		if !probe.OK {
@@ -101,25 +109,43 @@ func (s *AccountService) StartOAuthFlow(provider string) (oauth.FlowStartResult,
 			}
 			return
 		}
-		created, createErr := accounts.Create(sess.DB, sess.Vault, accounts.ConnectRequest{
+		saved, existed, saveErr := accounts.UpsertOAuthAccount(sess.DB, sess.Vault, accounts.ConnectRequest{
 			Name: done.DisplayName, Email: email, Provider: provider,
 			AuthMode: "oauth", SenderName: done.DisplayName, SkipProbe: true,
+			ImapHost: preset.DefaultImapHost, ImapPort: preset.DefaultImapPort, ImapSecurity: preset.DefaultImapSecurity,
+			SmtpHost: smtpHost, SmtpPort: preset.DefaultSmtpPort, SmtpSecurity: preset.DefaultSmtpSecurity,
 		})
-		if createErr != nil {
+		if saveErr != nil {
 			if s.bus != nil {
 				s.bus.Emit(events.AccountOAuthResult, events.AccountOAuthResultPayload{
-					FlowID: done.FlowID, OK: false, ErrorCode: apperr.CodeInternal, ErrorMessage: createErr.Error(),
+					FlowID: done.FlowID, OK: false, ErrorCode: apperr.CodeOf(saveErr), ErrorMessage: saveErr.Error(),
 				})
 			}
 			return
 		}
-		_ = oauth.SaveTokenToVault(sess.Vault, created.ID, done.Token)
+		if vaultErr := oauth.SaveTokenToVault(sess.Vault, saved.ID, done.Token); vaultErr != nil {
+			if s.bus != nil {
+				s.bus.Emit(events.AccountOAuthResult, events.AccountOAuthResultPayload{
+					FlowID: done.FlowID, OK: false, ErrorCode: apperr.CodeInternal, ErrorMessage: "写入本地加密凭据盒失败: " + vaultErr.Error(),
+				})
+			}
+			return
+		}
+		saved.HasCredential = true
 		if s.syncer != nil {
-			s.syncer.StartAccount(created.ID)
+			if existed {
+				s.syncer.StopAccount(saved.ID)
+			}
+			s.syncer.StartAccount(saved.ID)
 		}
 		if s.bus != nil {
+			if existed {
+				s.bus.Emit(events.AccountStatus, events.AccountStatusPayload{
+					AccountID: saved.ID, Status: "connected", LastError: "",
+				})
+			}
 			s.bus.Emit(events.AccountOAuthResult, events.AccountOAuthResultPayload{
-				FlowID: done.FlowID, OK: true, Account: created,
+				FlowID: done.FlowID, OK: true, Account: saved,
 			})
 		}
 	})

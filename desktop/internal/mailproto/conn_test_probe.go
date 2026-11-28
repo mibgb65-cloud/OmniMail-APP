@@ -124,7 +124,7 @@ func TestConnection(ctx context.Context, cfg EndpointConfig) ConnectionTestRepor
 	if err != nil {
 		steps[3].DurationMs = time.Since(t3).Milliseconds()
 		steps[3].Detail = security.RedactSensitive(err.Error())
-		steps[3].Suggestion = "收件配置已通，但发件 SMTP 认证失败，请核对发件服务器端口（465 SSL 或 587 STARTTLS）"
+		steps[3].Suggestion = smtpAuthAdvice(cfg.Provider, cfg.AuthMode, err)
 		return ConnectionTestReport{ErrorCode: apperr.CodeConnFailed, Summary: steps[3].Suggestion, Steps: steps}
 	}
 	_ = smtpCli.Noop()
@@ -149,7 +149,24 @@ func imapAuthAdvice(provider string) string {
 		return "IMAP 认证被拒绝：Apple iCloud 必须使用 account.apple.com 生成的 xxxx-xxxx-xxxx-xxxx 应用专用密码"
 	case "gmail":
 		return "IMAP 认证被拒绝：请使用浏览器 OAuth 授权，或填写 Google 两步验证生成的 16 位应用专用密码"
+	case "outlook":
+		return "Outlook / Microsoft 365 IMAP 认证被拒绝：请使用浏览器 OAuth 2.0 授权，并确认已开启账户 IMAP 访问权限（组织账号需管理员允许 IMAP）"
 	default:
 		return "IMAP 账号或专用密码校验失败，请核对完整邮箱地址与应用专用密码"
 	}
+}
+
+func smtpAuthAdvice(provider, authMode string, err error) string {
+	if provider == "outlook" {
+		low := ""
+		if err != nil {
+			low = err.Error()
+		}
+		if authMode == "oauth" {
+			return "Outlook 收件已通但 SMTP 发件认证被拒绝：请确认已授予 SMTP.Send 权限，且个人邮箱在 Outlook 网页端开启发件或 Microsoft 365 管理员已为该邮箱开启「经过身份验证的 SMTP (Authenticated SMTP)」"
+		}
+		_ = low
+		return "Outlook / Hotmail 已停用基本密码发信，请返回使用浏览器 OAuth 2.0 授权接入"
+	}
+	return "收件配置已通，但发件 SMTP 认证失败，请核对发件服务器端口（465 SSL 或 587 STARTTLS）"
 }

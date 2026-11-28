@@ -1,5 +1,7 @@
 version: '3'
 
+dotenv: ['.env.oauth.local']
+
 vars:
   APP_BINARY: 'bin/omnimail{{exeExt}}'
 
@@ -148,4 +150,13 @@ tasks:
   go:build:
     dir: desktop
     cmds:
-      - 'go build -gcflags=all=-l -o "{{.APP_BINARY}}" .'
+      - cmd: |
+          ldflags=""
+          gcid="${GOOGLE_OAUTH_CLIENT_ID:-${OMNIMAIL_GOOGLE_CLIENT_ID:-}}"
+          gsec="${GOOGLE_OAUTH_CLIENT_SECRET:-${OMNIMAIL_GOOGLE_CLIENT_SECRET:-}}"
+          ocid="${OUTLOOK_OAUTH_CLIENT_ID:-${OMNIMAIL_OUTLOOK_CLIENT_ID:-}}"
+          if [ -n "$gcid" ]; then ldflags="$ldflags -X omnimail/internal/oauth.googleClientID=$gcid"; fi
+          if [ -n "$gsec" ]; then ldflags="$ldflags -X omnimail/internal/oauth.googleClientSecret=$gsec"; fi
+          if [ -n "$ocid" ]; then ldflags="$ldflags -X omnimail/internal/oauth.outlookClientID=$ocid"; fi
+          go build -gcflags=all=-l -ldflags="$ldflags" -o "{{.APP_BINARY}}" .
+        silent: true

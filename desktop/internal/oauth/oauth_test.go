@@ -82,6 +82,8 @@ func TestGoogleClientSecretPairsOnlyWithMatchingBuiltInOrEnvClientID(t *testing.
 		googleClientSecret = origSec
 	}()
 
+	t.Setenv("GOOGLE_OAUTH_CLIENT_ID", "")
+	t.Setenv("GOOGLE_OAUTH_CLIENT_SECRET", "")
 	t.Setenv("OMNIMAIL_GOOGLE_CLIENT_ID", "")
 	t.Setenv("OMNIMAIL_GOOGLE_CLIENT_SECRET", "")
 	googleClientID = "builtin-demo.apps.googleusercontent.com"

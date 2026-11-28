@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"strings"
+	"sync"
 	"time"
 
 	"golang.org/x/oauth2"
@@ -15,7 +16,9 @@ import (
 )
 
 type TokenManager struct {
-	sf singleflight.Group
+	sf               singleflight.Group
+	mu               sync.RWMutex
+	endpointOverride map[string]oauth2.Endpoint
 }
 
 func NewTokenManager() *TokenManager {
@@ -39,7 +42,27 @@ func SaveTokenToVault(vault *security.Vault, accountID string, tok StoredToken) 
 	return vault.Set(VaultOAuthKey(accountID), string(raw))
 }
 
-// GetValidAccessToken 并发安全地获取有效 OAuth AccessToken；剩余不足 5 分钟时自动刷新并写回凭据盒。
+func isOAuthReauthRequiredError(err error) bool {
+	if err == nil {
+		return false
+	}
+	msg := strings.ToLower(err.Error())
+	for _, token := range []string{
+		"invalid_grant",
+		"interaction_required",
+		"consent_required",
+		"login_required",
+		"invalid_client",
+		"unauthorized_client",
+	} {
+		if strings.Contains(msg, token) {
+			return true
+		}
+	}
+	return false
+}
+
+// GetValidAccessToken 并发安全地获取有效 OAuth AccessToken；剩余不足 5 分钟时自动刷新并原子写回凭据盒。
 func (tm *TokenManager) GetValidAccessToken(
 	ctx context.Context,
 	vault *security.Vault,
@@ -54,6 +77,10 @@ func (tm *TokenManager) GetValidAccessToken(
 		if err := json.Unmarshal([]byte(raw), &stored); err != nil {
 			return "", apperr.New(apperr.CodeAuthExpired, "OAuth 令牌记录已损坏，请重新授权")
 		}
+		effProvider := strings.TrimSpace(provider)
+		if effProvider == "" {
+			effProvider = strings.TrimSpace(stored.Provider)
+		}
 		exp := time.UnixMilli(stored.ExpiryUnixMs)
 		if stored.AccessToken != "" && time.Until(exp) > 5*time.Minute {
 			return stored.AccessToken, nil
@@ -61,14 +88,23 @@ func (tm *TokenManager) GetValidAccessToken(
 		if strings.TrimSpace(stored.RefreshToken) == "" {
 			return "", apperr.New(apperr.CodeAuthExpired, "授权已过期且无刷新令牌，请重新授权")
 		}
-		cid := ResolveClientID(provider, stored.ClientID)
+		cid := ResolveClientID(effProvider, stored.ClientID)
 		if cid == "" {
-			cid = ResolveClientID(provider, fallbackClientID)
+			cid = ResolveClientID(effProvider, fallbackClientID)
 		}
-		oauthCfg, err := buildOAuthConfig(provider, cid, "")
+		if cid == "" {
+			return "", apperr.New(apperr.CodeAuthExpired, "缺少 OAuth Client ID，请前往设置补充或重新授权")
+		}
+		oauthCfg, err := buildOAuthConfig(effProvider, cid, "")
 		if err != nil {
 			return "", err
 		}
+		tm.mu.RLock()
+		if ep, has := tm.endpointOverride[effProvider]; has {
+			oauthCfg.Endpoint = ep
+		}
+		tm.mu.RUnlock()
+
 		tokCtx := context.WithValue(ctx, oauth2.HTTPClient, sysproxy.NewHTTPClient(25*time.Second))
 		src := oauthCfg.TokenSource(tokCtx, &oauth2.Token{
 			RefreshToken: stored.RefreshToken,
@@ -76,18 +112,28 @@ func (tm *TokenManager) GetValidAccessToken(
 		})
 		refreshed, err := src.Token()
 		if err != nil {
-			msg := strings.ToLower(err.Error())
-			if strings.Contains(msg, "invalid_grant") || strings.Contains(msg, "interaction_required") {
-				return "", apperr.New(apperr.CodeAuthExpired, "邮箱授权已失效或被撤销，请重新验证")
+			if isOAuthReauthRequiredError(err) {
+				return "", apperr.New(apperr.CodeAuthExpired, "邮箱授权已失效或需要重新确认权限，请重新验证")
 			}
 			return "", apperr.New(apperr.CodeConnFailed, "刷新 OAuth 令牌失败: "+security.RedactSensitive(err.Error()))
 		}
+		if stored.Provider == "" {
+			stored.Provider = effProvider
+		}
+		if strings.TrimSpace(stored.ClientID) == "" {
+			stored.ClientID = cid
+		}
 		stored.AccessToken = refreshed.AccessToken
-		if refreshed.RefreshToken != "" {
-			stored.RefreshToken = refreshed.RefreshToken
+		if rt := strings.TrimSpace(refreshed.RefreshToken); rt != "" {
+			stored.RefreshToken = rt
+		}
+		if sc, ok := refreshed.Extra("scope").(string); ok && strings.TrimSpace(sc) != "" {
+			stored.Scope = strings.TrimSpace(sc)
 		}
 		stored.ExpiryUnixMs = refreshed.Expiry.UnixMilli()
-		_ = SaveTokenToVault(vault, accountID, stored)
+		if err := SaveTokenToVault(vault, accountID, stored); err != nil {
+			return "", apperr.Wrap(apperr.CodeInternal, "保存刷新后的 OAuth 令牌失败", err)
+		}
 		return stored.AccessToken, nil
 	})
 	if err != nil {
