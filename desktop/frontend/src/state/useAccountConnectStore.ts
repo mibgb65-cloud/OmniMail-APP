@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { t } from "../i18n";
 import { accountApi } from "../services/backendClient";
 import type { EmailAccount, ProviderId } from "../types/account";
@@ -70,6 +70,7 @@ export function useAccountConnectStore({
   }, [controller, workspace, triggerSyncAccount]);
 
   const [tasks, setTasks] = useState(() => controller.getTasks());
+  const syncProgressRef = useRef(desktopBridge.syncProgressByAccount);
 
   useEffect(() => {
     const off = controller.subscribe(() => {
@@ -82,6 +83,7 @@ export function useAccountConnectStore({
   }, [controller]);
 
   useEffect(() => {
+    syncProgressRef.current = desktopBridge.syncProgressByAccount;
     controller.reconcileSync(
       desktopBridge.syncProgressByAccount,
       workspace.accounts,
@@ -103,27 +105,74 @@ export function useAccountConnectStore({
     controller.releaseUnusedRestores(activeRestoreTaskId);
   }, [controller, activeRestoreTaskId]);
 
+  const getTask = useCallback(
+    (taskId?: string) => controller.getTask(taskId),
+    [controller],
+  );
+  const startCredentialConnect = useCallback(
+    (payload: StartCredentialConnectPayload) =>
+      controller.startCredentialConnect(payload),
+    [controller],
+  );
+  const trackOAuthInitialSync = useCallback(
+    (params: {
+      accountId: string;
+      provider: ProviderId;
+      accountName: string;
+      email: string;
+    }) => controller.trackOAuthInitialSync(params),
+    [controller],
+  );
+  const expandFailedTask = useCallback(
+    (taskId: string) => controller.expandFailedTask(taskId),
+    [controller],
+  );
+  const retrySyncIssue = useCallback(
+    (taskId: string) =>
+      controller.retrySyncIssue(taskId, syncProgressRef.current),
+    [controller],
+  );
+  const pauseAutoDismiss = useCallback(
+    (taskId: string) => controller.pauseAutoDismiss(taskId),
+    [controller],
+  );
+  const resumeAutoDismiss = useCallback(
+    (taskId: string) => controller.resumeAutoDismiss(taskId),
+    [controller],
+  );
+  const dismissTask = useCallback(
+    (taskId: string) => controller.dismissTask(taskId),
+    [controller],
+  );
+  const resetAllTasks = useCallback(
+    () => controller.resetAllTasks(),
+    [controller],
+  );
+
   return useMemo(
     () => ({
       tasks,
-      getTask: (taskId?: string) => controller.getTask(taskId),
-      startCredentialConnect: (payload: StartCredentialConnectPayload) =>
-        controller.startCredentialConnect(payload),
-      trackOAuthInitialSync: (params: {
-        accountId: string;
-        provider: ProviderId;
-        accountName: string;
-        email: string;
-      }) => controller.trackOAuthInitialSync(params),
-      expandFailedTask: (taskId: string) => controller.expandFailedTask(taskId),
-      retrySyncIssue: (taskId: string) =>
-        controller.retrySyncIssue(taskId, desktopBridge.syncProgressByAccount),
-      pauseAutoDismiss: (taskId: string) => controller.pauseAutoDismiss(taskId),
-      resumeAutoDismiss: (taskId: string) =>
-        controller.resumeAutoDismiss(taskId),
-      dismissTask: (taskId: string) => controller.dismissTask(taskId),
-      resetAllTasks: () => controller.resetAllTasks(),
+      getTask,
+      startCredentialConnect,
+      trackOAuthInitialSync,
+      expandFailedTask,
+      retrySyncIssue,
+      pauseAutoDismiss,
+      resumeAutoDismiss,
+      dismissTask,
+      resetAllTasks,
     }),
-    [controller, desktopBridge.syncProgressByAccount, tasks],
+    [
+      tasks,
+      getTask,
+      startCredentialConnect,
+      trackOAuthInitialSync,
+      expandFailedTask,
+      retrySyncIssue,
+      pauseAutoDismiss,
+      resumeAutoDismiss,
+      dismissTask,
+      resetAllTasks,
+    ],
   );
 }

@@ -15,18 +15,6 @@ import (
 	"omnimail/internal/sysproxy"
 )
 
-func writeCallbackPage(w http.ResponseWriter, status int, ok bool, detail string) {
-	body := []byte(callbackHTML(ok, detail))
-	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	w.Header().Set("Cache-Control", "no-store")
-	w.Header().Set("Connection", "close")
-	w.WriteHeader(status)
-	_, _ = w.Write(body)
-	if fl, hasFlush := w.(http.Flusher); hasFlush {
-		fl.Flush()
-	}
-}
-
 func (m *Manager) scheduleGracefulStop(flowID string) {
 	go func() {
 		time.Sleep(1500 * time.Millisecond)
@@ -42,6 +30,7 @@ func (m *Manager) StartFlow(
 	if clientID == "" {
 		return FlowStartResult{}, apperr.New(apperr.CodeInvalidInput, missingClientIDAdvice(provider))
 	}
+	m.cancelProviderFlows(provider)
 	ln, err := net.Listen("tcp4", "127.0.0.1:0")
 	if err != nil {
 		return FlowStartResult{}, err
@@ -77,11 +66,15 @@ func (m *Manager) StartFlow(
 	wantHost := expectedHostForProvider(provider, port)
 	mux := http.NewServeMux()
 	srv := &http.Server{Handler: mux, ReadHeaderTimeout: 10 * time.Second}
-	pf := &pendingFlow{id: flowID, server: srv, listener: ln, cancel: cancel}
+	pf := &pendingFlow{id: flowID, provider: provider, server: srv, listener: ln, cancel: cancel}
 
 	m.mu.Lock()
+	stale := m.evictProviderFlowsLocked(provider)
 	m.flows[flowID] = pf
 	m.mu.Unlock()
+	for _, old := range stale {
+		stopPendingFlow(old)
+	}
 
 	var handled atomic.Bool
 	mux.HandleFunc(cbRoute, func(w http.ResponseWriter, r *http.Request) {
@@ -106,7 +99,6 @@ func (m *Manager) StartFlow(
 			go onComplete(CompletedOAuth{FlowID: flowID, Provider: provider}, apperr.New(apperr.CodeAuthExpired, "浏览器授权未完成: "+errParam))
 			return
 		}
-		// Gmail 授权回调 query 中直接附带 granted scope；微软回调不含 scope，将在下方 Exchange 后校验。
 		if provider == "gmail" {
 			if qs := strings.TrimSpace(q.Get("scope")); qs != "" && !hasScopeToken(qs, "https://mail.google.com/") {
 				msg := missingScopeAdvice("gmail", false)
@@ -153,19 +145,40 @@ func (m *Manager) StartFlow(
 		}, nil)
 	})
 
-	go func() {
-		<-ctx.Done()
-		_ = m.CancelFlow(flowID)
-	}()
-	go func() {
-		_ = srv.Serve(ln)
-	}()
+	go func() { <-ctx.Done(); _ = m.CancelFlow(flowID) }()
+	go func() { _ = srv.Serve(ln) }()
 
-	return FlowStartResult{
-		FlowID:    flowID,
-		AuthURL:   authURL,
-		ExpiresAt: time.Now().Add(5 * time.Minute).UnixMilli(),
-	}, nil
+	return FlowStartResult{FlowID: flowID, AuthURL: authURL, ExpiresAt: time.Now().Add(5 * time.Minute).UnixMilli()}, nil
+}
+
+func stopPendingFlow(pf *pendingFlow) {
+	pf.cancel()
+	shutCtx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	defer cancel()
+	if err := pf.server.Shutdown(shutCtx); err != nil {
+		_ = pf.listener.Close()
+		_ = pf.server.Close()
+	}
+}
+
+func (m *Manager) evictProviderFlowsLocked(provider string) []*pendingFlow {
+	var stale []*pendingFlow
+	for id, pf := range m.flows {
+		if pf.provider == provider {
+			stale = append(stale, pf)
+			delete(m.flows, id)
+		}
+	}
+	return stale
+}
+
+func (m *Manager) cancelProviderFlows(provider string) {
+	m.mu.Lock()
+	stale := m.evictProviderFlowsLocked(provider)
+	m.mu.Unlock()
+	for _, pf := range stale {
+		stopPendingFlow(pf)
+	}
 }
 
 func (m *Manager) CancelFlow(flowID string) error {
@@ -175,15 +188,8 @@ func (m *Manager) CancelFlow(flowID string) error {
 		delete(m.flows, flowID)
 	}
 	m.mu.Unlock()
-	if !ok {
-		return nil
-	}
-	pf.cancel()
-	shutCtx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
-	defer cancel()
-	if err := pf.server.Shutdown(shutCtx); err != nil {
-		_ = pf.listener.Close()
-		_ = pf.server.Close()
+	if ok {
+		stopPendingFlow(pf)
 	}
 	return nil
 }

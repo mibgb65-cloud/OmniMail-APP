@@ -62,6 +62,18 @@ func constantTimeStateMatch(got, expected string) bool {
 	return subtle.ConstantTimeCompare([]byte(got), []byte(expected)) == 1
 }
 
+func writeCallbackPage(w http.ResponseWriter, status int, ok bool, detail string) {
+	body := []byte(callbackHTML(ok, detail))
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	w.Header().Set("Cache-Control", "no-store")
+	w.Header().Set("Connection", "close")
+	w.WriteHeader(status)
+	_, _ = w.Write(body)
+	if fl, hasFlush := w.(http.Flusher); hasFlush {
+		fl.Flush()
+	}
+}
+
 func validateCallbackHTTPRequest(r *http.Request, wantPath, wantHost string) (int, string) {
 	if r.Method != http.MethodGet {
 		return http.StatusMethodNotAllowed, "仅接受浏览器 GET 授权回调请求"

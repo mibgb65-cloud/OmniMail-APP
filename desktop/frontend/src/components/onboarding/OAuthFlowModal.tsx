@@ -7,6 +7,7 @@ import { useApp } from "../../state/AppContext";
 import { openSafeExternalUrl } from "../../state/desktopActions";
 import { isWailsDesktop } from "../../state/storageHelpers";
 import type { ProviderId } from "../../types/account";
+import type { OverlayModal } from "../../types/ui";
 import { Icon } from "../common/Icon";
 import { OAuthStatusColumn } from "./OAuthStatusColumn";
 import { PreparationGuideCard } from "./ProbeReportList";
@@ -14,6 +15,13 @@ import {
   ProviderConnectShell,
   ProviderSummaryCard,
 } from "./ProviderConnectShell";
+
+interface OAuthResultEventData {
+  flowId?: string;
+  ok?: boolean;
+  account?: { id: string; name: string; email: string };
+  errorMessage?: string;
+}
 
 export function OAuthFlowModal({
   provider,
@@ -24,16 +32,28 @@ export function OAuthFlowModal({
 }) {
   const { workspace, connectStore, toastStore } = useApp();
   const { lang, t } = useI18n();
-  const { refreshProfilesAndAccounts, setOverlay, setScreen } = workspace;
-  const { trackOAuthInitialSync } = connectStore;
-  const screenRef = useRef(workspace.screen);
+  const latestRef = useRef({
+    workspace,
+    trackOAuthInitialSync: connectStore.trackOAuthInitialSync,
+  });
   useEffect(() => {
-    screenRef.current = workspace.screen;
-  }, [workspace.screen]);
+    latestRef.current = {
+      workspace,
+      trackOAuthInitialSync: connectStore.trackOAuthInitialSync,
+    };
+  });
 
-  const rawMeta = findProviderCatalogItem(provider);
-  const meta = localizeProviderPreset(rawMeta, lang);
+  const unmountedRef = useRef(false);
+  const completedRef = useRef(false);
+  const prevProviderRef = useRef<ProviderId>(provider);
+  useEffect(() => {
+    unmountedRef.current = false;
+    return () => {
+      unmountedRef.current = true;
+    };
+  }, []);
 
+  const meta = localizeProviderPreset(findProviderCatalogItem(provider), lang);
   const [flowId, setFlowId] = useState("");
   const [authUrl, setAuthUrl] = useState("");
   const [stage, setStage] = useState<"waiting" | "incomplete">(initialStage);
@@ -41,14 +61,24 @@ export function OAuthFlowModal({
   const [retryTick, setRetryTick] = useState(0);
 
   useEffect(() => {
+    if (prevProviderRef.current !== provider) {
+      prevProviderRef.current = provider;
+      completedRef.current = false;
+    }
+    if (completedRef.current) return;
+
     let activeFlow = "";
     let finished = false;
-    let mounted = true;
+    let effectActive = true;
+    const isStale = () =>
+      !effectActive || unmountedRef.current || completedRef.current;
+
     const startTimer = window.setTimeout(() => {
+      if (isStale()) return;
       void accountApi
         .startOAuthFlow(provider)
         .then((res) => {
-          if (!mounted) {
+          if (isStale()) {
             void accountApi.cancelOAuthFlow(res.flowId);
             return;
           }
@@ -59,7 +89,7 @@ export function OAuthFlowModal({
           setErrorMsg("");
         })
         .catch((err) => {
-          if (!mounted) return;
+          if (isStale()) return;
           setStage("incomplete");
           setErrorMsg(parseBackendError(err).message);
         });
@@ -68,80 +98,71 @@ export function OAuthFlowModal({
     let off: () => void = () => {};
     if (isWailsDesktop()) {
       off = Events.On("omnimail:account:oauth-result", (ev) => {
-        const d = ev.data as
-          | {
-              flowId?: string;
-              ok?: boolean;
-              account?: { id: string; name: string; email: string };
-              errorMessage?: string;
-            }
-          | undefined;
+        const d = ev.data as OAuthResultEventData | undefined;
         if (!d || (activeFlow && d.flowId !== activeFlow)) return;
+        if (finished || completedRef.current) return;
         finished = true;
         if (d.ok && d.account) {
-          const account = d.account;
-          void refreshProfilesAndAccounts().then(() => {
-            trackOAuthInitialSync({
-              accountId: account.id,
-              provider,
-              accountName: account.name,
-              email: account.email,
+          completedRef.current = true;
+          const acc = d.account;
+          void latestRef.current.workspace
+            .refreshProfilesAndAccounts()
+            .catch(() => undefined)
+            .then(() => {
+              const cur = latestRef.current;
+              cur.trackOAuthInitialSync({
+                accountId: acc.id,
+                provider,
+                accountName: acc.name,
+                email: acc.email,
+              });
+              if (unmountedRef.current) return;
+              cur.workspace.setOverlay({ type: "none" });
+              if (cur.workspace.screen === "onboarding") {
+                cur.workspace.setScreen("mail");
+              }
             });
-            if (!mounted) return;
-            setOverlay({ type: "none" });
-            if (screenRef.current === "onboarding") {
-              setScreen("mail");
-            }
-          });
-        } else {
-          setFlowId("");
-          setAuthUrl("");
-          setStage("incomplete");
-          setErrorMsg(
-            d.errorMessage || translateNow("onboarding.oauthCancelledFallback"),
-          );
+          return;
         }
+        if (!effectActive || unmountedRef.current) return;
+        setFlowId("");
+        setAuthUrl("");
+        setStage("incomplete");
+        setErrorMsg(
+          d.errorMessage || translateNow("onboarding.oauthCancelledFallback"),
+        );
       });
     }
 
     return () => {
-      mounted = false;
+      effectActive = false;
       window.clearTimeout(startTimer);
       off();
-      if (activeFlow && !finished) void accountApi.cancelOAuthFlow(activeFlow);
+      if (activeFlow && !finished && !completedRef.current) {
+        void accountApi.cancelOAuthFlow(activeFlow);
+      }
     };
-  }, [
-    provider,
-    refreshProfilesAndAccounts,
-    retryTick,
-    setOverlay,
-    setScreen,
-    trackOAuthInitialSync,
-  ]);
+  }, [provider, retryTick]);
 
-  const cancelAndClose = () => {
-    if (flowId) void accountApi.cancelOAuthFlow(flowId);
-    workspace.setOverlay({ type: "none" });
+  const leaveTo = (ov: OverlayModal) => {
+    if (flowId && !completedRef.current)
+      void accountApi.cancelOAuthFlow(flowId);
+    workspace.setOverlay(ov);
   };
 
   return (
     <ProviderConnectShell
       heading={t("onboarding.connectHeading", { provider: meta.name })}
-      onClose={cancelAndClose}
-      onBack={() => {
-        if (flowId) void accountApi.cancelOAuthFlow(flowId);
-        workspace.setOverlay({ type: "add-account" });
-      }}
+      onClose={() => leaveTo({ type: "none" })}
+      onBack={() => leaveTo({ type: "add-account" })}
       primaryAction={
         <button
           type="button"
           className="btn btn-primary pcm-btn-connect"
           onClick={() => {
-            if (authUrl) {
-              void openSafeExternalUrl(authUrl);
-            } else {
-              setRetryTick((n) => n + 1);
-            }
+            if (completedRef.current) return;
+            if (authUrl) void openSafeExternalUrl(authUrl);
+            else setRetryTick((n) => n + 1);
           }}
         >
           <Icon name="external" size={14} />
@@ -155,27 +176,23 @@ export function OAuthFlowModal({
         domainHint={meta.domainHint}
         mode="oauth"
       />
-
       <div className="pcm-columns">
         <PreparationGuideCard
           provider={provider}
           steps={meta.oauthSteps ?? meta.steps}
           officialGuideUrl={meta.officialGuideUrl}
         />
-
         <OAuthStatusColumn
           provider={provider}
           stage={stage}
           authUrl={authUrl}
           errorMsg={errorMsg}
-          onSwitchAppPassword={() => {
-            if (flowId) void accountApi.cancelOAuthFlow(flowId);
-            workspace.setOverlay({ type: "provider-guide", provider });
-          }}
-          onOpenOAuthSettings={() => {
-            if (flowId) void accountApi.cancelOAuthFlow(flowId);
-            workspace.setOverlay({ type: "settings", tab: "accounts" });
-          }}
+          onSwitchAppPassword={() =>
+            leaveTo({ type: "provider-guide", provider })
+          }
+          onOpenOAuthSettings={() =>
+            leaveTo({ type: "settings", tab: "accounts" })
+          }
           onCopyLink={() => {
             void navigator.clipboard?.writeText(authUrl);
             toastStore.pushToast({

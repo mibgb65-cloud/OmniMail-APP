@@ -101,3 +101,42 @@ func TestGoogleClientSecretPairsOnlyWithMatchingBuiltInOrEnvClientID(t *testing.
 		t.Fatalf("用户自定义 ClientID 严禁附带内置官方 ClientSecret: %+v err=%v", cfgCustom, err)
 	}
 }
+
+func TestStartFlowReplacesStalePendingFlowForSameProvider(t *testing.T) {
+	mgr := NewManager()
+	fakeOutlookCID := "00000000-1111-2222-3333-444444444444"
+	fakeGmailCID := "test-public-client-id.apps.googleusercontent.com"
+
+	firstOutlook, err := mgr.StartFlow("outlook", fakeOutlookCID, func(_ CompletedOAuth, _ error) {})
+	if err != nil {
+		t.Fatalf("首次启动 Outlook 监听失败: %v", err)
+	}
+	gmailFlow, err := mgr.StartFlow("gmail", fakeGmailCID, func(_ CompletedOAuth, _ error) {})
+	if err != nil {
+		t.Fatalf("启动 Gmail 监听失败: %v", err)
+	}
+	defer mgr.CancelFlow(gmailFlow.FlowID)
+
+	u1, _ := url.Parse(firstOutlook.AuthURL)
+	firstPort := strings.TrimPrefix(u1.Query().Get("redirect_uri"), "http://localhost:")
+
+	secondOutlook, err := mgr.StartFlow("outlook", fakeOutlookCID, func(_ CompletedOAuth, _ error) {})
+	if err != nil {
+		t.Fatalf("二次启动同服务商 Outlook 监听失败: %v", err)
+	}
+	defer mgr.CancelFlow(secondOutlook.FlowID)
+
+	mgr.mu.Lock()
+	_, hasFirst := mgr.flows[firstOutlook.FlowID]
+	_, hasSecond := mgr.flows[secondOutlook.FlowID]
+	_, hasGmail := mgr.flows[gmailFlow.FlowID]
+	mgr.mu.Unlock()
+	if hasFirst || !hasSecond || !hasGmail {
+		t.Fatalf("同 provider 旧 flow 应被清理且不影响其他 provider: first=%v second=%v gmail=%v", hasFirst, hasSecond, hasGmail)
+	}
+
+	if resp, dialErr := http.Get("http://127.0.0.1:" + firstPort + "/"); dialErr == nil {
+		_ = resp.Body.Close()
+		t.Fatalf("旧 pendingFlow 监听端口 %s 应已释放关闭", firstPort)
+	}
+}

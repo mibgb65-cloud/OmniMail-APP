@@ -50,6 +50,7 @@ type CompletedOAuth struct {
 
 type pendingFlow struct {
 	id       string
+	provider string
 	server   *http.Server
 	listener net.Listener
 	cancel   context.CancelFunc
