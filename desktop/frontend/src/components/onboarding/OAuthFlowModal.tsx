@@ -41,25 +41,28 @@ export function OAuthFlowModal({
 
   useEffect(() => {
     let activeFlow = "";
+    let finished = false;
     let mounted = true;
-    void accountApi
-      .startOAuthFlow(provider)
-      .then((res) => {
-        if (!mounted) {
-          void accountApi.cancelOAuthFlow(res.flowId);
-          return;
-        }
-        activeFlow = res.flowId;
-        setFlowId(res.flowId);
-        setAuthUrl(res.authUrl);
-        setStage("waiting");
-        setErrorMsg("");
-      })
-      .catch((err) => {
-        if (!mounted) return;
-        setStage("incomplete");
-        setErrorMsg(parseBackendError(err).message);
-      });
+    const startTimer = window.setTimeout(() => {
+      void accountApi
+        .startOAuthFlow(provider)
+        .then((res) => {
+          if (!mounted) {
+            void accountApi.cancelOAuthFlow(res.flowId);
+            return;
+          }
+          activeFlow = res.flowId;
+          setFlowId(res.flowId);
+          setAuthUrl(res.authUrl);
+          setStage("waiting");
+          setErrorMsg("");
+        })
+        .catch((err) => {
+          if (!mounted) return;
+          setStage("incomplete");
+          setErrorMsg(parseBackendError(err).message);
+        });
+    }, 20);
 
     let off: () => void = () => {};
     if (isWailsDesktop()) {
@@ -73,6 +76,7 @@ export function OAuthFlowModal({
             }
           | undefined;
         if (!d || (activeFlow && d.flowId !== activeFlow)) return;
+        finished = true;
         if (d.ok && d.account) {
           const account = d.account;
           void refreshProfilesAndAccounts().then(() => {
@@ -87,6 +91,8 @@ export function OAuthFlowModal({
             });
           });
         } else {
+          setFlowId("");
+          setAuthUrl("");
           setStage("incomplete");
           setErrorMsg(
             d.errorMessage || translateNow("onboarding.oauthCancelledFallback"),
@@ -97,8 +103,9 @@ export function OAuthFlowModal({
 
     return () => {
       mounted = false;
+      window.clearTimeout(startTimer);
       off();
-      if (activeFlow) void accountApi.cancelOAuthFlow(activeFlow);
+      if (activeFlow && !finished) void accountApi.cancelOAuthFlow(activeFlow);
     };
   }, [provider, refreshProfilesAndAccounts, retryTick, setOverlay]);
 

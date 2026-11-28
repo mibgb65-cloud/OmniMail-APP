@@ -2,7 +2,12 @@ package oauth
 
 import (
 	"encoding/base64"
+	"io"
+	"net/http"
+	"net/url"
+	"strings"
 	"testing"
+	"time"
 )
 
 func TestParseIDTokenClaimsAndLoopbackLifecycle(t *testing.T) {
@@ -23,6 +28,50 @@ func TestParseIDTokenClaimsAndLoopbackLifecycle(t *testing.T) {
 	}
 	if err := mgr.CancelFlow(res.FlowID); err != nil {
 		t.Fatalf("取消 OAuth 流程释放端口失败: %v", err)
+	}
+}
+
+func TestLoopbackCallbackFlushesFullHTMLAndChecksMailScope(t *testing.T) {
+	mgr := NewManager()
+	errCh := make(chan error, 1)
+	res, err := mgr.StartFlow("gmail", "test-public-client-id.apps.googleusercontent.com", func(_ CompletedOAuth, flowErr error) {
+		errCh <- flowErr
+	})
+	if err != nil {
+		t.Fatalf("启动流程失败: %v", err)
+	}
+	defer mgr.CancelFlow(res.FlowID)
+
+	authU, err := url.Parse(res.AuthURL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	redirectURI := authU.Query().Get("redirect_uri")
+	state := authU.Query().Get("state")
+
+	// 复现用户仅返回 openid email profile（未勾选 https://mail.google.com/）时的真实浏览器请求：
+	// 必须完整返回 HTTP 200 HTML 页面，严禁提前掐断连接导致 ERR_CONNECTION_REFUSED。
+	cbURL := redirectURI + "?state=" + url.QueryEscape(state) + "&code=fake-code&scope=" + url.QueryEscape("email profile openid")
+	resp, err := http.Get(cbURL)
+	if err != nil {
+		t.Fatalf("浏览器请求本地回调不应发生连接重置或拒绝: %v", err)
+	}
+	rawBody, err := io.ReadAll(resp.Body)
+	_ = resp.Body.Close()
+	if err != nil {
+		t.Fatalf("读取回调 HTML 响应体失败: %v", err)
+	}
+	if resp.StatusCode != http.StatusOK || !strings.Contains(string(rawBody), "Gmail 邮件访问权限") {
+		t.Fatalf("回调页面状态或提示不符合预期: status=%d body=%s", resp.StatusCode, string(rawBody))
+	}
+
+	select {
+	case cbErr := <-errCh:
+		if cbErr == nil || !strings.Contains(cbErr.Error(), "Gmail 邮件访问权限") {
+			t.Fatalf("onComplete 应收到缺少邮件权限的明确错误，实际: %v", cbErr)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("等待 onComplete 回调超时")
 	}
 }
 

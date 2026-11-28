@@ -6,13 +6,59 @@ import (
 	"net"
 	"net/http"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"golang.org/x/oauth2"
 
 	"omnimail/internal/apperr"
 	"omnimail/internal/security"
+	"omnimail/internal/sysproxy"
 )
+
+func hasRequiredMailScope(provider, grantedScope string) bool {
+	s := strings.TrimSpace(grantedScope)
+	if s == "" {
+		return true
+	}
+	fields := strings.Fields(s)
+	if provider == "gmail" {
+		for _, f := range fields {
+			if strings.EqualFold(f, "https://mail.google.com/") {
+				return true
+			}
+		}
+		return false
+	}
+	if provider == "outlook" {
+		for _, f := range fields {
+			if strings.Contains(strings.ToLower(f), "imap.accessasuser.all") {
+				return true
+			}
+		}
+		return false
+	}
+	return true
+}
+
+func writeCallbackPage(w http.ResponseWriter, status int, ok bool, detail string) {
+	body := []byte(callbackHTML(ok, detail))
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	w.Header().Set("Cache-Control", "no-store")
+	w.Header().Set("Connection", "close")
+	w.WriteHeader(status)
+	_, _ = w.Write(body)
+	if fl, hasFlush := w.(http.Flusher); hasFlush {
+		fl.Flush()
+	}
+}
+
+func (m *Manager) scheduleGracefulStop(flowID string) {
+	go func() {
+		time.Sleep(1500 * time.Millisecond)
+		_ = m.CancelFlow(flowID)
+	}()
+}
 
 func (m *Manager) StartFlow(
 	provider, customClientID string,
@@ -64,38 +110,48 @@ func (m *Manager) StartFlow(
 	m.flows[flowID] = pf
 	m.mu.Unlock()
 
+	var handled atomic.Bool
 	mux.HandleFunc("/oauth/callback", func(w http.ResponseWriter, r *http.Request) {
-		defer m.CancelFlow(flowID)
+		if !handled.CompareAndSwap(false, true) {
+			writeCallbackPage(w, http.StatusOK, true, "该授权回调正在处理中，请直接回到 OmniMail 客户端查看结果。")
+			return
+		}
+		defer m.scheduleGracefulStop(flowID)
+
 		q := r.URL.Query()
 		if q.Get("state") != state {
-			w.Header().Set("Content-Type", "text/html; charset=utf-8")
-			w.WriteHeader(http.StatusBadRequest)
-			_, _ = w.Write([]byte(callbackHTML(false, "安全校验参数 state 不匹配，已中止本次授权。")))
-			onComplete(CompletedOAuth{FlowID: flowID, Provider: provider}, apperr.New(apperr.CodeAuthExpired, "OAuth state 校验不匹配"))
+			writeCallbackPage(w, http.StatusBadRequest, false, "安全校验参数 state 不匹配，已中止本次授权。")
+			go onComplete(CompletedOAuth{FlowID: flowID, Provider: provider}, apperr.New(apperr.CodeAuthExpired, "OAuth state 校验不匹配"))
 			return
 		}
 		if errParam := q.Get("error"); errParam != "" {
-			w.Header().Set("Content-Type", "text/html; charset=utf-8")
-			_, _ = w.Write([]byte(callbackHTML(false, "您已取消或未完成浏览器授权。")))
-			onComplete(CompletedOAuth{FlowID: flowID, Provider: provider}, apperr.New(apperr.CodeAuthExpired, "浏览器授权未完成: "+errParam))
+			writeCallbackPage(w, http.StatusOK, false, "您已取消或未完成浏览器授权，请返回 OmniMail 重试。")
+			go onComplete(CompletedOAuth{FlowID: flowID, Provider: provider}, apperr.New(apperr.CodeAuthExpired, "浏览器授权未完成: "+errParam))
 			return
 		}
+		if !hasRequiredMailScope(provider, q.Get("scope")) {
+			msg := "未授予 Gmail 邮件访问权限：请在浏览器授权页勾选「查看、撰写、发送电子邮件」复选框（并确认 Google Cloud 已启用 Gmail API）后重试。"
+			writeCallbackPage(w, http.StatusOK, false, msg)
+			go onComplete(CompletedOAuth{FlowID: flowID, Provider: provider}, apperr.New(apperr.CodeAuthExpired, msg))
+			return
+		}
+
 		code := strings.TrimSpace(q.Get("code"))
-		exCtx, exCancel := context.WithTimeout(context.Background(), 20*time.Second)
+		exCtx := context.WithValue(context.Background(), oauth2.HTTPClient, sysproxy.NewHTTPClient(25*time.Second))
+		exCtx, exCancel := context.WithTimeout(exCtx, 25*time.Second)
 		defer exCancel()
+
 		tok, exErr := oauthCfg.Exchange(exCtx, code, oauth2.VerifierOption(verifier))
 		if exErr != nil {
-			w.Header().Set("Content-Type", "text/html; charset=utf-8")
-			_, _ = w.Write([]byte(callbackHTML(false, "换取访问令牌失败，请返回客户端重试。")))
-			onComplete(CompletedOAuth{FlowID: flowID, Provider: provider}, apperr.New(apperr.CodeAuthExpired, security.RedactSensitive(exErr.Error())))
+			writeCallbackPage(w, http.StatusOK, false, "换取访问令牌失败，请检查网络连接或系统代理后返回 OmniMail 重试。")
+			go onComplete(CompletedOAuth{FlowID: flowID, Provider: provider}, apperr.New(apperr.CodeAuthExpired, "换取访问令牌失败: "+security.RedactSensitive(exErr.Error())))
 			return
 		}
 		var email, disp string
 		if idTok, ok := tok.Extra("id_token").(string); ok {
 			email, disp = parseIDTokenClaims(idTok)
 		}
-		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		_, _ = w.Write([]byte(callbackHTML(true, "您可以直接关闭此浏览器标签页并回到 OmniMail。")))
+		writeCallbackPage(w, http.StatusOK, true, "授权凭证已接收，正在连接邮箱服务器验证，您可以关闭此页面并回到 OmniMail。")
 		go onComplete(CompletedOAuth{
 			FlowID: flowID, Provider: provider, Email: email, DisplayName: disp,
 			Token: StoredToken{
@@ -131,7 +187,11 @@ func (m *Manager) CancelFlow(flowID string) error {
 		return nil
 	}
 	pf.cancel()
-	_ = pf.listener.Close()
-	_ = pf.server.Close()
+	shutCtx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	defer cancel()
+	if err := pf.server.Shutdown(shutCtx); err != nil {
+		_ = pf.listener.Close()
+		_ = pf.server.Close()
+	}
 	return nil
 }

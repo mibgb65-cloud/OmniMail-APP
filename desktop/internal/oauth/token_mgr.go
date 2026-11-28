@@ -11,6 +11,7 @@ import (
 
 	"omnimail/internal/apperr"
 	"omnimail/internal/security"
+	"omnimail/internal/sysproxy"
 )
 
 type TokenManager struct {
@@ -68,7 +69,8 @@ func (tm *TokenManager) GetValidAccessToken(
 		if err != nil {
 			return "", err
 		}
-		src := oauthCfg.TokenSource(ctx, &oauth2.Token{
+		tokCtx := context.WithValue(ctx, oauth2.HTTPClient, sysproxy.NewHTTPClient(25*time.Second))
+		src := oauthCfg.TokenSource(tokCtx, &oauth2.Token{
 			RefreshToken: stored.RefreshToken,
 			Expiry:       time.Now().Add(-time.Minute),
 		})
