@@ -109,10 +109,9 @@ func mainWindowOptionsForOS(goos string, geom WindowGeometryState, theme string,
 		StartState:       application.WindowStateNormal,
 	}
 	if isMac {
-		opts.Mac = application.MacWindow{
-			TitleBar: application.MacTitleBarHiddenInset,
-		}
+		applyPlatformWindowChrome(&opts)
 	}
+
 	if geom.HasPos {
 		opts.InitialPosition = application.WindowXY
 		opts.X, opts.Y = geom.X, geom.Y
