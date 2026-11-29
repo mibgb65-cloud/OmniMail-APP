@@ -3,6 +3,8 @@ import type {
   ConnectionTestReport,
 } from "../services/backendClient.ts";
 import type { EmailAccount } from "../types/account.ts";
+import type { MuseStatus } from "../types/muse.ts";
+import type { WorkBuddyAccount } from "../types/workbuddy.ts";
 import type {
   ManualImapDraftSnapshot,
   ProviderGuideDraftSnapshot,
@@ -95,5 +97,49 @@ export const makeProbeReport = (
   summary: "OK",
   discoveredMailboxes: 6,
   steps: [],
+  ...overrides,
+});
+
+export const makeSelfSignedProbeReport = (): ConnectionTestReport =>
+  makeProbeReport({
+    ok: false,
+    summary: "TLS 证书校验失败",
+    untrustedCertSha256: "SHA256_SELF_SIGNED_FP_9988",
+    steps: [
+      { stage: "dns", label: "DNS", ok: true, durationMs: 12, detail: "OK" },
+      {
+        stage: "tls",
+        label: "TLS",
+        ok: false,
+        durationMs: 25,
+        detail: "自签名证书",
+        suggestion: "请核验并固定服务器证书指纹",
+      },
+    ],
+  });
+
+export const makeWorkBuddyAccount = (
+  overrides: Partial<WorkBuddyAccount> = {},
+): WorkBuddyAccount => ({
+  accountId: "wb-acc-1",
+  workspaceId: "ws-1",
+  accountName: "WorkBuddy 智能体邮箱",
+  email: "agent@workbuddy.cn",
+  aliasId: "alias-1",
+  aliases: [],
+  mailboxStatus: "running",
+  dailyQuota: { hasQuota: false, remaining: 0, limit: 0, reset: 0 },
+  lastRefreshedAt: Date.now(),
+  ...overrides,
+});
+
+export const makeMuseBoundStatus = (
+  overrides: Partial<MuseStatus> = {},
+): MuseStatus => ({
+  loginStage: "connected",
+  bound: true,
+  verifiedEmail: "agent@muse.ai",
+  accountName: "Muse",
+  lastRefreshedAt: Date.now(),
   ...overrides,
 });

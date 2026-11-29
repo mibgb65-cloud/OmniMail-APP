@@ -1,15 +1,11 @@
 import { useI18n } from "../../i18n";
-import { museMailApi, parseBackendError } from "../../services/backendClient";
+import { museMailApi } from "../../services/backendClient";
 import { useApp } from "../../state/AppContext";
 import { MUSE_OFFICIAL_GUIDE_URL } from "../../types/muse";
 import { isMacClient } from "../../utils/platform";
-import {
-  AsyncActionButton,
-  waitSuccessHold,
-} from "../common/AsyncActionButton";
+import { AsyncActionButton } from "../common/AsyncActionButton";
 import { Icon } from "../common/Icon";
 import { MuseConnectForm } from "./MuseConnectForm";
-import { resolveInitialMuseAccountName } from "./museConnectPolling";
 import { PreparationGuideCard } from "./ProbeReportList";
 import {
   ProviderConnectShell,
@@ -17,11 +13,21 @@ import {
 } from "./ProviderConnectShell";
 import { useMuseLoginAutoFlow } from "./useMuseLoginAutoFlow";
 
-export function MuseConnectModal() {
-  const { workspace, museStore, toastStore, updateStore } = useApp();
+export function MuseConnectModal({
+  restoreTaskId,
+}: {
+  restoreTaskId?: string;
+} = {}) {
+  const { workspace, museStore, connectStore, updateStore } = useApp();
   const { t } = useI18n();
   const isMac = isMacClient(updateStore.buildInfo.platform);
-  const flow = useMuseLoginAutoFlow(museStore.status);
+
+  const restored = restoreTaskId
+    ? connectStore.getTask(restoreTaskId)
+    : undefined;
+  const restoredDraft =
+    restored?.draft?.kind === "muse" ? restored.draft : undefined;
+  const flow = useMuseLoginAutoFlow(museStore.status, restoredDraft);
 
   const steps = [t("muse.prepStep1"), t("muse.prepStep2"), t("muse.prepStep3")];
 
@@ -39,34 +45,23 @@ export function MuseConnectModal() {
     );
   };
 
-  const handlePrimaryAction = async () => {
-    if (!flow.verifiedEmail) {
-      await flow.runVerifyOnce();
-      return;
-    }
-    if (flow.verifyLockRef.current) return;
-    flow.setError(null);
-    flow.setActionStatus("loading");
-    try {
-      const boundStatus = await museMailApi.confirmConnection(
-        resolveInitialMuseAccountName(flow.accountName),
-      );
-      flow.setActionStatus("success");
-      await waitSuccessHold();
-      toastStore.pushToast({
-        tone: "success",
-        title: t("muse.connectedToast", { email: boundStatus.verifiedEmail }),
-      });
-      workspace.setOverlay({ type: "none" });
-      museStore.applyConnectedStatus(boundStatus);
-    } catch (err) {
-      flow.setError(parseBackendError(err));
-      flow.setActionStatus("error");
-    }
-  };
-
   const canSubmit =
     !isMac && (Boolean(flow.verifiedEmail) || flow.loginStage === "login_open");
+
+  const handlePrimaryAction = () => {
+    if (!canSubmit || flow.verifyLockRef.current) return;
+    flow.markAborted();
+    connectStore.startMuseConnect({
+      replaceTaskId: restoreTaskId,
+      loginStage: flow.loginStage,
+      verifiedEmail: flow.verifiedEmail,
+      accountName: flow.accountName,
+    });
+    workspace.setOverlay({ type: "none" });
+    if (workspace.screen === "onboarding") {
+      workspace.setScreen("mail");
+    }
+  };
 
   return (
     <ProviderConnectShell
@@ -89,7 +84,7 @@ export function MuseConnectModal() {
           loadingLabel={t("muse.verifyingBtn")}
           successLabel={t("muse.bindingSuccessBtn")}
           errorLabel={t("muse.verifyRetryBtn")}
-          onClick={() => void handlePrimaryAction()}
+          onClick={handlePrimaryAction}
         />
       }
     >

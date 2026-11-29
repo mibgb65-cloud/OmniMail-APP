@@ -1,10 +1,13 @@
 import type {
   ConnectRequest,
   ConnectionTestReport,
+  FlowStartResult,
 } from "../services/backendClient.ts";
 import { parseBackendError } from "../services/errorParser.ts";
-import type { EmailAccount } from "../types/account.ts";
-import type { OverlayModal } from "../types/ui.ts";
+import type { EmailAccount, ProviderId } from "../types/account.ts";
+import type { MuseStatus } from "../types/muse.ts";
+import type { OverlayModal, WorkspaceScreen } from "../types/ui.ts";
+import type { WorkBuddyAccount } from "../types/workbuddy.ts";
 import {
   applyUntrustedCertToDraft,
   extractProbeErrorMessage,
@@ -20,6 +23,22 @@ export interface ConnectControllerDeps {
   setOverlay: (ov: OverlayModal) => void;
   triggerSyncAccount: (accountId: string) => void;
   getFailedFallbackText?: () => string;
+  getOverlay?: () => OverlayModal;
+  getScreen?: () => WorkspaceScreen;
+  setScreen?: (next: WorkspaceScreen) => void;
+  refreshProfilesAndAccounts?: () => Promise<unknown>;
+  startOAuthFlow?: (provider: ProviderId) => Promise<FlowStartResult>;
+  cancelOAuthFlow?: (flowId: string) => Promise<void>;
+  connectWorkBuddy?: (
+    flowId: string,
+    name: string,
+  ) => Promise<WorkBuddyAccount>;
+  applyWorkBuddyConnected?: (acc: WorkBuddyAccount) => Promise<boolean>;
+  retryWorkBuddySync?: () => Promise<boolean>;
+  verifyMuse?: () => Promise<{ email: string }>;
+  confirmMuse?: (name: string) => Promise<MuseStatus>;
+  applyMuseConnected?: (status: MuseStatus) => Promise<boolean>;
+  retryMuseSync?: () => Promise<boolean>;
 }
 
 export interface StartCredentialConnectPayload {

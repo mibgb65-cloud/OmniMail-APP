@@ -15,9 +15,11 @@ import { useOAuthFlowSession } from "./useOAuthFlowSession";
 export function OAuthFlowModal({
   provider,
   stage: initialStage,
+  restoreTaskId,
 }: {
   provider: ProviderId;
   stage: "waiting" | "incomplete";
+  restoreTaskId?: string;
 }) {
   const { toastStore } = useApp();
   const { lang, t } = useI18n();
@@ -26,12 +28,17 @@ export function OAuthFlowModal({
     authUrl,
     stage,
     verifyingEmail,
+    failurePhase,
+    actionKind,
     errorMsg,
-    isCompleted,
+    report,
     leaveTo,
     triggerRetry,
-  } = useOAuthFlowSession(provider, initialStage);
+  } = useOAuthFlowSession(provider, initialStage, restoreTaskId);
   const verifying = stage === "verifying";
+  const isProbeReverify =
+    stage === "incomplete" &&
+    (failurePhase === "probe" || failurePhase === "vault");
 
   return (
     <ProviderConnectShell
@@ -44,16 +51,24 @@ export function OAuthFlowModal({
           className="btn btn-primary pcm-btn-connect"
           disabled={verifying}
           onClick={() => {
-            if (isCompleted() || verifying) return;
-            if (authUrl) void openSafeExternalUrl(authUrl);
-            else triggerRetry();
+            if (verifying) return;
+            if (stage === "waiting" && authUrl) {
+              void openSafeExternalUrl(authUrl);
+            } else {
+              triggerRetry();
+            }
           }}
         >
-          <Icon name={verifying ? "refresh" : "external"} size={14} />
+          <Icon
+            name={verifying || isProbeReverify ? "refresh" : "external"}
+            size={14}
+          />
           <span>
             {verifying
               ? t("onboarding.oauthVerifyingPill")
-              : t("onboarding.reopenBrowser")}
+              : isProbeReverify
+                ? t("onboarding.oauthReverifyBtn")
+                : t("onboarding.reopenBrowser")}
           </span>
         </button>
       }
@@ -76,6 +91,9 @@ export function OAuthFlowModal({
           verifyingEmail={verifyingEmail}
           authUrl={authUrl}
           errorMsg={errorMsg}
+          failurePhase={failurePhase}
+          actionKind={actionKind}
+          report={report}
           onSwitchAppPassword={() =>
             leaveTo({ type: "provider-guide", provider })
           }

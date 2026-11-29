@@ -5,8 +5,10 @@ import (
 	"strings"
 	"time"
 
+	"omnimail/internal/apperr"
 	"omnimail/internal/mailproto"
 	"omnimail/internal/oauth"
+	"omnimail/internal/security"
 )
 
 var tryAlternateOutlookSMTPFn = func(ctx context.Context, cfg mailproto.EndpointConfig) error {
@@ -27,6 +29,26 @@ func resolveOAuthInitialSMTPHost(provider, email string, isConsumerMSA bool, def
 		return "smtp-mail.outlook.com"
 	}
 	return "smtp.office365.com"
+}
+
+func classifyOAuthProbeAction(
+	done oauth.CompletedOAuth,
+	email string,
+	probe mailproto.ConnectionTestReport,
+) string {
+	if done.Provider == "outlook" {
+		if len(probe.Steps) >= 4 && probe.Steps[2].OK && !probe.Steps[3].OK &&
+			done.IsMicrosoftConsumer() && !mailproto.IsOutlookConsumerEmail(email) {
+			return "outlook_manage_alias"
+		}
+		if len(probe.Steps) >= 3 && !probe.Steps[2].OK && probe.ErrorCode != apperr.CodeConnFailed {
+			return "outlook_enable_imap"
+		}
+	}
+	if done.Provider == "gmail" && len(probe.Steps) >= 3 && !probe.Steps[2].OK && probe.ErrorCode != apperr.CodeConnFailed {
+		return "gmail_enable_imap"
+	}
+	return ""
 }
 
 func probeOAuthConnectionWithOutlookFallback(
@@ -79,7 +101,7 @@ func formatOutlookOAuthProbeFailure(
 	probe mailproto.ConnectionTestReport,
 ) string {
 	if len(probe.Steps) >= 4 && probe.Steps[2].OK && !probe.Steps[3].OK {
-		detail := strings.TrimSpace(probe.Steps[3].Detail)
+		detail := strings.TrimSpace(security.RedactSensitive(probe.Steps[3].Detail))
 		if done.IsMicrosoftConsumer() && !mailproto.IsOutlookConsumerEmail(email) {
 			suffix := ""
 			if detail != "" {
@@ -88,8 +110,14 @@ func formatOutlookOAuthProbeFailure(
 			return "检测到该微软个人账户的主登录别名为第三方邮箱（" + email + "）：微软允许读取其收件箱，但禁止使用非微软域名进行 SMTP 发信认证。请前往 account.live.com/names/manage 添加 @outlook.com 别名并设为主别名后重新授权" + suffix
 		}
 	}
-	if email != "" && !strings.Contains(probe.Summary, email) {
-		return "账号 " + email + "：" + probe.Summary
+	summary := probe.Summary
+	if len(probe.Steps) >= 3 && !probe.Steps[2].OK {
+		if detail := strings.TrimSpace(security.RedactSensitive(probe.Steps[2].Detail)); detail != "" && !strings.Contains(summary, detail) {
+			summary += "（响应：" + detail + "）"
+		}
 	}
-	return probe.Summary
+	if email != "" && !strings.Contains(summary, email) {
+		return "账号 " + email + "：" + summary
+	}
+	return summary
 }

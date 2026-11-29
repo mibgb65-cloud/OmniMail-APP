@@ -1,13 +1,24 @@
-import type { EmailAccount, ProviderId } from "../types/account.ts";
+import type { ProviderId } from "../types/account.ts";
 import type { OverlayModal } from "../types/ui.ts";
 import {
-  normalizeConnectEmail,
+  isAccountSettledConnected,
+  reconcileTaskListWithSync,
+  resetTaskForRetry,
   stepSyncingTask,
+} from "./accountConnectSync.ts";
+import {
+  normalizeConnectEmail,
   wipeDraftSecretInPlace,
   type AccountConnectTask,
   type ConnectDraftSnapshot,
 } from "./accountConnectTasks.ts";
-import type { LiveSyncProgress } from "./syncProgress.ts";
+
+export {
+  isAccountSettledConnected,
+  reconcileTaskListWithSync,
+  resetTaskForRetry,
+  stepSyncingTask,
+};
 
 export function findInFlightByEmail(
   tasks: readonly AccountConnectTask[],
@@ -15,6 +26,7 @@ export function findInFlightByEmail(
   replaceTaskId?: string,
 ): AccountConnectTask | undefined {
   const norm = normalizeConnectEmail(rawEmail);
+  if (!norm) return undefined;
   return tasks.find(
     (t) =>
       !t.exiting &&
@@ -44,10 +56,12 @@ export function buildOAuthSyncTask(
     provider: ProviderId;
     accountName: string;
     email: string;
+    oauthFlowId?: string;
   },
 ): AccountConnectTask {
   return {
     id,
+    oauthFlowId: p.oauthFlowId,
     source: "oauth",
     provider: p.provider,
     accountName: p.accountName,
@@ -65,39 +79,27 @@ export function restoreOverlayForDraft(
   taskId: string,
   draft: ConnectDraftSnapshot,
 ): OverlayModal {
-  return draft.kind === "provider-guide"
-    ? {
+  switch (draft.kind) {
+    case "provider-guide":
+      return {
         type: "provider-guide",
         provider: draft.provider,
         restoreTaskId: taskId,
-      }
-    : { type: "manual-imap", restoreTaskId: taskId };
-}
-
-export function reconcileTaskListWithSync(
-  tasks: AccountConnectTask[],
-  progressMap: ReadonlyMap<string, LiveSyncProgress>,
-  accounts: readonly EmailAccount[],
-  ignoredLive: Map<string, LiveSyncProgress>,
-): { nextTasks: AccountConnectTask[]; doneIds: string[]; changed: boolean } {
-  const now = Date.now();
-  let changed = false;
-  const doneIds: string[] = [];
-  const nextTasks = tasks.map((t) => {
-    if (t.phase !== "syncing" || t.exiting || !t.accountId) return t;
-    const raw = progressMap.get(t.accountId);
-    const stale = ignoredLive.get(t.id);
-    if (raw && stale && raw !== stale) ignoredLive.delete(t.id);
-    const live = raw && raw === ignoredLive.get(t.id) ? undefined : raw;
-    const acc = accounts.find((a) => a.id === t.accountId);
-    const next = stepSyncingTask(t, live, acc, now, ignoredLive.has(t.id));
-    if (next !== t) {
-      changed = true;
-      if (next.phase === "done") doneIds.push(t.id);
-    }
-    return next;
-  });
-  return { nextTasks, doneIds, changed };
+      };
+    case "manual-imap":
+      return { type: "manual-imap", restoreTaskId: taskId };
+    case "oauth":
+      return {
+        type: "oauth-flow",
+        provider: draft.provider,
+        stage: "incomplete",
+        restoreTaskId: taskId,
+      };
+    case "workbuddy":
+      return { type: "workbuddy-connect", restoreTaskId: taskId };
+    case "muse":
+      return { type: "muse-connect", restoreTaskId: taskId };
+  }
 }
 
 export function buildTestingTask(
@@ -106,11 +108,18 @@ export function buildTestingTask(
   email: string,
   draft: ConnectDraftSnapshot,
 ): AccountConnectTask {
+  const provider: ProviderId =
+    draft.kind === "provider-guide" || draft.kind === "oauth"
+      ? draft.provider
+      : draft.kind === "manual-imap"
+        ? draft.detectedProvider
+        : draft.kind === "workbuddy"
+          ? "workbuddy"
+          : "muse";
   return {
     id,
     source: draft.kind,
-    provider:
-      draft.kind === "provider-guide" ? draft.provider : draft.detectedProvider,
+    provider,
     accountName,
     email: email.trim(),
     phase: "testing",
@@ -118,19 +127,5 @@ export function buildTestingTask(
     syncCurrent: 0,
     syncTotal: 0,
     draft,
-  };
-}
-
-export function resetTaskForRetry(
-  item: AccountConnectTask,
-): AccountConnectTask {
-  return {
-    ...item,
-    phase: "syncing",
-    stageText: undefined,
-    errorMessage: undefined,
-    syncCurrent: 0,
-    syncTotal: 0,
-    syncStartedAt: Date.now(),
   };
 }

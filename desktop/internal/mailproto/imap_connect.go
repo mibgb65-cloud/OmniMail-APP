@@ -3,6 +3,7 @@ package mailproto
 import (
 	"context"
 	"crypto/tls"
+	"fmt"
 	"net"
 	"strings"
 	"time"
@@ -10,6 +11,8 @@ import (
 	"github.com/emersion/go-imap/v2"
 	"github.com/emersion/go-imap/v2/imapclient"
 	"github.com/emersion/go-sasl"
+
+	"omnimail/internal/security"
 )
 
 type EndpointConfig struct {
@@ -92,8 +95,12 @@ func ConnectIMAP(ctx context.Context, cfg EndpointConfig, unilateral *imapclient
 	user := cfg.LoginUser()
 	secret := NormalizeAccountSecret(cfg.Provider, cfg.Email, cfg.Secret)
 	if cfg.AuthMode == "oauth" {
-		if err := client.Authenticate(NewXOAuth2Client(user, strings.TrimSpace(cfg.Secret))); err != nil {
+		xo := newXOAuth2ClientTracked(user, strings.TrimSpace(cfg.Secret))
+		if err := client.Authenticate(xo); err != nil {
 			_ = client.Close()
+			if xo.challenge != "" {
+				return nil, fmt.Errorf("%w (challenge: %s)", err, security.RedactSensitive(xo.challenge))
+			}
 			return nil, err
 		}
 	} else {

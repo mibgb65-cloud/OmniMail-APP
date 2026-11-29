@@ -1,4 +1,4 @@
-/* ConnectSyncDock 底部说明、错误摘要槽与操作按钮 */
+/* ConnectSyncDock 底部说明、错误摘要槽、OAuth 协议诊断高对比胶囊与操作按钮 */
 .csd-meta-row {
   display: flex;
   align-items: center;
@@ -12,6 +12,11 @@
   flex-shrink: 0;
   font-size: 11px;
   color: var(--text-muted);
+}
+
+.csd-meta-tag[data-tone="accent"] {
+  color: var(--brand-accent);
+  font-weight: 600;
 }
 
 .csd-encrypted-tag {
@@ -32,13 +37,20 @@
 }
 
 .csd-reason-box[data-tone="danger"] {
-  background: var(--status-danger-bg);
-  border: 1px solid #fecaca;
+  background: #fef2f2;
+  border: 1px solid #fca5a5;
   color: #991b1b;
 }
 
 [data-theme="dark"] .csd-reason-box[data-tone="danger"] {
-  border-color: #7f1d1d;
+  background: #2a1619;
+  border-color: #b91c1c;
+  color: #fecaca;
+}
+
+[data-theme="dark"] .csd-pill[data-tone="danger"] {
+  background: #2a1619;
+  border-color: #b91c1c;
   color: #fecaca;
 }
 
@@ -121,4 +133,35 @@
   background: var(--brand-primary);
   border: 1px solid var(--brand-primary);
   color: var(--brand-primary-ink);
+}
+
+.pcm-oauth-box .pill-success {
+  background: #ecfdf3;
+  border: 1px solid #86efac;
+  color: #15803d;
+  font-weight: 600;
+}
+
+[data-theme="dark"] .pcm-oauth-box .pill-success {
+  background: #0f291e;
+  border-color: #166534;
+  color: #4ade80;
+}
+
+.pcm-oauth-box .pill-danger {
+  background: #fef2f2;
+  border: 1px solid #fca5a5;
+  color: #991b1b;
+  font-weight: 600;
+}
+
+[data-theme="dark"] .pcm-oauth-box .pill-danger {
+  background: #2a1619;
+  border-color: #b91c1c;
+  color: #fecaca;
+}
+
+.pcm-btn-back.pcm-btn-ext-fix {
+  border-color: var(--border-selected);
+  color: var(--brand-accent);
 }

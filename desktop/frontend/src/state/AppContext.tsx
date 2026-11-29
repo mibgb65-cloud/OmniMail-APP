@@ -118,6 +118,8 @@ function useAppController() {
     workspace,
     desktopBridge,
     triggerSyncAccount,
+    workBuddyStore,
+    museStore,
   });
   const { resetAllTasks: resetConnectTasks } = connectStore;
   useEffect(() => {

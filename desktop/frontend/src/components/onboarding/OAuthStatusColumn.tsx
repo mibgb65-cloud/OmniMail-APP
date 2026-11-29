@@ -1,6 +1,18 @@
 import { useI18n } from "../../i18n";
+import type {
+  ConnectionTestReport,
+  OAuthActionKind,
+  OAuthFailurePhase,
+} from "../../services/backendClient";
+import { openSafeExternalUrl } from "../../state/desktopActions";
 import type { ProviderId } from "../../types/account";
 import { Icon } from "../common/Icon";
+import { OAuthStepRows } from "./OAuthStepRows";
+import {
+  deriveOAuthHeaderTexts,
+  resolveExternalFixAction,
+} from "./oauthStatusDerived";
+import { ProbeReportList } from "./ProbeReportList";
 import { ProviderConnectInfoBanner } from "./ProviderConnectShell";
 import type { OAuthUiStage } from "./useOAuthFlowSession";
 
@@ -10,6 +22,9 @@ export function OAuthStatusColumn({
   verifyingEmail,
   authUrl,
   errorMsg,
+  failurePhase,
+  actionKind,
+  report,
   onCopyLink,
   onSwitchAppPassword,
   onOpenOAuthSettings,
@@ -19,6 +34,9 @@ export function OAuthStatusColumn({
   verifyingEmail?: string;
   authUrl: string;
   errorMsg: string;
+  failurePhase?: OAuthFailurePhase;
+  actionKind?: OAuthActionKind;
+  report?: ConnectionTestReport | null;
   onCopyLink: () => void;
   onSwitchAppPassword: () => void;
   onOpenOAuthSettings: () => void;
@@ -27,10 +45,17 @@ export function OAuthStatusColumn({
   const waiting = stage === "waiting";
   const verifying = stage === "verifying";
   const isOutlook = provider === "outlook";
+  const isProbeOrVault =
+    stage === "incomplete" &&
+    (failurePhase === "probe" || failurePhase === "vault");
+  const isConfigErr = stage === "incomplete" && failurePhase === "config";
 
-  const listeningLabel = isOutlook
-    ? t("onboarding.oauthCallbackListeningLocalhost")
-    : t("onboarding.oauthCallbackListening");
+  const { titleText, badgeText, topPillTone } = deriveOAuthHeaderTexts(t, {
+    provider,
+    stage,
+    failurePhase,
+    report,
+  });
   const defaultHint = isOutlook
     ? t("onboarding.oauthOutlookDefaultHint")
     : t("onboarding.oauthDefaultHint");
@@ -38,21 +63,23 @@ export function OAuthStatusColumn({
     ? t("onboarding.oauthOutlookFallbackHint")
     : t("onboarding.oauthFallbackHint");
 
-  const titleText = verifying
-    ? t("onboarding.oauthVerifyingTitle")
-    : waiting
-      ? t("onboarding.oauthWaitingTitle")
-      : t("onboarding.oauthFailedTitle");
-  const badgeText = verifying
-    ? t("onboarding.oauthVerifyingPill")
-    : waiting
-      ? listeningLabel
-      : t("onboarding.oauthWaitingManual");
   const bodyHint = verifying
     ? verifyingEmail
       ? t("onboarding.oauthVerifyingHint", { email: verifyingEmail })
       : t("onboarding.oauthExchangingHint")
     : errorMsg || defaultHint;
+
+  const extFix = isProbeOrVault ? resolveExternalFixAction(actionKind) : null;
+  const showAppPwd =
+    !isOutlook &&
+    (waiting ||
+      isConfigErr ||
+      actionKind === "gmail_enable_imap" ||
+      stage === "incomplete");
+  const showClientIdBtn = isConfigErr;
+  const showCopyBtn =
+    Boolean(authUrl) &&
+    (waiting || (stage === "incomplete" && failurePhase === "browser_auth"));
 
   return (
     <div className="pcm-form-col">
@@ -63,10 +90,7 @@ export function OAuthStatusColumn({
           >
             {titleText}
           </div>
-          <span
-            className={`pill ${waiting || verifying ? "pill-accent" : "pill-warning"}`}
-            style={{ flexShrink: 0 }}
-          >
+          <span className={`pill ${topPillTone}`} style={{ flexShrink: 0 }}>
             <Icon
               name={
                 verifying ? "refresh" : waiting ? "external" : "alertCircle"
@@ -81,75 +105,59 @@ export function OAuthStatusColumn({
           {bodyHint}
         </div>
 
-        <div style={{ display: "flex", flexDirection: "column", gap: 7 }}>
-          <div className="pcm-oauth-row">
-            <span>{t("onboarding.oauthStepBrowserLabel")}</span>
-            <span className="pill pill-accent">
-              {t("onboarding.oauthStatusReady")}
-            </span>
-          </div>
-          <div className="pcm-oauth-row">
-            <span>{t("onboarding.oauthStepConsentLabel")}</span>
-            <span
-              className={`pill ${
-                verifying
-                  ? "pill-accent"
-                  : waiting
-                    ? "pill-neutral"
-                    : "pill-warning"
-              }`}
-            >
-              {verifying
-                ? t("onboarding.oauthStatusGranted")
-                : waiting
-                  ? t("onboarding.oauthStatusPending")
-                  : t("onboarding.oauthWaitingManual")}
-            </span>
-          </div>
-          <div className="pcm-oauth-row">
-            <span>{t("onboarding.oauthStepCallbackLabel")}</span>
-            <span
-              className={`pill ${verifying ? "pill-accent" : "pill-neutral"}`}
-            >
-              {verifying
-                ? t("onboarding.oauthStatusVerifying")
-                : t("onboarding.localEncryptedPill")}
-            </span>
-          </div>
-        </div>
+        <OAuthStepRows
+          stage={stage}
+          isProbeOrVault={isProbeOrVault}
+          isConfigErr={isConfigErr}
+        />
 
-        {!verifying && (
-          <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
-            {!isOutlook && (
-              <button
-                type="button"
-                className="btn pcm-btn-back"
-                onClick={onSwitchAppPassword}
-              >
-                <Icon name="lock" size={14} />
-                <span>{t("onboarding.use16CharAppPwd")}</span>
-              </button>
-            )}
-            <button
-              type="button"
-              className="btn pcm-btn-back"
-              onClick={onOpenOAuthSettings}
-            >
-              <Icon name="settings" size={14} />
-              <span>{t("onboarding.oauthConfigureClientIdBtn")}</span>
-            </button>
-            {authUrl && (
-              <button
-                type="button"
-                className="btn pcm-btn-back"
-                onClick={onCopyLink}
-              >
-                <Icon name="copy" size={13} />
-                <span>{t("onboarding.copyAuthLinkBtn")}</span>
-              </button>
-            )}
-          </div>
-        )}
+        {isProbeOrVault && report && <ProbeReportList report={report} />}
+
+        {!verifying &&
+          (extFix || showAppPwd || showClientIdBtn || showCopyBtn) && (
+            <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
+              {extFix && (
+                <button
+                  type="button"
+                  className="btn pcm-btn-back pcm-btn-ext-fix"
+                  onClick={() => void openSafeExternalUrl(extFix.url)}
+                >
+                  <Icon name="external" size={14} />
+                  <span>{`${t(extFix.labelKey)} ↗`}</span>
+                </button>
+              )}
+              {showAppPwd && (
+                <button
+                  type="button"
+                  className="btn pcm-btn-back"
+                  onClick={onSwitchAppPassword}
+                >
+                  <Icon name="lock" size={14} />
+                  <span>{t("onboarding.use16CharAppPwd")}</span>
+                </button>
+              )}
+              {showClientIdBtn && (
+                <button
+                  type="button"
+                  className="btn pcm-btn-back"
+                  onClick={onOpenOAuthSettings}
+                >
+                  <Icon name="settings" size={14} />
+                  <span>{t("onboarding.oauthConfigureClientIdBtn")}</span>
+                </button>
+              )}
+              {showCopyBtn && (
+                <button
+                  type="button"
+                  className="btn pcm-btn-back"
+                  onClick={onCopyLink}
+                >
+                  <Icon name="copy" size={13} />
+                  <span>{t("onboarding.copyAuthLinkBtn")}</span>
+                </button>
+              )}
+            </div>
+          )}
       </div>
 
       <ProviderConnectInfoBanner

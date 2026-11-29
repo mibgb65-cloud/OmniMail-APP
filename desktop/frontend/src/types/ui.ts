@@ -44,10 +44,11 @@ export type OverlayModal =
       type: "oauth-flow";
       provider: ProviderId;
       stage: "waiting" | "incomplete";
+      restoreTaskId?: string;
     }
   | { type: "manual-imap"; restoreTaskId?: string }
-  | { type: "muse-connect" }
-  | { type: "workbuddy-connect" }
+  | { type: "muse-connect"; restoreTaskId?: string }
+  | { type: "workbuddy-connect"; restoreTaskId?: string }
   | {
       type: "profile-manage";
       mode?: "switch" | "create" | "unlock";

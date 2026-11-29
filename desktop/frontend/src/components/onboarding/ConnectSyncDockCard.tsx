@@ -1,31 +1,10 @@
 import type { KeyboardEvent } from "react";
-import { useI18n, type TranslationKey } from "../../i18n";
+import { useI18n } from "../../i18n";
 import type { AccountConnectTask } from "../../state/useAccountConnectStore";
 import { Icon } from "../common/Icon";
 import { ProviderIcon } from "../common/ProviderIcon";
 import { ConnectSyncCardBody } from "./ConnectSyncCardBody";
-
-const STEP_META: ReadonlyArray<{
-  shortKey: TranslationKey;
-  hintKey: TranslationKey;
-}> = [
-  {
-    shortKey: "onboarding.connectDockStep1Short",
-    hintKey: "onboarding.connectDockStep1Hint",
-  },
-  {
-    shortKey: "onboarding.connectDockStep2Short",
-    hintKey: "onboarding.connectDockStep2Hint",
-  },
-  {
-    shortKey: "onboarding.connectDockStep3Short",
-    hintKey: "onboarding.connectDockStep3Hint",
-  },
-  {
-    shortKey: "onboarding.connectDockStep4Short",
-    hintKey: "onboarding.connectDockStep4Hint",
-  },
-];
+import { resolveDockCardTexts } from "./connectSyncCardMeta";
 
 export interface ConnectSyncDockCardProps {
   task: AccountConnectTask;
@@ -43,11 +22,13 @@ export function ConnectSyncDockCard(p: ConnectSyncDockCardProps) {
   const isFailed = task.phase === "connect-failed";
   const isDone = task.phase === "done";
   const stepIdx = Math.max(0, Math.min(3, task.handshakeStepIndex));
-  const stepInfo = STEP_META[stepIdx];
   const hasSyncTotal = task.syncTotal > 0;
   const syncPct = hasSyncTotal
     ? Math.min(100, Math.round((task.syncCurrent / task.syncTotal) * 100))
     : 0;
+
+  const { title, subline, testingPill, failedPill, stepHint } =
+    resolveDockCardTexts(t, localizeText, task, stepIdx);
 
   const handleCardKeyDown = (e: KeyboardEvent<HTMLElement>) => {
     if (!isFailed || e.target !== e.currentTarget) return;
@@ -56,26 +37,6 @@ export function ConnectSyncDockCard(p: ConnectSyncDockCardProps) {
       p.onExpandFailed(task.id);
     }
   };
-
-  const title =
-    task.phase === "testing"
-      ? t("onboarding.connectDockTestingTitle", { name: task.accountName })
-      : task.phase === "syncing"
-        ? task.stageText
-          ? localizeText(task.stageText)
-          : t("onboarding.connectDockSyncingTitle")
-        : isDone
-          ? t("onboarding.connectDockDoneTitle", { name: task.accountName })
-          : isFailed
-            ? t("onboarding.connectDockFailedTitle", { name: task.accountName })
-            : t("onboarding.connectDockIssueTitle", { name: task.accountName });
-
-  const subline =
-    task.phase === "syncing"
-      ? `${task.accountName} · ${task.email}`
-      : isDone
-        ? t("onboarding.connectDockDoneHoverHint")
-        : task.email;
 
   return (
     <article
@@ -107,7 +68,7 @@ export function ConnectSyncDockCard(p: ConnectSyncDockCardProps) {
         <div className="csd-head-right">
           {task.phase === "testing" && (
             <span className="csd-pill" data-tone="accent">
-              {t(stepInfo.shortKey)}
+              {testingPill}
             </span>
           )}
           {task.phase === "syncing" && (
@@ -119,7 +80,7 @@ export function ConnectSyncDockCard(p: ConnectSyncDockCardProps) {
           )}
           {isFailed && (
             <span className="csd-pill" data-tone="danger">
-              {t("onboarding.connectDockFailedBadge")}
+              {failedPill}
             </span>
           )}
           {task.phase === "sync-issue" && (
@@ -146,7 +107,7 @@ export function ConnectSyncDockCard(p: ConnectSyncDockCardProps) {
       <ConnectSyncCardBody
         task={task}
         stepIdx={stepIdx}
-        stepHint={t(stepInfo.hintKey)}
+        stepHint={stepHint}
         hasSyncTotal={hasSyncTotal}
         syncPct={syncPct}
         onExpandFailed={p.onExpandFailed}

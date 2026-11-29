@@ -24,6 +24,7 @@ export function ConnectSyncCardBody({
   const { t, localizeText } = useI18n();
 
   if (task.phase === "testing") {
+    const isOAuth = task.source === "oauth";
     return (
       <>
         <div className="csd-step-track" aria-hidden="true">
@@ -39,8 +40,13 @@ export function ConnectSyncCardBody({
         </div>
         <div className="csd-meta-row">
           <span className="truncate">{stepHint}</span>
-          <span className="csd-meta-tag">
-            {t("onboarding.connectDockBgBadge")}
+          <span
+            className="csd-meta-tag"
+            data-tone={isOAuth ? "accent" : undefined}
+          >
+            {isOAuth
+              ? t("onboarding.connectDockOAuthAutoShrunkTag")
+              : t("onboarding.connectDockBgBadge")}
           </span>
         </div>
       </>
@@ -48,6 +54,16 @@ export function ConnectSyncCardBody({
   }
 
   if (task.phase === "syncing") {
+    const soonHint =
+      task.source === "workbuddy"
+        ? t("onboarding.connectDockAgentSyncingHint")
+        : task.source === "muse"
+          ? t("onboarding.connectDockMuseSyncingHint")
+          : t("onboarding.connectDockSyncingSoonHint");
+    const encLabel =
+      task.source === "muse"
+        ? t("onboarding.connectDockMuseEncryptedHint")
+        : t("onboarding.connectDockEncryptedHint");
     return (
       <>
         <div className="csd-progress-track" aria-hidden="true">
@@ -67,11 +83,11 @@ export function ConnectSyncCardBody({
                   current: task.syncCurrent,
                   total: task.syncTotal,
                 })
-              : t("onboarding.connectDockSyncingSoonHint")}
+              : soonHint}
           </span>
           <span className="csd-encrypted-tag">
             <Icon name="shield" size={12} />
-            <span>{t("onboarding.connectDockEncryptedHint")}</span>
+            <span>{encLabel}</span>
           </span>
         </div>
       </>
@@ -90,6 +106,13 @@ export function ConnectSyncCardBody({
   }
 
   if (task.phase === "connect-failed") {
+    const isDiagSource = task.source === "oauth" || task.source === "muse";
+    const savedHint =
+      task.source === "oauth" && task.report
+        ? t("onboarding.connectDockOAuthFailedSavedHint")
+        : isDiagSource || task.source === "workbuddy"
+          ? t("onboarding.connectDockAgentFailedSavedHint")
+          : t("onboarding.connectDockFailedSavedHint");
     return (
       <>
         <div className="csd-reason-box" data-tone="danger">
@@ -99,7 +122,7 @@ export function ConnectSyncCardBody({
         </div>
         <div className="csd-action-row">
           <span className="csd-action-hint" data-tone="danger">
-            {t("onboarding.connectDockFailedSavedHint")}
+            {savedHint}
           </span>
           <button
             type="button"
@@ -109,12 +132,19 @@ export function ConnectSyncCardBody({
               onExpandFailed(task.id);
             }}
           >
-            {t("onboarding.connectDockExpandEditBtn")}
+            {isDiagSource
+              ? t("onboarding.connectDockExpandDiagnoseBtn")
+              : t("onboarding.connectDockExpandEditBtn")}
           </button>
         </div>
       </>
     );
   }
+
+  const canOpenDiag =
+    Boolean(task.accountId) &&
+    task.source !== "workbuddy" &&
+    task.source !== "muse";
 
   return (
     <>
@@ -128,7 +158,7 @@ export function ConnectSyncCardBody({
           {t("onboarding.connectDockIssueNoPwdHint")}
         </span>
         <div className="csd-btn-group">
-          {task.accountId && (
+          {canOpenDiag && (
             <button
               type="button"
               className="csd-btn csd-btn-secondary"

@@ -148,15 +148,16 @@ export function isConnectSuiteOverlay(ov: OverlayModal): boolean {
 }
 
 export function resolveConnectSuiteStageKey(ov: OverlayModal): string {
-  if (ov.type === "provider-guide") {
+  if (ov.type === "provider-guide" || ov.type === "oauth-flow") {
     return ov.restoreTaskId
       ? `${ov.type}:${ov.provider}:${ov.restoreTaskId}`
       : `${ov.type}:${ov.provider}`;
   }
-  if (ov.type === "oauth-flow") {
-    return `${ov.type}:${ov.provider}`;
-  }
-  if (ov.type === "manual-imap") {
+  if (
+    ov.type === "manual-imap" ||
+    ov.type === "muse-connect" ||
+    ov.type === "workbuddy-connect"
+  ) {
     return ov.restoreTaskId ? `${ov.type}:${ov.restoreTaskId}` : ov.type;
   }
   return ov.type;

@@ -61,13 +61,19 @@ function renderModal(
         />
       );
     case "oauth-flow":
-      return <OAuthFlowModal provider={ov.provider} stage={ov.stage} />;
+      return (
+        <OAuthFlowModal
+          provider={ov.provider}
+          stage={ov.stage}
+          restoreTaskId={ov.restoreTaskId}
+        />
+      );
     case "manual-imap":
       return <ManualImapModal restoreTaskId={ov.restoreTaskId} />;
     case "muse-connect":
-      return <MuseConnectModal />;
+      return <MuseConnectModal restoreTaskId={ov.restoreTaskId} />;
     case "workbuddy-connect":
-      return <WorkBuddyConnectModal />;
+      return <WorkBuddyConnectModal restoreTaskId={ov.restoreTaskId} />;
     case "profile-manage":
       return (
         <ProfileManageModal

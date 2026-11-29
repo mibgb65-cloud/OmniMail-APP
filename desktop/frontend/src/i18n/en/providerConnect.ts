@@ -59,12 +59,18 @@ export const providerConnect = {
   oauthStepConsentLabel: "2. Confirm mail sync & offline permissions",
   oauthStepCallbackLabel: "3. Encrypt token into local vault via callback",
   oauthStatusReady: "Opened",
+  oauthStatusReadyCheck: "Opened ✓",
   oauthStatusPending: "Awaiting consent",
+  oauthStatusGranted: "Granted",
+  oauthStatusGrantedCheck: "Granted ✓",
+  oauthStatusVerifying: "Verifying…",
+  oauthStatusProbeFailed: "Handshake failed",
+  oauthStatusRetryConsent: "Re-auth needed",
   oauthFallbackHint:
     "If browser callback is blocked or no OAuth Client ID is configured, switch to a 16-character App Password anytime.",
   oauthCallbackListeningLocalhost: "Listening on localhost callback",
   oauthOutlookDefaultHint:
-    "Opened Microsoft sign-in in your default browser. If no built-in Client ID is present, click “Configure OAuth Client ID” below to set your Azure public client ID.",
+    "Opened Microsoft sign-in in your default browser. If no built-in Client ID is present, set your Azure public client ID in Settings.",
   oauthOutlookFallbackHint:
     "Personal Outlook / Hotmail and Microsoft 365 use PKCE S256 public-client OAuth (redirect URI http://localhost) with no Client Secret or legacy password required.",
   oauthConfigureClientIdBtn: "Configure OAuth Client ID",
@@ -74,6 +80,16 @@ export const providerConnect = {
     "Received local browser callback — exchanging offline OAuth tokens…",
   oauthVerifyingHint:
     "Detected {email} — testing incoming IMAP and outgoing SMTP servers…",
-  oauthStatusGranted: "Granted",
-  oauthStatusVerifying: "Verifying…",
+  oauthProbeFailedTitle:
+    "Browser authorized, but mail protocol verification failed",
+  oauthBrowserIncompleteTitle: "Browser authorization incomplete",
+  oauthConfigFailedTitle: "Could not start OAuth sign-in",
+  oauthVaultFailedTitle: "Could not save token to local vault",
+  oauthProbeImapRejectedBadge: "× 3/4 IMAP rejected",
+  oauthProbeSmtpBlockedBadge: "× 4/4 SMTP blocked",
+  oauthProbeStepBlockedBadge: "× {step}/4 {stage} blocked",
+  oauthReverifyBtn: "Re-authorize & verify",
+  oauthOpenOutlookImapBtn: "Open Outlook Web IMAP settings",
+  oauthOpenMicrosoftAliasBtn: "Manage Microsoft primary alias",
+  oauthOpenGmailImapBtn: "Open Gmail Forwarding & IMAP",
 } satisfies typeof zhProviderConnect;

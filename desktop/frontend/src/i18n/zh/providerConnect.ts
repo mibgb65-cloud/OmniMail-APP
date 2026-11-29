@@ -53,12 +53,18 @@ export const providerConnect = {
   oauthStepConsentLabel: "2. 确认邮箱读写与离线同步范围",
   oauthStepCallbackLabel: "3. 本机回跳加密写入凭据库",
   oauthStatusReady: "已打开",
+  oauthStatusReadyCheck: "已打开 ✓",
   oauthStatusPending: "等待授权",
+  oauthStatusGranted: "已授权",
+  oauthStatusGrantedCheck: "已授权 ✓",
+  oauthStatusVerifying: "验证中…",
+  oauthStatusProbeFailed: "协议握手未通过",
+  oauthStatusRetryConsent: "待重新授权",
   oauthFallbackHint:
     "若当前网络无法完成浏览器回跳或未配置 OAuth Client ID，可随时改用 16 位应用专用密码直连。",
   oauthCallbackListeningLocalhost: "localhost 临时回调监听中",
   oauthOutlookDefaultHint:
-    "已在默认浏览器拉起微软官方登录页；若当前构建未预置内置 Client ID，请点击下方「前往设置填写 Client ID」填入自建 Azure 公开客户端 ID。",
+    "已在默认浏览器拉起微软官方登录页；若当前构建未预置内置 Client ID，可在设置页填入自建 Azure 公开客户端 ID。",
   oauthOutlookFallbackHint:
     "个人 Outlook / Hotmail 与 Microsoft 365 均采用 PKCE S256 公开客户端授权（回调地址 http://localhost），无需配置 Client Secret 或旧版密码。",
   oauthConfigureClientIdBtn: "前往设置填写 Client ID",
@@ -67,6 +73,15 @@ export const providerConnect = {
   oauthExchangingHint: "已收到本机浏览器回调，正在向官方服务换取离线访问令牌…",
   oauthVerifyingHint:
     "已识别账号 {email}，正在测试 IMAP 收信与 SMTP 发信服务器连通性，请稍候…",
-  oauthStatusGranted: "已授权",
-  oauthStatusVerifying: "验证中…",
+  oauthProbeFailedTitle: "已获取浏览器授权，但收发验证未通过",
+  oauthBrowserIncompleteTitle: "浏览器授权未完成",
+  oauthConfigFailedTitle: "未能启动 OAuth 授权",
+  oauthVaultFailedTitle: "写入本地凭据库未完成",
+  oauthProbeImapRejectedBadge: "× 3/4 IMAP 被拒",
+  oauthProbeSmtpBlockedBadge: "× 4/4 SMTP 受阻",
+  oauthProbeStepBlockedBadge: "× {step}/4 {stage} 受阻",
+  oauthReverifyBtn: "重新授权并验证",
+  oauthOpenOutlookImapBtn: "打开 Outlook 网页端开启 IMAP",
+  oauthOpenMicrosoftAliasBtn: "前往微软账户管理主别名",
+  oauthOpenGmailImapBtn: "打开 Gmail 转发与 IMAP 设置",
 };
