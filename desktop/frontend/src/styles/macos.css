@@ -1,0 +1,52 @@
+/* macOS 原生外壳适配。
+   所有规则都限定在 html[data-platform="darwin"] 下，Windows / Linux 布局完全不受影响；
+   红绿灯避让仍由 topbar.css 的 --topbar-mac-inset 负责，这里只在它之上做外壳与面板的细节打磨。 */
+
+/* 1. 外壳：顶部交给顶栏贴边，左右与底部保留 10px 呼吸位 */
+html[data-platform="darwin"] .app-shell {
+  padding: 0 10px 10px;
+  gap: 8px;
+}
+
+/* 2. 顶栏：负边距撑满窗口宽度，让顶栏成为窗口最上层的一条；左侧在 topbar.css 的
+   红绿灯安全区基础上补回负边距偏移，文字与图标的落点与原本一致 */
+html[data-platform="darwin"] .topbar {
+  margin: 0 -10px;
+  padding-top: 0;
+  padding-bottom: 0;
+  padding-right: 12px;
+  padding-left: calc(var(--topbar-mac-inset, 76px) + 10px);
+  border-radius: 0 0 var(--radius-md) var(--radius-md);
+  border-width: 0 0 1px;
+  box-shadow: none;
+}
+
+/* 3. 顶栏搜索框贴合 macOS 控件比例 */
+html[data-platform="darwin"] .topbar-search-wrap {
+  border-radius: 9px;
+}
+
+/* 4. 面板：macOS 浮动面板的柔和描边与更扩散的阴影 */
+html[data-platform="darwin"] .panel-card {
+  border-radius: 14px;
+  box-shadow:
+    0 1px 2px rgb(15 23 42 / 5%),
+    0 10px 30px rgb(15 23 42 / 5%);
+}
+
+/* 5. 选中态改为系统强调色的柔和内描边，弱化 Windows 的高对比边框 */
+html[data-platform="darwin"] .nav-item.active,
+html[data-platform="darwin"] .mail-card.selected {
+  box-shadow: inset 0 0 0 1px
+    color-mix(in srgb, var(--brand-accent) 26%, transparent);
+}
+
+/* 6. 顶部状态横幅跟随 macOS 圆角与内边距 */
+html[data-platform="darwin"] .runtime-banner {
+  border-radius: var(--radius-md);
+}
+
+/* 7. 弹窗与抽屉使用 macOS 面板圆角 */
+html[data-platform="darwin"] .modal-card {
+  border-radius: 18px;
+}

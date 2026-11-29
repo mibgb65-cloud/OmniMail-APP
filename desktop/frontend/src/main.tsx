@@ -94,6 +94,7 @@ import "./styles/splash-motion.css";
 import "./styles/i18n-layout.css";
 import "./styles/responsive-laptop.css";
 import "./styles/responsive.css";
+import "./styles/macos.css";
 
 const root = document.getElementById("root");
 if (!root) {

@@ -81,6 +81,10 @@
   --dur-fast: 150ms;
   --dur-base: 200ms;
   --dur-emphasis: 240ms;
+  /* 主视图互切（收件箱 / 联系人 / Muse / WorkBuddy）专用时长：
+     一次切换要同时跑完旧视图退场与新视图入场，需要比普通强调动效更长才连贯 */
+  --dur-route-exit: 120ms;
+  --dur-route-enter: 320ms;
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
   --ease-enter: cubic-bezier(0.05, 0.7, 0.1, 1);
   --ease-exit: cubic-bezier(0.3, 0, 0.8, 0.15);

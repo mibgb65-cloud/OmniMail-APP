@@ -134,6 +134,21 @@ html[data-theme-sync="true"] .btn {
 
 /* 无障碍降级：移除所有 translate / scale / rotate 位移缩放，统一 100ms 纯 opacity */
 @media (prefers-reduced-motion: reduce) {
+  /* 主视图切换在降级模式下只保留纯淡入淡出，去掉横向位移与缩放 */
+  .route-main-stage[data-dir="fwd"],
+  .route-main-stage[data-dir="back"] {
+    --route-shift: 0px;
+  }
+
+  .route-main-stage,
+  .route-exit-layer {
+    animation-duration: var(--dur-instant) !important;
+  }
+
+  .route-main-stage {
+    will-change: auto;
+  }
+
   .custom-select-menu,
   .dt-picker-popover,
   .context-menu,
