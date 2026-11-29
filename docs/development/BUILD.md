@@ -64,6 +64,8 @@ task package:windows:stable VERSION=v1.2.0
 - `OmniMail-windows-Setup-vX.Y.Z.exe`（或 `.beta.N.exe` / `.alpha.N.exe`）：NSIS 交互式安装包（含 Windows 10/11 x64 检测、WebView2 Runtime 检测、运行中托盘实例温和退出保护、[LICENSE](../../LICENSE) 开源协议页、当前用户/所有用户模式、程序目录与本地空间数据目录分离校验、可选开机自启与 `--silent-tray` 静默托盘驻留、安全注册 `mailto:` / `.eml` / `.ics` 默认邮件客户端能力，以及默认保留本地数据的安全卸载页）。
 - `SHA256SUMS.txt`：该版本安装包 `.exe` 的 SHA-256 校验值。
 
+本地 Windows 签名会优先复用当前用户证书库中有效、带私钥及代码签名用途的 `CN=OmniMail` 证书。不自动修改证书信任；自签名 Alpha 在未信任该证书的机器上可能显示发布者不受信任。
+
 ### 自动化与企业静默部署参数
 
 安装向导支持标准静默与路径覆盖参数：

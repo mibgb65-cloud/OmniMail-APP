@@ -48,8 +48,16 @@ if ($pfxB64 -ne "") {
     if (Test-Path -LiteralPath $tmpPfx) { Remove-Item -LiteralPath $tmpPfx -Force }
   }
 } else {
-  $cert = Get-ChildItem Cert:\CurrentUser\My -CodeSigningCert -ErrorAction SilentlyContinue |
-    Where-Object { $_.Subject -eq "CN=OmniMail" -and $_.NotAfter -gt (Get-Date) } |
+  $now = Get-Date
+  # 部分 Windows PowerShell 不提供证书库的 -CodeSigningCert 动态参数。
+  $cert = Get-ChildItem -LiteralPath "Cert:\CurrentUser\My" -ErrorAction SilentlyContinue |
+    Where-Object {
+      $eku = $_.Extensions["2.5.29.37"]
+      $_.Subject -eq "CN=OmniMail" -and $_.HasPrivateKey -and
+        $_.NotBefore -le $now -and $_.NotAfter -gt $now -and
+        $eku -is [System.Security.Cryptography.X509Certificates.X509EnhancedKeyUsageExtension] -and
+        "1.3.6.1.5.5.7.3.3" -in $eku.EnhancedKeyUsages.Value
+    } |
     Sort-Object NotAfter -Descending |
     Select-Object -First 1
   if (-not $cert) {
