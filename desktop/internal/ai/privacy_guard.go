@@ -5,38 +5,47 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
-	"net"
-	"net/url"
-	"regexp"
 	"strings"
+	"unicode/utf8"
 
 	"omnimail/internal/apperr"
 	"omnimail/internal/config"
 	"omnimail/internal/security"
 )
 
-var (
-	rePrivateKeyPEM = regexp.MustCompile(`-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----`)
-	reOTPKeywords   = regexp.MustCompile(`(?i)(验证码|动态口令|一次性密码|重置密码|密码重置|reset\s+(?:your\s+)?password|password\s+reset|(?:verification|security|sign[- ]in|login)\s+code|one[- ]time\s+(?:passcode|password|code)|\botp\b)`)
-	reBankCard      = regexp.MustCompile(`\b[3-6][0-9]{15,18}\b`)
-	reCNIdentity    = regexp.MustCompile(`\b[1-9]\d{5}(?:19|20)\d{2}(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])\d{3}[\dXx]\b`)
-	reCNMobile      = regexp.MustCompile(`\b1[3-9]\d{9}\b`)
-	reMailAddress   = regexp.MustCompile(`(?i)[a-z0-9.!#$%&'*+/=?^_\x60{|}~-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)+`)
+type SensitiveTier string
+
+const (
+	SensitiveNone SensitiveTier = "none"
+	SensitiveSoft SensitiveTier = "soft"
+	SensitiveHard SensitiveTier = "hard"
 )
+
+type SensitiveClassification struct {
+	Tier     SensitiveTier
+	Category string
+	Reason   string
+}
 
 // PrepareMailContext 执行 5 步隐私守卫校验、最小上下文裁剪与敏感字段正则脱敏。
 func PrepareMailContext(ctx context.Context, db *sql.DB, settings config.AppSettings, mailID string, consentConfirmed, autoTriggered bool) (string, error) {
-	mail, err := loadGuardedMail(ctx, db, settings, mailID, autoTriggered)
+	return PrepareMailContextWithOverride(ctx, db, settings, mailID, consentConfirmed, autoTriggered, false)
+}
+
+func PrepareMailContextWithOverride(ctx context.Context, db *sql.DB, settings config.AppSettings, mailID string, consentConfirmed, autoTriggered, allowSensitiveOverride bool) (string, error) {
+	mail, err := loadGuardedMail(ctx, db, settings, mailID, autoTriggered, allowSensitiveOverride)
 	if err != nil {
 		return "", err
 	}
 	return mail.prepare(settings, consentConfirmed, autoTriggered)
 }
 
-type guardedMail struct{ subject, body, snippet string }
+type guardedMail struct {
+	subject, body, snippet string
+	forceRedactOTP         bool
+}
 
-func loadGuardedMail(ctx context.Context, db *sql.DB, settings config.AppSettings, mailID string, autoTriggered bool) (guardedMail, error) {
-	// Gate 1: 总开关校验
+func loadGuardedMail(ctx context.Context, db *sql.DB, settings config.AppSettings, mailID string, autoTriggered, allowSensitiveOverride bool) (guardedMail, error) {
 	if !settings.AiEnabled {
 		return guardedMail{}, apperr.New(apperr.CodeAiDisabled, "AI 助手总开关未启用，请前往「设置 → AI 助手」开启")
 	}
@@ -45,12 +54,12 @@ func loadGuardedMail(ctx context.Context, db *sql.DB, settings config.AppSetting
 	}
 
 	var mail guardedMail
-	var folder, secJSON string
+	var folder, rawHeaders, secJSON string
 	var aiBlocked int
 	err := db.QueryRowContext(ctx, `
-		SELECT folder, subject, body_text, snippet, security_json, ai_blocked
+		SELECT folder, subject, body_text, snippet, raw_headers, security_json, ai_blocked
 		FROM messages WHERE id = ?
-	`, mailID).Scan(&folder, &mail.subject, &mail.body, &mail.snippet, &secJSON, &aiBlocked)
+	`, mailID).Scan(&folder, &mail.subject, &mail.body, &mail.snippet, &rawHeaders, &secJSON, &aiBlocked)
 	if err != nil {
 		if ctx.Err() != nil {
 			return guardedMail{}, ctx.Err()
@@ -58,15 +67,20 @@ func loadGuardedMail(ctx context.Context, db *sql.DB, settings config.AppSetting
 		return guardedMail{}, apperr.New(apperr.CodeNotFound, "无法读取目标邮件")
 	}
 
-	// Gate 3: 敏感邮件硬拦截（优先于确认框，避免向用户误弹钓鱼/验证码外发确认）
-	if IsSensitiveMail(folder, mail.subject, mail.body, secJSON, aiBlocked != 0) || hasSensitiveMailText(mail.snippet) {
-		return guardedMail{}, apperr.New(apperr.CodeAiSensitiveBlocked, "敏感邮件已跳过，未向模型发送内容")
+	cls := ClassifySensitiveMail(folder, mail.subject, mail.body, mail.snippet, rawHeaders, secJSON, aiBlocked != 0)
+	switch cls.Tier {
+	case SensitiveHard:
+		return guardedMail{}, apperr.New(apperr.CodeAiSensitiveBlocked, cls.Reason)
+	case SensitiveSoft:
+		if !allowSensitiveOverride || autoTriggered {
+			return guardedMail{}, apperr.New(apperr.CodeAiSensitiveSoftBlocked, cls.Reason)
+		}
+		mail.forceRedactOTP = true
 	}
 	return mail, nil
 }
 
 func (mail guardedMail) prepare(settings config.AppSettings, consentConfirmed, autoTriggered bool) (string, error) {
-	// Gate 4: 最小上下文裁剪
 	rawBody := strings.TrimSpace(mail.body)
 	if rawBody == "" {
 		rawBody = strings.TrimSpace(mail.snippet)
@@ -75,13 +89,11 @@ func (mail guardedMail) prepare(settings config.AppSettings, consentConfirmed, a
 
 	prepared := trimmedBody
 	scopeNote := "仅邮件正文，不含附件"
-	// 兼容旧配置键，但分享范围只包括主题；不读取附件、附件名、预览或邮件头。
 	if settings.AiIncludeSenderAndAttachments {
 		prepared = "邮件主题: " + truncateRunes(mail.subject, 1000) + "\n正文内容:\n" + trimmedBody
 		scopeNote = "邮件主题与正文，不含附件"
 	}
 
-	// Gate 2: 单次发送确认闸门
 	if settings.AiRequireConfirmEachTime && !consentConfirmed && !autoTriggered {
 		return "", apperr.New(
 			apperr.CodeAiConsentRequired,
@@ -89,73 +101,56 @@ func (mail guardedMail) prepare(settings config.AppSettings, consentConfirmed, a
 		)
 	}
 
-	// Gate 5: 本地正则脱敏（云端模型强制脱敏银行卡/身份证/手机号/私钥）
-	if requiresPromptRedaction(settings.AiProvider, settings.AiBaseURL) {
+	if mail.forceRedactOTP {
+		prepared = RedactOutgoingPrompt(RedactOTPValues(prepared))
+	} else if requiresPromptRedaction(settings.AiProvider, settings.AiBaseURL) {
 		prepared = RedactOutgoingPrompt(prepared)
 	}
 	return prepared, nil
 }
 
-func PrepareComposeContext(settings config.AppSettings, text string, consentConfirmed bool) (string, error) {
-	if !settings.AiEnabled {
-		return "", apperr.New(apperr.CodeAiDisabled, "AI 助手总开关未启用，请前往「设置 → AI 配置」开启")
+func ClassifySensitiveMail(folder, subject, body, snippet, rawHeaders, securityJSON string, aiBlocked bool) SensitiveClassification {
+	if aiBlocked {
+		return SensitiveClassification{Tier: SensitiveHard, Category: "ai_blocked", Reason: "当前邮件已被手动标记为禁止 AI 读取"}
 	}
-	if rePrivateKeyPEM.MatchString(text) {
-		return "", apperr.New(apperr.CodeAiSensitiveBlocked, "草稿中包含私钥块，已按隐私规则拦截外发")
+	switch strings.ToLower(strings.TrimSpace(folder)) {
+	case "spam":
+		return SensitiveClassification{Tier: SensitiveHard, Category: "blocked_folder", Reason: "邮件位于垃圾邮件箱，已按隐私策略禁止外发"}
+	case "trash":
+		return SensitiveClassification{Tier: SensitiveHard, Category: "blocked_folder", Reason: "邮件位于回收站，已按隐私策略禁止外发"}
 	}
-	if settings.AiRequireConfirmEachTime && !consentConfirmed {
-		return "", apperr.New(apperr.CodeAiConsentRequired, "请确认允许将当前草稿片段发送给配置的模型润色")
+	var warning security.SecurityWarningResult
+	if securityJSON != "" && json.Unmarshal([]byte(securityJSON), &warning) == nil && strings.EqualFold(warning.Level, "danger") {
+		return SensitiveClassification{Tier: SensitiveHard, Category: "phishing_danger", Reason: "本地安全检查判定为高危钓鱼风险邮件"}
 	}
-	trimmed := truncateRunes(text, 6000)
-	if requiresPromptRedaction(settings.AiProvider, settings.AiBaseURL) {
-		trimmed = RedactOutgoingPrompt(trimmed)
+	if rePrivateKeyPEM.MatchString(subject) || rePrivateKeyPEM.MatchString(body) || rePrivateKeyPEM.MatchString(snippet) {
+		return SensitiveClassification{Tier: SensitiveHard, Category: "private_key", Reason: "检测到 PEM 私钥文本块，严禁外发"}
 	}
-	return trimmed, nil
+
+	isNewsletter := hasNewsletterHeaders(rawHeaders)
+	content := body
+	if strings.TrimSpace(content) == "" {
+		content = snippet
+	}
+	shortBody := utf8.RuneCountInString(content) < 2500
+
+	if reOTPLabel.MatchString(subject) && (!isNewsletter || hasStandaloneOTPCode(subject)) {
+		return SensitiveClassification{Tier: SensitiveSoft, Category: "otp_code", Reason: "主题命中一次性验证码/动态口令特征"}
+	}
+	if !isNewsletter && shortBody && hasOTPCodeNearLabel(content, 160) {
+		return SensitiveClassification{Tier: SensitiveSoft, Category: "otp_code", Reason: "正文检测到验证码标签及邻近独立验证码数字"}
+	}
+	if !isNewsletter && shortBody {
+		if rePasswordReset.MatchString(subject) {
+			return SensitiveClassification{Tier: SensitiveSoft, Category: "password_reset", Reason: "主题命中账号密码重置通知特征"}
+		}
+		if rePasswordReset.MatchString(content) && reResetActionContext.MatchString(content) {
+			return SensitiveClassification{Tier: SensitiveSoft, Category: "password_reset", Reason: "正文检测到密码重置指引与验证链接特征"}
+		}
+	}
+	return SensitiveClassification{Tier: SensitiveNone}
 }
 
 func IsSensitiveMail(folder, subject, body, securityJSON string, aiBlocked bool) bool {
-	if aiBlocked || folder == "spam" || folder == "trash" {
-		return true
-	}
-	var warning security.SecurityWarningResult
-	if json.Unmarshal([]byte(securityJSON), &warning) == nil && strings.EqualFold(warning.Level, "danger") {
-		return true
-	}
-	return hasSensitiveMailText(subject) || hasSensitiveMailText(body)
-}
-
-func hasSensitiveMailText(text string) bool {
-	return rePrivateKeyPEM.MatchString(text) || reOTPKeywords.MatchString(text)
-}
-
-func requiresPromptRedaction(provider, baseURL string) bool {
-	provider, baseURL, err := config.ResolveAiEndpoint(provider, baseURL)
-	if err != nil || provider != "ollama" {
-		return true
-	}
-	endpoint, err := url.Parse(baseURL)
-	if err != nil {
-		return true
-	}
-	// 只有本机 Ollama 可跳过脱敏；选择同名服务不能给远程端点豁免。
-	host := endpoint.Hostname()
-	return host != "localhost" && !net.ParseIP(host).IsLoopback()
-}
-
-func RedactOutgoingPrompt(s string) string {
-	out := security.RedactSensitive(s)
-	out = rePrivateKeyPEM.ReplaceAllString(out, "[REDACTED_PRIVATE_KEY]")
-	out = reCNIdentity.ReplaceAllString(out, "[REDACTED_ID]")
-	out = reBankCard.ReplaceAllString(out, "[REDACTED_CARD]")
-	out = reCNMobile.ReplaceAllString(out, "[REDACTED_PHONE]")
-	out = reMailAddress.ReplaceAllString(out, "[REDACTED_EMAIL]")
-	return out
-}
-
-func truncateRunes(s string, max int) string {
-	r := []rune(s)
-	if len(r) <= max {
-		return s
-	}
-	return string(r[:max])
+	return ClassifySensitiveMail(folder, subject, body, "", "", securityJSON, aiBlocked).Tier != SensitiveNone
 }

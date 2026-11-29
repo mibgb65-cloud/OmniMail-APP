@@ -50,8 +50,9 @@ func buildMessageHeader(in BuildMessageInput, fromAddr, cleanMsgID string, toLis
 	}
 	h.Set("X-Mailer", "OmniMail Desktop")
 	for k, v := range in.ExtraHeaders {
-		if strings.TrimSpace(k) != "" && strings.TrimSpace(v) != "" {
-			h.Set(k, v)
+		key := strings.TrimSpace(k)
+		if key != "" && strings.TrimSpace(v) != "" && !strings.EqualFold(key, "Bcc") && !strings.EqualFold(key, "Resent-Bcc") {
+			h.Set(key, v)
 		}
 	}
 	return h

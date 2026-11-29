@@ -135,6 +135,7 @@ func (s *MailService) ExportFolderMBOX(folder string) (string, error) {
 
 func (s *MailService) kickSyncAndEmitDelta(sess *profilemgr.Session, accs, updatedIDs, removedIDs []string) {
 	if s.syncer != nil {
+		s.syncer.RefreshUnreadCount()
 		for _, aid := range accs {
 			_ = s.syncer.TriggerSync(aid)
 		}

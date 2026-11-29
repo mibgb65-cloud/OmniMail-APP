@@ -47,14 +47,14 @@ func MigrateLegacyMailData(db *sql.DB, blobs *storage.BlobStore) error {
 	if err := repairLegacyHTMLStyles(db, blobs); err != nil {
 		return err
 	}
-	_, err := db.Exec(`INSERT OR IGNORE INTO schema_migrations(version, applied_at) VALUES (?, ?)`,
+	_, err := db.Exec(`INSERT OR IGNORE INTO mail_repair_history(version, applied_at) VALUES (?, ?)`,
 		MigrationVersion, time.Now().UnixMilli())
 	return err
 }
 
 func hasRepairVersion(db *sql.DB) bool {
 	var found int
-	return db.QueryRow(`SELECT 1 FROM schema_migrations WHERE version = ?`, MigrationVersion).Scan(&found) == nil && found == 1
+	return db.QueryRow(`SELECT 1 FROM mail_repair_history WHERE version = ?`, MigrationVersion).Scan(&found) == nil && found == 1
 }
 
 func discoverBlobStore(db *sql.DB) *storage.BlobStore {

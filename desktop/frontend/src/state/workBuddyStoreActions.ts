@@ -30,7 +30,7 @@ export async function runFetchMessagesPage(
     cursor: string;
     append: boolean;
   },
-) {
+): Promise<boolean> {
   const seq = m.bumpSeq();
   if (p.append) m.setLoadingMore(true);
   else {
@@ -44,7 +44,7 @@ export async function runFetchMessagesPage(
     const res = q
       ? await workBuddyMailApi.searchMessages(accId, alId, p.dir, q, p.cursor)
       : await workBuddyMailApi.listMessages(accId, alId, p.dir, p.cursor);
-    if (m.getSeq() !== seq) return;
+    if (m.getSeq() !== seq) return true;
     if (res.dailyQuota.hasQuota) m.setDailyQuota(res.dailyQuota);
     m.setLastSyncedAt(Date.now());
     m.setNextCursor(res.nextCursor);
@@ -60,8 +60,10 @@ export async function runFetchMessagesPage(
       m.setSelectedMessageId(firstId);
       if (!firstId) m.setMessageDetail(null);
     }
+    return true;
   } catch (err) {
     if (m.getSeq() === seq) m.setActiveError(parseBackendError(err));
+    return false;
   } finally {
     if (m.getSeq() === seq) {
       m.setListLoading(false);

@@ -14,6 +14,7 @@ import (
 const (
 	noTranslationRetry       = -1
 	translationRetryDelay    = 500 * time.Millisecond
+	translationFormatRetry   = 250 * time.Millisecond
 	maxTranslationRetryDelay = 3 * time.Second
 	translationSettingsHint  = "请在「设置 → 邮件翻译」检查端点，或切换到「AI 助手模型」。"
 )
@@ -26,17 +27,17 @@ func translationHTTPFailure(status int, retryAfter string) (string, time.Duratio
 	switch status {
 	case http.StatusTooManyRequests, http.StatusPreconditionFailed:
 		return "", translationRetryAfter(retryAfter, time.Now()),
-			translationServiceFailure("翻译服务暂时限制请求，请稍后再试")
+			markRateLimited(translationServiceFailure("翻译服务暂时限制请求，请稍后再试"))
 	case http.StatusRequestTimeout, http.StatusInternalServerError, http.StatusBadGateway,
 		http.StatusServiceUnavailable, http.StatusGatewayTimeout:
 		return "", translationRetryAfter(retryAfter, time.Now()),
-			translationServiceFailure("翻译服务暂时不可用，请稍后重试")
+			markFatalEngine(translationServiceFailure("翻译服务暂时不可用，请稍后重试"))
 	case http.StatusUnauthorized, http.StatusForbidden:
-		return "", noTranslationRetry, translationServiceFailure("翻译服务拒绝请求")
+		return "", noTranslationRetry, markFatalEngine(translationServiceFailure("翻译服务拒绝请求"))
 	case http.StatusNotFound:
-		return "", noTranslationRetry, translationServiceFailure("翻译接口不存在")
+		return "", noTranslationRetry, markFatalEngine(translationServiceFailure("翻译接口不存在"))
 	default:
-		return "", noTranslationRetry, translationServiceFailure("翻译服务未接受请求")
+		return "", noTranslationRetry, markFatalEngine(translationServiceFailure("翻译服务未接受请求"))
 	}
 }
 
@@ -46,10 +47,10 @@ func translationBusinessFailure(code json.RawMessage, rateHeader string) (string
 	switch value {
 	case "429", "-412", "-509", "rate_limit_exceeded", "too_many_requests":
 		return "", translationRetryAfter(rateHeader, time.Now()),
-			translationServiceFailure("翻译服务暂时限制请求，请稍后再试")
+			markRateLimited(translationServiceFailure("翻译服务暂时限制请求，请稍后再试"))
 	case "-400", "-401", "-403", "-404", "invalid_request_error",
 		"invalid_api_key", "insufficient_quota", "model_not_found":
-		return "", noTranslationRetry, translationServiceFailure("翻译接口配置无效或请求未获许可")
+		return "", noTranslationRetry, markFatalEngine(translationServiceFailure("翻译接口配置无效或请求未获许可"))
 	default:
 		return "", translationRetryAfter(rateHeader, time.Now()),
 			translationServiceFailure("翻译服务未能处理请求，请稍后重试")

@@ -158,4 +158,16 @@ export const settingsGeneral = {
   autoReplySaveIdle: "Save auto-reply",
   autoReplySaveLoading: "Saving…",
   autoReplySaveSuccess: "Auto-reply saved",
+  reauthorizeOAuthBtn: "Re-authorize OAuth",
+  oauthByoTitle: "Custom OAuth 2.0 Client ID (Optional · BYO Client ID)",
+  oauthByoDesc:
+    "Official builds include built-in OAuth IDs; for self-compiled builds or organization app registrations, enter your public desktop Client ID here (no Client Secret required).",
+  oauthOutlookIdLabel: "Outlook / Microsoft 365 Application (client) ID",
+  oauthOutlookIdHint:
+    "Microsoft Entra Mobile & Desktop public client with redirect URI http://localhost; leave blank to use built-in or environment settings.",
+  oauthGoogleIdLabel: "Google OAuth Desktop Client ID",
+  oauthGoogleIdHint:
+    "Optional Google Cloud Desktop Client ID; leave blank to use built-in settings.",
+  oauthSaveBtn: "Save Client ID",
+  oauthSavedToast: "Custom OAuth Client ID saved",
 } satisfies typeof zhSettingsGeneral;

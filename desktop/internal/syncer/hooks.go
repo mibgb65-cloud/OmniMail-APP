@@ -11,6 +11,14 @@ import (
 	"omnimail/internal/security"
 )
 
+type IngestSource string
+
+const (
+	IngestSourceInitial     IngestSource = "initial"
+	IngestSourceBackfill    IngestSource = "backfill"
+	IngestSourceIncremental IngestSource = "incremental"
+)
+
 type PreIngestDecision struct {
 	OverrideFolder string
 	MarkRead       bool
@@ -24,7 +32,7 @@ type PreIngestDecision struct {
 // PipelineHooks 解耦同步入库管线与通讯录提取、黑名单、规则引擎、钓鱼评分、ICS 解析和休假回复。
 type PipelineHooks interface {
 	BeforeMessageInsert(tx *sql.Tx, accountID, accountEmail string, parsed *mailproto.ParsedEmail, defaultFolder string) PreIngestDecision
-	AfterMessageCommit(db *sql.DB, accountID, accountEmail, msgID, finalFolder string, parsed *mailproto.ParsedEmail, isNew bool, suppressNotify bool)
+	AfterMessageCommit(db *sql.DB, accountID, accountEmail, msgID, finalFolder string, parsed *mailproto.ParsedEmail, isNew, finalUnread bool, source IngestSource, suppressNotify bool)
 }
 
 func AppendSyncLog(

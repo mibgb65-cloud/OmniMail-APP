@@ -12,6 +12,7 @@ import (
 )
 
 type IngestInput struct {
+	Source          IngestSource
 	AccountID       string
 	AccountEmail    string
 	RemoteMailboxID string
@@ -117,7 +118,10 @@ func IngestMessage(db *sql.DB, blobs *storage.BlobStore, hooks PipelineHooks, in
 		return "", false, err
 	}
 	if hooks != nil {
-		hooks.AfterMessageCommit(db, in.AccountID, in.AccountEmail, msgID, finalFolder, in.Parsed, true, decision.SuppressNotify)
+		if in.Source == "" {
+			in.Source = IngestSourceIncremental
+		}
+		hooks.AfterMessageCommit(db, in.AccountID, in.AccountEmail, msgID, finalFolder, in.Parsed, true, unreadInt != 0, in.Source, decision.SuppressNotify)
 	}
 	return msgID, true, nil
 }

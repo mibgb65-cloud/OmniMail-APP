@@ -37,7 +37,7 @@ func runTwoTranslationBatches(t *testing.T, failSecond bool) {
 	seedAiChatMails(t, db)
 	const subject = "Release status"
 	var paragraphs []string
-	for i := 1; i <= 46; i++ {
+	for i := 1; i <= 14; i++ {
 		paragraphs = append(paragraphs, fmt.Sprintf("Build information %d", i))
 	}
 	if _, err := db.Exec(`UPDATE messages SET subject=?, body_text=? WHERE id='mail-a'`,
@@ -67,7 +67,7 @@ func runTwoTranslationBatches(t *testing.T, failSecond bool) {
 				return
 			}
 		}
-		expected := map[int32]int{1: 45, 2: 2}
+		expected := map[int32]int{1: 10, 2: 5}
 		if len(inputs) != expected[call] {
 			http.Error(w, "unexpected batch size", http.StatusBadRequest)
 			return
@@ -95,7 +95,7 @@ func runTwoTranslationBatches(t *testing.T, failSecond bool) {
 	ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
 	defer cancel()
 	bus := events.NewBus()
-	batches := make(chan events.MailTranslationBatchPayload, 2)
+	batches := make(chan events.MailTranslationBatchPayload, 3)
 	bus.Subscribe(func(name string, data any) {
 		if name == events.MailTranslationBatch {
 			batches <- data.(events.MailTranslationBatchPayload)
@@ -120,6 +120,14 @@ func runTwoTranslationBatches(t *testing.T, failSecond bool) {
 	var first events.MailTranslationBatchPayload
 	select {
 	case first = <-batches:
+		if first.CompletedSegments != 0 || first.TotalSegments != 15 || first.CompletedBatches != 0 {
+			t.Fatal("首帧必须给出完整条数")
+		}
+		select {
+		case first = <-batches:
+		case <-ctx.Done():
+			t.Fatal("等待首批译文超时")
+		}
 	case out := <-done:
 		t.Fatalf("等待第二批之前未收到第一批：%v", out.err)
 	case <-ctx.Done():
@@ -133,7 +141,7 @@ func runTwoTranslationBatches(t *testing.T, failSecond bool) {
 	if first.CompletedBatches != 1 || first.TotalBatches != 2 || first.ProfileID != req.ProfileID ||
 		first.MailID != req.MailID || first.RequestID != req.RequestID ||
 		first.Subject != "译："+subject || first.Segments[paragraphs[0]] != "译："+paragraphs[0] ||
-		first.Segments[paragraphs[45]] != "" {
+		first.CompletedSegments != 10 || first.Segments[paragraphs[13]] != "" {
 		t.Fatal("第一批已可用时不应包含尚未完成的下一批正文")
 	}
 	select {
@@ -148,20 +156,24 @@ func runTwoTranslationBatches(t *testing.T, failSecond bool) {
 	case <-ctx.Done():
 		t.Fatal("等待终态快照超时")
 	}
+	wantCalls := int32(2)
+	if failSecond {
+		wantCalls = 3
+	}
 	if final.err != nil || final.result.Subject != first.Subject || final.result.TotalBatches != 2 ||
-		final.result.Segments[paragraphs[0]] != first.Segments[paragraphs[0]] || requests.Load() != 2 {
-		t.Fatalf("终态应包含已校验的第一批，且只发出两次批量请求：%v", final.err)
+		final.result.Segments[paragraphs[0]] != first.Segments[paragraphs[0]] || requests.Load() != wantCalls {
+		t.Fatalf("终态应包含已校验的第一批（调用次数 got=%d want=%d）：%v", requests.Load(), wantCalls, final.err)
 	}
 	if failSecond {
-		if final.result.CompletedBatches != 1 || len(batches) != 0 || final.result.Segments[paragraphs[45]] != "" {
+		if final.result.CompletedBatches != 1 || len(batches) != 0 || final.result.Segments[paragraphs[13]] != "" {
 			t.Fatal("校验失败的第二批不能发布，且终态应标明只完成一批")
 		}
 	} else {
-		if final.result.CompletedBatches != 2 || len(batches) != 1 || final.result.Segments[paragraphs[45]] == "" {
+		if final.result.CompletedBatches != 2 || len(batches) != 1 || final.result.Segments[paragraphs[13]] == "" {
 			t.Fatal("两批均成功时应发布两批及返回完整终态")
 		}
 		second := <-batches
-		if second.CompletedBatches != 2 || len(second.Segments) != 2 || second.Subject != "" || len(first.Segments) != 45 {
+		if second.CompletedBatches != 2 || len(second.Segments) != 5 || second.Subject != "" || len(first.Segments) != 10 {
 			t.Fatal("每个事件只包含该批新增片段，不能回写旧事件")
 		}
 	}

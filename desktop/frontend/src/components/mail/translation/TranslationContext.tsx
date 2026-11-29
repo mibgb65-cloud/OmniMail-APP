@@ -1,38 +1,21 @@
-import {
-  createContext,
-  useContext,
-  useMemo,
-  useState,
-  type ReactNode,
-} from "react";
+import { createContext, useContext, useMemo, type ReactNode } from "react";
 import { t as globalT, useI18n } from "../../../i18n";
 import { useApp } from "../../../state/AppContext";
+import { localizeSensitiveReason } from "../../../state/sensitiveGuardState";
 import { detectMailLanguage } from "./translationLanguages";
+import { useTranslationSession } from "./useTranslationSession";
 import {
-  readTranslationPreferences,
-  type TranslationPreferences,
-} from "./translationPreferences";
-import {
-  changeTranslationMode,
-  type TranslationEntry,
-} from "./translationStreamState";
-import { updateScopedTranslation } from "./translationSessionCache";
+  deriveEffectiveTranslationEntry,
+  revokeSoftTranslationEntry,
+} from "./translationSensitiveSync";
+import { useCachedTranslation } from "./useCachedTranslation";
+import { changeTranslationMode } from "./translationStreamState";
 import type { TranslationMode } from "./translationTypes";
-import {
-  useTranslationRequests,
-  type UpdateTranslationEntry,
-} from "./useTranslationRequests";
-
-type ProfileTranslationState = {
-  scope: string;
-  token: object;
-  entries: Record<string, TranslationEntry>;
-  preferences: TranslationPreferences;
-};
+import { useTranslationRequests } from "./useTranslationRequests";
 
 function useMailTranslations() {
-  const { isEn, t } = useI18n();
-  const { workspace, mailStore } = useApp();
+  const { lang, isEn, t } = useI18n();
+  const { workspace, mailStore, aiStore } = useApp();
   const mail = mailStore.selectedMail;
   const profileId = workspace.activeProfileId;
   const key = `omnimail.translation.${profileId}`;
@@ -49,22 +32,37 @@ function useMailTranslations() {
       ? [settings.aiProvider, settings.aiBaseUrl, settings.aiModel]
       : [settings.translationEndpoint, settings.translationTimeoutSec]),
   ]);
-  const initialState = (): ProfileTranslationState => ({
-    scope,
-    token: {},
-    entries: {},
-    preferences: readTranslationPreferences(key, isEn),
-  });
-  const [saved, setSaved] = useState(initialState);
-  const state = saved.scope === scope ? saved : initialState();
-  if (saved !== state) setSaved(state);
-  const { entries, preferences, token } = state;
   const id = mail?.id ?? "";
-  const entry = Object.prototype.hasOwnProperty.call(entries, id)
-    ? entries[id]
-    : undefined;
-  const result = entry?.result;
   const selectedMessage = mail?.messages.find((m) => m.id === id);
+  const { rawEntry, preferences, token, update, updateFor, savePreferences } =
+    useTranslationSession(
+      scope,
+      key,
+      isEn,
+      id,
+      mail?.subject ?? "",
+      selectedMessage,
+    );
+  const recordedBlock = id ? aiStore.sensitiveBlocks[id] : undefined;
+  const hardBlocked =
+    mail?.folder === "spam" ||
+    mail?.folder === "trash" ||
+    mail?.securityWarning?.level === "danger" ||
+    recordedBlock?.tier === "hard";
+  const isSensitiveOverridden =
+    !hardBlocked && Boolean(id) && aiStore.overriddenSensitiveIds.has(id);
+  const softReason = recordedBlock
+    ? localizeSensitiveReason(recordedBlock.reason, lang)
+    : "";
+  const entry = deriveEffectiveTranslationEntry(
+    hardBlocked && rawEntry?.errorCode !== "ERR_AI_SENSITIVE_BLOCKED"
+      ? undefined
+      : rawEntry,
+    recordedBlock,
+    isSensitiveOverridden,
+    softReason,
+  );
+  const result = entry?.result;
   const detectedLanguage = useMemo(
     () =>
       detectMailLanguage(
@@ -79,42 +77,41 @@ function useMailTranslations() {
     result && result.content.source !== "auto"
       ? result.content.source
       : detectedLanguage;
-  const blocked =
-    mail?.folder === "spam" ||
-    mail?.folder === "trash" ||
-    mail?.securityWarning?.level === "danger";
   const disabledReason = !settings.translationEnabled
     ? t("translation.disabledInSettings")
-    : blocked
+    : hardBlocked
       ? t("translation.blockedByPrivacy")
       : !providerEnabled
         ? t("translation.aiEngineNotReady")
         : "";
   const disabled = !id || Boolean(disabledReason);
 
-  const savePreferences = (next: TranslationPreferences) => {
-    setSaved((prev) =>
-      prev.token === token ? { ...prev, preferences: next } : prev,
-    );
-    try {
-      localStorage.setItem(key, JSON.stringify(next));
-    } catch {
-      /* 本次进程仍可使用。 */
-    }
-  };
-  const update: UpdateTranslationEntry = (change) =>
-    setSaved((prev) => updateScopedTranslation(prev, token, id, change));
-  const setMode = (mode: TranslationMode) => {
+  useCachedTranslation(
+    profileId,
+    id,
+    settings.translationProvider,
+    preferences,
+    disabled || !!rawEntry,
+    update,
+  );
+  const setMode = (mode: TranslationMode) =>
     update((current) => current && changeTranslationMode(current, mode));
+  const revokeSensitiveTranslation = () => {
+    if (!id) return;
+    aiStore.revokeSensitiveOverride(id);
+    update((cur) => revokeSoftTranslationEntry(cur, softReason));
   };
-  const translate = useTranslationRequests({
+
+  const { translate, cancel } = useTranslationRequests({
     profileId,
     provider: settings.translationProvider,
     mailId: id,
     token,
     disabled,
     entry,
-    update,
+    isSensitiveOverridden,
+    onSensitiveBlock: aiStore.recordSensitiveBlock,
+    updateFor,
   });
   return {
     mailId: id,
@@ -129,15 +126,21 @@ function useMailTranslations() {
     preferences,
     savePreferences,
     translate,
+    cancel,
     setMode,
     pending: entry?.phase === "pending",
     partial: entry?.phase === "partial",
-    hasTranslation:
-      entry?.phase === "partial" || Boolean(entry?.completedBatches),
+    hasTranslation: Boolean(entry?.completedSegments),
     failed: entry?.phase === "failed" || entry?.phase === "partial",
-    completedBatches: entry?.completedBatches ?? 0,
-    totalBatches: entry?.totalBatches ?? 0,
+    completedSegments: entry?.completedSegments ?? 0,
+    totalSegments: entry?.totalSegments ?? 0,
+    failedSegments: entry?.failedSegments ?? 0,
+    cached: !!entry?.cached,
+    animateNew: !!entry?.animateNew,
     error: entry?.error,
+    errorCode: entry?.errorCode,
+    isSensitiveOverridden,
+    revokeSensitiveTranslation,
     mode: entry?.mode ?? ("original" as TranslationMode),
     preferredMode: result?.options.mode ?? preferences.mode,
   };

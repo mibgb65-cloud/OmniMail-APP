@@ -32,11 +32,13 @@ func TestRemoteMailboxHistoryCursorIdempotentMigration(t *testing.T) {
 			updated_at INTEGER NOT NULL
 		);`,
 		`CREATE TABLE messages (
+			is_unread INTEGER DEFAULT 1, folder TEXT DEFAULT 'inbox',
 			id TEXT PRIMARY KEY,
 			account_id TEXT NOT NULL,
 			remote_mailbox_id TEXT NOT NULL DEFAULT '',
 			remote_uid INTEGER NOT NULL DEFAULT 0
 		);`,
+		`CREATE TABLE imap_op_queue(account_id TEXT,message_id TEXT,op_type TEXT);`,
 		`INSERT INTO schema_migrations(version, applied_at) VALUES (1, 1), (2, 2);`,
 		`INSERT INTO accounts(id, name) VALUES ('acc-1', 'Work');`,
 		`INSERT INTO remote_mailboxes(id, account_id, remote_name, local_folder, uid_validity, last_uid, total_count, updated_at)

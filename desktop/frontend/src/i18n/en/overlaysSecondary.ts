@@ -1,6 +1,10 @@
 import type { overlaysSecondary as zhOverlaysSecondary } from "../zh/overlaysSecondary.ts";
 
 export const overlaysSecondary = {
+  confirmMarkAllReadTitle: "Mark all unread emails as read?",
+  confirmMarkAllReadDesc:
+    "All unread emails in the current scope will be marked as read and synced via compact IMAP UID ranges. You can still undo within 6 seconds.",
+  confirmMarkAllReadBtn: "Mark all as read",
   dangerRemoveAccTitle: "Remove this mail account?",
   dangerRemoveAccDesc:
     "Deletes local mail cache, search index, and DPAPI vault tokens in this workspace. Emails on your remote mail server are never deleted.",

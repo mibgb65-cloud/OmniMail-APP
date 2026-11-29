@@ -84,20 +84,20 @@ func TestFreeMailTranslationWithoutAIAndWithBatchEvents(t *testing.T) {
 		Provider: config.TranslationProviderFree, Source: "en", Target: "zh-CN", IncludeSubject: true, ConsentConfirmed: true,
 	}
 	result, err := gateway.TranslateMail(ctx, sess, req)
-	if err != nil || result.TotalBatches != 2 || result.CompletedBatches != 2 || len(batches) != 2 ||
-		batches[0].CompletedBatches != 1 || batches[1].CompletedBatches != 2 || result.Subject != "译：Release status" ||
+	if err != nil || result.TotalBatches != 3 || result.CompletedBatches != 3 || len(batches) != 4 ||
+		batches[0].CompletedSegments != 0 || batches[1].CompletedSegments != 6 || batches[2].CompletedSegments != 12 || result.Subject != "译：Release status" ||
 		result.Segments[first] != "译：Contact [REDACTED_EMAIL] or [REDACTED_PHONE]" || result.Segments["Read more"] != "译：Read more" {
 		t.Fatalf("免密保真翻译或逐批映射不正确：%v", err)
 	}
-	if report, err := gateway.TestTranslationConnection(ctx, sess); err != nil || !report.OK || calls.Load() != 3 {
+	if report, err := gateway.TestTranslationConnection(ctx, sess); err != nil || !report.OK || calls.Load() != 4 {
 		t.Fatalf("使用固定样例的免密连通性测试失败：%v", err)
 	}
 
 	if _, err := sess.DB.Exec(`UPDATE messages SET body_html_sanitized='<p>Your verification <b>code</b> is 405827</p>' WHERE id='mail-a'`); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := gateway.TranslateMail(ctx, sess, req); apperr.CodeOf(err) != apperr.CodeAiSensitiveBlocked || calls.Load() != 3 {
-		t.Fatalf("HTML 敏感邮件不得产生额外网络调用：%v", err)
+	if _, err := gateway.TranslateMail(ctx, sess, req); apperr.CodeOf(err) != apperr.CodeAiSensitiveSoftBlocked || calls.Load() != 4 {
+		t.Fatalf("HTML 敏感邮件未授权放行时不得产生额外网络调用：%v", err)
 	}
 	settings.TranslationProvider = config.TranslationProviderAI
 	saveActionSettings(t, sess, settings)

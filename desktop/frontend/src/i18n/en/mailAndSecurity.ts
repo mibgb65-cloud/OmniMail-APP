@@ -5,6 +5,8 @@ import type {
 } from "../zh/mailAndSecurity.ts";
 
 export const mailList = {
+  markAllReadCountTip: "Mark all as read ({count})",
+  markAllReadEmptyTip: "No unread emails",
   ariaPane: "Mail list",
   searchTitle: "Search: “{query}”",
   labelTitle: "Label · {name}",

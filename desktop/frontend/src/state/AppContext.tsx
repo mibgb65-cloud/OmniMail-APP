@@ -3,17 +3,19 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useRef,
   type ReactNode,
 } from "react";
-import { READER_LABEL_SHORTCUT_EVENT } from "../components/mail/reader/ReaderToolbar";
+import { useAccountConnectStore } from "./useAccountConnectStore";
 import { useAiStore } from "./useAiStore";
 import { useAppActions } from "./useAppActions";
 import { useComposeStore } from "./useComposeStore";
 import { useDesktopBridge } from "./useDesktopBridge";
 import { useMailStore } from "./useMailStore";
+import { useMarkAllRead } from "./useMarkAllRead";
 import { useMuseMailStore } from "./useMuseMailStore";
 import { useSendMailAction } from "./useSendMailAction";
-import { useGlobalShortcuts } from "./useShortcuts";
+import { useWorkspaceShortcuts } from "./useShortcuts";
 import { useToasts } from "./useToasts";
 import { useUpdateActions } from "./useUpdateActions";
 import { useUpdateStore } from "./useUpdateStore";
@@ -32,6 +34,7 @@ function useAppController() {
   const { refreshAfterMailDelta } = mailStore;
   const aiStore = useAiStore();
   const toastStore = useToasts();
+  const readActions = useMarkAllRead(workspace, mailStore, toastStore);
   const museStore = useMuseMailStore(
     workspace.activeProfileId,
     workspace.screen,
@@ -58,16 +61,10 @@ function useAppController() {
   const { leftNavOpen, setLeftNavOpen, overlay } = workspace;
   const { resetForWorkspaceSwitch } = museStore;
   const { resetForWorkspaceSwitch: resetWorkBuddy } = workBuddyStore;
+  const resetConnectRef = useRef<() => void>(() => undefined);
   useEffect(() => {
     if (viewport !== "compact" && leftNavOpen) setLeftNavOpen(false);
   }, [viewport, leftNavOpen, setLeftNavOpen]);
-
-  useEffect(() => {
-    if (overlay.type === "profile-manage" && overlay.mode === "unlock") {
-      resetForWorkspaceSwitch();
-      resetWorkBuddy();
-    }
-  }, [overlay, resetForWorkspaceSwitch, resetWorkBuddy]);
 
   const { triggerSyncAll, triggerSyncAccount, requestAiAction } = useAppActions(
     workspace,
@@ -84,6 +81,7 @@ function useAppController() {
     aiStore.reset();
     resetForWorkspaceSwitch();
     resetWorkBuddy();
+    resetConnectRef.current();
   }, [
     aiStore,
     composeStore,
@@ -116,6 +114,27 @@ function useAppController() {
     onTraySyncAll: triggerSyncAll,
   });
 
+  const connectStore = useAccountConnectStore({
+    workspace,
+    desktopBridge,
+    pushToast: toastStore.pushToast,
+    triggerSyncAccount,
+    workBuddyStore,
+    museStore,
+  });
+  const { resetAllTasks: resetConnectTasks } = connectStore;
+  useEffect(() => {
+    resetConnectRef.current = resetConnectTasks;
+  }, [resetConnectTasks]);
+
+  useEffect(() => {
+    if (overlay.type === "profile-manage" && overlay.mode === "unlock") {
+      resetForWorkspaceSwitch();
+      resetWorkBuddy();
+      resetConnectTasks();
+    }
+  }, [overlay, resetForWorkspaceSwitch, resetWorkBuddy, resetConnectTasks]);
+
   const sendMailWithUndo = useSendMailAction(
     workspace.accounts,
     workspace.settings.undoSendSeconds,
@@ -124,48 +143,33 @@ function useAppController() {
     toastStore,
   );
 
-  useGlobalShortcuts({
-    onOpenPalette: () => workspace.setOverlay({ type: "command-palette" }),
-    onNewCompose: () => composeStore.openNewCompose(),
-    onOpenSettings: () =>
-      workspace.setOverlay({ type: "settings", tab: "general" }),
-    onToggleTheme: workspace.toggleTheme,
-    onToggleAi: () => {
-      if (workspace.screen !== "mail") return;
-      workspace.setLeftNavOpen(false);
-      aiStore.setAiOpen((v) => !v);
-    },
-    onSyncAll: triggerSyncAll,
-    onStepMail: (delta) => {
-      if (workspace.screen !== "mail" || mailStore.filteredMails.length === 0)
-        return;
-      const list = mailStore.filteredMails;
-      const idx = list.findIndex((m) => m.id === mailStore.selectedMail?.id);
-      const next = list[Math.max(0, Math.min(list.length - 1, idx + delta))];
-      if (next && next.id !== mailStore.selectedMail?.id)
-        mailStore.openMail(next.id);
-    },
-    onOpenLabelPicker: () => {
-      if (workspace.screen !== "mail") return;
-      if (mailStore.checkedIds.length === 0 && !mailStore.selectedMail) return;
-      window.dispatchEvent(new Event(READER_LABEL_SHORTCUT_EVENT));
-    },
-    onEscape: () => {
-      if (workspace.overlay.type !== "none")
-        workspace.setOverlay({ type: "none" });
-      else if (composeStore.draft && !composeStore.draft.minimized)
-        composeStore.updateDraft({ minimized: true });
-      else if (workspace.leftNavOpen) workspace.setLeftNavOpen(false);
-      else if (aiStore.aiOpen) aiStore.setAiOpen(false);
-    },
+  useWorkspaceShortcuts({
+    screen: workspace.screen,
     overlay: workspace.overlay,
-    composeOpen: Boolean(composeStore.draft && !composeStore.draft.minimized),
+    leftNavOpen: workspace.leftNavOpen,
+    setOverlay: workspace.setOverlay,
+    setLeftNavOpen: workspace.setLeftNavOpen,
+    toggleTheme: workspace.toggleTheme,
+    filteredMails: mailStore.filteredMails,
+    selectedMailId: mailStore.selectedMail?.id,
+    checkedCount: mailStore.checkedIds.length,
+    openMail: mailStore.openMail,
+    aiOpen: aiStore.aiOpen,
+    setAiOpen: aiStore.setAiOpen,
+    hasDraft: Boolean(composeStore.draft),
+    draftMinimized: composeStore.draft?.minimized,
+    openNewCompose: composeStore.openNewCompose,
+    minimizeDraft: () => composeStore.updateDraft({ minimized: true }),
+    onMarkAllRead: readActions.requestCurrentMarkAllRead,
+    onSyncAll: triggerSyncAll,
   });
 
   return {
+    ...readActions,
     viewport,
     workspace,
     desktopBridge,
+    connectStore,
     mailStore,
     museStore,
     workBuddyStore,

@@ -26,24 +26,25 @@ func TestAutomaticMailSummaryPrivacyGates(t *testing.T) {
 	settings.AiEnabled = true
 	saveActionSettings(t, sess, settings)
 	for _, test := range []struct {
-		name, folder, subject, body, snippet, warning string
-		blocked                                       bool
+		name, folder, subject, body, snippet, warning, wantCode string
+		blocked                                                 bool
 	}{
-		{name: "垃圾邮件", folder: "spam"},
-		{name: "回收站", folder: "trash"},
-		{name: "高危钓鱼", folder: "inbox", warning: `{ "level": "danger" }`},
-		{name: "验证码", folder: "inbox", snippet: "Your verification code is 123456"},
-		{name: "密码重置", folder: "inbox", subject: "Reset your password"},
-		{name: "后段私钥", folder: "inbox", body: strings.Repeat("字", 3000) + "-----BEGIN PRIVATE KEY-----"},
-		{name: "显式禁读", folder: "inbox", blocked: true},
+		{name: "垃圾邮件", folder: "spam", wantCode: apperr.CodeAiSensitiveBlocked},
+		{name: "回收站", folder: "trash", wantCode: apperr.CodeAiSensitiveBlocked},
+		{name: "高危钓鱼", folder: "inbox", warning: `{ "level": "danger" }`, wantCode: apperr.CodeAiSensitiveBlocked},
+		{name: "验证码", folder: "inbox", snippet: "Your verification code is 123456", wantCode: apperr.CodeAiSensitiveSoftBlocked},
+		{name: "密码重置", folder: "inbox", subject: "Reset your password", wantCode: apperr.CodeAiSensitiveSoftBlocked},
+		{name: "后段私钥", folder: "inbox", body: strings.Repeat("字", 3000) + "-----BEGIN PRIVATE KEY-----", wantCode: apperr.CodeAiSensitiveBlocked},
+		{name: "显式禁读", folder: "inbox", blocked: true, wantCode: apperr.CodeAiSensitiveBlocked},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			if _, err := db.Exec(`UPDATE messages SET folder=?, subject=?, body_text=?, snippet=?, security_json=?, ai_blocked=? WHERE id='mail-a'`,
 				test.folder, test.subject, test.body, test.snippet, test.warning, test.blocked); err != nil {
 				t.Fatal(err)
 			}
-			if _, err := gw.SummarizeMail(ctx, sess, "mail-a", false, false, auto); apperr.CodeOf(err) != apperr.CodeAiSensitiveBlocked {
-				t.Fatalf("敏感邮件应在访问模型前硬拦截：%v", err)
+			overrideAuto := MailSummaryOptions{AutoTriggered: true, AllowSensitiveOverride: true}
+			if _, err := gw.SummarizeMail(ctx, sess, "mail-a", false, false, overrideAuto); apperr.CodeOf(err) != test.wantCode {
+				t.Fatalf("敏感邮件自动摘要应在访问模型前拦截（期望 %s）：%v", test.wantCode, err)
 			}
 		})
 	}

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useI18n, type TranslationKey } from "../../i18n";
+import { useI18n } from "../../i18n";
 import {
   accountApi,
   parseBackendError,
@@ -7,69 +7,37 @@ import {
 } from "../../services/backendClient";
 import { useApp } from "../../state/AppContext";
 import type { DangerConfirmKind } from "../../types/ui";
+import type { MarkAllReadScope } from "../../types/mail";
 import { ModalShell } from "../common/ModalShell";
 import { PasswordInput } from "../common/PasswordInput";
 
-const DANGER_KEYS: Record<
-  DangerConfirmKind,
-  readonly [TranslationKey, TranslationKey, TranslationKey]
-> = {
-  "remove-account": [
-    "overlays.dangerRemoveAccTitle",
-    "overlays.dangerRemoveAccDesc",
-    "overlays.dangerRemoveAccConfirm",
-  ],
-  "delete-profile": [
-    "overlays.dangerDeleteProfTitle",
-    "overlays.dangerDeleteProfDesc",
-    "overlays.dangerDeleteProfConfirm",
-  ],
-  "empty-trash": [
-    "overlays.dangerEmptyTrashTitle",
-    "overlays.dangerEmptyTrashDesc",
-    "overlays.dangerEmptyTrashConfirm",
-  ],
-  "permanent-delete": [
-    "overlays.dangerPermDeleteTitle",
-    "overlays.dangerPermDeleteDesc",
-    "overlays.dangerPermDeleteConfirm",
-  ],
-  "discard-draft": [
-    "overlays.dangerDiscardDraftTitle",
-    "overlays.dangerDiscardDraftDesc",
-    "overlays.dangerDiscardDraftConfirm",
-  ],
-  "delete-label": [
-    "overlays.dangerDeleteLabelTitle",
-    "overlays.dangerDeleteLabelDesc",
-    "overlays.dangerDeleteLabelConfirm",
-  ],
-  "wipe-local-data": [
-    "overlays.dangerWipeDataTitle",
-    "overlays.dangerWipeDataDesc",
-    "overlays.dangerWipeDataConfirm",
-  ],
-  "no-subject-send": [
-    "overlays.dangerNoSubjectTitle",
-    "overlays.dangerNoSubjectDesc",
-    "overlays.dangerNoSubjectConfirm",
-  ],
-};
+import { DANGER_KEYS } from "./dangerConfirmKeys";
 
 export function DangerConfirmModal({
   kind,
   targetId,
   targetLabel,
+  markAllScope,
 }: {
   kind: DangerConfirmKind;
   targetId?: string;
   targetLabel?: string;
+  markAllScope?: MarkAllReadScope;
 }) {
-  const { workspace, mailStore, composeStore, toastStore, sendMailWithUndo } =
-    useApp();
+  const {
+    workspace,
+    mailStore,
+    composeStore,
+    toastStore,
+    sendMailWithUndo,
+    executeMarkAllRead,
+  } = useApp();
   const { t, localizeText } = useI18n();
   const [titleKey, descKey, confirmKey] = DANGER_KEYS[kind];
-  const tone = kind === "no-subject-send" ? "primary" : "danger";
+  const tone =
+    kind === "no-subject-send" || kind === "mark-all-read"
+      ? "primary"
+      : "danger";
   const displayTarget = targetLabel ? localizeText(targetLabel) : undefined;
   const [busy, setBusy] = useState(false);
   const [pin, setPin] = useState("");
@@ -83,7 +51,13 @@ export function DangerConfirmModal({
   const handleConfirm = async () => {
     setBusy(true);
     try {
-      if (kind === "remove-account" && targetId) {
+      if (
+        kind === "mark-all-read" &&
+        markAllScope &&
+        (!targetId || targetId === workspace.activeProfileId)
+      ) {
+        await executeMarkAllRead(markAllScope);
+      } else if (kind === "remove-account" && targetId) {
         await accountApi.removeAccount(targetId);
         workspace.removeAccount(targetId);
         await workspace.refreshProfilesAndAccounts();

@@ -1,6 +1,6 @@
 import { useCallback, type Dispatch, type SetStateAction } from "react";
 import { mailApi } from "../services/backendClient";
-import type { FolderId, MailItem } from "../types/mail";
+import type { FolderId, MailItem, MarkAllReadScope } from "../types/mail";
 import { openedUnreadId } from "./mailReadingPolicy";
 import { isWailsDesktop } from "./storageHelpers";
 
@@ -29,16 +29,18 @@ export function useMailMutations(
 
   const markRead = useCallback(
     (mailIds: string[], unread: boolean) => {
-      void mailApi
+      return mailApi
         .markRead(mailIds, !unread)
         .then(() => {
           if (!unread) rememberRead(mailIds);
+          const changed = new Set(mailIds);
           setMails((prev) =>
-            prev.map((m) => (mailIds.includes(m.id) ? { ...m, unread } : m)),
+            prev.map((m) => (changed.has(m.id) ? { ...m, unread } : m)),
           );
           if (isWailsDesktop()) void refreshCounts();
+          return true;
         })
-        .catch(() => undefined);
+        .catch(() => false);
     },
     [refreshCounts, rememberRead, setMails],
   );
@@ -109,6 +111,16 @@ export function useMailMutations(
   );
 
   return {
+    async markAllReadInScope(scope: MarkAllReadScope) {
+      const res = await mailApi.markAllRead(scope, mails);
+      const ids = new Set(res.mailIds);
+      rememberRead(res.mailIds);
+      setMails((prev) =>
+        prev.map((m) => (ids.has(m.id) ? { ...m, unread: false } : m)),
+      );
+      await refreshCounts();
+      return res;
+    },
     openMail,
     toggleChecked,
     clearChecked,

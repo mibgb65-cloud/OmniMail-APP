@@ -6,15 +6,25 @@ import { ActionMenu } from "../common/ActionMenu";
 import { Icon } from "../common/Icon";
 import { AccountRenamePopover } from "./AccountRenamePopover";
 import { SidebarAccountRow } from "./SidebarAccountRow";
+import { resolveSidebarAccountTitle } from "../../utils/accountDisplay";
+import { isWailsDesktop } from "../../state/storageHelpers";
 
 export function SidebarAccountSection({
   onNavigate,
 }: {
   onNavigate?: () => void;
 }) {
-  const { workspace, mailStore, triggerSyncAccount } = useApp();
-  const { t } = useI18n();
-  const { accounts } = workspace;
+  const { workspace, mailStore, triggerSyncAccount, requestMarkAllRead } =
+    useApp();
+  const { t, lang } = useI18n();
+  const accounts = isWailsDesktop()
+    ? workspace.accounts
+    : workspace.accounts.map((a) => ({
+        ...a,
+        unreadCount: mailStore.mails.filter(
+          (m) => m.accountId === a.id && m.folder === "inbox" && m.unread,
+        ).length,
+      }));
   const { activeAccountId } = mailStore;
 
   const [renaming, setRenaming] = useState<{
@@ -95,6 +105,22 @@ export function SidebarAccountSection({
           minWidth={184}
           onClose={() => setCtxMenu(null)}
           items={[
+            {
+              icon: "checkCheck",
+              label: t(
+                ctxMenu.account.unreadCount
+                  ? "sidebar.markAccountReadCountMenu"
+                  : "sidebar.markAccountReadMenu",
+                { count: ctxMenu.account.unreadCount },
+              ),
+              disabled: !ctxMenu.account.unreadCount,
+              onSelect: () =>
+                void requestMarkAllRead(
+                  { accountId: ctxMenu.account.id, folder: "inbox" },
+                  ctxMenu.account.unreadCount,
+                  resolveSidebarAccountTitle(ctxMenu.account, lang),
+                ),
+            },
             {
               label: t("sidebar.renameAccountBtn"),
               icon: "pencil",

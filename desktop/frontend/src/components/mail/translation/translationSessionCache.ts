@@ -1,5 +1,16 @@
 import type { TranslationEntry } from "./translationStreamState";
 
+// 内存索引不保留大段正文；持久化命中仍由后端的 SHA-256 验证。
+export function translationContentVersion(parts: string[]) {
+  let h = 2166136261;
+  for (const s of parts) {
+    h = Math.imul(h ^ s.length, 16777619);
+    for (let i = 0; i < s.length; i++)
+      h = Math.imul(h ^ s.charCodeAt(i), 16777619);
+  }
+  return h;
+}
+
 export function updateScopedTranslation<
   T extends { token: object; entries: Record<string, TranslationEntry> },
 >(

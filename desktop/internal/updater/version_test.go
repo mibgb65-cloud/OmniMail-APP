@@ -39,3 +39,23 @@ func TestThreeTrackVersionOrderingAndInstallerNames(t *testing.T) {
 		t.Fatal("v1.2.0-beta.1 应推导为 beta 通道")
 	}
 }
+
+func TestInstallerAssetFileNameForOS(t *testing.T) {
+	cases := []struct {
+		ver  string
+		goos string
+		want string
+	}{
+		{"v0.2.0", "darwin", "OmniMail-macos-universal-v0.2.0.dmg"},
+		{"v0.2.0-beta.3", "darwin", "OmniMail-macos-universal-v0.2.0.beta.3.dmg"},
+		{"v0.2.0-alpha.2", "darwin", "OmniMail-macos-universal-v0.2.0.alpha.2.dmg"},
+		{"v0.2.0", "windows", "OmniMail-windows-Setup-v0.2.0.exe"},
+		{"v0.2.0-beta.3", "windows", "OmniMail-windows-Setup-v0.2.0.beta.3.exe"},
+		{"v0.2.0-alpha.2", "windows", "OmniMail-windows-Setup-v0.2.0.alpha.2.exe"},
+	}
+	for _, tc := range cases {
+		if got := InstallerAssetFileNameForOS(tc.ver, tc.goos); got != tc.want {
+			t.Fatalf("InstallerAssetFileNameForOS(%q, %q) = %q, want %q", tc.ver, tc.goos, got, tc.want)
+		}
+	}
+}

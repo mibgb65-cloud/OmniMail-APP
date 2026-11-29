@@ -1,4 +1,8 @@
 export const overlaysSecondary = {
+  confirmMarkAllReadTitle: "确认将全部未读邮件标为已读？",
+  confirmMarkAllReadDesc:
+    "将当前范围内的全部未读邮件批量标记为已读，并通过 IMAP 区间合并指令同步至远端邮局。确认后仍可在 6 秒内撤销。",
+  confirmMarkAllReadBtn: "全部标为已读",
   dangerRemoveAccTitle: "确认移除该邮箱账户？",
   dangerRemoveAccDesc:
     "将删除本空间的邮件缓存、全文索引与 DPAPI 凭据盒中的令牌，但不会删除远程邮局原始邮件。",

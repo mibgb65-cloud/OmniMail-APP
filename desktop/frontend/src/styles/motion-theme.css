@@ -40,7 +40,7 @@
 }
 
 .toast-progress-bar {
-  animation: omni-toast-countdown var(--toast-dur, 5000ms) linear forwards;
+  animation: omni-toast-countdown var(--toast-dur, 6000ms) linear forwards;
 }
 
 .toast-item:hover .toast-progress-bar {

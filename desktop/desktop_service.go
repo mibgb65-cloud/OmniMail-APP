@@ -34,9 +34,14 @@ func (s *DesktopService) GetBootstrapState() BootstrapStateDTO {
 	s.mu.Unlock()
 
 	prefs := store.readPreferences()
-	if app != nil && app.Autostart != nil {
-		if enabled, err := app.Autostart.IsEnabled(); err == nil && enabled != prefs.LaunchAtStartup {
+	if enabled, silentToTray, known := detectSystemAutostartState(app); known {
+		if enabled != prefs.LaunchAtStartup || (enabled && silentToTray != prefs.SilentStartToTray) {
 			prefs.LaunchAtStartup = enabled
+			if enabled {
+				prefs.SilentStartToTray = silentToTray
+			} else {
+				prefs.SilentStartToTray = false
+			}
 			_, _ = store.savePreferences(prefs)
 		}
 	}
@@ -57,7 +62,7 @@ func (s *DesktopService) UpdateDesktopPreferences(in DesktopPreferences) (Deskto
 		return DesktopPreferences{}, err
 	}
 	app, _ := s.runtimeHandles()
-	syncSystemAutostart(app, saved.LaunchAtStartup)
+	syncSystemAutostartWithMode(app, saved.LaunchAtStartup, saved.SilentStartToTray)
 	return saved, nil
 }
 
@@ -69,7 +74,7 @@ func (s *DesktopService) CompleteInitialSetup(input InitialSetupInput) (Bootstra
 		return BootstrapStateDTO{}, err
 	}
 	app, _ := s.runtimeHandles()
-	syncSystemAutostart(app, prefs.LaunchAtStartup)
+	syncSystemAutostartWithMode(app, prefs.LaunchAtStartup, prefs.SilentStartToTray)
 	return BootstrapStateDTO{
 		Bootstrap:   boot,
 		Preferences: prefs,

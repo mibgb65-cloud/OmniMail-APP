@@ -9,6 +9,7 @@ import (
 
 	"github.com/emersion/go-imap/v2"
 
+	"omnimail/internal/apperr"
 	"omnimail/internal/mailproto"
 	"omnimail/internal/security"
 )
@@ -61,6 +62,10 @@ func isPermanentSendError(err error) bool {
 	if err == nil {
 		return false
 	}
+	switch apperr.CodeOf(err) {
+	case apperr.CodeDeliveryUnconfirmed, apperr.CodeReceiveOnly, apperr.CodeInvalidInput, apperr.CodeNotFound, apperr.CodeAuthExpired:
+		return true
+	}
 	low := strings.ToLower(err.Error())
 	if strings.Contains(low, "err_auth_expired") || strings.Contains(low, "authentication failed") || strings.Contains(low, "invalid credentials") {
 		return true
@@ -75,6 +80,8 @@ func humanizeSendError(raw string) string {
 		return "收件人地址被服务端拒绝 (550): " + raw
 	case strings.Contains(low, "552"):
 		return "邮件或附件大小超出对方服务器限制 (552): " + raw
+	case strings.Contains(low, "5.7.139") || strings.Contains(low, "smtpclientauthentication"):
+		return "Microsoft 365 组织已禁用客户端 Authenticated SMTP，请联系管理员为该邮箱开启 SMTP AUTH 或重新确认 SMTP.Send 授权: " + raw
 	case strings.Contains(low, "535") || strings.Contains(low, "auth"):
 		return "发件认证失败，请检查授权码或重新完成 OAuth 登录: " + raw
 	case strings.Contains(low, "dial") || strings.Contains(low, "timeout") || strings.Contains(low, "no such host"):

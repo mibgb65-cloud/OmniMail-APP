@@ -1,6 +1,8 @@
 import type { overlaysPrimary as zhOverlaysPrimary } from "../zh/overlaysPrimary.ts";
 
 export const overlaysPrimary = {
+  cmdMarkAllReadTitle: "Mark current view as read",
+  cmdMarkAllReadHint: "Clear unread badges and sync to server (6s undo)",
   paletteAria: "Command palette",
   paletteCatAll: "All",
   paletteCatActions: "Actions",

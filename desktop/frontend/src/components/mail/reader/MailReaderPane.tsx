@@ -53,9 +53,15 @@ export function MailReaderPane() {
   const translation = useMemo(
     () =>
       content && t.mode !== "original"
-        ? { mode: t.mode, segments: content.segments, target: content.target }
+        ? {
+            mode: t.mode,
+            segments: content.segments,
+            target: content.target,
+            animateNew: t.animateNew,
+            streaming: t.pending,
+          }
         : undefined,
-    [content, t.mode],
+    [content, t.mode, t.animateNew, t.pending],
   );
 
   useLayoutEffect(() => {

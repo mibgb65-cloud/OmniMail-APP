@@ -180,6 +180,8 @@ export function TranslationPopover({
             className="btn btn-primary btn-sm"
             disabled={!canTranslate}
             onClick={() => {
+              const { target, mode, includeSubject } = options;
+              t.savePreferences({ target, mode, includeSubject });
               void t.translate(options);
               onClose(true);
             }}

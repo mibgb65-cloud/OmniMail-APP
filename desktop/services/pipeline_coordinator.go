@@ -19,7 +19,7 @@ type MailPipelineCoordinator struct {
 	mgr      *profilemgr.Manager
 	sched    *outbox.Scheduler
 	mu       sync.Mutex
-	onNotify func(mailID, sender, subject, accountTag string)
+	onNotify func(NotifyMailEvent)
 	lastHits map[string][]string
 }
 
@@ -31,7 +31,9 @@ func NewMailPipelineCoordinator(mgr *profilemgr.Manager, sched *outbox.Scheduler
 	}
 }
 
-func (p *MailPipelineCoordinator) SetNotifier(fn func(mailID, sender, subject, accountTag string)) {
+type NotifyMailEvent struct{ MailID, AccountID, AccountTag, Sender, Subject string }
+
+func (p *MailPipelineCoordinator) SetNotifier(fn func(NotifyMailEvent)) {
 	p.mu.Lock()
 	p.onNotify = fn
 	p.mu.Unlock()
@@ -121,7 +123,8 @@ func (p *MailPipelineCoordinator) AfterMessageCommit(
 	db *sql.DB,
 	accountID, accountEmail, msgID, finalFolder string,
 	parsed *mailproto.ParsedEmail,
-	isNew bool,
+	isNew, finalUnread bool,
+	source syncer.IngestSource,
 	suppressNotify bool,
 ) {
 	if parsed == nil {
@@ -139,14 +142,15 @@ func (p *MailPipelineCoordinator) AfterMessageCommit(
 		}
 	}
 
-	sess, err := p.mgr.ActiveSession()
-	if err != nil {
+	if !isNew || source != syncer.IngestSourceIncremental || finalFolder != "inbox" {
 		return
 	}
-	if isNew && finalFolder == "inbox" {
-		rules.MaybeSendAutoReply(sess, p.sched, accountID, accountEmail, parsed, finalFolder)
+	sess, err := p.mgr.ActiveSession()
+	if err != nil || sess.DB != db {
+		return
 	}
-	if isNew && finalFolder == "inbox" && !suppressNotify {
+	rules.MaybeSendAutoReply(sess, p.sched, accountID, accountEmail, parsed, finalFolder)
+	if finalUnread && !suppressNotify {
 		settings := config.LoadProfileSettings(sess.ProfileDir)
 		if settings.ShowDesktopNotifications {
 			p.mu.Lock()
@@ -159,7 +163,7 @@ func (p *MailPipelineCoordinator) AfterMessageCommit(
 				if sender == "" {
 					sender = parsed.Sender.Email
 				}
-				notifyFn(msgID, sender, parsed.Subject, shortTag)
+				notifyFn(NotifyMailEvent{MailID: msgID, AccountID: accountID, Sender: sender, Subject: parsed.Subject, AccountTag: shortTag})
 			}
 		}
 	}

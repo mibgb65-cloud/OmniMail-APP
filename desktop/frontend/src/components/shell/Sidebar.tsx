@@ -3,6 +3,7 @@ import { useApp } from "../../state/AppContext";
 import { Icon } from "../common/Icon";
 import { FadeScroll } from "../common/scroll-fade/FadeScroll";
 import { ProfileSwitcherCard } from "./ProfileSwitcherCard";
+import { useFolderReadMenu } from "./useFolderReadMenu";
 import { SidebarAccountsAndLabels } from "./SidebarAccountsAndLabels";
 import {
   SidebarIconRail,
@@ -11,6 +12,7 @@ import {
 } from "./SidebarIconRail";
 
 export function Sidebar() {
+  const menu = useFolderReadMenu();
   const { viewport, workspace, mailStore, composeStore } = useApp();
   const { t } = useI18n();
   const { mails, folderCounts, activeFolder, activeLabelId } = mailStore;
@@ -33,6 +35,7 @@ export function Sidebar() {
       className="panel-card sidebar-pane"
       aria-label={t("sidebar.ariaNav")}
     >
+      {menu.popup}
       <div className="sidebar-core-fixed">
         <button
           type="button"
@@ -54,6 +57,7 @@ export function Sidebar() {
             return (
               <button
                 key={item.id}
+                onContextMenu={(e) => menu.open(e, item.id, item.label)}
                 type="button"
                 className={`nav-item ${isActive ? "active" : ""}`}
                 onClick={() => openFolder(item.id)}
@@ -113,6 +117,7 @@ export function Sidebar() {
             type="button"
             className={`sidebar-mini-btn ${inMail && activeFolder === "spam" && !activeLabelId ? "active" : ""}`}
             onClick={() => openFolder("spam")}
+            onContextMenu={(e) => menu.open(e, "spam", t("sidebar.spam"))}
           >
             <Icon name="spam" size={13} />
             <span className="truncate">{t("sidebar.spam")}</span>
@@ -121,6 +126,7 @@ export function Sidebar() {
             type="button"
             className={`sidebar-mini-btn ${inMail && activeFolder === "trash" && !activeLabelId ? "active" : ""}`}
             onClick={() => openFolder("trash")}
+            onContextMenu={(e) => menu.open(e, "trash", t("sidebar.trash"))}
           >
             <Icon name="trash" size={13} />
             <span className="truncate">{t("sidebar.trash")}</span>

@@ -1,0 +1,49 @@
+/* 敏感邮件分级守卫亮/暗色主题 Token，对齐 14 · AI 授权与运行状态 */
+:root,
+[data-theme="light"] {
+  --ai-guard-soft-bg: #fffbeb;
+  --ai-guard-soft-border: #fde68a;
+  --ai-guard-soft-title: #92400e;
+  --ai-guard-soft-pill-bg: #fef3c7;
+  --ai-guard-soft-pill-ink: #b45309;
+  --ai-guard-soft-box-bg: rgba(255, 255, 255, 0.78);
+  --ai-guard-soft-cta-bg: #0f172a;
+  --ai-guard-soft-cta-hover: #1e293b;
+  --ai-guard-soft-cta-ink: #ffffff;
+
+  --ai-guard-hard-bg: #fef2f2;
+  --ai-guard-hard-border: #fecaca;
+  --ai-guard-hard-title: #991b1b;
+  --ai-guard-hard-pill-bg: #fee2e2;
+  --ai-guard-hard-pill-ink: #b91c1c;
+  --ai-guard-hard-box-bg: rgba(255, 255, 255, 0.8);
+  --ai-guard-hard-lock-bg: rgba(254, 226, 226, 0.72);
+
+  --ai-guard-override-bg: #ecfdf5;
+  --ai-guard-override-border: #a7f3d0;
+  --ai-guard-override-ink: #059669;
+}
+
+[data-theme="dark"] {
+  --ai-guard-soft-bg: #241b0e;
+  --ai-guard-soft-border: #854d0e;
+  --ai-guard-soft-title: #fde68a;
+  --ai-guard-soft-pill-bg: rgba(217, 119, 6, 0.22);
+  --ai-guard-soft-pill-ink: #fbbf24;
+  --ai-guard-soft-box-bg: rgba(15, 23, 42, 0.36);
+  --ai-guard-soft-cta-bg: #d97706;
+  --ai-guard-soft-cta-hover: #b45309;
+  --ai-guard-soft-cta-ink: #ffffff;
+
+  --ai-guard-hard-bg: #261217;
+  --ai-guard-hard-border: #7f1d1d;
+  --ai-guard-hard-title: #fca5a5;
+  --ai-guard-hard-pill-bg: rgba(239, 68, 68, 0.2);
+  --ai-guard-hard-pill-ink: #fca5a5;
+  --ai-guard-hard-box-bg: rgba(15, 23, 42, 0.36);
+  --ai-guard-hard-lock-bg: rgba(127, 29, 29, 0.32);
+
+  --ai-guard-override-bg: #0a261e;
+  --ai-guard-override-border: #115e49;
+  --ai-guard-override-ink: #34d399;
+}

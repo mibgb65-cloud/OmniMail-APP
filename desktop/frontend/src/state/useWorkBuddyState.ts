@@ -26,6 +26,8 @@ export interface WorkBuddyStateMutators {
   bumpSeq: () => number;
   getDetailSeq: () => number;
   bumpDetailSeq: () => number;
+  markSkipAutoFetch: (accountId: string) => void;
+  consumeSkipAutoFetch: (accountId: string) => boolean;
   setAccounts: React.Dispatch<React.SetStateAction<WorkBuddyAccount[]>>;
   setActiveAccountId: React.Dispatch<React.SetStateAction<string>>;
   setDailyQuota: React.Dispatch<React.SetStateAction<WorkBuddyDailyQuota>>;
@@ -57,6 +59,7 @@ export function resetAllWorkBuddyState(
 ) {
   m.bumpSeq();
   m.bumpDetailSeq();
+  m.markSkipAutoFetch("");
   m.setAccounts([]);
   m.setActiveAccountId("");
   m.setDailyQuota(EMPTY_DAILY_QUOTA);
@@ -104,12 +107,21 @@ export function useWorkBuddyStateCells() {
 
   const seqRef = useRef(0);
   const detailSeqRef = useRef(0);
+  const skipAutoFetchRef = useRef("");
   const mutators = useMemo<WorkBuddyStateMutators>(
     () => ({
       getSeq: () => seqRef.current,
       bumpSeq: () => ++seqRef.current,
       getDetailSeq: () => detailSeqRef.current,
       bumpDetailSeq: () => ++detailSeqRef.current,
+      markSkipAutoFetch: (accountId: string) => {
+        skipAutoFetchRef.current = accountId;
+      },
+      consumeSkipAutoFetch: (accountId: string) => {
+        if (skipAutoFetchRef.current !== accountId) return false;
+        skipAutoFetchRef.current = "";
+        return true;
+      },
       setAccounts,
       setActiveAccountId,
       setDailyQuota,

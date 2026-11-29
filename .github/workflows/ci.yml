@@ -15,6 +15,8 @@ permissions:
 jobs:
   verify:
     runs-on: windows-latest
+    outputs:
+      docs_only: ${{ steps.scope.outputs.docs_only }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -94,3 +96,39 @@ jobs:
       - name: 全量代码质量验证
         if: steps.scope.outputs.docs_only != 'true'
         run: task verify
+
+  verify-macos:
+    runs-on: macos-15
+    needs: verify
+    if: needs.verify.outputs.docs_only != 'true'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.26.x'
+          cache-dependency-path: desktop/go.sum
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+
+      - name: 安装构建工具链并生成绑定与前端产物
+        run: |
+          npm install -g pnpm@12.6.0
+          go install github.com/go-task/task/v3/cmd/task@v3.53.1
+          go install github.com/wailsapp/wails/v3/cmd/wails3@v3.1.0
+          task setup
+          task bindings
+          task frontend:build
+
+      - name: 执行 macOS Go 单测与双架构纯 Go 编译校验
+        working-directory: desktop
+        run: |
+          go vet ./...
+          go test ./...
+          CGO_ENABLED=0 GOOS=darwin GOARCH=arm64 go vet -tags "production,purego" ./...
+          CGO_ENABLED=0 GOOS=darwin GOARCH=arm64 go build -tags "production,purego" -o /tmp/omnimail-arm64 .
+          CGO_ENABLED=0 GOOS=darwin GOARCH=amd64 go build -tags "production,purego" -o /tmp/omnimail-amd64 .

@@ -2,6 +2,7 @@ import { useCallback } from "react";
 import { t as translateNow } from "../i18n";
 import { parseBackendError, updaterApi } from "../services/backendClient";
 import type { ToastNotice } from "../types/ui";
+import { isMacClient } from "../utils/platform";
 import { formatVersionTag } from "../utils/updateFormat";
 import { openSafeExternalUrl } from "./desktopActions";
 import type { useUpdateStore } from "./useUpdateStore";
@@ -13,6 +14,7 @@ export function useUpdateActions(
   pushToast: (notice: Omit<ToastNotice, "id">, durationMs?: number) => string,
 ) {
   const {
+    buildInfo,
     prefs,
     setPrefs,
     checkResult,
@@ -24,6 +26,7 @@ export function useUpdateActions(
     installByPath,
     clearAutoRestart,
   } = core;
+  const isMac = isMacClient(buildInfo.platform);
 
   const setAutoCheck = useCallback(
     async (enabled: boolean) => {
@@ -94,15 +97,16 @@ export function useUpdateActions(
         const fallbackVer = formatVersionTag(checkResult.latestVersion)
           .replace(/-beta\./i, ".beta.")
           .replace(/-alpha\./i, ".alpha.");
+        const fallbackAssetName = isMac
+          ? `OmniMail-macos-universal-${fallbackVer}.dmg`
+          : `OmniMail-windows-Setup-${fallbackVer}.exe`;
         await updaterApi.downloadUpdate({
           version: checkResult.latestVersion,
-          assetName:
-            checkResult.assetName ||
-            `OmniMail-windows-Setup-${fallbackVer}.exe`,
+          assetName: checkResult.assetName || fallbackAssetName,
           assetUrl: checkResult.assetUrl,
           assetSize: checkResult.assetSize || 0,
           sumsUrl: checkResult.sumsUrl,
-          autoInstall,
+          autoInstall: isMac ? false : autoInstall,
         });
       } catch (err) {
         setFlowState("error");
@@ -112,7 +116,7 @@ export function useUpdateActions(
         });
       }
     },
-    [checkResult, clearAutoRestart, pushToast, setFlowState],
+    [checkResult, clearAutoRestart, isMac, pushToast, setFlowState],
   );
 
   const cancelDownload = useCallback(async () => {

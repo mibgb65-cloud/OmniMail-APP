@@ -1,5 +1,10 @@
 import { getLegalDoc, useI18n } from "../../i18n";
+import {
+  OFFICIAL_PRIVACY_URL,
+  OFFICIAL_TERMS_URL,
+} from "../../services/updaterApi";
 import { useApp } from "../../state/AppContext";
+import { openSafeExternalUrl } from "../../state/desktopActions";
 import { Icon } from "../common/Icon";
 import { ModalShell } from "../common/ModalShell";
 
@@ -7,6 +12,8 @@ export function LegalDocModal({ doc }: { doc: "terms" | "privacy" }) {
   const { workspace } = useApp();
   const { lang, t } = useI18n();
   const data = getLegalDoc(doc, lang);
+  const onlineUrl =
+    doc === "privacy" ? OFFICIAL_PRIVACY_URL : OFFICIAL_TERMS_URL;
 
   return (
     <ModalShell
@@ -17,7 +24,7 @@ export function LegalDocModal({ doc }: { doc: "terms" | "privacy" }) {
       onClose={() => workspace.setOverlay({ type: "none" })}
       footer={
         <>
-          <div className="row" style={{ gap: 6 }}>
+          <div className="row" style={{ gap: 6, flexWrap: "wrap" }}>
             <button
               type="button"
               className={`btn btn-sm ${doc === "terms" ? "btn-primary" : "btn-secondary"}`}
@@ -35,6 +42,14 @@ export function LegalDocModal({ doc }: { doc: "terms" | "privacy" }) {
               }
             >
               {t("onboarding.legalPrivacyTab")}
+            </button>
+            <button
+              type="button"
+              className="btn btn-sm btn-secondary"
+              onClick={() => void openSafeExternalUrl(onlineUrl)}
+            >
+              <Icon name="external" size={13} />
+              <span>{t("onboarding.legalOpenOnlineBtn")}</span>
             </button>
           </div>
           <button

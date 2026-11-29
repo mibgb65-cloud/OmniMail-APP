@@ -55,17 +55,29 @@ func IsBetaVersion(raw string) bool {
 // InstallerAssetFileName 按规范生成 Windows 安装包标准文件名：
 // OmniMail-windows-Setup-vX.Y.Z.exe / .beta.N.exe / .alpha.N.exe。
 func InstallerAssetFileName(raw string) string {
+	return InstallerAssetFileNameForOS(raw, "windows")
+}
+
+// InstallerAssetFileNameForOS 按目标系统生成标准安装包文件名（windows -> .exe，darwin -> .dmg）。
+func InstallerAssetFileNameForOS(raw string, goos string) string {
+	isMac := strings.EqualFold(strings.TrimSpace(goos), "darwin")
+	prefix := "OmniMail-windows-Setup-"
+	ext := ".exe"
+	if isMac {
+		prefix = "OmniMail-macos-universal-"
+		ext = ".dmg"
+	}
 	p, ok := parseVersion(raw)
 	if !ok {
-		return fmt.Sprintf("OmniMail-windows-Setup-%s.exe", NormalizeVersion(raw))
+		return fmt.Sprintf("%s%s%s", prefix, NormalizeVersion(raw), ext)
 	}
 	switch p.stage {
 	case stageAlpha:
-		return fmt.Sprintf("OmniMail-windows-Setup-v%d.%d.%d.alpha.%d.exe", p.major, p.minor, p.patch, p.pre)
+		return fmt.Sprintf("%sv%d.%d.%d.alpha.%d%s", prefix, p.major, p.minor, p.patch, p.pre, ext)
 	case stageBeta:
-		return fmt.Sprintf("OmniMail-windows-Setup-v%d.%d.%d.beta.%d.exe", p.major, p.minor, p.patch, p.pre)
+		return fmt.Sprintf("%sv%d.%d.%d.beta.%d%s", prefix, p.major, p.minor, p.patch, p.pre, ext)
 	default:
-		return fmt.Sprintf("OmniMail-windows-Setup-v%d.%d.%d.exe", p.major, p.minor, p.patch)
+		return fmt.Sprintf("%sv%d.%d.%d%s", prefix, p.major, p.minor, p.patch, ext)
 	}
 }
 

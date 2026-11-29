@@ -38,6 +38,7 @@ type EmailAccountDTO struct {
 	AttachmentCacheMb float64        `json:"attachmentCacheMb"`
 	IsDefault         bool           `json:"isDefault"`
 	HasCredential     bool           `json:"hasCredential"`
+	SendMode          SendMode       `json:"sendMode"`
 }
 
 type ConnectRequest struct {

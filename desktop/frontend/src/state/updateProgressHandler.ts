@@ -6,6 +6,7 @@ import { formatVersionTag, type UpdateFlowState } from "../utils/updateFormat";
 export function dispatchReadyAutoInstall({
   ev,
   latestVersion,
+  isMac = false,
   draftOpen,
   clearAutoRestart,
   scheduleRestart,
@@ -13,13 +14,27 @@ export function dispatchReadyAutoInstall({
 }: {
   ev: UpdaterProgressEvent;
   latestVersion?: string;
+  isMac?: boolean;
   draftOpen: boolean;
   clearAutoRestart: () => void;
   scheduleRestart: (filePath: string) => void;
   pushToast: (notice: Omit<ToastNotice, "id">, durationMs?: number) => string;
 }) {
-  if (!ev.autoInstall || !ev.filePath) return;
+  if (!ev.filePath) return;
   const ver = formatVersionTag(ev.version || latestVersion);
+  if (isMac) {
+    clearAutoRestart();
+    pushToast(
+      {
+        tone: "success",
+        title: translateNow("updater.macToastReadyTitle", { version: ver }),
+        detail: translateNow("updater.macToastReadyDetail"),
+      },
+      5200,
+    );
+    return;
+  }
+  if (!ev.autoInstall) return;
   if (draftOpen) {
     pushToast(
       {

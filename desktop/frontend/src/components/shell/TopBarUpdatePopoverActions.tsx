@@ -1,5 +1,6 @@
 import { useI18n } from "../../i18n";
 import { useApp } from "../../state/AppContext";
+import { isMacClient } from "../../utils/platform";
 import { formatSpeedBps } from "../../utils/updateFormat";
 import { Icon } from "../common/Icon";
 
@@ -12,7 +13,8 @@ export function TopBarUpdatePopoverActions({
 }) {
   const { workspace, composeStore, updateStore } = useApp();
   const { t } = useI18n();
-  const { flowState, progress } = updateStore;
+  const { buildInfo, flowState, progress } = updateStore;
+  const isMac = isMacClient(buildInfo.platform);
 
   const pct = Math.max(0, Math.min(100, progress?.percent ?? 0));
   const speed = formatSpeedBps(progress?.speedBps ?? 0);
@@ -31,7 +33,7 @@ export function TopBarUpdatePopoverActions({
               {flowState === "verifying"
                 ? t("updater.popVerifyingStage")
                 : isReady
-                  ? t("updater.popReadyStage")
+                  ? t(isMac ? "updater.macReadyStage" : "updater.popReadyStage")
                   : isInstalling
                     ? t("updater.popInstallingStage")
                     : isError
@@ -55,9 +57,11 @@ export function TopBarUpdatePopoverActions({
         <div className="tup-silent-tip">
           <Icon name="shield" size={14} />
           <span>
-            {composeStore.draft
-              ? t("updater.popComposeHoldHint")
-              : t("updater.popSilentHint")}
+            {isMac
+              ? t("updater.macPopSilentHint")
+              : composeStore.draft
+                ? t("updater.popComposeHoldHint")
+                : t("updater.popSilentHint")}
           </span>
         </div>
       )}
@@ -104,11 +108,17 @@ export function TopBarUpdatePopoverActions({
               disabled={isInstalling}
               onClick={() => {
                 onClose();
-                void updateStore.installReadyUpdate(true);
+                void updateStore.installReadyUpdate(!isMac);
               }}
             >
               <Icon name="checkCircle" size={14} />
-              <span>{t("updater.popSilentRestartBtn")}</span>
+              <span>
+                {t(
+                  isMac
+                    ? "updater.macOpenDmgBtn"
+                    : "updater.popSilentRestartBtn",
+                )}
+              </span>
             </button>
           ) : (
             <button

@@ -37,7 +37,7 @@ export function createWorkBuddyHandlers(
       }
     },
     cancelDelete: () => m.setPendingDelete(null),
-    refreshMessages: () =>
+    refreshMessages: (): Promise<boolean> =>
       activeAccount
         ? runFetchMessagesPage(m, {
             account: activeAccount,
@@ -46,7 +46,7 @@ export function createWorkBuddyHandlers(
             cursor: "",
             append: false,
           })
-        : Promise.resolve(),
+        : Promise.resolve(false),
     loadMoreMessages: () =>
       activeAccount && s.hasMore && s.nextCursor && !s.loadingMore
         ? runFetchMessagesPage(m, {

@@ -13,6 +13,7 @@ import { INITIAL_ACCOUNTS } from "../data/accounts";
 import { findProviderCatalogItem, PROVIDER_CATALOG } from "../data/providers";
 import { getCurrentLanguage } from "../i18n";
 import { isWailsDesktop } from "../state/storageHelpers";
+import { accountOAuthApi } from "./accountOAuthApi";
 import type {
   AuthMode,
   EmailAccount,
@@ -50,6 +51,10 @@ export function mapAccountDTO(dto: EmailAccountDTO): EmailAccount {
     providerLabel: dto.providerLabel,
     authMode: (dto.authMode || "imap") as AuthMode,
     status: st,
+    sendMode:
+      dto.sendMode === "graph" || dto.sendMode === "receive-only"
+        ? dto.sendMode
+        : "smtp",
     lastError: st === "connected" ? "" : (dto.lastError ?? ""),
     unreadCount: dto.unreadCount ?? 0,
     lastSyncedAt: dto.lastSyncedAt || "尚未同步",
@@ -97,6 +102,8 @@ function mapPresetToCatalog(p: ProviderPreset): ProviderCatalogItem {
 }
 
 export const accountApi = {
+  ...accountOAuthApi,
+
   async listProviderPresets(): Promise<ProviderCatalogItem[]> {
     if (!isWailsDesktop()) return PROVIDER_CATALOG;
     const list = await AccountService.ListProviderPresets();
@@ -107,22 +114,6 @@ export const accountApi = {
     return isWailsDesktop()
       ? AccountService.ResolveProviderByEmail(email)
       : null;
-  },
-
-  async startOAuthFlow(provider: ProviderId): Promise<FlowStartResult> {
-    if (!isWailsDesktop()) {
-      return {
-        flowId: `preview-${Date.now()}`,
-        authUrl: "https://accounts.example.com/oauth",
-        expiresAt: Date.now() + 300000,
-      };
-    }
-    return AccountService.StartOAuthFlow(provider);
-  },
-
-  async cancelOAuthFlow(flowId: string): Promise<void> {
-    if (isWailsDesktop() && flowId)
-      await AccountService.CancelOAuthFlow(flowId);
   },
 
   async testConnection(req: ConnectRequest): Promise<ConnectionTestReport> {

@@ -26,17 +26,23 @@ export function useAiMailRequest(
     status: AiRunStatus;
     detail: string;
   }>(idle);
-  const [sensitive, setSensitive] = useState<ReadonlySet<string>>(new Set());
   const failed = useRef(new Set<string>());
   const [pending, setPending] = useState<
     (AiMailRun & { answer: string }) | null
   >(null);
   const active = useRef<AiMailRun | null>(null);
 
-  const markFailure = useCallback((mailId: string, status: AiRunStatus) => {
+  const markFailure = useCallback((mailId: string) => {
     failed.current.add(mailId);
-    if (status === "disabled-sensitive")
-      setSensitive((prev) => new Set(prev).add(mailId));
+  }, []);
+
+  const clearMailFailure = useCallback((mailId: string) => {
+    failed.current.delete(mailId);
+    setResult((prev) =>
+      prev.run?.mailId === mailId && prev.status === "disabled-sensitive"
+        ? idle
+        : prev,
+    );
   }, []);
 
   const settle = useCallback(
@@ -44,7 +50,7 @@ export function useAiMailRequest(
       if (active.current !== run) return false;
       active.current = null;
       setPending(null);
-      if (status !== "idle") markFailure(run.mailId, status);
+      if (status !== "idle") markFailure(run.mailId);
       setResult(status === "idle" ? idle : { run, status, detail });
       return true;
     },
@@ -130,15 +136,14 @@ export function useAiMailRequest(
   const resetRequest = useCallback(() => {
     stopGeneration();
     failed.current.clear();
-    setSensitive(new Set());
     setResult(idle);
   }, [stopGeneration]);
 
   return {
     result,
     dismissStatus: () => setResult(idle),
-    sensitive,
     markFailure,
+    clearMailFailure,
     pending,
     getActive,
     begin,

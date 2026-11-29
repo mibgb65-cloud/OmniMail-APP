@@ -1,0 +1,33 @@
+.omnimail-tr-enter,
+.omnimail-tr-flash {
+  animation:
+    omnimail-tr-rise 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    omnimail-tr-halo 600ms ease-out;
+}
+[data-theme="dark"] {
+  --omnimail-tr-halo: rgba(59, 130, 246, 0.18);
+}
+@keyframes omnimail-tr-rise {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes omnimail-tr-halo {
+  from {
+    background-color: var(--omnimail-tr-halo, rgba(59, 130, 246, 0.12));
+  }
+  to {
+    background-color: transparent;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .omnimail-tr-enter,
+  .omnimail-tr-flash {
+    animation: none;
+  }
+}

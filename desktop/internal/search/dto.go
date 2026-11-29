@@ -122,3 +122,17 @@ type FolderCounts struct {
 	Counts map[string]int `json:"counts"`
 	Totals map[string]int `json:"totals"`
 }
+
+type MarkAllReadScope struct {
+	ProfileID string           `json:"profileId,omitempty"`
+	View      *MailSearchQuery `json:"view,omitempty"`
+	SmallOnly bool             `json:"smallOnly,omitempty"`
+	MailIDs   []string         `json:"mailIds,omitempty"`
+	AccountID string           `json:"accountId,omitempty"`
+	Folder    string           `json:"folder,omitempty"`
+	LabelID   string           `json:"labelId,omitempty"`
+}
+type MarkAllReadResult struct {
+	UpdatedCount int      `json:"updatedCount"`
+	MailIDs      []string `json:"mailIds"`
+}

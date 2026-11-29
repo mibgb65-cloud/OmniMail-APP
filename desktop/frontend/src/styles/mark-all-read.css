@@ -1,0 +1,63 @@
+.list-mark-all-btn {
+  width: 28px;
+  height: 28px;
+}
+
+.list-mark-all-btn:hover:not(:disabled) {
+  background: var(--bg-selected);
+  border-color: var(--border-selected);
+  color: var(--brand-accent);
+}
+
+.list-mark-all-btn:disabled,
+.context-menu-item:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+  color: var(--text-muted);
+}
+
+.context-menu-item:disabled {
+  pointer-events: none;
+}
+
+[data-theme="dark"] .list-mark-all-btn:disabled {
+  opacity: 0.38;
+}
+
+.list-mark-all-btn:focus-visible {
+  outline: 2px solid var(--brand-accent);
+  outline-offset: 2px;
+}
+
+.unread-dot {
+  transition:
+    opacity var(--dur-fast) var(--ease-standard),
+    width var(--dur-fast) var(--ease-standard),
+    margin-right var(--dur-fast) var(--ease-standard);
+}
+
+.mail-card-sender,
+.mail-card-subject {
+  transition:
+    color var(--dur-fast) var(--ease-standard),
+    font-weight var(--dur-fast) var(--ease-standard);
+}
+
+.mail-card.read .unread-dot {
+  opacity: 0;
+  width: 0;
+  margin-right: -6px;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mail-card .unread-dot,
+  .mail-card .mail-card-sender,
+  .mail-card .mail-card-subject,
+  .list-mark-all-btn,
+  .list-mark-all-btn svg,
+  .toast-progress-bar {
+    transition: none !important;
+    animation: none !important;
+  }
+}

@@ -10,9 +10,14 @@ import { mailList, reader, security } from "./en/mailAndSecurity.ts";
 import { mailListBackfill } from "./en/mailListBackfill.ts";
 import { muse, museErrors } from "./en/museMail.ts";
 import { onboarding } from "./en/onboarding.ts";
-import { providerConnect } from "./en/providerConnect.ts";
 import { overlaysPrimary } from "./en/overlaysPrimary.ts";
 import { overlaysSecondary } from "./en/overlaysSecondary.ts";
+import { providerConnect } from "./en/providerConnect.ts";
+import {
+  aiSensitiveGuard,
+  sensitiveGuardErrors,
+  translationSensitiveGuard,
+} from "./en/sensitiveGuard.ts";
 import { settingsAdvanced } from "./en/settingsAdvanced.ts";
 import { settingsGeneral } from "./en/settingsGeneral.ts";
 import { syncStatus } from "./en/syncStatus.ts";
@@ -38,8 +43,14 @@ export const enUS = {
   externalLink,
   imageLightbox,
   labels: labelPopover,
-  translation,
-  ai,
+  translation: {
+    ...translation,
+    ...translationSensitiveGuard,
+  },
+  ai: {
+    ...ai,
+    ...aiSensitiveGuard,
+  },
   compose: {
     ...compose,
     ...composeInlineAi,
@@ -64,6 +75,7 @@ export const enUS = {
   toasts,
   errors: {
     ...errors,
+    ...sensitiveGuardErrors,
     ...museErrors,
     ...workbuddyErrors,
   },

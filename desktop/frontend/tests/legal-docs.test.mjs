@@ -7,15 +7,17 @@ import { getLegalDoc } from "../src/i18n/docsAndShortcutsEn.ts";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
-test("用户协议与隐私政策双语正式版均为 6 节完整条款且零草案占位提示", () => {
+test("用户协议（6 节）与隐私政策（7 节含 Google Limited Use）双语正式版完整且零草案占位提示", () => {
   for (const lang of ["zh-CN", "en-US"]) {
     for (const docType of ["terms", "privacy"]) {
       const doc = getLegalDoc(docType, lang);
+      const expectedSections = docType === "privacy" ? 7 : 6;
       assert.equal(
         doc.sections.length,
-        6,
-        `${lang}/${docType} 应包含 6 条正式条款`,
+        expectedSections,
+        `${lang}/${docType} 应包含 ${expectedSections} 条正式条款`,
       );
+      assert.match(doc.badge, /V1\.1/);
       assert.doesNotMatch(doc.badge, /草案|Draft/i);
       assert.doesNotMatch(doc.updatedAt, /草案|Draft/i);
       for (const sec of doc.sections) {

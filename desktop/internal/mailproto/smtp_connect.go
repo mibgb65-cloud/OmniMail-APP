@@ -3,6 +3,7 @@ package mailproto
 import (
 	"context"
 	"crypto/tls"
+	"fmt"
 	"strings"
 	"time"
 
@@ -37,7 +38,13 @@ func ConnectSMTP(ctx context.Context, cfg EndpointConfig) (*smtp.Client, error) 
 		}
 		client = smtp.NewClient(tConn)
 	case "STARTTLS":
+		handshakeDeadline := time.Now().Add(20 * time.Second)
+		if dl, ok := ctx.Deadline(); ok && dl.Before(handshakeDeadline) {
+			handshakeDeadline = dl
+		}
+		_ = rawConn.SetDeadline(handshakeDeadline)
 		c, err := smtp.NewClientStartTLS(rawConn, tlsCfg)
+		_ = rawConn.SetDeadline(time.Time{})
 		if err != nil {
 			_ = rawConn.Close()
 			return nil, err
@@ -60,8 +67,12 @@ func ConnectSMTP(ctx context.Context, cfg EndpointConfig) (*smtp.Client, error) 
 	user := cfg.LoginUser()
 	secret := NormalizeAccountSecret(cfg.Provider, cfg.Email, cfg.Secret)
 	if cfg.AuthMode == "oauth" {
-		if err := client.Auth(NewXOAuth2Client(user, strings.TrimSpace(cfg.Secret))); err != nil {
+		xo := newXOAuth2ClientTracked(user, strings.TrimSpace(cfg.Secret))
+		if err := client.Auth(xo); err != nil {
 			_ = client.Close()
+			if xo.challenge != "" {
+				return nil, fmt.Errorf("%w (challenge: %s)", err, xo.challenge)
+			}
 			return nil, err
 		}
 		return client, nil

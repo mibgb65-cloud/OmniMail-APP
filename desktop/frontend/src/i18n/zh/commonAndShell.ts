@@ -1,4 +1,5 @@
 export const common = {
+  undo: "撤销",
   close: "关闭",
   closeModal: "关闭弹窗",
   modalBody: "弹窗内容",
@@ -127,6 +128,10 @@ export const topbar = {
 };
 
 export const sidebar = {
+  markFolderReadMenu: "全部标为已读",
+  markFolderReadCountMenu: "全部标为已读 ({count})",
+  markAccountReadMenu: "此账户全部标为已读",
+  markAccountReadCountMenu: "全部标为已读 ({count})",
   ariaNav: "邮箱与文件夹导航",
   ariaFolders: "邮件文件夹",
   ariaCoreFolders: "邮件核心文件夹",

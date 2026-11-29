@@ -1,13 +1,19 @@
 import { getShortcutGroups, useI18n } from "../../i18n";
-import { DEFAULT_GITHUB_RELEASES_URL } from "../../services/updaterApi";
+import {
+  DEFAULT_GITHUB_RELEASES_URL,
+  OFFICIAL_WEBSITE_URL,
+} from "../../services/updaterApi";
 import { useApp } from "../../state/AppContext";
 import { openSafeExternalUrl } from "../../state/desktopActions";
+import { adaptShortcutKeys, isMacClient } from "../../utils/platform";
 import { Icon } from "../common/Icon";
 import { AboutVersionCard } from "./AboutVersionCard";
 import { SwitchRow } from "./SwitchRow";
 
 export function ShortcutsTab() {
+  const { updateStore } = useApp();
   const { lang } = useI18n();
+  const isMac = isMacClient(updateStore.buildInfo.platform);
   const groups = getShortcutGroups(lang);
 
   return (
@@ -19,7 +25,7 @@ export function ShortcutsTab() {
             <div key={item.desc} className="settings-row">
               <span style={{ fontSize: 13 }}>{item.desc}</span>
               <span className="row" style={{ gap: 4 }}>
-                {item.keys.map((k) => (
+                {adaptShortcutKeys(item.keys, isMac).map((k) => (
                   <kbd key={k} className="kbd">
                     {k}
                   </kbd>
@@ -36,7 +42,8 @@ export function ShortcutsTab() {
 export function AboutTab() {
   const { workspace, updateStore } = useApp();
   const { t } = useI18n();
-  const { prefs, checkResult } = updateStore;
+  const { buildInfo, prefs, checkResult } = updateStore;
+  const isMac = isMacClient(buildInfo.platform);
   const activeChannel = prefs.updateChannel === "beta" ? "beta" : "stable";
   const githubReleaseUrl =
     checkResult?.releaseUrl || DEFAULT_GITHUB_RELEASES_URL;
@@ -113,7 +120,9 @@ export function AboutTab() {
               className="text-xs text-muted"
               style={{ marginTop: 2, lineHeight: 1.5 }}
             >
-              {t("updater.aboutSecurityDesc")}
+              {isMac
+                ? t("updater.macAboutSecurityDesc")
+                : t("updater.aboutSecurityDesc")}
             </div>
           </div>
           <span className="pill pill-success" style={{ flexShrink: 0 }}>
@@ -128,6 +137,14 @@ export function AboutTab() {
           {t("updater.aboutLinksCardTitle")}
         </strong>
         <div className="row" style={{ flexWrap: "wrap", gap: 8 }}>
+          <button
+            type="button"
+            className="btn btn-secondary btn-sm"
+            onClick={() => void openSafeExternalUrl(OFFICIAL_WEBSITE_URL)}
+          >
+            <Icon name="external" size={13} />
+            <span>{t("updater.aboutOfficialWebsiteBtn")}</span>
+          </button>
           <button
             type="button"
             className="btn btn-secondary btn-sm"

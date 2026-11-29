@@ -8,6 +8,7 @@ import {
   useWorkBuddyStateCells,
   type WorkBuddyToastFn,
 } from "./useWorkBuddyState";
+import { runFetchMessagesPage } from "./workBuddyStoreActions";
 import { useWorkBuddySyncEffects } from "./workBuddyStoreEffects";
 import { createWorkBuddyHandlers } from "./workBuddyStoreHandlers";
 
@@ -18,7 +19,7 @@ export function useWorkBuddyStore(
   pushToast: WorkBuddyToastFn,
 ) {
   const s = useWorkBuddyStateCells();
-  const { mutators: m } = s;
+  const { mutators: m, setDir, setSearchQuery, setDebouncedQuery } = s;
 
   const activeAccount = useMemo(
     () =>
@@ -56,7 +57,8 @@ export function useWorkBuddyStore(
   );
 
   const applyConnectedAccount = useCallback(
-    (acc: WorkBuddyAccount) => {
+    (acc: WorkBuddyAccount): Promise<boolean> => {
+      m.markSkipAutoFetch(acc.accountId);
       m.setAccounts((prev) => {
         const idx = prev.findIndex((x) => x.accountId === acc.accountId);
         return idx >= 0
@@ -67,10 +69,20 @@ export function useWorkBuddyStore(
       m.setSelectedMessageId("");
       m.setMessageDetail(null);
       m.setActiveAccountId(acc.accountId);
+      setDir("inbox");
+      setSearchQuery("");
+      setDebouncedQuery("");
       if (acc.dailyQuota.hasQuota) m.setDailyQuota(acc.dailyQuota);
       setScreen("workbuddy");
+      return runFetchMessagesPage(m, {
+        account: acc,
+        dir: "inbox",
+        query: "",
+        cursor: "",
+        append: false,
+      });
     },
-    [m, setScreen],
+    [m, setDebouncedQuery, setDir, setScreen, setSearchQuery],
   );
 
   const disconnectAccount = useCallback(

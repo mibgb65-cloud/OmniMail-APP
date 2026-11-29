@@ -12,17 +12,17 @@ import (
 )
 
 func pickInitialAccountID(db *sql.DB, explicitID, defaultID string) (string, error) {
-	for _, cand := range []string{strings.TrimSpace(explicitID), strings.TrimSpace(defaultID)} {
+	for i, cand := range []string{strings.TrimSpace(explicitID), strings.TrimSpace(defaultID)} {
 		if cand == "" {
 			continue
 		}
 		var exists string
-		if db.QueryRow(`SELECT id FROM accounts WHERE id = ?`, cand).Scan(&exists) == nil && exists != "" {
+		if db.QueryRow(`SELECT id FROM accounts WHERE id = ? AND (? = 0 OR send_mode <> 'receive-only')`, cand, i).Scan(&exists) == nil && exists != "" {
 			return exists, nil
 		}
 	}
 	var firstID string
-	if err := db.QueryRow(`SELECT id FROM accounts ORDER BY is_default DESC, created_at ASC LIMIT 1`).Scan(&firstID); err == nil && firstID != "" {
+	if err := db.QueryRow(`SELECT id FROM accounts ORDER BY (send_mode = 'receive-only') ASC, is_default DESC, created_at ASC LIMIT 1`).Scan(&firstID); err == nil && firstID != "" {
 		return firstID, nil
 	}
 	return "", apperr.New(apperr.CodeInvalidInput, "当前空间尚未添加任何邮箱账户，请先接入邮箱")

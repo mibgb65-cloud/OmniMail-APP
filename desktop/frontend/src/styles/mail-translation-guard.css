@@ -1,0 +1,70 @@
+/* 翻译横幅敏感邮件分级守卫与脱敏放行样式 */
+:root,
+[data-theme="light"] {
+  --tr-guard-soft-bg: #fffbeb;
+  --tr-guard-soft-border: #fde68a;
+  --tr-guard-soft-ink: #92400e;
+  --tr-guard-soft-cta-bg: #0f172a;
+  --tr-guard-soft-cta-hover: #1e293b;
+  --tr-guard-soft-cta-ink: #ffffff;
+}
+
+[data-theme="dark"] {
+  --tr-guard-soft-bg: #261d0f;
+  --tr-guard-soft-border: #854d0e;
+  --tr-guard-soft-ink: #fde68a;
+  --tr-guard-soft-cta-bg: #d97706;
+  --tr-guard-soft-cta-hover: #b45309;
+  --tr-guard-soft-cta-ink: #ffffff;
+}
+
+.translation-banner.is-sensitive-soft {
+  background: var(--tr-guard-soft-bg);
+  border-bottom-color: var(--tr-guard-soft-border);
+  color: var(--tr-guard-soft-ink);
+}
+
+.translation-banner.is-sensitive-hard {
+  background: var(--ai-guard-hard-bg);
+  border-bottom-color: var(--ai-guard-hard-border);
+  color: var(--ai-guard-hard-title);
+}
+
+.translation-badge.is-soft {
+  background: var(--ai-guard-soft-pill-bg);
+  border-color: var(--tr-guard-soft-border);
+  color: var(--ai-guard-soft-pill-ink);
+}
+
+.translation-badge.is-hard {
+  background: var(--ai-guard-hard-pill-bg);
+  border-color: var(--ai-guard-hard-border);
+  color: var(--ai-guard-hard-pill-ink);
+}
+
+.translation-override-cta {
+  background: var(--tr-guard-soft-cta-bg);
+  border: 1px solid transparent;
+  color: var(--tr-guard-soft-cta-ink);
+  font-weight: 600;
+}
+
+.translation-override-cta:hover:not(:disabled) {
+  background: var(--tr-guard-soft-cta-hover);
+}
+
+.translation-override-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: var(--ai-guard-override-bg);
+  border: 1px solid var(--ai-guard-override-border);
+  color: var(--ai-guard-override-ink);
+  font-weight: 600;
+  flex: none;
+}
+
+.translation-override-revoke {
+  color: var(--ai-guard-override-ink);
+  font-weight: 600;
+}

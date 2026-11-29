@@ -59,7 +59,10 @@ test("生成态锁定判据：busy 时自定义输入框、4 枚预设按钮、�
   assert.doesNotMatch(barSrc, /submitPrompt[\s\S]{0,120}setPrompt\(""\)/);
   assert.match(barSrc, /disabled=\{lock\.promptDisabled\}/);
   assert.match(barSrc, /disabled=\{lock\.presetsDisabled\}/);
-  assert.match(footerSrc, /disabled=\{aiBusy\}/);
+  assert.equal(
+    (footerSrc.match(/disabled=\{aiBusy \|\| receiveOnly\}/g) ?? []).length,
+    2,
+  );
   assert.match(editorSrc, /contentEditable=\{!readOnly\}/);
 });
 

@@ -1,19 +1,19 @@
-import { FadeScroll } from "../common/scroll-fade/FadeScroll";
 import { useState } from "react";
 import { useI18n } from "../../i18n";
 import { useApp } from "../../state/AppContext";
-import { Icon } from "../common/Icon";
-import { Tooltip } from "../common/Tooltip";
+import { resolveMailSensitiveBlock } from "../../state/sensitiveGuardState";
+import { FadeScroll } from "../common/scroll-fade/FadeScroll";
+import { useTranslation } from "../mail/translation/TranslationContext";
 import { AiInsightContent } from "./AiInsightContent";
+import { AiPaneHeader } from "./AiPaneHeader";
+import { AiPrivacyBadge } from "./AiPrivacyBadge";
 import { AiResizeHandle, type AiResizeHandleProps } from "./AiResizeHandle";
+import { AiSensitiveGuardCard } from "./AiSensitiveGuardCard";
 import { AiStatusPanel } from "./AiStatusPanel";
 import { summaryAction } from "./aiAnalysisPrompt";
-import { AiPrivacyBadge } from "./AiPrivacyBadge";
-import { useTranslation } from "../mail/translation/TranslationContext";
 import { useAiChatScroll } from "./useAiChatScroll";
 import { useAiMailOnOpen } from "./useAiMailOnOpen";
 
-const hdrBtnStyle = { width: 26, height: 26 };
 const sendBtnStyle = { height: 26, padding: "0 10px", flexShrink: 0 };
 
 export function AiPane({
@@ -27,7 +27,7 @@ export function AiPane({
   onClose: () => void;
   resize: AiResizeHandleProps;
 }) {
-  const { isEn, t: tr } = useI18n();
+  const { lang, isEn, t: tr } = useI18n();
   const { workspace, mailStore, aiStore, requestAiAction } = useApp();
   const mail = mailStore.selectedMail;
   const mailId = mail?.id;
@@ -50,12 +50,19 @@ export function AiPane({
     Boolean(t.result) ||
     (t.language !== "auto" &&
       (isEn ? t.language !== "en" : !t.language.startsWith("zh")));
-  const blocked =
-    !!mail &&
-    (mail.folder === "spam" ||
-      mail.folder === "trash" ||
-      mail.securityWarning?.level === "danger" ||
-      aiStore.sensitive.has(mail.id));
+  const sensitiveBlock = resolveMailSensitiveBlock(
+    mail,
+    aiStore.sensitiveBlocks,
+    lang,
+  );
+  const isOverridden = Boolean(
+    mail &&
+    sensitiveBlock?.tier === "soft" &&
+    aiStore.overriddenSensitiveIds.has(mail.id),
+  );
+  const blocked = Boolean(
+    sensitiveBlock && (sensitiveBlock.tier === "hard" || !isOverridden),
+  );
   const isDisabledForMail = !workspace.settings.aiEnabled || !mail || blocked;
   useAiMailOnOpen(open, blocked);
 
@@ -65,14 +72,14 @@ export function AiPane({
     requestAiAction(tr("ai.freeQuestionLabel"), { kind: "chat", question });
     setPromptInput("");
   };
-  const resummarizeTip = tr("ai.resummarizeTip");
-  const settingsTip = tr("ai.settingsTip");
-  const closeTip = tr("ai.closeSidebarTip");
+  const handleAllowSensitiveOnce = () => {
+    if (!mail || sensitiveBlock?.tier !== "soft") return;
+    aiStore.allowSensitiveOnce(mail.id);
+    aiStore.runAction(mail.id, summaryAction(source, false), true, true);
+  };
   const [disabledTitle, disabledDesc] = !workspace.settings.aiEnabled
     ? [tr("ai.disabledTitle"), tr("ai.disabledDesc")]
-    : !mail
-      ? [tr("ai.noMailTitle"), tr("ai.noMailDesc")]
-      : [tr("ai.sensitiveSkippedTitle"), tr("ai.sensitiveSkippedDesc")];
+    : [tr("ai.noMailTitle"), tr("ai.noMailDesc")];
   const placeholder = tr(
     isDisabledForMail
       ? "ai.askDisabledPlaceholder"
@@ -80,10 +87,6 @@ export function AiPane({
         ? "ai.askForeignPlaceholder"
         : "ai.askPlaceholder",
   );
-  const handleRetry = () => {
-    if (result?.run)
-      requestAiAction(tr("ai.retryCurrentAction"), result.run.action);
-  };
 
   return (
     <aside
@@ -92,56 +95,17 @@ export function AiPane({
       aria-label={tr("ai.paneAria")}
     >
       <AiResizeHandle {...resize} />
-      <div className="ai-header">
-        <div className="ai-title" style={{ minWidth: 0 }}>
-          <Icon name="sparkle" size={15} />
-          <span className="truncate">Omni AI</span>
-          {isDrawer && (
-            <span className="ai-drawer-badge">{tr("ai.drawerBadge")}</span>
-          )}
-        </div>
-        <div className="row" style={{ gap: 4, flexShrink: 0 }}>
-          <Tooltip label={resummarizeTip}>
-            <button
-              type="button"
-              className="btn-icon"
-              style={hdrBtnStyle}
-              disabled={isDisabledForMail || busy}
-              aria-label={resummarizeTip}
-              onClick={() =>
-                requestAiAction(resummarizeTip, summaryAction(source, true))
-              }
-            >
-              <Icon name="refresh" size={13} />
-            </button>
-          </Tooltip>
-          <Tooltip label={settingsTip}>
-            <button
-              type="button"
-              className="btn-icon"
-              style={hdrBtnStyle}
-              aria-label={settingsTip}
-              onClick={() =>
-                workspace.setOverlay({ type: "settings", tab: "ai" })
-              }
-            >
-              <Icon name="sliders" size={13} />
-            </button>
-          </Tooltip>
-          <Tooltip label={closeTip} shortcut="Esc">
-            <button
-              type="button"
-              className="btn-icon"
-              style={hdrBtnStyle}
-              aria-label={closeTip}
-              onClick={onClose}
-            >
-              <Icon name="x" size={13} />
-            </button>
-          </Tooltip>
-        </div>
-      </div>
-
+      <AiPaneHeader
+        isDrawer={isDrawer}
+        resummarizeDisabled={isDisabledForMail || busy}
+        onResummarize={() =>
+          requestAiAction(tr("ai.resummarizeTip"), summaryAction(source, true))
+        }
+        onOpenSettings={() =>
+          workspace.setOverlay({ type: "settings", tab: "ai" })
+        }
+        onClose={onClose}
+      />
       <AiPrivacyBadge />
 
       <FadeScroll
@@ -150,17 +114,30 @@ export function AiPane({
         label={tr("ai.scrollLabel")}
         viewportProps={chatViewport}
       >
-        {isDisabledForMail ? (
+        {!workspace.settings.aiEnabled || !mail ? (
           <div className="ai-status-box warning">
             <strong>{disabledTitle}</strong>
             <div style={{ lineHeight: 1.5 }}>{disabledDesc}</div>
           </div>
+        ) : blocked && sensitiveBlock ? (
+          <AiSensitiveGuardCard
+            tier={sensitiveBlock.tier}
+            reason={sensitiveBlock.reason}
+            busy={busy}
+            onAllowOnce={handleAllowSensitiveOnce}
+          />
         ) : (
           <>
             <AiStatusPanel
               status={result?.status ?? "idle"}
               detail={result?.detail ?? ""}
-              onRetry={handleRetry}
+              onRetry={() => {
+                if (result?.run)
+                  requestAiAction(
+                    tr("ai.retryCurrentAction"),
+                    result.run.action,
+                  );
+              }}
             />
             <AiInsightContent insight={insight} chats={chats} busy={busy} />
           </>
