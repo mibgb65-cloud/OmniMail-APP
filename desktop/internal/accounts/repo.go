@@ -17,7 +17,7 @@ func List(db *sql.DB, vault *security.Vault) ([]EmailAccountDTO, error) {
 		SELECT a.id, a.name, a.short_tag, a.email, a.username, a.provider, a.provider_label,
 		       a.auth_mode, a.status, a.last_error, a.last_synced_at, a.sender_name, a.reply_to,
 		       a.signature, a.imap_host, a.imap_port, a.imap_security, a.smtp_host, a.smtp_port,
-		       a.smtp_security, a.cert_fingerprint, a.imap_idle, a.offline_window_days, a.is_default,
+		       a.smtp_security, a.cert_fingerprint, a.imap_idle, a.offline_window_days, a.is_default, a.send_mode,
 		       (SELECT COUNT(1) FROM messages m WHERE m.account_id = a.id AND m.folder = 'inbox' AND m.is_unread = 1),
 		       (SELECT COUNT(1) FROM messages m WHERE m.account_id = a.id),
 		       (SELECT COALESCE(SUM(m.size_bytes), 0) FROM messages m WHERE m.account_id = a.id),
@@ -41,7 +41,7 @@ func List(db *sql.DB, vault *security.Vault) ([]EmailAccountDTO, error) {
 			&item.LastSyncedUnixMs, &item.SenderName, &item.ReplyTo, &item.Signature,
 			&item.Imap.Host, &item.Imap.Port, &item.Imap.Security,
 			&item.Smtp.Host, &item.Smtp.Port, &item.Smtp.Security,
-			&item.CertFingerprint, &idleInt, &item.OfflineWindowDays, &defInt,
+			&item.CertFingerprint, &idleInt, &item.OfflineWindowDays, &defInt, &item.SendMode,
 			&item.UnreadCount, &item.IndexedEmails, &msgBytes, &attBytes,
 		); err != nil {
 			return nil, err

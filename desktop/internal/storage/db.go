@@ -117,7 +117,12 @@ func RunMigrations(db *sql.DB) error {
 		return err
 	}
 	if !hasMigrationVersion(db, 6) {
-		return migrateUnreadScopeIndexes(db)
+		if err := migrateUnreadScopeIndexes(db); err != nil {
+			return err
+		}
+	}
+	if !hasMigrationVersion(db, 7) {
+		return migrateAccountSendMode(db)
 	}
 	return nil
 }

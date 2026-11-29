@@ -22,6 +22,7 @@ import {
 import type { OAuthSessionState, OAuthUiStage } from "./oauthConnectBridge";
 import { isWailsDesktop } from "./storageHelpers";
 import type { LiveSyncProgress } from "./syncProgress";
+import type { useToasts } from "./useToasts";
 
 export * from "./accountConnectTasks";
 export type {
@@ -46,6 +47,7 @@ interface UseAccountConnectStoreDeps {
     syncProgressByAccount: ReadonlyMap<string, LiveSyncProgress>;
   };
   triggerSyncAccount: (accountId: string) => void;
+  pushToast?: ReturnType<typeof useToasts>["pushToast"];
   workBuddyStore?: {
     applyConnectedAccount: (acc: WorkBuddyAccount) => Promise<boolean>;
     refreshMessages: () => Promise<boolean>;
@@ -69,6 +71,12 @@ function buildDeps(p: UseAccountConnectStoreDeps): ConnectControllerDeps {
     getScreen: () => p.workspace.screen ?? "mail",
     setScreen: p.workspace.setScreen,
     refreshProfilesAndAccounts: p.workspace.refreshProfilesAndAccounts,
+    notifyOutlookReceiveOnly: () =>
+      p.pushToast?.({
+        tone: "warning",
+        title: t("onboarding.oauthOutlookReceiveOnlyTitle"),
+        detail: t("onboarding.oauthOutlookReceiveOnlyDetail"),
+      }),
     triggerSyncAccount: p.triggerSyncAccount,
     getFailedFallbackText: () => t("onboarding.connectDockFailedFallback"),
     startOAuthFlow: accountApi.startOAuthFlow,

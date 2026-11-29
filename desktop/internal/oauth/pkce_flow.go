@@ -24,12 +24,14 @@ var (
 )
 
 type StoredToken struct {
-	Provider     string `json:"provider"`
-	ClientID     string `json:"clientId"`
-	AccessToken  string `json:"accessToken"`
-	RefreshToken string `json:"refreshToken"`
-	Scope        string `json:"scope,omitempty"`
-	ExpiryUnixMs int64  `json:"expiryUnixMs"`
+	Provider          string `json:"provider"`
+	ClientID          string `json:"clientId"`
+	AccessToken       string `json:"accessToken"`
+	RefreshToken      string `json:"refreshToken"`
+	Scope             string `json:"scope,omitempty"`
+	ExpiryUnixMs      int64  `json:"expiryUnixMs"`
+	GraphAccessToken  string `json:"graphAccessToken,omitempty"`
+	GraphExpiryUnixMs int64  `json:"graphExpiryUnixMs,omitempty"`
 }
 
 type FlowStartResult struct {
@@ -131,12 +133,7 @@ func buildOAuthConfig(provider, clientID, redirectURL string) (*oauth2.Config, e
 				AuthStyle: oauth2.AuthStyleInParams,
 			},
 			RedirectURL: redirectURL,
-			Scopes: []string{
-				"offline_access",
-				OutlookScopeIMAP,
-				OutlookScopeSMTP,
-				"openid", "email", "profile",
-			},
+			Scopes:      append(outlookMailScopes(), "openid", "email", "profile"),
 		}, nil
 	default:
 		return nil, apperr.New(apperr.CodeInvalidInput, "该邮箱服务商不支持 OAuth2 流程")

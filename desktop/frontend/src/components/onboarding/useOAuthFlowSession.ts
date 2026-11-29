@@ -57,12 +57,12 @@ export function useOAuthFlowSession(
     workspace.setOverlay(ov);
   };
 
-  const triggerRetry = () => {
+  const triggerRetry = (mailboxHint?: string) => {
     setRestartedFromRestore(true);
     if (restoreTaskId) {
       workspace.setOverlay({ type: "oauth-flow", provider, stage: "waiting" });
     }
-    connectStore.ensureOAuthSession(provider, true);
+    connectStore.ensureOAuthSession(provider, true, mailboxHint);
   };
 
   return {

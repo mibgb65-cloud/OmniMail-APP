@@ -47,7 +47,11 @@ export function createOAuthConnectBridge(host: OAuthBridgeHost) {
 
   return {
     getSession: () => session,
-    ensureSession(provider: ProviderId, forceRestart = false): void {
+    ensureSession(
+      provider: ProviderId,
+      forceRestart = false,
+      mailboxHint?: string,
+    ): void {
       if (
         !forceRestart &&
         session.provider === provider &&
@@ -69,7 +73,7 @@ export function createOAuthConnectBridge(host: OAuthBridgeHost) {
 
       const startFn = host.getDeps().startOAuthFlow;
       if (!startFn) return;
-      void startFn(provider)
+      void startFn(provider, mailboxHint)
         .then((res) => {
           if (myEpoch !== host.getEpoch() || mySeq !== startSeq) {
             cancelledIds.add(res.flowId);
@@ -148,6 +152,8 @@ export function createOAuthConnectBridge(host: OAuthBridgeHost) {
         host.emit();
         dismissActiveModal(false);
         void host.getDeps().refreshProfilesAndAccounts?.();
+        if ("sendMode" in ev.account && ev.account.sendMode === "receive-only")
+          host.getDeps().notifyOutlookReceiveOnly?.();
         return;
       }
 

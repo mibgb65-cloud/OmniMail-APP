@@ -64,9 +64,20 @@ export function AccountsTab({
                   <strong style={{ fontSize: 14 }}>
                     {resolveSidebarAccountTitle(acc, lang)}
                   </strong>
-                  {workspace.settings.defaultSendAccountId === acc.id && (
-                    <span className="pill pill-accent">
-                      {t("settings.defaultSendBadge")}
+                  {acc.sendMode === "receive-only" ? (
+                    <span className="pill pill-warning">
+                      {t("onboarding.oauthOutlookReceiveOnlyBadge")}
+                    </span>
+                  ) : (
+                    workspace.settings.defaultSendAccountId === acc.id && (
+                      <span className="pill pill-accent">
+                        {t("settings.defaultSendBadge")}
+                      </span>
+                    )
+                  )}
+                  {acc.sendMode === "graph" && (
+                    <span className="pill pill-neutral">
+                      {t("onboarding.oauthOutlookGraphBadge")}
                     </span>
                   )}
                 </div>
@@ -80,22 +91,25 @@ export function AccountsTab({
               </div>
             </div>
             <div className="row" style={{ gap: 6 }}>
-              {acc.status === "auth-expired" && acc.authMode === "oauth" && (
-                <button
-                  type="button"
-                  className="btn btn-primary btn-sm"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    workspace.setOverlay({
-                      type: "oauth-flow",
-                      provider: acc.provider,
-                      stage: "waiting",
-                    });
-                  }}
-                >
-                  {t("settings.reauthorizeOAuthBtn")}
-                </button>
-              )}
+              {acc.authMode === "oauth" &&
+                (acc.status === "auth-expired" ||
+                  acc.sendMode === "receive-only" ||
+                  acc.sendMode === "graph") && (
+                  <button
+                    type="button"
+                    className="btn btn-primary btn-sm"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      workspace.setOverlay({
+                        type: "oauth-flow",
+                        provider: acc.provider,
+                        stage: "waiting",
+                      });
+                    }}
+                  >
+                    {t("settings.reauthorizeOAuthBtn")}
+                  </button>
+                )}
               <button
                 type="button"
                 className="btn btn-secondary btn-sm"

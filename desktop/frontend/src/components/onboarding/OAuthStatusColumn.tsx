@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { useI18n } from "../../i18n";
 import type {
   ConnectionTestReport,
@@ -25,6 +26,7 @@ export function OAuthStatusColumn({
   failurePhase,
   actionKind,
   report,
+  mailboxForm,
   onCopyLink,
   onSwitchAppPassword,
   onOpenOAuthSettings,
@@ -37,6 +39,7 @@ export function OAuthStatusColumn({
   failurePhase?: OAuthFailurePhase;
   actionKind?: OAuthActionKind;
   report?: ConnectionTestReport | null;
+  mailboxForm?: ReactNode;
   onCopyLink: () => void;
   onSwitchAppPassword: () => void;
   onOpenOAuthSettings: () => void;
@@ -112,6 +115,7 @@ export function OAuthStatusColumn({
         />
 
         {isProbeOrVault && report && <ProbeReportList report={report} />}
+        {mailboxForm}
 
         {!verifying &&
           (extFix || showAppPwd || showClientIdBtn || showCopyBtn) && (

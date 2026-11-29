@@ -37,6 +37,7 @@ export interface EmailAccount {
   providerLabel: string;
   authMode: AuthMode;
   status: "connected" | "syncing" | "auth-expired" | "error";
+  sendMode?: "smtp" | "graph" | "receive-only";
   lastError?: string;
   unreadCount: number;
   lastSyncedAt: string;

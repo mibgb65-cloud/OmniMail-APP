@@ -100,6 +100,15 @@ func (s *Scheduler) processDueJobs(ctx context.Context, sess *profilemgr.Session
 
 func (s *Scheduler) deliverSingleJob(ctx context.Context, sess *profilemgr.Session, job dueJobRow) {
 	start := time.Now()
+	accDTO, err := accounts.GetByID(sess.DB, nil, job.accountID)
+	if err != nil {
+		s.markJobFailed(sess.DB, job, isPermanentSendError(err), security.RedactSensitive(err.Error()), 0)
+		return
+	}
+	if accDTO.SendMode == accounts.SendReceiveOnly {
+		s.markJobFailed(sess.DB, job, true, accounts.ReceiveOnlyError().Error(), 0)
+		return
+	}
 	rawBytes, err := sess.Blobs.GetRawEML(job.rawSHA)
 	if err != nil {
 		s.markJobFailed(sess.DB, job, true, "读取本地归档邮件失败: "+err.Error(), 0)
@@ -108,23 +117,27 @@ func (s *Scheduler) deliverSingleJob(ctx context.Context, sess *profilemgr.Sessi
 	var env EnvelopeMeta
 	_ = json.Unmarshal([]byte(job.envJSON), &env)
 
-	ep, accDTO, err := accounts.ResolveEndpointConfig(ctx, sess.DB, sess.Vault, s.tm, job.accountID)
-	if err != nil {
-		s.markJobFailed(sess.DB, job, isPermanentSendError(err), security.RedactSensitive(err.Error()), 0)
-		return
-	}
-
 	s.mu.Lock()
 	override := s.transportOverride
 	sentHook := s.onMessageSent
 	s.mu.Unlock()
 
 	sendCtx, cancel := context.WithTimeout(ctx, 60*time.Second)
+	var ep mailproto.EndpointConfig
 	var sendErr error
-	if override != nil {
-		sendErr = override(sendCtx, ep, env.FromEmail, env.EnvelopeRecipients, rawBytes)
+	transport := "SMTP"
+	if accDTO.SendMode == accounts.SendGraph {
+		transport = "Microsoft Graph"
+		sendErr = s.deliverGraph(sendCtx, sess, job.accountID, rawBytes, env.BccAddrs)
 	} else {
-		sendErr = sendViaSMTP(sendCtx, ep, env.FromEmail, env.EnvelopeRecipients, rawBytes)
+		ep, _, sendErr = accounts.ResolveEndpointConfig(sendCtx, sess.DB, sess.Vault, s.tm, job.accountID)
+		if sendErr == nil {
+			if override != nil {
+				sendErr = override(sendCtx, ep, env.FromEmail, env.EnvelopeRecipients, rawBytes)
+			} else {
+				sendErr = sendViaSMTP(sendCtx, ep, env.FromEmail, env.EnvelopeRecipients, rawBytes)
+			}
+		}
 	}
 	cancel()
 
@@ -144,14 +157,14 @@ func (s *Scheduler) deliverSingleJob(ctx context.Context, sess *profilemgr.Sessi
 	if job.draftID != "" {
 		_ = DeleteDraft(sess.DB, job.draftID)
 	}
-	recordSendLog(sess.DB, job.accountID, "INFO", "SMTP 发送成功", env.Subject, durMs)
+	recordSendLog(sess.DB, job.accountID, "INFO", transport+" 已受理邮件", "", durMs)
 	if sentHook != nil {
 		sentHook(sess.DB, job.accountID, env.ToAddrs, env.CcAddrs)
 	}
 	s.emitOutboxAndDelta(sess.DB, job.accountID, job.id, "sent", nowMs, "")
 
 	preset := mailproto.PresetByID(accDTO.Provider)
-	if override == nil && !preset.AutoAppendsSent {
+	if accDTO.SendMode != accounts.SendGraph && override == nil && !preset.AutoAppendsSent {
 		go appendToRemoteSent(sess.Ctx, sess.DB, ep, rawBytes)
 	}
 }

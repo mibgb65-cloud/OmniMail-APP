@@ -22,6 +22,9 @@ const (
 	CodeInvalidInput           = "ERR_INVALID_INPUT"
 	CodeNotFound               = "ERR_NOT_FOUND"
 	CodeConnFailed             = "ERR_CONN_FAILED"
+	CodeSMTPAuthDisabled       = "ERR_SMTP_AUTH_DISABLED"
+	CodeReceiveOnly            = "ERR_RECEIVE_ONLY"
+	CodeDeliveryUnconfirmed    = "ERR_DELIVERY_UNCONFIRMED"
 	CodeCertUntrusted          = "ERR_CERT_UNTRUSTED"
 	CodeInternal               = "ERR_INTERNAL"
 

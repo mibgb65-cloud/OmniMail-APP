@@ -152,12 +152,15 @@ func TestUpsertOAuthAccountReauthAndOutlookSmtpDefault(t *testing.T) {
 		Provider:  "outlook",
 		AuthMode:  "oauth",
 		SkipProbe: true,
-	})
+	}, SendReceiveOnly)
 	if err != nil || existed {
 		t.Fatalf("首次接入 Outlook OAuth 失败: existed=%v err=%v", existed, err)
 	}
 	if first.Smtp.Host != "smtp-mail.outlook.com" || first.Imap.Host != "outlook.office365.com" {
 		t.Fatalf("个人 Hotmail 默认 SMTP 应路由至 smtp-mail.outlook.com: %+v", first)
+	}
+	if first.SendMode != SendReceiveOnly || first.Status != "connected" || first.IsDefault {
+		t.Fatal("仅收件账号应可同步，但不能成为初始默认发件账号")
 	}
 
 	// 模拟令牌失效后重新走浏览器 OAuth 授权，必须原地更新账号状态与端点且不抛重复键错误
@@ -168,11 +171,11 @@ func TestUpsertOAuthAccountReauthAndOutlookSmtpDefault(t *testing.T) {
 		Provider:  "outlook",
 		AuthMode:  "oauth",
 		SkipProbe: true,
-	})
+	}, SendGraph)
 	if err != nil || !existed2 {
 		t.Fatalf("重新授权应命中既有账号更新: existed=%v err=%v", existed2, err)
 	}
-	if reauthed.ID != first.ID || reauthed.Status != "connected" || reauthed.LastError != "" || reauthed.Name != "我的个人 Outlook" {
+	if reauthed.ID != first.ID || reauthed.SendMode != SendGraph || reauthed.Status != "connected" || reauthed.LastError != "" || reauthed.Name != "我的个人 Outlook" {
 		t.Fatalf("重新授权更新结果不符: %+v", reauthed)
 	}
 
@@ -182,7 +185,7 @@ func TestUpsertOAuthAccountReauthAndOutlookSmtpDefault(t *testing.T) {
 
 	if _, _, crossErr := UpsertOAuthAccount(db, vault, ConnectRequest{
 		Email: "user@hotmail.com", Provider: "gmail", AuthMode: "oauth", SkipProbe: true,
-	}); crossErr == nil {
+	}, SendSMTP); crossErr == nil {
 		t.Fatal("UpsertOAuthAccount 严禁使用不同服务商覆盖已接入的同名邮箱账户")
 	}
 }

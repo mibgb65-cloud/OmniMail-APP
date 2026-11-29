@@ -8,10 +8,11 @@ OmniMail 是一款开源、无云端登录、本地优先（Local-First）的多
 
 - **无登录本地多空间与安全存储**：支持多独立本地空间（`profiles/<id>/`）自由切换与物理目录隔离、Argon2id 空间 PIN 锁、Windows DPAPI 加密凭据盒（`secrets.vault`）、SQLite WAL 16 表本地关系库与 Zstd 压缩 CAS 内容寻址存储（`blobs/raw/*.eml.zst`、`blobs/attachments/`）。
 - **10 家服务商预设与 PKCE OAuth2 / 授权码接入**：内置 Gmail（含 OAuth2 与 16 位应用专用密码去空格回退）、Outlook、QQ、网易（含 RFC2971 `ID` 握手）、iCloud、Yahoo、Yandex、韩国 Naver（`@naver.com`）、Linux.do 与通用企业 IMAP/SMTP，提供 4 阶段（DNS/TLS/IMAP/SMTP）连接探测报告。
+- **Outlook 收发能力分离**：IMAP 收件正常但微软明确禁用 SMTP 认证时，优先使用 Microsoft Graph 发信；无 Graph 发件权限或验证暂不可用时仍可接入，仅同步收件并提示重新授权。
 - **Meta Muse Mail（`@muse.ai`）独立网页登录与原生只读接入**：零外部 Python/`muse-cli` 依赖，通过隔离临时用户数据目录的原生 WebView2 登录窗口完成官方认证，由 Go 后端同连接核验 `@muse.ai` 身份并经加密 WSS 只读浏览会话与纯文本正文；不混入常规 IMAP 账户表、统一收件箱、发件人选择器、规则或 AI 管道，切空间/锁屏/断开即刻清空。
 - **腾讯 WorkBuddy Agent 邮箱原生接入**：零外部 CLI/Node/Electron 依赖，通过系统默认浏览器完成官方授权轮询登录，由 Go 原生 REST 客户端管理单飞自动续期、收发记录分页与搜索、`bluemonday` HTML 净化阅读、25MB 上限原生另存附件与两步令牌确认删除；凭据按活跃空间 DPAPI 加密持久化于 `secrets.vault`，不混入常规 SMTP 发件人列表与发件队列。
 - **双连接 IMAP 同步、安全阅读与 FTS5 全文搜索**：每个账户运行 `workConn + idleConn`（24 分钟保活 `IDLE` + 指数退避重连），支持 Special-Use 映射、GBK/GB18030/Big5/ISO-2022-JP/EUC-KR 解码、3 级会话归并、`bluemonday` HTML 净化与外链追踪图拦截、Shadow DOM 样式隔离阅读、按需附件下载与 LRU 回收、以及 FTS5 `trigram` + 1~2 字中文短词降级检索。
-- **身份锁定写信与持久化发件状态机**：回复/转发默认锁定原收件账户（后端 `ERR_IDENTITY_LOCKED` 二次防误发校验），2s 自动保存草稿，RFC5322 MIME 构造器严格保证 BCC 仅走 SMTP 信封，`outbox_jobs` 统一承载零网络真撤回、跨重启定时发送、断网退避重发与智能 `\Sent` 去重。
+- **身份锁定写信与持久化发件状态机**：回复/转发默认锁定原收件账户（后端 `ERR_IDENTITY_LOCKED` 二次防误发校验），2s 自动保存草稿。SMTP 的 BCC 仅走信封，Graph 仅在提交给微软时写入出站 MIME 的密送头；`outbox_jobs` 统一承载零网络真撤回、跨重启定时发送、断网退避重发与智能 `\Sent` 去重。
 - **通讯录、自动化规则、日程与 BYOK AI 隐私网关**：自动往来联系人提取/去重合并/vCard 导入导出、发件人与子域名黑名单拦截、带 30 天干跑预览的优先级规则引擎、RFC3834 防死循环休假自动回复、`.ics` 本地冲突检测与 `METHOD:REPLY` 一键 RSVP、遵循 DMARC 对齐原则的 SPF/DKIM/DMARC 启发式钓鱼预警与三段式分色安全横幅、脱敏诊断包导出、以及受 5 步 `PrivacyGuard` 保护的多模型（OpenAI/DeepSeek/Claude/Gemini/本地 Ollama/自定义兼容网关）SSE 流式 AI 助手。
 - **阅读摘要与按需拟稿**：摘要和回复草稿独立生成并在本地缓存。可选择在右侧 AI 面板展开时自动摘要新打开的邮件，默认关闭；敏感邮件始终拦截，回复草稿从不自动生成，也不会代替用户发送。
 - **邮件保真翻译**：用户可用内置免费引擎或 BYOK 模型手动翻译。阅读器按段显示进度，保留原有排版，翻译中可切换原文、仅译文或双语。每批译文保存在当前空间；停止或失败后可跨重启续翻，完整命中不再请求引擎，也可手动重新翻译。

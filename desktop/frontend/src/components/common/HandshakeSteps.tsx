@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { ProbeStepResult } from "../../../bindings/omnimail/internal/mailproto/models";
 import { useI18n, type TranslationKey } from "../../i18n";
 import { AsyncStateGlyph } from "./AsyncStateGlyph";
+import { HandshakeStepError } from "./HandshakeStepError";
 
 export interface HandshakeReportLike {
   ok?: boolean;
@@ -157,11 +158,6 @@ export function HandshakeSteps({
                     ? t("common.handshakeDuration", { ms: real.durationMs })
                     : t("common.handshakeFailed");
 
-          const errTip =
-            phase === "failed"
-              ? real?.suggestion || real?.detail || report?.summary
-              : "";
-
           return (
             <div key={meta.stage} className="handshake-step" data-phase={phase}>
               <div className="handshake-step-row">
@@ -187,7 +183,9 @@ export function HandshakeSteps({
                   {rightMeta}
                 </span>
               </div>
-              {errTip && <div className="handshake-step-err">{errTip}</div>}
+              {phase === "failed" && (
+                <HandshakeStepError step={real} summary={report?.summary} />
+              )}
             </div>
           );
         })}

@@ -5,13 +5,26 @@ import (
 	"strings"
 	"time"
 
+	"omnimail/internal/accounts"
 	"omnimail/internal/apperr"
 	"omnimail/internal/mailproto"
 	"omnimail/internal/oauth"
 	"omnimail/internal/security"
 )
 
-var tryAlternateOutlookSMTPFn = func(ctx context.Context, cfg mailproto.EndpointConfig) error {
+func (s *AccountService) resolveOutlookSendMode(smtpDisabled bool, tok *oauth.StoredToken) accounts.SendMode {
+	if !smtpDisabled {
+		return accounts.SendSMTP
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
+	if err := s.tokenMgr.PrepareOutlookGraph(ctx, tok); err != nil {
+		return accounts.SendReceiveOnly
+	}
+	return accounts.SendGraph
+}
+
+func tryAlternateOutlookSMTP(ctx context.Context, cfg mailproto.EndpointConfig) error {
 	cli, err := mailproto.ConnectSMTP(ctx, cfg)
 	if err != nil {
 		return err
@@ -42,6 +55,9 @@ func classifyOAuthProbeAction(
 			return "outlook_manage_alias"
 		}
 		if len(probe.Steps) >= 3 && !probe.Steps[2].OK && probe.ErrorCode != apperr.CodeConnFailed {
+			if probe.Steps[2].Stage == "imap" && mailproto.IsOutlookMailboxSessionError(probe.Steps[2].Detail) {
+				return "outlook_confirm_mailbox"
+			}
 			return "outlook_enable_imap"
 		}
 	}
@@ -55,7 +71,7 @@ func probeOAuthConnectionWithOutlookFallback(
 	done oauth.CompletedOAuth,
 	email string,
 	preset mailproto.ProviderPreset,
-) (mailproto.ConnectionTestReport, string) {
+) (mailproto.ConnectionTestReport, string, bool) {
 	smtpHost := resolveOAuthInitialSMTPHost(done.Provider, email, done.IsMicrosoftConsumer(), preset.DefaultSmtpHost)
 	baseCfg := mailproto.EndpointConfig{
 		Provider: done.Provider, Email: email, AuthMode: "oauth", Secret: done.Token.AccessToken,
@@ -66,8 +82,16 @@ func probeOAuthConnectionWithOutlookFallback(
 	probeCtx, cancel := context.WithTimeout(context.Background(), 45*time.Second)
 	probe := mailproto.TestConnection(probeCtx, baseCfg)
 	cancel()
+	return resolveOutlookOAuthProbe(done, baseCfg, probe, tryAlternateOutlookSMTP)
+}
+
+func resolveOutlookOAuthProbe(
+	done oauth.CompletedOAuth, baseCfg mailproto.EndpointConfig, probe mailproto.ConnectionTestReport,
+	tryAlternate func(context.Context, mailproto.EndpointConfig) error,
+) (mailproto.ConnectionTestReport, string, bool) {
+	smtpHost := baseCfg.SmtpHost
 	if probe.OK {
-		return probe, smtpHost
+		return probe, smtpHost, false
 	}
 
 	// 若 Outlook 收件 IMAP 已握手成功而首选 SMTP 失败，自动回退尝试另一组微软官方 SMTP 节点。
@@ -76,7 +100,7 @@ func probeOAuthConnectionWithOutlookFallback(
 		altCfg := baseCfg
 		altCfg.SmtpHost = altHost
 		altCtx, altCancel := context.WithTimeout(context.Background(), 18*time.Second)
-		altErr := tryAlternateOutlookSMTPFn(altCtx, altCfg)
+		altErr := tryAlternate(altCtx, altCfg)
 		altCancel()
 		if altErr == nil {
 			probe.OK = true
@@ -85,14 +109,17 @@ func probeOAuthConnectionWithOutlookFallback(
 			probe.Steps[3].OK = true
 			probe.Steps[3].Suggestion = ""
 			probe.Steps[3].Detail = "SMTP 发件通道认证通过（" + altHost + "）"
-			return probe, altHost
+			return probe, altHost, false
+		}
+		if probe.ErrorCode == apperr.CodeSMTPAuthDisabled || mailproto.IsOutlookSMTPAuthDisabled(altErr) {
+			return probe, smtpHost, true
 		}
 	}
 
 	if done.Provider == "outlook" {
-		probe.Summary = formatOutlookOAuthProbeFailure(done, email, probe)
+		probe.Summary = formatOutlookOAuthProbeFailure(done, baseCfg.Email, probe)
 	}
-	return probe, smtpHost
+	return probe, smtpHost, false
 }
 
 func formatOutlookOAuthProbeFailure(

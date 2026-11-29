@@ -1,3 +1,4 @@
+import { useId } from "react";
 import { findProviderCatalogItem } from "../../data/providers";
 import { localizeProviderPreset, useI18n } from "../../i18n";
 import { useApp } from "../../state/AppContext";
@@ -5,6 +6,7 @@ import { openSafeExternalUrl } from "../../state/desktopActions";
 import type { ProviderId } from "../../types/account";
 import { Icon } from "../common/Icon";
 import { OAuthStatusColumn } from "./OAuthStatusColumn";
+import { OutlookMailboxConfirm } from "./OutlookMailboxConfirm";
 import { PreparationGuideCard } from "./ProbeReportList";
 import {
   ProviderConnectShell,
@@ -23,6 +25,7 @@ export function OAuthFlowModal({
 }) {
   const { toastStore } = useApp();
   const { lang, t } = useI18n();
+  const mailboxFormId = useId();
   const meta = localizeProviderPreset(findProviderCatalogItem(provider), lang);
   const {
     authUrl,
@@ -39,6 +42,10 @@ export function OAuthFlowModal({
   const isProbeReverify =
     stage === "incomplete" &&
     (failurePhase === "probe" || failurePhase === "vault");
+  const confirmMailbox =
+    provider === "outlook" &&
+    isProbeReverify &&
+    actionKind === "outlook_confirm_mailbox";
 
   return (
     <ProviderConnectShell
@@ -47,11 +54,12 @@ export function OAuthFlowModal({
       onBack={() => leaveTo({ type: "add-account" })}
       primaryAction={
         <button
-          type="button"
+          type={confirmMailbox ? "submit" : "button"}
+          form={confirmMailbox ? mailboxFormId : undefined}
           className="btn btn-primary pcm-btn-connect"
           disabled={verifying}
           onClick={() => {
-            if (verifying) return;
+            if (verifying || confirmMailbox) return;
             if (stage === "waiting" && authUrl) {
               void openSafeExternalUrl(authUrl);
             } else {
@@ -66,9 +74,11 @@ export function OAuthFlowModal({
           <span>
             {verifying
               ? t("onboarding.oauthVerifyingPill")
-              : isProbeReverify
-                ? t("onboarding.oauthReverifyBtn")
-                : t("onboarding.reopenBrowser")}
+              : confirmMailbox
+                ? t("onboarding.oauthOutlookMailboxRetry")
+                : isProbeReverify
+                  ? t("onboarding.oauthReverifyBtn")
+                  : t("onboarding.reopenBrowser")}
           </span>
         </button>
       }
@@ -94,6 +104,15 @@ export function OAuthFlowModal({
           failurePhase={failurePhase}
           actionKind={actionKind}
           report={report}
+          mailboxForm={
+            confirmMailbox && (
+              <OutlookMailboxConfirm
+                formId={mailboxFormId}
+                initialEmail={verifyingEmail}
+                onConfirm={triggerRetry}
+              />
+            )
+          }
           onSwitchAppPassword={() =>
             leaveTo({ type: "provider-guide", provider })
           }

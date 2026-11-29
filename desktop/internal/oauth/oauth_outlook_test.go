@@ -52,11 +52,13 @@ func TestOutlookAuthURLAndCallbackPKCEExchange(t *testing.T) {
 		}
 	}
 
-	var gotVerifier, gotSecret string
+	var gotVerifier, gotScope string
+	var sentSecret bool
 	tokSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		_ = r.ParseForm()
 		gotVerifier = r.PostForm.Get("code_verifier")
-		gotSecret = r.PostForm.Get("client_secret")
+		gotScope = r.PostForm.Get("scope")
+		sentSecret = r.PostForm.Has("client_secret")
 		w.Header().Set("Content-Type", "application/json")
 		_ = json.NewEncoder(w).Encode(map[string]any{
 			"token_type":    "Bearer",
@@ -124,8 +126,11 @@ func TestOutlookAuthURLAndCallbackPKCEExchange(t *testing.T) {
 
 	select {
 	case got := <-doneCh:
-		if got.Email != "alice@outlook.com" || got.Token.RefreshToken != "fake-refresh-ok" || gotVerifier == "" || gotSecret != "" {
-			t.Fatalf("Outlook 兑换结果异常: email=%q verifierLen=%d secret=%q", got.Email, len(gotVerifier), gotSecret)
+		if got.Email != "alice@outlook.com" || got.Token.RefreshToken != "fake-refresh-ok" || gotVerifier == "" || sentSecret {
+			t.Fatal("Outlook 兑换应保留身份信息、离线令牌、PKCE，且不能发送客户端密钥")
+		}
+		if gotScope+" "+OutlookGraphSendScope != u.Query().Get("scope") {
+			t.Fatalf("Graph 权限只用于浏览器同意，不得混入 Exchange 令牌兑换：%q", gotScope)
 		}
 	case flowErr := <-errCh:
 		t.Fatalf("预期兑换成功，实际报错: %v", flowErr)

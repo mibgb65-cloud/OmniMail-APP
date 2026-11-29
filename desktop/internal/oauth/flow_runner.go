@@ -26,14 +26,18 @@ func (m *Manager) StartFlow(
 	provider, customClientID string,
 	onComplete func(res CompletedOAuth, err error),
 ) (FlowStartResult, error) {
-	return m.StartFlowWithProgress(provider, customClientID, nil, onComplete)
+	return m.StartFlowWithProgress(provider, customClientID, "", nil, onComplete)
 }
 
 func (m *Manager) StartFlowWithProgress(
-	provider, customClientID string,
+	provider, customClientID, mailboxHint string,
 	onProgress func(flowID, phase string),
 	onComplete func(res CompletedOAuth, err error),
 ) (FlowStartResult, error) {
+	mailbox, err := normalizeOutlookMailboxHint(provider, mailboxHint)
+	if err != nil {
+		return FlowStartResult{}, err
+	}
 	clientID := ResolveClientID(provider, customClientID)
 	if clientID == "" {
 		return FlowStartResult{}, apperr.New(apperr.CodeInvalidInput, missingClientIDAdvice(provider))
@@ -49,6 +53,10 @@ func (m *Manager) StartFlowWithProgress(
 	if err != nil {
 		_ = ln.Close()
 		return FlowStartResult{}, err
+	}
+	if mailbox != "" {
+		// 复用旧版邮箱接入方式；仅请求邮件权限，邮箱访问由后续 IMAP/SMTP 核验。
+		oauthCfg.Scopes = outlookMailScopes()
 	}
 	m.mu.Lock()
 	if ep, ok := m.endpointOverride[provider]; ok {
@@ -67,7 +75,7 @@ func (m *Manager) StartFlowWithProgress(
 		return FlowStartResult{}, err
 	}
 	verifier := oauth2.GenerateVerifier()
-	authURL := buildAuthCodeURL(oauthCfg, provider, state, verifier)
+	authURL := buildAuthCodeURL(oauthCfg, provider, state, verifier, mailbox)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
 	cbRoute := callbackRouteForProvider(provider)
@@ -129,7 +137,7 @@ func (m *Manager) StartFlowWithProgress(
 		exCtx, exCancel := context.WithTimeout(exCtx, 25*time.Second)
 		defer exCancel()
 
-		tok, exErr := oauthCfg.Exchange(exCtx, code, oauth2.VerifierOption(verifier))
+		tok, exErr := exchangeAuthCode(exCtx, oauthCfg, provider, code, verifier)
 		if exErr != nil {
 			writeCallbackPage(w, http.StatusOK, false, "换取访问令牌失败，请检查网络连接或系统代理后返回 OmniMail 重试。")
 			go onComplete(CompletedOAuth{FlowID: flowID, Provider: provider}, apperr.New(apperr.CodeAuthExpired, "换取访问令牌失败: "+security.RedactSensitive(exErr.Error())))
@@ -141,8 +149,9 @@ func (m *Manager) StartFlowWithProgress(
 			return
 		}
 
-		var email, disp, tenantID string
-		if idTok, ok := tok.Extra("id_token").(string); ok {
+		email := mailbox
+		var disp, tenantID string
+		if idTok, ok := tok.Extra("id_token").(string); ok && mailbox == "" {
 			email, disp, tenantID = parseIDTokenClaimsForProvider(provider, idTok)
 		}
 		grantedScope, _ := tok.Extra("scope").(string)
@@ -160,47 +169,4 @@ func (m *Manager) StartFlowWithProgress(
 	go func() { _ = srv.Serve(ln) }()
 
 	return FlowStartResult{FlowID: flowID, AuthURL: authURL, ExpiresAt: time.Now().Add(5 * time.Minute).UnixMilli()}, nil
-}
-
-func stopPendingFlow(pf *pendingFlow) {
-	pf.cancel()
-	shutCtx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
-	defer cancel()
-	if err := pf.server.Shutdown(shutCtx); err != nil {
-		_ = pf.listener.Close()
-		_ = pf.server.Close()
-	}
-}
-
-func (m *Manager) evictProviderFlowsLocked(provider string) []*pendingFlow {
-	var stale []*pendingFlow
-	for id, pf := range m.flows {
-		if pf.provider == provider {
-			stale = append(stale, pf)
-			delete(m.flows, id)
-		}
-	}
-	return stale
-}
-
-func (m *Manager) cancelProviderFlows(provider string) {
-	m.mu.Lock()
-	stale := m.evictProviderFlowsLocked(provider)
-	m.mu.Unlock()
-	for _, pf := range stale {
-		stopPendingFlow(pf)
-	}
-}
-
-func (m *Manager) CancelFlow(flowID string) error {
-	m.mu.Lock()
-	pf, ok := m.flows[flowID]
-	if ok {
-		delete(m.flows, flowID)
-	}
-	m.mu.Unlock()
-	if ok {
-		stopPendingFlow(pf)
-	}
-	return nil
 }

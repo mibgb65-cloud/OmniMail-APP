@@ -22,6 +22,7 @@ func testTranslationUpgrade(t *testing.T, legacyRepair bool) {
 	_, err = db.Exec(`PRAGMA foreign_keys=ON;
 	CREATE TABLE schema_migrations(version INTEGER PRIMARY KEY,applied_at INTEGER NOT NULL);
 	INSERT INTO schema_migrations VALUES(1,0),(2,0),(3,0),(4,0);
+	CREATE TABLE accounts(id TEXT PRIMARY KEY);
 	CREATE TABLE messages(id TEXT PRIMARY KEY,is_unread INTEGER,folder TEXT,account_id TEXT,remote_mailbox_id TEXT,remote_uid INTEGER);
 	CREATE TABLE imap_op_queue(account_id TEXT,message_id TEXT,op_type TEXT);
 	INSERT INTO messages(id) VALUES('sample');`)

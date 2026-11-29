@@ -27,7 +27,11 @@ export interface ConnectControllerDeps {
   getScreen?: () => WorkspaceScreen;
   setScreen?: (next: WorkspaceScreen) => void;
   refreshProfilesAndAccounts?: () => Promise<unknown>;
-  startOAuthFlow?: (provider: ProviderId) => Promise<FlowStartResult>;
+  notifyOutlookReceiveOnly?: () => void;
+  startOAuthFlow?: (
+    provider: ProviderId,
+    mailboxHint?: string,
+  ) => Promise<FlowStartResult>;
   cancelOAuthFlow?: (flowId: string) => Promise<void>;
   connectWorkBuddy?: (
     flowId: string,

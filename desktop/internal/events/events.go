@@ -43,7 +43,7 @@ type AccountOAuthResultPayload struct {
 	Email        string `json:"email,omitempty"`
 	DisplayName  string `json:"displayName,omitempty"`
 	FailurePhase string `json:"failurePhase,omitempty"` // "config" | "browser_auth" | "probe" | "vault"
-	ActionKind   string `json:"actionKind,omitempty"`   // "" | "configure_client_id" | "outlook_enable_imap" | "outlook_manage_alias" | "gmail_enable_imap"
+	ActionKind   string `json:"actionKind,omitempty"`   // "" | "configure_client_id" | "outlook_enable_imap" | "outlook_confirm_mailbox" | "outlook_manage_alias" | "gmail_enable_imap"
 	Report       any    `json:"report,omitempty"`       // *mailproto.ConnectionTestReport
 	Account      any    `json:"account,omitempty"`
 	ErrorCode    string `json:"errorCode,omitempty"`

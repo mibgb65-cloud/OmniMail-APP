@@ -65,6 +65,9 @@ export function ComposeModal() {
 
   if (!draft) return null;
 
+  const receiveOnly =
+    workspace.accounts.find((a) => a.id === draft.accountId)?.sendMode ===
+    "receive-only";
   const isCompact = viewport === "compact";
   const minimizeDraft = () => {
     inlineAi.clearPreview();
@@ -72,7 +75,7 @@ export function ComposeModal() {
   };
 
   const handleSend = () => {
-    if (aiBusy) return;
+    if (aiBusy || receiveOnly) return;
     if (draft.to.length + draft.cc.length + draft.bcc.length === 0) {
       toastStore.pushToast({
         tone: "warning",
@@ -172,9 +175,10 @@ export function ComposeModal() {
             scheduledAt={draft.scheduledAt}
             isCompact={isCompact}
             aiBusy={aiBusy}
+            receiveOnly={receiveOnly}
             onSend={handleSend}
             onSchedule={() => {
-              if (aiBusy) return;
+              if (aiBusy || receiveOnly) return;
               workspace.setOverlay({
                 type: "schedule-send",
                 draftId: draft.id,

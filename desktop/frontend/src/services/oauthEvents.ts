@@ -9,6 +9,7 @@ export type OAuthActionKind =
   | ""
   | "configure_client_id"
   | "outlook_enable_imap"
+  | "outlook_confirm_mailbox"
   | "outlook_manage_alias"
   | "gmail_enable_imap";
 

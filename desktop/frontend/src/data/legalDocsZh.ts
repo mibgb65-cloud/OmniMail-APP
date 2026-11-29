@@ -65,7 +65,7 @@ export const LEGAL_DOCS: Record<"terms" | "privacy", LegalDocument> = {
       },
       {
         heading: "5. 网络出站连接透明披露",
-        body: "除直连用户配置的邮件服务器（IMAP/SMTP/OAuth/智能体网关）外，客户端仅在触发内置翻译时请求公开翻译接口、在调用 BYOK AI 时直连用户指定的模型端点，以及在检查更新时访问 GitHub 官方 Releases 接口拉取版本信息与 SHA-256 校验清单。",
+        body: "除直连用户配置的邮件服务器（IMAP/SMTP/OAuth/智能体网关）以及通过微软官方 Microsoft Graph 使用 Outlook 发件权限外，客户端仅在触发内置翻译时请求公开翻译接口、在调用 BYOK AI 时直连用户指定的模型端点，以及在检查更新时访问 GitHub 官方 Releases 接口拉取版本信息与 SHA-256 校验清单。",
       },
       {
         heading: "6. 数据迁移、脱敏诊断与彻底抹除",

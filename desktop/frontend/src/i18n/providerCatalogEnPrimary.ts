@@ -46,11 +46,11 @@ export const EN_PROVIDERS_PRIMARY: Partial<
       "Sign in with Microsoft Entra public-client PKCE S256 and auto-route personal or Microsoft 365 SMTP.",
     steps: [
       "Open the authorization page in your default browser and sign in to Outlook, Hotmail, or Microsoft 365.",
-      "Approve IMAP and SMTP.Send offline scopes without entering your web password.",
+      "Approve mail and offline access. If SMTP is disabled, OmniMail will try Microsoft Graph for sending.",
       "For self-built clients, enter your Azure public-client Application ID in Settings > Accounts.",
     ],
     oauthSteps: [
-      "Sign in to Microsoft / Outlook in your default browser and approve IMAP and SMTP.Send scopes.",
+      "Sign in to Microsoft / Outlook in your browser and let the app receive and send mail.",
       "Receive PKCE tokens over localhost loopback with automatic personal vs. Microsoft 365 SMTP routing.",
       "If no built-in Client ID is present, open Settings > Accounts below to configure your Azure Client ID.",
     ],

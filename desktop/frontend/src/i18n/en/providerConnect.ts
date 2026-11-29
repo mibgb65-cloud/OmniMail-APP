@@ -37,6 +37,7 @@ export const providerConnect = {
     "Use recommended {provider} settings (IMAP/SMTP TLS) · Expand to verify",
   imapHostFieldLabel: "IMAP host",
   smtpHostFieldLabel: "SMTP host",
+  handshakeDiagnosticDetail: "Diagnostic details:",
   infoBannerTitle: "Verifies incoming & outgoing mail before connecting",
   infoBannerDesc:
     "Dedicated credentials are used solely for your chosen mailbox, encrypted in your local vault, and removable anytime in Settings.",
@@ -90,6 +91,17 @@ export const providerConnect = {
   oauthProbeStepBlockedBadge: "× {step}/4 {stage} blocked",
   oauthReverifyBtn: "Re-authorize & verify",
   oauthOpenOutlookImapBtn: "Open Outlook Web IMAP settings",
+  oauthOutlookMailboxLabel: "Primary Outlook / Microsoft 365 email address",
+  oauthOutlookMailboxHint:
+    "Enter the full email address that connected in the previous version, then select the same Microsoft account in your browser.",
+  oauthOutlookMailboxRetry: "Authorize again with this email",
+  oauthOutlookReceiveOnlyTitle: "Outlook connected for incoming mail",
+  oauthOutlookReceiveOnlyDetail:
+    "Sending is unavailable. Reauthorize in Settings → Accounts, or send on Outlook on the web.",
+  oauthOutlookReceiveOnlyBadge: "Receive only",
+  oauthOutlookGraphBadge: "Send via Graph",
+  oauthOutlookSendBlocked:
+    "This account can only receive mail. Select a different sender.",
   oauthOpenMicrosoftAliasBtn: "Manage Microsoft primary alias",
   oauthOpenGmailImapBtn: "Open Gmail Forwarding & IMAP",
 } satisfies typeof zhProviderConnect;

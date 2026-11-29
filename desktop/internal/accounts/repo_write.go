@@ -12,6 +12,10 @@ import (
 )
 
 func Create(db *sql.DB, vault *security.Vault, req ConnectRequest) (EmailAccountDTO, error) {
+	return createAccount(db, vault, req, SendSMTP)
+}
+
+func createAccount(db *sql.DB, vault *security.Vault, req ConnectRequest, sendMode SendMode) (EmailAccountDTO, error) {
 	email := strings.ToLower(strings.TrimSpace(req.Email))
 	if !strings.Contains(email, "@") || len(email) > 160 {
 		return EmailAccountDTO{}, apperr.New(apperr.CodeInvalidInput, "请输入有效的完整邮箱地址")
@@ -45,7 +49,7 @@ func Create(db *sql.DB, vault *security.Vault, req ConnectRequest) (EmailAccount
 	var existingCount int
 	_ = db.QueryRow(`SELECT COUNT(1) FROM accounts`).Scan(&existingCount)
 	isDef := 0
-	if existingCount == 0 {
+	if existingCount == 0 && sendMode != SendReceiveOnly {
 		isDef = 1
 	}
 
@@ -53,13 +57,13 @@ func Create(db *sql.DB, vault *security.Vault, req ConnectRequest) (EmailAccount
 		INSERT INTO accounts (
 			id, name, short_tag, email, username, provider, provider_label, auth_mode,
 			status, sender_name, imap_host, imap_port, imap_security, smtp_host, smtp_port,
-			smtp_security, cert_fingerprint, imap_idle, offline_window_days, is_default, created_at
-		) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'connected', ?, ?, ?, ?, ?, ?, ?, ?, 1, 90, ?, ?)
+			smtp_security, cert_fingerprint, imap_idle, offline_window_days, is_default, created_at, send_mode
+		) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'connected', ?, ?, ?, ?, ?, ?, ?, ?, 1, 90, ?, ?, ?)
 	`,
 		id, name, shortTag, email, strings.TrimSpace(req.Username),
 		preset.ID, preset.Name, authMode, senderName,
 		imapHost, imapPort, imapSec, smtpHost, smtpPort, smtpSec,
-		strings.TrimSpace(req.CertFingerprint), isDef, time.Now().UnixMilli(),
+		strings.TrimSpace(req.CertFingerprint), isDef, time.Now().UnixMilli(), sendMode,
 	)
 	if err != nil {
 		return EmailAccountDTO{}, err
@@ -153,7 +157,7 @@ func SetDefault(db *sql.DB, accountID string) error {
 		_ = tx.Rollback()
 		return err
 	}
-	res, err := tx.Exec(`UPDATE accounts SET is_default = 1 WHERE id = ?`, accountID)
+	res, err := tx.Exec(`UPDATE accounts SET is_default = 1 WHERE id = ? AND send_mode <> 'receive-only'`, accountID)
 	if err != nil {
 		_ = tx.Rollback()
 		return err

@@ -36,12 +36,14 @@ export function ComposeTab() {
             ariaLabel={t("settings.defaultSendAccountTitle")}
             minMenuWidth={280}
             style={{ maxWidth: 360 }}
-            options={workspace.accounts.map((acc) => ({
-              value: acc.id,
-              label: resolveSidebarAccountTitle(acc, lang),
-              sublabel: acc.email,
-              icon: <ProviderIcon provider={acc.provider} size={18} />,
-            }))}
+            options={workspace.accounts
+              .filter((acc) => acc.sendMode !== "receive-only")
+              .map((acc) => ({
+                value: acc.id,
+                label: resolveSidebarAccountTitle(acc, lang),
+                sublabel: acc.email,
+                icon: <ProviderIcon provider={acc.provider} size={18} />,
+              }))}
             onChange={(val) =>
               workspace.updateSettings({ defaultSendAccountId: val })
             }

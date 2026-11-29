@@ -122,3 +122,21 @@ func TestOutlookAndGmailOAuthIMAPFailureAndNetworkTimeoutClassification(t *testi
 		}
 	}
 }
+
+func TestOutlookMailboxSessionFailureOffersMailboxConfirmation(t *testing.T) {
+	detail := "imap: NO User is authenticated but not connected."
+	code, advice := mailproto.ClassifyIMAPProbeError("outlook", "oauth", errors.New(detail))
+	if !strings.Contains(advice, "确认主邮箱地址") || strings.Contains(advice, "outlook.live.com") {
+		t.Fatal("邮箱会话异常不应再引导用户切换 IMAP 开关")
+	}
+	report := mailproto.ConnectionTestReport{
+		ErrorCode: code,
+		Steps: []mailproto.ProbeStepResult{
+			{Stage: "dns", OK: true}, {Stage: "tls", OK: true}, {Stage: "imap", Detail: detail},
+		},
+	}
+	done := oauth.CompletedOAuth{Provider: "outlook"}
+	if got := classifyOAuthProbeAction(done, "test@outlook.example", report); got != "outlook_confirm_mailbox" {
+		t.Fatalf("邮箱会话异常应提供显式邮箱重试，实际：%q", got)
+	}
+}

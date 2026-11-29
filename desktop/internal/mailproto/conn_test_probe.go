@@ -98,12 +98,12 @@ func TestConnection(ctx context.Context, cfg EndpointConfig) ConnectionTestRepor
 	imapCli, err := ConnectIMAP(ctx, cfg, nil)
 	if err != nil {
 		steps[2].DurationMs = time.Since(t2).Milliseconds()
-		steps[2].Detail = security.RedactSensitive(err.Error())
+		steps[2].Detail = imapProbeErrorDetail(err, cfg)
 		if IsCertVerifyError(err) && cfg.CertFingerprint == "" {
 			fp := ProbeUntrustedFingerprint(ctx, cfg.ImapHost, cfg.ImapPort)
 			return ConnectionTestReport{ErrorCode: apperr.CodeCertUntrusted, Summary: "STARTTLS 证书不受信任", UntrustedCertSHA256: fp, Steps: steps}
 		}
-		code, advice := imapAuthAdvice(cfg.Provider, cfg.AuthMode, err)
+		code, advice := imapAuthAdvice(cfg.Provider, cfg.AuthMode, steps[2].Detail)
 		steps[2].Suggestion = advice
 		return ConnectionTestReport{ErrorCode: code, Summary: steps[2].Suggestion, Steps: steps}
 	}
@@ -112,7 +112,7 @@ func TestConnection(ctx context.Context, cfg EndpointConfig) ConnectionTestRepor
 	_ = imapCli.Close()
 	steps[2].DurationMs = time.Since(t2).Milliseconds()
 	if listErr != nil {
-		steps[2].Detail = security.RedactSensitive(listErr.Error())
+		steps[2].Detail = imapProbeErrorDetail(&imapCommandFailure{command: "LIST", cause: listErr}, cfg)
 		steps[2].Suggestion = "IMAP 登录成功但读取邮箱目录被拒绝，请检查网页端是否开启了完整 IMAP 权限"
 		return ConnectionTestReport{ErrorCode: apperr.CodeConnFailed, Summary: steps[2].Suggestion, Steps: steps}
 	}
@@ -126,7 +126,11 @@ func TestConnection(ctx context.Context, cfg EndpointConfig) ConnectionTestRepor
 		steps[3].DurationMs = time.Since(t3).Milliseconds()
 		steps[3].Detail = security.RedactSensitive(err.Error())
 		steps[3].Suggestion = smtpAuthAdvice(cfg.Provider, cfg.AuthMode, err)
-		return ConnectionTestReport{ErrorCode: apperr.CodeConnFailed, Summary: steps[3].Suggestion, Steps: steps}
+		code := apperr.CodeConnFailed
+		if cfg.Provider == "outlook" && cfg.AuthMode == "oauth" && IsOutlookSMTPAuthDisabled(err) {
+			code = apperr.CodeSMTPAuthDisabled
+		}
+		return ConnectionTestReport{ErrorCode: code, Summary: steps[3].Suggestion, Steps: steps, DiscoveredMailboxes: len(mboxes)}
 	}
 	_ = smtpCli.Noop()
 	_ = smtpCli.Quit()

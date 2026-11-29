@@ -117,6 +117,7 @@ function useAppController() {
   const connectStore = useAccountConnectStore({
     workspace,
     desktopBridge,
+    pushToast: toastStore.pushToast,
     triggerSyncAccount,
     workBuddyStore,
     museStore,

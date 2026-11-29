@@ -35,7 +35,10 @@ func FindByEmail(db *sql.DB, vault *security.Vault, rawEmail string) (EmailAccou
 }
 
 // UpsertOAuthAccount 在 OAuth 浏览器授权通过后新建账户，或原地刷新已存在（如 auth-expired）账户的协议端点与状态。
-func UpsertOAuthAccount(db *sql.DB, vault *security.Vault, req ConnectRequest) (EmailAccountDTO, bool, error) {
+func UpsertOAuthAccount(db *sql.DB, vault *security.Vault, req ConnectRequest, sendMode SendMode) (EmailAccountDTO, bool, error) {
+	if sendMode != SendSMTP && (req.Provider != "outlook" || (sendMode != SendGraph && sendMode != SendReceiveOnly)) {
+		return EmailAccountDTO{}, false, apperr.New(apperr.CodeInvalidInput, "该邮箱不支持此发件模式")
+	}
 	email := strings.ToLower(strings.TrimSpace(req.Email))
 	if !strings.Contains(email, "@") || len(email) > 160 {
 		return EmailAccountDTO{}, false, apperr.New(apperr.CodeInvalidInput, "请输入有效的完整邮箱地址")
@@ -46,7 +49,7 @@ func UpsertOAuthAccount(db *sql.DB, vault *security.Vault, req ConnectRequest) (
 	}
 	if !exists {
 		req.AuthMode = "oauth"
-		created, createErr := Create(db, vault, req)
+		created, createErr := createAccount(db, vault, req, sendMode)
 		return created, false, createErr
 	}
 
@@ -82,12 +85,12 @@ func UpsertOAuthAccount(db *sql.DB, vault *security.Vault, req ConnectRequest) (
 			provider = ?, provider_label = ?, auth_mode = 'oauth',
 			status = 'connected', last_error = '', sender_name = ?,
 			imap_host = ?, imap_port = ?, imap_security = ?,
-			smtp_host = ?, smtp_port = ?, smtp_security = ?
+			smtp_host = ?, smtp_port = ?, smtp_security = ?, send_mode = ?
 		WHERE id = ?
 	`,
 		preset.ID, preset.Name, senderName,
 		imapHost, imapPort, imapSec,
-		smtpHost, smtpPort, smtpSec,
+		smtpHost, smtpPort, smtpSec, sendMode,
 		existing.ID,
 	)
 	if updErr != nil {

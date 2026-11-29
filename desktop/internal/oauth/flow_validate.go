@@ -1,6 +1,7 @@
 package oauth
 
 import (
+	"context"
 	"crypto/subtle"
 	"fmt"
 	"net/http"
@@ -38,14 +39,18 @@ func expectedHostForProvider(provider string, port int) string {
 	return fmt.Sprintf("127.0.0.1:%d", port)
 }
 
-func buildAuthCodeURL(cfg *oauth2.Config, provider, state, verifier string) string {
+func buildAuthCodeURL(cfg *oauth2.Config, provider, state, verifier, mailboxHint string) string {
 	if provider == "outlook" {
-		return cfg.AuthCodeURL(
-			state,
+		opts := []oauth2.AuthCodeOption{
 			oauth2.S256ChallengeOption(verifier),
 			oauth2.SetAuthURLParam("response_mode", "query"),
 			oauth2.SetAuthURLParam("prompt", "select_account"),
-		)
+			oauth2.SetAuthURLParam("scope", strings.Join(cfg.Scopes, " ")+" "+OutlookGraphSendScope),
+		}
+		if mailboxHint != "" {
+			opts = append(opts, oauth2.SetAuthURLParam("login_hint", mailboxHint))
+		}
+		return cfg.AuthCodeURL(state, opts...)
 	}
 	return cfg.AuthCodeURL(
 		state,
@@ -53,6 +58,15 @@ func buildAuthCodeURL(cfg *oauth2.Config, provider, state, verifier string) stri
 		oauth2.S256ChallengeOption(verifier),
 		oauth2.SetAuthURLParam("prompt", "consent"),
 	)
+}
+
+func exchangeAuthCode(ctx context.Context, cfg *oauth2.Config, provider, code, verifier string) (*oauth2.Token, error) {
+	opts := []oauth2.AuthCodeOption{oauth2.VerifierOption(verifier)}
+	if provider == "outlook" {
+		// 收件令牌必须用于 Exchange，不能将另一个资源 Graph 的权限带入本次兑换。
+		opts = append(opts, oauth2.SetAuthURLParam("scope", strings.Join(cfg.Scopes, " ")))
+	}
+	return cfg.Exchange(ctx, code, opts...)
 }
 
 func constantTimeStateMatch(got, expected string) bool {

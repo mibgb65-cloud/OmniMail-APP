@@ -42,6 +42,11 @@ func BuildTLSConfig(serverName, pinnedSHA256 string) *tls.Config {
 }
 
 func DialTCP(ctx context.Context, host string, port int) (net.Conn, error) {
+	conn, _, err := dialTCPWithRoute(ctx, host, port)
+	return conn, err
+}
+
+func dialTCPWithRoute(ctx context.Context, host string, port int) (net.Conn, sysproxy.TCPRoute, error) {
 	addr := net.JoinHostPort(strings.TrimSpace(host), fmt.Sprintf("%d", port))
 	d := &net.Dialer{Timeout: defaultDialTimeout, KeepAlive: 30 * time.Second}
 	return sysproxy.DialTCPContext(ctx, d, addr)

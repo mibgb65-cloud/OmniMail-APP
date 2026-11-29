@@ -9,6 +9,7 @@ import (
 
 	"github.com/emersion/go-imap/v2"
 
+	"omnimail/internal/apperr"
 	"omnimail/internal/mailproto"
 	"omnimail/internal/security"
 )
@@ -60,6 +61,10 @@ func (s *Scheduler) markJobFailed(db *sql.DB, job dueJobRow, permanent bool, err
 func isPermanentSendError(err error) bool {
 	if err == nil {
 		return false
+	}
+	switch apperr.CodeOf(err) {
+	case apperr.CodeDeliveryUnconfirmed, apperr.CodeReceiveOnly, apperr.CodeInvalidInput, apperr.CodeNotFound, apperr.CodeAuthExpired:
+		return true
 	}
 	low := strings.ToLower(err.Error())
 	if strings.Contains(low, "err_auth_expired") || strings.Contains(low, "authentication failed") || strings.Contains(low, "invalid credentials") {

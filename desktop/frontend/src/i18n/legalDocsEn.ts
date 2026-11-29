@@ -55,7 +55,7 @@ export const LEGAL_DOCS_EN: typeof LEGAL_DOCS = {
       },
       {
         heading: "5. Transparent Outbound Network Scope",
-        body: "Beyond connecting directly to your configured mail servers, outbound requests occur solely when invoking built-in translation, calling your configured BYOK AI endpoint, or querying official GitHub Releases metadata and SHA256SUMS.txt during update checks.",
+        body: "Beyond connecting directly to your configured mail servers and using Outlook send permissions through Microsoft's official Graph API, outbound requests occur solely when invoking built-in translation, calling your configured BYOK AI endpoint, or querying official GitHub Releases metadata and SHA256SUMS.txt during update checks.",
       },
       {
         heading: "6. Data Portability, Redaction & Full Wipe",

@@ -47,11 +47,11 @@ export const PROVIDERS_PRIMARY: ProviderCatalogItem[] = [
       "通过 Microsoft Entra 公开桌面客户端 PKCE S256 完成授权，自动区分个人版与 Microsoft 365 发件节点。",
     steps: [
       "点击授权按钮在系统默认浏览器中登录个人 Outlook / Hotmail 或 Microsoft 365 组织账户。",
-      "确认勾选邮件读写（IMAP）与发信（SMTP.Send）离线授权范围，无需填写网页密码。",
+      "确认收件、发件与离线访问权限；若 SMTP 被禁用，OmniMail 将尝试用 Microsoft Graph 发信。",
       "若使用本地自编译版本，可在「设置 → 邮箱账户」填写自建 Azure 公开客户端 Client ID。",
     ],
     oauthSteps: [
-      "在系统默认浏览器中登录 Microsoft / Outlook 账户并确认 IMAP 与 SMTP.Send 授权范围。",
+      "在系统浏览器登录 Microsoft / Outlook，并允许收件与代你发送邮件。",
       "通过 localhost 环回安全接收 PKCE 凭证，个人域与 Microsoft 365 组织域自动路由对应 SMTP 节点。",
       "若未预置内置 Client ID，可点击下方按钮前往「设置 → 邮箱账户」配置自建 Azure Client ID。",
     ],

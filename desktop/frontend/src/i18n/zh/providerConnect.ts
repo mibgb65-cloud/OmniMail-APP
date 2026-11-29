@@ -32,6 +32,7 @@ export const providerConnect = {
   serverConfigToggle: "使用 {provider} 推荐配置（IMAP/SMTP TLS）· 可展开核对",
   imapHostFieldLabel: "IMAP 主机",
   smtpHostFieldLabel: "SMTP 主机",
+  handshakeDiagnosticDetail: "诊断详情：",
   infoBannerTitle: "连接前会分别验证收信与发信",
   infoBannerDesc:
     "专用凭据仅用于你选择的邮箱连接，存储在本地凭据库，可在设置中随时移除。",
@@ -81,7 +82,17 @@ export const providerConnect = {
   oauthProbeSmtpBlockedBadge: "× 4/4 SMTP 受阻",
   oauthProbeStepBlockedBadge: "× {step}/4 {stage} 受阻",
   oauthReverifyBtn: "重新授权并验证",
-  oauthOpenOutlookImapBtn: "打开 Outlook 网页端开启 IMAP",
+  oauthOpenOutlookImapBtn: "查看 Outlook 网页端 IMAP 设置",
+  oauthOutlookMailboxLabel: "Outlook / Microsoft 365 主邮箱地址",
+  oauthOutlookMailboxHint:
+    "请输入旧版能够连接的完整邮箱地址，并在浏览器中选择同一个微软账号。",
+  oauthOutlookMailboxRetry: "使用此邮箱重新授权",
+  oauthOutlookReceiveOnlyTitle: "Outlook 已接入，可同步收件",
+  oauthOutlookReceiveOnlyDetail:
+    "发件权限不可用。可在「设置 → 邮箱账户」重新授权，或在 Outlook 网页端发信。",
+  oauthOutlookReceiveOnlyBadge: "仅收件",
+  oauthOutlookGraphBadge: "Graph 发件",
+  oauthOutlookSendBlocked: "此账号仅能收件，请选择其他发件账号。",
   oauthOpenMicrosoftAliasBtn: "前往微软账户管理主别名",
   oauthOpenGmailImapBtn: "打开 Gmail 转发与 IMAP 设置",
 };

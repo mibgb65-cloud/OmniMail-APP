@@ -70,7 +70,7 @@ func (s *AccountService) emitOAuthResult(payload events.AccountOAuthResultPayloa
 	}
 }
 
-func (s *AccountService) StartOAuthFlow(provider string) (oauth.FlowStartResult, error) {
+func (s *AccountService) StartOAuthFlow(provider, mailboxHint string) (oauth.FlowStartResult, error) {
 	sess, err := s.mgr.ActiveSession()
 	if err != nil {
 		return oauth.FlowStartResult{}, err
@@ -86,7 +86,7 @@ func (s *AccountService) StartOAuthFlow(provider string) (oauth.FlowStartResult,
 		s.emitOAuthProgress(flowID, provider, phase, "", "")
 	}
 
-	res, err := s.oauthMgr.StartFlowWithProgress(provider, customClientID, onProgress, func(done oauth.CompletedOAuth, flowErr error) {
+	res, err := s.oauthMgr.StartFlowWithProgress(provider, customClientID, mailboxHint, onProgress, func(done oauth.CompletedOAuth, flowErr error) {
 		if flowErr != nil {
 			phase, action := "browser_auth", ""
 			if apperr.CodeOf(flowErr) == apperr.CodeInvalidInput {
@@ -111,8 +111,8 @@ func (s *AccountService) StartOAuthFlow(provider string) (oauth.FlowStartResult,
 		}
 		s.emitOAuthProgress(done.FlowID, provider, "verifying", email, done.DisplayName)
 
-		probe, smtpHost := probeOAuthConnectionWithOutlookFallback(done, email, preset)
-		if !probe.OK {
+		probe, smtpHost, smtpDisabled := probeOAuthConnectionWithOutlookFallback(done, email, preset)
+		if !probe.OK && !smtpDisabled {
 			s.emitOAuthResult(events.AccountOAuthResultPayload{
 				FlowID: done.FlowID, Provider: provider, OK: false,
 				Email: email, DisplayName: done.DisplayName,
@@ -121,6 +121,7 @@ func (s *AccountService) StartOAuthFlow(provider string) (oauth.FlowStartResult,
 			})
 			return
 		}
+		sendMode := s.resolveOutlookSendMode(smtpDisabled, &done.Token)
 
 		curSess, sErr := s.mgr.ActiveSession()
 		if sErr != nil || curSess.Meta.ID != originProfileID {
@@ -141,7 +142,7 @@ func (s *AccountService) StartOAuthFlow(provider string) (oauth.FlowStartResult,
 			AuthMode: "oauth", SenderName: done.DisplayName, SkipProbe: true,
 			ImapHost: preset.DefaultImapHost, ImapPort: preset.DefaultImapPort, ImapSecurity: preset.DefaultImapSecurity,
 			SmtpHost: smtpHost, SmtpPort: preset.DefaultSmtpPort, SmtpSecurity: preset.DefaultSmtpSecurity,
-		})
+		}, sendMode)
 		if saveErr != nil {
 			s.emitOAuthResult(events.AccountOAuthResultPayload{
 				FlowID: done.FlowID, Provider: provider, OK: false,
@@ -150,7 +151,7 @@ func (s *AccountService) StartOAuthFlow(provider string) (oauth.FlowStartResult,
 			})
 			return
 		}
-		if vaultErr := oauth.SaveTokenToVault(curSess.Vault, saved.ID, done.Token); vaultErr != nil {
+		if vaultErr := s.tokenMgr.StoreToken(curSess.Vault, saved.ID, done.Token); vaultErr != nil {
 			s.emitOAuthResult(events.AccountOAuthResultPayload{
 				FlowID: done.FlowID, Provider: provider, OK: false,
 				Email: email, DisplayName: done.DisplayName, FailurePhase: "vault",

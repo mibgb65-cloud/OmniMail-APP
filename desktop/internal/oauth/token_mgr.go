@@ -3,6 +3,7 @@ package oauth
 import (
 	"context"
 	"encoding/json"
+	"net/http"
 	"strings"
 	"sync"
 	"time"
@@ -18,6 +19,7 @@ import (
 type TokenManager struct {
 	sf               singleflight.Group
 	mu               sync.RWMutex
+	refreshLocks     [64]sync.Mutex
 	endpointOverride map[string]oauth2.Endpoint
 }
 
@@ -68,7 +70,9 @@ func (tm *TokenManager) GetValidAccessToken(
 	vault *security.Vault,
 	accountID, provider, fallbackClientID string,
 ) (string, error) {
-	val, err, _ := tm.sf.Do(accountID, func() (any, error) {
+	val, err, _ := tm.sf.Do("mail:"+accountID, func() (any, error) {
+		unlock := tm.lockToken(accountID)
+		defer unlock()
 		raw, ok := vault.Get(VaultOAuthKey(accountID))
 		if !ok || strings.TrimSpace(raw) == "" {
 			return "", apperr.New(apperr.CodeAuthExpired, "本地凭据盒缺少 OAuth 令牌，请重新授权")
@@ -105,7 +109,19 @@ func (tm *TokenManager) GetValidAccessToken(
 		}
 		tm.mu.RUnlock()
 
-		tokCtx := context.WithValue(ctx, oauth2.HTTPClient, sysproxy.NewHTTPClient(25*time.Second))
+		httpClient := sysproxy.NewHTTPClient(25 * time.Second)
+		if effProvider == "outlook" {
+			httpClient.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+			if err := refreshExchangeToken(ctx, httpClient, oauthCfg.Endpoint.TokenURL, cid, &stored); err != nil {
+				return "", err
+			}
+			stored.Provider, stored.ClientID = effProvider, cid
+			if err := SaveTokenToVault(vault, accountID, stored); err != nil {
+				return "", apperr.Wrap(apperr.CodeInternal, "保存刷新后的 Outlook 令牌失败", err)
+			}
+			return stored.AccessToken, nil
+		}
+		tokCtx := context.WithValue(ctx, oauth2.HTTPClient, httpClient)
 		src := oauthCfg.TokenSource(tokCtx, &oauth2.Token{
 			RefreshToken: stored.RefreshToken,
 			Expiry:       time.Now().Add(-time.Minute),

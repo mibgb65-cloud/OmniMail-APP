@@ -40,15 +40,37 @@ func NewHTTPClient(timeout time.Duration) *http.Client {
 	}
 }
 
-// DialTCPContext 建立 TCP 连接：若配置了系统 HTTP CONNECT 或 SOCKS5 代理则优先经代理隧道连通，代理不可达时平滑回退直连。
-func DialTCPContext(ctx context.Context, dialer *net.Dialer, targetAddr string) (net.Conn, error) {
+type TCPRoute string
+
+const (
+	TCPRouteDirect         TCPRoute = "直连"
+	TCPRouteProxy          TCPRoute = "经代理隧道"
+	TCPRouteDirectFallback TCPRoute = "代理失败后直连"
+)
+
+// DialTCPContext 优先通过配置的 HTTP CONNECT 或 SOCKS5 代理拨号，失败后直连，并报告实际路径。
+func DialTCPContext(ctx context.Context, dialer *net.Dialer, targetAddr string) (net.Conn, TCPRoute, error) {
+	targetURL := &url.URL{Scheme: "https", Host: targetAddr}
+	proxyURL, err := ResolveProxyURL(targetURL)
+	if err != nil {
+		proxyURL = nil
+	}
+	return dialTCPWithProxy(ctx, dialer, targetAddr, proxyURL)
+}
+
+func dialTCPWithProxy(ctx context.Context, dialer *net.Dialer, targetAddr string, proxyURL *url.URL) (net.Conn, TCPRoute, error) {
 	if dialer == nil {
 		dialer = &net.Dialer{Timeout: 10 * time.Second, KeepAlive: 30 * time.Second}
 	}
-	targetURL := &url.URL{Scheme: "https", Host: targetAddr}
-	proxyURL, err := ResolveProxyURL(targetURL)
-	if err != nil || proxyURL == nil || proxyURL.Host == "" {
-		return dialer.DialContext(ctx, "tcp", targetAddr)
+	dialDirect := func(route TCPRoute) (net.Conn, TCPRoute, error) {
+		conn, err := dialer.DialContext(ctx, "tcp", targetAddr)
+		if err != nil {
+			return nil, "", err
+		}
+		return conn, route, nil
+	}
+	if proxyURL == nil || proxyURL.Host == "" {
+		return dialDirect(TCPRouteDirect)
 	}
 
 	var tunConn net.Conn
@@ -59,15 +81,15 @@ func DialTCPContext(ctx context.Context, dialer *net.Dialer, targetAddr string) 
 	case "socks5", "socks5h", "socks":
 		tunConn, tunErr = dialSOCKS5(ctx, dialer, proxyURL, targetAddr)
 	default:
-		return dialer.DialContext(ctx, "tcp", targetAddr)
+		return dialDirect(TCPRouteDirect)
 	}
 	if tunErr == nil {
-		return tunConn, nil
+		return tunConn, TCPRouteProxy, nil
 	}
-	if directConn, dErr := dialer.DialContext(ctx, "tcp", targetAddr); dErr == nil {
-		return directConn, nil
+	if directConn, route, dErr := dialDirect(TCPRouteDirectFallback); dErr == nil {
+		return directConn, route, nil
 	}
-	return nil, tunErr
+	return nil, "", tunErr
 }
 
 func dialHTTPConnect(ctx context.Context, dialer *net.Dialer, proxyURL *url.URL, targetAddr string) (net.Conn, error) {
