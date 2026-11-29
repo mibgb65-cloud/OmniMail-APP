@@ -176,7 +176,18 @@ try {
   if ($LASTEXITCODE -ne 0) { throw "NSIS 安装包编译失败（含零警告门禁 /WX）" }
   & $signScript -FilePath $installerExe
 
-  $installerHash = (Get-FileHash $installerExe -Algorithm SHA256).Hash.ToLower()
+  # 非交互打包环境可能无法自动加载 Get-FileHash，直接使用系统 SHA-256 实现。
+  $sha256 = [System.Security.Cryptography.SHA256]::Create()
+  try {
+    $installerStream = [System.IO.File]::OpenRead($installerExe)
+    try {
+      $installerHash = [BitConverter]::ToString($sha256.ComputeHash($installerStream)).Replace("-", "").ToLowerInvariant()
+    } finally {
+      $installerStream.Dispose()
+    }
+  } finally {
+    $sha256.Dispose()
+  }
   $installerLeaf = Split-Path -Leaf $installerExe
   Set-Content -Path (Join-Path $releaseDir "SHA256SUMS.txt") -Value "$installerHash  $installerLeaf" -Encoding ASCII
 
