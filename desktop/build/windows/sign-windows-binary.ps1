@@ -21,6 +21,28 @@ function Find-SignTool {
   return $null
 }
 
+function Find-LocalCodeSigningCertificate {
+  # 直接读证书库，避免非交互式 Windows PowerShell 未加载 Cert: 提供程序。
+  $store = [System.Security.Cryptography.X509Certificates.X509Store]::new(
+    "My", [System.Security.Cryptography.X509Certificates.StoreLocation]::CurrentUser)
+  try {
+    $store.Open([System.Security.Cryptography.X509Certificates.OpenFlags]::ReadOnly)
+    $now = Get-Date
+    return $store.Certificates |
+      Where-Object {
+        $eku = $_.Extensions["2.5.29.37"]
+        $_.Subject -eq "CN=OmniMail" -and $_.HasPrivateKey -and
+          $_.NotBefore -le $now -and $_.NotAfter -gt $now -and
+          $eku -is [System.Security.Cryptography.X509Certificates.X509EnhancedKeyUsageExtension] -and
+          "1.3.6.1.5.5.7.3.3" -in $eku.EnhancedKeyUsages.Value
+      } |
+      Sort-Object NotAfter -Descending |
+      Select-Object -First 1
+  } finally {
+    $store.Close()
+  }
+}
+
 $pfxB64 = "$env:WINDOWS_SIGN_PFX_BASE64".Trim()
 $pfxPwd = "$env:WINDOWS_SIGN_PFX_PASSWORD"
 
@@ -48,19 +70,9 @@ if ($pfxB64 -ne "") {
     if (Test-Path -LiteralPath $tmpPfx) { Remove-Item -LiteralPath $tmpPfx -Force }
   }
 } else {
-  $now = Get-Date
-  # 部分 Windows PowerShell 不提供证书库的 -CodeSigningCert 动态参数。
-  $cert = Get-ChildItem -LiteralPath "Cert:\CurrentUser\My" -ErrorAction SilentlyContinue |
-    Where-Object {
-      $eku = $_.Extensions["2.5.29.37"]
-      $_.Subject -eq "CN=OmniMail" -and $_.HasPrivateKey -and
-        $_.NotBefore -le $now -and $_.NotAfter -gt $now -and
-        $eku -is [System.Security.Cryptography.X509Certificates.X509EnhancedKeyUsageExtension] -and
-        "1.3.6.1.5.5.7.3.3" -in $eku.EnhancedKeyUsages.Value
-    } |
-    Sort-Object NotAfter -Descending |
-    Select-Object -First 1
+  $cert = Find-LocalCodeSigningCertificate
   if (-not $cert) {
+    Import-Module Microsoft.PowerShell.Security
     $cert = New-SelfSignedCertificate `
       -Type CodeSigningCert `
       -Subject "CN=OmniMail" `
