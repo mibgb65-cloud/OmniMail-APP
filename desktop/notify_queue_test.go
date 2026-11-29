@@ -11,20 +11,21 @@ import (
 
 func TestToastBurstAndClear(t *testing.T) {
 	msgs := make(chan [2]string, 16)
-	q := newSystemToastQueue(30*time.Millisecond, func(_ context.Context, a, b string) error {
+	send := func(_ context.Context, a, b string) error {
 		msgs <- [2]string{a, b}
 		return nil
-	})
+	}
+	q := newSystemToastQueue(120*time.Millisecond, send)
 	defer q.Stop()
 
 	tags := []string{"工作", "QQ 个人", "企业", "备用"}
-	add := func(i int, tagIdx int) {
+	addTo := func(target *SystemToastQueue, i int, tagIdx int) {
 		tag := ""
 		accID := fmt.Sprintf("acc-%d", tagIdx)
 		if tagIdx >= 0 && tagIdx < len(tags) {
 			tag = tags[tagIdx]
 		}
-		q.EnqueueMail(services.NotifyMailEvent{
+		target.EnqueueMail(services.NotifyMailEvent{
 			MailID:     fmt.Sprintf("mail-%d", i),
 			AccountID:  accID,
 			AccountTag: tag,
@@ -32,6 +33,7 @@ func TestToastBurstAndClear(t *testing.T) {
 			Subject:    fmt.Sprintf("主题%d", i),
 		})
 	}
+	add := func(i int, tagIdx int) { addTo(q, i, tagIdx) }
 	expect := func(a, b string) {
 		t.Helper()
 		select {
@@ -39,7 +41,7 @@ func TestToastBurstAndClear(t *testing.T) {
 			if got != [2]string{a, b} {
 				t.Fatalf("通知格式不符: got=%v want=[%q %q]", got, a, b)
 			}
-		case <-time.After(time.Second):
+		case <-time.After(3 * time.Second):
 			t.Fatal("发送超时")
 		}
 	}
@@ -57,15 +59,22 @@ func TestToastBurstAndClear(t *testing.T) {
 	}
 	expect("收到 15 封新邮件", "工作、QQ 个人、企业 等 4 个邮箱 · 最新：测试者 - 主题14")
 
-	// 3. 持续间隔到达不无限顺延窗口（防饥饿）
-	start := time.Now()
-	add(100, 0)
-	time.Sleep(15 * time.Millisecond)
-	add(101, 1)
-	expect("收到 2 封新邮件", "工作、QQ 个人 · 最新：测试者 - 主题101")
-	if elapsed := time.Since(start); elapsed > 200*time.Millisecond {
-		t.Fatalf("聚合窗口被异常拉长: %v", elapsed)
+	// 3. 持续间隔到达不无限顺延窗口（防饥饿）：留足虚拟化时钟裕度并确定性校验 deadline 恒定
+	qBurst := newSystemToastQueue(500*time.Millisecond, send)
+	defer qBurst.Stop()
+	addTo(qBurst, 100, 0)
+	qBurst.mu.Lock()
+	firstDeadline := qBurst.deadline
+	qBurst.mu.Unlock()
+	time.Sleep(25 * time.Millisecond)
+	addTo(qBurst, 101, 1)
+	qBurst.mu.Lock()
+	secondDeadline := qBurst.deadline
+	qBurst.mu.Unlock()
+	if firstDeadline.IsZero() || !secondDeadline.Equal(firstDeadline) {
+		t.Fatalf("后续邮件入队不应顺延聚合窗口: first=%v second=%v", firstDeadline, secondDeadline)
 	}
+	expect("收到 2 封新邮件", "工作、QQ 个人 · 最新：测试者 - 主题101")
 
 	// 4. ClearPending 按单账户与全量精准清理
 	add(200, 0)
@@ -78,6 +87,6 @@ func TestToastBurstAndClear(t *testing.T) {
 	select {
 	case got := <-msgs:
 		t.Fatalf("已清空仍弹通知: %v", got)
-	case <-time.After(80 * time.Millisecond):
+	case <-time.After(200 * time.Millisecond):
 	}
 }
