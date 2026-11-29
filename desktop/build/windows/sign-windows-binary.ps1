@@ -9,6 +9,9 @@ if (-not (Test-Path -LiteralPath $FilePath)) {
 }
 $resolvedTarget = (Resolve-Path -LiteralPath $FilePath).Path
 $timestampUrl = "http://timestamp.digicert.com"
+# 打包子进程可能继承不同 PowerShell 版本的模块路径；使用当前运行时自带的签名模块。
+$securityModule = Join-Path $PSHOME "Modules\Microsoft.PowerShell.Security\Microsoft.PowerShell.Security.psd1"
+Import-Module -Name $securityModule -ErrorAction Stop
 
 function Find-SignTool {
   $cmd = Get-Command signtool -ErrorAction SilentlyContinue
@@ -72,7 +75,6 @@ if ($pfxB64 -ne "") {
 } else {
   $cert = Find-LocalCodeSigningCertificate
   if (-not $cert) {
-    Import-Module Microsoft.PowerShell.Security
     $cert = New-SelfSignedCertificate `
       -Type CodeSigningCert `
       -Subject "CN=OmniMail" `
