@@ -9,6 +9,7 @@ var extraSchemaStatements = []string{
 		message_id     TEXT NOT NULL DEFAULT '',
 		remote_mailbox TEXT NOT NULL DEFAULT '',
 		remote_uid     INTEGER NOT NULL DEFAULT 0,
+		remote_msg_id  TEXT NOT NULL DEFAULT '',
 		op_type        TEXT NOT NULL,
 		target_folder  TEXT NOT NULL DEFAULT '',
 		retry_count    INTEGER NOT NULL DEFAULT 0,

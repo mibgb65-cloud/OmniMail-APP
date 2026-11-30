@@ -4,6 +4,8 @@ OmniMail 是一款开源、无云端登录、本地优先（Local-First）的多
 
 ## 当前已实现验收范围
 
+- **Fastmail 与通用 JMAP 邮箱**：Fastmail 使用预填官方端点和 API 令牌；Stalwart、Cyrus 等兼容服务可自动发现或填写 HTTPS Session 地址，支持 Bearer Token / Basic Auth。账户接入后支持统一收件、历史回填、附件下载和离线邮件操作；如提供 JMAP Submission 则可从 OmniMail 发信。启用实时推送时优先使用 SSE；不可用时后台定时轮询。
+
 - **作用域全部已读**：列表顶栏、文件夹/账户右键、命令面板和 `Ctrl+Shift+A` 共用同一操作。1–50 封直接执行，超过 50 封先确认；6 秒内可撤销，只恢复本次实际改过的邮件。首次接入、UID 重建和历史回填不弹新邮件通知，也不发送休假回复。
 
 - **无登录本地多空间与安全存储**：支持多独立本地空间（`profiles/<id>/`）自由切换与物理目录隔离、Argon2id 空间 PIN 锁、Windows DPAPI 加密凭据盒（`secrets.vault`）、SQLite WAL 16 表本地关系库与 Zstd 压缩 CAS 内容寻址存储（`blobs/raw/*.eml.zst`、`blobs/attachments/`）。

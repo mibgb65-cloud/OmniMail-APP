@@ -33,16 +33,20 @@ func DownloadAttachment(
 	cacheLimitBytes int64,
 ) (search.AttachmentDTO, error) {
 	var msgID, fn, ext, kind, status, blobSHA, prevTxt, accID, mbID, rawBlobSHA string
+	var remoteBlobID, mimeType, protocol string
 	var sizeBytes int64
 	var remoteUID uint32
 
 	err := db.QueryRow(`
 		SELECT a.message_id, a.filename, a.ext, a.size_bytes, a.kind, a.status, a.blob_sha256, a.preview_text,
-		       m.account_id, m.remote_mailbox_id, m.remote_uid, m.raw_blob_sha256
+		       m.account_id, m.remote_mailbox_id, m.remote_uid, m.raw_blob_sha256,
+		       a.remote_blob_id, a.mime_type, acc.protocol
 		FROM attachments a
 		JOIN messages m ON m.id = a.message_id
+		JOIN accounts acc ON acc.id = m.account_id
 		WHERE a.id = ?
-	`, attachmentID).Scan(&msgID, &fn, &ext, &sizeBytes, &kind, &status, &blobSHA, &prevTxt, &accID, &mbID, &remoteUID, &rawBlobSHA)
+	`, attachmentID).Scan(&msgID, &fn, &ext, &sizeBytes, &kind, &status, &blobSHA, &prevTxt, &accID, &mbID, &remoteUID, &rawBlobSHA,
+		&remoteBlobID, &mimeType, &protocol)
 	if err != nil {
 		return search.AttachmentDTO{}, apperr.New(apperr.CodeNotFound, "未找到指定附件记录")
 	}
@@ -58,6 +62,14 @@ func DownloadAttachment(
 	}
 
 	emitAttProgress(bus, attachmentID, "downloading", 15, 0, sizeBytes)
+	if protocol == "jmap" && remoteBlobID != "" {
+		item := buildAttDTO(attachmentID, fn, ext, kind, "remote", prevTxt, sizeBytes)
+		result, err := downloadJMAPAttachment(ctx, db, vault, blobs, bus, item, accID, remoteBlobID, mimeType, cacheLimitBytes)
+		if err != nil {
+			emitAttProgress(bus, attachmentID, "failed", 0, 0, sizeBytes)
+		}
+		return result, err
+	}
 
 	var rawEML []byte
 	if rawBlobSHA != "" {

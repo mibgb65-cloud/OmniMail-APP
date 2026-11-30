@@ -14,6 +14,8 @@ import {
 import { Icon } from "../common/Icon";
 import { ProviderIcon } from "../common/ProviderIcon";
 import { AccountIdentityFields } from "./AccountIdentityFields";
+import { RemoveAccountCard } from "./RemoveAccountCard";
+import { JmapAccountCard } from "./JmapAccountCard";
 
 export function AccountDetailView({
   accountId,
@@ -94,7 +96,10 @@ export function AccountDetailView({
   const openOverlay = workspace.setOverlay;
   const isDefault = workspace.settings.defaultSendAccountId === detail.id;
   const headerTitle = resolveSidebarAccountTitle(detail, lang);
-  const protoLine = `${detail.email} · IMAP: ${detail.imap.host}:${detail.imap.port} · SMTP: ${detail.smtp.host}:${detail.smtp.port}`;
+  const protoLine =
+    detail.protocol === "jmap"
+      ? `${detail.email} · JMAP`
+      : `${detail.email} · IMAP: ${detail.imap.host}:${detail.imap.port} · SMTP: ${detail.smtp.host}:${detail.smtp.port}`;
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
@@ -102,7 +107,7 @@ export function AccountDetailView({
         <button type="button" className="btn btn-ghost btn-sm" onClick={onBack}>
           <Icon name="arrowLeft" size={14} /> {t("settings.backToAccountsList")}
         </button>
-        {!isDefault && (
+        {!isDefault && detail.sendMode !== "receive-only" && (
           <button
             type="button"
             className="btn btn-secondary btn-sm"
@@ -143,15 +148,17 @@ export function AccountDetailView({
             {t("settings.renameQuickTip")}
           </div>
           <div className="row" style={{ gap: 8 }}>
-            <button
-              type="button"
-              className="btn btn-secondary btn-sm"
-              onClick={() =>
-                openOverlay({ type: "account-server", accountId: detail.id })
-              }
-            >
-              {t("settings.editServerParams")}
-            </button>
+            {detail.protocol !== "jmap" && (
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={() =>
+                  openOverlay({ type: "account-server", accountId: detail.id })
+                }
+              >
+                {t("settings.editServerParams")}
+              </button>
+            )}
             <button
               type="button"
               className="btn btn-secondary btn-sm"
@@ -175,32 +182,17 @@ export function AccountDetailView({
         </div>
       </div>
 
-      <div className="settings-card">
-        <div className="row-between">
-          <div>
-            <strong style={{ fontSize: 13, color: "var(--status-danger)" }}>
-              {t("settings.removeAccountTitle")}
-            </strong>
-            <div className="text-xs text-muted">
-              {t("settings.removeAccountDesc")}
-            </div>
-          </div>
-          <button
-            type="button"
-            className="btn btn-danger btn-sm"
-            onClick={() =>
-              openOverlay({
-                type: "danger-confirm",
-                kind: "remove-account",
-                targetId: detail.id,
-                targetLabel: headerTitle,
-              })
-            }
-          >
-            {t("settings.removeAccountBtn")}
-          </button>
-        </div>
-      </div>
+      {detail.protocol === "jmap" && <JmapAccountCard account={detail} />}
+      <RemoveAccountCard
+        onRemove={() =>
+          openOverlay({
+            type: "danger-confirm",
+            kind: "remove-account",
+            targetId: detail.id,
+            targetLabel: headerTitle,
+          })
+        }
+      />
     </div>
   );
 }

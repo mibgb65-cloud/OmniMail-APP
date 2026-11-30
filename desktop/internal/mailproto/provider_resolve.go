@@ -70,6 +70,9 @@ func ResolveProviderByEmail(email string) ProviderPreset {
 	}
 	domain := cleaned[at+1:]
 
+	if IsFastmailDomain(domain) {
+		return PresetByID("fastmail")
+	}
 	if isOutlookConsumerDomain(domain) {
 		p := PresetByID("outlook")
 		p.DefaultSmtpHost = "smtp-mail.outlook.com"

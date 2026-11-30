@@ -16,6 +16,7 @@ import (
 )
 
 type backfillMailboxRow struct {
+	RemoteID    string
 	ID          string
 	AccountID   string
 	RemoteName  string

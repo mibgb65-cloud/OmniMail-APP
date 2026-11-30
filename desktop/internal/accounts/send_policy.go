@@ -12,11 +12,12 @@ type SendMode string
 const (
 	SendSMTP        SendMode = "smtp"
 	SendGraph       SendMode = "graph"
+	SendJMAP        SendMode = "jmap"
 	SendReceiveOnly SendMode = "receive-only"
 )
 
 func ReceiveOnlyError() error {
-	return apperr.New(apperr.CodeReceiveOnly, "此邮箱目前仅能收件，无法发送。请改用其他发件账号，或在 Outlook 网页端发送。")
+	return apperr.New(apperr.CodeReceiveOnly, "此邮箱目前仅能收件，无法发送。请改用其他发件账号，或在邮箱服务商网页端发送。")
 }
 
 func GetSendMode(db *sql.DB, accountID string) (SendMode, error) {

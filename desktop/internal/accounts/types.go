@@ -39,6 +39,10 @@ type EmailAccountDTO struct {
 	IsDefault         bool           `json:"isDefault"`
 	HasCredential     bool           `json:"hasCredential"`
 	SendMode          SendMode       `json:"sendMode"`
+	Protocol          string         `json:"protocol"`
+	JmapSessionURL    string         `json:"jmapSessionUrl,omitempty"`
+	JmapPushState     string         `json:"jmapPushState,omitempty"`
+	JmapEmailState    string         `json:"jmapEmailState,omitempty"`
 }
 
 type ConnectRequest struct {
@@ -59,6 +63,8 @@ type ConnectRequest struct {
 	SmtpSecurity    string `json:"smtpSecurity"`
 	CertFingerprint string `json:"certFingerprint,omitempty"`
 	SkipProbe       bool   `json:"skipProbe,omitempty"`
+	Protocol        string `json:"protocol,omitempty"`
+	JmapSessionURL  string `json:"jmapSessionUrl,omitempty"`
 }
 
 type UpdateRequest struct {
@@ -75,6 +81,9 @@ type UpdateRequest struct {
 	ImapIdle          *bool           `json:"imapIdle,omitempty"`
 	OfflineWindowDays *int            `json:"offlineWindowDays,omitempty"`
 	IsDefault         *bool           `json:"isDefault,omitempty"`
+	JmapSessionURL    *string         `json:"jmapSessionUrl,omitempty"`
+	AuthMode          *string         `json:"authMode,omitempty"`
+	Username          *string         `json:"username,omitempty"`
 }
 
 func FormatRelativeSyncTime(unixMs int64) string {

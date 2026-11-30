@@ -1,5 +1,6 @@
 import aliyunExmailPng from "../../assets/providers/aliyun_exmail.png";
 import feishuPng from "../../assets/providers/feishu.png";
+import fastmailSvg from "../../assets/providers/fastmail.svg";
 import gmailPng from "../../assets/providers/gmail.png";
 import icloudPng from "../../assets/providers/icloud.png";
 import linuxdoPng from "../../assets/providers/linuxdo.png";
@@ -36,6 +37,7 @@ export const OFFICIAL_ICONS: Partial<Record<ProviderId, string>> = {
   feishu: feishuPng,
   mail263: mail263Png,
   zoho_exmail: zohoExmailPng,
+  fastmail: fastmailSvg,
 };
 
 interface ProviderIconProps {

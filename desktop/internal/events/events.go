@@ -59,6 +59,8 @@ type AccountStatusPayload struct {
 	Status       string `json:"status"`
 	LastError    string `json:"lastError"`
 	LastSyncedAt int64  `json:"lastSyncedAt"`
+	PushState    string `json:"pushState,omitempty"`
+	LastPushAt   int64  `json:"lastPushAt,omitempty"`
 }
 
 type SyncProgressPayload struct {

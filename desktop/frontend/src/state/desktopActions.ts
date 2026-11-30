@@ -11,6 +11,7 @@ import {
 import type { PickedFileInfo } from "../../bindings/omnimail/models";
 import { t } from "../i18n";
 import type { AppSettings } from "../types/settings";
+import type { AccountStatusEvent } from "./accountSyncState";
 import { addedMailIds } from "./mailListArrivalPolicy";
 import { isWailsDesktop, parseMailtoUrl } from "./storageHelpers";
 import { isLiveSyncProgress, type LiveSyncProgress } from "./syncProgress";
@@ -68,11 +69,7 @@ export interface RuntimeEventHandlers {
   onTraySyncAll: () => void;
   onOpenExternalFile: (fileName: string) => void;
   onProfileSwitched: () => void;
-  onAccountStatus: (p: {
-    accountId: string;
-    status: string;
-    lastError?: string;
-  }) => void;
+  onAccountStatus: (p: AccountStatusEvent) => void;
   onSyncProgress: (p: LiveSyncProgress) => void;
   onMailDelta?: (addedIds: readonly string[]) => void;
   onAttachmentProgress?: (p: {
@@ -108,13 +105,7 @@ export function useDesktopRuntimeEvents(h: RuntimeEventHandlers) {
       Events.On("omnimail:profile:switched", () => h.onProfileSwitched()),
       Events.On("omnimail:account:status", (ev) => {
         if (ev.data && typeof ev.data === "object") {
-          h.onAccountStatus(
-            ev.data as {
-              accountId: string;
-              status: string;
-              lastError?: string;
-            },
-          );
+          h.onAccountStatus(ev.data as AccountStatusEvent);
         }
       }),
       Events.On("omnimail:sync:progress", (ev) => {

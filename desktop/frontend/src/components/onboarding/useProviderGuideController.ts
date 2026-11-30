@@ -10,6 +10,10 @@ import type { ProviderGuideDraftSnapshot } from "../../state/useAccountConnectSt
 import type { ProviderId } from "../../types/account";
 import { resolveConciseProviderLabel } from "../../utils/accountDisplay";
 import type { AsyncActionStatus } from "../common/AsyncActionButton";
+import {
+  validJmapCredential,
+  type JmapConnection,
+} from "../common/jmap/jmapConnection";
 import { resolveAccountName } from "./ProviderConnectShell";
 
 export function useProviderGuideController(
@@ -38,6 +42,14 @@ export function useProviderGuideController(
     () => restoredDraft?.detectedMx ?? null,
   );
   const [secret, setSecret] = useState(() => restoredDraft?.secret ?? "");
+  const [jmap, setJmap] = useState<JmapConnection>(
+    () =>
+      restoredDraft?.jmap ?? {
+        authMode: "token",
+        sessionUrl: rawMeta.defaultJmapSessionUrl ?? "",
+        username: "",
+      },
+  );
   const [imapHost, setImapHost] = useState(
     () => restoredDraft?.imapHost ?? rawMeta.defaultImapHost,
   );
@@ -58,10 +70,13 @@ export function useProviderGuideController(
     restoredDraft ? (restored?.report ?? null) : null,
   );
 
-  const formReady =
-    email.trim().includes("@") &&
-    secret.trim().length >= 4 &&
-    Boolean(imapHost.trim() && smtpHost.trim());
+  const isJmap = meta.protocol === "jmap";
+  const formReady = isJmap
+    ? /^[^\s@]+@[^\s@]+$/.test(email.trim()) &&
+      validJmapCredential(jmap, secret)
+    : email.trim().includes("@") &&
+      secret.trim().length >= 4 &&
+      Boolean(imapHost.trim() && smtpHost.trim());
 
   const bindField =
     <T>(setter: (v: T) => void) =>
@@ -71,7 +86,7 @@ export function useProviderGuideController(
     };
 
   const autoResolveEmail = async (val: string) => {
-    if (!val.includes("@")) return;
+    if (isJmap || !val.includes("@")) return;
     const p = await accountApi.resolveProviderByEmail(val).catch(() => null);
     if (!p?.defaultImapHost) return;
     setImapHost(p.defaultImapHost);
@@ -92,6 +107,7 @@ export function useProviderGuideController(
   };
 
   const handleTestAndConnect = () => {
+    if (!formReady) return;
     const trimmedEmail = email.trim();
     const resolvedName = resolveAccountName(
       accountName,
@@ -111,6 +127,7 @@ export function useProviderGuideController(
       imapPort,
       smtpHost: smtpHost.trim(),
       smtpPort,
+      jmap: isJmap ? jmap : undefined,
     };
     const req = {
       name: resolvedName,
@@ -126,6 +143,15 @@ export function useProviderGuideController(
       smtpHost: smtpHost.trim(),
       smtpPort,
       smtpSecurity: smtpPort === 587 ? "STARTTLS" : "SSL/TLS",
+      ...(isJmap
+        ? {
+            protocol: "jmap",
+            jmapSessionUrl: jmap.sessionUrl.trim(),
+            certFingerprint: jmap.certFingerprint?.trim(),
+            authMode: jmap.authMode,
+            username: jmap.authMode === "basic" ? jmap.username.trim() : "",
+          }
+        : {}),
     };
     connectStore.startCredentialConnect({
       replaceTaskId: restoreTaskId,
@@ -155,6 +181,9 @@ export function useProviderGuideController(
     stepLabel,
     report,
     formReady,
+    isJmap,
+    jmap,
+    setJmap,
     bindField,
     setEmail,
     setAccountName,

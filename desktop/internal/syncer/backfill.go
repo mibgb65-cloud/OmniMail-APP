@@ -57,7 +57,7 @@ func (m *Manager) lockBackfill(accountID, folder string) func() {
 func listBackfillMailboxes(db *sql.DB, accountID, folder string) ([]backfillMailboxRow, error) {
 	query := `
 		SELECT rm.id, rm.account_id, rm.remote_name, rm.local_folder,
-		       rm.uid_validity, rm.oldest_uid, rm.last_uid, rm.total_count
+		       rm.uid_validity, rm.oldest_uid, rm.last_uid, rm.total_count, rm.remote_id
 		FROM remote_mailboxes rm
 		WHERE rm.local_folder = ? AND rm.history_exhausted = 0`
 	args := []any{folder}
@@ -80,7 +80,7 @@ func listBackfillMailboxes(db *sql.DB, accountID, folder string) ([]backfillMail
 		var r backfillMailboxRow
 		if err := rows.Scan(
 			&r.ID, &r.AccountID, &r.RemoteName, &r.LocalFolder,
-			&r.UIDValidity, &r.OldestUID, &r.LastUID, &r.TotalCount,
+			&r.UIDValidity, &r.OldestUID, &r.LastUID, &r.TotalCount, &r.RemoteID,
 		); err == nil {
 			out = append(out, r)
 		}
@@ -148,7 +148,12 @@ func (m *Manager) LoadOlderMessages(
 			firstErr = err
 			break
 		}
-		n, err := backfillSingleMailboxIMAP(runCtx, sess, tm, hooks, mb, remaining)
+		var n int
+		if mb.RemoteID != "" {
+			n, err = backfillJMAPFolder(runCtx, sess, hooks, mb, remaining)
+		} else {
+			n, err = backfillSingleMailboxIMAP(runCtx, sess, tm, hooks, mb, remaining)
+		}
 		totalFetched += n
 		if n > 0 {
 			remaining -= n

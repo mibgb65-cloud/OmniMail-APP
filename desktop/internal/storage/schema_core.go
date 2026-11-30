@@ -1,7 +1,6 @@
 package storage
 
-var coreSchemaStatements = []string{
-	`CREATE TABLE IF NOT EXISTS accounts (
+const accountsColumns = `
 		id                  TEXT PRIMARY KEY,
 		name                TEXT NOT NULL,
 		short_tag           TEXT NOT NULL,
@@ -26,9 +25,25 @@ var coreSchemaStatements = []string{
 		imap_idle           INTEGER NOT NULL DEFAULT 1,
 		offline_window_days INTEGER NOT NULL DEFAULT 90,
 		is_default          INTEGER NOT NULL DEFAULT 0,
-		created_at          INTEGER NOT NULL
-	);`,
+		created_at          INTEGER NOT NULL`
 
+const accountSendModeJMAP = `send_mode TEXT NOT NULL DEFAULT 'smtp' CHECK(send_mode IN ('smtp','graph','jmap','receive-only'))`
+
+const jmapAccountColumns = `
+		protocol TEXT NOT NULL DEFAULT 'imap' CHECK(protocol IN ('imap','jmap')),
+		jmap_session_url TEXT NOT NULL DEFAULT '',
+		jmap_account_id TEXT NOT NULL DEFAULT '',
+		jmap_email_state TEXT NOT NULL DEFAULT '',
+		jmap_mailbox_state TEXT NOT NULL DEFAULT '',
+		jmap_identity_id TEXT NOT NULL DEFAULT '',
+		jmap_push_state TEXT NOT NULL DEFAULT 'idle'
+			CHECK(jmap_push_state IN ('idle','sse_connected','polling_fallback','reconnecting','disabled'))`
+
+const jmapRemoteIDIndex = `CREATE UNIQUE INDEX IF NOT EXISTS idx_msg_acc_remote_id
+	ON messages(account_id, remote_msg_id) WHERE remote_msg_id <> '';`
+
+var coreSchemaStatements = []string{
+	`CREATE TABLE IF NOT EXISTS accounts (` + accountsColumns + `,` + accountSendModeJMAP + `,` + jmapAccountColumns + `);`,
 	`CREATE TABLE IF NOT EXISTS remote_mailboxes (
 		id                TEXT PRIMARY KEY,
 		account_id        TEXT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
@@ -41,6 +56,8 @@ var coreSchemaStatements = []string{
 		highest_modseq    INTEGER NOT NULL DEFAULT 0,
 		total_count       INTEGER NOT NULL DEFAULT 0,
 		unread_count      INTEGER NOT NULL DEFAULT 0,
+		remote_id         TEXT NOT NULL DEFAULT '',
+		remote_role       TEXT NOT NULL DEFAULT '',
 		updated_at        INTEGER NOT NULL
 	);`,
 
@@ -93,8 +110,12 @@ var coreSchemaStatements = []string{
 		ai_summarized         INTEGER NOT NULL DEFAULT 0,
 		ai_blocked            INTEGER NOT NULL DEFAULT 0,
 		trusted_sender        INTEGER NOT NULL DEFAULT 0,
-		size_bytes            INTEGER NOT NULL DEFAULT 0
+		size_bytes            INTEGER NOT NULL DEFAULT 0,
+		remote_msg_id         TEXT NOT NULL DEFAULT '',
+		remote_blob_id        TEXT NOT NULL DEFAULT '',
+		remote_thread_id      TEXT NOT NULL DEFAULT ''
 	);`,
+	jmapRemoteIDIndex,
 	`CREATE UNIQUE INDEX IF NOT EXISTS idx_msg_acc_mb_uid ON messages(account_id, remote_mailbox_id, remote_uid) WHERE remote_uid > 0;`,
 	`CREATE INDEX IF NOT EXISTS idx_msg_folder_time ON messages(folder, received_at DESC);`,
 	`CREATE INDEX IF NOT EXISTS idx_msg_account_time ON messages(account_id, received_at DESC);`,
@@ -129,7 +150,8 @@ var coreSchemaStatements = []string{
 		blob_sha256    TEXT NOT NULL DEFAULT '',
 		local_path     TEXT NOT NULL DEFAULT '',
 		preview_text   TEXT NOT NULL DEFAULT '',
-		last_access_at INTEGER NOT NULL DEFAULT 0
+		last_access_at INTEGER NOT NULL DEFAULT 0,
+		remote_blob_id TEXT NOT NULL DEFAULT ''
 	);`,
 	`CREATE INDEX IF NOT EXISTS idx_att_msg ON attachments(message_id);`,
 

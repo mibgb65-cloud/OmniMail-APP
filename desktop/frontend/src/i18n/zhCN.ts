@@ -6,6 +6,7 @@ import { contacts } from "./zh/contacts.ts";
 import { externalLink } from "./zh/externalLink.ts";
 import { imageLightbox } from "./zh/imageLightbox.ts";
 import { labelPopover } from "./zh/labelPopover.ts";
+import { jmap, jmapErrors } from "./zh/jmap.ts";
 import { mailList, reader, security } from "./zh/mailAndSecurity.ts";
 import { mailListBackfill } from "./zh/mailListBackfill.ts";
 import { mcp, mcpErrors } from "./zh/mcp.ts";
@@ -71,6 +72,7 @@ export const zhCN = {
   },
   muse,
   workbuddy,
+  jmap,
   mcp,
   updater,
   toasts,
@@ -79,6 +81,7 @@ export const zhCN = {
     ...sensitiveGuardErrors,
     ...museErrors,
     ...workbuddyErrors,
+    ...jmapErrors,
     ...mcpErrors,
   },
 };

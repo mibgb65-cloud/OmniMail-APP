@@ -19,15 +19,17 @@ type EmailAddress struct {
 }
 
 type ParsedAttachment struct {
-	PartID      string
-	Filename    string
-	Ext         string
-	MimeType    string
-	ContentID   string
-	IsInline    bool
-	Kind        string
-	PreviewText string
-	Data        []byte
+	PartID       string
+	Filename     string
+	Ext          string
+	MimeType     string
+	ContentID    string
+	IsInline     bool
+	Kind         string
+	PreviewText  string
+	Data         []byte
+	RemoteBlobID string
+	RemoteSize   int64
 }
 
 type ParsedEmail struct {

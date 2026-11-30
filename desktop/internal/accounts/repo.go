@@ -18,6 +18,7 @@ func List(db *sql.DB, vault *security.Vault) ([]EmailAccountDTO, error) {
 		       a.auth_mode, a.status, a.last_error, a.last_synced_at, a.sender_name, a.reply_to,
 		       a.signature, a.imap_host, a.imap_port, a.imap_security, a.smtp_host, a.smtp_port,
 		       a.smtp_security, a.cert_fingerprint, a.imap_idle, a.offline_window_days, a.is_default, a.send_mode,
+		       a.protocol, a.jmap_session_url, a.jmap_push_state, a.jmap_email_state,
 		       (SELECT COUNT(1) FROM messages m WHERE m.account_id = a.id AND m.folder = 'inbox' AND m.is_unread = 1),
 		       (SELECT COUNT(1) FROM messages m WHERE m.account_id = a.id),
 		       (SELECT COALESCE(SUM(m.size_bytes), 0) FROM messages m WHERE m.account_id = a.id),
@@ -42,6 +43,7 @@ func List(db *sql.DB, vault *security.Vault) ([]EmailAccountDTO, error) {
 			&item.Imap.Host, &item.Imap.Port, &item.Imap.Security,
 			&item.Smtp.Host, &item.Smtp.Port, &item.Smtp.Security,
 			&item.CertFingerprint, &idleInt, &item.OfflineWindowDays, &defInt, &item.SendMode,
+			&item.Protocol, &item.JmapSessionURL, &item.JmapPushState, &item.JmapEmailState,
 			&item.UnreadCount, &item.IndexedEmails, &msgBytes, &attBytes,
 		); err != nil {
 			return nil, err
@@ -55,7 +57,9 @@ func List(db *sql.DB, vault *security.Vault) ([]EmailAccountDTO, error) {
 		item.StorageMb = math.Round((float64(msgBytes)/(1024*1024))*10) / 10
 		item.AttachmentCacheMb = math.Round((float64(attBytes)/(1024*1024))*10) / 10
 		if vault != nil {
-			if item.AuthMode == "oauth" {
+			if item.Protocol == "jmap" {
+				_, item.HasCredential = vault.Get(VaultJMAPKey(item.ID))
+			} else if item.AuthMode == "oauth" {
 				_, item.HasCredential = vault.Get(oauth.VaultOAuthKey(item.ID))
 			} else {
 				_, item.HasCredential = vault.Get(VaultImapPassKey(item.ID))
@@ -63,7 +67,7 @@ func List(db *sql.DB, vault *security.Vault) ([]EmailAccountDTO, error) {
 		}
 		out = append(out, item)
 	}
-	return out, nil
+	return out, rows.Err()
 }
 
 func GetByID(db *sql.DB, vault *security.Vault, accountID string) (EmailAccountDTO, error) {
@@ -90,6 +94,9 @@ func ResolveEndpointConfig(
 	dto, err := GetByID(db, vault, accountID)
 	if err != nil {
 		return mailproto.EndpointConfig{}, EmailAccountDTO{}, err
+	}
+	if dto.Protocol == "jmap" {
+		return mailproto.EndpointConfig{}, dto, apperr.New(apperr.CodeInvalidInput, "此邮箱使用 JMAP，不支持 IMAP 或 SMTP 直连")
 	}
 	cfg := mailproto.EndpointConfig{
 		Provider:        dto.Provider,

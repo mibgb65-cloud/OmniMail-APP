@@ -1,8 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import type { ProbeStepResult } from "../../../bindings/omnimail/internal/mailproto/models";
-import { useI18n, type TranslationKey } from "../../i18n";
+import { useI18n } from "../../i18n";
 import { AsyncStateGlyph } from "./AsyncStateGlyph";
 import { HandshakeStepError } from "./HandshakeStepError";
+import {
+  IMAP_HANDSHAKE_STEPS,
+  JMAP_HANDSHAKE_STEPS,
+} from "./handshakeStepDefinitions";
 
 export interface HandshakeReportLike {
   ok?: boolean;
@@ -12,43 +16,26 @@ export interface HandshakeReportLike {
   steps?: ProbeStepResult[] | null;
 }
 
-const CANONICAL_STEPS: ReadonlyArray<{
-  stage: string;
-  num: number;
-  short: string;
-  titleKey: TranslationKey;
-}> = [
-  { stage: "dns", num: 1, short: "1/4 DNS", titleKey: "common.handshakeStep1" },
-  { stage: "tls", num: 2, short: "2/4 TLS", titleKey: "common.handshakeStep2" },
-  {
-    stage: "imap",
-    num: 3,
-    short: "3/4 IMAP",
-    titleKey: "common.handshakeStep3",
-  },
-  {
-    stage: "smtp",
-    num: 4,
-    short: "4/4 SMTP",
-    titleKey: "common.handshakeStep4",
-  },
-];
-
 export function HandshakeSteps({
   running,
   report,
   endpointHint,
   onStepLabelChange,
+  protocol,
 }: {
   running: boolean;
   report: HandshakeReportLike | null;
   endpointHint?: string;
   onStepLabelChange?: (loadingText: string) => void;
+  protocol?: "imap" | "jmap";
 }) {
-  const { t } = useI18n();
+  const { t, localizeText } = useI18n();
   const [activeIdx, setActiveIdx] = useState(0);
   const cbRef = useRef(onStepLabelChange);
   const tRef = useRef(t);
+  const isJmap =
+    protocol === "jmap" || report?.steps?.[0]?.stage === "discovery";
+  const steps = isJmap ? JMAP_HANDSHAKE_STEPS : IMAP_HANDSHAKE_STEPS;
 
   useEffect(() => {
     cbRef.current = onStepLabelChange;
@@ -61,7 +48,7 @@ export function HandshakeSteps({
       setActiveIdx(0);
       cbRef.current?.(
         tRef.current("common.handshakeRunning", {
-          step: CANONICAL_STEPS[0].short,
+          step: steps[0].short,
         }),
       );
     }, 0);
@@ -70,7 +57,7 @@ export function HandshakeSteps({
         const next = Math.min(3, prev + 1);
         cbRef.current?.(
           tRef.current("common.handshakeRunning", {
-            step: CANONICAL_STEPS[next].short,
+            step: steps[next].short,
           }),
         );
         return next;
@@ -80,7 +67,7 @@ export function HandshakeSteps({
       window.clearTimeout(resetTimer);
       window.clearInterval(interval);
     };
-  }, [running]);
+  }, [running, steps]);
 
   if (!running && !report) return null;
 
@@ -111,7 +98,10 @@ export function HandshakeSteps({
     ? endpointHint
       ? t("common.handshakeConnecting", { endpoint: endpointHint })
       : t("common.handshakeVerifyingChain")
-    : [report?.proxyHint, report?.summary].filter(Boolean).join(" · ") ||
+    : [report?.proxyHint, report?.summary]
+        .filter((value): value is string => Boolean(value))
+        .map(localizeText)
+        .join(" · ") ||
       (allOk ? t("common.handshakeAllOk") : t("common.handshakeFailedHint"));
 
   return (
@@ -124,7 +114,7 @@ export function HandshakeSteps({
       </div>
 
       <div className="handshake-list">
-        {CANONICAL_STEPS.map((meta, idx) => {
+        {steps.map((meta, idx) => {
           const real = rawSteps[idx];
           const phase: "done" | "active" | "failed" | "pending" = running
             ? idx < activeIdx
@@ -146,7 +136,7 @@ export function HandshakeSteps({
                 : phase === "done"
                   ? real
                     ? [
-                        real.detail,
+                        localizeText(real.detail),
                         real.durationMs > 0 ? `${real.durationMs}ms` : "",
                       ]
                         .filter(Boolean)
@@ -174,7 +164,7 @@ export function HandshakeSteps({
                     )}
                   </span>
                   <span className="handshake-step-title truncate">
-                    {real?.label
+                    {real?.label && !isJmap
                       ? `${meta.num}. ${real.label}`
                       : t(meta.titleKey)}
                   </span>

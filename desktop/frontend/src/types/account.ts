@@ -16,11 +16,26 @@ export type ProviderId =
   | "zoho_exmail"
   | "muse"
   | "workbuddy"
+  | "fastmail"
+  | "jmap"
   | "imap";
 
 export type ProviderCategory = "agent" | "standard" | "enterprise";
 
-export type AuthMode = "oauth" | "authcode" | "app-password" | "token" | "imap";
+export type AuthMode =
+  "oauth" | "authcode" | "app-password" | "token" | "basic" | "imap";
+export const jmapPushStates = [
+  "idle",
+  "sse_connected",
+  "polling_fallback",
+  "reconnecting",
+  "disabled",
+] as const;
+export type JmapPushState = (typeof jmapPushStates)[number];
+
+export function parseJmapPushState(state?: string): JmapPushState | undefined {
+  return jmapPushStates.find((item) => item === state);
+}
 
 export interface ServerEndpoint {
   host: string;
@@ -37,7 +52,14 @@ export interface EmailAccount {
   providerLabel: string;
   authMode: AuthMode;
   status: "connected" | "syncing" | "auth-expired" | "error";
-  sendMode?: "smtp" | "graph" | "receive-only";
+  sendMode?: "smtp" | "graph" | "jmap" | "receive-only";
+  protocol?: "imap" | "jmap";
+  username?: string;
+  certFingerprint?: string;
+  jmapSessionUrl?: string;
+  jmapPushState?: JmapPushState;
+  jmapEmailState?: string;
+  lastPushAt?: number;
   lastError?: string;
   unreadCount: number;
   lastSyncedAt: string;
@@ -75,4 +97,6 @@ export interface ProviderCatalogItem {
   defaultSmtpHost: string;
   defaultSmtpPort: number;
   note?: string;
+  protocol?: "imap" | "jmap";
+  defaultJmapSessionUrl?: string;
 }

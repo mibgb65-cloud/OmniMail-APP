@@ -1,32 +1,35 @@
 package mailproto
 
 type ProviderPreset struct {
-	ID                  string   `json:"id"`
-	Name                string   `json:"name"`
-	Subtitle            string   `json:"subtitle"`
-	BadgeText           string   `json:"badgeText"`
-	BadgeTone           string   `json:"badgeTone"`
-	AuthMode            string   `json:"authMode"`
-	SupportsAppPassword bool     `json:"supportsAppPassword"`
-	OfficialIcon        bool     `json:"officialIcon"`
-	GuideTitle          string   `json:"guideTitle"`
-	GuideSummary        string   `json:"guideSummary"`
-	Steps               []string `json:"steps"`
-	DefaultImapHost     string   `json:"defaultImapHost"`
-	DefaultImapPort     int      `json:"defaultImapPort"`
-	DefaultImapSecurity string   `json:"defaultImapSecurity"`
-	DefaultSmtpHost     string   `json:"defaultSmtpHost"`
-	DefaultSmtpPort     int      `json:"defaultSmtpPort"`
-	DefaultSmtpSecurity string   `json:"defaultSmtpSecurity"`
-	AutoAppendsSent     bool     `json:"autoAppendsSent"`
-	RequiresIMAPID      bool     `json:"requiresImapId"`
-	Note                string   `json:"note,omitempty"`
-	DetectedVia         string   `json:"detectedVia,omitempty"`
+	ID                    string   `json:"id"`
+	Name                  string   `json:"name"`
+	Subtitle              string   `json:"subtitle"`
+	BadgeText             string   `json:"badgeText"`
+	BadgeTone             string   `json:"badgeTone"`
+	AuthMode              string   `json:"authMode"`
+	SupportsAppPassword   bool     `json:"supportsAppPassword"`
+	OfficialIcon          bool     `json:"officialIcon"`
+	GuideTitle            string   `json:"guideTitle"`
+	GuideSummary          string   `json:"guideSummary"`
+	Steps                 []string `json:"steps"`
+	DefaultImapHost       string   `json:"defaultImapHost"`
+	DefaultImapPort       int      `json:"defaultImapPort"`
+	DefaultImapSecurity   string   `json:"defaultImapSecurity"`
+	DefaultSmtpHost       string   `json:"defaultSmtpHost"`
+	DefaultSmtpPort       int      `json:"defaultSmtpPort"`
+	DefaultSmtpSecurity   string   `json:"defaultSmtpSecurity"`
+	AutoAppendsSent       bool     `json:"autoAppendsSent"`
+	RequiresIMAPID        bool     `json:"requiresImapId"`
+	Note                  string   `json:"note,omitempty"`
+	DetectedVia           string   `json:"detectedVia,omitempty"`
+	Protocol              string   `json:"protocol,omitempty"`
+	DefaultJmapSessionURL string   `json:"defaultJmapSessionUrl,omitempty"`
 }
 
 func ListProviderPresets() []ProviderPreset {
-	out := make([]ProviderPreset, 0, 16)
+	out := make([]ProviderPreset, 0, 18)
 	out = append(out, standardProviderPresets()...)
+	out = append(out, jmapProviderPresets()...)
 	out = append(out, enterpriseAndFallbackPresets()...)
 	return out
 }

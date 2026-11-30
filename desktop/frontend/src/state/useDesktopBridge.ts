@@ -14,6 +14,7 @@ import {
   deriveAccountSyncState,
   normalizeAccountRuntimeStatus,
   resolveIdleSyncLabel,
+  type AccountStatusEvent,
 } from "./accountSyncState";
 import { useDesktopRuntimeEvents } from "./desktopActions";
 import type { LiveSyncProgress } from "./syncProgress";
@@ -138,13 +139,8 @@ export function useDesktopBridge(deps: BridgeDeps) {
         deps.onResetStoresForSwitch();
         void deps.refreshProfilesAndAccounts();
       },
-      onAccountStatus: (p: {
-        accountId: string;
-        status: string;
-        lastError?: string;
-      }) => {
+      onAccountStatus: (p: AccountStatusEvent) => {
         const lang = getCurrentLanguage();
-        const st = normalizeAccountRuntimeStatus(p.status);
         const next = applyAccountStatusToList(
           runtimeRef.current.accounts,
           p,
@@ -152,7 +148,12 @@ export function useDesktopBridge(deps: BridgeDeps) {
         );
         runtimeRef.current.accounts = next;
         deps.updateAccount(p.accountId, buildAccountStatusPatch(p, lang));
-        syncLabelForAccounts(next, st === "syncing", lang);
+        if (p.status)
+          syncLabelForAccounts(
+            next,
+            normalizeAccountRuntimeStatus(p.status) === "syncing",
+            lang,
+          );
       },
       onSyncProgress: (p: LiveSyncProgress) => {
         const lang = getCurrentLanguage();

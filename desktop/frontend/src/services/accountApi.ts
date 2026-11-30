@@ -10,10 +10,11 @@ import type {
 import type { FlowStartResult } from "../../bindings/omnimail/internal/oauth/models";
 import * as AccountService from "../../bindings/omnimail/services/accountservice";
 import { INITIAL_ACCOUNTS } from "../data/accounts";
-import { findProviderCatalogItem, PROVIDER_CATALOG } from "../data/providers";
+import { PROVIDER_CATALOG } from "../data/providers";
 import { getCurrentLanguage } from "../i18n";
 import { isWailsDesktop } from "../state/storageHelpers";
 import { accountOAuthApi } from "./accountOAuthApi";
+import { mapPresetToCatalog } from "./accountPresetMapper";
 import type {
   AuthMode,
   EmailAccount,
@@ -21,6 +22,7 @@ import type {
   ProviderId,
   ServerEndpoint,
 } from "../types/account";
+import { parseJmapPushState } from "../types/account";
 
 export type {
   ConnectRequest,
@@ -50,9 +52,17 @@ export function mapAccountDTO(dto: EmailAccountDTO): EmailAccount {
     provider: (dto.provider || "imap") as ProviderId,
     providerLabel: dto.providerLabel,
     authMode: (dto.authMode || "imap") as AuthMode,
+    username: dto.username,
+    certFingerprint: dto.certFingerprint,
+    protocol: dto.protocol === "jmap" ? "jmap" : "imap",
+    jmapSessionUrl: dto.jmapSessionUrl,
+    jmapPushState: parseJmapPushState(dto.jmapPushState),
+    jmapEmailState: dto.jmapEmailState,
     status: st,
     sendMode:
-      dto.sendMode === "graph" || dto.sendMode === "receive-only"
+      dto.sendMode === "graph" ||
+      dto.sendMode === "jmap" ||
+      dto.sendMode === "receive-only"
         ? dto.sendMode
         : "smtp",
     lastError: st === "connected" ? "" : (dto.lastError ?? ""),
@@ -69,35 +79,6 @@ export function mapAccountDTO(dto: EmailAccountDTO): EmailAccount {
     storageMb: dto.storageMb ?? 0,
     attachmentCacheMb: dto.attachmentCacheMb ?? 0,
     isDefault: dto.isDefault,
-  };
-}
-
-function mapPresetToCatalog(p: ProviderPreset): ProviderCatalogItem {
-  const base = findProviderCatalogItem(p.id as ProviderId);
-  const tone =
-    p.badgeTone === "blue" ||
-    p.badgeTone === "amber" ||
-    p.badgeTone === "violet"
-      ? p.badgeTone
-      : "neutral";
-  return {
-    ...base,
-    id: p.id as ProviderId,
-    category: base.category,
-    name: base.name || p.name,
-    subtitle: base.subtitle || p.subtitle,
-    badgeText: base.badgeText || p.badgeText,
-    badgeTone: base.badgeTone || tone,
-    authMode: p.authMode as AuthMode,
-    officialIcon: base.officialIcon || p.officialIcon,
-    guideTitle: base.guideTitle || p.guideTitle,
-    guideSummary: base.guideSummary || p.guideSummary,
-    steps: base.steps.length > 0 ? base.steps : (p.steps ?? []),
-    defaultImapHost: p.defaultImapHost,
-    defaultImapPort: p.defaultImapPort,
-    defaultSmtpHost: p.defaultSmtpHost,
-    defaultSmtpPort: p.defaultSmtpPort,
-    note: p.note ?? base.note,
   };
 }
 
@@ -157,6 +138,10 @@ export const accountApi = {
         shortTag: req.shortTag || req.provider,
         email: req.email,
         provider: req.provider as ProviderId,
+        protocol: req.protocol === "jmap" ? "jmap" : "imap",
+        authMode: req.authMode as AuthMode,
+        sendMode: req.protocol === "jmap" ? "jmap" : "smtp",
+        jmapSessionUrl: req.jmapSessionUrl,
       };
     }
     return mapAccountDTO(await AccountService.AddAccount(req));
@@ -179,6 +164,10 @@ export const accountApi = {
         senderName: req.senderName ?? base.senderName,
         replyTo: req.replyTo ?? base.replyTo,
         signature: req.signature ?? base.signature,
+        username: req.username ?? base.username,
+        authMode: (req.authMode as AuthMode | undefined) ?? base.authMode,
+        jmapSessionUrl: req.jmapSessionUrl ?? base.jmapSessionUrl,
+        imapIdle: req.imapIdle ?? base.imapIdle,
       };
     }
     return mapAccountDTO(await AccountService.UpdateAccount(req));
@@ -194,5 +183,9 @@ export const accountApi = {
 
   async triggerSync(accountId = ""): Promise<void> {
     if (isWailsDesktop()) await AccountService.TriggerSync(accountId);
+  },
+
+  async reconnectJmap(accountId: string): Promise<void> {
+    if (isWailsDesktop()) await AccountService.ReconnectJMAP(accountId);
   },
 };
