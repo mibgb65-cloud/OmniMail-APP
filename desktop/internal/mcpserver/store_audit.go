@@ -92,13 +92,14 @@ func CountClientDirectSendsSince(db *sql.DB, clientID string, sinceUnixMs int64)
 	return count
 }
 
-func QueryDashboardCounts(db *sql.DB, now time.Time) (activeClients, todayCalls, pendingApprovals, hardBlockedToday int) {
+func QueryDashboardCounts(db *sql.DB, now time.Time) (activeClients, todayCalls, pendingApprovals, hardBlockedToday, guardedTotal int) {
 	_, _ = ExpireOverdueApprovals(db, now.UnixMilli())
 	dayStart := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, now.Location()).UnixMilli()
 	_ = db.QueryRow(`SELECT COUNT(1) FROM mcp_clients WHERE revoked_at IS NULL`).Scan(&activeClients)
 	_ = db.QueryRow(`SELECT COUNT(1) FROM mcp_audit_logs WHERE created_at >= ?`, dayStart).Scan(&todayCalls)
 	_ = db.QueryRow(`SELECT COUNT(1) FROM mcp_send_approvals WHERE state = ?`, ApprovalPending).Scan(&pendingApprovals)
 	_ = db.QueryRow(`SELECT COUNT(1) FROM mcp_audit_logs WHERE status = ? AND created_at >= ?`, AuditBlockedSensitive, dayStart).Scan(&hardBlockedToday)
+	_ = db.QueryRow(`SELECT COUNT(1) FROM mcp_audit_logs WHERE status IN ('blocked_sensitive', 'denied', 'redacted')`).Scan(&guardedTotal)
 	return
 }
 

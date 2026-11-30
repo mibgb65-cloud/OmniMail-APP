@@ -133,15 +133,24 @@ func (m *Manager) dispatchRPC(w http.ResponseWriter, gctx *GuardContext, req jso
 	switch req.Method {
 	case "initialize":
 		var p struct {
-			ProtocolVersion string `json:"protocolVersion"`
+			ProtocolVersion string                         `json:"protocolVersion"`
+			ClientInfo      struct{ Name, Version string } `json:"clientInfo"`
 		}
 		_ = json.Unmarshal(req.Params, &p)
 		ver := McpProtocol20250326
 		if p.ProtocolVersion == McpProtocol20241105 {
 			ver = McpProtocol20241105
 		}
+		peer := SanitizeClientPeerName(p.ClientInfo.Name)
 		sid := newSessionID()
-		m.sessions.Store(sid, gctx.Client.ID)
+		m.rememberPeer(sid, gctx.Client.ID, peer)
+		if peer != "" {
+			UpdateClientDetectedPeer(gctx.Session.DB, gctx.Client.ID, peer)
+			gctx.Client.DetectedClient = peer
+			gctx.EffectiveClientName = ResolveEffectiveClientName(gctx.Client, peer)
+		}
+		m.recordAudit(gctx, "initialize", buildInitAuditSummary(ver, peer, p.ClientInfo.Version), AuditAllowed, "", "", "")
+		m.emitStatusChanged()
 		w.Header().Set(HeaderSessionID, sid)
 		return jsonRPCResponse{JSONRPC: "2.0", ID: req.ID, Result: map[string]any{
 			"protocolVersion": ver,

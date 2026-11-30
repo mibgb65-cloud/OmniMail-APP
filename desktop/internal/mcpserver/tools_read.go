@@ -21,7 +21,10 @@ type mcpAttachmentMeta struct {
 func (m *Manager) toolSearchMessages(gctx *GuardContext, raw json.RawMessage) (toolOutcome, error) {
 	var in struct {
 		Query, Keyword, AccountID, Folder, Cursor string
-		PageSize                                  int `json:"pageSize"`
+		AccountIDSnake                            string `json:"account_id"`
+		PageSize                                  int    `json:"pageSize"`
+		PageSizeSnake                             int    `json:"page_size"`
+		Limit                                     int    `json:"limit"`
 	}
 	_ = json.Unmarshal(raw, &in)
 	allowedList, allowedMap, err := resolveAllowedRegularAccounts(gctx)
@@ -32,7 +35,7 @@ func (m *Manager) toolSearchMessages(gctx *GuardContext, raw json.RawMessage) (t
 		return toolOutcome{Data: map[string]any{"items": []any{}, "nextCursor": "", "totalCount": 0}, Summary: "检索邮件（无可用授权邮箱）"}, nil
 	}
 	var accIDs []string
-	if accID := strings.TrimSpace(in.AccountID); accID != "" {
+	if accID := firstNonEmpty(in.AccountID, in.AccountIDSnake); accID != "" {
 		if _, ok := allowedMap[accID]; !ok {
 			return toolOutcome{Summary: "越权检索未授权邮箱"}, apperr.New(apperr.CodeMcpForbidden, "该邮箱不在密钥允许范围内")
 		}
@@ -42,7 +45,7 @@ func (m *Manager) toolSearchMessages(gctx *GuardContext, raw json.RawMessage) (t
 			accIDs = append(accIDs, a.ID)
 		}
 	}
-	limit := in.PageSize
+	limit := max(in.PageSize, max(in.PageSizeSnake, in.Limit))
 	if limit <= 0 || limit > 50 {
 		limit = 50
 	}
@@ -50,13 +53,14 @@ func (m *Manager) toolSearchMessages(gctx *GuardContext, raw json.RawMessage) (t
 	if folder == "spam" || folder == "trash" {
 		return toolOutcome{Summary: "尝试检索垃圾箱/回收站被拦截"}, apperr.New(apperr.CodeMcpSensitiveBlocked, "禁止检索垃圾邮件箱与回收站")
 	}
+	kw := firstNonEmpty(in.Query, in.Keyword)
 	page, err := search.ListMessages(gctx.Session.DB, search.MailSearchQuery{
-		Keyword: firstNonEmpty(in.Query, in.Keyword), AccountIDs: accIDs, Folder: folder, Cursor: in.Cursor, Limit: limit,
+		Keyword: kw, AccountIDs: accIDs, Folder: folder, Cursor: in.Cursor, Limit: limit,
 	}, true)
 	if err != nil {
 		return toolOutcome{}, err
 	}
-	auditState := AuditAllowed
+	auditState, redactedCnt := AuditAllowed, 0
 	items := make([]map[string]any, 0, len(page.Items))
 	for _, it := range page.Items {
 		cls := classifyMessageByID(gctx.Session.DB, it.ID)
@@ -67,6 +71,7 @@ func (m *Manager) toolSearchMessages(gctx *GuardContext, raw json.RawMessage) (t
 			rSubj, rSnip := ai.RedactOTPValues(subj), ai.RedactOTPValues(snip)
 			if rSubj != subj || rSnip != snip {
 				auditState = AuditRedacted
+				redactedCnt++
 			}
 			subj, snip = rSubj, rSnip
 		}
@@ -81,16 +86,27 @@ func (m *Manager) toolSearchMessages(gctx *GuardContext, raw json.RawMessage) (t
 		}
 		items = append(items, row)
 	}
+	summary := fmt.Sprintf("浏览邮件列表（%s）· 返回 %d 封", firstNonEmpty(folder, "全部"), len(items))
+	if kw != "" {
+		summary = fmt.Sprintf("检索邮件「%s」· 返回 %d 封", truncatePreviewRunes(ai.RedactOTPValues(kw), 36), len(items))
+	}
+	if redactedCnt > 0 {
+		summary += fmt.Sprintf("（%d 封摘要已脱敏）", redactedCnt)
+	}
 	return toolOutcome{
 		Data:    map[string]any{"items": items, "nextCursor": page.NextCursor, "totalCount": len(items)},
-		Summary: fmt.Sprintf("检索邮件元数据（返回 %d 封）", len(items)), AuditState: auditState,
+		Summary: summary, AuditState: auditState,
 	}, nil
 }
 
 func (m *Manager) toolGetThread(gctx *GuardContext, raw json.RawMessage) (toolOutcome, error) {
-	var in struct{ ID, ThreadID, MailID string }
+	var in struct {
+		ID, ThreadID, MailID string
+		ThreadIDSnake        string `json:"thread_id"`
+		MailIDSnake          string `json:"mail_id"`
+	}
 	_ = json.Unmarshal(raw, &in)
-	targetID := firstNonEmpty(in.ID, in.ThreadID, in.MailID)
+	targetID := firstNonEmpty(in.ID, in.ThreadID, in.MailID, in.ThreadIDSnake, in.MailIDSnake)
 	if targetID == "" {
 		return toolOutcome{}, apperr.New(apperr.CodeInvalidInput, "缺少邮件或会话 ID")
 	}

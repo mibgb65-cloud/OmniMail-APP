@@ -1,6 +1,7 @@
 import type { McpClientPreset } from "../types/mcp.ts";
 
-export type McpSnippetPreset = "claude_code" | "codex" | "cursor" | "generic";
+export type McpSnippetPreset =
+  "claude_code" | "deepseek" | "codex" | "cursor" | "generic";
 
 export function normalizeMcpEndpointUrl(
   endpointOrPort?: string | number,
@@ -32,13 +33,19 @@ export function buildMcpClientSnippet(
   const safeTok = (tokenOrPlaceholder || "<YOUR_OMNIMAIL_MCP_TOKEN>").trim();
   const bearer = `Bearer ${safeTok}`;
   const kind: McpSnippetPreset =
-    preset === "codex" || preset === "cursor" || preset === "claude_code"
+    preset === "codex" ||
+    preset === "cursor" ||
+    preset === "claude_code" ||
+    preset === "deepseek"
       ? preset
       : "generic";
 
-  if (kind === "claude_code") {
+  if (kind === "claude_code" || kind === "deepseek") {
     return {
-      comment: "// ~/.claude.json 或项目 .mcp.json",
+      comment:
+        kind === "deepseek"
+          ? "// DeepSeek Harness 本地 HTTP MCP 配置"
+          : "// ~/.claude.json 或项目 .mcp.json",
       json: JSON.stringify(
         {
           mcpServers: {

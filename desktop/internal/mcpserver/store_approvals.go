@@ -22,7 +22,7 @@ func scanClientRow(rs rowScanner) (ClientKeyDTO, string, bool) {
 	var otpInt int
 	var revNull, usedNull sql.NullInt64
 	err := rs.Scan(
-		&c.ID, &c.Name, &c.Preset, &c.TokenPrefix, &hashHex, &scopesJ, &accsJ,
+		&c.ID, &c.Name, &c.DetectedClient, &c.Preset, &c.TokenPrefix, &hashHex, &scopesJ, &accsJ,
 		&c.SendPolicy, &c.HourlySendLimit, &otpInt, &revNull, &usedNull, &c.CreatedAt, &c.UpdatedAt,
 	)
 	if err != nil {
@@ -48,7 +48,7 @@ func scanClientRow(rs rowScanner) (ClientKeyDTO, string, bool) {
 
 func getClientByID(db *sql.DB, id string) (ClientKeyDTO, error) {
 	row := db.QueryRow(`
-		SELECT id, name, preset, token_prefix, token_hash, scopes_json, allowed_account_ids_json,
+		SELECT id, name, COALESCE(detected_client,''), preset, token_prefix, token_hash, scopes_json, allowed_account_ids_json,
 		       send_policy, hourly_send_limit, allow_otp_plaintext, revoked_at, last_used_at, created_at, updated_at
 		FROM mcp_clients WHERE id=?
 	`, id)
@@ -61,7 +61,7 @@ func getClientByID(db *sql.DB, id string) (ClientKeyDTO, error) {
 
 func ListActiveClientKeys(db *sql.DB) ([]ClientKeyDTO, error) {
 	rows, err := db.Query(`
-		SELECT id, name, preset, token_prefix, token_hash, scopes_json, allowed_account_ids_json,
+		SELECT id, name, COALESCE(detected_client,''), preset, token_prefix, token_hash, scopes_json, allowed_account_ids_json,
 		       send_policy, hourly_send_limit, allow_otp_plaintext, revoked_at, last_used_at, created_at, updated_at
 		FROM mcp_clients WHERE revoked_at IS NULL ORDER BY created_at DESC
 	`)

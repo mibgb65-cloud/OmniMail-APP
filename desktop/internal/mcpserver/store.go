@@ -15,7 +15,7 @@ import (
 )
 
 var validPresets = map[string]bool{
-	"claude_code": true, "codex": true, "cursor": true, "openclaw": true, "generic": true,
+	"claude_code": true, "deepseek": true, "codex": true, "cursor": true, "openclaw": true, "generic": true,
 }
 
 var validScopes = map[string]bool{
@@ -169,7 +169,7 @@ func RevokeClientKey(db *sql.DB, id string) error {
 
 func AuthenticateToken(db *sql.DB, rawToken string) (ClientKeyDTO, error) {
 	incomingHash := HashToken(rawToken)
-	rows, err := db.Query(`SELECT id, name, preset, token_prefix, token_hash, scopes_json, allowed_account_ids_json,
+	rows, err := db.Query(`SELECT id, name, COALESCE(detected_client,''), preset, token_prefix, token_hash, scopes_json, allowed_account_ids_json,
 		send_policy, hourly_send_limit, allow_otp_plaintext, revoked_at, last_used_at, created_at, updated_at FROM mcp_clients WHERE revoked_at IS NULL`)
 	if err != nil {
 		return ClientKeyDTO{}, apperr.New(apperr.CodeMcpUnauthorized, "校验访问令牌失败")

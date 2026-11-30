@@ -1,5 +1,5 @@
 export type McpClientPreset =
-  "claude_code" | "codex" | "cursor" | "openclaw" | "generic";
+  "claude_code" | "deepseek" | "codex" | "cursor" | "openclaw" | "generic";
 
 export type McpScope = "read_meta" | "read_body" | "write_draft" | "send_mail";
 
@@ -35,6 +35,7 @@ export interface McpServerStatus {
   todayCallCount: number;
   pendingApprovalCount: number;
   hardBlockedTodayCount: number;
+  guardedTodayCount: number;
   lastError?: string;
   errorCode?: string;
 }
@@ -42,6 +43,7 @@ export interface McpServerStatus {
 export interface McpClientKey {
   id: string;
   name: string;
+  detectedClient?: string;
   preset: McpClientPreset;
   tokenPrefix: string;
   scopes: McpScope[];

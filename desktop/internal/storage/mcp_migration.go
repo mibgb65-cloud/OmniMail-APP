@@ -76,3 +76,35 @@ func migrateMcpTables(db *sql.DB) error {
 	}
 	return tx.Commit()
 }
+
+func migrateMcpClientDetectedPeer(db *sql.DB) error {
+	rows, err := db.Query(`PRAGMA table_info(mcp_clients);`)
+	if err != nil {
+		return err
+	}
+	hasCol := false
+	for rows.Next() {
+		var cid, notNull, pk int
+		var name, cType string
+		var dflt sql.NullString
+		if rows.Scan(&cid, &name, &cType, &notNull, &dflt, &pk) == nil && name == "detected_client" {
+			hasCol = true
+		}
+	}
+	_ = rows.Close()
+
+	tx, err := db.Begin()
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	if !hasCol {
+		if _, err := tx.Exec(`ALTER TABLE mcp_clients ADD COLUMN detected_client TEXT NOT NULL DEFAULT '';`); err != nil {
+			return fmt.Errorf("执行 MCP v9 迁移失败: %w", err)
+		}
+	}
+	if _, err := tx.Exec(`INSERT INTO schema_migrations(version, applied_at) VALUES (9, ?)`, time.Now().UnixMilli()); err != nil {
+		return err
+	}
+	return tx.Commit()
+}

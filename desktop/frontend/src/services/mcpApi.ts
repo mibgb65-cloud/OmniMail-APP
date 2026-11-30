@@ -38,6 +38,7 @@ const mock = buildBrowserMockMcpState();
 const mapKey = (raw: ClientKeyDTO): McpClientKey => ({
   id: raw.id,
   name: raw.name,
+  detectedClient: raw.detectedClient,
   preset: (raw.preset as McpClientPreset) || "generic",
   tokenPrefix: raw.tokenPrefix,
   scopes: (raw.scopes ?? []) as McpScope[],

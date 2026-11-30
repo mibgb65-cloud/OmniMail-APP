@@ -18,8 +18,10 @@ import (
 const MaxRequestBodyBytes = 1 << 20 // 1 MiB
 
 type GuardContext struct {
-	Session *profilemgr.Session
-	Client  ClientKeyDTO
+	Session             *profilemgr.Session
+	Client              ClientKeyDTO
+	SessionID           string
+	EffectiveClientName string
 }
 
 func FormatLoopbackListenAddr(port int) (string, error) {
@@ -146,8 +148,18 @@ func (m *Manager) authorizeHTTPRequest(w http.ResponseWriter, r *http.Request, b
 		writeHTTPError(w, http.StatusUnauthorized, apperr.CodeMcpUnauthorized, "无效或已吊销的 MCP 客户端密钥")
 		return nil, false
 	}
+	sid := strings.TrimSpace(r.Header.Get(HeaderSessionID))
+	livePeer := m.lookupPeer(sid, client.ID)
+	if livePeer == "" && client.DetectedClient == "" {
+		if uaPeer := ExtractAgentFromUserAgent(r.Header.Get("User-Agent")); uaPeer != "" {
+			livePeer, client.DetectedClient = uaPeer, uaPeer
+			m.rememberPeer(sid, client.ID, uaPeer)
+			UpdateClientDetectedPeer(sess.DB, client.ID, uaPeer)
+		}
+	}
+	effName := ResolveEffectiveClientName(client, livePeer)
 	r.Body = http.MaxBytesReader(w, io.NopCloser(io.LimitReader(r.Body, MaxRequestBodyBytes+1)), MaxRequestBodyBytes)
-	return &GuardContext{Session: sess, Client: client}, true
+	return &GuardContext{Session: sess, Client: client, SessionID: sid, EffectiveClientName: effName}, true
 }
 
 func clientHasScope(client ClientKeyDTO, required string) bool {

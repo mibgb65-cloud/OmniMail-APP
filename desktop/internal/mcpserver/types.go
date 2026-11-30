@@ -37,6 +37,7 @@ type ServerStatusDTO struct {
 	TodayCallCount      int    `json:"todayCallCount"`
 	PendingApprovalCnt  int    `json:"pendingApprovalCount"`
 	HardBlockedTodayCnt int    `json:"hardBlockedTodayCount"`
+	GuardedTodayCnt     int    `json:"guardedTodayCount"`
 	LastError           string `json:"lastError,omitempty"`
 	ErrorCode           string `json:"errorCode,omitempty"`
 }
@@ -44,6 +45,7 @@ type ServerStatusDTO struct {
 type ClientKeyDTO struct {
 	ID                string   `json:"id"`
 	Name              string   `json:"name"`
+	DetectedClient    string   `json:"detectedClient,omitempty"`
 	Preset            string   `json:"preset"`
 	TokenPrefix       string   `json:"tokenPrefix"`
 	Scopes            []string `json:"scopes"`

@@ -25,6 +25,7 @@ const DEFAULT_STATUS: McpServerStatus = {
   todayCallCount: 0,
   pendingApprovalCount: 0,
   hardBlockedTodayCount: 0,
+  guardedTodayCount: 0,
 };
 
 interface McpStoreDeps {

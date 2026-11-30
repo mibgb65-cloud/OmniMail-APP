@@ -44,8 +44,8 @@ func TestMcpMigrationV8UpgradeIdempotentAndCascade(t *testing.T) {
 	if err := RunMigrations(db); err != nil {
 		t.Fatalf("重复执行 RunMigrations 幂等校验失败: %v", err)
 	}
-	if !hasMigrationVersion(db, 8) {
-		t.Fatal("期望 schema_migrations 记录 version=8")
+	if !hasMigrationVersion(db, 8) || !hasMigrationVersion(db, 9) {
+		t.Fatal("期望 schema_migrations 记录 version=8 与 version=9")
 	}
 
 	for _, name := range []string{"mcp_clients", "mcp_send_approvals", "mcp_audit_logs"} {

@@ -173,8 +173,9 @@ func (m *Manager) toolSendDraft(gctx *GuardContext, raw json.RawMessage) (toolOu
 		}, nil
 	}
 
+	effName := firstNonEmpty(gctx.EffectiveClientName, gctx.Client.Name)
 	apr, err := InsertSendApproval(gctx.Session.DB, SendApprovalDTO{
-		ClientID: gctx.Client.ID, ClientName: gctx.Client.Name, DraftID: d.ID,
+		ClientID: gctx.Client.ID, ClientName: effName, DraftID: d.ID,
 		AccountID: acc.ID, FromEmail: acc.Email, To: d.To, Cc: d.Cc, Bcc: d.Bcc,
 		Subject: d.Subject, BodyPreview: d.Body,
 	})
@@ -182,7 +183,7 @@ func (m *Manager) toolSendDraft(gctx *GuardContext, raw json.RawMessage) (toolOu
 		return toolOutcome{DraftID: d.ID}, err
 	}
 	m.emitApprovalUpdated(apr.ID, d.ID, ApprovalPending, "")
-	m.notifyApprovalRequest(gctx.Client.Name)
+	m.notifyApprovalRequest(effName)
 	m.emitStatusChanged()
 	return toolOutcome{
 		Data: map[string]any{

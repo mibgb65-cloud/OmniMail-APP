@@ -22,6 +22,7 @@ type Manager struct {
 	scheduler    *outbox.Scheduler
 	bus          *events.Bus
 	sessions     sync.Map
+	clientPeers  sync.Map
 	srv          *http.Server
 	listener     net.Listener
 	boundPort    int
@@ -184,6 +185,7 @@ func (m *Manager) stopListenerLocked() {
 		m.expiryCancel = nil
 	}
 	m.sessions.Range(func(k, _ any) bool { m.sessions.Delete(k); return true })
+	m.clientPeers.Range(func(k, _ any) bool { m.clientPeers.Delete(k); return true })
 	srv, ln := m.srv, m.listener
 	m.srv, m.listener, m.running, m.boundPort = nil, nil, false, 0
 	if srv != nil {

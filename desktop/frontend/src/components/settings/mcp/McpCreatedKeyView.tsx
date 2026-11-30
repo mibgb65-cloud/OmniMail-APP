@@ -20,7 +20,8 @@ export function McpCreatedKeyView({
   const initialTab: McpSnippetPreset =
     result.client.preset === "codex" ||
     result.client.preset === "cursor" ||
-    result.client.preset === "claude_code"
+    result.client.preset === "claude_code" ||
+    result.client.preset === "deepseek"
       ? result.client.preset
       : "generic";
   const [tab, setTab] = useState<McpSnippetPreset>(initialTab);
@@ -47,6 +48,7 @@ export function McpCreatedKeyView({
 
   const tabs: Array<{ id: McpSnippetPreset; label: string }> = [
     { id: "claude_code", label: t("mcp.presetClaudeCode") },
+    { id: "deepseek", label: t("mcp.presetDeepSeek") },
     { id: "codex", label: t("mcp.presetCodex") },
     { id: "cursor", label: t("mcp.presetCursor") },
     { id: "generic", label: t("mcp.snippetGenericTab") },

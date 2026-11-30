@@ -26,7 +26,7 @@ func TestStreamableHTTPProtocolSensitiveGuardAndApprovalFlow(t *testing.T) {
 
 	endpoint := mgr.EndpointURL(port)
 	keyRes, err := CreateClientKey(sess.DB, sess.Meta.ID, CreateClientKeyRequest{
-		Name:              "Claude Code (主力)",
+		Name:              "Claude Code",
 		Preset:            "claude_code",
 		Scopes:            []string{ScopeReadMeta, ScopeReadBody, ScopeWriteDraft, ScopeSendMail},
 		AllowedAccountIDs: []string{"acc-work"},
@@ -38,10 +38,13 @@ func TestStreamableHTTPProtocolSensitiveGuardAndApprovalFlow(t *testing.T) {
 	}
 	tok := keyRes.PlainToken
 
-	// 1. initialize + notifications/initialized + tools/list
+	// 1. initialize (上报真实客户端身份 deepseek-harness) + notifications/initialized + tools/list
 	code, hdr, initRPC := postMcpRPC(t, endpoint, tok, map[string]any{
 		"jsonrpc": "2.0", "id": 1, "method": "initialize",
-		"params": map[string]any{"protocolVersion": McpProtocol20250326},
+		"params": map[string]any{
+			"protocolVersion": McpProtocol20250326,
+			"clientInfo":      map[string]any{"name": "deepseek-harness", "version": "0.4.2"},
+		},
 	})
 	if code != http.StatusOK || hdr.Get(HeaderSessionID) == "" {
 		t.Fatalf("initialize 失败: code=%d sid=%q rpc=%v", code, hdr.Get(HeaderSessionID), initRPC)
@@ -182,5 +185,13 @@ func TestStreamableHTTPProtocolSensitiveGuardAndApprovalFlow(t *testing.T) {
 	}
 	if delTxt, delErr := callMcpTool(t, endpoint, tok, "delete_draft", map[string]any{"draftId": draftID}); delErr || !strings.Contains(delTxt, `"deleted":true`) {
 		t.Fatalf("delete_draft 失败: %s", delTxt)
+	}
+	keys, _ := ListActiveClientKeys(sess.DB)
+	if len(keys) != 1 || keys[0].DetectedClient != "deepseek-harness" {
+		t.Fatalf("期望记录实测接入客户端 deepseek-harness，实际=%+v", keys)
+	}
+	logs, _ := ListAuditLogs(sess.DB, AuditFilter{Category: "all", Limit: 50})
+	if len(logs) == 0 || logs[0].ClientName != "deepseek-harness" {
+		t.Fatalf("期望审计日志记录真实客户端名 deepseek-harness，实际=%+v", logs[0])
 	}
 }

@@ -31,7 +31,7 @@ func (m *Manager) GetStatus() ServerStatusDTO {
 		}
 		out.ActiveProfileID, out.ActiveProfileName = sess.Meta.ID, sess.Meta.Name
 		if sess.DB != nil {
-			out.ActiveClientCount, out.TodayCallCount, out.PendingApprovalCnt, out.HardBlockedTodayCnt = QueryDashboardCounts(sess.DB, time.Now())
+			out.ActiveClientCount, out.TodayCallCount, out.PendingApprovalCnt, out.HardBlockedTodayCnt, out.GuardedTodayCnt = QueryDashboardCounts(sess.DB, time.Now())
 		}
 	}
 	if running && boundPort > 0 {
@@ -138,7 +138,7 @@ func (m *Manager) recordAudit(gctx *GuardContext, toolName, summary, status, err
 		return
 	}
 	if logged, err := AppendAuditLog(gctx.Session.DB, AuditLogDTO{
-		ClientID: gctx.Client.ID, ClientName: gctx.Client.Name, ToolName: toolName,
+		ClientID: gctx.Client.ID, ClientName: firstNonEmpty(gctx.EffectiveClientName, gctx.Client.Name), ToolName: toolName,
 		TargetSummary: summary, Status: status, ErrorCode: errCode, DraftID: draftID, ApprovalID: approvalID,
 	}); err == nil && m.bus != nil {
 		m.bus.Emit(events.McpAuditAppended, events.McpAuditAppendedPayload{

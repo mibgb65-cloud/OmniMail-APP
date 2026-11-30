@@ -156,7 +156,8 @@ func (m *Manager) toolListFolders(gctx *GuardContext, raw json.RawMessage) (tool
 func (m *Manager) toolSearchContacts(gctx *GuardContext, raw json.RawMessage) (toolOutcome, error) {
 	var in struct{ Query, Keyword string }
 	_ = json.Unmarshal(raw, &in)
-	all, err := contacts.ListContacts(gctx.Session.DB, contacts.ContactQuery{Keyword: firstNonEmpty(in.Query, in.Keyword)})
+	kw := firstNonEmpty(in.Query, in.Keyword)
+	all, err := contacts.ListContacts(gctx.Session.DB, contacts.ContactQuery{Keyword: kw})
 	if err != nil {
 		return toolOutcome{}, err
 	}
@@ -169,7 +170,11 @@ func (m *Manager) toolSearchContacts(gctx *GuardContext, raw json.RawMessage) (t
 			"id": c.ID, "name": c.Name, "email": c.Email, "alternateEmails": c.AlternateEmails, "company": c.Company, "title": c.Title,
 		})
 	}
-	return toolOutcome{Data: map[string]any{"contacts": items}, Summary: fmt.Sprintf("检索通讯录（返回 %d 条）", len(items))}, nil
+	summary := fmt.Sprintf("浏览通讯录 · 返回 %d 条", len(items))
+	if kw != "" {
+		summary = fmt.Sprintf("检索通讯录「%s」· 返回 %d 条", truncatePreviewRunes(ai.RedactOTPValues(kw), 36), len(items))
+	}
+	return toolOutcome{Data: map[string]any{"contacts": items}, Summary: summary}, nil
 }
 
 func classifyMessageByID(db *sql.DB, msgID string) ai.SensitiveClassification {

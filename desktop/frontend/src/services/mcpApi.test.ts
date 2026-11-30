@@ -46,6 +46,14 @@ test("生成 Claude Code / Codex / Cursor / 通用 HTTP 四类合法 JSON 接入
     `Bearer ${token}`,
   );
 
+  const deepseek = buildMcpClientSnippet(
+    "deepseek",
+    "http://127.0.0.1:42891/mcp",
+    token,
+  );
+  assert.ok(deepseek.comment.includes("DeepSeek Harness"));
+  assert.ok(deepseek.json.includes('"type": "http"'));
+
   const codex = buildMcpClientSnippet(
     "codex",
     "http://127.0.0.1:42899/mcp",

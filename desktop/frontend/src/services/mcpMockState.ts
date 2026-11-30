@@ -26,6 +26,7 @@ export function buildBrowserMockMcpState(): {
       todayCallCount: 38,
       pendingApprovalCount: 1,
       hardBlockedTodayCount: 2,
+      guardedTodayCount: 3,
     },
     keys: [
       {
