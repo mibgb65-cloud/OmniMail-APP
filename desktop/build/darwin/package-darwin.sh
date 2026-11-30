@@ -66,7 +66,9 @@ wails3 generate bindings -ts -i -f "-tags=bindings" .
 pnpm --dir frontend build
 
 echo "==> [2/5] 生成多尺寸应用图标资源 (icon.icns)..."
-ICON_SRC="$DESKTOP_DIR/build/appicon.png"
+# macOS 图标单独放在 desktop/build/darwin/appicon.png：1024×1024 画布、内容 824×824，
+# 四周留白符合 Apple 图标网格，Dock 里的大小才和其它应用一致；Windows 仍用 desktop/build/appicon.png。
+ICON_SRC="$DESKTOP_DIR/build/darwin/appicon.png"
 ICONSET_DIR="$WORK_DIR/icon.iconset"
 mkdir -p "$ICONSET_DIR"
 for sz in 16 32 128 256 512; do

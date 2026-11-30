@@ -80,7 +80,7 @@ func main() {
 	app := application.New(application.Options{
 		Name:             "OmniMail",
 		Description:      "OmniMail 多源统一邮件桌面工作台",
-		Icon:             embeddedAppIconPNG,
+		Icon:             appIconForPlatform(),
 		FileAssociations: []string{".eml", ".ics"},
 		Assets: application.AssetOptions{
 			Handler: wrapAssetHandler(application.AssetFileServerFS(assets), profMgr),

@@ -127,17 +127,6 @@
   }
 }
 
-@keyframes omni-route-back {
-  from {
-    opacity: 0;
-    transform: translateX(-10px);
-  }
-  to {
-    opacity: 1;
-    transform: translateX(0);
-  }
-}
-
 @keyframes omni-modal-in {
   from {
     opacity: 0;
@@ -193,5 +182,30 @@
   }
   to {
     transform: translateX(-100%);
+  }
+}
+
+/* 主视图切换的进入 / 退出关键帧：位移量由 --route-shift 控制，
+   入场附带极轻微放大归位（scale 0.985 → 1），退场做淡化 + 收缩，
+   两者叠加形成“旧页退到背景、新页浮到前景”的层次感。 */
+@keyframes omni-route-in {
+  from {
+    opacity: 0;
+    transform: translateX(var(--route-shift, 0px)) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+}
+
+@keyframes omni-route-out {
+  from {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateX(0) scale(0.99);
   }
 }

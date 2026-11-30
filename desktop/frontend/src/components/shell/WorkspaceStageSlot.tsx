@@ -11,6 +11,22 @@ import { WorkBuddyMailView } from "../workbuddy/WorkBuddyMailView";
 
 export type StageRoute = "mail" | "contacts" | "muse" | "workbuddy";
 
+/** 读不到 CSS 变量时的兜底退场时长，与 tokens.css 的 --dur-route-exit 保持一致 */
+const ROUTE_EXIT_FALLBACK_MS = 120;
+
+/** 读取形如 "320ms" 的 CSS 时长变量，返回毫秒；解析失败时用兜底值 */
+function readMsVar(name: string, fallback: number): number {
+  if (typeof window === "undefined") return fallback;
+  const raw = window
+    .getComputedStyle(document.documentElement)
+    .getPropertyValue(name)
+    .trim();
+  if (!raw) return fallback;
+  const value = Number.parseFloat(raw);
+  if (!Number.isFinite(value) || value <= 0) return fallback;
+  return raw.endsWith("s") && !raw.endsWith("ms") ? value * 1000 : value;
+}
+
 export function resolveStageRoute(screen: WorkspaceScreen): StageRoute {
   if (screen === "contacts") return "contacts";
   if (screen === "muse") return "muse";
@@ -59,9 +75,14 @@ export function WorkspaceStageSlot({
     setPrevRoute(activeRoute);
   }
 
+  // 退出视图要留到退场动画结束再卸载，否则旧视图会提前消失、露出空白底色。
+  // 时长取自 CSS 变量 --dur-route-exit（styles/tokens.css），改样式时无需再同步改这里。
   useEffect(() => {
     if (!exitingRoute) return;
-    const timer = window.setTimeout(() => setExitingRoute(null), 80);
+    const timer = window.setTimeout(
+      () => setExitingRoute(null),
+      readMsVar("--dur-route-exit", ROUTE_EXIT_FALLBACK_MS),
+    );
     return () => window.clearTimeout(timer);
   }, [exitingRoute]);
 

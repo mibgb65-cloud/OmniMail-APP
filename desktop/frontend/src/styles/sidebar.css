@@ -106,10 +106,11 @@
   font-weight: 500;
   color: var(--text-body);
   text-align: left;
+  /* 导航项切换用 150ms，配合主视图交叉淡入，避免“点一下就跳”的硬切感 */
   transition:
-    background var(--dur-instant) var(--ease-standard),
-    border-color var(--dur-instant) var(--ease-standard),
-    color var(--dur-instant) var(--ease-standard);
+    background var(--dur-fast) var(--ease-standard),
+    border-color var(--dur-fast) var(--ease-standard),
+    color var(--dur-fast) var(--ease-standard);
 }
 
 .nav-item-drawer {
