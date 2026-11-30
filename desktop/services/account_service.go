@@ -8,7 +8,6 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/application"
 
 	"omnimail/internal/accounts"
-	"omnimail/internal/apperr"
 	"omnimail/internal/config"
 	"omnimail/internal/events"
 	"omnimail/internal/mailproto"
@@ -71,6 +70,12 @@ func (s *AccountService) TestConnection(req accounts.ConnectRequest) (mailproto.
 	if err != nil {
 		return mailproto.ConnectionTestReport{}, err
 	}
+	if accounts.IsJMAPRequest(req) {
+		return testJMAPConnection(sess, req)
+	}
+	if req.Protocol != "" && req.Protocol != "imap" {
+		return mailproto.ConnectionTestReport{}, invalidAccountProtocol()
+	}
 	cfg := buildEndpointFromConnect(req)
 	if strings.TrimSpace(cfg.Secret) == "" && req.ID != "" && sess.Vault != nil {
 		if saved, ok := sess.Vault.Get(accounts.VaultImapPassKey(req.ID)); ok {
@@ -87,19 +92,7 @@ func (s *AccountService) AddAccount(req accounts.ConnectRequest) (accounts.Email
 	if err != nil {
 		return accounts.EmailAccountDTO{}, err
 	}
-	if !req.SkipProbe {
-		ctx, cancel := context.WithTimeout(context.Background(), 35*time.Second)
-		report := mailproto.TestConnection(ctx, buildEndpointFromConnect(req))
-		cancel()
-		if !report.OK {
-			code := report.ErrorCode
-			if code == "" {
-				code = apperr.CodeConnFailed
-			}
-			return accounts.EmailAccountDTO{}, apperr.New(code, report.Summary)
-		}
-	}
-	created, err := accounts.Create(sess.DB, sess.Vault, req)
+	created, err := createMailAccount(sess, req)
 	if err != nil {
 		return accounts.EmailAccountDTO{}, err
 	}
@@ -125,6 +118,18 @@ func (s *AccountService) UpdateAccount(req accounts.UpdateRequest) (accounts.Ema
 	sess, err := s.mgr.ActiveSession()
 	if err != nil {
 		return accounts.EmailAccountDTO{}, err
+	}
+	if needsProtocolUpdate(req) {
+		current, err := accounts.GetByID(sess.DB, sess.Vault, req.ID)
+		if err != nil {
+			return accounts.EmailAccountDTO{}, err
+		}
+		if current.Protocol == "jmap" {
+			return s.updateJMAPAccount(sess, current, req)
+		}
+		if req.JmapSessionURL != nil || req.AuthMode != nil || req.Username != nil {
+			return accounts.EmailAccountDTO{}, invalidAccountProtocol()
+		}
 	}
 	updated, err := accounts.Update(sess.DB, sess.Vault, req)
 	if err != nil {

@@ -132,7 +132,12 @@ func RunMigrations(db *sql.DB) error {
 		}
 	}
 	if !hasMigrationVersion(db, 9) {
-		return migrateMcpClientDetectedPeer(db)
+		if err := migrateMcpClientDetectedPeer(db); err != nil {
+			return err
+		}
+	}
+	if !hasMigrationVersion(db, 10) {
+		return migrateJMAPProtocol(db)
 	}
 	return nil
 }

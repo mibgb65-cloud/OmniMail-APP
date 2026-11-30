@@ -9,6 +9,7 @@ import (
 
 	"omnimail/internal/accounts"
 	"omnimail/internal/apperr"
+	"omnimail/internal/jmap"
 	"omnimail/internal/mailproto"
 	"omnimail/internal/oauth"
 	"omnimail/internal/profilemgr"
@@ -72,6 +73,17 @@ func RunAccountDiagnostics(ctx context.Context, sess *profilemgr.Session, tm *oa
 		return DiagnosticReport{}, apperr.New(apperr.CodeNotFound, "当前空间尚无邮箱账户可供诊断")
 	}
 	ep, dto, err := accounts.ResolveEndpointConfig(ctx, sess.DB, sess.Vault, tm, accountID)
+	if dto.Protocol == "jmap" {
+		cfg := accounts.JMAPConnectRequest(dto)
+		if sess.Vault != nil {
+			cfg.Secret, _ = sess.Vault.Get(accounts.VaultJMAPKey(dto.ID))
+		}
+		probeCtx, cancel := context.WithTimeout(ctx, 25*time.Second)
+		defer cancel()
+		rep := jmap.TestConnection(probeCtx, accounts.JMAPConfig(cfg))
+		return DiagnosticReport{AccountID: dto.ID, Email: dto.Email, ProxyHint: "JMAP 使用系统代理设置",
+			OK: rep.OK, Summary: rep.Summary, Steps: rep.Steps}, nil
+	}
 	if err != nil {
 		return DiagnosticReport{}, err
 	}

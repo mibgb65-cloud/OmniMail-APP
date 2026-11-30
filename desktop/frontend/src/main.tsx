@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import App from "./App";
 import { t } from "./i18n";
 import "./styles/tokens.css";
+import "./styles/jmap.css";
 import "./styles/base.css";
 import "./styles/fade-scroll.css";
 import "./styles/buttons.css";

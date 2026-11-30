@@ -15,6 +15,20 @@ export type ProviderLocaleCopy = Pick<
 export const EN_PROVIDERS_PRIMARY: Partial<
   Record<ProviderId, ProviderLocaleCopy>
 > = {
+  fastmail: {
+    name: "Fastmail",
+    subtitle: "API token · JMAP live push",
+    domainHint: "fastmail.com",
+    emailPlaceholder: "name@fastmail.com",
+    badgeText: "JMAP · Live push",
+    guideTitle: "Connect Fastmail",
+    guideSummary: "Use a Fastmail API token to connect your mailbox.",
+    steps: [
+      "Open Settings → Privacy & Security in Fastmail.",
+      "Create an API token with mail access.",
+      "Enter your email and API token, then test the connection.",
+    ],
+  },
   gmail: {
     name: "Gmail",
     subtitle: "Google Account · Browser OAuth",

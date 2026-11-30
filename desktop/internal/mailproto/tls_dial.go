@@ -17,6 +17,8 @@ import (
 
 const defaultDialTimeout = 10 * time.Second
 
+var errTLSFingerprintMismatch = errors.New("服务器证书指纹不匹配")
+
 // BuildTLSConfig 生成强制 TLS >= 1.2 的安全配置；若提供固定证书指纹，仅放行完全匹配的证书。
 func BuildTLSConfig(serverName, pinnedSHA256 string) *tls.Config {
 	pin := strings.ToLower(strings.ReplaceAll(strings.TrimSpace(pinnedSHA256), ":", ""))
@@ -33,7 +35,7 @@ func BuildTLSConfig(serverName, pinnedSHA256 string) *tls.Config {
 			sum := sha256.Sum256(rawCerts[0])
 			got := hex.EncodeToString(sum[:])
 			if got != pin {
-				return fmt.Errorf("服务器证书指纹不匹配（期望 %s，实际 %s）", pin, got)
+				return fmt.Errorf("%w（期望 %s，实际 %s）", errTLSFingerprintMismatch, pin, got)
 			}
 			return nil
 		}
@@ -87,7 +89,7 @@ func IsCertVerifyError(err error) bool {
 	var ua x509.UnknownAuthorityError
 	var hn x509.HostnameError
 	var ci x509.CertificateInvalidError
-	if errors.As(err, &ua) || errors.As(err, &hn) || errors.As(err, &ci) {
+	if errors.Is(err, errTLSFingerprintMismatch) || errors.As(err, &ua) || errors.As(err, &hn) || errors.As(err, &ci) {
 		return true
 	}
 	msg := strings.ToLower(err.Error())

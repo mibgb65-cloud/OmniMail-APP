@@ -28,6 +28,7 @@ func createAccount(db *sql.DB, vault *security.Vault, req ConnectRequest, sendMo
 	if req.Provider == "" {
 		preset = mailproto.ResolveProviderByEmail(email)
 	}
+	preset = legacyIMAPPreset(preset)
 	defaultSmtpHost := preset.DefaultSmtpHost
 	if preset.ID == "outlook" {
 		defaultSmtpHost = mailproto.ResolveOutlookSMTPHost(email)

@@ -12,6 +12,7 @@ import { useApp } from "../../state/AppContext";
 import { Icon } from "../common/Icon";
 import { FadeScroll } from "../common/scroll-fade/FadeScroll";
 import { SyncIssueAccountCard } from "./SyncIssueAccountCard";
+import { JmapSyncAccountRow } from "./JmapSyncAccountRow";
 
 export interface SyncStatusPopoverProps {
   open: boolean;
@@ -82,6 +83,11 @@ export function SyncStatusPopover({
   const { issueAccounts, healthyAccounts, authExpiredAccounts } =
     deriveAccountSyncState(workspace.accounts);
   const issueCount = issueAccounts.length;
+  const jmapAccounts = workspace.accounts.filter(
+    (account) =>
+      account.protocol === "jmap" &&
+      (account.status === "connected" || account.status === "syncing"),
+  );
   const badgeTone =
     authExpiredAccounts.length > 0
       ? "danger"
@@ -145,6 +151,13 @@ export function SyncStatusPopover({
         </div>
       )}
 
+      {jmapAccounts.length > 0 && (
+        <FadeScroll className="ssp-card-list" style={{ maxHeight: 160 }}>
+          {jmapAccounts.map((account) => (
+            <JmapSyncAccountRow key={account.id} account={account} showName />
+          ))}
+        </FadeScroll>
+      )}
       {issueCount > 0 && healthyAccounts.length > 0 && (
         <div className="ssp-healthy-summary">
           <span className="ssp-healthy-left truncate">

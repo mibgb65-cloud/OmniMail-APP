@@ -27,6 +27,9 @@ const (
 	CodeDeliveryUnconfirmed    = "ERR_DELIVERY_UNCONFIRMED"
 	CodeCertUntrusted          = "ERR_CERT_UNTRUSTED"
 	CodeInternal               = "ERR_INTERNAL"
+	CodeJMAPDiscoveryFailed    = "ERR_JMAP_DISCOVERY_FAILED"
+	CodeJMAPCapabilityMissing  = "ERR_JMAP_CAPABILITY_MISSING"
+	CodeJMAPStateExpired       = "ERR_JMAP_STATE_EXPIRED"
 
 	CodeMuseNotLoggedIn     = "ERR_MUSE_NOT_LOGGED_IN"
 	CodeMuseAuthExpired     = "ERR_MUSE_AUTH_EXPIRED"

@@ -23,6 +23,10 @@ func (w *SyncWorker) idleLoop() {
 		default:
 		}
 		epCfg, accDTO, err := accounts.ResolveEndpointConfig(w.ctx, w.sess.DB, w.sess.Vault, w.tm, w.accountID)
+		if accDTO.Protocol == "jmap" {
+			w.jmapPushLoop(accDTO)
+			return
+		}
 		if err != nil || !accDTO.ImapIdle {
 			if !w.sleepWithCtx(60 * time.Second) {
 				return

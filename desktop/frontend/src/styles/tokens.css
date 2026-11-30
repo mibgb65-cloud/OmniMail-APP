@@ -1,6 +1,13 @@
 /* OmniMail 设计令牌：严格对应 OmniMail-redesign.fig 的 Theme、Overlay 与 Motion 变量 */
 :root,
 [data-theme="light"] {
+  --tag-jmap-bg: #e0f2fe;
+  --tag-jmap-border: #bae6fd;
+  --tag-jmap-fg: #0369a1;
+  --sse-live-ink: #15803d;
+  --sse-live-bg: #ecfdf3;
+  --sse-warn-ink: #b45309;
+  --sse-warn-bg: #fffbeb;
   color-scheme: light;
 
   --bg-canvas: #eff2f6;
@@ -105,6 +112,13 @@
 }
 
 [data-theme="dark"] {
+  --tag-jmap-bg: #102a43;
+  --tag-jmap-border: #1e4e79;
+  --tag-jmap-fg: #38bdf8;
+  --sse-live-ink: #4ade80;
+  --sse-live-bg: #0f291e;
+  --sse-warn-ink: #fbbf24;
+  --sse-warn-bg: #2b2110;
   color-scheme: dark;
 
   --bg-canvas: #0b0e14;

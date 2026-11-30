@@ -1,0 +1,47 @@
+export const jmap = {
+  title: "JMAP and live push",
+  session: "Session endpoint",
+  endpointPlaceholder: "https://mail.example.com/.well-known/jmap",
+  discoveryHint: "Leave blank to discover the endpoint from your email domain.",
+  fingerprint: "Certificate SHA-256 fingerprint (optional)",
+  fingerprintHint:
+    "For self-signed certificates, enter a verified fingerprint and the Session endpoint.",
+  autoDiscovery: "Automatic discovery",
+  advanced: "Advanced Session settings",
+  authMode: "Authentication",
+  token: "Bearer Token",
+  basic: "Basic Auth",
+  apiToken: "API token",
+  password: "Password",
+  username: "Username (optional)",
+  usernameHint: "Leave blank to use your email address.",
+  newCredential:
+    "New token or password; leave blank if connection settings are unchanged",
+  edit: "Edit Session / credentials",
+  pushToggle: "JMAP live push (SSE EventSource)",
+  live: "SSE live push connected",
+  polling: "Using polling",
+  reconnecting: "Reconnecting SSE",
+  disabled: "Live push is off",
+  idle: "Waiting to connect",
+  liveBadge: "JMAP · SSE",
+  pollingBadge: "JMAP · Polling",
+  syncNow: "Sync now",
+  reconnect: "Reconnect SSE",
+  submission: "Sending and attachments: Blob/upload + EmailSubmission/set",
+  receiveOnly: "The server does not support sending for this account.",
+  receiveOnlyBadge: "Receive only",
+  discoveryStep: "Discover Session endpoint",
+  authStep: "TLS and authentication",
+  capabilitiesStep: "Mail / Submission capabilities",
+  pushStep: "SSE EventSource ready",
+  state: "Email state: {state}",
+  invalid: "Check your email, HTTPS endpoint, and credentials.",
+};
+
+export const jmapErrors = {
+  ERR_JMAP_DISCOVERY_FAILED:
+    "JMAP Session discovery failed. Enter the endpoint manually.",
+  ERR_JMAP_CAPABILITY_MISSING: "The server lacks the required JMAP capability.",
+  ERR_JMAP_STATE_EXPIRED: "The JMAP state expired. A resync is needed.",
+};

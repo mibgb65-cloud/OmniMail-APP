@@ -7,6 +7,7 @@ import { useApp } from "../../state/AppContext";
 import type { EmailAccount } from "../../types/account";
 import { resolveSidebarAccountTitle } from "../../utils/accountDisplay";
 import { ProviderIcon } from "../common/ProviderIcon";
+import { JmapSyncAccountRow } from "./JmapSyncAccountRow";
 
 export function SyncIssueAccountCard({
   account,
@@ -46,6 +47,7 @@ export function SyncIssueAccountCard({
         </span>
       </div>
 
+      {account.protocol === "jmap" && <JmapSyncAccountRow account={account} />}
       <div className="ssp-reason-box" data-status={account.status}>
         {formatAccountSyncReason(account, lang)}
       </div>

@@ -63,7 +63,7 @@ func isPermanentSendError(err error) bool {
 		return false
 	}
 	switch apperr.CodeOf(err) {
-	case apperr.CodeDeliveryUnconfirmed, apperr.CodeReceiveOnly, apperr.CodeInvalidInput, apperr.CodeNotFound, apperr.CodeAuthExpired:
+	case apperr.CodeDeliveryUnconfirmed, apperr.CodeReceiveOnly, apperr.CodeInvalidInput, apperr.CodeNotFound, apperr.CodeAuthExpired, apperr.CodeJMAPCapabilityMissing:
 		return true
 	}
 	low := strings.ToLower(err.Error())

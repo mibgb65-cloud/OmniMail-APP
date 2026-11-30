@@ -5,6 +5,7 @@ import type {
 } from "../types/account.ts";
 import { PROVIDERS_AGENT } from "./providersAgent.ts";
 import { PROVIDERS_ENTERPRISE } from "./providersEnterprise.ts";
+import { CUSTOM_JMAP_PROVIDER, FASTMAIL_PROVIDER } from "./providersJmap.ts";
 import { PROVIDERS_PRIMARY } from "./providersPrimary.ts";
 import { PROVIDERS_SECONDARY } from "./providersSecondary.ts";
 
@@ -16,7 +17,9 @@ const ENTERPRISE_ID_SET = new Set<ProviderId>(
 
 export const STANDARD_PROVIDER_CATALOG: ProviderCatalogItem[] = [
   ...PROVIDERS_PRIMARY,
+  FASTMAIL_PROVIDER,
   ...PROVIDERS_SECONDARY,
+  CUSTOM_JMAP_PROVIDER,
 ];
 
 export const PROVIDER_CATALOG: ProviderCatalogItem[] = [
