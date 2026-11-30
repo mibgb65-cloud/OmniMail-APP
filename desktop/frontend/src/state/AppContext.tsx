@@ -12,6 +12,7 @@ import { useAppActions } from "./useAppActions";
 import { useComposeStore } from "./useComposeStore";
 import { useDesktopBridge } from "./useDesktopBridge";
 import { useMailStore } from "./useMailStore";
+import { useNotificationMailBridge } from "./useNotificationMailBridge";
 import { useMarkAllRead } from "./useMarkAllRead";
 import { useMcpStore } from "./useMcpStore";
 import { useMuseMailStore } from "./useMuseMailStore";
@@ -100,6 +101,7 @@ function useAppController() {
 
   const desktopBridge = useDesktopBridge({
     ...workspace,
+    ...useNotificationMailBridge(workspace, mailStore.notificationActions),
     onResetStoresForSwitch,
     onMailDelta: (addedIds) => {
       refreshAfterMailDelta(addedIds);

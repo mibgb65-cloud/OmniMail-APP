@@ -14,13 +14,13 @@ const macOSNotificationScript = `on run argv
 	display notification (item 2 of argv) with title (item 1 of argv)
 end run`
 
-// showPrivacySystemToast 通过参数化 osascript argv 发送不含邮件正文的 macOS 原生通知（严防命令注入）。
-func showPrivacySystemToast(ctx context.Context, title, subtitle string) error {
-	cleanTitle := limitToastText(sanitizeNotificationArg(title), 120)
+// showSystemToast 通过参数化 osascript argv 发送不含邮件正文的 macOS 原生通知。
+func showSystemToast(ctx context.Context, msg toastMessage) error {
+	cleanTitle := limitToastText(sanitizeNotificationArg(msg.title), 120)
 	if cleanTitle == "" {
 		cleanTitle = "OmniMail"
 	}
-	cleanSub := limitToastText(sanitizeNotificationArg(subtitle), 240)
+	cleanSub := limitToastText(sanitizeNotificationArg(msg.body), 240)
 
 	runCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()

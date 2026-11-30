@@ -15,6 +15,7 @@ export function formatListScopeKey(
     ctx.advSearch.from,
     ctx.advSearch.to,
     ctx.advSearch.subject,
+    ctx.advSearch.accountId,
     ctx.advSearch.hasAttachment ? "1" : "0",
     ctx.advSearch.dateRange,
   ].join("|");

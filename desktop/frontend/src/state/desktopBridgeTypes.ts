@@ -1,0 +1,38 @@
+import type { EmailAccount } from "../types/account";
+import type { AppSettings } from "../types/settings";
+import type { OverlayModal, WorkspaceScreen } from "../types/ui";
+import type { NotificationMailIntent } from "./notificationMailIntent";
+
+export interface DesktopBridgeDeps {
+  accounts: EmailAccount[];
+  manualSyncPending: boolean;
+  syncLabel: string;
+  settings: AppSettings;
+  applySettingsFromBackend: (patch: Partial<AppSettings>) => void;
+  setScreen: (screen: WorkspaceScreen) => void;
+  setOverlay: (overlay: OverlayModal) => void;
+  setSyncLabel: (label: string) => void;
+  updateAccount: (id: string, patch: Partial<EmailAccount>) => void;
+  refreshProfilesAndAccounts: () => Promise<{
+    activeProfileId: string;
+    launchBehavior: "last-profile" | "ask-on-launch";
+    requiresUnlock: boolean;
+    accounts: EmailAccount[];
+  }>;
+  onResetStoresForSwitch: () => void;
+  onMailDelta: (addedIds?: readonly string[]) => void;
+  openNewCompose: (to?: string[]) => void;
+  updateComposeDraft: (patch: { subject?: string; body?: string }) => void;
+  pushToast: (notice: {
+    tone: "info" | "success" | "warning" | "danger";
+    title: string;
+    detail?: string;
+  }) => void;
+  onTraySyncAll: () => void;
+  onOpenNotification: (
+    target: NotificationMailIntent,
+    fromBootstrap?: boolean,
+  ) => void;
+  onNotificationReady: (initialized: boolean) => void;
+  onNotificationProfileReady: (id: string) => void;
+}

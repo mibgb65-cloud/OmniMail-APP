@@ -1,0 +1,38 @@
+import { useLayoutEffect, useRef } from "react";
+import { mailApi } from "../services/backendClient";
+import { useNotificationNavigation } from "./useNotificationNavigation";
+import type { useMailStore } from "./useMailStore";
+import type { useWorkspaceStore } from "./useWorkspaceStore";
+
+export function useNotificationMailBridge(
+  workspace: ReturnType<typeof useWorkspaceStore>,
+  mail: ReturnType<typeof useMailStore>["notificationActions"],
+) {
+  const latest = useRef({ workspace, mail });
+  useLayoutEffect(() => {
+    latest.current = { workspace, mail };
+  }, [workspace, mail]);
+  const navigation = useNotificationNavigation(
+    workspace,
+    mail.show,
+    async (target) => {
+      try {
+        await mailApi.markNotificationRead(target);
+        const w = latest.current.workspace;
+        if (
+          w.activeProfileId === target.profileId &&
+          !w.activeProfile?.locked &&
+          !(w.overlay.type === "profile-manage" && w.overlay.mode === "unlock")
+        )
+          latest.current.mail.read(target.mailId);
+      } catch {
+        // 已跳转，但邮件可能刚被删除或空间已关闭。不要重试更新其他空间。
+      }
+    },
+  );
+  return {
+    onOpenNotification: navigation.open,
+    onNotificationReady: navigation.setReady,
+    onNotificationProfileReady: navigation.setProfileReady,
+  };
+}

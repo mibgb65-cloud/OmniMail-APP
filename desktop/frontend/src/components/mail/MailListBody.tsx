@@ -33,7 +33,6 @@ export function MailListBody({
     filteredMails,
     selectedMail,
     checkedIds,
-    listScope,
     listScopeKey,
     listScroll,
     isInitialLoading,
@@ -75,7 +74,7 @@ export function MailListBody({
     if (readOnlyExit) return;
     if (viewport.current) viewport.current.scrollTop = 0;
     onScrollPosition(0);
-  }, [isReady, listScope, onScrollPosition, readOnlyExit]);
+  }, [isReady, listScopeKey, onScrollPosition, readOnlyExit]);
 
   useEffect(() => {
     if (!canAutoLoadNext || typeof IntersectionObserver === "undefined") return;

@@ -13,6 +13,10 @@ import { t } from "../i18n";
 import type { AppSettings } from "../types/settings";
 import type { AccountStatusEvent } from "./accountSyncState";
 import { addedMailIds } from "./mailListArrivalPolicy";
+import {
+  parseNotificationMailIntent,
+  type NotificationMailIntent,
+} from "./notificationMailIntent";
 import { isWailsDesktop, parseMailtoUrl } from "./storageHelpers";
 import { isLiveSyncProgress, type LiveSyncProgress } from "./syncProgress";
 
@@ -68,6 +72,7 @@ export interface RuntimeEventHandlers {
   onTrayCompose: (to?: string[], subject?: string, body?: string) => void;
   onTraySyncAll: () => void;
   onOpenExternalFile: (fileName: string) => void;
+  onOpenNotification?: (target: NotificationMailIntent) => void;
   onProfileSwitched: () => void;
   onAccountStatus: (p: AccountStatusEvent) => void;
   onSyncProgress: (p: LiveSyncProgress) => void;
@@ -138,9 +143,13 @@ export function useDesktopRuntimeEvents(h: RuntimeEventHandlers) {
         }
       }),
       Events.On("omnimail:desktop:intent", (ev) => {
-        const d = ev.data as { type?: string; payload?: string } | undefined;
+        const d = ev.data as
+          { type?: string; payload?: string; openMail?: unknown } | undefined;
         if (!d?.type) return;
-        if (d.type === "compose-mailto" && d.payload) {
+        if (d.type === "open-mail") {
+          const target = parseNotificationMailIntent(d.openMail);
+          if (target) h.onOpenNotification?.(target);
+        } else if (d.type === "compose-mailto" && d.payload) {
           const p = parseMailtoUrl(d.payload);
           h.onTrayCompose(p.to, p.subject, p.body);
         } else if (d.type === "open-eml" && d.payload) {

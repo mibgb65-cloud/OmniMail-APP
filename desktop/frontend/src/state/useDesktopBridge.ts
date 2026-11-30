@@ -1,12 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getCurrentLanguage, isSyncLabelActive, t } from "../i18n";
 import type { EmailAccount } from "../types/account";
-import type { AppSettings, LanguageCode } from "../types/settings";
-import type {
-  OverlayModal,
-  RuntimeBannerMode,
-  WorkspaceScreen,
-} from "../types/ui";
+import type { LanguageCode } from "../types/settings";
 import {
   applyAccountStatusToList,
   applySyncProgressToAccounts,
@@ -17,44 +12,16 @@ import {
   type AccountStatusEvent,
 } from "./accountSyncState";
 import { useDesktopRuntimeEvents } from "./desktopActions";
+import type { DesktopBridgeDeps } from "./desktopBridgeTypes";
 import type { LiveSyncProgress } from "./syncProgress";
-import {
-  useDesktopBootstrap,
-  useDesktopStorageOps,
-} from "./useDesktopStorageOps";
+import { useDesktopBootstrap } from "./useDesktopBootstrap";
+import { useDesktopStorageOps } from "./useDesktopStorageOps";
 
-interface BridgeDeps {
-  accounts: EmailAccount[];
-  manualSyncPending: boolean;
-  syncLabel: string;
-  settings: AppSettings;
-  applySettingsFromBackend: (patch: Partial<AppSettings>) => void;
-  setScreen: (screen: WorkspaceScreen) => void;
-  setOverlay: (ov: OverlayModal) => void;
-  setBannerMode: (mode: RuntimeBannerMode) => void;
-  setSyncLabel: (label: string) => void;
-  updateAccount: (id: string, patch: Partial<EmailAccount>) => void;
-  refreshProfilesAndAccounts: () => Promise<{
-    launchBehavior: "last-profile" | "ask-on-launch";
-    requiresUnlock: boolean;
-    accounts: EmailAccount[];
-  }>;
-  onResetStoresForSwitch: () => void;
-  onMailDelta: (addedIds?: readonly string[]) => void;
-  openNewCompose: (to?: string[]) => void;
-  updateComposeDraft: (patch: { subject?: string; body?: string }) => void;
-  pushToast: (n: {
-    tone: "info" | "success" | "warning" | "danger";
-    title: string;
-    detail?: string;
-  }) => void;
-  onTraySyncAll: () => void;
-}
-
-export function useDesktopBridge(deps: BridgeDeps) {
+export function useDesktopBridge(deps: DesktopBridgeDeps) {
   const storageOps = useDesktopStorageOps(
     deps.settings,
     deps.refreshProfilesAndAccounts,
+    deps.onNotificationReady,
   );
   const [syncProgressByAccount, setSyncProgressByAccount] = useState(
     () => new Map<string, LiveSyncProgress>(),
@@ -134,10 +101,17 @@ export function useDesktopBridge(deps: BridgeDeps) {
       onTrayCompose,
       onTraySyncAll: deps.onTraySyncAll,
       onOpenExternalFile,
+      onOpenNotification: deps.onOpenNotification,
       onProfileSwitched: () => {
         setSyncProgressByAccount(new Map());
         deps.onResetStoresForSwitch();
-        void deps.refreshProfilesAndAccounts();
+        void deps
+          .refreshProfilesAndAccounts()
+          .then((profile) => {
+            if (!profile.requiresUnlock)
+              deps.onNotificationProfileReady(profile.activeProfileId);
+          })
+          .catch(() => undefined);
       },
       onAccountStatus: (p: AccountStatusEvent) => {
         const lang = getCurrentLanguage();
