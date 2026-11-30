@@ -1,6 +1,6 @@
 # 修复 Windows 邮件通知唤醒与跳转
 
-- 状态：Completed（代码与自动化验收通过，不做线上发布）
+- 状态：Completed（代码已提交，自动化验收通过，本地 Alpha 已构建；未推送或线上发布）
 - 原始需求：[Issue #25](https://github.com/mibgb65-cloud/OmniMail-APP/issues/25)：点击 Windows 通知时卡顿、窗口未唤醒、邮件未定位。
 - 工作区：独立 `codex/fix-toast-jump`，基于 `origin/dev` 的 `707eed9`；本地 Alpha 不改动主分支。
 - 根因：单实例判定晚于空间初始化；每条 Toast 启动 PowerShell；通知缺少可验证的激活 URI；窗口失去前台激活权限及静默启动的最大化标记；冷启动和实时路径没有统一、按空间隔离的邮件跳转。
@@ -19,6 +19,12 @@
 - 原生 WinRT 测试实际加载通知管理器、解析 XML 并创建 Toast 对象，但不提交系统通知；测试覆盖协议边界、旧关联、聚合、PIN/空间/账户越界、静默最大化策略和 StrictMode 冷启动。
 - `makensis /PPO` 已核对协议注册和卸载宏，不生成安装包；变更的 50 个手写源码及测试文件均不超过 200 行。
 - 未启动 GUI。尚待 Windows 真机使用通知中心点击验证前台、后台、最小化、关闭驻留托盘及静默启动场景。
-- 按用户后续要求提交修复后构建本地更新包 `v0.0.2-alpha.18`，输出到主工作区 `dist/release/v0.0.2-alpha.18/`；构建结果及实现提交号另行补记。
+
+## Windows 本地更新包
+
+- 实现提交：`c8bca63`（`fix(windows): 修复邮件通知唤醒与跳转`）。从该提交执行 `task package:windows:alpha VERSION=v0.0.2-alpha.18`，NSIS `/WX` 打包成功。
+- 主工作区产物：`dist/release/v0.0.2-alpha.18/OmniMail-windows-Setup-v0.0.2.alpha.18.exe`（8,041,320 字节）；产品版本 `v0.0.2-alpha.18`，PE 数字版本 `0.0.2.18`。未运行安装程序。
+- SHA-256：`0cc18c302f45a7dae0396778473ad228df533a72287e1041ed5b8006aeaafb17`。已复核目标文件与同目录 `SHA256SUMS.txt` 一致。
+- 签名：与 Alpha 17 一致的 `CN=OmniMail`（指纹 `9A7EA83575F5CDCA6D3B63EA697E199298E8789D`），附 DigiCert SHA-256 时间戳。本机对新旧包均提示根证书不受信任；未更改系统信任设置。
 
 关联：[架构说明](../../../architecture/OVERVIEW.md)
