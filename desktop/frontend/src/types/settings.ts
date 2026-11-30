@@ -14,6 +14,7 @@ export type SettingsTabId =
   | "auto-reply"
   | "ai"
   | "translation"
+  | "mcp"
   | "privacy"
   | "storage"
   | "shortcuts"
@@ -70,6 +71,9 @@ export interface AppSettings {
   localEncryptionEnabled: boolean;
   autoReply: AutoReplyConfig;
   attachmentCacheLimitGb: number;
+  mcpEnabled: boolean;
+  mcpPort: number;
+  mcpPaused: boolean;
   oauthGoogleClientId?: string;
   oauthOutlookClientId?: string;
 }

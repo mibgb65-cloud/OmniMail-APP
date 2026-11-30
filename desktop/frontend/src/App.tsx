@@ -8,6 +8,7 @@ import { ContactsSidebar } from "./components/contacts/ContactsSidebar";
 import { DuplicateCenter } from "./components/contacts/duplicates/DuplicateCenter";
 import { useContactsNavState } from "./components/contacts/ContactsWorkspace";
 import { TranslationProvider } from "./components/mail/translation/TranslationContext";
+import { McpSendApprovalDock } from "./components/mcp/McpSendApprovalDock";
 import { ConnectSyncDock } from "./components/onboarding/ConnectSyncDock";
 import { OnboardingScreen } from "./components/onboarding/OnboardingScreen";
 import { OverlayRouter } from "./components/overlays/OverlayRouter";
@@ -117,6 +118,7 @@ function OmniMailShell() {
           <>
             <ComposeModal />
             <ComposeDock />
+            <McpSendApprovalDock />
           </>
         )}
         <ConnectSyncDock />

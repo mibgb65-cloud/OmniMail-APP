@@ -122,7 +122,17 @@ func RunMigrations(db *sql.DB) error {
 		}
 	}
 	if !hasMigrationVersion(db, 7) {
-		return migrateAccountSendMode(db)
+		if err := migrateAccountSendMode(db); err != nil {
+			return err
+		}
+	}
+	if !hasMigrationVersion(db, 8) {
+		if err := migrateMcpTables(db); err != nil {
+			return err
+		}
+	}
+	if !hasMigrationVersion(db, 9) {
+		return migrateMcpClientDetectedPeer(db)
 	}
 	return nil
 }

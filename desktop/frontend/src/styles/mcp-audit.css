@@ -1,0 +1,174 @@
+/* MCP 最近调用记录折叠卡与单状态行样式（V2 渐进披露风格） */
+.mcp-audit-head-left {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.mcp-audit-inline-stats {
+  font-size: 11.5px;
+  color: var(--text-secondary);
+}
+
+.mcp-audit-filters {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.mcp-filter-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 4px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-card);
+  border: 1px solid var(--border-default);
+}
+
+.mcp-filter-item {
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.mcp-filter-item:hover {
+  color: var(--text-ink);
+}
+.mcp-filter-item.is-active {
+  background: var(--bg-subtle);
+  color: var(--text-ink);
+  font-weight: 700;
+}
+
+.mcp-audit-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 4px;
+  background: transparent;
+  border: none;
+  color: var(--brand-accent);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.mcp-audit-scroll {
+  max-height: 240px;
+  flex: 0 0 auto;
+  --mcp-audit-fade-bg: var(--bg-surface);
+}
+
+.mcp-audit-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 36px;
+  padding: 4px 12px;
+  border-radius: 8px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-default);
+}
+.mcp-audit-row.is-pending {
+  background: var(--status-warning-bg);
+  border-color: rgba(180, 83, 9, 0.3);
+}
+
+.mcp-audit-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex: 1;
+}
+.mcp-audit-clock {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+.mcp-audit-client {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--text-ink);
+  flex-shrink: 0;
+}
+.mcp-audit-tool {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--brand-ai);
+  flex-shrink: 0;
+}
+.mcp-audit-summary {
+  flex: 1;
+  min-width: 0;
+  font-size: 11.5px;
+  color: var(--text-body);
+}
+
+.mcp-audit-right {
+  flex-shrink: 0;
+}
+.mcp-jump-approve-btn {
+  background: transparent;
+  border: none;
+  color: var(--brand-accent);
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.mcp-audit-status {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+.mcp-audit-status.is-allowed {
+  color: var(--status-success);
+}
+.mcp-audit-status.is-pill-ai {
+  padding: 2px 7px;
+  border-radius: 5px;
+  background: var(--bg-ai-subtle);
+  color: var(--brand-ai);
+}
+.mcp-audit-status.is-pill-danger {
+  padding: 2px 7px;
+  border-radius: 5px;
+  background: var(--status-danger-bg);
+  color: var(--status-danger);
+}
+
+.mcp-direct-box,
+.mcp-otp-box {
+  display: flex;
+  padding: 10px 12px;
+  border-radius: 9px;
+}
+.mcp-direct-box {
+  flex-direction: column;
+  gap: 8px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-default);
+}
+.mcp-otp-box {
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: var(--status-warning-bg);
+  border: 1px solid rgba(180, 83, 9, 0.25);
+}
+.mcp-otp-warn,
+.mcp-snippet-warn {
+  font-size: 11px;
+  color: var(--status-warning);
+  min-width: 0;
+}

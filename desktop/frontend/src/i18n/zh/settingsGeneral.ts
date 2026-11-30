@@ -12,6 +12,7 @@ export const settingsGeneral = {
   navAutoReply: "自动回复",
   navAi: "AI 助手",
   navTranslation: "邮件翻译",
+  navMcp: "MCP 服务",
   navPrivacy: "隐私与安全",
   navStorage: "存储与数据",
   navShortcuts: "快捷键",
@@ -19,6 +20,8 @@ export const settingsGeneral = {
   footerAboutTitle: "关于 OmniMail",
   footerVersion: "版本 {version}",
   headerSubAi: "连接模型服务，并控制邮件内容的使用范围",
+  headerSubMcp:
+    "连接本机 AI 工具安全查信、拟草稿与申请发信（仅本机 127.0.0.1 可访问）",
   headerSubDefault: "调整外观、语言、桌面窗口行为与本地存储偏好",
   closeSettingsAria: "关闭设置",
   changesApplyInstantly: "更改即时生效",

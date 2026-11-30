@@ -6,6 +6,8 @@ export default defineConfig({
     include: [
       "spec/**/*.spec.tsx",
       "src/components/onboarding/ConnectSyncDock.test.tsx",
+      "src/components/mcp/McpSendApprovalDock.test.tsx",
+      "src/components/settings/mcp/McpKeyModal.test.tsx",
     ],
     environment: "jsdom",
     globals: false,

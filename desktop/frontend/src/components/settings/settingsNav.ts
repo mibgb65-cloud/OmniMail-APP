@@ -28,6 +28,7 @@ export function getSettingsNav(
       label: translate("settings.navTranslation"),
       icon: "language",
     },
+    { id: "mcp", label: translate("settings.navMcp"), icon: "plug" },
     { id: "privacy", label: translate("settings.navPrivacy"), icon: "shield" },
     {
       id: "storage",

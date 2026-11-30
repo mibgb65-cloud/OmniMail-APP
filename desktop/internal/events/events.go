@@ -20,6 +20,10 @@ const (
 	AiError              = "omnimail:ai:error"
 	DesktopIntent        = "omnimail:desktop:intent"
 	UpdaterProgress      = "updater:progress"
+	McpStatusChanged     = "omnimail:mcp:status-changed"
+	McpApprovalUpdated   = "omnimail:mcp:approval-updated"
+	McpAuditAppended     = "omnimail:mcp:audit-appended"
+	McpOpenDraft         = "omnimail:mcp:open-draft"
 )
 
 type ProfileSwitchedPayload struct {

@@ -33,6 +33,9 @@ export const INITIAL_SETTINGS: AppSettings = {
   phishingCheckEnabled: true,
   localEncryptionEnabled: true,
   attachmentCacheLimitGb: 2,
+  mcpEnabled: false,
+  mcpPort: 42891,
+  mcpPaused: false,
   autoReply: {
     enabled: false,
     accountId: "acc-gmail",

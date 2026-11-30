@@ -46,6 +46,18 @@ const (
 	CodeWBAttachmentTooLarge = "ERR_WB_ATTACHMENT_TOO_LARGE"
 	CodeWBGatewayFailed      = "ERR_WB_GATEWAY_FAILED"
 	CodeWBCancelled          = "ERR_WB_CANCELLED"
+
+	CodeMcpDisabled          = "ERR_MCP_DISABLED"
+	CodeMcpPaused            = "ERR_MCP_PAUSED"
+	CodeMcpUnauthorized      = "ERR_MCP_UNAUTHORIZED"
+	CodeMcpForbidden         = "ERR_MCP_FORBIDDEN"
+	CodeMcpProfileLocked     = "ERR_MCP_PROFILE_LOCKED"
+	CodeMcpProfileInactive   = "ERR_MCP_PROFILE_INACTIVE"
+	CodeMcpSensitiveBlocked  = "ERR_MCP_SENSITIVE_BLOCKED"
+	CodeMcpRateLimited       = "ERR_MCP_RATE_LIMITED"
+	CodeMcpPortInUse         = "ERR_MCP_PORT_IN_USE"
+	CodeMcpApprovalExpired   = "ERR_MCP_APPROVAL_EXPIRED"
+	CodeMcpAttachmentBlocked = "ERR_MCP_ATTACHMENT_BLOCKED"
 )
 
 // AppError 统一格式化为 "[ERR_CODE] 中文人类可读提示"，方便前端精准识别错误码。

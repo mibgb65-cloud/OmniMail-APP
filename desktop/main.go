@@ -11,6 +11,7 @@ import (
 	"omnimail/internal/ai"
 	"omnimail/internal/contacts"
 	"omnimail/internal/events"
+	"omnimail/internal/mcpserver"
 	"omnimail/internal/musemail"
 	"omnimail/internal/oauth"
 	"omnimail/internal/outbox"
@@ -45,17 +46,20 @@ func main() {
 	musemail.SetEmbeddedAppIconICO(embeddedWindowsICO)
 	museMgr := musemail.NewManager()
 	wbMgr := workbuddymail.NewManager()
+	mcpMgr := mcpserver.NewManager(profMgr, outboxSched, bus)
 
 	profMgr.RegisterHook(syncMgr)
 	profMgr.RegisterHook(outboxSched)
 	profMgr.RegisterHook(museMgr)
 	profMgr.RegisterHook(wbMgr)
+	profMgr.RegisterHook(mcpMgr)
 
 	store.SetMigrationHooks(profMgr.PauseForMigration, profMgr.ResumeAfterMigration)
 	_ = profMgr.InitStartup()
 	var closeOnce sync.Once
 	closeAllRuntime := func() {
 		closeOnce.Do(func() {
+			mcpMgr.Close()
 			museMgr.Close()
 			wbMgr.Close()
 			profMgr.Close()
@@ -65,6 +69,7 @@ func main() {
 
 	desktopSvc := NewDesktopService(store, initialIntent)
 	desktopSvc.attachUpdaterHooks(bus, closeAllRuntime)
+	bindMcpDesktopRuntime(mcpMgr, desktopSvc, profMgr)
 	profileSvc := services.NewProfileService(profMgr)
 	accountSvc := services.NewAccountService(profMgr, bus, tokenMgr)
 	mailSvc := services.NewMailService(profMgr, bus, tokenMgr)
@@ -75,6 +80,7 @@ func main() {
 	diagSvc := services.NewDiagnosticService(profMgr, tokenMgr)
 	museMailSvc := services.NewMuseMailService(profMgr, museMgr)
 	wbMailSvc := services.NewWorkBuddyMailService(profMgr, wbMgr)
+	mcpSvc := services.NewMcpService(profMgr, mcpMgr, bus)
 
 	var appRef *application.App
 	app := application.New(application.Options{
@@ -97,6 +103,7 @@ func main() {
 			application.NewService(diagSvc),
 			application.NewService(museMailSvc),
 			application.NewService(wbMailSvc),
+			application.NewService(mcpSvc),
 		},
 		SingleInstance: &application.SingleInstanceOptions{
 			UniqueID: "com.omnimail.desktop.client",
