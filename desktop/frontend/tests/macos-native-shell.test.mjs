@@ -135,8 +135,8 @@ test("Dock 图标使用带留白的 macOS 专用图稿", () => {
   assert.match(otherIcon, /\/\/go:build !darwin/);
   assert.match(otherIcon, /return embeddedAppIconPNG/);
 
-  const main = readDesktop("main.go");
-  assert.match(main, /Icon:\s*appIconForPlatform\(\)/);
+  const startup = readDesktop("instance_startup.go");
+  assert.match(startup, /Icon:\s*appIconForPlatform\(\)/);
 
   const pkg = readDesktop(path.join("build", "darwin", "package-darwin.sh"));
   assert.match(pkg, /ICON_SRC="\$DESKTOP_DIR\/build\/darwin\/appicon\.png"/);

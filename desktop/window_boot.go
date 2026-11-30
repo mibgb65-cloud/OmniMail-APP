@@ -158,7 +158,7 @@ func splashWindowBackground(theme string) application.RGBA {
 }
 
 func isSilentAutostart(args []string) bool {
-	for _, raw := range args {
+	for _, raw := range desktopLaunchFlags(args) {
 		flag := strings.ToLower(strings.TrimSpace(raw))
 		if flag == "--autostart" || flag == "--silent" || flag == "--silent-tray" || flag == "--minimized" {
 			return true
@@ -169,7 +169,7 @@ func isSilentAutostart(args []string) bool {
 
 func shouldHideMainWindowOnBoot(args []string, prefs DesktopPreferences) bool {
 	hasAutostart := false
-	for _, raw := range args {
+	for _, raw := range desktopLaunchFlags(args) {
 		flag := strings.ToLower(strings.TrimSpace(raw))
 		if flag == "--silent" || flag == "--silent-tray" || flag == "--minimized" {
 			return true
@@ -182,7 +182,7 @@ func shouldHideMainWindowOnBoot(args []string, prefs DesktopPreferences) bool {
 }
 
 func isQuitExistingRequest(args []string) bool {
-	for _, raw := range args {
+	for _, raw := range desktopLaunchFlags(args) {
 		flag := strings.ToLower(strings.TrimSpace(raw))
 		if flag == "--quit-existing" || flag == "--quit" {
 			return true

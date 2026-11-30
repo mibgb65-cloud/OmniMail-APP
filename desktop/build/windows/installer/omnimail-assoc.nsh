@@ -30,6 +30,9 @@
   WriteRegStr SHCTX "Software\Clients\Mail\OmniMail\shell\open\command" "" '"$INSTDIR\${APP_EXE}"'
   WriteRegStr SHCTX "Software\RegisteredApplications" "OmniMail" "Software\Clients\Mail\OmniMail\Capabilities"
 
+  WriteRegStr SHCTX "Software\Classes\omnimail" "" "URL:OmniMail"
+  WriteRegStr SHCTX "Software\Classes\omnimail" "URL Protocol" ""
+  WriteRegStr SHCTX "Software\Classes\omnimail\shell\open\command" "" '"$INSTDIR\${APP_EXE}" --toast-activation "%1"'
   ; 3. 通知 Windows 外壳刷新文件关联与图标缓存
   System::Call 'shell32.dll::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'
 !macroend
@@ -41,6 +44,14 @@
   DeleteRegKey SHCTX "Software\Classes\OmniMail.mailto"
   DeleteRegKey SHCTX "Software\Classes\OmniMail.eml"
   DeleteRegKey SHCTX "Software\Classes\OmniMail.ics"
+  ReadRegStr $0 SHCTX "Software\Classes\omnimail\shell\open\command" ""
+  ${If} $0 == '"$INSTDIR\${APP_EXE}" --toast-activation "%1"'
+    DeleteRegKey SHCTX "Software\Classes\omnimail"
+  ${EndIf}
+  ReadRegStr $0 HKCU "Software\Classes\omnimail\shell\open\command" ""
+  ${If} $0 == '"$INSTDIR\${APP_EXE}" --toast-activation "%1"'
+    DeleteRegKey HKCU "Software\Classes\omnimail"
+  ${EndIf}
   DeleteRegValue SHCTX "Software\Classes\.eml\OpenWithProgids" "OmniMail.eml"
   DeleteRegValue SHCTX "Software\Classes\.ics\OpenWithProgids" "OmniMail.ics"
   DeleteRegKey SHCTX "Software\Microsoft\Windows\CurrentVersion\App Paths\${APP_EXE}"

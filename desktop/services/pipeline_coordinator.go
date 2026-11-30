@@ -31,7 +31,7 @@ func NewMailPipelineCoordinator(mgr *profilemgr.Manager, sched *outbox.Scheduler
 	}
 }
 
-type NotifyMailEvent struct{ MailID, AccountID, AccountTag, Sender, Subject string }
+type NotifyMailEvent struct{ ProfileID, MailID, AccountID, AccountTag, Sender, Subject string }
 
 func (p *MailPipelineCoordinator) SetNotifier(fn func(NotifyMailEvent)) {
 	p.mu.Lock()
@@ -163,7 +163,7 @@ func (p *MailPipelineCoordinator) AfterMessageCommit(
 				if sender == "" {
 					sender = parsed.Sender.Email
 				}
-				notifyFn(NotifyMailEvent{MailID: msgID, AccountID: accountID, Sender: sender, Subject: parsed.Subject, AccountTag: shortTag})
+				notifyFn(NotifyMailEvent{ProfileID: sess.Meta.ID, MailID: msgID, AccountID: accountID, Sender: sender, Subject: parsed.Subject, AccountTag: shortTag})
 			}
 		}
 	}

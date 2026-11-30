@@ -115,8 +115,9 @@ type AiErrorPayload struct {
 }
 
 type DesktopIntentPayload struct {
-	Type    string `json:"type"`
-	Payload string `json:"payload,omitempty"`
+	Type     string          `json:"type"`
+	Payload  string          `json:"payload,omitempty"`
+	OpenMail *OpenMailIntent `json:"openMail,omitempty"`
 }
 
 // Bus 封装 Wails v3 事件推送，并在单测无窗口环境下支持本地监听器断言。

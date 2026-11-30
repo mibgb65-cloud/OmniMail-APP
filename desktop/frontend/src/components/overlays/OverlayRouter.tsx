@@ -77,6 +77,7 @@ function renderModal(
     case "profile-manage":
       return (
         <ProfileManageModal
+          key={ov.targetProfileId ?? "current"}
           initialMode={ov.mode}
           targetProfileId={ov.targetProfileId}
         />

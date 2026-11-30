@@ -25,6 +25,27 @@ func TestMainWindowEstablishesNormalGeometryBeforeRestoringMaximised(t *testing.
 	}
 }
 
+func TestSilentWindowRestoresMaximisedOnlyAfterFirstShow(t *testing.T) {
+	for _, hidden := range []bool{true, false} {
+		r := newWindowMaximiseRestore(true, hidden)
+		if !r.pending.Load() || r.claim() {
+			t.Fatal("未就绪时应保留标记但不能提前最大化")
+		}
+		r.ready.Store(true)
+		if hidden && r.claim() {
+			t.Fatal("WebView 就绪后不可提前打开静默窗口")
+		}
+		r.visible.Store(true)
+		if !r.claim() || r.claim() || !r.pending.Load() {
+			t.Fatal("首次唤醒只允许一次最大化，期间保护持久化标记")
+		}
+		r.finished()
+		if r.pending.Load() || r.claim() {
+			t.Fatal("已完成的恢复不应重复执行")
+		}
+	}
+}
+
 func TestMainWindowOptionsPlatformBranchesAndBuildInfo(t *testing.T) {
 	geom := WindowGeometryState{Width: 1440, Height: 900}
 

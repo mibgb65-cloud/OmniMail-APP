@@ -1,0 +1,10 @@
+//go:build !windows
+
+package main
+
+import "github.com/wailsapp/wails/v3/pkg/application"
+
+func transferForegroundPermission([]string) bool            { return false }
+func registerDesktopActivation()                            {}
+func nativeWindowMinimised(*application.WebviewWindow) bool { return false }
+func raiseNativeWindow(*application.WebviewWindow)          {}
