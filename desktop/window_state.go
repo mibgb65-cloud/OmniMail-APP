@@ -109,7 +109,7 @@ func mainWindowOptionsForOS(goos string, geom WindowGeometryState, theme string,
 		StartState:       application.WindowStateNormal,
 	}
 	if isMac {
-		applyPlatformWindowChrome(&opts)
+		applyMacWindowChrome(&opts)
 	}
 
 	if geom.HasPos {

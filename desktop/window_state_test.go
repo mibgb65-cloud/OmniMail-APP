@@ -39,12 +39,8 @@ func TestMainWindowOptionsPlatformBranchesAndBuildInfo(t *testing.T) {
 	}
 	// 顶栏直接覆盖标题栏：用 MacTitleBarHidden（不带工具栏）而不是 HiddenInset，
 	// 否则工具栏会额外占位，顶栏与红绿灯的垂直间距无法压到 30pt 拖拽区。
-	if macOpts.Mac.TitleBar != application.MacTitleBarHidden {
-		t.Fatalf("macOS 主窗口必须启用 MacTitleBarHidden，实际为 %+v", macOpts.Mac.TitleBar)
-	}
-	if macOpts.Mac.InvisibleTitleBarHeight != macTitleDragRegionHeight {
-		t.Fatalf("macOS 主窗口必须保留 %vpt 拖拽区", macTitleDragRegionHeight)
-	}
+	// 外壳参数的完整断言集中在 window_chrome_test.go，那里不限定平台。
+	assertMacWindowShell(t, macOpts)
 
 	info := (&DesktopService{}).GetAppBuildInfo()
 	if info.Platform == "" || info.Arch == "" {

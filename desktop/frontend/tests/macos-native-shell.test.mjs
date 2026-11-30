@@ -143,7 +143,8 @@ test("Dock 图标使用带留白的 macOS 专用图稿", () => {
 });
 
 test("macOS 主窗口使用原生标题栏与红绿灯，且保持不透明页面", () => {
-  const chrome = readDesktop("window_chrome_darwin.go");
+  // 外壳参数集中在无平台后缀的 window_chrome.go，Windows / Linux 的 go test 也能校验
+  const chrome = readDesktop("window_chrome.go");
   assert.match(chrome, /opts\.Frameless = false/);
   assert.match(chrome, /opts\.Mac\.TitleBar = application\.MacTitleBarHidden/);
   assert.match(
@@ -154,14 +155,20 @@ test("macOS 主窗口使用原生标题栏与红绿灯，且保持不透明页�
   // 文字会被按位图放大而发虚，因此这里不允许设置任何材质。
   assert.ok(!/MacBackdropLiquidGlass|MacLiquidGlass\{/.test(chrome));
   assert.match(chrome, /const macTitleDragRegionHeight = 30/);
-
-  const other = readDesktop("window_chrome_other.go");
-  assert.match(other, /\/\/go:build !darwin/);
   assert.match(
-    other,
-    /func applyPlatformWindowChrome\(_ \*application\.WebviewWindowOptions\) \{\}/,
+    chrome,
+    /func applyMacWindowChrome\(opts \*application\.WebviewWindowOptions\)/,
   );
 
   const state = readDesktop("window_state.go");
-  assert.match(state, /applyPlatformWindowChrome\(&opts\)/);
+  assert.match(state, /if isMac \{\s*applyMacWindowChrome\(&opts\)/);
+
+  // 外壳单测必须跨平台：不能带 //go:build darwin，否则 Windows CI 跑不到
+  const chromeTest = readDesktop("window_chrome_test.go");
+  assert.ok(!/\/\/go:build darwin/.test(chromeTest));
+  assert.match(
+    chromeTest,
+    /mainWindowOptionsForOS\("darwin", WindowGeometryState\{Width: 1280, Height: 760\}/,
+  );
+  assert.match(chromeTest, /mainWindowOptionsForOS\("windows"/);
 });

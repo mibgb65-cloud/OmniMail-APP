@@ -34,6 +34,13 @@ html[data-platform="darwin"] .panel-card {
     0 10px 30px rgb(15 23 42 / 5%);
 }
 
+/* 4.1 暗色主题下改用更深的扩散阴影，避免亮色浅阴影在深底上把面板「压平」 */
+html[data-platform="darwin"][data-theme="dark"] .panel-card {
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 28%),
+    0 12px 32px rgb(0 0 0 / 32%);
+}
+
 /* 5. 选中态改为系统强调色的柔和内描边，弱化 Windows 的高对比边框 */
 html[data-platform="darwin"] .nav-item.active,
 html[data-platform="darwin"] .mail-card.selected {

@@ -206,6 +206,6 @@
   }
   to {
     opacity: 0;
-    transform: translateX(calc(var(--route-shift, 0px) * -0.35)) scale(0.99);
+    transform: translateX(0) scale(0.99);
   }
 }
