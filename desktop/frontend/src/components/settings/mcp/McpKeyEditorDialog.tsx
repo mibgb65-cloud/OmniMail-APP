@@ -1,22 +1,20 @@
 import { useState } from "react";
 import { useI18n } from "../../../i18n";
 import { useApp } from "../../../state/AppContext";
+import type { EmailAccount } from "../../../types/account";
 import type {
   McpClientKey,
   McpClientPreset,
-  McpScope,
   McpSendPolicy,
 } from "../../../types/mcp";
 import { ModalShell } from "../../common/ModalShell";
+import {
+  type McpQuickTemplate,
+  resolveInitialPolicy,
+  resolveInitialTpl,
+  scopesForTemplate,
+} from "./McpKeyModal";
 import { McpPolicyAndScopeFields } from "./McpPolicyAndScopeFields";
-
-type QuickTemplate = "readonly" | "drafts" | "send";
-
-function scopesForTemplate(tpl: QuickTemplate): McpScope[] {
-  if (tpl === "readonly") return ["read_meta", "read_body"];
-  if (tpl === "drafts") return ["read_meta", "read_body", "write_draft"];
-  return ["read_meta", "read_body", "write_draft", "send_mail"];
-}
 
 export function McpKeyEditorDialog({
   editing,
@@ -25,7 +23,7 @@ export function McpKeyEditorDialog({
   onError,
 }: {
   editing?: McpClientKey;
-  accounts: Array<{ id: string; name: string; email: string }>;
+  accounts: Array<Pick<EmailAccount, "id" | "name" | "email" | "provider">>;
   onClose: () => void;
   onError: (err: unknown) => void;
 }) {
@@ -35,17 +33,11 @@ export function McpKeyEditorDialog({
     editing?.preset ?? "claude_code",
   );
   const [name, setName] = useState(editing?.name ?? "Claude Code");
-  const [tpl, setTpl] = useState<QuickTemplate>(() => {
-    if (!editing) return "drafts";
-    if (
-      editing.scopes.includes("send_mail") &&
-      editing.sendPolicy !== "disabled"
-    )
-      return "send";
-    return editing.scopes.includes("write_draft") ? "drafts" : "readonly";
-  });
-  const [policy, setPolicy] = useState<McpSendPolicy>(
-    editing?.sendPolicy ?? "approval",
+  const [tpl, setTpl] = useState<McpQuickTemplate>(() =>
+    resolveInitialTpl(editing),
+  );
+  const [policy, setPolicy] = useState<McpSendPolicy>(() =>
+    resolveInitialPolicy(editing),
   );
   const [hourlyLimit, setHourlyLimit] = useState(
     String(editing?.hourlySendLimit ?? 10),
@@ -56,12 +48,17 @@ export function McpKeyEditorDialog({
   const [allowOtp, setAllowOtp] = useState(Boolean(editing?.allowOtpPlaintext));
   const [submitting, setSubmitting] = useState(false);
 
-  const presets: Array<{ id: McpClientPreset; label: string }> = [
-    { id: "claude_code", label: t("mcp.presetClaudeCode") },
-    { id: "codex", label: t("mcp.presetCodex") },
-    { id: "cursor", label: t("mcp.presetCursor") },
-    { id: "openclaw", label: t("mcp.presetOpenClaw") },
-    { id: "generic", label: t("mcp.presetGeneric") },
+  const presets: Array<[McpClientPreset, string]> = [
+    ["claude_code", t("mcp.presetClaudeCode")],
+    ["codex", t("mcp.presetCodex")],
+    ["cursor", t("mcp.presetCursor")],
+    ["openclaw", t("mcp.presetOpenClaw")],
+    ["generic", t("mcp.presetGeneric")],
+  ];
+  const templates: Array<[McpQuickTemplate, string]> = [
+    ["readonly", t("mcp.tplReadOnly")],
+    ["drafts", t("mcp.tplReadWrite")],
+    ["send", t("mcp.tplSendCapable")],
   ];
 
   const handleSubmit = async () => {
@@ -69,12 +66,18 @@ export function McpKeyEditorDialog({
     if (!cleanName) return;
     setSubmitting(true);
     try {
+      const sendPolicy: McpSendPolicy =
+        tpl !== "send"
+          ? "disabled"
+          : policy === "disabled"
+            ? "approval"
+            : policy;
       const payload = {
         name: cleanName,
         preset,
         scopes: scopesForTemplate(tpl),
         allowedAccountIds: selectedAccounts,
-        sendPolicy: tpl === "readonly" ? ("disabled" as const) : policy,
+        sendPolicy,
         hourlySendLimit: Math.min(60, Math.max(1, Number(hourlyLimit) || 10)),
         allowOtpPlaintext: allowOtp,
       };
@@ -93,7 +96,8 @@ export function McpKeyEditorDialog({
         editing ? t("mcp.modalEditHeading") : t("mcp.modalCreateHeading")
       }
       subtitle={t("mcp.modalCreateSub")}
-      maxWidth={600}
+      maxWidth={640}
+      backdropClassName="mcp-key-modal-backdrop"
       onClose={onClose}
       footer={
         <div className="mcp-snippet-footer">
@@ -119,17 +123,17 @@ export function McpKeyEditorDialog({
         <div className="mcp-field">
           <span className="mcp-field-label">{t("mcp.presetLabel")}</span>
           <div className="mcp-segmented">
-            {presets.map((p) => (
+            {presets.map(([id, label]) => (
               <button
-                key={p.id}
+                key={id}
                 type="button"
-                className={`mcp-seg-btn ${preset === p.id ? "is-active" : ""}`}
+                className={`mcp-seg-btn ${preset === id ? "is-active" : ""}`}
                 onClick={() => {
-                  setPreset(p.id);
-                  if (!editing) setName(p.label);
+                  setPreset(id);
+                  if (!editing) setName(label);
                 }}
               >
-                {p.label}
+                {label}
               </button>
             ))}
           </div>
@@ -147,13 +151,7 @@ export function McpKeyEditorDialog({
         <div className="mcp-field">
           <span className="mcp-field-label">{t("mcp.quickTemplateLabel")}</span>
           <div className="mcp-segmented">
-            {(
-              [
-                ["readonly", t("mcp.tplReadOnly")],
-                ["drafts", t("mcp.tplReadWrite")],
-                ["send", t("mcp.tplSendCapable")],
-              ] as const
-            ).map(([id, label]) => (
+            {templates.map(([id, label]) => (
               <button
                 key={id}
                 type="button"
@@ -177,7 +175,8 @@ export function McpKeyEditorDialog({
           allowOtp={allowOtp}
           onPolicy={(next) => {
             setPolicy(next);
-            if (next !== "disabled" && tpl !== "send") setTpl("send");
+            if (next !== "disabled") setTpl("send");
+            else if (tpl === "send") setTpl("drafts");
           }}
           onHourlyLimit={setHourlyLimit}
           onToggleAccount={(id, checked) =>
@@ -185,6 +184,7 @@ export function McpKeyEditorDialog({
               checked ? [...prev, id] : prev.filter((x) => x !== id),
             )
           }
+          onClearAccounts={() => setSelectedAccounts([])}
           onAllowOtp={setAllowOtp}
         />
       </div>

@@ -1,6 +1,7 @@
 import { useI18n } from "../../../i18n";
 import { useApp } from "../../../state/AppContext";
 import type { McpAuditLog } from "../../../types/mcp";
+import { FadeScroll } from "../../common/scroll-fade/FadeScroll";
 
 function formatClock(unixMs: number): string {
   const d = new Date(unixMs);
@@ -76,64 +77,70 @@ export function McpAuditLogCard() {
       {mcpStore.auditLogs.length === 0 ? (
         <div className="mcp-empty-box">{t("mcp.emptyAuditHint")}</div>
       ) : (
-        <div className="mcp-audit-list">
-          {mcpStore.auditLogs.map((log) => {
-            const badge = resolveBadge(log);
-            const isPending =
-              log.status === "pending_approval" &&
-              Boolean(
-                log.approvalId &&
-                mcpStore.approvals.some((a) => a.id === log.approvalId),
-              );
-            const isBlocked =
-              log.status === "blocked_sensitive" ||
-              log.status === "denied" ||
-              log.status === "error";
+        <FadeScroll
+          className="mcp-audit-scroll"
+          surface="--mcp-audit-fade-bg"
+          label={t("mcp.auditSectionTitle")}
+        >
+          <div className="mcp-audit-list">
+            {mcpStore.auditLogs.map((log) => {
+              const badge = resolveBadge(log);
+              const isPending =
+                log.status === "pending_approval" &&
+                Boolean(
+                  log.approvalId &&
+                  mcpStore.approvals.some((a) => a.id === log.approvalId),
+                );
+              const isBlocked =
+                log.status === "blocked_sensitive" ||
+                log.status === "denied" ||
+                log.status === "error";
 
-            return (
-              <div
-                key={log.id}
-                className={`mcp-audit-row ${isPending ? "is-pending" : ""}`}
-              >
-                <div className="mcp-audit-left">
-                  <span className="mcp-audit-clock">
-                    {formatClock(log.createdAt)}
-                  </span>
-                  <span className={`mcp-audit-tag ${badge.cls}`}>
-                    {badge.label}
-                  </span>
-                  <span className="mcp-audit-client">
-                    {log.clientName || "MCP Client"}
-                  </span>
-                  <code className="mcp-audit-tool">{log.toolName}</code>
-                  <span className="mcp-audit-summary truncate">
-                    {log.targetSummary}
-                  </span>
-                </div>
-
-                <div className="mcp-audit-right">
-                  {isPending ? (
-                    <button
-                      type="button"
-                      className="mcp-jump-approve-btn"
-                      onClick={() => handleJumpToApproval(log.approvalId)}
-                    >
-                      {t("mcp.goToApproveBtn")}
-                    </button>
-                  ) : (
-                    <span
-                      className={`mcp-audit-status-text ${isBlocked ? "is-blocked" : "is-allowed"}`}
-                    >
-                      {isBlocked
-                        ? t("mcp.statusBlockedLabel")
-                        : t("mcp.statusAllowedLabel")}
+              return (
+                <div
+                  key={log.id}
+                  className={`mcp-audit-row ${isPending ? "is-pending" : ""}`}
+                >
+                  <div className="mcp-audit-left">
+                    <span className="mcp-audit-clock">
+                      {formatClock(log.createdAt)}
                     </span>
-                  )}
+                    <span className={`mcp-audit-tag ${badge.cls}`}>
+                      {badge.label}
+                    </span>
+                    <span className="mcp-audit-client">
+                      {log.clientName || "MCP Client"}
+                    </span>
+                    <code className="mcp-audit-tool">{log.toolName}</code>
+                    <span className="mcp-audit-summary truncate">
+                      {log.targetSummary}
+                    </span>
+                  </div>
+
+                  <div className="mcp-audit-right">
+                    {isPending ? (
+                      <button
+                        type="button"
+                        className="mcp-jump-approve-btn"
+                        onClick={() => handleJumpToApproval(log.approvalId)}
+                      >
+                        {t("mcp.goToApproveBtn")}
+                      </button>
+                    ) : (
+                      <span
+                        className={`mcp-audit-status-text ${isBlocked ? "is-blocked" : "is-allowed"}`}
+                      >
+                        {isBlocked
+                          ? t("mcp.statusBlockedLabel")
+                          : t("mcp.statusAllowedLabel")}
+                      </span>
+                    )}
+                  </div>
                 </div>
-              </div>
-            );
-          })}
-        </div>
+              );
+            })}
+          </div>
+        </FadeScroll>
       )}
     </div>
   );

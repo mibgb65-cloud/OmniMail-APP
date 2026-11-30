@@ -1,4 +1,18 @@
-/* MCP 调用审计列表与筛选胶囊样式 */
+/* MCP 调用审计列表、顶栏分隔与筛选胶囊样式 */
+.mcp-header-sep {
+  width: 1px;
+  height: 18px;
+  background: var(--border-default);
+  flex-shrink: 0;
+}
+.mcp-audit-scroll {
+  max-height: 260px;
+  flex: 0 0 auto;
+  --mcp-audit-fade-bg: var(--bg-card);
+}
+[data-theme="dark"] .mcp-audit-scroll {
+  --mcp-audit-fade-bg: var(--bg-surface);
+}
 .mcp-audit-filters {
   display: flex;
   align-items: center;
@@ -92,6 +106,8 @@
   flex-shrink: 0;
 }
 .mcp-audit-summary {
+  flex: 1;
+  min-width: 0;
   font-size: 11px;
   color: var(--text-body);
 }

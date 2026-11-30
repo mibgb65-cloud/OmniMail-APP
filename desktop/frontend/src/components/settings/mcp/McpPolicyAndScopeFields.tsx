@@ -1,20 +1,28 @@
 import { useI18n } from "../../../i18n";
+import type { EmailAccount } from "../../../types/account";
 import type { McpSendPolicy } from "../../../types/mcp";
+import { resolveSidebarAccountTitle } from "../../../utils/accountDisplay";
 import { Checkbox } from "../../common/Checkbox";
 import { ToggleSwitch } from "../../common/ModalShell";
+import { ProviderIcon } from "../../common/ProviderIcon";
+import { FadeScroll } from "../../common/scroll-fade/FadeScroll";
 
 export function McpPolicyAndScopeFields(props: {
   policy: McpSendPolicy;
   hourlyLimit: string;
-  accounts: Array<{ id: string; name: string; email: string }>;
+  accounts: Array<Pick<EmailAccount, "id" | "name" | "email" | "provider">>;
   selectedAccounts: string[];
   allowOtp: boolean;
   onPolicy: (p: McpSendPolicy) => void;
   onHourlyLimit: (v: string) => void;
   onToggleAccount: (id: string, checked: boolean) => void;
+  onClearAccounts: () => void;
   onAllowOtp: (v: boolean) => void;
 }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
+  const selCount = props.selectedAccounts.length;
+  const totalCount = props.accounts.length;
+
   return (
     <>
       <div className="mcp-field">
@@ -74,30 +82,69 @@ export function McpPolicyAndScopeFields(props: {
         )}
       </div>
 
-      {props.accounts.length > 0 && (
+      {totalCount > 0 && (
         <div className="mcp-field">
-          <span className="mcp-field-label">
-            {t("mcp.allowedAccountsLabel")}
-          </span>
-          <div className="mcp-accounts-grid">
-            {props.accounts.map((acc) => (
-              <Checkbox
-                key={acc.id}
-                size="sm"
-                checked={props.selectedAccounts.includes(acc.id)}
-                onChange={(checked) => props.onToggleAccount(acc.id, checked)}
+          <div className="mcp-accounts-head">
+            <span className="mcp-field-label">
+              {t("mcp.allowedAccountsLabel")}
+            </span>
+            <div className="mcp-accounts-meta">
+              <span
+                className={`mcp-tag ${selCount > 0 ? "is-accent" : "is-neutral"}`}
               >
-                <span className="text-xs">
-                  {acc.name} · <code>{acc.email}</code>
-                </span>
-              </Checkbox>
-            ))}
+                {selCount > 0
+                  ? t("mcp.accountsSelectedBadge", {
+                      selected: selCount,
+                      total: totalCount,
+                    })
+                  : t("mcp.accountsDefaultAllBadge", { count: totalCount })}
+              </span>
+              {selCount > 0 && (
+                <button
+                  type="button"
+                  className="mcp-inline-copy-btn"
+                  onClick={props.onClearAccounts}
+                >
+                  {t("mcp.accountsResetAllBtn")}
+                </button>
+              )}
+            </div>
           </div>
+          <FadeScroll
+            className="mcp-accounts-scroll"
+            surface="--bg-surface"
+            label={t("mcp.allowedAccountsLabel")}
+          >
+            <div className="mcp-accounts-grid">
+              {props.accounts.map((acc) => {
+                const checked = props.selectedAccounts.includes(acc.id);
+                const title = resolveSidebarAccountTitle(acc, lang);
+                return (
+                  <div
+                    key={acc.id}
+                    className={`mcp-account-cell ${checked ? "is-checked" : ""}`}
+                  >
+                    <Checkbox
+                      size="sm"
+                      checked={checked}
+                      onChange={(next) => props.onToggleAccount(acc.id, next)}
+                    >
+                      <span className="mcp-account-label">
+                        <ProviderIcon provider={acc.provider} size={16} bare />
+                        <span className="mcp-account-title">{title}</span>
+                        <code className="mcp-account-email">{acc.email}</code>
+                      </span>
+                    </Checkbox>
+                  </div>
+                );
+              })}
+            </div>
+          </FadeScroll>
         </div>
       )}
 
       <div className="mcp-otp-box">
-        <div>
+        <div style={{ minWidth: 0 }}>
           <div className="mcp-card-title">{t("mcp.otpPlaintextTitle")}</div>
           <div className="mcp-otp-warn">{t("mcp.otpPlaintextWarn")}</div>
         </div>

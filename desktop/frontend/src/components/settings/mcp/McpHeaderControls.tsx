@@ -50,6 +50,7 @@ export function McpHeaderActions() {
       >
         {t("mcp.newClientKeyBtn")}
       </button>
+      <span className="mcp-header-sep" aria-hidden="true" />
     </div>
   );
 }

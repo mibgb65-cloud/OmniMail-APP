@@ -80,8 +80,8 @@ export const mcp = {
   clientNamePlaceholder: "例如：Claude Code (主力写信)",
   quickTemplateLabel: "权限快捷模板",
   tplReadOnly: "只读检索",
-  tplReadWrite: "读写草稿（推荐）",
-  tplSendCapable: "可发起发信",
+  tplReadWrite: "仅读写草稿",
+  tplSendCapable: "读信 + 草稿 + 发信（默认）",
   sendPolicyLabel: "对外发信策略",
   policyOptionDisabled: "仅草稿不可发信",
   policyOptionDisabledDesc:
@@ -93,8 +93,11 @@ export const mcp = {
   policyOptionDirectDesc:
     "免弹窗入队，受每小时配额限制且强制保留至少 10 秒撤回窗口",
   hourlyLimitLabel: "每小时直发上限（1~60 封）",
-  allowedAccountsLabel:
-    "允许访问的邮箱账号（不勾选默认允许当前空间全部常规邮箱）",
+  allowedAccountsLabel: "允许访问的邮箱账号",
+  accountsDefaultAllBadge: "默认全部 {count} 个邮箱",
+  accountsSelectedBadge: "已限定 {selected} / {total} 个",
+  accountsResetAllBtn: "恢复全部",
+  plainTokenBoxLabel: "一次性明文访问密钥（请立即复制保存）",
   otpPlaintextTitle: "允许读取验证码与密码重置邮件原文（默认关闭）",
   otpPlaintextWarn:
     "开启后仅放行软拦截验证码原文；高危钓鱼、PEM 私钥与垃圾箱/回收站仍永久硬拦截。",

@@ -23,7 +23,7 @@ export const settingsGeneral = {
   footerVersion: "Version {version}",
   headerSubAi: "Connect AI model providers and control email data boundaries",
   headerSubMcp:
-    "Let local Claude Code, Codex, or OpenClaw search mail, draft replies, and request send approval over Streamable HTTP",
+    "Controlled mail search, drafting, and send approval for local AI agents",
   headerSubDefault:
     "Customize appearance, language, desktop behavior, and local storage",
   closeSettingsAria: "Close settings",

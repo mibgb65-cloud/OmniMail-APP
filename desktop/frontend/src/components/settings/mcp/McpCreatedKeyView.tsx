@@ -56,7 +56,8 @@ export function McpCreatedKeyView({
     <ModalShell
       heading={t("mcp.modalCreatedHeading")}
       subtitle={t("mcp.modalCreatedSub")}
-      maxWidth={576}
+      maxWidth={600}
+      backdropClassName="mcp-key-modal-backdrop"
       onClose={onClose}
       badge={
         <span className="mcp-tag is-success">
@@ -65,27 +66,45 @@ export function McpCreatedKeyView({
       }
       footer={
         <div className="mcp-snippet-footer">
-          <span className="mcp-snippet-warn">{t("mcp.tokenOnceWarn")}</span>
-          <div className="row" style={{ gap: 8 }}>
+          <span className="mcp-snippet-warn truncate">
+            {t("mcp.tokenOnceWarn")}
+          </span>
+          <div className="row" style={{ gap: 8, flexShrink: 0 }}>
             <button
               type="button"
               className="btn btn-secondary btn-sm"
-              onClick={() => void copyToken()}
+              onClick={() => void copyJson()}
             >
-              {t("mcp.copyTokenOnlyBtn")}
+              {t("mcp.copyJsonBtn")}
             </button>
             <button
               type="button"
               className="btn btn-primary btn-sm"
-              onClick={() => void copyJson()}
+              onClick={onClose}
             >
-              {t("mcp.copyJsonBtn")}
+              {t("mcp.doneBtn")}
             </button>
           </div>
         </div>
       }
     >
       <div className="mcp-snippet-stage">
+        <div className="mcp-plain-token-box">
+          <div className="row-between" style={{ gap: 8 }}>
+            <span className="mcp-field-label">
+              {t("mcp.plainTokenBoxLabel")}
+            </span>
+            <button
+              type="button"
+              className="mcp-row-btn is-strong"
+              onClick={() => void copyToken()}
+            >
+              {t("mcp.copyTokenOnlyBtn")}
+            </button>
+          </div>
+          <code className="mcp-plain-token-value">{result.plainToken}</code>
+        </div>
+
         <div className="mcp-snippet-tabs" role="tablist">
           {tabs.map((item) => (
             <button

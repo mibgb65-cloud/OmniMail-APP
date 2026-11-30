@@ -87,8 +87,8 @@ export const mcp = {
   clientNamePlaceholder: "e.g., Claude Code (Primary Writer)",
   quickTemplateLabel: "Permission Template",
   tplReadOnly: "Read-only",
-  tplReadWrite: "Read & Drafts (Recommended)",
-  tplSendCapable: "Can Request Send",
+  tplReadWrite: "Read & Drafts Only",
+  tplSendCapable: "Read, Drafts & Send (Default)",
   sendPolicyLabel: "Outgoing Send Policy",
   policyOptionDisabled: "Drafts only (No send)",
   policyOptionDisabledDesc:
@@ -100,8 +100,11 @@ export const mcp = {
   policyOptionDirectDesc:
     "Queues within hourly quota and enforces at least a 10-second undo window",
   hourlyLimitLabel: "Hourly direct send quota (1–60)",
-  allowedAccountsLabel:
-    "Allowed email accounts (leave unchecked to allow all regular accounts)",
+  allowedAccountsLabel: "Allowed email accounts",
+  accountsDefaultAllBadge: "All {count} accounts by default",
+  accountsSelectedBadge: "{selected} / {total} selected",
+  accountsResetAllBtn: "Allow all",
+  plainTokenBoxLabel: "One-time plaintext bearer token (copy and save now)",
   otpPlaintextTitle:
     "Allow reading plaintext OTP & password-reset codes (Off by default)",
   otpPlaintextWarn:
