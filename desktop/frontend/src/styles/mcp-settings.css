@@ -1,0 +1,197 @@
+/* 本地 HTTP MCP 服务设置页：对齐 14 · AI 授权与运行状态 (1599875673:32 / 360) */
+.mcp-settings-stage {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.mcp-status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+  font-size: 11px;
+  font-weight: 600;
+  border: 1px solid var(--border-default);
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+  transition:
+    background-color 150ms cubic-bezier(0.2, 0, 0, 1),
+    border-color 150ms cubic-bezier(0.2, 0, 0, 1),
+    color 150ms cubic-bezier(0.2, 0, 0, 1);
+}
+.mcp-status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.mcp-status-badge[data-tone="running"] {
+  background: var(--status-success-bg);
+  border-color: rgba(21, 128, 61, 0.25);
+  color: var(--status-success);
+}
+.mcp-status-badge[data-tone="paused"] {
+  background: var(--status-warning-bg);
+  border-color: rgba(180, 83, 9, 0.28);
+  color: var(--status-warning);
+}
+.mcp-status-badge[data-tone="conflict"] {
+  background: var(--status-danger-bg);
+  border-color: rgba(220, 38, 38, 0.28);
+  color: var(--status-danger);
+}
+
+.mcp-header-btn {
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.mcp-header-btn.is-pause {
+  background: var(--status-danger-bg);
+  border: 1px solid rgba(220, 38, 38, 0.28);
+  color: var(--status-danger);
+}
+.mcp-header-btn.is-resume {
+  background: var(--status-success-bg);
+  border: 1px solid rgba(21, 128, 61, 0.28);
+  color: var(--status-success);
+}
+.mcp-header-btn.is-primary {
+  background: var(--brand-primary);
+  border: 1px solid var(--brand-primary);
+  color: var(--brand-primary-ink);
+}
+
+.mcp-status-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-default);
+}
+.mcp-status-top,
+.mcp-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.mcp-status-switch-wrap {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.mcp-card-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-ink);
+}
+.mcp-card-sub {
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+.mcp-endpoint-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.mcp-port-box,
+.mcp-endpoint-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 8px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-default);
+}
+.mcp-port-label {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+.mcp-port-input {
+  width: 54px;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--text-ink);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+}
+.mcp-endpoint-url {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--brand-accent);
+}
+.mcp-inline-copy-btn {
+  background: transparent;
+  border: none;
+  color: var(--text-body);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.mcp-inline-copy-btn:hover {
+  color: var(--brand-accent);
+}
+.mcp-port-error {
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: var(--status-danger-bg);
+  color: var(--status-danger);
+  font-size: 11.5px;
+}
+.mcp-stats-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.mcp-stat-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-default);
+  font-size: 11px;
+  color: var(--text-muted);
+}
+.mcp-stat-chip strong {
+  font-family: var(--font-mono);
+  color: var(--text-ink);
+}
+.mcp-stat-chip.is-warning {
+  background: var(--status-warning-bg);
+  border-color: rgba(180, 83, 9, 0.25);
+  color: var(--status-warning);
+}
+.mcp-stat-chip.is-warning strong {
+  color: var(--status-warning);
+}
+.mcp-stat-chip.is-danger {
+  background: var(--status-danger-bg);
+  border-color: rgba(220, 38, 38, 0.25);
+  color: var(--status-danger);
+}
+.mcp-stat-chip.is-danger strong {
+  color: var(--status-danger);
+}
+.mcp-isolation-note {
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--text-muted);
+}

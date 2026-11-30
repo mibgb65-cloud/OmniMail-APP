@@ -8,6 +8,7 @@ import { imageLightbox } from "./en/imageLightbox.ts";
 import { labelPopover } from "./en/labelPopover.ts";
 import { mailList, reader, security } from "./en/mailAndSecurity.ts";
 import { mailListBackfill } from "./en/mailListBackfill.ts";
+import { mcp, mcpErrors } from "./en/mcp.ts";
 import { muse, museErrors } from "./en/museMail.ts";
 import { onboarding } from "./en/onboarding.ts";
 import { overlaysPrimary } from "./en/overlaysPrimary.ts";
@@ -71,6 +72,7 @@ export const enUS = {
   },
   muse,
   workbuddy,
+  mcp,
   updater,
   toasts,
   errors: {
@@ -78,5 +80,6 @@ export const enUS = {
     ...sensitiveGuardErrors,
     ...museErrors,
     ...workbuddyErrors,
+    ...mcpErrors,
   },
 } satisfies typeof zhCN;

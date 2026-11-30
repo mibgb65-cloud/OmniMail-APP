@@ -149,8 +149,12 @@ func (s *Scheduler) SendDraft(sess *profilemgr.Session, req SendDraftRequest) (O
 	settings := config.LoadProfileSettings(sess.ProfileDir)
 	nowMs := time.Now().UnixMilli()
 	state := "undo_pending"
-	notBefore := nowMs + int64(settings.UndoSendSeconds)*1000
-	if req.BypassUndoWindow || settings.UndoSendSeconds <= 0 {
+	undoSec := settings.UndoSendSeconds
+	if req.MinUndoSeconds > undoSec {
+		undoSec = req.MinUndoSeconds
+	}
+	notBefore := nowMs + int64(undoSec)*1000
+	if req.BypassUndoWindow || undoSec <= 0 {
 		notBefore = nowMs
 	}
 	if req.ScheduledAtUnixMs > nowMs {

@@ -69,6 +69,9 @@ type AppSettings struct {
 	LocalEncryptionEnabled        bool            `json:"localEncryptionEnabled"`
 	AutoReply                     AutoReplyConfig `json:"autoReply"`
 	AttachmentCacheLimitGb        float64         `json:"attachmentCacheLimitGb"`
+	McpEnabled                    bool            `json:"mcpEnabled"`
+	McpPort                       int             `json:"mcpPort"`
+	McpPaused                     bool            `json:"mcpPaused"`
 	OAuthGoogleClientID           string          `json:"oauthGoogleClientId,omitempty"`
 	OAuthOutlookClientID          string          `json:"oauthOutlookClientId,omitempty"`
 }
@@ -108,6 +111,9 @@ type AppSettingsPatch struct {
 	LocalEncryptionEnabled        *bool            `json:"localEncryptionEnabled,omitempty"`
 	AutoReply                     *AutoReplyConfig `json:"autoReply,omitempty"`
 	AttachmentCacheLimitGb        *float64         `json:"attachmentCacheLimitGb,omitempty"`
+	McpEnabled                    *bool            `json:"mcpEnabled,omitempty"`
+	McpPort                       *int             `json:"mcpPort,omitempty"`
+	McpPaused                     *bool            `json:"mcpPaused,omitempty"`
 	OAuthGoogleClientID           *string          `json:"oauthGoogleClientId,omitempty"`
 	OAuthOutlookClientID          *string          `json:"oauthOutlookClientId,omitempty"`
 }

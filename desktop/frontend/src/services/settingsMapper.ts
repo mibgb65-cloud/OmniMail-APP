@@ -1,0 +1,37 @@
+import { INITIAL_SETTINGS } from "../data/settingsDefaults";
+import {
+  readStoredDarkHtmlMode,
+  resolveThemeFromPref,
+} from "../state/storageHelpers";
+import type { AppSettings, ThemePreference } from "../types/settings";
+
+export function mapBackendSettings(raw: Partial<AppSettings>): AppSettings {
+  const pref = (
+    raw.themePreference === "light" ||
+    raw.themePreference === "dark" ||
+    raw.themePreference === "system"
+      ? raw.themePreference
+      : "system"
+  ) as ThemePreference;
+  return {
+    ...INITIAL_SETTINGS,
+    ...raw,
+    themePreference: pref,
+    theme: resolveThemeFromPref(pref),
+    darkHtmlMode: raw.darkHtmlMode ?? readStoredDarkHtmlMode(),
+    offlineRetentionDays:
+      raw.offlineRetentionDays === 30 || raw.offlineRetentionDays === 180
+        ? raw.offlineRetentionDays
+        : 90,
+    undoSendSeconds:
+      raw.undoSendSeconds === 5 || raw.undoSendSeconds === 20
+        ? raw.undoSendSeconds
+        : 10,
+    mcpEnabled: Boolean(raw.mcpEnabled),
+    mcpPort:
+      raw.mcpPort && raw.mcpPort >= 1024 && raw.mcpPort <= 65535
+        ? Math.floor(raw.mcpPort)
+        : 42891,
+    mcpPaused: Boolean(raw.mcpPaused),
+  };
+}

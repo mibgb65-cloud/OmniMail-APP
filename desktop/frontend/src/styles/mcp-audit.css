@@ -1,0 +1,112 @@
+/* MCP 调用审计列表与筛选胶囊样式 */
+.mcp-audit-filters {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.mcp-filter-pill {
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-default);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  font-size: 10.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.mcp-filter-pill.is-warning {
+  background: var(--status-warning-bg);
+  color: var(--status-warning);
+  border-color: transparent;
+}
+.mcp-filter-pill.is-danger {
+  background: var(--status-danger-bg);
+  color: var(--status-danger);
+  border-color: transparent;
+}
+.mcp-filter-pill.is-active {
+  background: var(--brand-primary);
+  color: var(--brand-primary-ink);
+  border-color: var(--brand-primary);
+}
+.mcp-audit-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 38px;
+  padding: 4px 12px;
+  border-radius: 8px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-default);
+}
+.mcp-audit-row.is-pending {
+  background: var(--status-warning-bg);
+  border-color: rgba(180, 83, 9, 0.3);
+}
+.mcp-audit-left {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  flex: 1;
+}
+.mcp-audit-clock {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+.mcp-audit-tag {
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+.mcp-audit-tag.is-warning {
+  background: var(--status-warning-bg);
+  color: var(--status-warning);
+}
+.mcp-audit-tag.is-danger {
+  background: var(--status-danger-bg);
+  color: var(--status-danger);
+}
+.mcp-audit-tag.is-ai {
+  background: var(--bg-ai-subtle);
+  color: var(--brand-ai);
+}
+.mcp-audit-tag.is-success {
+  background: var(--status-success-bg);
+  color: var(--status-success);
+}
+.mcp-audit-client {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-ink);
+  flex-shrink: 0;
+}
+.mcp-audit-tool {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--brand-ai);
+  flex-shrink: 0;
+}
+.mcp-audit-summary {
+  font-size: 11px;
+  color: var(--text-body);
+}
+.mcp-jump-approve-btn {
+  background: transparent;
+  border: none;
+  color: var(--brand-accent);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.mcp-audit-status-text {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+.mcp-audit-status-text.is-allowed {
+  color: var(--status-success);
+}

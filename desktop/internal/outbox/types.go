@@ -51,6 +51,7 @@ type SendDraftRequest struct {
 	ScheduledAtUnixMs int64              `json:"scheduledAtUnixMs,omitempty"`
 	UnlockIdentity    bool               `json:"unlockIdentity,omitempty"`
 	BypassUndoWindow  bool               `json:"bypassUndoWindow,omitempty"`
+	MinUndoSeconds    int                `json:"minUndoSeconds,omitempty"`
 }
 
 type OutboxJobDTO struct {

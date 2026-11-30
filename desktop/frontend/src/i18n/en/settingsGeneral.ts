@@ -14,6 +14,7 @@ export const settingsGeneral = {
   navAutoReply: "Auto-Reply",
   navAi: "AI Assistant",
   navTranslation: "Mail Translation",
+  navMcp: "MCP Server",
   navPrivacy: "Privacy & Security",
   navStorage: "Storage & Migration",
   navShortcuts: "Shortcuts",
@@ -21,6 +22,8 @@ export const settingsGeneral = {
   footerAboutTitle: "About OmniMail",
   footerVersion: "Version {version}",
   headerSubAi: "Connect AI model providers and control email data boundaries",
+  headerSubMcp:
+    "Let local Claude Code, Codex, or OpenClaw search mail, draft replies, and request send approval over Streamable HTTP",
   headerSubDefault:
     "Customize appearance, language, desktop behavior, and local storage",
   closeSettingsAria: "Close settings",

@@ -49,6 +49,9 @@ func DefaultAppSettings() AppSettings {
 			RepliedCount:              0,
 		},
 		AttachmentCacheLimitGb: 2.0,
+		McpEnabled:             false,
+		McpPort:                DefaultMcpPort,
+		McpPaused:              false,
 	}
 }
 
@@ -163,6 +166,15 @@ func ApplySettingsPatch(cur AppSettings, p AppSettingsPatch) AppSettings {
 	}
 	if p.AttachmentCacheLimitGb != nil && *p.AttachmentCacheLimitGb >= 0.2 && *p.AttachmentCacheLimitGb <= 100 {
 		out.AttachmentCacheLimitGb = *p.AttachmentCacheLimitGb
+	}
+	if p.McpEnabled != nil {
+		out.McpEnabled = *p.McpEnabled
+	}
+	if p.McpPort != nil && ValidateMcpPort(*p.McpPort) == nil {
+		out.McpPort = *p.McpPort
+	}
+	if p.McpPaused != nil {
+		out.McpPaused = *p.McpPaused
 	}
 	if p.OAuthGoogleClientID != nil {
 		out.OAuthGoogleClientID = *p.OAuthGoogleClientID

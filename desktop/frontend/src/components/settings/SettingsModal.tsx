@@ -16,6 +16,11 @@ import { AboutTab, ShortcutsTab } from "./ShortcutsAndAboutTabs";
 import { StorageTab } from "./StorageTab";
 import { SyncTab } from "./SyncTab";
 import { TranslationSettingsTab } from "./TranslationSettingsTab";
+import {
+  McpHeaderActions,
+  McpHeaderStatusBadge,
+  McpSettingsTab,
+} from "./mcp/McpSettingsTab";
 import { getSettingsNav } from "./settingsNav";
 
 export function SettingsModal({
@@ -64,6 +69,8 @@ export function SettingsModal({
         return <AiSettingsTab />;
       case "translation":
         return <TranslationSettingsTab onOpenAi={() => setTab("ai")} />;
+      case "mcp":
+        return <McpSettingsTab />;
       case "privacy":
         return <PrivacyTab />;
       case "storage":
@@ -106,24 +113,30 @@ export function SettingsModal({
               <div className="row" style={{ gap: 8 }}>
                 <h2 className="modal-title truncate">{activeMeta.label}</h2>
                 {tab === "ai" && <AiSettingsModeBadge />}
+                {tab === "mcp" && <McpHeaderStatusBadge />}
               </div>
               <div className="modal-sub truncate">
                 {tab === "ai"
                   ? t("settings.headerSubAi")
-                  : tab === "about"
-                    ? t("updater.aboutHeaderSub")
-                    : t("settings.headerSubDefault")}
+                  : tab === "mcp"
+                    ? t("settings.headerSubMcp")
+                    : tab === "about"
+                      ? t("updater.aboutHeaderSub")
+                      : t("settings.headerSubDefault")}
               </div>
             </div>
-            <button
-              type="button"
-              className="icon-btn icon-btn-bordered"
-              style={{ width: 30, height: 30, flexShrink: 0 }}
-              aria-label={t("settings.closeSettingsAria")}
-              onClick={() => workspace.setOverlay({ type: "none" })}
-            >
-              <Icon name="x" size={14} />
-            </button>
+            <div className="row" style={{ gap: 8, flexShrink: 0 }}>
+              {tab === "mcp" && <McpHeaderActions />}
+              <button
+                type="button"
+                className="icon-btn icon-btn-bordered"
+                style={{ width: 30, height: 30, flexShrink: 0 }}
+                aria-label={t("settings.closeSettingsAria")}
+                onClick={() => workspace.setOverlay({ type: "none" })}
+              >
+                <Icon name="x" size={14} />
+              </button>
+            </div>
           </div>
           <FadeScroll className="modal-body" label={activeMeta.label}>
             <div key={tab} className="settings-tab-stage">

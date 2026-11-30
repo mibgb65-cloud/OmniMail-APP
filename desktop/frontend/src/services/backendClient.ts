@@ -35,6 +35,12 @@ export {
 } from "./diagnosticApi";
 export { parseBackendError, type ParsedBackendError } from "./errorParser";
 export { mailApi, mapMailDTO, type MailSearchQuery } from "./mailApi";
+export {
+  buildMcpClientSnippet,
+  mcpApi,
+  normalizeMcpEndpointUrl,
+  type McpSnippetPreset,
+} from "./mcpApi";
 export { museMailApi } from "./museMailApi";
 export type {
   AccountOAuthProgressEvent,

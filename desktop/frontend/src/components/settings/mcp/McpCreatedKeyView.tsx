@@ -1,0 +1,111 @@
+import { useState } from "react";
+import { useI18n } from "../../../i18n";
+import {
+  buildMcpClientSnippet,
+  type McpSnippetPreset,
+} from "../../../services/backendClient";
+import { useApp } from "../../../state/AppContext";
+import type { McpCreateKeyResult } from "../../../types/mcp";
+import { ModalShell } from "../../common/ModalShell";
+
+export function McpCreatedKeyView({
+  result,
+  onClose,
+}: {
+  result: McpCreateKeyResult;
+  onClose: () => void;
+}) {
+  const { toastStore } = useApp();
+  const { t } = useI18n();
+  const initialTab: McpSnippetPreset =
+    result.client.preset === "codex" ||
+    result.client.preset === "cursor" ||
+    result.client.preset === "claude_code"
+      ? result.client.preset
+      : "generic";
+  const [tab, setTab] = useState<McpSnippetPreset>(initialTab);
+  const snippet = buildMcpClientSnippet(
+    tab,
+    result.endpointUrl,
+    result.plainToken,
+  );
+
+  const copyToken = async () => {
+    await navigator.clipboard
+      ?.writeText(result.plainToken)
+      .catch(() => undefined);
+    toastStore.pushToast({ tone: "success", title: t("mcp.copiedTokenToast") });
+  };
+
+  const copyJson = async () => {
+    await navigator.clipboard?.writeText(snippet.json).catch(() => undefined);
+    toastStore.pushToast({
+      tone: "success",
+      title: t("mcp.copiedSnippetToast"),
+    });
+  };
+
+  const tabs: Array<{ id: McpSnippetPreset; label: string }> = [
+    { id: "claude_code", label: t("mcp.presetClaudeCode") },
+    { id: "codex", label: t("mcp.presetCodex") },
+    { id: "cursor", label: t("mcp.presetCursor") },
+    { id: "generic", label: t("mcp.snippetGenericTab") },
+  ];
+
+  return (
+    <ModalShell
+      heading={t("mcp.modalCreatedHeading")}
+      subtitle={t("mcp.modalCreatedSub")}
+      maxWidth={576}
+      onClose={onClose}
+      badge={
+        <span className="mcp-tag is-success">
+          {t("mcp.boundWorkspacePill")}
+        </span>
+      }
+      footer={
+        <div className="mcp-snippet-footer">
+          <span className="mcp-snippet-warn">{t("mcp.tokenOnceWarn")}</span>
+          <div className="row" style={{ gap: 8 }}>
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={() => void copyToken()}
+            >
+              {t("mcp.copyTokenOnlyBtn")}
+            </button>
+            <button
+              type="button"
+              className="btn btn-primary btn-sm"
+              onClick={() => void copyJson()}
+            >
+              {t("mcp.copyJsonBtn")}
+            </button>
+          </div>
+        </div>
+      }
+    >
+      <div className="mcp-snippet-stage">
+        <div className="mcp-snippet-tabs" role="tablist">
+          {tabs.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              role="tab"
+              aria-selected={tab === item.id}
+              className={`mcp-snippet-tab ${tab === item.id ? "is-active" : ""}`}
+              onClick={() => setTab(item.id)}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+        <pre className="mcp-code-block">
+          <span className="mcp-code-comment">{snippet.comment}</span>
+          {"\n"}
+          <code>{snippet.json}</code>
+        </pre>
+      </div>
+    </ModalShell>
+  );
+}
