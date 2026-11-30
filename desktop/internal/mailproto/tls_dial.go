@@ -11,6 +11,8 @@ import (
 	"net"
 	"strings"
 	"time"
+
+	"omnimail/internal/sysproxy"
 )
 
 const defaultDialTimeout = 10 * time.Second
@@ -40,9 +42,14 @@ func BuildTLSConfig(serverName, pinnedSHA256 string) *tls.Config {
 }
 
 func DialTCP(ctx context.Context, host string, port int) (net.Conn, error) {
+	conn, _, err := dialTCPWithRoute(ctx, host, port)
+	return conn, err
+}
+
+func dialTCPWithRoute(ctx context.Context, host string, port int) (net.Conn, sysproxy.TCPRoute, error) {
 	addr := net.JoinHostPort(strings.TrimSpace(host), fmt.Sprintf("%d", port))
-	d := net.Dialer{Timeout: defaultDialTimeout, KeepAlive: 30 * time.Second}
-	return d.DialContext(ctx, "tcp", addr)
+	d := &net.Dialer{Timeout: defaultDialTimeout, KeepAlive: 30 * time.Second}
+	return sysproxy.DialTCPContext(ctx, d, addr)
 }
 
 // ProbeUntrustedFingerprint 在标准证书链校验失败时提取叶子证书 SHA-256 指纹供用户确认固定。

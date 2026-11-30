@@ -1,134 +1,85 @@
-import { Events } from "@wailsio/runtime";
-import { useEffect, useState } from "react";
+import { useId } from "react";
 import { findProviderCatalogItem } from "../../data/providers";
-import {
-  getCurrentLanguage,
-  localizeProviderPreset,
-  t as translateNow,
-  useI18n,
-} from "../../i18n";
-import { accountApi, parseBackendError } from "../../services/backendClient";
+import { localizeProviderPreset, useI18n } from "../../i18n";
 import { useApp } from "../../state/AppContext";
 import { openSafeExternalUrl } from "../../state/desktopActions";
-import { isWailsDesktop } from "../../state/storageHelpers";
 import type { ProviderId } from "../../types/account";
 import { Icon } from "../common/Icon";
 import { OAuthStatusColumn } from "./OAuthStatusColumn";
+import { OutlookMailboxConfirm } from "./OutlookMailboxConfirm";
 import { PreparationGuideCard } from "./ProbeReportList";
 import {
   ProviderConnectShell,
   ProviderSummaryCard,
 } from "./ProviderConnectShell";
+import { useOAuthFlowSession } from "./useOAuthFlowSession";
 
 export function OAuthFlowModal({
   provider,
   stage: initialStage,
+  restoreTaskId,
 }: {
   provider: ProviderId;
   stage: "waiting" | "incomplete";
+  restoreTaskId?: string;
 }) {
-  const { workspace, toastStore } = useApp();
+  const { toastStore } = useApp();
   const { lang, t } = useI18n();
-  const { refreshProfilesAndAccounts, setOverlay } = workspace;
-  const rawMeta = findProviderCatalogItem(provider);
-  const meta = localizeProviderPreset(rawMeta, lang);
-
-  const [flowId, setFlowId] = useState("");
-  const [authUrl, setAuthUrl] = useState("");
-  const [stage, setStage] = useState<"waiting" | "incomplete">(initialStage);
-  const [errorMsg, setErrorMsg] = useState("");
-  const [retryTick, setRetryTick] = useState(0);
-
-  useEffect(() => {
-    let activeFlow = "";
-    let mounted = true;
-    void accountApi
-      .startOAuthFlow(provider)
-      .then((res) => {
-        if (!mounted) {
-          void accountApi.cancelOAuthFlow(res.flowId);
-          return;
-        }
-        activeFlow = res.flowId;
-        setFlowId(res.flowId);
-        setAuthUrl(res.authUrl);
-        setStage("waiting");
-        setErrorMsg("");
-      })
-      .catch((err) => {
-        if (!mounted) return;
-        setStage("incomplete");
-        setErrorMsg(parseBackendError(err).message);
-      });
-
-    let off: () => void = () => {};
-    if (isWailsDesktop()) {
-      off = Events.On("omnimail:account:oauth-result", (ev) => {
-        const d = ev.data as
-          | {
-              flowId?: string;
-              ok?: boolean;
-              account?: { id: string; name: string; email: string };
-              errorMessage?: string;
-            }
-          | undefined;
-        if (!d || (activeFlow && d.flowId !== activeFlow)) return;
-        if (d.ok && d.account) {
-          const account = d.account;
-          void refreshProfilesAndAccounts().then(() => {
-            if (!mounted) return;
-            setOverlay({
-              type: "sync-progress",
-              accountId: account.id,
-              accountName:
-                getCurrentLanguage() === "en-US"
-                  ? `${account.name} (${account.email})`
-                  : `${account.name}（${account.email}）`,
-            });
-          });
-        } else {
-          setStage("incomplete");
-          setErrorMsg(
-            d.errorMessage || translateNow("onboarding.oauthCancelledFallback"),
-          );
-        }
-      });
-    }
-
-    return () => {
-      mounted = false;
-      off();
-      if (activeFlow) void accountApi.cancelOAuthFlow(activeFlow);
-    };
-  }, [provider, refreshProfilesAndAccounts, retryTick, setOverlay]);
-
-  const cancelAndClose = () => {
-    if (flowId) void accountApi.cancelOAuthFlow(flowId);
-    workspace.setOverlay({ type: "none" });
-  };
+  const mailboxFormId = useId();
+  const meta = localizeProviderPreset(findProviderCatalogItem(provider), lang);
+  const {
+    authUrl,
+    stage,
+    verifyingEmail,
+    failurePhase,
+    actionKind,
+    errorMsg,
+    report,
+    leaveTo,
+    triggerRetry,
+  } = useOAuthFlowSession(provider, initialStage, restoreTaskId);
+  const verifying = stage === "verifying";
+  const isProbeReverify =
+    stage === "incomplete" &&
+    (failurePhase === "probe" || failurePhase === "vault");
+  const confirmMailbox =
+    provider === "outlook" &&
+    isProbeReverify &&
+    actionKind === "outlook_confirm_mailbox";
 
   return (
     <ProviderConnectShell
       heading={t("onboarding.connectHeading", { provider: meta.name })}
-      onClose={cancelAndClose}
-      onBack={() => {
-        if (flowId) void accountApi.cancelOAuthFlow(flowId);
-        workspace.setOverlay({ type: "add-account" });
-      }}
+      onClose={() => leaveTo({ type: "none" })}
+      onBack={() => leaveTo({ type: "add-account" })}
       primaryAction={
         <button
-          type="button"
+          type={confirmMailbox ? "submit" : "button"}
+          form={confirmMailbox ? mailboxFormId : undefined}
           className="btn btn-primary pcm-btn-connect"
+          disabled={verifying}
           onClick={() => {
-            if (authUrl) {
+            if (verifying || confirmMailbox) return;
+            if (stage === "waiting" && authUrl) {
               void openSafeExternalUrl(authUrl);
             } else {
-              setRetryTick((n) => n + 1);
+              triggerRetry();
             }
           }}
         >
-          <Icon name="external" size={14} />
-          <span>{t("onboarding.reopenBrowser")}</span>
+          <Icon
+            name={verifying || isProbeReverify ? "refresh" : "external"}
+            size={14}
+          />
+          <span>
+            {verifying
+              ? t("onboarding.oauthVerifyingPill")
+              : confirmMailbox
+                ? t("onboarding.oauthOutlookMailboxRetry")
+                : isProbeReverify
+                  ? t("onboarding.oauthReverifyBtn")
+                  : t("onboarding.reopenBrowser")}
+          </span>
         </button>
       }
     >
@@ -138,22 +89,36 @@ export function OAuthFlowModal({
         domainHint={meta.domainHint}
         mode="oauth"
       />
-
       <div className="pcm-columns">
         <PreparationGuideCard
           provider={provider}
           steps={meta.oauthSteps ?? meta.steps}
           officialGuideUrl={meta.officialGuideUrl}
         />
-
         <OAuthStatusColumn
+          provider={provider}
           stage={stage}
+          verifyingEmail={verifyingEmail}
           authUrl={authUrl}
           errorMsg={errorMsg}
-          onSwitchAppPassword={() => {
-            if (flowId) void accountApi.cancelOAuthFlow(flowId);
-            workspace.setOverlay({ type: "provider-guide", provider });
-          }}
+          failurePhase={failurePhase}
+          actionKind={actionKind}
+          report={report}
+          mailboxForm={
+            confirmMailbox && (
+              <OutlookMailboxConfirm
+                formId={mailboxFormId}
+                initialEmail={verifyingEmail}
+                onConfirm={triggerRetry}
+              />
+            )
+          }
+          onSwitchAppPassword={() =>
+            leaveTo({ type: "provider-guide", provider })
+          }
+          onOpenOAuthSettings={() =>
+            leaveTo({ type: "settings", tab: "accounts" })
+          }
           onCopyLink={() => {
             void navigator.clipboard?.writeText(authUrl);
             toastStore.pushToast({

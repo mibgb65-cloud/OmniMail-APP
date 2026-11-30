@@ -11,9 +11,15 @@ import {
 import { ProviderGuideForm } from "./ProviderGuideForm";
 import { useProviderGuideController } from "./useProviderGuideController";
 
-export function ProviderGuideModal({ provider }: { provider: ProviderId }) {
+export function ProviderGuideModal({
+  provider,
+  restoreTaskId,
+}: {
+  provider: ProviderId;
+  restoreTaskId?: string;
+}) {
   const { t } = useI18n();
-  const c = useProviderGuideController(provider);
+  const c = useProviderGuideController(provider, restoreTaskId);
   const isEnterprise = isEnterpriseProviderId(provider);
 
   return (

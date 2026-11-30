@@ -38,12 +38,19 @@ export interface UpdaterProgressEvent {
 
 export const DEFAULT_GITHUB_RELEASES_URL =
   "https://github.com/mibgb65-cloud/OmniMail-APP/releases";
+export const OFFICIAL_WEBSITE_URL = "https://omnimail.aicnos.com/";
+export const OFFICIAL_PRIVACY_URL = "https://omnimail.aicnos.com/privacy";
+export const OFFICIAL_TERMS_URL = "https://omnimail.aicnos.com/terms";
 
 const DEFAULT_BUILD_INFO: AppBuildInfo = {
   version: "v0.0.1",
   channel: "stable",
   buildTime: "dev",
+  platform: "",
+  arch: "",
+  isAlpha: false,
   isBeta: false,
+  isPrerelease: false,
 };
 
 const DEFAULT_PREFS: UpdatePreferencesDTO = {

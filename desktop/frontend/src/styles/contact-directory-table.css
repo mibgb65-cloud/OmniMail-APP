@@ -1,0 +1,82 @@
+/* 联系人与通讯录工作区卡片：固定头、固定表头、中间独立纵滚、固定底栏 */
+.contacts-directory-card {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.contacts-dir-header {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--border-default);
+  flex-shrink: 0;
+  overflow: hidden;
+}
+
+.contacts-table-head,
+.contacts-table-row {
+  display: grid;
+  grid-template-columns:
+    minmax(0, 1.45fr) minmax(0, 1.1fr) 114px minmax(0, 0.9fr)
+    92px 118px;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.contacts-table-head {
+  height: 32px;
+  padding: 0 16px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-muted);
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border-default);
+  flex-shrink: 0;
+  overflow: hidden;
+}
+
+.contacts-rows-scroll {
+  --scroll-padding: 8px 10px;
+  --scroll-gap: 6px;
+}
+
+.contacts-table-row {
+  padding: 9px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border-default);
+  background: var(--bg-card);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition:
+    background var(--dur-instant) var(--ease-standard),
+    border-color var(--dur-instant) var(--ease-standard);
+}
+
+.contacts-table-row:hover {
+  background: var(--bg-surface);
+}
+
+.contacts-table-row.selected {
+  background: var(--bg-selected);
+  border-color: var(--border-selected);
+}
+
+.contacts-dir-footer {
+  height: 40px;
+  min-height: 40px;
+  padding: 0 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 11px;
+  color: var(--text-muted);
+  background: var(--bg-surface);
+  border-top: 1px solid var(--border-default);
+  flex-shrink: 0;
+  overflow: hidden;
+}

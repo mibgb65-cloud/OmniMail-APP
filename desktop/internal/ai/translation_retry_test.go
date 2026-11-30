@@ -94,7 +94,7 @@ func TestPartialFreeTranslationKeepsSafeUpstreamFailure(t *testing.T) {
 	var calls atomic.Int32
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		if calls.Add(1) == 1 {
-			writeFreeTestResponse(w, `{"0":"甲","1":"乙","2":"丙","3":"丁","4":"戊","5":"己","6":"庚","7":"辛","8":"壬","9":"癸","10":"子","11":"丑"}`)
+			writeFreeTestResponse(w, `{"0":"甲","1":"乙","2":"丙","3":"丁","4":"戊","5":"己"}`)
 			return
 		}
 		w.Header().Set("Retry-After", "30")
@@ -106,7 +106,7 @@ func TestPartialFreeTranslationKeepsSafeUpstreamFailure(t *testing.T) {
 	req := TranslateMailRequest{MailID: "mail-a", RequestID: "00000000-0000-4000-8000-000000000007",
 		Source: "en", Target: "zh-CN", ConsentConfirmed: true}
 	translated, err := NewGateway(nil).TranslateMail(t.Context(), sess, req)
-	if err != nil || translated.CompletedBatches != 1 || translated.TotalBatches != 2 ||
+	if err != nil || translated.CompletedBatches != 1 || translated.TotalBatches != 3 ||
 		translated.Segments[lines[0]] != "甲" || !strings.Contains(translated.FailureMessage, "限制请求") {
 		t.Fatalf("部分译文应带上安全的失败提示：%v", err)
 	}

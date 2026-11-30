@@ -13,10 +13,14 @@ import {
 } from "./ProviderConnectShell";
 import { useManualImapController } from "./useManualImapController";
 
-export function ManualImapModal() {
+export function ManualImapModal({
+  restoreTaskId,
+}: {
+  restoreTaskId?: string;
+} = {}) {
   const { workspace } = useApp();
   const { t } = useI18n();
-  const c = useManualImapController();
+  const c = useManualImapController(restoreTaskId);
 
   const formReady =
     c.form.email.includes("@") &&

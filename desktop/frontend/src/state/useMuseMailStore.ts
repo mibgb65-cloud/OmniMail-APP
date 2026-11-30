@@ -80,9 +80,7 @@ export function useMuseMailStore(
         setStatus(next);
         if (!next.bound) wipeMemoryCollections();
       });
-    return () => {
-      alive = false;
-    };
+    return () => void (alive = false);
   }, [activeProfileId, wipeMemoryCollections]);
 
   const selectThread = useCallback(
@@ -93,10 +91,9 @@ export function useMuseMailStore(
       setDetailLoading(true);
       try {
         const detail = await museMailApi.getThread(threadId);
-        if (detailEpochRef.current === myEpoch) {
-          setThreadDetail(detail);
-          setActiveError(null);
-        }
+        if (detailEpochRef.current !== myEpoch) return;
+        setThreadDetail(detail);
+        setActiveError(null);
       } catch (err) {
         if (detailEpochRef.current === myEpoch)
           handleFatalCode(parseBackendError(err));
@@ -107,14 +104,14 @@ export function useMuseMailStore(
     [detailEpochRef, handleFatalCode],
   );
 
-  const refreshThreads = useCallback(async () => {
+  const refreshThreads = useCallback(async (): Promise<boolean> => {
     const myEpoch = ++listEpochRef.current;
     setListLoading(true);
     setActiveError(null);
     setClearedBySessionReset(false);
     try {
       const page = await museMailApi.listThreads("");
-      if (listEpochRef.current !== myEpoch) return;
+      if (listEpochRef.current !== myEpoch) return false;
       setThreads(page.threads);
       setNextCursor(page.nextCursor);
       setHasMore(page.hasMore);
@@ -127,11 +124,13 @@ export function useMuseMailStore(
         lastRefreshedAt: page.lastRefreshedAt,
         lastErrorCode: undefined,
       }));
-      if (page.threads.length > 0) void selectThread(page.threads[0].id);
+      if (page.threads[0]) void selectThread(page.threads[0].id);
       else setThreadDetail(null);
+      return true;
     } catch (err) {
       if (listEpochRef.current === myEpoch)
         handleFatalCode(parseBackendError(err));
+      return false;
     } finally {
       if (listEpochRef.current === myEpoch) setListLoading(false);
     }
@@ -166,12 +165,12 @@ export function useMuseMailStore(
   ]);
 
   const applyConnectedStatus = useCallback(
-    (next: MuseStatus) => {
+    (next: MuseStatus): Promise<boolean> => {
       setStatus(next);
       setClearedBySessionReset(false);
       setActiveError(null);
       setScreen("muse");
-      void refreshThreads();
+      return refreshThreads();
     },
     [refreshThreads, setScreen],
   );

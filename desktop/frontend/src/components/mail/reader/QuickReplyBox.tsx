@@ -22,6 +22,7 @@ export function QuickReplyBox({ mail }: { mail: MailItem }) {
     workspace.accounts.find((a) => a.id === mail.accountId) ??
     workspace.accounts[0];
   const hasText = Boolean(composeStore.quickReplyText.trim());
+  const receiveOnly = account?.sendMode === "receive-only";
   const isOpen = viewport === "wide" || expanded || hasText;
   const showCollapse = viewport !== "wide" && !hasText;
 
@@ -31,7 +32,7 @@ export function QuickReplyBox({ mail }: { mail: MailItem }) {
 
   const handleSend = () => {
     const body = composeStore.quickReplyText.trim();
-    if (!body) return;
+    if (!body || receiveOnly) return;
     app.sendMailWithUndo({
       accountId: mail.accountId,
       to: [`${mail.senderName} <${mail.senderEmail}>`],
@@ -124,7 +125,11 @@ export function QuickReplyBox({ mail }: { mail: MailItem }) {
                   </button>
                 </Tooltip>
                 <span className="text-xs text-muted truncate">
-                  {t("reader.quickReplyLockHint")}
+                  {t(
+                    receiveOnly
+                      ? "onboarding.oauthOutlookSendBlocked"
+                      : "reader.quickReplyLockHint",
+                  )}
                 </span>
               </div>
 
@@ -135,7 +140,7 @@ export function QuickReplyBox({ mail }: { mail: MailItem }) {
                 <button
                   type="button"
                   className="btn btn-sm btn-primary"
-                  disabled={!hasText}
+                  disabled={!hasText || receiveOnly}
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={handleSend}
                 >

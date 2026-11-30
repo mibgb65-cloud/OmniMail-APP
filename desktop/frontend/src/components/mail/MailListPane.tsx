@@ -1,25 +1,16 @@
 import { useState, type CSSProperties, type MouseEvent } from "react";
-import { isSyncLabelActive, useI18n, type TranslationKey } from "../../i18n";
+import { isSyncLabelActive, useI18n } from "../../i18n";
 import { useApp } from "../../state/AppContext";
-import type { FolderId, MailFilterTab, MailItem } from "../../types/mail";
+import type { MailFilterTab, MailItem } from "../../types/mail";
 import { Icon } from "../common/Icon";
 import { Tooltip } from "../common/Tooltip";
 import { MailContextMenu } from "./MailContextMenu";
 import { MailListBatchBar } from "./MailListExtras";
 import { MailListBody } from "./MailListBody";
+import { MarkAllReadButton } from "./MarkAllReadButton";
+import { isWailsDesktop } from "../../state/storageHelpers";
 
-const FOLDER_TITLE_KEYS: Record<FolderId, TranslationKey> = {
-  inbox: "sidebar.unifiedInbox",
-  starred: "sidebar.starred",
-  snoozed: "sidebar.snoozed",
-  sent: "sidebar.sent",
-  drafts: "sidebar.drafts",
-  archive: "sidebar.archive",
-  outbox: "sidebar.outbox",
-  scheduled: "sidebar.scheduled",
-  spam: "sidebar.spam",
-  trash: "sidebar.trash",
-};
+import { folderTitleKey } from "../../state/unreadScope";
 
 export function MailListPane({
   readOnlyExit = false,
@@ -52,14 +43,16 @@ export function MailListPane({
     ? t("mailList.searchTitle", { query: searchQuery.trim() })
     : activeLabel
       ? t("mailList.labelTitle", { name: activeLabel.name })
-      : t(FOLDER_TITLE_KEYS[activeFolder]);
+      : t(folderTitleKey(activeFolder));
   const syncing =
     isSyncLabelActive(workspace.syncLabel) ||
     workspace.accounts.some((a) => a.status === "syncing");
   const isBusy =
     mailStore.isInitialLoading || mailStore.isRefreshing || syncing;
   const unreadCount = filteredMails.filter((m) => m.unread).length;
-  const badgeCount = mailStore.folderCounts[activeFolder] ?? unreadCount;
+  const badgeCount = isWailsDesktop()
+    ? (mailStore.folderCounts[activeFolder] ?? unreadCount)
+    : unreadCount;
   const displayTotal = mailStore.totalCount || filteredMails.length;
   const subtitle = mailStore.isInitialLoading
     ? t("mailList.loadingEmailsSubtitle")
@@ -129,6 +122,10 @@ export function MailListPane({
                 {t("common.clear")}
               </button>
             )}
+            {!readOnlyExit &&
+              !["drafts", "outbox", "scheduled"].includes(activeFolder) && (
+                <MarkAllReadButton busy={isBusy} />
+              )}
             {!isCompact && (
               <Tooltip label={t("mailList.refreshSyncTip")} shortcut="Ctrl+R">
                 <button

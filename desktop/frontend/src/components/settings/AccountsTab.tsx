@@ -4,6 +4,7 @@ import { resolveSidebarAccountTitle } from "../../utils/accountDisplay";
 import { Icon } from "../common/Icon";
 import { ProviderIcon } from "../common/ProviderIcon";
 import { AccountDetailView } from "./AccountDetailView";
+import { OAuthClientIdCard } from "./OAuthClientIdCard";
 import { WorkBuddyAccountsSection } from "./WorkBuddyAccountsSection";
 
 export function AccountsTab({
@@ -63,9 +64,20 @@ export function AccountsTab({
                   <strong style={{ fontSize: 14 }}>
                     {resolveSidebarAccountTitle(acc, lang)}
                   </strong>
-                  {workspace.settings.defaultSendAccountId === acc.id && (
-                    <span className="pill pill-accent">
-                      {t("settings.defaultSendBadge")}
+                  {acc.sendMode === "receive-only" ? (
+                    <span className="pill pill-warning">
+                      {t("onboarding.oauthOutlookReceiveOnlyBadge")}
+                    </span>
+                  ) : (
+                    workspace.settings.defaultSendAccountId === acc.id && (
+                      <span className="pill pill-accent">
+                        {t("settings.defaultSendBadge")}
+                      </span>
+                    )
+                  )}
+                  {acc.sendMode === "graph" && (
+                    <span className="pill pill-neutral">
+                      {t("onboarding.oauthOutlookGraphBadge")}
                     </span>
                   )}
                 </div>
@@ -78,7 +90,26 @@ export function AccountsTab({
                 </div>
               </div>
             </div>
-            <div className="row">
+            <div className="row" style={{ gap: 6 }}>
+              {acc.authMode === "oauth" &&
+                (acc.status === "auth-expired" ||
+                  acc.sendMode === "receive-only" ||
+                  acc.sendMode === "graph") && (
+                  <button
+                    type="button"
+                    className="btn btn-primary btn-sm"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      workspace.setOverlay({
+                        type: "oauth-flow",
+                        provider: acc.provider,
+                        stage: "waiting",
+                      });
+                    }}
+                  >
+                    {t("settings.reauthorizeOAuthBtn")}
+                  </button>
+                )}
               <button
                 type="button"
                 className="btn btn-secondary btn-sm"
@@ -99,6 +130,9 @@ export function AccountsTab({
       ))}
 
       <WorkBuddyAccountsSection />
+      <OAuthClientIdCard
+        key={`${workspace.settings.oauthOutlookClientId ?? ""}|${workspace.settings.oauthGoogleClientId ?? ""}`}
+      />
 
       {museStore.status.bound && museStore.status.verifiedEmail && (
         <div className="settings-card">

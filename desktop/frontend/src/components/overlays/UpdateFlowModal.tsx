@@ -4,7 +4,11 @@ import { DEFAULT_GITHUB_RELEASES_URL } from "../../services/updaterApi";
 import { useApp } from "../../state/AppContext";
 import { openSafeExternalUrl } from "../../state/desktopActions";
 import type { UpdateStage } from "../../types/ui";
-import { formatVersionTag } from "../../utils/updateFormat";
+import { isMacClient } from "../../utils/platform";
+import {
+  formatVersionTag,
+  resolveBuildChannel,
+} from "../../utils/updateFormat";
 import {
   AsyncActionButton,
   type AsyncActionStatus,
@@ -21,6 +25,7 @@ export function UpdateFlowModal({
   const { workspace, updateStore } = useApp();
   const { isEn, t, formatTime } = useI18n();
   const { buildInfo, checkResult, checking, flowState, progress } = updateStore;
+  const isMac = isMacClient(buildInfo.platform);
   const [btnStatus, setBtnStatus] = useState<AsyncActionStatus>("idle");
 
   const triggerManualCheck = useCallback(async () => {
@@ -41,6 +46,16 @@ export function UpdateFlowModal({
   const curVer = formatVersionTag(
     checkResult?.currentVersion || buildInfo.version,
   );
+  const buildChannel = resolveBuildChannel(
+    buildInfo.channel,
+    buildInfo.version,
+  );
+  const channelSuffix =
+    buildChannel === "alpha"
+      ? " (Alpha)"
+      : buildChannel === "beta"
+        ? " (Beta)"
+        : "";
   const latestVer = formatVersionTag(
     progress?.version || checkResult?.latestVersion || curVer,
   );
@@ -64,10 +79,7 @@ export function UpdateFlowModal({
       heading={t("overlays.updateHeading")}
       subtitle={`${t("overlays.updateSubtitle", {
         version: curVer,
-        beta:
-          (checkResult?.channel || buildInfo.channel) === "beta"
-            ? " (Beta)"
-            : "",
+        beta: channelSuffix,
       })}${checkedSuffix}`}
       maxWidth={600}
       onClose={() => workspace.setOverlay({ type: "none" })}
@@ -98,7 +110,13 @@ export function UpdateFlowModal({
                 onClick={() => void updateStore.openDownloadFolder()}
               >
                 <Icon name="folder" size={14} />
-                <span>{t("updater.modalOpenDownloadDirBtn")}</span>
+                <span>
+                  {t(
+                    isMac
+                      ? "updater.macRevealInFinderBtn"
+                      : "updater.modalOpenDownloadDirBtn",
+                  )}
+                </span>
               </button>
             )}
           </div>
@@ -125,10 +143,16 @@ export function UpdateFlowModal({
                 type="button"
                 className="btn btn-primary btn-sm tup-btn-ready"
                 disabled={flowState === "installing"}
-                onClick={() => void updateStore.installReadyUpdate(true)}
+                onClick={() => void updateStore.installReadyUpdate(!isMac)}
               >
                 <Icon name="checkCircle" size={14} />
-                <span>{t("updater.popSilentRestartBtn")}</span>
+                <span>
+                  {t(
+                    isMac
+                      ? "updater.macOpenDmgBtn"
+                      : "updater.popSilentRestartBtn",
+                  )}
+                </span>
               </button>
             ) : checkResult?.hasUpdate ? (
               <button

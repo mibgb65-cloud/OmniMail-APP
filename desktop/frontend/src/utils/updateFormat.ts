@@ -1,5 +1,7 @@
 export type TopBarUpdateTier = "wide" | "laptop" | "compact" | "ultra";
 
+export type BuildChannel = "alpha" | "beta" | "stable";
+
 export type UpdateFlowState =
   | "idle"
   | "available"
@@ -8,6 +10,31 @@ export type UpdateFlowState =
   | "ready"
   | "installing"
   | "error";
+
+export function resolveBuildChannel(
+  channel?: string,
+  version?: string,
+): BuildChannel {
+  const ch = (channel ?? "").trim().toLowerCase();
+  if (ch === "alpha" || ch === "beta" || ch === "stable") return ch;
+  const v = (version ?? "").trim().toLowerCase();
+  if (v.includes("-alpha.") || v.includes(".alpha.")) return "alpha";
+  if (v.includes("-beta.") || v.includes(".beta.")) return "beta";
+  return "stable";
+}
+
+export function formatBuildTimestamp(raw?: string): string {
+  const trimmed = (raw ?? "").trim();
+  if (!trimmed || trimmed.toLowerCase() === "dev") return "";
+  if (/^\d{4}-\d{2}-\d{2}[T\s]\d{2}:\d{2}/.test(trimmed)) {
+    const parsed = new Date(trimmed);
+    if (!Number.isNaN(parsed.getTime())) {
+      const pad = (n: number) => String(n).padStart(2, "0");
+      return `${parsed.getFullYear()}-${pad(parsed.getMonth() + 1)}-${pad(parsed.getDate())} ${pad(parsed.getHours())}:${pad(parsed.getMinutes())}`;
+    }
+  }
+  return trimmed;
+}
 
 export function formatVersionTag(raw?: string): string {
   const s = (raw ?? "").trim();

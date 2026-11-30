@@ -25,6 +25,8 @@ const first = {
   subject: "更新主题",
   segments: { "First paragraph": "第一段" },
   completedBatches: 1,
+  completedSegments: 1,
+  totalSegments: 2,
   totalBatches: 2,
 };
 
@@ -33,6 +35,7 @@ test("同一封邮件同样的选项，切换引擎时不复用完整或部分�
   const complete = finishTranslation(started, {
     ...first,
     completedBatches: 2,
+    completedSegments: 2,
   });
   assert.equal(canReuseTranslation(complete, options, "bilibili"), true);
   assert.equal(canReuseTranslation(complete, options, "ai"), false);

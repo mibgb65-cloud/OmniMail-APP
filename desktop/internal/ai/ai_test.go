@@ -55,8 +55,8 @@ func TestPrivacyGuardFiveGatesAndGatewayCache(t *testing.T) {
 
 	settings.AiEnabled = true
 	settings.AiRequireConfirmEachTime = true
-	if _, err := PrepareMailContext(t.Context(), db, settings, "m-otp", true, false); apperr.CodeOf(err) != apperr.CodeAiSensitiveBlocked {
-		t.Fatalf("Gate 3 failed: expected ERR_AI_SENSITIVE_BLOCKED on OTP mail, got %v", err)
+	if _, err := PrepareMailContext(t.Context(), db, settings, "m-otp", true, false); apperr.CodeOf(err) != apperr.CodeAiSensitiveSoftBlocked {
+		t.Fatalf("Gate 3 failed: expected ERR_AI_SENSITIVE_SOFT_BLOCKED on OTP mail, got %v", err)
 	}
 	if _, err := PrepareMailContext(t.Context(), db, settings, "m-ok", false, false); apperr.CodeOf(err) != apperr.CodeAiConsentRequired {
 		t.Fatalf("Gate 2 failed: expected ERR_AI_CONSENT_REQUIRED, got %v", err)

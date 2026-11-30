@@ -1,4 +1,4 @@
-//go:build !windows
+//go:build !windows && !darwin
 
 package main
 
@@ -8,5 +8,5 @@ import (
 )
 
 func showPrivacySystemToast(_ context.Context, _, _ string) error {
-	return errors.New("当前系统不支持 OmniMail 的 Windows 桌面通知")
+	return errors.New("当前系统不支持 OmniMail 原生桌面通知")
 }

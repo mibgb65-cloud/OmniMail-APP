@@ -4,6 +4,7 @@ import {
   parseBackendError,
   type ParsedBackendError,
 } from "../../services/backendClient";
+import type { MuseDraftSnapshot } from "../../state/useAccountConnectStore";
 import type { MuseLoginStage, MuseStatus } from "../../types/muse";
 import type { AsyncActionStatus } from "../common/AsyncActionButton";
 import {
@@ -13,22 +14,46 @@ import {
   shouldPollMuseLoginSession,
 } from "./museConnectPolling";
 
-export function useMuseLoginAutoFlow(initialStatus: MuseStatus) {
+export function useMuseLoginAutoFlow(
+  initialStatus: MuseStatus,
+  restoredDraft?: MuseDraftSnapshot,
+) {
   const [loginStage, setLoginStage] = useState<MuseLoginStage>(() =>
-    initialStatus.bound ? "connected" : initialStatus.loginStage,
+    restoredDraft
+      ? restoredDraft.loginStage
+      : initialStatus.bound
+        ? "connected"
+        : initialStatus.loginStage,
   );
   const [verifiedEmail, setVerifiedEmail] = useState(() =>
-    initialStatus.bound ? "" : initialStatus.verifiedEmail,
+    restoredDraft
+      ? restoredDraft.verifiedEmail
+      : initialStatus.bound
+        ? ""
+        : initialStatus.verifiedEmail,
   );
   const [accountName, setAccountName] = useState(() =>
-    !initialStatus.bound && initialStatus.verifiedEmail
-      ? MUSE_DEFAULT_ACCOUNT_NAME
-      : "",
+    restoredDraft
+      ? restoredDraft.accountName
+      : !initialStatus.bound && initialStatus.verifiedEmail
+        ? MUSE_DEFAULT_ACCOUNT_NAME
+        : "",
   );
   const [openingLogin, setOpeningLogin] = useState(false);
-  const [actionStatus, setActionStatus] = useState<AsyncActionStatus>("idle");
-  const [error, setError] = useState<ParsedBackendError | null>(null);
-  const [autoVerifyTried, setAutoVerifyTried] = useState(false);
+  const [actionStatus, setActionStatus] = useState<AsyncActionStatus>(() =>
+    restoredDraft ? "error" : "idle",
+  );
+  const [error, setError] = useState<ParsedBackendError | null>(() =>
+    restoredDraft?.errorMessage
+      ? {
+          code: restoredDraft.errorCode || "ERR_MUSE_GATEWAY_FAILED",
+          message: restoredDraft.errorMessage,
+        }
+      : null,
+  );
+  const [autoVerifyTried, setAutoVerifyTried] = useState(() =>
+    Boolean(restoredDraft),
+  );
   const [aborted, setAborted] = useState(false);
 
   const verifyLockRef = useRef(false);

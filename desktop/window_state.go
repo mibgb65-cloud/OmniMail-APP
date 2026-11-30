@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"runtime"
 	"sync"
 	"sync/atomic"
 
@@ -81,12 +82,17 @@ func (s *DesktopStateStore) saveWindowGeometry(state WindowGeometryState) {
 }
 
 func mainWindowOptions(geom WindowGeometryState, theme string, autostart, hidden bool) application.WebviewWindowOptions {
+	return mainWindowOptionsForOS(runtime.GOOS, geom, theme, autostart, hidden)
+}
+
+func mainWindowOptionsForOS(goos string, geom WindowGeometryState, theme string, autostart, hidden bool) application.WebviewWindowOptions {
 	startURL := "/"
 	if hidden {
 		startURL = "/?silent=1"
 	} else if autostart {
 		startURL = "/?autostart=1"
 	}
+	isMac := goos == "darwin"
 	opts := application.WebviewWindowOptions{
 		Name:             "main",
 		Title:            "OmniMail",
@@ -94,13 +100,18 @@ func mainWindowOptions(geom WindowGeometryState, theme string, autostart, hidden
 		Height:           geom.Height,
 		MinWidth:         minWindowWidth,
 		MinHeight:        minWindowHeight,
-		Frameless:        true,
+		Frameless:        !isMac,
 		Hidden:           hidden,
 		BackgroundColour: splashWindowBackground(theme),
 		URL:              startURL,
 		DevToolsEnabled:  !isProductionBuild,
 		InitialPosition:  application.WindowCentered,
 		StartState:       application.WindowStateNormal,
+	}
+	if isMac {
+		opts.Mac = application.MacWindow{
+			TitleBar: application.MacTitleBarHiddenInset,
+		}
 	}
 	if geom.HasPos {
 		opts.InitialPosition = application.WindowXY

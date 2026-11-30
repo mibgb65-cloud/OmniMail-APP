@@ -10,6 +10,7 @@ export type ActionMenuEntry =
       icon?: IconName;
       shortcut?: string;
       danger?: boolean;
+      disabled?: boolean;
       renderSubmenu?: (opts: {
         anchorRect: DOMRect;
         closeSubmenu: () => void;
@@ -99,7 +100,7 @@ export function ActionMenu({
         onKeyDown={(e) => {
           const btns = Array.from(
             menuRef.current?.querySelectorAll<HTMLButtonElement>(
-              'button[role="menuitem"]',
+              'button[role="menuitem"]:not(:disabled)',
             ) ?? [],
           );
           if (btns.length === 0) return;
@@ -124,6 +125,7 @@ export function ActionMenu({
               key={entry.label}
               type="button"
               role="menuitem"
+              disabled={entry.disabled}
               aria-haspopup={hasSub ? "dialog" : undefined}
               aria-expanded={hasSub ? isSubOpen : undefined}
               className={`context-menu-item${entry.danger ? " danger" : ""}${isSubOpen ? " is-sub-open" : ""}`}

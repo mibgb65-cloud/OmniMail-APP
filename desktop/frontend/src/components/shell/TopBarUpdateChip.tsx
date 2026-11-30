@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useI18n } from "../../i18n";
 import { useApp } from "../../state/AppContext";
+import { isMacClient } from "../../utils/platform";
 import {
   formatSpeedBps,
   formatVersionTag,
@@ -35,7 +36,8 @@ export function TopBarUpdateChip() {
     return null;
   }
 
-  const { flowState, checkResult, progress } = updateStore;
+  const { buildInfo, flowState, checkResult, progress } = updateStore;
+  const isMac = isMacClient(buildInfo.platform);
   const ver = formatVersionTag(progress?.version || checkResult?.latestVersion);
   const pct = Math.max(0, Math.min(100, progress?.percent ?? 0));
   const speed = formatSpeedBps(progress?.speedBps ?? 0);
@@ -52,7 +54,9 @@ export function TopBarUpdateChip() {
 
   const tooltipText =
     flowState === "ready" || flowState === "installing"
-      ? t("updater.chipTooltipReady", { version: ver })
+      ? t(isMac ? "updater.macChipTooltipReady" : "updater.chipTooltipReady", {
+          version: ver,
+        })
       : flowState === "verifying"
         ? t("updater.chipTooltipVerifying")
         : flowState === "downloading"
@@ -65,7 +69,7 @@ export function TopBarUpdateChip() {
 
   const handleChipClick = () => {
     if (flowState === "ready" && !open) {
-      void updateStore.installReadyUpdate(true);
+      void updateStore.installReadyUpdate(!isMac);
       return;
     }
     setOpen((v) => !v);
@@ -90,7 +94,11 @@ export function TopBarUpdateChip() {
         flowState === "downloading" || flowState === "verifying"
           ? `${pct}%`
           : flowState === "ready"
-            ? t("updater.chipReadyLaptop")
+            ? t(
+                isMac
+                  ? "updater.macChipReadyLaptop"
+                  : "updater.chipReadyLaptop",
+              )
             : flowState === "installing"
               ? t("updater.chipInstallingLaptop")
               : flowState === "error"
@@ -126,7 +134,9 @@ export function TopBarUpdateChip() {
       return (
         <>
           <span className="tuc-dot" aria-hidden="true" />
-          <span className="truncate">{t("updater.chipReadyWide")}</span>
+          <span className="truncate">
+            {t(isMac ? "updater.macChipReadyWide" : "updater.chipReadyWide")}
+          </span>
         </>
       );
     }

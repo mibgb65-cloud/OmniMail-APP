@@ -147,4 +147,16 @@ export const settingsGeneral = {
   autoReplySaveIdle: "保存自动回复配置",
   autoReplySaveLoading: "正在保存配置…",
   autoReplySaveSuccess: "自动回复已保存",
+  reauthorizeOAuthBtn: "重新授权 OAuth",
+  oauthByoTitle: "自定义 OAuth 2.0 客户端 ID（可选 · BYO Client ID）",
+  oauthByoDesc:
+    "官方安装包默认内置授权参数；若使用本地自编译版本或企业独立应用注册，可在此填写公开桌面客户端 Client ID（无需 Client Secret）。",
+  oauthOutlookIdLabel: "Outlook / Microsoft 365 Application (client) ID",
+  oauthOutlookIdHint:
+    "Microsoft Entra 移动和桌面应用（Public Client），重定向 URI 需注册 http://localhost；留空使用内置或环境变量配置。",
+  oauthGoogleIdLabel: "Google OAuth 桌面客户端 ID",
+  oauthGoogleIdHint:
+    "Google Cloud 桌面应用客户端 ID（可选）；留空使用内置配置。",
+  oauthSaveBtn: "保存 Client ID",
+  oauthSavedToast: "自定义 OAuth Client ID 已保存",
 };

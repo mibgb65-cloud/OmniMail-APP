@@ -64,6 +64,7 @@ export function useWorkBuddySyncEffects(params: {
 
   useEffect(() => {
     if (screen !== "workbuddy" || !activeAccount) return;
+    if (mutators.consumeSkipAutoFetch(activeAccount.accountId)) return;
     void runFetchMessagesPage(mutators, {
       account: activeAccount,
       dir,

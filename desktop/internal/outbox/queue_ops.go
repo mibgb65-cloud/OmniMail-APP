@@ -6,11 +6,10 @@ import (
 	"strings"
 	"time"
 
+	"omnimail/internal/accounts"
 	"omnimail/internal/apperr"
-	"omnimail/internal/events"
 	"omnimail/internal/mailproto"
 	"omnimail/internal/profilemgr"
-	"omnimail/internal/search"
 )
 
 func (s *Scheduler) persistJob(
@@ -20,6 +19,18 @@ func (s *Scheduler) persistJob(
 	state string,
 	notBeforeMs int64,
 ) (OutboxJobDTO, error) {
+	mode, err := accounts.GetSendMode(sess.DB, accountID)
+	if err != nil {
+		return OutboxJobDTO{}, err
+	}
+	switch mode {
+	case accounts.SendReceiveOnly:
+		return OutboxJobDTO{}, accounts.ReceiveOnlyError()
+	case accounts.SendGraph:
+		if _, err := graphBccHeader(built.RawBytes, built.BccAddrs); err != nil {
+			return OutboxJobDTO{}, err
+		}
+	}
 	rawSHA, err := sess.Blobs.PutRawEML(built.RawBytes)
 	if err != nil {
 		return OutboxJobDTO{}, err
@@ -171,25 +182,4 @@ func (s *Scheduler) CancelJob(sess *profilemgr.Session, jobIDOrMsgID string) err
 	}
 	s.emitOutboxAndDelta(sess.DB, accID, jobID, "canceled", nowMs, "")
 	return nil
-}
-
-func resolveJobID(db *sql.DB, id string) string {
-	var jobID string
-	if db.QueryRow(`SELECT id FROM outbox_jobs WHERE id=? OR message_id=? LIMIT 1`, id, id).Scan(&jobID) == nil && jobID != "" {
-		return jobID
-	}
-	return id
-}
-
-func (s *Scheduler) emitOutboxAndDelta(db *sql.DB, accountID, jobID, state string, notBefore int64, lastErr string) {
-	if s.bus == nil {
-		return
-	}
-	s.bus.Emit(events.OutboxUpdated, events.OutboxUpdatedPayload{
-		JobID: jobID, State: state, NotBeforeAt: notBefore, LastError: lastErr,
-	})
-	counts, _ := search.GetFolderCounts(db, "")
-	s.bus.Emit(events.MailDelta, events.MailDeltaPayload{
-		AccountID: accountID, FolderCounts: counts.Counts,
-	})
 }

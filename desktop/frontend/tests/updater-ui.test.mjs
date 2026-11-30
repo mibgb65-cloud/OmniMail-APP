@@ -6,8 +6,10 @@ import { fileURLToPath } from "node:url";
 import {
   computeUpdatePopoverLayout,
   extractReleaseHighlights,
+  formatBuildTimestamp,
   formatByteSize,
   formatSpeedBps,
+  resolveBuildChannel,
   resolveTopBarUpdateTier,
 } from "../src/utils/updateFormat.ts";
 
@@ -99,4 +101,40 @@ test("关于页与设置弹窗已移除运行态横幅预览卡片并接入真�
   );
   assert.match(updaterApiSrc, /mibgb65-cloud\/OmniMail-APP\/releases/);
   assert.doesNotMatch(updaterApiSrc, /omnimail-org\/omnimail/);
+});
+
+test("resolveBuildChannel 精确归类 alpha / beta / stable 三轨构建通道", () => {
+  assert.equal(resolveBuildChannel("alpha", "v0.0.2-alpha.1"), "alpha");
+  assert.equal(resolveBuildChannel("", "v0.0.2-alpha.1"), "alpha");
+  assert.equal(resolveBuildChannel("", "v0.0.2.alpha.3"), "alpha");
+  assert.equal(resolveBuildChannel("beta", "v0.0.2-beta.1"), "beta");
+  assert.equal(resolveBuildChannel("stable", "v0.0.2"), "stable");
+});
+
+test("formatBuildTimestamp 本地化 ISO 构建时间且对 dev 返回空串", () => {
+  const formatted = formatBuildTimestamp("2026-11-27T12:09:02Z");
+  assert.match(formatted, /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/);
+  assert.doesNotMatch(formatted, /[TZ]/);
+  assert.equal(formatBuildTimestamp("dev"), "");
+  assert.equal(formatBuildTimestamp(""), "");
+  assert.equal(formatBuildTimestamp("custom-build"), "custom-build");
+});
+
+test("AboutVersionCard 去重品牌字标并接入三轨 Alpha 徽章与双语词条", () => {
+  const cardSrc = readFileSync(
+    path.join(rootDir, "src/components/settings/AboutVersionCard.tsx"),
+    "utf8",
+  );
+  const zhSrc = readFileSync(
+    path.join(rootDir, "src/i18n/zh/settingsAdvanced.ts"),
+    "utf8",
+  );
+  const enSrc = readFileSync(
+    path.join(rootDir, "src/i18n/en/settingsAdvanced.ts"),
+    "utf8",
+  );
+  assert.match(cardSrc, /showWordmark=\{false\}/);
+  assert.match(cardSrc, /aboutAlphaBadge/);
+  assert.match(zhSrc, /aboutAlphaBadge:\s*"Alpha 预览版"/);
+  assert.match(enSrc, /aboutAlphaBadge:\s*"Alpha"/);
 });

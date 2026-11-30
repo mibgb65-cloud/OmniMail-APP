@@ -1,4 +1,4 @@
-//go:build !windows
+//go:build !windows && !darwin
 
 package updater
 
@@ -6,7 +6,6 @@ import (
 	"errors"
 	"os/exec"
 	"path/filepath"
-	"runtime"
 	"strings"
 )
 
@@ -24,16 +23,13 @@ func DetectLocalInstall(exePath string) LocalInstallInfo {
 }
 
 func LaunchInstaller(_ string, _ LocalInstallInfo, _ bool) error {
-	return errors.New("NSIS 静默覆盖安装仅支持 Windows 平台")
+	return errors.New("当前平台暂不支持自动启动更新安装程序")
 }
 
 func RevealInstallerInExplorer(filePath string) error {
 	dir := UpdatesTempDir()
 	if strings.TrimSpace(filePath) != "" {
 		dir = filepath.Dir(filepath.Clean(filePath))
-	}
-	if runtime.GOOS == "darwin" {
-		return exec.Command("open", dir).Start()
 	}
 	return exec.Command("xdg-open", dir).Start()
 }

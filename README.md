@@ -14,7 +14,7 @@
 
 [![CI Verify](https://github.com/mibgb65-cloud/OmniMail-APP/actions/workflows/ci.yml/badge.svg)](https://github.com/mibgb65-cloud/OmniMail-APP/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/mibgb65-cloud/OmniMail-APP?include_prereleases&label=Release&color=2563eb)](https://github.com/mibgb65-cloud/OmniMail-APP/releases)
-[![Platform](https://img.shields.io/badge/Platform-Windows%2010%2F11%20x64-0078D4?logo=windows)](https://github.com/mibgb65-cloud/OmniMail-APP/releases)
+[![Platform](https://img.shields.io/badge/Platform-Windows%2010%2F11%20x64%20%C2%B7%20macOS%20Universal-0078D4?logo=windows)](https://github.com/mibgb65-cloud/OmniMail-APP/releases)
 [![Stack](https://img.shields.io/badge/Wails%20v3.1-Go%201.26%20%C2%B7%20React%2019-00ADD8?logo=go)](docs/architecture/TECH_STACK.md)
 [![Installer](https://img.shields.io/badge/Installer-~7.4%20MB%20%C2%B7%20CGO%20Free-16a34a)](docs/development/BUILD.md)
 [![License](https://img.shields.io/badge/License-MIT-f59e0b)](LICENSE)
@@ -82,7 +82,7 @@
 
 ### 1. 100% 本地优先与纵深安全基线
 - **多本地空间物理隔离（Local Profiles）**：无需注册登录，支持创建多个完全独立的本地工作空间（如「个人日常」「开源社区」「工作企业」）。每个空间拥有物理隔离的 SQLite 库、加密凭据盒与附件存储，支持独立设置 **Argon2id 密码学派生 PIN 锁**与系统托盘一键切空间。
-- **Windows DPAPI 硬件级凭据保险箱**：OAuth2 刷新令牌、IMAP 授权码与 AI API Key 统一经 Windows 系统级 `DPAPI` 加密写入本地 `secrets.vault`，绝不明文落盘。
+- **系统级原生凭据保险箱（Windows DPAPI / macOS Keychain）**：OAuth2 刷新令牌、IMAP 授权码与 AI API Key 统一经 Windows `DPAPI` 或 macOS 登录钥匙串主密钥加密写入本地 `secrets.vault`，绝不明文落盘。
 - **白名单 HTML/CSS 沙箱与可逆追踪拦截**：采用 `bluemonday` + 自研 CSS AST 白名单净化器（自动剥离 MSO 条件注释、重写全局 `prefers-color-scheme` 防止邮件样式污染宿主）配合 **Shadow DOM 隔离渲染**；默认拦截一切外链 `<img>` 与 CSS `background: url(...)` 追踪像素，支持单封/空间级**无损可逆还原**（存量邮件亦可从本地 `.eml.zst` 按需自动恢复）。
 - **DMARC 对齐反钓鱼与外链防误触**：本地解析 `Authentication-Results` 校验 `SPF / DKIM / DMARC` 对齐状态，驱动三段式分色安全警示横幅；点击正文外部链接弹出目标域名二次确认框，支持受信域名白名单。
 
@@ -117,7 +117,7 @@ OmniMail 坚持「默认最小权限、所有网络出站可解释」的工程�
 
 | 数据资产 | 存储位置与保护机制 | 网络出站策略 |
 | :--- | :--- | :--- |
-| **账号密码 / OAuth Token / API Key** | 本地空间 `secrets.vault`（Windows `DPAPI` 加密） | 仅直连对应邮局 IMAP/SMTP/OAuth 服务器或用户填写的 AI 端点 |
+| **账号密码 / OAuth Token / API Key** | 本地空间 `secrets.vault`（Windows `DPAPI` / macOS Keychain 加密） | 仅直连对应邮局 IMAP/SMTP/OAuth 服务器或用户填写的 AI 端点 |
 | **邮件原文（`.eml`）与附件** | 本地空间 `blobs/`（`Zstd` 压缩 CAS 内容寻址） | **永不上传第三方云端或 AI 模型**；附件按需下载并支持 LRU 缓存清理 |
 | **邮件索引、标签、规则与通讯录** | 本地空间 `mail.db`（SQLite WAL + Argon2id PIN 门禁） | 100% 本地离线运算，零遥测、零行为埋点上报 |
 | **Meta Muse (`@muse.ai`) 会话** | 仅驻留当前活跃空间进程内存 + 临时隔离 WebView2 目录 | 仅直连官方认证域与加密 WSS；切空间/锁屏/退出立即清空内存与临时目录 |
@@ -187,18 +187,24 @@ OmniMail-APP/
 
 <a id="quick-start"></a>
 
-## 快速下载与安装（Windows）
+## 快速下载与安装（Windows & macOS Universal）
 
 ### 方式一：下载官方安装包（推荐普通用户）
 
-1. 前往 [**GitHub Releases**](https://github.com/mibgb65-cloud/OmniMail-APP/releases) 下载最新版本安装程序：
-   - **正式生产版（Stable）**：`OmniMail-windows-Setup-vX.Y.Z.exe`
-   - **抢先测试版（Beta）**：`OmniMail-windows-Setup-vX.Y.Z.beta.N.exe`
+1. 前往 [**GitHub Releases**](https://github.com/mibgb65-cloud/OmniMail-APP/releases) 下载对应平台最新版本安装包：
+   - **Windows 10 / 11 x64**：`OmniMail-windows-Setup-vX.Y.Z.exe`（Beta 为 `.beta.N.exe`）
+   - **macOS 12+ Universal（Apple Silicon + Intel 通用）**：`OmniMail-macos-universal-vX.Y.Z.dmg`（Beta 为 `.beta.N.dmg`）
 2. （可选）核对同版本发布页附带的 `SHA256SUMS.txt` 校验值。
-3. 运行安装向导（需 64 位 Windows 10 / 11 及系统内置 Microsoft Edge WebView2 Runtime）：
+3. **Windows 安装说明**（需系统内置 Microsoft Edge WebView2 Runtime）：
    - 支持选择**程序安装目录**与独立的**本地邮件数据存储目录**（如将海量邮件数据放在 `D:\OmniMailData`）；
    - 卸载时默认保留本地邮件数据目录，防止误删历史邮件；
    - 安装后可在「**设置 → 关于**」中自由切换 **Stable 稳定通道 / Beta 测试通道**，享受后台 SHA-256 强校验自动静默升级。
+4. **macOS 安装与首次打开放行说明**：
+   - 双击 `.dmg` 卷宗，将 `OmniMail.app` 拖入 `Applications` 文件夹即可使用（本地数据默认保存于 `~/Library/Application Support/OmniMail`）；
+   - 当前开源版本默认采用 Ad-hoc 本地签名，首次打开若遇到 macOS Gatekeeper 提示「已损坏 / 无法验证开发者」，可在终端执行以下一行命令清除隔离属性后正常启动：
+     ```bash
+     xattr -cr /Applications/OmniMail.app
+     ```
 
 <details>
 <summary><b>高级：命令行静默部署参数</b></summary>
@@ -249,6 +255,11 @@ task build
 task package:windows:alpha VERSION=v0.0.1-alpha.1   # 本地 dev 开发验证包
 task package:windows:beta VERSION=v0.0.1-beta.1     # 测试环境 Beta 预发布包
 task package:windows:stable VERSION=v0.0.1          # 生产环境正式版安装包
+
+# 封装生产级 macOS Universal (.dmg) 通用安装包（需在 macOS 上执行，输出至 dist/release/<VERSION>/）
+task package:macos:alpha VERSION=v0.0.1-alpha.1
+task package:macos:beta VERSION=v0.0.1-beta.1
+task package:macos:stable VERSION=v0.0.1
 ```
 
 ---

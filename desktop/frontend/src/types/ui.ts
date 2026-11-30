@@ -1,5 +1,5 @@
 import type { ProviderId } from "./account";
-import type { AttachmentItem } from "./mail";
+import type { AttachmentItem, MarkAllReadScope } from "./mail";
 import type { MailAiAction } from "./mailAi";
 import type { SettingsTabId } from "./settings";
 
@@ -10,6 +10,7 @@ export type RuntimeBannerMode =
   "none" | "offline" | "auth-expired" | "auto-reply" | "partial-sync";
 
 export type DangerConfirmKind =
+  | "mark-all-read"
   | "remove-account"
   | "delete-profile"
   | "empty-trash"
@@ -38,20 +39,16 @@ export type OverlayModal =
   | { type: "command-palette" }
   | { type: "advanced-search" }
   | { type: "add-account" }
-  | { type: "provider-guide"; provider: ProviderId }
+  | { type: "provider-guide"; provider: ProviderId; restoreTaskId?: string }
   | {
       type: "oauth-flow";
       provider: ProviderId;
       stage: "waiting" | "incomplete";
+      restoreTaskId?: string;
     }
-  | { type: "manual-imap" }
-  | { type: "muse-connect" }
-  | { type: "workbuddy-connect" }
-  | {
-      type: "sync-progress";
-      accountId: string;
-      accountName: string;
-    }
+  | { type: "manual-imap"; restoreTaskId?: string }
+  | { type: "muse-connect"; restoreTaskId?: string }
+  | { type: "workbuddy-connect"; restoreTaskId?: string }
   | {
       type: "profile-manage";
       mode?: "switch" | "create" | "unlock";
@@ -103,6 +100,7 @@ export type OverlayModal =
   | {
       type: "danger-confirm";
       kind: DangerConfirmKind;
+      markAllScope?: MarkAllReadScope;
       targetId?: string;
       targetLabel?: string;
     }

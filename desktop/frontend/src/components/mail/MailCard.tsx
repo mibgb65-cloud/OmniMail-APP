@@ -86,12 +86,11 @@ export function MailCard({
               onChange={onToggleCheck}
             />
           )}
-          {mail.unread && (
-            <span
-              className="unread-dot"
-              aria-label={t("mailList.unreadDotAria")}
-            />
-          )}
+          <span
+            className="unread-dot"
+            aria-hidden={!mail.unread || undefined}
+            aria-label={mail.unread ? t("mailList.unreadDotAria") : undefined}
+          />
           <span className="truncate">{mail.senderName}</span>
         </div>
         <span className="mail-card-time">{formatTime(mail.timeText)}</span>

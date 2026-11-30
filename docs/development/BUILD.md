@@ -2,7 +2,7 @@
 
 ## 准备工具
 
-本项目基于 Wails v3 + Go + React + TypeScript（零 CGO，`CGO_ENABLED=0`），支持 64 位 Windows 10/11。安装 Go 1.26、`.nvmrc` 中的 Node.js 版本及 NSIS 3.x（`makensis.exe`）后，在 PowerShell 中准备开发工具：
+本项目基于 Wails v3 + Go + React + TypeScript（零 CGO，`CGO_ENABLED=0`），支持 64 位 Windows 10/11 与 macOS 12+（Apple Silicon `arm64` + Intel `amd64` Universal）。安装 Go 1.26、`.nvmrc` 中的 Node.js 版本（Windows 打包另需 NSIS 3.x `makensis.exe`，macOS 打包使用系统内置 `sips` / `iconutil` / `lipo` / `codesign` / `hdiutil`）后，准备开发工具：
 
 ```powershell
 npm install -g pnpm@12.6.0
@@ -56,13 +56,15 @@ task package:windows:stable VERSION=v1.2.0
 1. 生成最新 Wails v3 TypeScript 绑定；
 2. 执行前端 `tsc --noEmit` 与 Vite 生产压缩打包；
 3. 动态生成临时 PE 版本描述并调用 `wails3 generate syso` 嵌入多尺寸图标与版本信息（构建后自动清理临时文件，不污染 Git 模板）；
-4. 纯 Go 生产编译（`CGO_ENABLED=0`、`-tags production`、`-ldflags "-s -w -H windowsgui -X main.AppVersion=... -X main.ReleaseChannel=... -X main.BuildTime=..."`），并对内层主程序 `OmniMail.exe` 执行 `CN=OmniMail` Authenticode 代码签名与时间戳固化；
+4. 纯 Go 生产编译（`CGO_ENABLED=0`、`-tags production`、`-ldflags "-s -w -H windowsgui -X main.AppVersion=... -X main.ReleaseChannel=... -X main.BuildTime=..."`；若存在环境变量或本地未入库的 `.env.oauth.local`，自动注入 `GOOGLE_OAUTH_CLIENT_ID` / `GOOGLE_OAUTH_CLIENT_SECRET` / `OUTLOOK_OAUTH_CLIENT_ID`），并对内层主程序 `OmniMail.exe` 执行 `CN=OmniMail` Authenticode 代码签名与时间戳固化；
 5. 调用 `makensis /WX`（零警告门禁）按版本号创建独立目录 `dist/release/<Version>/`，输出对应版本的 Unicode High-DPI 交互式安装向导（`LZMA /SOLID`），先对安装包执行 `CN=OmniMail` 数字签名（公开验证证书位于 `desktop/build/windows/OmniMail-CodeSigning.cer`），再计算最终 `SHA256SUMS.txt`。
 
 每次发版均输出至对应版本名的独立目录 `dist/release/<Version>/`（例如 `dist/release/v0.0.1/` 或 `dist/release/v1.2.0-beta.1/`）：
 
 - `OmniMail-windows-Setup-vX.Y.Z.exe`（或 `.beta.N.exe` / `.alpha.N.exe`）：NSIS 交互式安装包（含 Windows 10/11 x64 检测、WebView2 Runtime 检测、运行中托盘实例温和退出保护、[LICENSE](../../LICENSE) 开源协议页、当前用户/所有用户模式、程序目录与本地空间数据目录分离校验、可选开机自启与 `--silent-tray` 静默托盘驻留、安全注册 `mailto:` / `.eml` / `.ics` 默认邮件客户端能力，以及默认保留本地数据的安全卸载页）。
 - `SHA256SUMS.txt`：该版本安装包 `.exe` 的 SHA-256 校验值。
+
+本地 Windows 签名会优先复用当前用户证书库中有效、带私钥及代码签名用途的 `CN=OmniMail` 证书。不自动修改证书信任；自签名 Alpha 在未信任该证书的机器上可能显示发布者不受信任。
 
 ### 自动化与企业静默部署参数
 
@@ -71,6 +73,35 @@ task package:windows:stable VERSION=v1.2.0
 ```powershell
 OmniMail-windows-Setup-v0.0.1.exe /S /CurrentUser /INSTDIR="C:\Apps\OmniMail" /DATADIR="D:\OmniMailData"
 ```
+
+## macOS Universal 通用包（`.dmg`）打包流水线
+
+脚本 [`desktop/build/darwin/package-darwin.sh`](../../desktop/build/darwin/package-darwin.sh) 与 [`desktop/build/darwin/Info.plist.tmpl`](../../desktop/build/darwin/Info.plist.tmpl) 在 macOS 12+ 上构建同时支持 Apple Silicon（`arm64`）与 Intel（`amd64`）的单文件 Universal `.dmg`：
+
+```bash
+# 1. 本地开发验证包（默认 v0.0.1-alpha.1）
+task package:macos:alpha VERSION=v1.2.0-alpha.1
+
+# 2. Beta 测试预发包（默认 v0.0.1-beta.1）
+task package:macos:beta VERSION=v1.2.0-beta.1
+
+# 3. 正式生产版通用包（默认 v0.0.1）
+task package:macos:stable VERSION=v1.2.0
+```
+
+### 5 步 macOS 打包与签名公证槽位
+
+1. 生成 Wails TypeScript 绑定并执行前端 `pnpm --dir frontend build`；
+2. 使用 `sips` + `iconutil` 从 `desktop/build/appicon.png` 动态合成全套 Retina 图标 `icon.icns`；
+3. 以 `CGO_ENABLED=0` + `-tags "production,purego"` 分别编译 `darwin/arm64` 与 `darwin/amd64`，通过 `lipo -create` 合成 Universal 二进制并校验双架构同时存在；
+4. 组装 `OmniMail.app`（注册 `mailto` URL Scheme 与 `.eml` / `.ics` 文档类型）：未配置 `APPLE_CERT_P12_BASE64` 时默认执行 `codesign --force --deep --sign -` Ad-hoc 本地签名，配置证书环境变量时自动导入临时钥匙串签入 Developer ID；
+5. 创建含 `/Applications` 拖拽软链接的 `UDZO` 压缩卷宗 `dist/release/<Version>/OmniMail-macos-universal-<pkgVer>.dmg`（若配置 `APPLE_NOTARY_KEY_ID` 等变量则自动执行 `notarytool` 公证与 `stapler` 装订），并写入或合并 `SHA256SUMS.txt`（线上 GitHub Actions `release.yml` 并行构建双平台后生成包含 `.exe` 与 `.dmg` 两行的统一 `SHA256SUMS.txt`）。
+
+> [!TIP]
+> 开源免证书 Ad-hoc 构建首次在 macOS 上打开若遇 Gatekeeper 提示「已损坏 / 无法验证开发者」，执行以下命令即可清除隔离标记：
+> ```bash
+> xattr -cr /Applications/OmniMail.app
+> ```
 
 ## 常见问题
 

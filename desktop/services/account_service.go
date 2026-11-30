@@ -18,6 +18,7 @@ import (
 )
 
 type SyncDriver interface {
+	RefreshUnreadCount()
 	StartAccount(accountID string)
 	StopAccount(accountID string)
 	TriggerSync(accountID string) error

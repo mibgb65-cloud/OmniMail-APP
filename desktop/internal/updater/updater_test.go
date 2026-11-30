@@ -10,6 +10,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"sync"
 	"testing"
@@ -17,6 +18,10 @@ import (
 )
 
 func TestDualChannelReleaseSelectionAndErrors(t *testing.T) {
+	dlBase := "https://github.com/mibgb65-cloud/OmniMail-APP/releases/download/v0.0.1-beta.17/"
+	asset := func(name string, size int) map[string]any {
+		return map[string]any{"name": name, "browser_download_url": dlBase + name, "size": size}
+	}
 	releases := []map[string]any{
 		{"tag_name": "v0.0.2-alpha.1", "draft": false, "prerelease": true},
 		{"tag_name": "v0.0.1-beta.18", "draft": true, "prerelease": true},
@@ -25,16 +30,9 @@ func TestDualChannelReleaseSelectionAndErrors(t *testing.T) {
 			"html_url": "https://github.com/mibgb65-cloud/OmniMail-APP/releases/tag/v0.0.1-beta.17",
 			"body":     "- 新增静默更新闭环\n- 重构关于页",
 			"assets": []map[string]any{
-				{
-					"name":                 "OmniMail-windows-Setup-v0.0.1.beta.17.exe",
-					"browser_download_url": "https://github.com/mibgb65-cloud/OmniMail-APP/releases/download/v0.0.1-beta.17/OmniMail-windows-Setup-v0.0.1.beta.17.exe",
-					"size":                 7586923,
-				},
-				{
-					"name":                 "SHA256SUMS.txt",
-					"browser_download_url": "https://github.com/mibgb65-cloud/OmniMail-APP/releases/download/v0.0.1-beta.17/SHA256SUMS.txt",
-					"size":                 112,
-				},
+				asset("OmniMail-windows-Setup-v0.0.1.beta.17.exe", 7586923),
+				asset("OmniMail-macos-universal-v0.0.1.beta.17.dmg", 12845056),
+				asset("SHA256SUMS.txt", 196),
 			},
 		},
 		{"tag_name": "v0.0.0", "draft": false, "prerelease": false},
@@ -69,21 +67,18 @@ func TestDualChannelReleaseSelectionAndErrors(t *testing.T) {
 	if err != nil || !betaRes.HasUpdate || betaRes.LatestVersion != "v0.0.1-beta.17" {
 		t.Fatalf("beta 通道应忽略 alpha 并选出最高非草稿版本 v0.0.1-beta.17：res=%+v err=%v", betaRes, err)
 	}
-	if betaRes.AssetName != "OmniMail-windows-Setup-v0.0.1.beta.17.exe" || betaRes.SumsURL == "" {
-		t.Fatalf("资产匹配不完整：%+v", betaRes)
+	wantAsset := InstallerAssetFileNameForOS("v0.0.1-beta.17", runtime.GOOS)
+	if betaRes.AssetName != wantAsset || betaRes.SumsURL == "" {
+		t.Fatalf("资产匹配不完整：got=%+v wantAsset=%s", betaRes, wantAsset)
 	}
 
 	if _, err := CheckRelease(context.Background(), CheckConfig{
-		CurrentVersion: "v0.0.1",
-		Channel:        "stable",
-		FeedURL:        srv.URL + "/err502",
+		CurrentVersion: "v0.0.1", Channel: "stable", FeedURL: srv.URL + "/err502",
 	}); err == nil {
 		t.Fatal("HTTP 非 200 必须明确返回错误，禁止伪装成已是最新")
 	}
 	if _, err := CheckRelease(context.Background(), CheckConfig{
-		CurrentVersion: "v0.0.1",
-		Channel:        "stable",
-		FeedURL:        srv.URL + "/badjson",
+		CurrentVersion: "v0.0.1", Channel: "stable", FeedURL: srv.URL + "/badjson",
 	}); err == nil {
 		t.Fatal("非法 JSON 必须明确返回错误")
 	}
@@ -100,6 +95,7 @@ func TestDownloadSHA256VerifyAndUntrustedDomainIntercept(t *testing.T) {
 		t.Fatalf("GitHub 官方资产域名应放行：%v", err)
 	}
 
+	assetName := InstallerAssetFileNameForOS("v0.0.1-beta.18", runtime.GOOS)
 	payload := []byte("MZ-mock-omnimail-installer-binary-payload-v0.0.1.beta.18")
 	sumBytes := sha256.Sum256(payload)
 	validHash := hex.EncodeToString(sumBytes[:])
@@ -107,13 +103,13 @@ func TestDownloadSHA256VerifyAndUntrustedDomainIntercept(t *testing.T) {
 
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
-		case "/OmniMail-Setup-test.exe":
+		case "/" + assetName:
 			w.Header().Set("Content-Length", fmt.Sprintf("%d", len(payload)))
 			_, _ = w.Write(payload)
 		case "/sums-ok.txt":
-			_, _ = fmt.Fprintf(w, "%s  OmniMail-Setup-test.exe\n", validHash)
+			_, _ = fmt.Fprintf(w, "%s  %s\n", validHash, assetName)
 		case "/sums-bad.txt":
-			_, _ = fmt.Fprintf(w, "%s *OmniMail-Setup-test.exe\n", badHash)
+			_, _ = fmt.Fprintf(w, "%s *%s\n", badHash, assetName)
 		}
 	}))
 	defer srv.Close()
@@ -130,20 +126,16 @@ func TestDownloadSHA256VerifyAndUntrustedDomainIntercept(t *testing.T) {
 		}
 	})
 
-	assetName := "OmniMail-Setup-test.exe"
 	t.Cleanup(func() {
 		_ = os.Remove(filepath.Join(UpdatesTempDir(), assetName))
 		_ = os.Remove(filepath.Join(UpdatesTempDir(), assetName+".part"))
 	})
 	_ = os.Remove(filepath.Join(UpdatesTempDir(), assetName))
 
-	err := mgr.StartDownload(UpdateDownloadRequest{
-		Version:   "v0.0.1.beta.18",
-		AssetName: assetName,
-		AssetURL:  srv.URL + "/" + assetName,
-		SumsURL:   srv.URL + "/sums-bad.txt",
-	}, srv.URL, "OmniMail-Test")
-	if err != nil {
+	if err := mgr.StartDownload(UpdateDownloadRequest{
+		Version: "v0.0.1.beta.18", AssetName: assetName,
+		AssetURL: srv.URL + "/" + assetName, SumsURL: srv.URL + "/sums-bad.txt",
+	}, srv.URL, "OmniMail-Test"); err != nil {
 		t.Fatalf("启动校验失败场景下载报错：%v", err)
 	}
 	badEvt := waitProgress(t, doneCh)
@@ -155,11 +147,8 @@ func TestDownloadSHA256VerifyAndUntrustedDomainIntercept(t *testing.T) {
 	}
 
 	if err := mgr.StartDownload(UpdateDownloadRequest{
-		Version:     "v0.0.1.beta.18",
-		AssetName:   assetName,
-		AssetURL:    srv.URL + "/" + assetName,
-		SumsURL:     srv.URL + "/sums-ok.txt",
-		AutoInstall: true,
+		Version: "v0.0.1.beta.18", AssetName: assetName,
+		AssetURL: srv.URL + "/" + assetName, SumsURL: srv.URL + "/sums-ok.txt", AutoInstall: true,
 	}, srv.URL, "OmniMail-Test"); err != nil {
 		t.Fatalf("启动正常校验场景下载报错：%v", err)
 	}

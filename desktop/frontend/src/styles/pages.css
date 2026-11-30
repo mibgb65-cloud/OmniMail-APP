@@ -1,4 +1,4 @@
-/* 首次引导页、添加服务商网格与联系人工作台表格（严格零横向溢出） */
+/* 首次引导页精简欢迎首屏与合规提示动效（严格零横向溢出） */
 .onboarding-page {
   width: 100%;
   height: 100vh;
@@ -52,112 +52,130 @@
   min-width: 0;
 }
 
-.provider-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
+.onboarding-brand-name {
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--text-ink);
 }
 
-.provider-card {
+.onboarding-card-heading {
+  margin: 0;
+  font-size: 21px;
+  font-weight: 800;
+  color: var(--text-ink);
+}
+
+.onboarding-card-desc {
+  margin: 4px 0 0;
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+
+.onboarding-legal-link {
+  color: var(--brand-accent);
+  font-weight: 600;
+}
+
+.onboarding-card-footer {
+  padding-top: 6px;
+  border-top: 1px solid var(--border-default);
+}
+
+.onboarding-version-badge {
+  font-family: var(--font-mono);
+}
+
+.onboarding-ready-strip {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding: 11px 13px;
-  border-radius: var(--radius-md);
-  background: var(--bg-surface);
-  border: 1px solid var(--border-default);
-  text-align: left;
-  min-width: 0;
-  transition:
-    border-color var(--dur-instant) var(--ease-standard),
-    background var(--dur-instant) var(--ease-standard);
-}
-
-.provider-card:hover {
-  border-color: var(--brand-accent);
-  background: var(--bg-selected);
-}
-
-/* 联系人与通讯录工作区卡片：固定头、固定表头、中间独立纵滚、固定底栏 */
-.contacts-directory-card {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-}
-
-.contacts-dir-header {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 14px 16px;
-  border-bottom: 1px solid var(--border-default);
-  flex-shrink: 0;
-  overflow: hidden;
-}
-
-.contacts-table-head,
-.contacts-table-row {
-  display: grid;
-  grid-template-columns:
-    minmax(0, 1.45fr) minmax(0, 1.1fr) 114px minmax(0, 0.9fr)
-    92px 118px;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-}
-
-.contacts-table-head {
-  height: 32px;
-  padding: 0 16px;
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--text-muted);
-  background: var(--bg-surface);
-  border-bottom: 1px solid var(--border-default);
-  flex-shrink: 0;
-  overflow: hidden;
-}
-
-.contacts-rows-scroll {
-  --scroll-padding: 8px 10px;
-  --scroll-gap: 6px;
-}
-
-.contacts-table-row {
   padding: 9px 12px;
   border-radius: 10px;
-  border: 1px solid var(--border-default);
-  background: var(--bg-card);
-  cursor: pointer;
-  flex-shrink: 0;
-  transition:
-    background var(--dur-instant) var(--ease-standard),
-    border-color var(--dur-instant) var(--ease-standard);
+  background: var(--status-success-bg);
+  color: var(--status-success);
+  border: 1px solid color-mix(in srgb, var(--status-success) 26%, transparent);
+  min-width: 0;
 }
 
-.contacts-table-row:hover {
-  background: var(--bg-surface);
-}
-
-.contacts-table-row.selected {
-  background: var(--bg-selected);
-  border-color: var(--border-selected);
-}
-
-.contacts-dir-footer {
-  height: 40px;
-  min-height: 40px;
-  padding: 0 16px;
+.onboarding-ready-main {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  font-size: 11px;
-  color: var(--text-muted);
-  background: var(--bg-surface);
-  border-top: 1px solid var(--border-default);
+  gap: 8px;
+  min-width: 0;
+  flex: 1;
+}
+
+.onboarding-ready-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--status-success);
   flex-shrink: 0;
+}
+
+.onboarding-ready-title {
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.onboarding-ready-path {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.4;
+  opacity: 0.92;
   overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.onboarding-ready-badge {
+  flex-shrink: 0;
+  padding: 2px 7px;
+  border-radius: var(--radius-pill);
+  font-size: 10px;
+  font-weight: 700;
+  background: var(--bg-card);
+  color: var(--status-success);
+  border: 1px solid color-mix(in srgb, var(--status-success) 28%, transparent);
+}
+
+.onboarding-legal-box {
+  transition:
+    border-color var(--dur-fast) var(--ease-standard),
+    box-shadow var(--dur-fast) var(--ease-standard),
+    opacity var(--dur-instant) var(--ease-standard);
+}
+
+@keyframes onboarding-legal-nudge {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-3px);
+  }
+  75% {
+    transform: translateX(3px);
+  }
+}
+
+.onboarding-legal-box.is-attention,
+.onboarding-legal-box.onboarding-legal-attention {
+  border-color: var(--brand-accent);
+  box-shadow: 0 0 0 3px var(--focus-ring);
+  animation: onboarding-legal-nudge var(--dur-emphasis) var(--ease-standard);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .onboarding-legal-box {
+    transition:
+      border-color var(--dur-instant) var(--ease-standard),
+      opacity var(--dur-instant) var(--ease-standard);
+  }
+  .onboarding-legal-box.is-attention,
+  .onboarding-legal-box.onboarding-legal-attention {
+    animation: none;
+  }
 }

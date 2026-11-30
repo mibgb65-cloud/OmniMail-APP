@@ -7,18 +7,19 @@ import (
 )
 
 const (
-	ProfileSwitched    = "omnimail:profile:switched"
-	AccountOAuthResult = "omnimail:account:oauth-result"
-	AccountStatus      = "omnimail:account:status"
-	SyncProgress       = "omnimail:sync:progress"
-	MailDelta          = "omnimail:mail:delta"
-	OutboxUpdated      = "omnimail:outbox:updated"
-	AttachmentProgress = "omnimail:attachment:progress"
-	AiChunk            = "omnimail:ai:chunk"
-	AiDone             = "omnimail:ai:done"
-	AiError            = "omnimail:ai:error"
-	DesktopIntent      = "omnimail:desktop:intent"
-	UpdaterProgress    = "updater:progress"
+	ProfileSwitched      = "omnimail:profile:switched"
+	AccountOAuthProgress = "omnimail:account:oauth-progress"
+	AccountOAuthResult   = "omnimail:account:oauth-result"
+	AccountStatus        = "omnimail:account:status"
+	SyncProgress         = "omnimail:sync:progress"
+	MailDelta            = "omnimail:mail:delta"
+	OutboxUpdated        = "omnimail:outbox:updated"
+	AttachmentProgress   = "omnimail:attachment:progress"
+	AiChunk              = "omnimail:ai:chunk"
+	AiDone               = "omnimail:ai:done"
+	AiError              = "omnimail:ai:error"
+	DesktopIntent        = "omnimail:desktop:intent"
+	UpdaterProgress      = "updater:progress"
 )
 
 type ProfileSwitchedPayload struct {
@@ -27,9 +28,23 @@ type ProfileSwitchedPayload struct {
 	ThemePreference string `json:"themePreference"`
 }
 
+type AccountOAuthProgressPayload struct {
+	FlowID      string `json:"flowId"`
+	Provider    string `json:"provider,omitempty"`
+	Phase       string `json:"phase"` // "exchanging" | "verifying"
+	Email       string `json:"email,omitempty"`
+	DisplayName string `json:"displayName,omitempty"`
+}
+
 type AccountOAuthResultPayload struct {
 	FlowID       string `json:"flowId"`
+	Provider     string `json:"provider,omitempty"`
 	OK           bool   `json:"ok"`
+	Email        string `json:"email,omitempty"`
+	DisplayName  string `json:"displayName,omitempty"`
+	FailurePhase string `json:"failurePhase,omitempty"` // "config" | "browser_auth" | "probe" | "vault"
+	ActionKind   string `json:"actionKind,omitempty"`   // "" | "configure_client_id" | "outlook_enable_imap" | "outlook_confirm_mailbox" | "outlook_manage_alias" | "gmail_enable_imap"
+	Report       any    `json:"report,omitempty"`       // *mailproto.ConnectionTestReport
 	Account      any    `json:"account,omitempty"`
 	ErrorCode    string `json:"errorCode,omitempty"`
 	ErrorMessage string `json:"errorMessage,omitempty"`

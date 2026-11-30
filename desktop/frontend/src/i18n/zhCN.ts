@@ -13,6 +13,11 @@ import { onboarding } from "./zh/onboarding.ts";
 import { providerConnect } from "./zh/providerConnect.ts";
 import { overlaysPrimary } from "./zh/overlaysPrimary.ts";
 import { overlaysSecondary } from "./zh/overlaysSecondary.ts";
+import {
+  aiSensitiveGuard,
+  sensitiveGuardErrors,
+  translationSensitiveGuard,
+} from "./zh/sensitiveGuard.ts";
 import { settingsAdvanced } from "./zh/settingsAdvanced.ts";
 import { settingsGeneral } from "./zh/settingsGeneral.ts";
 import { syncStatus } from "./zh/syncStatus.ts";
@@ -37,8 +42,14 @@ export const zhCN = {
   externalLink,
   imageLightbox,
   labels: labelPopover,
-  translation,
-  ai,
+  translation: {
+    ...translation,
+    ...translationSensitiveGuard,
+  },
+  ai: {
+    ...ai,
+    ...aiSensitiveGuard,
+  },
   compose: {
     ...compose,
     ...composeInlineAi,
@@ -63,6 +74,7 @@ export const zhCN = {
   toasts,
   errors: {
     ...errors,
+    ...sensitiveGuardErrors,
     ...museErrors,
     ...workbuddyErrors,
   },

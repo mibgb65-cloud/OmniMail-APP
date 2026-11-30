@@ -15,7 +15,6 @@ import { ManualImapModal } from "../onboarding/ManualImapModal";
 import { MuseConnectModal } from "../onboarding/MuseConnectModal";
 import { OAuthFlowModal } from "../onboarding/OAuthFlowModal";
 import { ProviderGuideModal } from "../onboarding/ProviderGuideModal";
-import { SyncProgressModal } from "../onboarding/SyncProgressModal";
 import { WorkBuddyConnectModal } from "../onboarding/WorkBuddyConnectModal";
 import { SettingsModal } from "../settings/SettingsModal";
 import { AdvancedSearchModal } from "./AdvancedSearchModal";
@@ -55,22 +54,26 @@ function renderModal(
     case "add-account":
       return <AddAccountModal />;
     case "provider-guide":
-      return <ProviderGuideModal provider={ov.provider} />;
-    case "oauth-flow":
-      return <OAuthFlowModal provider={ov.provider} stage={ov.stage} />;
-    case "manual-imap":
-      return <ManualImapModal />;
-    case "muse-connect":
-      return <MuseConnectModal />;
-    case "workbuddy-connect":
-      return <WorkBuddyConnectModal />;
-    case "sync-progress":
       return (
-        <SyncProgressModal
-          accountId={ov.accountId}
-          accountName={ov.accountName}
+        <ProviderGuideModal
+          provider={ov.provider}
+          restoreTaskId={ov.restoreTaskId}
         />
       );
+    case "oauth-flow":
+      return (
+        <OAuthFlowModal
+          provider={ov.provider}
+          stage={ov.stage}
+          restoreTaskId={ov.restoreTaskId}
+        />
+      );
+    case "manual-imap":
+      return <ManualImapModal restoreTaskId={ov.restoreTaskId} />;
+    case "muse-connect":
+      return <MuseConnectModal restoreTaskId={ov.restoreTaskId} />;
+    case "workbuddy-connect":
+      return <WorkBuddyConnectModal restoreTaskId={ov.restoreTaskId} />;
     case "profile-manage":
       return (
         <ProfileManageModal
@@ -144,6 +147,7 @@ function renderModal(
       return (
         <DangerConfirmModal
           kind={ov.kind}
+          markAllScope={ov.markAllScope}
           targetId={ov.targetId}
           targetLabel={ov.targetLabel}
         />

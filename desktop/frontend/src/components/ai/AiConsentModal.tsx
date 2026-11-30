@@ -32,7 +32,7 @@ export function AiConsentModal({
     mail?.id === mailId &&
     workspace.activeProfileId === profileId &&
     workspace.settings.aiEnabled &&
-    !aiStore.sensitive.has(mailId);
+    !aiStore.isSensitiveBlocked(mail);
 
   const handleConfirm = () => {
     if (!mail || !canConfirm) return;

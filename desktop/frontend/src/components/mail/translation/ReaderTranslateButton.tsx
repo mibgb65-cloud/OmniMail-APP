@@ -5,6 +5,7 @@ import { Icon } from "../../common/Icon";
 import { useTranslation } from "./TranslationContext";
 import { getLanguageLabel } from "./translationLanguages";
 import { TranslationPopover } from "./TranslationPopover";
+import { translationPercent } from "./translationProgress";
 
 export function ReaderTranslateButton() {
   const { lang, isEn, t: tr } = useI18n();
@@ -25,7 +26,11 @@ export function ReaderTranslateButton() {
       : getLanguageLabel(target, lang)
     : "";
   const label = t.pending
-    ? tr("translation.translating")
+    ? t.totalSegments
+      ? tr("translation.toolbarPercent", {
+          percent: translationPercent(t.completedSegments, t.totalSegments),
+        })
+      : tr("translation.translating")
     : active && t.partial
       ? tr("translation.partialTranslated")
       : active && target && !isEn

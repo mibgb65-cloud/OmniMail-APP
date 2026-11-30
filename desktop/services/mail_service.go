@@ -22,13 +22,14 @@ type RSVPResponder interface {
 }
 
 type MailService struct {
-	mgr      *profilemgr.Manager
-	bus      *events.Bus
-	tokenMgr *oauth.TokenManager
-	syncer   SyncDriver
-	rsvp     RSVPResponder
-	app      *application.App
-	win      *application.WebviewWindow
+	clearPending func(string)
+	mgr          *profilemgr.Manager
+	bus          *events.Bus
+	tokenMgr     *oauth.TokenManager
+	syncer       SyncDriver
+	rsvp         RSVPResponder
+	app          *application.App
+	win          *application.WebviewWindow
 }
 
 func NewMailService(mgr *profilemgr.Manager, bus *events.Bus, tm *oauth.TokenManager) *MailService {

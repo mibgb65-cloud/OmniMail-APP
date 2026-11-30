@@ -1,5 +1,6 @@
 import { useI18n } from "../../i18n";
 import { useApp } from "../../state/AppContext";
+import { isMacClient } from "../../utils/platform";
 import { BrandLogo } from "../common/BrandLogo";
 import { Icon } from "../common/Icon";
 import { Tooltip } from "../common/Tooltip";
@@ -15,6 +16,7 @@ export function TopBar() {
   const isCompact = viewport === "compact";
   const isLaptop = viewport === "laptop";
   const isWorkBuddy = screen === "workbuddy";
+  const isMac = isMacClient(updateStore.buildInfo.platform);
 
   const searchPlaceholder =
     screen === "contacts"
@@ -96,7 +98,7 @@ export function TopBar() {
             className="kbd topbar-kbd"
             onClick={() => workspace.setOverlay({ type: "command-palette" })}
           >
-            Ctrl K
+            {isMac ? "⌘K" : "Ctrl K"}
           </button>
         </Tooltip>
       </div>
@@ -187,7 +189,7 @@ export function TopBar() {
           </button>
         </Tooltip>
 
-        <WindowControls />
+        {!isMac && <WindowControls />}
       </div>
     </header>
   );

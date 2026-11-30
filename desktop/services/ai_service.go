@@ -68,6 +68,14 @@ func (s *AiService) TranslateMail(ctx context.Context, req ai.TranslateMailReque
 	return s.gateway.TranslateMail(ctx, sess, req)
 }
 
+func (s *AiService) GetCachedMailTranslation(ctx context.Context, req ai.GetCachedMailTranslationRequest) (ai.CachedMailTranslation, error) {
+	sess, err := s.mgr.ActiveSession()
+	if err != nil {
+		return ai.CachedMailTranslation{}, err
+	}
+	return s.gateway.GetCachedMailTranslation(ctx, sess, req)
+}
+
 func (s *AiService) TestTranslationConnection(ctx context.Context) (ai.TestResult, error) {
 	sess, err := s.mgr.ActiveSession()
 	if err != nil {

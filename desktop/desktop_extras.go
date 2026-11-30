@@ -95,7 +95,7 @@ func (s *DesktopService) PickLocalFiles(title string, multi bool) ([]PickedFileI
 }
 
 func (s *DesktopService) SendTestNotification(ctx context.Context) error {
-	return showPrivacySystemToast(ctx, "OmniMail · 测试通知", "这是一条 Windows 系统通知，不会显示邮件正文。")
+	return showPrivacySystemToast(ctx, "OmniMail · 测试通知", "这是一条 OmniMail 系统桌面通知，绝不包含邮件正文。")
 }
 
 func formatHumanBytes(b int64) string {

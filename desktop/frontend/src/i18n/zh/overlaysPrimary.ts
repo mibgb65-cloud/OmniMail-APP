@@ -1,4 +1,6 @@
 export const overlaysPrimary = {
+  cmdMarkAllReadTitle: "将当前视图全部标为已读",
+  cmdMarkAllReadHint: "一键清零未读红点并同步至远端邮局（支持 6 秒内撤销）",
   paletteAria: "全局命令面板",
   paletteCatAll: "全部",
   paletteCatActions: "快捷操作",

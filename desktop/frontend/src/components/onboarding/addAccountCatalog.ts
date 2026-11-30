@@ -24,6 +24,17 @@ export interface FilteredPickerDirectory {
   showEnterpriseExtras: boolean;
 }
 
+export function adaptPickerPresetsForPlatform(
+  items: ProviderCatalogItem[],
+  isMac: boolean,
+  macMuseSubtitle: string,
+): ProviderCatalogItem[] {
+  if (!isMac) return items;
+  return items.map((item) =>
+    item.id === "muse" ? { ...item, subtitle: macMuseSubtitle } : item,
+  );
+}
+
 export function countProvidersByCategory(
   items: ProviderCatalogItem[],
 ): PickerCounts {
@@ -138,7 +149,16 @@ export function isConnectSuiteOverlay(ov: OverlayModal): boolean {
 
 export function resolveConnectSuiteStageKey(ov: OverlayModal): string {
   if (ov.type === "provider-guide" || ov.type === "oauth-flow") {
-    return `${ov.type}:${ov.provider}`;
+    return ov.restoreTaskId
+      ? `${ov.type}:${ov.provider}:${ov.restoreTaskId}`
+      : `${ov.type}:${ov.provider}`;
+  }
+  if (
+    ov.type === "manual-imap" ||
+    ov.type === "muse-connect" ||
+    ov.type === "workbuddy-connect"
+  ) {
+    return ov.restoreTaskId ? `${ov.type}:${ov.restoreTaskId}` : ov.type;
   }
   return ov.type;
 }

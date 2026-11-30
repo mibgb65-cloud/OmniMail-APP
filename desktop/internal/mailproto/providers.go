@@ -47,13 +47,17 @@ func standardProviderPresets() []ProviderPreset {
 			AutoAppendsSent: true, Note: "开源自编译环境未配置 OAuth Client ID 时，可直接用 16 位应用专用密码登录",
 		},
 		{
-			ID: "outlook", Name: "Outlook / Microsoft 365", Subtitle: "支持个人 Outlook、Hotmail 与企业 365",
-			BadgeText: "OAuth 2.0", BadgeTone: "blue", AuthMode: "oauth", SupportsAppPassword: true, OfficialIcon: true,
-			GuideTitle: "连接 Outlook / Microsoft 365", GuideSummary: "通过微软官方 OAuth 2.0 PKCE 流程获取 IMAP/SMTP 访问令牌。",
-			Steps:           []string{"在系统默认浏览器中登录微软账户", "确认勾选离线访问与邮件读写授权范围", "完成后自动回跳本地安全端口"},
+			ID: "outlook", Name: "Outlook / Microsoft 365", Subtitle: "个人 Outlook / Hotmail 与 Microsoft 365 · 浏览器 OAuth 2.0",
+			BadgeText: "OAuth 2.0", BadgeTone: "blue", AuthMode: "oauth", SupportsAppPassword: false, OfficialIcon: true,
+			GuideTitle: "连接 Outlook / Microsoft 365", GuideSummary: "通过微软官方 OAuth 2.0 PKCE 公开客户端流程获取令牌，自动识别个人与组织发件主机。",
+			Steps: []string{
+				"在系统默认浏览器中登录个人 Outlook / Hotmail 或 Microsoft 365 组织账户",
+				"确认同意邮件读写同步（IMAP）与发件（SMTP.Send）授权范围",
+				"自动回跳本机 http://localhost 接收令牌并加密存入凭据盒",
+			},
 			DefaultImapHost: "outlook.office365.com", DefaultImapPort: 993, DefaultImapSecurity: "SSL/TLS",
 			DefaultSmtpHost: "smtp.office365.com", DefaultSmtpPort: 587, DefaultSmtpSecurity: "STARTTLS",
-			AutoAppendsSent: true,
+			AutoAppendsSent: true, Note: "微软已停用个人邮箱基本密码认证，推荐使用浏览器 OAuth 2.0；未内置 Client ID 时可在「设置 → 邮箱账户」配置自建 Azure 公开客户端 ID",
 		},
 		{
 			ID: "qq", Name: "QQ 邮箱", Subtitle: "支持 @qq.com 与 @foxmail.com",

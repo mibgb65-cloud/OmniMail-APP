@@ -9,6 +9,9 @@ if (-not (Test-Path -LiteralPath $FilePath)) {
 }
 $resolvedTarget = (Resolve-Path -LiteralPath $FilePath).Path
 $timestampUrl = "http://timestamp.digicert.com"
+# 打包子进程可能继承不同 PowerShell 版本的模块路径；使用当前运行时自带的签名模块。
+$securityModule = Join-Path $PSHOME "Modules\Microsoft.PowerShell.Security\Microsoft.PowerShell.Security.psd1"
+Import-Module -Name $securityModule -ErrorAction Stop
 
 function Find-SignTool {
   $cmd = Get-Command signtool -ErrorAction SilentlyContinue
@@ -19,6 +22,28 @@ function Find-SignTool {
     Select-Object -First 1
   if ($found) { return $found.FullName }
   return $null
+}
+
+function Find-LocalCodeSigningCertificate {
+  # 直接读证书库，避免非交互式 Windows PowerShell 未加载 Cert: 提供程序。
+  $store = [System.Security.Cryptography.X509Certificates.X509Store]::new(
+    "My", [System.Security.Cryptography.X509Certificates.StoreLocation]::CurrentUser)
+  try {
+    $store.Open([System.Security.Cryptography.X509Certificates.OpenFlags]::ReadOnly)
+    $now = Get-Date
+    return $store.Certificates |
+      Where-Object {
+        $eku = $_.Extensions["2.5.29.37"]
+        $_.Subject -eq "CN=OmniMail" -and $_.HasPrivateKey -and
+          $_.NotBefore -le $now -and $_.NotAfter -gt $now -and
+          $eku -is [System.Security.Cryptography.X509Certificates.X509EnhancedKeyUsageExtension] -and
+          "1.3.6.1.5.5.7.3.3" -in $eku.EnhancedKeyUsages.Value
+      } |
+      Sort-Object NotAfter -Descending |
+      Select-Object -First 1
+  } finally {
+    $store.Close()
+  }
 }
 
 $pfxB64 = "$env:WINDOWS_SIGN_PFX_BASE64".Trim()
@@ -48,10 +73,7 @@ if ($pfxB64 -ne "") {
     if (Test-Path -LiteralPath $tmpPfx) { Remove-Item -LiteralPath $tmpPfx -Force }
   }
 } else {
-  $cert = Get-ChildItem Cert:\CurrentUser\My -CodeSigningCert -ErrorAction SilentlyContinue |
-    Where-Object { $_.Subject -eq "CN=OmniMail" -and $_.NotAfter -gt (Get-Date) } |
-    Sort-Object NotAfter -Descending |
-    Select-Object -First 1
+  $cert = Find-LocalCodeSigningCertificate
   if (-not $cert) {
     $cert = New-SelfSignedCertificate `
       -Type CodeSigningCert `

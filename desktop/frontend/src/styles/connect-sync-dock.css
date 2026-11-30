@@ -1,0 +1,197 @@
+/* 连接与首次同步右下角非阻塞悬浮进度容器、5 态表面与动效（1123188272:7 / 291） */
+.connect-sync-dock {
+  position: fixed;
+  right: 20px;
+  bottom: 16px;
+  width: 344px;
+  max-width: calc(100vw - 32px);
+  z-index: 49;
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 10px;
+  pointer-events: none;
+  transition: bottom 200ms var(--ease-standard);
+}
+
+.connect-sync-dock[data-has-compose-dock="true"] {
+  bottom: 84px;
+}
+
+.connect-sync-dock-overflow {
+  pointer-events: auto;
+  align-self: flex-end;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 12px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-popover);
+  border: 1px solid var(--border-strong);
+  color: var(--text-body);
+  font-size: 11.5px;
+  font-weight: 600;
+  box-shadow: var(--shadow-popover);
+}
+
+.connect-sync-dock-overflow:hover {
+  background: var(--bg-popover-hover);
+  color: var(--text-ink);
+}
+
+.connect-sync-card {
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 14px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-popover);
+  animation: csd-card-in 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.connect-sync-card[data-phase="testing"] {
+  border-color: var(--border-selected);
+}
+
+[data-theme="dark"] .connect-sync-card {
+  background: var(--bg-popover);
+  border-color: var(--border-strong);
+}
+
+[data-theme="dark"] .connect-sync-card[data-phase="testing"] {
+  border-color: var(--border-selected);
+}
+
+.connect-sync-card[data-phase="done"] {
+  background: var(--status-success-bg);
+  border-color: #86efac;
+}
+
+[data-theme="dark"] .connect-sync-card[data-phase="done"] {
+  background: var(--status-success-bg);
+  border-color: #166534;
+}
+
+.connect-sync-card[data-phase="connect-failed"] {
+  border-color: #fca5a5;
+  cursor: pointer;
+}
+
+.connect-sync-card[data-phase="connect-failed"]:focus-visible {
+  outline: 2px solid var(--status-danger);
+  outline-offset: 2px;
+}
+
+[data-theme="dark"] .connect-sync-card[data-phase="connect-failed"] {
+  border-color: #b91c1c;
+}
+
+.connect-sync-card[data-phase="sync-issue"] {
+  background: #fffbeb;
+  border-color: #fcd34d;
+}
+
+[data-theme="dark"] .connect-sync-card[data-phase="sync-issue"] {
+  background: var(--status-warning-bg);
+  border-color: #b45309;
+}
+
+.connect-sync-card[data-exiting="true"] {
+  pointer-events: none;
+  animation: csd-card-out 180ms cubic-bezier(0.3, 0, 0.8, 0.15) both;
+}
+
+.overlay-motion-root.is-connect-suite[data-closing="true"] .modal-card {
+  animation: omni-modal-out 180ms cubic-bezier(0.3, 0, 0.8, 0.15) both;
+}
+
+@keyframes csd-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes csd-card-out {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(8px) scale(0.97);
+  }
+}
+
+@keyframes csd-step-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.52;
+  }
+}
+
+@keyframes csd-shimmer {
+  from {
+    transform: translateX(-110%);
+  }
+  to {
+    transform: translateX(220%);
+  }
+}
+
+@keyframes csd-countdown {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes csd-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes csd-fade-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .connect-sync-dock {
+    transition: none;
+  }
+
+  .connect-sync-card {
+    animation: csd-fade-in 120ms linear both;
+  }
+
+  .connect-sync-card[data-exiting="true"],
+  .overlay-motion-root.is-connect-suite[data-closing="true"] .modal-card {
+    animation: csd-fade-out 120ms linear both;
+  }
+
+  .csd-step-seg[data-state="active"],
+  .csd-progress-shimmer {
+    animation: none !important;
+  }
+}

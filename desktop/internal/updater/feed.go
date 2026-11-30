@@ -18,6 +18,7 @@ type CheckConfig struct {
 	Channel        string
 	Repo           string
 	FeedURL        string
+	TargetOS       string
 	HTTPClient     *http.Client
 	Timeout        time.Duration
 }
@@ -122,7 +123,7 @@ func CheckRelease(ctx context.Context, cfg CheckConfig) (UpdateCheckResult, erro
 		}
 		res.ReleaseNotes = strings.TrimSpace(best.Body)
 		res.PublishedAt = strings.TrimSpace(best.PublishedAt)
-		assetName, assetURL, assetSize, sumsURL := matchWindowsAssets(best.TagName, bestVer, best.Assets)
+		assetName, assetURL, assetSize, sumsURL := matchPlatformAssets(cfg.TargetOS, best.TagName, bestVer, best.Assets)
 		res.AssetName = assetName
 		res.AssetURL = assetURL
 		res.AssetSize = assetSize
@@ -166,34 +167,4 @@ func selectBestRelease(list []ghRelease, channel string) (ghRelease, bool) {
 		}
 	}
 	return best, found
-}
-
-func matchWindowsAssets(rawTag string, normVer string, assets []ghAsset) (string, string, int64, string) {
-	var exeAsset *ghAsset
-	var sumsURL string
-	canonical := InstallerAssetFileName(rawTag)
-	altRaw := fmt.Sprintf("OmniMail-windows-Setup-%s.exe", strings.TrimSpace(rawTag))
-	legacyExact := fmt.Sprintf("OmniMail-Setup-%s-windows-amd64.exe", normVer)
-
-	for i := range assets {
-		a := &assets[i]
-		name := strings.TrimSpace(a.Name)
-		low := strings.ToLower(name)
-		if low == "sha256sums.txt" || strings.HasSuffix(low, "sha256sums.txt") {
-			sumsURL = strings.TrimSpace(a.BrowserDownloadURL)
-			continue
-		}
-		if strings.EqualFold(name, canonical) || strings.EqualFold(name, altRaw) || strings.EqualFold(name, legacyExact) {
-			exeAsset = a
-			continue
-		}
-		if exeAsset == nil && strings.HasSuffix(low, ".exe") &&
-			(strings.Contains(low, "omnimail-windows-setup") || strings.Contains(low, "windows-amd64") || strings.Contains(low, "setup")) {
-			exeAsset = a
-		}
-	}
-	if exeAsset == nil {
-		return "", "", 0, sumsURL
-	}
-	return strings.TrimSpace(exeAsset.Name), strings.TrimSpace(exeAsset.BrowserDownloadURL), exeAsset.Size, sumsURL
 }

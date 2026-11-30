@@ -3,6 +3,7 @@ package mailproto
 import (
 	"context"
 	"crypto/tls"
+	"fmt"
 	"net"
 	"strings"
 	"time"
@@ -10,6 +11,8 @@ import (
 	"github.com/emersion/go-imap/v2"
 	"github.com/emersion/go-imap/v2/imapclient"
 	"github.com/emersion/go-sasl"
+
+	"omnimail/internal/security"
 )
 
 type EndpointConfig struct {
@@ -36,7 +39,7 @@ func (c EndpointConfig) LoginUser() string {
 
 // ConnectIMAP 建立经过 TLS 校验与身份认证的 IMAP v2 客户端（自动发送网易 RFC2971 ID）。
 func ConnectIMAP(ctx context.Context, cfg EndpointConfig, unilateral *imapclient.UnilateralDataHandler) (*imapclient.Client, error) {
-	rawConn, err := DialTCP(ctx, cfg.ImapHost, cfg.ImapPort)
+	rawConn, route, err := dialTCPWithRoute(ctx, cfg.ImapHost, cfg.ImapPort)
 	if err != nil {
 		return nil, err
 	}
@@ -63,21 +66,21 @@ func ConnectIMAP(ctx context.Context, cfg EndpointConfig, unilateral *imapclient
 		tConn := tls.Client(rawConn, tlsCfg)
 		if err := tConn.HandshakeContext(ctx); err != nil {
 			_ = rawConn.Close()
-			return nil, err
+			return nil, &imapCommandFailure{"TLS", route, err}
 		}
 		baseConn = tConn
 		client = imapclient.New(tConn, opts)
 		_ = baseConn.SetDeadline(time.Now().Add(15 * time.Second))
 		if err := client.WaitGreeting(); err != nil {
 			_ = client.Close()
-			return nil, err
+			return nil, &imapCommandFailure{"GREETING", route, err}
 		}
 	case "STARTTLS":
 		_ = baseConn.SetDeadline(time.Now().Add(15 * time.Second))
 		c, err := imapclient.NewStartTLS(rawConn, opts)
 		if err != nil {
 			_ = rawConn.Close()
-			return nil, err
+			return nil, &imapCommandFailure{"STARTTLS", route, err}
 		}
 		client = c
 	default:
@@ -85,22 +88,26 @@ func ConnectIMAP(ctx context.Context, cfg EndpointConfig, unilateral *imapclient
 		_ = baseConn.SetDeadline(time.Now().Add(15 * time.Second))
 		if err := client.WaitGreeting(); err != nil {
 			_ = client.Close()
-			return nil, err
+			return nil, &imapCommandFailure{"GREETING", route, err}
 		}
 	}
 
 	user := cfg.LoginUser()
 	secret := NormalizeAccountSecret(cfg.Provider, cfg.Email, cfg.Secret)
 	if cfg.AuthMode == "oauth" {
-		if err := client.Authenticate(NewXOAuth2Client(user, strings.TrimSpace(cfg.Secret))); err != nil {
+		xo := newXOAuth2ClientTracked(user, strings.TrimSpace(cfg.Secret))
+		if err := client.Authenticate(xo); err != nil {
 			_ = client.Close()
-			return nil, err
+			if xo.challenge != "" {
+				err = fmt.Errorf("%w (challenge: %s)", err, security.RedactSensitive(xo.challenge))
+			}
+			return nil, &imapCommandFailure{"AUTHENTICATE XOAUTH2", route, err}
 		}
 	} else {
 		if err := client.Login(user, secret).Wait(); err != nil {
 			if plainErr := client.Authenticate(sasl.NewPlainClient("", user, secret)); plainErr != nil {
 				_ = client.Close()
-				return nil, err
+				return nil, &imapCommandFailure{"LOGIN", route, err}
 			}
 		}
 	}
