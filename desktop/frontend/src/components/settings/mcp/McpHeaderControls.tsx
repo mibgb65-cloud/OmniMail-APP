@@ -26,31 +26,3 @@ export function McpHeaderStatusBadge() {
     </span>
   );
 }
-
-export function McpHeaderActions() {
-  const { mcpStore } = useApp();
-  const { t } = useI18n();
-  const st = mcpStore.status;
-
-  return (
-    <div className="row" style={{ gap: 8, flexShrink: 0 }}>
-      {st.enabled && (
-        <button
-          type="button"
-          className={`mcp-header-btn ${st.paused ? "is-resume" : "is-pause"}`}
-          onClick={() => void mcpStore.togglePaused(!st.paused)}
-        >
-          {st.paused ? t("mcp.resumeServiceBtn") : t("mcp.emergencyPauseBtn")}
-        </button>
-      )}
-      <button
-        type="button"
-        className="mcp-header-btn is-primary"
-        onClick={() => mcpStore.setKeyModalMode({ open: true })}
-      >
-        {t("mcp.newClientKeyBtn")}
-      </button>
-      <span className="mcp-header-sep" aria-hidden="true" />
-    </div>
-  );
-}

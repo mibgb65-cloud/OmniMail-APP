@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useI18n } from "../../../i18n";
 import { parseBackendError } from "../../../services/backendClient";
 import { useApp } from "../../../state/AppContext";
-import { ToggleSwitch } from "../../common/ModalShell";
+import { SwitchRow } from "../SwitchRow";
 
 export function McpStatusCard() {
   const { workspace, mcpStore, toastStore } = useApp();
@@ -55,25 +55,36 @@ export function McpStatusCard() {
     portErr || (st.lastError ? parseBackendError(st.lastError).message : "");
 
   return (
-    <div className="mcp-status-card">
-      <div className="mcp-status-top">
-        <div className="mcp-status-switch-wrap">
-          <ToggleSwitch
-            checked={st.enabled}
-            ariaLabel={t("mcp.enableSwitchAria")}
-            onChange={(next) => {
-              if (!saving) void handleToggle(next);
-            }}
-          />
-          <div>
-            <div className="mcp-card-title">{t("mcp.enableTitle")}</div>
-            <div className="mcp-card-sub">
-              {t("mcp.enableDesc", { profile: activeProfileLabel })}
-            </div>
+    <div className="settings-card">
+      <SwitchRow
+        heading={t("mcp.enableTitle")}
+        desc={t("mcp.enableDesc", { profile: activeProfileLabel })}
+        checked={st.enabled}
+        disabled={saving}
+        onChange={(next) => void handleToggle(next)}
+      />
+
+      <div className="settings-row mcp-endpoint-row">
+        <div style={{ minWidth: 0 }}>
+          <div className="mcp-row-heading">{t("mcp.endpointRowTitle")}</div>
+          <div className="text-xs text-muted mcp-row-desc">
+            {t("mcp.endpointRowDesc")}
           </div>
         </div>
 
         <div className="mcp-endpoint-controls">
+          <div className="mcp-endpoint-pill">
+            <code className="mcp-endpoint-url">{st.endpointUrl}</code>
+            <span className="mcp-endpoint-sep" aria-hidden="true" />
+            <button
+              type="button"
+              className="mcp-inline-copy-btn"
+              onClick={() => void copyEndpoint()}
+            >
+              {t("mcp.copyEndpointBtn")}
+            </button>
+          </div>
+
           <label className="mcp-port-box">
             <span className="mcp-port-label">{t("mcp.portLabel")}</span>
             <input
@@ -91,6 +102,7 @@ export function McpStatusCard() {
               }}
             />
           </label>
+
           {portDirty && (
             <button
               type="button"
@@ -101,16 +113,16 @@ export function McpStatusCard() {
               {t("mcp.savePortBtn")}
             </button>
           )}
-          <div className="mcp-endpoint-pill">
-            <code className="mcp-endpoint-url">{st.endpointUrl}</code>
+
+          {st.enabled && (
             <button
               type="button"
-              className="mcp-inline-copy-btn"
-              onClick={() => void copyEndpoint()}
+              className={`mcp-pause-btn ${st.paused ? "is-resume" : ""}`}
+              onClick={() => void mcpStore.togglePaused(!st.paused)}
             >
-              {t("mcp.copyEndpointBtn")}
+              {st.paused ? t("mcp.resumeReceiveBtn") : t("mcp.pauseReceiveBtn")}
             </button>
-          </div>
+          )}
         </div>
       </div>
 
@@ -119,26 +131,6 @@ export function McpStatusCard() {
           {conflictError}
         </div>
       )}
-
-      <div className="mcp-stats-row">
-        <div className="mcp-stat-chip">
-          <span>{t("mcp.statActiveClients")}</span>
-          <strong>{st.activeClientCount}</strong>
-        </div>
-        <div className="mcp-stat-chip">
-          <span>{t("mcp.statTodayCalls")}</span>
-          <strong>{st.todayCallCount}</strong>
-        </div>
-        <div className="mcp-stat-chip is-warning">
-          <span>{t("mcp.statPendingApprovals")}</span>
-          <strong>{st.pendingApprovalCount}</strong>
-        </div>
-        <div className="mcp-stat-chip is-danger">
-          <span>{t("mcp.statHardBlocked")}</span>
-          <strong>{st.hardBlockedTodayCount}</strong>
-        </div>
-        <div className="mcp-isolation-note">{t("mcp.isolationFootnote")}</div>
-      </div>
     </div>
   );
 }

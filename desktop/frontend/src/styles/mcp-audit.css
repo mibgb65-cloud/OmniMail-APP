@@ -1,101 +1,104 @@
-/* MCP 调用审计列表、顶栏分隔与筛选胶囊样式 */
-.mcp-header-sep {
-  width: 1px;
-  height: 18px;
-  background: var(--border-default);
-  flex-shrink: 0;
+/* MCP 最近调用记录折叠卡与单状态行样式（V2 渐进披露风格） */
+.mcp-audit-head-left {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+  min-width: 0;
 }
-.mcp-audit-scroll {
-  max-height: 260px;
-  flex: 0 0 auto;
-  --mcp-audit-fade-bg: var(--bg-card);
+
+.mcp-audit-inline-stats {
+  font-size: 11.5px;
+  color: var(--text-secondary);
 }
-[data-theme="dark"] .mcp-audit-scroll {
-  --mcp-audit-fade-bg: var(--bg-surface);
-}
+
 .mcp-audit-filters {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
+  flex-wrap: wrap;
 }
-.mcp-filter-pill {
-  padding: 3px 10px;
+
+.mcp-filter-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 4px;
   border-radius: var(--radius-pill);
+  background: var(--bg-card);
   border: 1px solid var(--border-default);
-  background: var(--bg-surface);
+}
+
+.mcp-filter-item {
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  border: none;
+  background: transparent;
   color: var(--text-secondary);
-  font-size: 10.5px;
+  font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.mcp-filter-item:hover {
+  color: var(--text-ink);
+}
+.mcp-filter-item.is-active {
+  background: var(--bg-subtle);
+  color: var(--text-ink);
+  font-weight: 700;
+}
+
+.mcp-audit-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 4px;
+  background: transparent;
+  border: none;
+  color: var(--brand-accent);
+  font-size: 11.5px;
   font-weight: 600;
   cursor: pointer;
 }
-.mcp-filter-pill.is-warning {
-  background: var(--status-warning-bg);
-  color: var(--status-warning);
-  border-color: transparent;
+
+.mcp-audit-scroll {
+  max-height: 240px;
+  flex: 0 0 auto;
+  --mcp-audit-fade-bg: var(--bg-surface);
 }
-.mcp-filter-pill.is-danger {
-  background: var(--status-danger-bg);
-  color: var(--status-danger);
-  border-color: transparent;
-}
-.mcp-filter-pill.is-active {
-  background: var(--brand-primary);
-  color: var(--brand-primary-ink);
-  border-color: var(--brand-primary);
-}
+
 .mcp-audit-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  min-height: 38px;
+  min-height: 36px;
   padding: 4px 12px;
   border-radius: 8px;
-  background: var(--bg-surface);
+  background: var(--bg-card);
   border: 1px solid var(--border-default);
 }
 .mcp-audit-row.is-pending {
   background: var(--status-warning-bg);
   border-color: rgba(180, 83, 9, 0.3);
 }
+
 .mcp-audit-left {
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 10px;
   min-width: 0;
   flex: 1;
 }
 .mcp-audit-clock {
   font-family: var(--font-mono);
   font-size: 11px;
-  color: var(--text-secondary);
-}
-.mcp-audit-tag {
-  padding: 2px 6px;
-  border-radius: 4px;
-  font-size: 10px;
-  font-weight: 700;
+  color: var(--text-muted);
   flex-shrink: 0;
 }
-.mcp-audit-tag.is-warning {
-  background: var(--status-warning-bg);
-  color: var(--status-warning);
-}
-.mcp-audit-tag.is-danger {
-  background: var(--status-danger-bg);
-  color: var(--status-danger);
-}
-.mcp-audit-tag.is-ai {
-  background: var(--bg-ai-subtle);
-  color: var(--brand-ai);
-}
-.mcp-audit-tag.is-success {
-  background: var(--status-success-bg);
-  color: var(--status-success);
-}
 .mcp-audit-client {
-  font-size: 11px;
-  font-weight: 600;
+  font-size: 11.5px;
+  font-weight: 700;
   color: var(--text-ink);
   flex-shrink: 0;
 }
@@ -108,21 +111,64 @@
 .mcp-audit-summary {
   flex: 1;
   min-width: 0;
-  font-size: 11px;
+  font-size: 11.5px;
   color: var(--text-body);
+}
+
+.mcp-audit-right {
+  flex-shrink: 0;
 }
 .mcp-jump-approve-btn {
   background: transparent;
   border: none;
   color: var(--brand-accent);
-  font-size: 11px;
+  font-size: 11.5px;
   font-weight: 700;
   cursor: pointer;
 }
-.mcp-audit-status-text {
+.mcp-audit-status {
   font-size: 11px;
+  font-weight: 600;
   color: var(--text-muted);
 }
-.mcp-audit-status-text.is-allowed {
+.mcp-audit-status.is-allowed {
   color: var(--status-success);
+}
+.mcp-audit-status.is-pill-ai {
+  padding: 2px 7px;
+  border-radius: 5px;
+  background: var(--bg-ai-subtle);
+  color: var(--brand-ai);
+}
+.mcp-audit-status.is-pill-danger {
+  padding: 2px 7px;
+  border-radius: 5px;
+  background: var(--status-danger-bg);
+  color: var(--status-danger);
+}
+
+.mcp-direct-box,
+.mcp-otp-box {
+  display: flex;
+  padding: 10px 12px;
+  border-radius: 9px;
+}
+.mcp-direct-box {
+  flex-direction: column;
+  gap: 8px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-default);
+}
+.mcp-otp-box {
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: var(--status-warning-bg);
+  border: 1px solid rgba(180, 83, 9, 0.25);
+}
+.mcp-otp-warn,
+.mcp-snippet-warn {
+  font-size: 11px;
+  color: var(--status-warning);
+  min-width: 0;
 }

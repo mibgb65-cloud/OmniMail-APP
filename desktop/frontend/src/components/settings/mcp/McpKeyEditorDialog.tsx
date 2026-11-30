@@ -2,16 +2,13 @@ import { useState } from "react";
 import { useI18n } from "../../../i18n";
 import { useApp } from "../../../state/AppContext";
 import type { EmailAccount } from "../../../types/account";
-import type {
-  McpClientKey,
-  McpClientPreset,
-  McpSendPolicy,
-} from "../../../types/mcp";
+import type { McpClientKey, McpSendPolicy } from "../../../types/mcp";
 import { ModalShell } from "../../common/ModalShell";
 import {
-  type McpQuickTemplate,
-  resolveInitialPolicy,
-  resolveInitialTpl,
+  buildMcpAuthModes,
+  buildMcpPresets,
+  createInitialKeyForm,
+  type McpKeyFormState,
   scopesForTemplate,
 } from "./McpKeyModal";
 import { McpPolicyAndScopeFields } from "./McpPolicyAndScopeFields";
@@ -29,57 +26,40 @@ export function McpKeyEditorDialog({
 }) {
   const { mcpStore } = useApp();
   const { t } = useI18n();
-  const [preset, setPreset] = useState<McpClientPreset>(
-    editing?.preset ?? "claude_code",
-  );
-  const [name, setName] = useState(editing?.name ?? "Claude Code");
-  const [tpl, setTpl] = useState<McpQuickTemplate>(() =>
-    resolveInitialTpl(editing),
-  );
-  const [policy, setPolicy] = useState<McpSendPolicy>(() =>
-    resolveInitialPolicy(editing),
-  );
-  const [hourlyLimit, setHourlyLimit] = useState(
-    String(editing?.hourlySendLimit ?? 10),
-  );
-  const [selectedAccounts, setSelectedAccounts] = useState<string[]>(
-    editing?.allowedAccountIds ?? [],
-  );
-  const [allowOtp, setAllowOtp] = useState(Boolean(editing?.allowOtpPlaintext));
+  const [form, setForm] = useState(() => createInitialKeyForm(editing));
   const [submitting, setSubmitting] = useState(false);
 
-  const presets: Array<[McpClientPreset, string]> = [
-    ["claude_code", t("mcp.presetClaudeCode")],
-    ["codex", t("mcp.presetCodex")],
-    ["cursor", t("mcp.presetCursor")],
-    ["openclaw", t("mcp.presetOpenClaw")],
-    ["generic", t("mcp.presetGeneric")],
-  ];
-  const templates: Array<[McpQuickTemplate, string]> = [
-    ["readonly", t("mcp.tplReadOnly")],
-    ["drafts", t("mcp.tplReadWrite")],
-    ["send", t("mcp.tplSendCapable")],
-  ];
+  const patchForm = (patch: Partial<McpKeyFormState>) =>
+    setForm((prev) => ({ ...prev, ...patch }));
+  const presets = buildMcpPresets(t);
+  const modes = buildMcpAuthModes(
+    t,
+    form.tpl === "send" && form.policy === "direct_controlled",
+    form.hourlyLimit,
+  );
 
   const handleSubmit = async () => {
-    const cleanName = name.trim();
+    const cleanName = form.name.trim();
     if (!cleanName) return;
     setSubmitting(true);
     try {
       const sendPolicy: McpSendPolicy =
-        tpl !== "send"
+        form.tpl !== "send"
           ? "disabled"
-          : policy === "disabled"
+          : form.policy === "disabled"
             ? "approval"
-            : policy;
+            : form.policy;
       const payload = {
         name: cleanName,
-        preset,
-        scopes: scopesForTemplate(tpl),
-        allowedAccountIds: selectedAccounts,
+        preset: form.preset,
+        scopes: scopesForTemplate(form.tpl),
+        allowedAccountIds: form.selectedAccounts,
         sendPolicy,
-        hourlySendLimit: Math.min(60, Math.max(1, Number(hourlyLimit) || 10)),
-        allowOtpPlaintext: allowOtp,
+        hourlySendLimit: Math.min(
+          60,
+          Math.max(1, Number(form.hourlyLimit) || 10),
+        ),
+        allowOtpPlaintext: form.allowOtp,
       };
       if (editing) await mcpStore.updateKey({ id: editing.id, ...payload });
       else await mcpStore.createKey(payload);
@@ -101,91 +81,107 @@ export function McpKeyEditorDialog({
       onClose={onClose}
       footer={
         <div className="mcp-snippet-footer">
-          <button
-            type="button"
-            className="btn btn-secondary btn-sm"
-            onClick={onClose}
-          >
-            {t("mcp.cancelBtn")}
-          </button>
-          <button
-            type="button"
-            className="btn btn-primary btn-sm"
-            disabled={submitting || !name.trim()}
-            onClick={() => void handleSubmit()}
-          >
-            {editing ? t("mcp.saveKeySubmitBtn") : t("mcp.createKeySubmitBtn")}
-          </button>
+          <span className="mcp-footer-hint truncate">
+            {editing ? t("mcp.editFooterHint") : t("mcp.createFooterHint")}
+          </span>
+          <div className="row" style={{ gap: 8, flexShrink: 0 }}>
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={onClose}
+            >
+              {t("mcp.cancelBtn")}
+            </button>
+            <button
+              type="button"
+              className="btn btn-primary btn-sm"
+              disabled={submitting || !form.name.trim()}
+              onClick={() => void handleSubmit()}
+            >
+              {editing
+                ? t("mcp.saveKeySubmitBtn")
+                : t("mcp.createKeySubmitBtn")}
+            </button>
+          </div>
         </div>
       }
     >
       <div className="mcp-key-form">
+        <div className="mcp-form-top-row">
+          <div className="mcp-field">
+            <span className="mcp-field-label">{t("mcp.presetLabel")}</span>
+            <div className="mcp-segmented">
+              {presets.map(([id, chipLabel, defaultName]) => (
+                <button
+                  key={id}
+                  type="button"
+                  className={`mcp-seg-btn ${form.preset === id ? "is-active" : ""}`}
+                  onClick={() => {
+                    const cur = form.name.trim();
+                    const keep =
+                      editing &&
+                      !presets.some(([, c, d]) => c === cur || d === cur);
+                    patchForm({
+                      preset: id,
+                      name: keep ? form.name : defaultName,
+                    });
+                  }}
+                >
+                  {chipLabel}
+                </button>
+              ))}
+            </div>
+          </div>
+          <label className="mcp-field mcp-name-field">
+            <span className="mcp-field-label">{t("mcp.clientNameLabel")}</span>
+            <input
+              type="text"
+              className="input-control"
+              value={form.name}
+              placeholder={t("mcp.clientNamePlaceholder")}
+              onChange={(e) => patchForm({ name: e.target.value })}
+            />
+          </label>
+        </div>
+
         <div className="mcp-field">
-          <span className="mcp-field-label">{t("mcp.presetLabel")}</span>
-          <div className="mcp-segmented">
-            {presets.map(([id, label]) => (
+          <span className="mcp-field-label">{t("mcp.authModeLabel")}</span>
+          <div
+            className="mcp-policy-grid"
+            role="radiogroup"
+            aria-label={t("mcp.authModeLabel")}
+          >
+            {modes.map(([id, title, desc]) => (
               <button
                 key={id}
                 type="button"
-                className={`mcp-seg-btn ${preset === id ? "is-active" : ""}`}
-                onClick={() => {
-                  setPreset(id);
-                  if (!editing) setName(label);
-                }}
+                role="radio"
+                aria-checked={form.tpl === id}
+                className={`mcp-policy-card ${form.tpl === id ? "is-selected" : ""}`}
+                onClick={() =>
+                  patchForm({
+                    tpl: id,
+                    policy:
+                      id !== "send"
+                        ? "disabled"
+                        : form.policy === "disabled"
+                          ? "approval"
+                          : form.policy,
+                  })
+                }
               >
-                {label}
+                <strong>{title}</strong>
+                <span>{desc}</span>
               </button>
             ))}
           </div>
         </div>
-        <label className="mcp-field">
-          <span className="mcp-field-label">{t("mcp.clientNameLabel")}</span>
-          <input
-            type="text"
-            className="input-control"
-            value={name}
-            placeholder={t("mcp.clientNamePlaceholder")}
-            onChange={(e) => setName(e.target.value)}
-          />
-        </label>
-        <div className="mcp-field">
-          <span className="mcp-field-label">{t("mcp.quickTemplateLabel")}</span>
-          <div className="mcp-segmented">
-            {templates.map(([id, label]) => (
-              <button
-                key={id}
-                type="button"
-                className={`mcp-seg-btn ${tpl === id ? "is-active" : ""}`}
-                onClick={() => {
-                  setTpl(id);
-                  if (id !== "send") setPolicy("disabled");
-                  else if (policy === "disabled") setPolicy("approval");
-                }}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-        </div>
+
         <McpPolicyAndScopeFields
-          policy={policy}
-          hourlyLimit={hourlyLimit}
+          editing={editing}
+          form={form}
           accounts={accounts}
-          selectedAccounts={selectedAccounts}
-          allowOtp={allowOtp}
-          onPolicy={(next) => {
-            setPolicy(next);
-            if (next !== "disabled") setTpl("send");
-            else if (tpl === "send") setTpl("drafts");
-          }}
-          onHourlyLimit={setHourlyLimit}
-          onToggleAccount={(id, checked) =>
-            setSelectedAccounts((prev) =>
-              checked ? [...prev, id] : prev.filter((x) => x !== id),
-            )
-          }
-          onClearAccounts={() => setSelectedAccounts([])}
-          onAllowOtp={setAllowOtp}
+          onPatch={patchForm}
         />
       </div>
     </ModalShell>

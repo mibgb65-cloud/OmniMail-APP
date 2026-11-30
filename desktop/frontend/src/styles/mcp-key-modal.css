@@ -1,34 +1,48 @@
-/* MCP 密钥新建/编辑弹窗与接入代码片段样式 */
+/* MCP 密钥新建/编辑弹窗与折叠高级安全选项样式（V2 三选一授权模式） */
 .mcp-key-modal-backdrop {
   z-index: 95;
 }
-.mcp-key-form,
-.mcp-form-top-grid,
-.mcp-snippet-stage {
+.mcp-key-form {
   display: flex;
   flex-direction: column;
-  gap: 11px;
+  gap: 12px;
+}
+.mcp-form-top-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(190px, 1fr);
+  gap: 12px;
+  align-items: start;
+}
+@media (max-width: 580px) {
+  .mcp-form-top-row {
+    grid-template-columns: 1fr;
+  }
 }
 .mcp-field {
   display: flex;
   flex-direction: column;
   gap: 6px;
+  min-width: 0;
 }
 .mcp-field-label {
   font-size: 12px;
   font-weight: 600;
   color: var(--text-ink);
 }
-.mcp-segmented,
-.mcp-snippet-tabs {
+.mcp-footer-hint {
+  font-size: 11.5px;
+  color: var(--text-muted);
+  min-width: 0;
+}
+.mcp-segmented {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   flex-wrap: wrap;
 }
-.mcp-seg-btn,
-.mcp-snippet-tab {
-  padding: 5px 10px;
+.mcp-seg-btn {
+  height: 30px;
+  padding: 0 9px;
   border-radius: 7px;
   background: var(--bg-surface);
   border: 1px solid var(--border-default);
@@ -37,8 +51,7 @@
   font-weight: 500;
   cursor: pointer;
 }
-.mcp-seg-btn.is-active,
-.mcp-snippet-tab.is-active {
+.mcp-seg-btn.is-active {
   background: var(--brand-primary);
   border-color: var(--brand-primary);
   color: var(--brand-primary-ink);
@@ -48,7 +61,7 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
 }
-@media (max-width: 640px) {
+@media (max-width: 600px) {
   .mcp-policy-grid {
     grid-template-columns: 1fr;
   }
@@ -58,7 +71,7 @@
   flex-direction: column;
   align-items: flex-start;
   gap: 4px;
-  padding: 9px 10px;
+  padding: 10px 12px;
   border-radius: 9px;
   background: var(--bg-surface);
   border: 1px solid var(--border-default);
@@ -76,14 +89,50 @@
 }
 .mcp-policy-card.is-selected {
   background: var(--bg-selected);
-  border-color: var(--border-selected);
+  border-color: var(--brand-accent);
 }
-.mcp-inline-quota {
+.mcp-policy-card.is-selected strong {
+  color: var(--brand-accent);
+}
+.mcp-adv-box {
+  border-radius: 10px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-default);
+  overflow: hidden;
+}
+.mcp-adv-trigger {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 12px;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  text-align: left;
+}
+.mcp-adv-summary {
+  font-size: 11.5px;
+  color: var(--text-secondary);
+  min-width: 0;
+}
+.mcp-adv-action {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  font-size: 12px;
-  color: var(--text-body);
+  gap: 4px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--brand-accent);
+  flex-shrink: 0;
+}
+.mcp-adv-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px 12px 12px;
+  border-top: 1px solid var(--border-default);
+  background: var(--bg-card);
 }
 .mcp-accounts-head,
 .mcp-snippet-footer {
@@ -93,15 +142,18 @@
   justify-content: space-between;
   gap: 10px;
 }
-.mcp-accounts-meta {
+.mcp-accounts-meta,
+.mcp-inline-quota {
   display: inline-flex;
   align-items: center;
   gap: 8px;
+  font-size: 12px;
+  color: var(--text-body);
 }
 .mcp-accounts-scroll {
-  max-height: 156px;
+  max-height: 148px;
   flex: 0 0 auto;
-  border-radius: 9px;
+  border-radius: 8px;
   background: var(--bg-surface);
   border: 1px solid var(--border-default);
   --scroll-padding: 8px 10px;
@@ -109,7 +161,7 @@
 .mcp-accounts-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 5px 10px;
+  gap: 4px 10px;
 }
 @media (max-width: 560px) {
   .mcp-accounts-grid {
@@ -144,56 +196,4 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   min-width: 0;
-}
-.mcp-otp-box,
-.mcp-plain-token-box {
-  display: flex;
-  padding: 10px 12px;
-  border-radius: 10px;
-}
-.mcp-otp-box {
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  background: var(--status-warning-bg);
-  border: 1px solid rgba(180, 83, 9, 0.25);
-}
-.mcp-plain-token-box {
-  flex-direction: column;
-  gap: 6px;
-  background: var(--bg-ai-surface);
-  border: 1px solid var(--border-ai);
-}
-.mcp-plain-token-value {
-  font-family: var(--font-mono);
-  font-size: 11.5px;
-  font-weight: 600;
-  color: var(--brand-ai);
-  overflow-wrap: anywhere;
-  word-break: break-all;
-}
-.mcp-otp-warn,
-.mcp-snippet-warn {
-  font-size: 11px;
-  color: var(--status-warning);
-  min-width: 0;
-}
-.mcp-code-block {
-  margin: 0;
-  padding: 12px 14px;
-  border-radius: 10px;
-  background: #141e2e;
-  border: 1px solid #232b3a;
-  color: #e2e8f0;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  line-height: 1.55;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-[data-theme="dark"] .mcp-code-block {
-  background: var(--bg-canvas);
-}
-.mcp-code-comment {
-  color: #94a3b8;
 }

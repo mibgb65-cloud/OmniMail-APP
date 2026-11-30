@@ -1,159 +1,205 @@
+import { useState } from "react";
 import { useI18n } from "../../../i18n";
 import type { EmailAccount } from "../../../types/account";
-import type { McpSendPolicy } from "../../../types/mcp";
+import type { McpClientKey } from "../../../types/mcp";
 import { resolveSidebarAccountTitle } from "../../../utils/accountDisplay";
 import { Checkbox } from "../../common/Checkbox";
+import { Icon } from "../../common/Icon";
 import { ToggleSwitch } from "../../common/ModalShell";
 import { ProviderIcon } from "../../common/ProviderIcon";
 import { FadeScroll } from "../../common/scroll-fade/FadeScroll";
+import type { McpKeyFormState } from "./McpKeyModal";
 
-export function McpPolicyAndScopeFields(props: {
-  policy: McpSendPolicy;
-  hourlyLimit: string;
+export function McpPolicyAndScopeFields({
+  editing,
+  form,
+  accounts,
+  onPatch,
+}: {
+  editing?: McpClientKey;
+  form: McpKeyFormState;
   accounts: Array<Pick<EmailAccount, "id" | "name" | "email" | "provider">>;
-  selectedAccounts: string[];
-  allowOtp: boolean;
-  onPolicy: (p: McpSendPolicy) => void;
-  onHourlyLimit: (v: string) => void;
-  onToggleAccount: (id: string, checked: boolean) => void;
-  onClearAccounts: () => void;
-  onAllowOtp: (v: boolean) => void;
+  onPatch: (patch: Partial<McpKeyFormState>) => void;
 }) {
   const { t, lang } = useI18n();
-  const selCount = props.selectedAccounts.length;
-  const totalCount = props.accounts.length;
+  const [advOpen, setAdvOpen] = useState(() =>
+    Boolean(
+      editing &&
+      (editing.allowedAccountIds.length > 0 ||
+        editing.allowOtpPlaintext ||
+        editing.sendPolicy === "direct_controlled"),
+    ),
+  );
+
+  const selCount = form.selectedAccounts.length;
+  const totalCount = accounts.length;
+  const isDirect = form.tpl === "send" && form.policy === "direct_controlled";
+
+  const summaryParts = [
+    totalCount > 0
+      ? selCount > 0
+        ? t("mcp.accountsSelectedBadge", {
+            selected: selCount,
+            total: totalCount,
+          })
+        : t("mcp.accountsDefaultAllBadge", { count: totalCount })
+      : "",
+    form.allowOtp ? t("mcp.summaryOtpPlain") : t("mcp.summaryOtpRedacted"),
+    isDirect
+      ? t("mcp.modeBadgeDirect", { limit: Number(form.hourlyLimit) || 10 })
+      : t("mcp.advDirectSummaryHint"),
+  ].filter(Boolean);
 
   return (
-    <>
-      <div className="mcp-field">
-        <span className="mcp-field-label">{t("mcp.sendPolicyLabel")}</span>
-        <div
-          className="mcp-policy-grid"
-          role="radiogroup"
-          aria-label={t("mcp.sendPolicyLabel")}
-        >
-          {(
-            [
-              [
-                "disabled",
-                t("mcp.policyOptionDisabled"),
-                t("mcp.policyOptionDisabledDesc"),
-              ],
-              [
-                "approval",
-                t("mcp.policyOptionApproval"),
-                t("mcp.policyOptionApprovalDesc"),
-              ],
-              [
-                "direct_controlled",
-                t("mcp.policyOptionDirect"),
-                t("mcp.policyOptionDirectDesc"),
-              ],
-            ] as const
-          ).map(([id, title, desc]) => (
-            <button
-              key={id}
-              type="button"
-              role="radio"
-              aria-checked={props.policy === id}
-              className={`mcp-policy-card ${props.policy === id ? "is-selected" : ""}`}
-              onClick={() => props.onPolicy(id)}
-            >
-              <strong>{title}</strong>
-              <span>{desc}</span>
-            </button>
-          ))}
-        </div>
-        {props.policy === "direct_controlled" && (
-          <label className="mcp-inline-quota">
-            <span>{t("mcp.hourlyLimitLabel")}</span>
-            <input
-              type="text"
-              inputMode="numeric"
-              className="mcp-port-input"
-              value={props.hourlyLimit}
-              onChange={(e) =>
-                props.onHourlyLimit(
-                  e.target.value.replace(/[^\d]/g, "").slice(0, 2),
-                )
-              }
-            />
-          </label>
-        )}
-      </div>
+    <div className="mcp-adv-box">
+      <button
+        type="button"
+        className="mcp-adv-trigger"
+        aria-expanded={advOpen}
+        onClick={() => setAdvOpen((v) => !v)}
+      >
+        <span className="mcp-adv-summary truncate">
+          {t("mcp.advSummaryBar", { summary: summaryParts.join(" · ") })}
+        </span>
+        <span className="mcp-adv-action">
+          <span>
+            {advOpen ? t("mcp.collapseAdvBtn") : t("mcp.expandAdvBtn")}
+          </span>
+          <Icon name={advOpen ? "chevronUp" : "chevronDown"} size={12} />
+        </span>
+      </button>
 
-      {totalCount > 0 && (
-        <div className="mcp-field">
-          <div className="mcp-accounts-head">
-            <span className="mcp-field-label">
-              {t("mcp.allowedAccountsLabel")}
-            </span>
-            <div className="mcp-accounts-meta">
-              <span
-                className={`mcp-tag ${selCount > 0 ? "is-accent" : "is-neutral"}`}
+      {advOpen && (
+        <div className="mcp-adv-body">
+          {totalCount > 0 && (
+            <div className="mcp-field">
+              <div className="mcp-accounts-head">
+                <span className="mcp-field-label">
+                  {t("mcp.allowedAccountsLabel")}
+                </span>
+                <div className="mcp-accounts-meta">
+                  <span
+                    className={`mcp-tag ${selCount > 0 ? "is-accent" : "is-neutral"}`}
+                  >
+                    {selCount > 0
+                      ? t("mcp.accountsSelectedBadge", {
+                          selected: selCount,
+                          total: totalCount,
+                        })
+                      : t("mcp.accountsDefaultAllBadge", { count: totalCount })}
+                  </span>
+                  {selCount > 0 && (
+                    <button
+                      type="button"
+                      className="mcp-inline-copy-btn"
+                      onClick={() => onPatch({ selectedAccounts: [] })}
+                    >
+                      {t("mcp.accountsResetAllBtn")}
+                    </button>
+                  )}
+                </div>
+              </div>
+              <FadeScroll
+                className="mcp-accounts-scroll"
+                surface="--bg-surface"
+                label={t("mcp.allowedAccountsLabel")}
               >
-                {selCount > 0
-                  ? t("mcp.accountsSelectedBadge", {
-                      selected: selCount,
-                      total: totalCount,
-                    })
-                  : t("mcp.accountsDefaultAllBadge", { count: totalCount })}
-              </span>
-              {selCount > 0 && (
-                <button
-                  type="button"
-                  className="mcp-inline-copy-btn"
-                  onClick={props.onClearAccounts}
-                >
-                  {t("mcp.accountsResetAllBtn")}
-                </button>
+                <div className="mcp-accounts-grid">
+                  {accounts.map((acc) => {
+                    const checked = form.selectedAccounts.includes(acc.id);
+                    return (
+                      <div
+                        key={acc.id}
+                        className={`mcp-account-cell ${checked ? "is-checked" : ""}`}
+                      >
+                        <Checkbox
+                          size="sm"
+                          checked={checked}
+                          onChange={(on) =>
+                            onPatch({
+                              selectedAccounts: on
+                                ? [...form.selectedAccounts, acc.id]
+                                : form.selectedAccounts.filter(
+                                    (x) => x !== acc.id,
+                                  ),
+                            })
+                          }
+                        >
+                          <span className="mcp-account-label">
+                            <ProviderIcon
+                              provider={acc.provider}
+                              size={16}
+                              bare
+                            />
+                            <span className="mcp-account-title">
+                              {resolveSidebarAccountTitle(acc, lang)}
+                            </span>
+                            <code className="mcp-account-email">
+                              {acc.email}
+                            </code>
+                          </span>
+                        </Checkbox>
+                      </div>
+                    );
+                  })}
+                </div>
+              </FadeScroll>
+            </div>
+          )}
+
+          {form.tpl === "send" && (
+            <div className="mcp-direct-box">
+              <div className="row-between" style={{ gap: 12 }}>
+                <div style={{ minWidth: 0 }}>
+                  <div className="mcp-card-title">
+                    {t("mcp.directToggleTitle")}
+                  </div>
+                  <div className="mcp-card-sub">
+                    {t("mcp.directToggleDesc")}
+                  </div>
+                </div>
+                <ToggleSwitch
+                  checked={isDirect}
+                  ariaLabel={t("mcp.directToggleTitle")}
+                  onChange={(on) =>
+                    onPatch({ policy: on ? "direct_controlled" : "approval" })
+                  }
+                />
+              </div>
+              {isDirect && (
+                <label className="mcp-inline-quota">
+                  <span>{t("mcp.hourlyLimitLabel")}</span>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    className="mcp-port-input"
+                    value={form.hourlyLimit}
+                    onChange={(e) =>
+                      onPatch({
+                        hourlyLimit: e.target.value
+                          .replace(/[^\d]/g, "")
+                          .slice(0, 2),
+                      })
+                    }
+                  />
+                </label>
               )}
             </div>
-          </div>
-          <FadeScroll
-            className="mcp-accounts-scroll"
-            surface="--bg-surface"
-            label={t("mcp.allowedAccountsLabel")}
-          >
-            <div className="mcp-accounts-grid">
-              {props.accounts.map((acc) => {
-                const checked = props.selectedAccounts.includes(acc.id);
-                const title = resolveSidebarAccountTitle(acc, lang);
-                return (
-                  <div
-                    key={acc.id}
-                    className={`mcp-account-cell ${checked ? "is-checked" : ""}`}
-                  >
-                    <Checkbox
-                      size="sm"
-                      checked={checked}
-                      onChange={(next) => props.onToggleAccount(acc.id, next)}
-                    >
-                      <span className="mcp-account-label">
-                        <ProviderIcon provider={acc.provider} size={16} bare />
-                        <span className="mcp-account-title">{title}</span>
-                        <code className="mcp-account-email">{acc.email}</code>
-                      </span>
-                    </Checkbox>
-                  </div>
-                );
-              })}
+          )}
+
+          <div className="mcp-otp-box">
+            <div style={{ minWidth: 0 }}>
+              <div className="mcp-card-title">{t("mcp.otpPlaintextTitle")}</div>
+              <div className="mcp-otp-warn">{t("mcp.otpPlaintextWarn")}</div>
             </div>
-          </FadeScroll>
+            <ToggleSwitch
+              checked={form.allowOtp}
+              ariaLabel={t("mcp.otpPlaintextTitle")}
+              onChange={(allowOtp) => onPatch({ allowOtp })}
+            />
+          </div>
         </div>
       )}
-
-      <div className="mcp-otp-box">
-        <div style={{ minWidth: 0 }}>
-          <div className="mcp-card-title">{t("mcp.otpPlaintextTitle")}</div>
-          <div className="mcp-otp-warn">{t("mcp.otpPlaintextWarn")}</div>
-        </div>
-        <ToggleSwitch
-          checked={props.allowOtp}
-          ariaLabel={t("mcp.otpPlaintextTitle")}
-          onChange={props.onAllowOtp}
-        />
-      </div>
-    </>
+    </div>
   );
 }

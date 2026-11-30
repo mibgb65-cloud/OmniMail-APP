@@ -16,11 +16,7 @@ import { AboutTab, ShortcutsTab } from "./ShortcutsAndAboutTabs";
 import { StorageTab } from "./StorageTab";
 import { SyncTab } from "./SyncTab";
 import { TranslationSettingsTab } from "./TranslationSettingsTab";
-import {
-  McpHeaderActions,
-  McpHeaderStatusBadge,
-  McpSettingsTab,
-} from "./mcp/McpSettingsTab";
+import { McpHeaderStatusBadge, McpSettingsTab } from "./mcp/McpSettingsTab";
 import { getSettingsNav } from "./settingsNav";
 
 export function SettingsModal({
@@ -126,7 +122,6 @@ export function SettingsModal({
               </div>
             </div>
             <div className="row" style={{ gap: 8, flexShrink: 0 }}>
-              {tab === "mcp" && <McpHeaderActions />}
               <button
                 type="button"
                 className="icon-btn icon-btn-bordered"

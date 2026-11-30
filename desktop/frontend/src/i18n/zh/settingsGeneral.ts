@@ -21,7 +21,7 @@ export const settingsGeneral = {
   footerVersion: "版本 {version}",
   headerSubAi: "连接模型服务，并控制邮件内容的使用范围",
   headerSubMcp:
-    "为本机 Claude Code、Codex、Cursor 等智能体提供受控查信、拟稿与发信审批",
+    "连接本机 AI 工具安全查信、拟草稿与申请发信（仅本机 127.0.0.1 可访问）",
   headerSubDefault: "调整外观、语言、桌面窗口行为与本地存储偏好",
   closeSettingsAria: "关闭设置",
   changesApplyInstantly: "更改即时生效",
