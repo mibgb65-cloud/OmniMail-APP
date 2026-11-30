@@ -31,7 +31,7 @@
 
 - `task verify` 全绿：`setup` → `bindings`（396 Packages / 11 Services / 148 Methods / 107 Models）→ `format:check`（gofmt + Prettier）→ `frontend:lint` → `frontend:build` → `frontend:test`（159 项，含新增的 `macos-native-shell` 5 项）→ `go:vet` → `go:test`（`omnimail` 及 22 个子包全部 ok，含新增的跨平台外壳单测 `window_chrome_test.go`）→ `go:build`。
 - 唯一噪音：`ld: warning: object file ... was built for newer 'macOS' version (27.2) than being linked (11.0)`，与本改动无关。
-- 行数门禁：`window_chrome.go` 23 行、`window_chrome_test.go` 67 行、`window_state.go` 196 行、`app_icon_darwin.go` 16 行、`app_icon_other.go` 8 行、`macos.css` 59 行、`macos-native-shell.test.mjs` 174 行，均 `<= 200`。
+- 行数门禁：`window_chrome.go` 23 行、`window_chrome_test.go` 68 行、`window_state.go` 196 行、`app_icon_darwin.go` 16 行、`app_icon_other.go` 8 行、`macos.css` 59 行、`macos-native-shell.test.mjs` 174 行，均 `<= 200`。
 - 跨平台编译校验：`CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go test -tags purego -c .` 与同参数 `go vet ./...` 均通过，确认非 darwin 平台的 `go test ./...` 不再因平台后缀文件缺常量而失败。
 - 未验证事项：未在真机重新出包与目视复测（当前环境未执行 `task package:mac`），Dock 图标观感与顶栏贴边效果需打包后确认；Windows 上的布局回归仅由「所有 macOS 规则限定 `html[data-platform="darwin"]`」这一门禁测试保障。
 
