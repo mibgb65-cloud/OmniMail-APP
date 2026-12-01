@@ -4,8 +4,10 @@ import { useChatView } from "../../../state/ChatViewContext";
 import { originalReplyAction } from "../../ai/aiAnalysisPrompt";
 import { CustomSelect } from "../../common/CustomSelect";
 import { Icon } from "../../common/Icon";
+import { ProviderIcon } from "../../common/ProviderIcon";
 import { FadeTextarea } from "../../common/scroll-fade/FadeTextarea";
 import { Tooltip } from "../../common/Tooltip";
+import { formatAccountSendLabel } from "./chatVisualHelpers";
 
 export function ChatComposerCapsule() {
   const { t } = useI18n();
@@ -15,36 +17,35 @@ export function ChatComposerCapsule() {
 
   const accountOptions = workspace.accounts.map((acc) => ({
     value: acc.id,
-    label: acc.shortTag || acc.name,
+    label:
+      viewport === "wide"
+        ? t("chat.sentViaAccount", { account: formatAccountSendLabel(acc) })
+        : acc.shortTag || acc.name,
     sublabel: acc.email,
+    icon: <ProviderIcon provider={acc.provider} size={13} bare />,
   }));
   const currentAccount =
     workspace.accounts.find((a) => a.id === chat.composerAccountId) ??
     workspace.accounts[0];
   const receiveOnly = currentAccount?.sendMode === "receive-only";
   const hasText = Boolean(chat.composerText.trim());
+  const peerName = chat.detail?.conversation.displayName || "";
   const anchorSubject =
     chat.anchorBubble?.normalizedTopic ||
     chat.detail?.conversation.latestSubject ||
-    chat.detail?.conversation.displayName ||
     "";
 
   return (
     <div className="chat-composer-shell">
       <div className="chat-composer-capsule">
         <div className="chat-composer-meta-bar">
-          <div className="row" style={{ gap: 6, minWidth: 0, flex: 1 }}>
-            {accountOptions.length > 0 && (
-              <CustomSelect
-                compact
-                showSublabelInTrigger={viewport === "wide"}
-                ariaLabel={t("chat.senderIdentityAria")}
-                value={chat.composerAccountId}
-                options={accountOptions}
-                onChange={chat.setComposerAccountId}
-              />
+          <div className="chat-reply-context">
+            <Icon name="reply" size={12} />
+            {peerName && (
+              <span className="chat-reply-target">
+                {t("chat.replyToTarget", { name: peerName })}
+              </span>
             )}
-
             {chat.newTopicMode ? (
               <input
                 type="text"
@@ -55,18 +56,22 @@ export function ChatComposerCapsule() {
               />
             ) : (
               anchorSubject && (
-                <span className="chat-anchor-badge truncate">
-                  <Icon name="reply" size={11} />
-                  <span>
-                    {t("chat.replyAnchorPrefix")}
-                    {anchorSubject}
-                  </span>
+                <span className="truncate">
+                  · {t("chat.replyAnchorPrefix")}
+                  {anchorSubject}
                 </span>
               )
             )}
           </div>
 
-          <div className="row" style={{ gap: 4, flexShrink: 0 }}>
+          <div className="row" style={{ gap: 5, flexShrink: 0 }}>
+            <button
+              type="button"
+              className={`chat-meta-pill-btn${chat.ccOpen ? " is-active" : ""}`}
+              onClick={() => chat.setCcOpen(!chat.ccOpen)}
+            >
+              {t("chat.ccToggle")}
+            </button>
             <button
               type="button"
               className={`chat-meta-pill-btn${chat.newTopicMode ? " is-active" : ""}`}
@@ -76,19 +81,21 @@ export function ChatComposerCapsule() {
                 ? t("chat.replyModeToggle")
                 : t("chat.newTopicToggle")}
             </button>
-            <button
-              type="button"
-              className={`chat-meta-pill-btn${chat.ccOpen ? " is-active" : ""}`}
-              onClick={() => chat.setCcOpen(!chat.ccOpen)}
-            >
-              {t("chat.ccToggle")}
-            </button>
+            {accountOptions.length > 0 && (
+              <CustomSelect
+                compact
+                ariaLabel={t("chat.senderIdentityAria")}
+                value={chat.composerAccountId}
+                options={accountOptions}
+                onChange={chat.setComposerAccountId}
+              />
+            )}
           </div>
         </div>
 
         {chat.ccOpen && (
           <div className="chat-composer-cc-row">
-            <span className="chat-cc-label">Cc</span>
+            <span>Cc</span>
             <input
               type="text"
               className="chat-cc-input"
@@ -121,14 +128,14 @@ export function ChatComposerCapsule() {
 
         <div className="chat-composer-footer">
           <div className="row" style={{ gap: 6 }}>
-            <Tooltip label={t("chat.richComposeTip")} placement="top">
+            <Tooltip label={t("chat.attachViaComposeTip")} placement="top">
               <button
                 type="button"
-                className="chat-composer-tool-btn"
+                className="chat-composer-square-btn"
+                aria-label={t("chat.attachViaComposeTip")}
                 onClick={chat.promoteToRichCompose}
               >
-                <Icon name="pen" size={13} />
-                <span>{t("chat.richComposeBtn")}</span>
+                <Icon name="paperclip" size={13} />
               </button>
             </Tooltip>
             <button
@@ -147,18 +154,30 @@ export function ChatComposerCapsule() {
               <Icon name="sparkle" size={13} />
               <span>{t("chat.aiPolishBtn")}</span>
             </button>
+            <Tooltip label={t("chat.richComposeTip")} placement="top">
+              <button
+                type="button"
+                className="chat-composer-tool-btn"
+                onClick={chat.promoteToRichCompose}
+              >
+                <Icon name="external" size={12} />
+                <span>{t("chat.richComposeBtn")}</span>
+              </button>
+            </Tooltip>
           </div>
 
-          <div className="row" style={{ gap: 8 }}>
-            {viewport === "wide" && <span className="kbd">Ctrl + Enter</span>}
+          <div className="row" style={{ gap: 10 }}>
+            {viewport === "wide" && (
+              <span className="chat-composer-kbd">Ctrl + Enter</span>
+            )}
             <button
               type="button"
-              className="btn btn-sm btn-primary chat-send-btn"
+              className="chat-send-btn"
               disabled={!hasText || receiveOnly}
               onClick={chat.sendCapsuleReply}
             >
-              <Icon name="send" size={13} />
               <span>{t("chat.sendBtn")}</span>
+              <Icon name="send" size={13} />
             </button>
           </div>
         </div>

@@ -3,7 +3,9 @@ import { useApp } from "../../../state/AppContext";
 import { useChatView } from "../../../state/ChatViewContext";
 import type { ChatConversationDetail } from "../../../types/chat";
 import { Icon } from "../../common/Icon";
-import { Tooltip } from "../../common/Tooltip";
+import { ProviderIcon } from "../../common/ProviderIcon";
+import { ChatTopicSubbar } from "./ChatTopicSubbar";
+import { resolvePeerProviders } from "./chatVisualHelpers";
 
 export function ChatStreamHeader({
   detail,
@@ -11,108 +13,125 @@ export function ChatStreamHeader({
   detail: ChatConversationDetail;
 }) {
   const { t } = useI18n();
-  const { mailStore } = useApp();
+  const { mailStore, workspace, viewport } = useApp();
   const chat = useChatView();
   const { conversation, topics } = detail;
   const isGroup = conversation.kind === "group";
-  const aliasTotal = 1 + conversation.alternateEmails.length;
+  const allEmails = [
+    conversation.primaryEmail,
+    ...conversation.alternateEmails,
+  ].filter(Boolean);
+  const aliasTotal = allEmails.length;
+  const providers = resolvePeerProviders(allEmails, workspace.accounts);
+  const showBtnText = viewport !== "compact";
+  const subtitleText = [
+    conversation.subtitle,
+    allEmails.slice(0, 2).join(" / "),
+  ]
+    .filter(Boolean)
+    .join(" · ");
 
   return (
     <header className="chat-stream-header">
       <div className="chat-stream-header-top">
         <div className="chat-stream-identity">
-          {isGroup &&
-          conversation.groupAvatars &&
-          conversation.groupAvatars.length > 1 ? (
-            <div className="chat-group-avatar-grid" aria-hidden="true">
-              {conversation.groupAvatars.slice(0, 4).map((m) => (
-                <span
-                  key={m.email}
-                  className={`chat-group-mini-avatar avatar-tone-${m.avatarTone}`}
+          <div className="chat-stream-avatar-wrap">
+            {isGroup &&
+            conversation.groupAvatars &&
+            conversation.groupAvatars.length > 1 ? (
+              <div className="chat-group-avatar-grid" aria-hidden="true">
+                {conversation.groupAvatars.slice(0, 4).map((m) => (
+                  <span
+                    key={m.email}
+                    className={`chat-group-mini-avatar avatar-tone-${m.avatarTone}`}
+                  >
+                    {m.avatarText}
+                  </span>
+                ))}
+              </div>
+            ) : (
+              <>
+                <div
+                  className={`avatar avatar-tone-${conversation.avatarTone} chat-stream-avatar`}
                 >
-                  {m.avatarText}
-                </span>
-              ))}
-            </div>
-          ) : (
-            <div
-              className={`avatar avatar-tone-${conversation.avatarTone} chat-stream-avatar`}
-            >
-              {conversation.avatarText}
-            </div>
-          )}
+                  {conversation.avatarText}
+                </div>
+                <span className="chat-online-dot" aria-hidden="true" />
+              </>
+            )}
+          </div>
 
           <div className="chat-stream-title-block">
-            <div className="row" style={{ gap: 8, minWidth: 0 }}>
+            <div className="row" style={{ gap: 7, minWidth: 0 }}>
               <h2 className="chat-stream-title truncate">
                 {conversation.displayName}
               </h2>
+              {conversation.vip && (
+                <span className="chat-vip-tag-pill">VIP</span>
+              )}
               {isGroup ? (
-                <span className="chat-header-pill">
-                  {t("chat.groupMembersBadge", {
-                    count: conversation.participantCount,
-                  })}
+                <span className="chat-header-merged-pill">
+                  <Icon name="users" size={12} />
+                  <span>
+                    {t("chat.groupMembersBadge", {
+                      count: conversation.participantCount,
+                    })}
+                  </span>
                 </span>
               ) : (
-                aliasTotal > 1 && (
-                  <span className="chat-header-pill is-brand">
-                    {t("chat.aliasMergedBadge", { count: aliasTotal })}
+                <span className="chat-header-merged-pill">
+                  {providers.slice(0, 3).map((p) => (
+                    <ProviderIcon key={p} provider={p} size={12} bare />
+                  ))}
+                  <span>
+                    {aliasTotal > 1
+                      ? t("chat.aliasMergedBadge", { count: aliasTotal })
+                      : conversation.accountTags[0] ||
+                        conversation.primaryEmail}
                   </span>
-                )
-              )}
-              {conversation.accountTags.map((tag) => (
-                <span key={tag} className="chat-conv-acc-tag">
-                  {tag}
                 </span>
-              ))}
+              )}
             </div>
-            <p className="chat-stream-subtitle truncate">
-              {conversation.subtitle || conversation.primaryEmail}
-            </p>
+            <p className="chat-stream-subtitle truncate">{subtitleText}</p>
           </div>
         </div>
 
         <div className="row" style={{ gap: 6, flexShrink: 0 }}>
-          <Tooltip label={t("chat.searchInChatTip")}>
+          <button
+            type="button"
+            className={`chat-header-btn${chat.inChatSearchOpen ? " is-active" : ""}`}
+            aria-label={t("chat.searchInChatTip")}
+            onClick={() => {
+              if (chat.inChatSearchOpen) chat.setInChatQuery("");
+              chat.setInChatSearchOpen(!chat.inChatSearchOpen);
+            }}
+          >
+            <Icon name="search" size={13} />
+            {showBtnText && <span>{t("chat.headerActionSearch")}</span>}
+          </button>
+          {detail.defaultReplyMailId && (
             <button
               type="button"
-              className={`icon-btn icon-btn-bordered${chat.inChatSearchOpen ? " is-active" : ""}`}
-              aria-label={t("chat.searchInChatTip")}
+              className="chat-header-btn"
+              aria-label={t("chat.openClassicReaderTip")}
               onClick={() => {
-                if (chat.inChatSearchOpen) chat.setInChatQuery("");
-                chat.setInChatSearchOpen(!chat.inChatSearchOpen);
+                mailStore.openMail(detail.defaultReplyMailId);
+                chat.setViewMode("list");
               }}
             >
-              <Icon name="search" size={14} />
+              <Icon name="mail" size={13} />
+              {showBtnText && <span>{t("chat.headerActionMail")}</span>}
             </button>
-          </Tooltip>
-          {detail.defaultReplyMailId && (
-            <Tooltip label={t("chat.openClassicReaderTip")}>
-              <button
-                type="button"
-                className="icon-btn icon-btn-bordered"
-                aria-label={t("chat.openClassicReaderTip")}
-                onClick={() => {
-                  mailStore.openMail(detail.defaultReplyMailId);
-                  chat.setViewMode("list");
-                }}
-              >
-                <Icon name="mail" size={14} />
-              </button>
-            </Tooltip>
           )}
-          <Tooltip label={t("chat.toggleProfileTip")}>
-            <button
-              type="button"
-              className={`icon-btn icon-btn-bordered${chat.profileSidebarOpen ? " is-active" : ""}`}
-              aria-label={t("chat.toggleProfileTip")}
-              onClick={() =>
-                chat.setProfileSidebarOpen(!chat.profileSidebarOpen)
-              }
-            >
-              <Icon name="users" size={14} />
-            </button>
-          </Tooltip>
+          <button
+            type="button"
+            className={`chat-header-btn${chat.profileSidebarOpen ? " is-active" : ""}`}
+            aria-label={t("chat.toggleProfileTip")}
+            onClick={() => chat.setProfileSidebarOpen(!chat.profileSidebarOpen)}
+          >
+            <Icon name="users" size={13} />
+            {showBtnText && <span>{t("chat.headerActionProfile")}</span>}
+          </button>
         </div>
       </div>
 
@@ -140,32 +159,7 @@ export function ChatStreamHeader({
         </div>
       )}
 
-      {topics.length > 1 && (
-        <div className="chat-topic-filter-bar">
-          <button
-            type="button"
-            className={`chat-topic-chip${chat.topicFilter === null ? " is-active" : ""}`}
-            onClick={() => chat.setTopicFilter(null)}
-          >
-            {t("chat.topicAll", { count: detail.messages.length })}
-          </button>
-          {topics.map((tp) => (
-            <button
-              key={tp.topicKey}
-              type="button"
-              className={`chat-topic-chip${chat.topicFilter === tp.topicKey ? " is-active" : ""}`}
-              onClick={() =>
-                chat.setTopicFilter(
-                  chat.topicFilter === tp.topicKey ? null : tp.topicKey,
-                )
-              }
-            >
-              <span className="truncate">{tp.subject}</span>
-              <span className="chat-topic-chip-count">{tp.messageCount}</span>
-            </button>
-          ))}
-        </div>
-      )}
+      <ChatTopicSubbar topics={topics} totalMessages={detail.messages.length} />
     </header>
   );
 }

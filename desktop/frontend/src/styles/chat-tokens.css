@@ -1,37 +1,59 @@
-/* 对话视图（Issue #17）亮暗双色语义令牌与无动效降级规则 */
+/* 对话视图（Issue #17 · Page 33 旗舰定稿）亮暗双色语义令牌与无动效降级 */
 :root,
 [data-theme="light"] {
-  --chat-stream-bg: #f8fafd;
+  --chat-stream-bg: #f8fafc;
+  --chat-subbar-bg: #f8fafc;
   --chat-bubble-in-bg: #ffffff;
-  --chat-bubble-in-border: #e2e8f0;
-  --chat-bubble-out-bg: #ebf3ff;
-  --chat-bubble-out-border: #bfdbfe;
+  --chat-bubble-in-border: #e2e7f0;
+  --chat-bubble-out-bg: #edf3ff;
+  --chat-bubble-out-border: #93c5fd;
   --chat-bubble-out-ink: #0f172a;
-  --chat-composer-surface: #ffffff;
-  --chat-ai-card-bg: #f5f3ff;
-  --chat-ai-card-border: #ddd6fe;
-  --chat-ai-card-ink: #4338ca;
+  --chat-composer-surface: #f7f9fc;
+  --chat-composer-border: #cbd5e1;
+  --chat-ai-card-bg: #f5f6ff;
+  --chat-ai-card-border: #d6dafc;
+  --chat-ai-card-ink: #0f172a;
   --chat-vip-ring: #2563eb;
-  --chat-digest-bg: #f4f7fb;
-  --chat-alias-bg: #eff6ff;
+  --chat-vip-star: #d97706;
+  --chat-digest-bg: #f8fafc;
+  --chat-alias-bg: #edf3ff;
+  --chat-alias-border: #bfdbfe;
   --chat-alias-fg: #1d4ed8;
+  --chat-online-dot: #16a34a;
+  --chat-att-doc-bg: #edf4ff;
+  --chat-att-doc-fg: #2563eb;
+  --chat-att-sheet-bg: #ecfdf5;
+  --chat-att-sheet-fg: #15803d;
+  --chat-att-img-bg: #eef2ff;
+  --chat-att-img-fg: #4f46e5;
 }
 
 [data-theme="dark"] {
-  --chat-stream-bg: #0d131f;
-  --chat-bubble-in-bg: #161f30;
-  --chat-bubble-in-border: #263349;
-  --chat-bubble-out-bg: #172b4d;
-  --chat-bubble-out-border: #27477a;
+  --chat-stream-bg: #0e131d;
+  --chat-subbar-bg: #10151f;
+  --chat-bubble-in-bg: #131822;
+  --chat-bubble-in-border: #232b3a;
+  --chat-bubble-out-bg: #1b2842;
+  --chat-bubble-out-border: #3b82f6;
   --chat-bubble-out-ink: #f1f5f9;
-  --chat-composer-surface: #151e2e;
-  --chat-ai-card-bg: #1b1836;
-  --chat-ai-card-border: #37306b;
-  --chat-ai-card-ink: #a5b4fc;
+  --chat-composer-surface: #181f2c;
+  --chat-composer-border: #333e52;
+  --chat-ai-card-bg: #1a1b32;
+  --chat-ai-card-border: #343766;
+  --chat-ai-card-ink: #f1f5f9;
   --chat-vip-ring: #60a5fa;
-  --chat-digest-bg: #131b29;
+  --chat-vip-star: #fbbf24;
+  --chat-digest-bg: #10151f;
   --chat-alias-bg: rgba(59, 130, 246, 0.16);
+  --chat-alias-border: rgba(96, 165, 250, 0.35);
   --chat-alias-fg: #93c5fd;
+  --chat-online-dot: #4ade80;
+  --chat-att-doc-bg: rgba(59, 130, 246, 0.16);
+  --chat-att-doc-fg: #60a5fa;
+  --chat-att-sheet-bg: rgba(74, 222, 128, 0.14);
+  --chat-att-sheet-fg: #4ade80;
+  --chat-att-img-bg: rgba(129, 140, 248, 0.16);
+  --chat-att-img-fg: #818cf8;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -43,4 +65,69 @@
     transition-duration: 0ms !important;
     animation-duration: 0ms !important;
   }
+}
+
+.chat-topic-segment {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.chat-topic-divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 2px 0;
+}
+
+.chat-topic-divider-line {
+  flex: 1;
+  height: 1px;
+  background: var(--border-default);
+}
+
+.chat-topic-divider-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 82%;
+  padding: 3px 11px;
+  border-radius: 999px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-default);
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+.chat-topic-fold-btn {
+  padding-left: 6px;
+  border-left: 1px solid var(--border-default);
+  font-size: 11px;
+  color: var(--brand-accent);
+  font-weight: 600;
+}
+
+.chat-no-messages,
+.chat-empty-list,
+.chat-empty-stream {
+  margin: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 24px;
+  text-align: center;
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+
+.chat-empty-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--bg-surface);
+  color: var(--brand-accent);
 }

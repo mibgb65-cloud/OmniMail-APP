@@ -3,8 +3,11 @@ import { useApp } from "../../../state/AppContext";
 import { useChatView } from "../../../state/ChatViewContext";
 import type { ChatBubble } from "../../../types/chat";
 import { Icon } from "../../common/Icon";
+import { ProviderIcon } from "../../common/ProviderIcon";
 import { SafeMailHtmlView } from "../reader/SafeMailHtmlView";
 import { ChatBubbleAttachments } from "./ChatBubbleAttachments";
+import { ChatBubbleFooter } from "./ChatBubbleFooter";
+import { inferProviderFromEmail } from "./chatVisualHelpers";
 
 export function ChatBubbleCard({
   bubble,
@@ -26,15 +29,30 @@ export function ChatBubbleCard({
       ? bubble.cleanParagraphs
       : bubble.fullParagraphs;
 
+  const senderProvider = inferProviderFromEmail(
+    bubble.viaAliasEmail || bubble.senderEmail,
+    workspace.accounts,
+  );
+  const outAcc =
+    workspace.accounts.find((a) => a.id === bubble.accountId) ??
+    workspace.accounts[0];
+  const hasFoldedQuote =
+    chat.stripQuotesEnabled &&
+    bubble.hasTrimmedQuote &&
+    (bubble.trimmedQuoteLines ?? 0) > 0;
+
+  const openOriginalDetail = () => {
+    mailStore.openMail(bubble.id);
+    chat.setViewMode("list");
+  };
+
   return (
     <div className="chat-bubble-block">
       {bubble.ccAddedNames && bubble.ccAddedNames.length > 0 && (
         <div className="chat-system-notice">
           <Icon name="users" size={12} />
           <span>
-            {t("chat.ccAddedNotice", {
-              names: bubble.ccAddedNames.join("、"),
-            })}
+            {t("chat.ccAddedNotice", { names: bubble.ccAddedNames.join("、") })}
           </span>
         </div>
       )}
@@ -52,63 +70,62 @@ export function ChatBubbleCard({
         )}
 
         <div className={`chat-bubble-card ${isOut ? "is-out" : "is-in"}`}>
-          <div className="chat-bubble-meta">
-            {(!isOut || isGroup) && (
-              <strong className="chat-bubble-sender">
-                {bubble.senderName}
-              </strong>
-            )}
-            {bubble.viaAliasEmail && (
-              <span className="chat-via-alias-tag">
-                {t("chat.viaAliasTag", { email: bubble.viaAliasEmail })}
-              </span>
-            )}
-            {bubble.accountTag && (
-              <span className="chat-conv-acc-tag">{bubble.accountTag}</span>
-            )}
-            {bubble.outboxState && (
-              <span className="chat-outbox-badge">
-                {bubble.outboxState === "scheduled"
-                  ? t("chat.outboxScheduled")
-                  : t("chat.outboxSending")}
-              </span>
-            )}
-            <span className="chat-bubble-time" title={bubble.fullTimeText}>
-              {bubble.timeText}
-            </span>
-            {isOut && (
-              <span className="chat-bubble-read-check" aria-hidden="true">
-                <Icon name="checkCheck" size={13} />
-              </span>
-            )}
-          </div>
+          {(!isOut || isGroup) && (
+            <div className="chat-bubble-meta">
+              <div className="chat-bubble-meta-left">
+                <strong className="chat-bubble-sender">
+                  {bubble.senderName}
+                </strong>
+                <span
+                  className={`chat-sender-email-pill truncate${bubble.viaAliasEmail ? " is-alias" : ""}`}
+                >
+                  <ProviderIcon provider={senderProvider} size={11} bare />
+                  <span className="truncate">
+                    {bubble.viaAliasEmail
+                      ? t("chat.viaAliasTag", { email: bubble.viaAliasEmail })
+                      : bubble.senderEmail}
+                  </span>
+                </span>
+              </div>
+
+              <div className="chat-bubble-meta-right">
+                <div className="chat-bubble-inline-actions">
+                  <button
+                    type="button"
+                    className="chat-bubble-action-btn"
+                    onClick={() => chat.quoteReplyBubble(bubble)}
+                  >
+                    {t("chat.actionQuoteShort")}
+                  </button>
+                  {bubble.bodyHtml && (
+                    <button
+                      type="button"
+                      className={`chat-bubble-action-btn${htmlExpanded ? " is-active" : ""}`}
+                      onClick={() => chat.toggleExpandedHtml(bubble.id)}
+                    >
+                      {t("chat.actionHtmlShort")}
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className="chat-bubble-action-btn"
+                    onClick={openOriginalDetail}
+                  >
+                    {t("chat.actionDetailShort")}
+                  </button>
+                </div>
+                <span className="chat-bubble-time" title={bubble.fullTimeText}>
+                  {bubble.timeText}
+                </span>
+              </div>
+            </div>
+          )}
 
           <div className="chat-bubble-body">
             {paragraphs.map((p, idx) => (
               <p key={`${bubble.id}-p-${idx}`}>{p}</p>
             ))}
           </div>
-
-          {chat.stripQuotesEnabled &&
-            bubble.hasTrimmedQuote &&
-            (bubble.trimmedQuoteLines ?? 0) > 0 && (
-              <button
-                type="button"
-                className="chat-quote-fold-chip"
-                onClick={() => chat.toggleExpandedQuote(bubble.id)}
-              >
-                <span>
-                  {t("chat.trimmedQuotesHint", {
-                    count: bubble.trimmedQuoteLines ?? 1,
-                  })}
-                </span>
-                <strong>
-                  {quoteExpanded
-                    ? t("chat.hideTrimmedQuotes")
-                    : t("chat.showTrimmedQuotes")}
-                </strong>
-              </button>
-            )}
 
           <ChatBubbleAttachments bubble={bubble} />
 
@@ -122,41 +139,16 @@ export function ChatBubbleCard({
             </div>
           )}
 
-          <div className="chat-bubble-actions">
-            <button
-              type="button"
-              className="chat-bubble-action-btn"
-              onClick={() => chat.quoteReplyBubble(bubble)}
-            >
-              <Icon name="reply" size={12} />
-              <span>{t("chat.actionQuoteReply")}</span>
-            </button>
-            {bubble.bodyHtml && (
-              <button
-                type="button"
-                className={`chat-bubble-action-btn${htmlExpanded ? " is-active" : ""}`}
-                onClick={() => chat.toggleExpandedHtml(bubble.id)}
-              >
-                <Icon name="code" size={12} />
-                <span>
-                  {htmlExpanded
-                    ? t("chat.collapseOriginalHtml")
-                    : t("chat.expandOriginalHtml")}
-                </span>
-              </button>
-            )}
-            <button
-              type="button"
-              className="chat-bubble-action-btn"
-              onClick={() => {
-                mailStore.openMail(bubble.id);
-                chat.setViewMode("list");
-              }}
-            >
-              <Icon name="external" size={12} />
-              <span>{t("chat.actionViewDetail")}</span>
-            </button>
-          </div>
+          <ChatBubbleFooter
+            bubble={bubble}
+            isOut={isOut}
+            outAccount={outAcc}
+            hasFoldedQuote={Boolean(hasFoldedQuote)}
+            quoteExpanded={quoteExpanded}
+            onToggleQuote={() => chat.toggleExpandedQuote(bubble.id)}
+            onQuoteReply={() => chat.quoteReplyBubble(bubble)}
+            onOpenDetail={openOriginalDetail}
+          />
         </div>
       </article>
     </div>

@@ -1,13 +1,14 @@
-import type { CSSProperties } from "react";
+import { useState, type CSSProperties } from "react";
 import { isSyncLabelActive, useI18n } from "../../../i18n";
 import { useApp } from "../../../state/AppContext";
 import { useChatView } from "../../../state/ChatViewContext";
 import type { ChatTabId } from "../../../types/chat";
 import { Icon } from "../../common/Icon";
 import { Tooltip } from "../../common/Tooltip";
-import { ChatConversationRow } from "./ChatConversationRow";
-import { ChatVipStrip } from "./ChatVipStrip";
 import { MarkAllReadButton } from "../MarkAllReadButton";
+import { ChatConversationRow } from "./ChatConversationRow";
+import { ChatDigestBar } from "./ChatDigestBar";
+import { ChatVipStrip } from "./ChatVipStrip";
 
 export function ChatListPane({
   readOnlyExit = false,
@@ -17,6 +18,7 @@ export function ChatListPane({
   const { t } = useI18n();
   const { viewport, workspace, triggerSyncAll } = useApp();
   const chat = useChatView();
+  const [unreadOnly, setUnreadOnly] = useState(false);
   const {
     listData,
     activeTab,
@@ -35,6 +37,10 @@ export function ChatListPane({
     (acc, it) => acc + it.unreadCount,
     0,
   );
+  const visibleItems = unreadOnly
+    ? listData.items.filter((it) => it.unreadCount > 0)
+    : listData.items;
+
   const tabs: Array<{ id: ChatTabId; label: string; count: number }> = [
     { id: "direct", label: t("chat.tabDirect"), count: listData.directCount },
     { id: "group", label: t("chat.tabGroup"), count: listData.groupCount },
@@ -61,7 +67,7 @@ export function ChatListPane({
             {!isCompact && (
               <p className="list-subtitle truncate">
                 {t("chat.subtitle", {
-                  direct: listData.directCount,
+                  accounts: Math.max(1, workspace.accounts.length),
                   unread: unreadTotal,
                 })}
               </p>
@@ -70,16 +76,29 @@ export function ChatListPane({
           <div className="row" style={{ gap: 5, flexShrink: 0 }}>
             {!readOnlyExit && <MarkAllReadButton busy={isBusy} />}
             {!isCompact && (
-              <Tooltip label={t("mailList.refreshSyncTip")} shortcut="Ctrl+R">
-                <button
-                  type="button"
-                  className={`icon-btn icon-btn-bordered list-head-icon-btn${isBusy ? " is-spinning" : ""}`}
-                  onClick={triggerSyncAll}
-                  aria-label={t("mailList.refreshSyncTip")}
-                >
-                  <Icon name="refresh" size={13} />
-                </button>
-              </Tooltip>
+              <>
+                <Tooltip label={t("mailList.refreshSyncTip")} shortcut="Ctrl+R">
+                  <button
+                    type="button"
+                    className={`icon-btn icon-btn-bordered list-head-icon-btn${isBusy ? " is-spinning" : ""}`}
+                    onClick={triggerSyncAll}
+                    aria-label={t("mailList.refreshSyncTip")}
+                  >
+                    <Icon name="refresh" size={13} />
+                  </button>
+                </Tooltip>
+                <Tooltip label={t("chat.unreadFilterTip")}>
+                  <button
+                    type="button"
+                    className={`icon-btn icon-btn-bordered list-head-icon-btn${unreadOnly ? " is-active" : ""}`}
+                    onClick={() => setUnreadOnly((v) => !v)}
+                    aria-label={t("chat.unreadFilterTip")}
+                    aria-pressed={unreadOnly}
+                  >
+                    <Icon name="filter" size={13} />
+                  </button>
+                </Tooltip>
+              </>
             )}
           </div>
         </div>
@@ -122,8 +141,17 @@ export function ChatListPane({
         />
       )}
 
+      {visibleItems.length > 0 && (
+        <div className="chat-list-section-head">
+          <span>{t("chat.sectionRecent")}</span>
+          <span className="chat-list-section-count">
+            1–{visibleItems.length} / {listData.items.length}
+          </span>
+        </div>
+      )}
+
       <div className="chat-conv-list-scroll">
-        {listData.items.length === 0 ? (
+        {visibleItems.length === 0 ? (
           <div className="chat-empty-list">
             <div className="chat-empty-icon">
               <Icon name="chatBubble" size={22} />
@@ -132,7 +160,7 @@ export function ChatListPane({
             <p>{t("chat.emptyListDesc")}</p>
           </div>
         ) : (
-          listData.items.map((item) => (
+          visibleItems.map((item) => (
             <ChatConversationRow
               key={item.peerKey}
               item={item}
@@ -146,38 +174,13 @@ export function ChatListPane({
         )}
       </div>
 
-      {(listData.automatedCount > 0 || activeTab === "automated") && (
-        <button
-          type="button"
-          className={`chat-digest-bar${activeTab === "automated" ? " is-active" : ""}`}
-          onClick={() =>
-            setActiveTab(activeTab === "automated" ? "direct" : "automated")
-          }
-        >
-          <span className="chat-digest-icon" aria-hidden="true">
-            <Icon name="bell" size={14} />
-          </span>
-          <span className="chat-digest-text">
-            <strong>{t("chat.digestTitle")}</strong>
-            <span className="truncate">
-              {activeTab === "automated"
-                ? t("chat.digestBackDirect")
-                : listData.automatedPreview
-                  ? t("chat.digestSubtitle", {
-                      count: listData.automatedCount,
-                      preview: listData.automatedPreview,
-                    })
-                  : t("chat.digestSubtitleEmpty")}
-            </span>
-          </span>
-          {listData.automatedUnread > 0 && activeTab !== "automated" && (
-            <span className="chat-conv-unread-pill">
-              {listData.automatedUnread}
-            </span>
-          )}
-          <Icon name="chevronRight" size={13} />
-        </button>
-      )}
+      <ChatDigestBar
+        listData={listData}
+        activeTab={activeTab}
+        onToggle={() =>
+          setActiveTab(activeTab === "automated" ? "direct" : "automated")
+        }
+      />
     </section>
   );
 }

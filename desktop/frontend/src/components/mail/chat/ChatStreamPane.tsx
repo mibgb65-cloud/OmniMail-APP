@@ -97,13 +97,16 @@ export function ChatStreamPane() {
             const isLatestSeg = idx === segments.length - 1;
             const collapsed =
               !isLatestSeg && Boolean(chat.collapsedTopics[seg.segKey]);
+            const firstTime = seg.items[0]?.timeText;
             return (
               <div key={seg.segKey} className="chat-topic-segment">
                 <div className="chat-topic-divider">
                   <span className="chat-topic-divider-line" />
                   <span className="chat-topic-divider-pill">
-                    <Icon name="mail" size={11} />
-                    <strong>{seg.subject}</strong>
+                    {firstTime && <span>{firstTime} ·</span>}
+                    <strong>
+                      {t("chat.topicSwitchedDivider", { subject: seg.subject })}
+                    </strong>
                     {!isLatestSeg && (
                       <button
                         type="button"

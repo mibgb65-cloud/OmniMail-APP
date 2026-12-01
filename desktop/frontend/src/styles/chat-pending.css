@@ -1,4 +1,4 @@
-/* 气泡安全警告、按需 HTML 画布与 AI 待回复清单卡片 */
+/* 气泡安全横幅、双列矢量附件卡、按需 HTML 沙箱与 Omni AI 待拍板卡片 */
 .chat-bubble-sec-banner {
   display: flex;
   align-items: flex-start;
@@ -9,17 +9,14 @@
   color: var(--status-warning);
   font-size: 11.5px;
 }
-
 .chat-bubble-sec-banner.is-danger {
   background: var(--status-danger-bg);
   color: var(--status-danger);
 }
-
 .chat-bubble-sec-banner p {
   margin: 2px 0 0;
   font-size: 11px;
 }
-
 .chat-bubble-html-frame {
   margin-top: 4px;
   padding: 10px;
@@ -29,73 +26,144 @@
   max-height: 360px;
   overflow: auto;
 }
-
+.chat-bubble-attachments {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 9px;
+  margin-top: 2px;
+}
+.chat-att-card {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-default);
+}
+.chat-att-icon-tile {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  flex-shrink: 0;
+  background: var(--chat-att-doc-bg);
+  color: var(--chat-att-doc-fg);
+}
+.chat-att-icon-tile.is-sheet {
+  background: var(--chat-att-sheet-bg);
+  color: var(--chat-att-sheet-fg);
+}
+.chat-att-icon-tile.is-image {
+  background: var(--chat-att-img-bg);
+  color: var(--chat-att-img-fg);
+}
+.chat-att-icon-tile.is-sm {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+}
+.chat-att-meta {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  font-size: 12px;
+}
+.chat-att-meta span {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--text-muted);
+}
+.chat-att-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+.chat-att-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+  color: var(--text-muted);
+}
+.chat-att-icon-btn:hover {
+  background: var(--bg-card);
+  color: var(--brand-accent);
+}
 .chat-ai-pending-card {
-  margin: 0 16px 8px;
-  padding: 9px 12px;
+  margin: 0 20px 10px;
+  padding: 10px 13px;
   border-radius: 12px;
   background: var(--chat-ai-card-bg);
   border: 1px solid var(--chat-ai-card-border);
   display: flex;
-  flex-direction: column;
-  gap: 6px;
+  align-items: flex-start;
+  gap: 10px;
 }
-
+.chat-ai-pending-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  flex-shrink: 0;
+  background: var(--bg-ai-subtle);
+  color: var(--brand-ai);
+  margin-top: 1px;
+}
+.chat-ai-pending-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
 .chat-ai-pending-head {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  font-size: 12px;
+  flex-wrap: wrap;
+  gap: 7px;
+  font-size: 12.5px;
   color: var(--chat-ai-card-ink);
 }
-
-.chat-ai-pending-icon {
-  display: inline-flex;
-  color: var(--brand-ai);
-}
-
-.chat-ai-pending-hint {
-  font-size: 11px;
-  color: var(--text-muted);
-}
-
 .chat-ai-deadline-pill {
-  flex-shrink: 0;
-  padding: 2px 7px;
-  border-radius: 999px;
+  padding: 1px 7px;
+  border-radius: 5px;
   font-size: 10.5px;
-  font-weight: 600;
+  font-weight: 700;
   background: var(--status-warning-bg);
   color: var(--status-warning);
 }
-
 .chat-ai-question-list {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 3px;
 }
-
 .chat-ai-question-item {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 4px 6px;
-  border-radius: 7px;
+  gap: 7px;
+  padding: 3px 5px;
+  border-radius: 6px;
   text-align: left;
   font-size: 12px;
   color: var(--text-body);
 }
-
 .chat-ai-question-item:hover {
   background: color-mix(in srgb, var(--brand-ai) 8%, transparent);
 }
-
 .chat-ai-question-item.is-checked .chat-ai-question-text {
   text-decoration: line-through;
   color: var(--text-muted);
 }
-
 .chat-ai-check-box {
   display: inline-flex;
   align-items: center;
@@ -107,70 +175,21 @@
   color: #ffffff;
   flex-shrink: 0;
 }
-
 .chat-ai-question-item.is-checked .chat-ai-check-box {
   background: var(--brand-ai);
 }
-
-.chat-bubble-attachments {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.chat-att-card {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 7px 9px;
-  border-radius: 10px;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-default);
-}
-
-.chat-att-ext {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 34px;
-  height: 24px;
-  padding: 0 5px;
-  border-radius: 6px;
-  font-size: 10px;
-  font-weight: 700;
-  background: var(--bg-subtle);
-  color: var(--text-body);
-}
-
-.chat-att-ext.is-pdf {
-  background: var(--status-danger-bg);
-  color: var(--status-danger);
-}
-
-.chat-att-meta {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
+.chat-ai-fill-btn {
+  align-self: center;
+  flex-shrink: 0;
+  height: 28px;
+  padding: 0 11px;
+  border-radius: 8px;
+  background: var(--bg-card);
+  border: 1px solid var(--chat-ai-card-border);
   font-size: 11.5px;
+  font-weight: 600;
+  color: var(--brand-ai);
 }
-
-.chat-att-meta span {
-  font-size: 10.5px;
-  color: var(--text-muted);
-}
-
-.chat-att-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.chat-att-btn {
-  font-size: 11px;
-  color: var(--text-secondary);
-}
-
-.chat-att-btn:hover {
-  color: var(--brand-accent);
+.chat-ai-fill-btn:hover {
+  background: var(--bg-ai-subtle);
 }

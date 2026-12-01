@@ -29,13 +29,13 @@ const MOCK_APP = {
         threadId: "thr-chat-1",
         accountId: "acc-1",
         accountTag: "工作",
-        provider: "imap" as const,
+        provider: "gmail" as const,
         folder: "inbox" as const,
         senderName: "Zhe Alias",
         senderEmail: "zhe.lin@gmail.com",
         avatarText: "林",
         avatarTone: "blue" as const,
-        recipients: "我 <me@omnimail.dev>",
+        recipients: "我 <me@gmail.com>",
         subject: "Re: 架构升级方案",
         snippet: "请确认灰度节奏",
         timeText: "10:42",
@@ -44,13 +44,21 @@ const MOCK_APP = {
         unread: true,
         starred: false,
         labels: [],
-        attachments: [],
+        attachments: [
+          {
+            id: "att-1",
+            name: "架构升级方案.pdf",
+            sizeText: "2.4 MB",
+            ext: "pdf",
+            kind: "pdf" as const,
+          },
+        ],
         messages: [
           {
             id: "mail-chat-1",
             senderName: "Zhe Alias",
             senderEmail: "zhe.lin@gmail.com",
-            recipients: "我 <me@omnimail.dev>",
+            recipients: "我 <me@gmail.com>",
             timeText: "10:42",
             bodyParagraphs: [
               "周五前确认：",
@@ -72,9 +80,9 @@ const MOCK_APP = {
         id: "acc-1",
         name: "Work",
         shortTag: "工作",
-        email: "me@omnimail.dev",
-        provider: "imap" as const,
-        providerLabel: "IMAP",
+        email: "me@gmail.com",
+        provider: "gmail" as const,
+        providerLabel: "Gmail",
         status: "connected" as const,
       },
     ],
@@ -82,7 +90,7 @@ const MOCK_APP = {
       {
         id: "ct-lin",
         name: "林哲",
-        email: "linzhe@acme.io",
+        email: "linzhe@outlook.com",
         alternateEmails: ["zhe.lin@gmail.com"],
         avatarText: "林",
         avatarTone: "blue" as const,
@@ -133,7 +141,7 @@ afterEach(async () => {
   await act(async () => root.unmount());
 });
 
-it("渲染四栏对话视图、勾选 AI 待办自动带入草稿并携带 In-Reply-To 发送", async () => {
+it("渲染旗舰四栏对话视图、官方邮箱服务商图标、AI 一键填入草稿并携带 In-Reply-To 发送", async () => {
   await act(async () => {
     root.render(
       <ChatViewProvider>
@@ -146,16 +154,19 @@ it("渲染四栏对话视图、勾选 AI 待办自动带入草稿并携带 In-Re
   });
 
   expect(document.body.textContent).toContain("林哲");
-  expect(document.body.textContent).toContain("已合并 2 个邮箱");
+  expect(document.body.textContent).toContain("已聚合 2 个邮箱身份");
+  expect(document.body.textContent).toContain("往来档案与共享库");
+  expect(document.body.textContent).toContain("已自动剥离邮件引用与签名");
   expect(document.body.textContent).not.toContain("> 旧引用内容");
   expect(document.querySelector(".mail-view-mode-switch")).toBeNull();
+  expect(document.querySelector('img[alt="gmail"]')).not.toBeNull();
+  expect(document.querySelector('img[alt="outlook"]')).not.toBeNull();
 
-  const questionBtn = document.querySelector<HTMLButtonElement>(
-    ".chat-ai-question-item",
-  );
-  expect(questionBtn).not.toBeNull();
+  const fillBtn =
+    document.querySelector<HTMLButtonElement>(".chat-ai-fill-btn");
+  expect(fillBtn).not.toBeNull();
   await act(async () => {
-    questionBtn!.click();
+    fillBtn!.click();
   });
 
   const textarea = document.querySelector<HTMLTextAreaElement>(
