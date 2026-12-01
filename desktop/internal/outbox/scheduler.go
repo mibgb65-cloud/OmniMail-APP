@@ -28,6 +28,7 @@ type Scheduler struct {
 	tm                *oauth.TokenManager
 	bus               *events.Bus
 	loopCancel        context.CancelFunc
+	wakeCh            chan struct{}
 	transportOverride TransportFunc
 	onMessageSent     func(db *sql.DB, accountID string, to, cc []mailproto.EmailAddress)
 }
@@ -36,7 +37,7 @@ func NewScheduler(tm *oauth.TokenManager, bus *events.Bus) *Scheduler {
 	if tm == nil {
 		tm = oauth.NewTokenManager()
 	}
-	return &Scheduler{tm: tm, bus: bus}
+	return &Scheduler{tm: tm, bus: bus, wakeCh: make(chan struct{}, 1)}
 }
 
 func (s *Scheduler) SetTransportOverride(fn TransportFunc) {
@@ -76,21 +77,6 @@ func (s *Scheduler) OnSessionClosing(sess *profilemgr.Session) {
 }
 
 func (s *Scheduler) OnSettingsChanged(_ *profilemgr.Session, _ config.AppSettings) {}
-
-func (s *Scheduler) runTickerLoop(ctx context.Context, sess *profilemgr.Session) {
-	// 启动时立即补扫一次（支持跨重启补发错过窗口的定时邮件与待发任务）
-	s.processDueJobs(ctx, sess)
-	tk := time.NewTicker(1 * time.Second)
-	defer tk.Stop()
-	for {
-		select {
-		case <-ctx.Done():
-			return
-		case <-tk.C:
-			s.processDueJobs(ctx, sess)
-		}
-	}
-}
 
 // SendDraft 校验身份锁、构建 RFC5322 MIME 落盘 CAS，并进入 undo_pending 或 scheduled 状态。
 func (s *Scheduler) SendDraft(sess *profilemgr.Session, req SendDraftRequest) (OutboxJobDTO, error) {

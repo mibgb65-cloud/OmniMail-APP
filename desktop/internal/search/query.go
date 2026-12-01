@@ -179,12 +179,7 @@ func ListMessages(db *sql.DB, q MailSearchQuery, blockRemoteImages bool) (Messag
 		ids = ids[:limit]
 		nextCursor = fmt.Sprintf("%d:%s", lastTs, lastID)
 	}
-	items := make([]MailItemDTO, 0, len(ids))
-	for _, id := range ids {
-		if item, err := GetMessageItem(db, id, false, blockRemoteImages); err == nil {
-			items = append(items, item)
-		}
-	}
+	items := loadMessageListItems(db, ids, blockRemoteImages)
 	remote := computePageRemoteMore(db, q)
 	return MessageListPage{
 		Items: items, NextCursor: nextCursor, TotalCount: total,

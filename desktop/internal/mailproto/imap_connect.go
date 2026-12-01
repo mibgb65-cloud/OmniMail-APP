@@ -39,9 +39,15 @@ func (c EndpointConfig) LoginUser() string {
 
 // ConnectIMAP 建立经过 TLS 校验与身份认证的 IMAP v2 客户端（自动发送网易 RFC2971 ID）。
 func ConnectIMAP(ctx context.Context, cfg EndpointConfig, unilateral *imapclient.UnilateralDataHandler) (*imapclient.Client, error) {
+	cli, _, err := ConnectIMAPWithRoute(ctx, cfg, unilateral)
+	return cli, err
+}
+
+// ConnectIMAPWithRoute 建立认证后的 IMAP v2 客户端，同时返回底层 TCP 路由描述供运行期诊断记录。
+func ConnectIMAPWithRoute(ctx context.Context, cfg EndpointConfig, unilateral *imapclient.UnilateralDataHandler) (*imapclient.Client, string, error) {
 	rawConn, route, err := dialTCPWithRoute(ctx, cfg.ImapHost, cfg.ImapPort)
 	if err != nil {
-		return nil, &imapCommandFailure{"TCP", route, err}
+		return nil, string(route), &imapCommandFailure{"TCP", route, err}
 	}
 	tlsCfg := BuildTLSConfig(cfg.ImapHost, cfg.CertFingerprint)
 	opts := &imapclient.Options{
@@ -66,21 +72,21 @@ func ConnectIMAP(ctx context.Context, cfg EndpointConfig, unilateral *imapclient
 		tConn := tls.Client(rawConn, tlsCfg)
 		if err := tConn.HandshakeContext(ctx); err != nil {
 			_ = rawConn.Close()
-			return nil, &imapCommandFailure{"TLS", route, err}
+			return nil, string(route), &imapCommandFailure{"TLS", route, err}
 		}
 		baseConn = tConn
 		client = imapclient.New(tConn, opts)
 		_ = baseConn.SetDeadline(time.Now().Add(15 * time.Second))
 		if err := client.WaitGreeting(); err != nil {
 			_ = client.Close()
-			return nil, &imapCommandFailure{"GREETING", route, err}
+			return nil, string(route), &imapCommandFailure{"GREETING", route, err}
 		}
 	case "STARTTLS":
 		_ = baseConn.SetDeadline(time.Now().Add(15 * time.Second))
 		c, err := imapclient.NewStartTLS(rawConn, opts)
 		if err != nil {
 			_ = rawConn.Close()
-			return nil, &imapCommandFailure{"STARTTLS", route, err}
+			return nil, string(route), &imapCommandFailure{"STARTTLS", route, err}
 		}
 		client = c
 	default:
@@ -88,10 +94,11 @@ func ConnectIMAP(ctx context.Context, cfg EndpointConfig, unilateral *imapclient
 		_ = baseConn.SetDeadline(time.Now().Add(15 * time.Second))
 		if err := client.WaitGreeting(); err != nil {
 			_ = client.Close()
-			return nil, &imapCommandFailure{"GREETING", route, err}
+			return nil, string(route), &imapCommandFailure{"GREETING", route, err}
 		}
 	}
 
+	_ = baseConn.SetDeadline(time.Now().Add(20 * time.Second))
 	user := cfg.LoginUser()
 	secret := NormalizeAccountSecret(cfg.Provider, cfg.Email, cfg.Secret)
 	if cfg.AuthMode == "oauth" {
@@ -101,13 +108,13 @@ func ConnectIMAP(ctx context.Context, cfg EndpointConfig, unilateral *imapclient
 			if xo.challenge != "" {
 				err = fmt.Errorf("%w (challenge: %s)", err, security.RedactSensitive(xo.challenge))
 			}
-			return nil, &imapCommandFailure{"AUTHENTICATE XOAUTH2", route, err}
+			return nil, string(route), &imapCommandFailure{"AUTHENTICATE XOAUTH2", route, err}
 		}
 	} else {
 		if err := client.Login(user, secret).Wait(); err != nil {
 			if plainErr := client.Authenticate(sasl.NewPlainClient("", user, secret)); plainErr != nil {
 				_ = client.Close()
-				return nil, &imapCommandFailure{"LOGIN", route, err}
+				return nil, string(route), &imapCommandFailure{"LOGIN", route, err}
 			}
 		}
 	}
@@ -122,5 +129,5 @@ func ConnectIMAP(ctx context.Context, cfg EndpointConfig, unilateral *imapclient
 	}
 
 	_ = baseConn.SetDeadline(time.Time{})
-	return client, nil
+	return client, string(route), nil
 }

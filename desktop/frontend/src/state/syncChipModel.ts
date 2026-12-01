@@ -62,8 +62,8 @@ export function buildSyncChipModel(params: {
         : isSyncLabelActive(syncLabel)
           ? localizeBuiltinText(syncLabel, lang)
           : fallback,
-      showChevron: derived.hasIssues,
-      opensPopover: derived.hasIssues,
+      showChevron: true,
+      opensPopover: true,
     };
   }
 

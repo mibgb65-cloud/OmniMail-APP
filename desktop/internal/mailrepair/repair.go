@@ -13,7 +13,7 @@ import (
 	"omnimail/internal/storage"
 )
 
-const MigrationVersion = 5
+const MigrationVersion = 6
 
 type msgRepairRow struct {
 	id, threadID, folder             string

@@ -1,6 +1,7 @@
 package syncer
 
 import (
+	"context"
 	"database/sql"
 	"encoding/json"
 	"errors"
@@ -17,6 +18,10 @@ type queuedOp struct {
 }
 
 func FlushOpQueue(db *sql.DB, client *imapclient.Client, accountID string) {
+	FlushOpQueueWithContext(context.Background(), db, client, accountID)
+}
+
+func FlushOpQueueWithContext(ctx context.Context, db *sql.DB, client *imapclient.Client, accountID string) {
 	rows, err := db.Query(`SELECT id,remote_mailbox,remote_uid,op_type,target_folder FROM imap_op_queue WHERE account_id=? ORDER BY id LIMIT 500`, accountID)
 	if err != nil {
 		return
@@ -40,10 +45,18 @@ func FlushOpQueue(db *sql.DB, client *imapclient.Client, accountID string) {
 	}
 	rows.Close()
 	for _, mb := range order {
+		if ctx != nil && ctx.Err() != nil {
+			return
+		}
 		ops := boxes[mb]
-		sel, err := client.Select(mb, nil).Wait()
+		sel, err := runIMAPWithTimeout(ctx, client, imapControlCmdTimeout, "FLUSH SELECT "+mb, func() (*imap.SelectData, error) {
+			return client.Select(mb, nil).Wait()
+		})
 		if err != nil {
 			finishFlush(db, ops, err)
+			if isConnectionLevelError(err) {
+				return
+			}
 			continue
 		}
 		// 旧 UID 命名空间已作废；绝不能将它们写到重置后的另一封邮件上。
@@ -62,7 +75,9 @@ func FlushOpQueue(db *sql.DB, client *imapclient.Client, accountID string) {
 				for i, o := range batch {
 					uids[i] = o.uid
 				}
-				err = executeUIDGroup(db, client, accountID, batch, buildCompactUIDSet(uids))
+				err = runIMAPActionWithTimeout(ctx, client, imapFlushCmdTimeout, "FLUSH "+batch[0].op, func() error {
+					return executeUIDGroup(db, client, accountID, batch, buildCompactUIDSet(uids))
+				})
 				finishFlush(db, batch, err)
 				if err != nil {
 					break
@@ -71,6 +86,9 @@ func FlushOpQueue(db *sql.DB, client *imapclient.Client, accountID string) {
 			if err != nil {
 				break
 			}
+		}
+		if err != nil && isConnectionLevelError(err) {
+			return
 		}
 	}
 }

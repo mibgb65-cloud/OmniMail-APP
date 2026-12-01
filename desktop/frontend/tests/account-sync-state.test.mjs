@@ -67,6 +67,8 @@ test("后台同步闭环：syncing -> connected 后，即使残留『正在同�
   });
   assert.equal(chipSyncing.tone, "syncing");
   assert.equal(chipSyncing.text, "正在同步…");
+  assert.equal(chipSyncing.showChevron, true);
+  assert.equal(chipSyncing.opensPopover, true);
 
   const doneList = applyAccountStatusToList(
     syncingList,

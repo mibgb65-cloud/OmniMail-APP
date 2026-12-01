@@ -1,17 +1,11 @@
 package diagnostics
 
 import (
-	"archive/zip"
-	"encoding/json"
-	"fmt"
 	"os"
 	"path/filepath"
 	"regexp"
-	"runtime"
 	"strings"
-	"time"
 
-	"omnimail/internal/accounts"
 	"omnimail/internal/apperr"
 	"omnimail/internal/profilemgr"
 	"omnimail/internal/security"
@@ -130,62 +124,4 @@ func ClearAttachmentCache(sess *profilemgr.Session) (int64, error) {
 	`)
 	_, _ = sess.DB.Exec(`PRAGMA optimize`)
 	return freed, nil
-}
-
-// ExportDiagnosticBundle 导出严格脱敏的 .zip 诊断包（绝不打包 secrets.vault 或邮件正文）。
-func ExportDiagnosticBundle(sess *profilemgr.Session, outZipPath string) (string, error) {
-	if strings.TrimSpace(outZipPath) == "" {
-		expDir := filepath.Join(sess.ProfileDir, "exports")
-		_ = os.MkdirAll(expDir, 0o700)
-		outZipPath = filepath.Join(expDir, fmt.Sprintf("omnimail-diag-%s.zip", time.Now().Format("20060102-150405")))
-	}
-	f, err := os.OpenFile(outZipPath, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0o600)
-	if err != nil {
-		return "", err
-	}
-	defer f.Close()
-
-	zw := zip.NewWriter(f)
-	accs, _ := accounts.List(sess.DB, nil)
-	type maskedAcc struct {
-		Provider string `json:"provider"`
-		Masked   string `json:"maskedEmail"`
-		Status   string `json:"status"`
-		Error    string `json:"lastError"`
-	}
-	var mAccs []maskedAcc
-	for _, a := range accs {
-		mAccs = append(mAccs, maskedAcc{
-			Provider: a.Provider,
-			Masked:   security.MaskEmail(a.Email),
-			Status:   a.Status,
-			Error:    security.RedactSensitive(a.LastError),
-		})
-	}
-	sysInfo, _ := json.MarshalIndent(map[string]any{
-		"generatedAt": time.Now().Format(time.RFC3339),
-		"os":          runtime.GOOS,
-		"arch":        runtime.GOARCH,
-		"goVersion":   runtime.Version(),
-		"wails":       "v3.1.0",
-		"accounts":    mAccs,
-		"storage":     GetStorageBreakdown(sess),
-	}, "", "  ")
-	if w, wErr := zw.Create("system-summary.json"); wErr == nil {
-		_, _ = w.Write(sysInfo)
-	}
-
-	logs, _ := ListSyncLogs(sess.DB, SyncLogFilter{Limit: 500})
-	if w, wErr := zw.Create("sync-logs-redacted.log"); wErr == nil {
-		for _, l := range logs {
-			line := fmt.Sprintf("[%s] [%s] [%s/%s] (%dms) %s | %s\n",
-				l.TimeText, l.Level, l.Protocol, l.Stage, l.DurationMs,
-				security.RedactSensitive(l.Message), security.RedactSensitive(l.Detail))
-			_, _ = w.Write([]byte(line))
-		}
-	}
-	if err := zw.Close(); err != nil {
-		return "", err
-	}
-	return outZipPath, nil
 }
