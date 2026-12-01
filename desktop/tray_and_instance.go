@@ -4,7 +4,6 @@ import (
 	_ "embed"
 	"fmt"
 	"path/filepath"
-	"runtime"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 
@@ -14,6 +13,9 @@ import (
 
 //go:embed build/appicon.png
 var embeddedAppIconPNG []byte
+
+//go:embed build/appicon-dark.png
+var embeddedAppIconDarkPNG []byte
 
 //go:embed build/windows/icon.ico
 var embeddedWindowsICO []byte
@@ -55,15 +57,7 @@ func emitLaunchIntent(app *application.App, intent LaunchIntent) {
 
 func setupSystemTray(app *application.App, svc *DesktopService, profMgr *profilemgr.Manager) *application.SystemTray {
 	tray := app.SystemTray.New()
-	if runtime.GOOS == "darwin" {
-		if len(embeddedAppIconPNG) > 0 {
-			tray.SetIcon(embeddedAppIconPNG)
-		}
-	} else if len(embeddedWindowsICO) > 0 {
-		tray.SetIcon(embeddedWindowsICO)
-	} else if len(embeddedAppIconPNG) > 0 {
-		tray.SetIcon(embeddedAppIconPNG)
-	}
+	applyPlatformTrayIcons(tray, isPlatformDarkMode(app), false)
 	tray.SetTooltip("OmniMail · 本地优先多源邮件工作台")
 
 	wake := func() {
