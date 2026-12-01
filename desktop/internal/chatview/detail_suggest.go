@@ -2,13 +2,23 @@ package chatview
 
 import (
 	"database/sql"
+	"encoding/json"
 	"fmt"
 	"net/url"
+	"path/filepath"
 	"strings"
 
 	"omnimail/internal/contacts"
 	"omnimail/internal/search"
 )
+
+type outboxBubbleMeta struct {
+	jobID       string
+	draftID     string
+	state       string
+	notBeforeMs int64
+	lastErr     string
+}
 
 func detectGroupSuggestion(
 	db *sql.DB, idx *identityIndex, _ string, contact *contactProfile, primaryEmail string,
@@ -83,16 +93,19 @@ func detectGroupSuggestion(
 	}
 }
 
-func queryOutboxStates(db *sql.DB, msgs []rawChatMsg) map[string]string {
-	out := make(map[string]string)
+func queryOutboxMeta(db *sql.DB, msgs []rawChatMsg) map[string]outboxBubbleMeta {
+	out := make(map[string]outboxBubbleMeta)
 	if db == nil {
 		return out
 	}
 	for _, m := range msgs {
 		if m.folder == "outbox" || m.folder == "scheduled" {
-			var st string
-			if db.QueryRow(`SELECT state FROM outbox_jobs WHERE message_id = ? LIMIT 1`, m.id).Scan(&st) == nil {
-				out[m.id] = st
+			var meta outboxBubbleMeta
+			if db.QueryRow(`
+				SELECT id, draft_id, state, not_before_at, last_error
+				FROM outbox_jobs WHERE message_id = ? LIMIT 1
+			`, m.id).Scan(&meta.jobID, &meta.draftID, &meta.state, &meta.notBeforeMs, &meta.lastErr) == nil {
+				out[m.id] = meta
 			}
 		}
 	}
@@ -121,6 +134,42 @@ func queryBubbleAttachments(db *sql.DB, msgID string) []search.AttachmentDTO {
 			}
 			out = append(out, a)
 		}
+	}
+	if len(out) == 0 && strings.HasPrefix(msgID, "outmsg-") {
+		return queryQueuedDraftAttachments(db, msgID)
+	}
+	return out
+}
+
+func queryQueuedDraftAttachments(db *sql.DB, msgID string) []search.AttachmentDTO {
+	var attJSON string
+	err := db.QueryRow(`
+		SELECT d.attachments_json
+		FROM outbox_jobs j JOIN drafts d ON d.id = j.draft_id
+		WHERE j.message_id = ? LIMIT 1
+	`, msgID).Scan(&attJSON)
+	if err != nil || strings.TrimSpace(attJSON) == "" {
+		return []search.AttachmentDTO{}
+	}
+	var raw []struct {
+		ID        string `json:"id"`
+		Name      string `json:"name"`
+		SizeText  string `json:"sizeText"`
+		SizeBytes int64  `json:"sizeBytes"`
+	}
+	if json.Unmarshal([]byte(attJSON), &raw) != nil {
+		return []search.AttachmentDTO{}
+	}
+	out := make([]search.AttachmentDTO, 0, len(raw))
+	for _, r := range raw {
+		ext := strings.TrimPrefix(strings.ToLower(filepath.Ext(r.Name)), ".")
+		sz := r.SizeText
+		if sz == "" {
+			sz = formatChatBytes(r.SizeBytes)
+		}
+		out = append(out, search.AttachmentDTO{
+			ID: r.ID, Name: r.Name, Ext: ext, SizeBytes: r.SizeBytes, SizeText: sz, Kind: ext, Status: "ready",
+		})
 	}
 	return out
 }

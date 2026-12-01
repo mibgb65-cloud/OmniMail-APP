@@ -110,6 +110,7 @@ func (s *Scheduler) persistJob(
 
 // UndoSend 在 undo_pending 窗口内原子取消发送并还原回草稿状态（零网络请求）。
 func (s *Scheduler) UndoSend(sess *profilemgr.Session, jobID string) (ComposeDraftState, error) {
+	jobID = resolveJobID(sess.DB, jobID)
 	nowMs := time.Now().UnixMilli()
 	res, err := sess.DB.Exec(`UPDATE outbox_jobs SET state='canceled', updated_at=? WHERE id=? AND state='undo_pending'`, nowMs, jobID)
 	if err != nil {
@@ -143,6 +144,7 @@ func deleteJobMirrorMessage(db *sql.DB, msgID string) {
 }
 
 func (s *Scheduler) SendNow(sess *profilemgr.Session, jobID string) error {
+	jobID = resolveJobID(sess.DB, jobID)
 	nowMs := time.Now().UnixMilli()
 	res, err := sess.DB.Exec(`
 		UPDATE outbox_jobs SET state='undo_pending', not_before_at=?, updated_at=?

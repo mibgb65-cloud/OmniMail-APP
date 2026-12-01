@@ -1,6 +1,7 @@
 import { formatLocalizedTime, getCurrentLanguage, t } from "../i18n";
 import type { EmailAccount } from "../types/account";
-import type { MailItem } from "../types/mail";
+import type { AttachmentItem, MailItem } from "../types/mail";
+import type { ComposeDraftState } from "../types/settings";
 
 export interface SendMailPayload {
   accountId: string;
@@ -9,6 +10,32 @@ export interface SendMailPayload {
   subject: string;
   body: string;
   scheduledAt?: string;
+  attachments?: ComposeDraftState["attachments"];
+}
+
+function mapDraftAttToMailAtt(
+  att: ComposeDraftState["attachments"][number],
+): AttachmentItem {
+  const ext = (att.name.split(".").pop() ?? "file").toLowerCase();
+  const kind: AttachmentItem["kind"] =
+    /^(png|jpg|jpeg|gif|webp|bmp|svg|avif)$/.test(ext)
+      ? "image"
+      : ext === "pdf"
+        ? "pdf"
+        : /^(zip|rar|7z|tar|gz)$/.test(ext)
+          ? "zip"
+          : ext === "ics"
+            ? "ics"
+            : "other";
+  return {
+    id: att.id,
+    name: att.name,
+    ext,
+    sizeText: att.sizeText,
+    sizeBytes: att.sizeBytes ?? 0,
+    kind,
+    status: "ready",
+  };
 }
 
 export function createSentMailItem(
@@ -39,14 +66,15 @@ export function createSentMailItem(
     snippet: payload.body.slice(0, 72) || "—",
     timeText: payload.scheduledAt ? payload.scheduledAt.slice(5) : justNow,
     fullTimeText: payload.scheduledAt ?? justNow,
+    receivedAtUnixMs: now,
     unread: false,
     starred: false,
     labels: [],
     scheduledAt: payload.scheduledAt,
     statusBadge: payload.scheduledAt
       ? t("compose.scheduledBadge", { time: payload.scheduledAt })
-      : undefined,
-    attachments: [],
+      : "undo_pending",
+    attachments: (payload.attachments ?? []).map(mapDraftAttToMailAtt),
     messages: [
       {
         id: `msg-${now}`,

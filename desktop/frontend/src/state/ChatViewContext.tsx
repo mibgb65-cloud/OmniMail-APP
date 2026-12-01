@@ -12,6 +12,7 @@ import { useApp } from "./AppContext";
 import { isWailsDesktop } from "./storageHelpers";
 import { useChatComposerActions } from "./useChatComposerActions";
 import { useChatPrefsState } from "./useChatPrefsState";
+import { useChatTranslations } from "./useChatTranslations";
 import { useChatViewData } from "./useChatViewData";
 
 function useChatViewController() {
@@ -57,14 +58,23 @@ function useChatViewController() {
   });
 
   const composer = useChatComposerActions({
+    enabled: workspace.screen === "mail" && viewMode === "chat",
     selectedPeerKey: data.selectedPeerKey,
     detail: data.detail,
     accounts: workspace.accounts,
     defaultSendAccountId: workspace.settings.defaultSendAccountId,
+    mailStore,
     composeStore,
+    toastStore,
     sendMailWithUndo,
     reloadAllChat: data.reloadAllChat,
   });
+
+  const translations = useChatTranslations(
+    workspace.activeProfileId ?? "default",
+    workspace.settings,
+    toastStore,
+  );
 
   const bindAlias = useCallback(
     async (rawEmail: string) => {
@@ -129,6 +139,7 @@ function useChatViewController() {
     bindAlias,
     ...data,
     ...composer,
+    ...translations,
   };
 }
 

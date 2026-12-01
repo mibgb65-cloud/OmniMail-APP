@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useI18n } from "../../../i18n";
 import { useChatView } from "../../../state/ChatViewContext";
 import type { ChatBubble } from "../../../types/chat";
@@ -20,6 +20,9 @@ export function ChatStreamPane() {
   const chat = useChatView();
   const { detail } = chat;
   const scrollRef = useRef<HTMLDivElement | null>(null);
+  const [expandedPeers, setExpandedPeers] = useState<Record<string, boolean>>(
+    {},
+  );
 
   const visibleMessages = useMemo(() => {
     if (!detail) return [];
@@ -80,7 +83,22 @@ export function ChatStreamPane() {
     );
   }
 
+  const peerKey = detail.conversation.peerKey;
   const isGroup = detail.conversation.kind === "group";
+  const canFoldHistory =
+    !chat.topicFilter &&
+    !chat.inChatQuery.trim() &&
+    visibleMessages.length > 10 &&
+    segments.length >= 2;
+  const historyExpanded = Boolean(expandedPeers[peerKey]);
+  const archivedSegments =
+    canFoldHistory && !historyExpanded ? segments.slice(0, -1) : [];
+  const renderedSegments =
+    canFoldHistory && !historyExpanded ? segments.slice(-1) : segments;
+  const archivedCount = archivedSegments.reduce(
+    (sum, s) => sum + s.items.length,
+    0,
+  );
 
   return (
     <section
@@ -90,11 +108,40 @@ export function ChatStreamPane() {
       <ChatStreamHeader detail={detail} />
 
       <div ref={scrollRef} className="chat-stream-scroll">
-        {segments.length === 0 ? (
+        {canFoldHistory && (
+          <div className="chat-archive-fold-bar">
+            <span className="row truncate" style={{ gap: 6 }}>
+              <Icon name="archive" size={13} />
+              <span className="truncate">
+                {t("chat.archivedHistorySummary", {
+                  subject: segments[0].subject,
+                  count:
+                    archivedCount ||
+                    segments
+                      .slice(0, -1)
+                      .reduce((s, x) => s + x.items.length, 0),
+                })}
+              </span>
+            </span>
+            <button
+              type="button"
+              className="chat-archive-fold-link"
+              onClick={() =>
+                setExpandedPeers((p) => ({ ...p, [peerKey]: !historyExpanded }))
+              }
+            >
+              {historyExpanded
+                ? t("chat.collapseHistoryBtn")
+                : t("chat.expandHistoryBtn")}
+            </button>
+          </div>
+        )}
+
+        {renderedSegments.length === 0 ? (
           <div className="chat-no-messages">{t("chat.noMessagesYet")}</div>
         ) : (
-          segments.map((seg, idx) => {
-            const isLatestSeg = idx === segments.length - 1;
+          renderedSegments.map((seg, idx) => {
+            const isLatestSeg = idx === renderedSegments.length - 1;
             const collapsed =
               !isLatestSeg && Boolean(chat.collapsedTopics[seg.segKey]);
             const firstTime = seg.items[0]?.timeText;

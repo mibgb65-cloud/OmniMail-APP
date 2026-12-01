@@ -134,7 +134,10 @@ export interface ChatBubble {
   sentAtUnixMs: number;
   unread?: boolean;
   starred?: boolean;
+  outboxJobId?: string;
   outboxState?: string;
+  outboxNotBeforeMs?: number;
+  outboxError?: string;
   attachments: AttachmentItem[];
   securityWarning?: MailItem["securityWarning"];
 }

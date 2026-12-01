@@ -12,7 +12,7 @@ import (
 
 func buildChatBubble(
 	db *sql.DB, idx *identityIndex, r rawChatMsg, cl msgClassification,
-	contact *contactProfile, blockRemoteImages bool, outboxState string, ccAdded []string,
+	contact *contactProfile, blockRemoteImages bool, ob outboxBubbleMeta, ccAdded []string,
 ) ChatBubbleDTO {
 	cleanParas, trimmedLines, hasTrimmed := mailproto.StripQuotedMailBody(r.bodyText, r.bodyHTML)
 	fullText := strings.TrimSpace(r.bodyText)
@@ -65,7 +65,8 @@ func buildChatBubble(
 		TrimmedQuoteLines: trimmedLines, HasTrimmedQuote: hasTrimmed,
 		BodyHTML: renderedHTML, HasRemoteImages: r.remImg != 0, RemoteImagesAllowed: allowRemote,
 		TimeText: shortT, FullTimeText: fullT, SentAtUnixMs: ts,
-		Unread: r.unread != 0, Starred: r.starred != 0, OutboxState: outboxState,
+		Unread: r.unread != 0, Starred: r.starred != 0,
+		OutboxJobID: ob.jobID, OutboxState: ob.state, OutboxNotBeforeMs: ob.notBeforeMs, OutboxError: ob.lastErr,
 		Attachments: queryBubbleAttachments(db, r.id), SecurityWarning: warn,
 	}
 }

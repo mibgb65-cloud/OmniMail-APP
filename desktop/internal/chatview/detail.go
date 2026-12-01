@@ -31,7 +31,7 @@ func GetConversationDetail(db *sql.DB, peerKey string, accountIDs []string, bloc
 		return rawMsgs[i].receivedAt < rawMsgs[j].receivedAt
 	})
 
-	outboxStates := queryOutboxStates(db, rawMsgs)
+	outboxMeta := queryOutboxMeta(db, rawMsgs)
 	seenGroupMembers := make(map[string]struct{})
 	partBadges := make([]ChatMemberBadgeDTO, 0, 4)
 	partSeen := make(map[string]struct{})
@@ -54,7 +54,7 @@ func GetConversationDetail(db *sql.DB, peerKey string, accountIDs []string, bloc
 				}
 			}
 		}
-		bubbles = append(bubbles, buildChatBubble(db, idx, r, cl, contact, blockRemoteImages, outboxStates[r.id], ccAdded))
+		bubbles = append(bubbles, buildChatBubble(db, idx, r, cl, contact, blockRemoteImages, outboxMeta[r.id], ccAdded))
 	}
 
 	conv, defAccID, defReplyID := buildDetailHeader(idx, peerKey, kind, contact, primaryEmail, partBadges, bubbles)

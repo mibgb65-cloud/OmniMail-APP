@@ -170,7 +170,6 @@ export function useChatViewData({
       reloadList,
     ],
   );
-
   const reloadAllChat = useCallback(async () => {
     await reloadList();
     if (selectedPeerKey) await reloadDetail(selectedPeerKey);

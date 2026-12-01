@@ -15,6 +15,7 @@ export default defineConfig({
       "src/components/settings/ai/OtpExtractCard.test.tsx",
       "src/components/common/OtpFloatingCard.test.tsx",
       "src/components/mail/chat/ChatWorkspaceView.test.tsx",
+      "src/components/mail/chat/ChatPhase2Polish.test.tsx",
     ],
     environment: "jsdom",
     globals: false,

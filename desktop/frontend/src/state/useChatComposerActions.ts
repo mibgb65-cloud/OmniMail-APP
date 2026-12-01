@@ -9,32 +9,33 @@ import type {
 import {
   appendQuestionAnswerStub,
   appendQuotedLine,
+  buildCapsuleSendPayload,
   openSuggestedGroupCompose,
   promoteChatComposeDraft,
   resolveChatComposeTargets,
 } from "./chatComposerHelpers";
+import { useChatCapsuleMedia } from "./useChatCapsuleMedia";
+import { useChatOutboxActions } from "./useChatOutboxActions";
 import type { useComposeStore } from "./useComposeStore";
+import type { useMailStore } from "./useMailStore";
 import type { FullSendPayload } from "./useSendMailAction";
+import type { useToasts } from "./useToasts";
 
 interface ComposerActionsParams {
+  enabled: boolean;
   selectedPeerKey: string;
   detail: ChatConversationDetail | null;
   accounts: EmailAccount[];
   defaultSendAccountId: string;
+  mailStore: ReturnType<typeof useMailStore>;
   composeStore: ReturnType<typeof useComposeStore>;
+  toastStore: ReturnType<typeof useToasts>;
   sendMailWithUndo: (payload: FullSendPayload) => void;
   reloadAllChat: () => Promise<void>;
 }
 
-export function useChatComposerActions({
-  selectedPeerKey,
-  detail,
-  accounts,
-  defaultSendAccountId,
-  composeStore,
-  sendMailWithUndo,
-  reloadAllChat,
-}: ComposerActionsParams) {
+export function useChatComposerActions(p: ComposerActionsParams) {
+  const { selectedPeerKey, detail } = p;
   const [draftByPeer, setDraftByPeer] = useState<Record<string, string>>({});
   const [anchorByPeer, setAnchorByPeer] = useState<Record<string, string>>({});
   const [accountByPeer, setAccountByPeer] = useState<Record<string, string>>(
@@ -44,10 +45,12 @@ export function useChatComposerActions({
   const [newTopicSubject, setNewTopicSubject] = useState("");
   const [ccOpen, setCcOpen] = useState(false);
   const [ccInput, setCcInput] = useState("");
+  const [inlineAiOpen, setInlineAiOpen] = useState(false);
   const [checkedQuestionIds, setCheckedQuestionIds] = useState<
     Record<string, boolean>
   >({});
 
+  const media = useChatCapsuleMedia(selectedPeerKey, p.toastStore);
   const composerText = draftByPeer[selectedPeerKey] ?? "";
   const setComposerText = useCallback(
     (next: string) => {
@@ -60,105 +63,54 @@ export function useChatComposerActions({
 
   const replyAnchorMailId =
     anchorByPeer[selectedPeerKey] || detail?.defaultReplyMailId || "";
-  const anchorBubble: ChatBubble | undefined =
+  const anchorBubble =
     detail?.messages.find((m) => m.id === replyAnchorMailId) ??
     detail?.messages[detail.messages.length - 1];
   const composerAccountId =
     accountByPeer[selectedPeerKey] ||
     anchorBubble?.accountId ||
     detail?.defaultAccountId ||
-    defaultSendAccountId ||
-    accounts[0]?.id ||
+    p.defaultSendAccountId ||
+    p.accounts[0]?.id ||
     "";
 
-  const quoteReplyBubble = useCallback(
-    (bubble: ChatBubble) => {
-      if (!selectedPeerKey) return;
-      setNewTopicMode(false);
-      setAnchorByPeer((prev) => ({ ...prev, [selectedPeerKey]: bubble.id }));
-      setDraftByPeer((p) => ({
-        ...p,
-        [selectedPeerKey]: appendQuotedLine(
-          p[selectedPeerKey] ?? "",
-          bubble.cleanParagraphs[0],
-        ),
-      }));
+  const outboxActions = useChatOutboxActions({
+    enabled: p.enabled,
+    selectedPeerKey,
+    mailStore: p.mailStore,
+    toastStore: p.toastStore,
+    reloadAllChat: p.reloadAllChat,
+    restoreToCapsule: (body, accId, atts) => {
+      setDraftByPeer((cur) => ({ ...cur, [selectedPeerKey]: body }));
+      if (accId)
+        setAccountByPeer((cur) => ({ ...cur, [selectedPeerKey]: accId }));
+      if (atts.length > 0) media.mergePeerAttachments(selectedPeerKey, atts);
     },
-    [selectedPeerKey],
-  );
+  });
 
-  const togglePendingQuestion = useCallback(
-    (q: ChatPendingQuestion, idx: number) => {
-      const next = !checkedQuestionIds[q.id];
-      setCheckedQuestionIds((prev) => ({ ...prev, [q.id]: next }));
-      if (next && selectedPeerKey) {
-        setDraftByPeer((p) => ({
-          ...p,
-          [selectedPeerKey]: appendQuestionAnswerStub(
-            p[selectedPeerKey] ?? "",
-            q.text,
-            idx,
-          ),
-        }));
-      }
-    },
-    [checkedQuestionIds, selectedPeerKey],
-  );
-
-  const sendCapsuleReply = useCallback(() => {
-    const body = composerText.trim();
-    const t = resolveChatComposeTargets(
+  const sendCapsuleReply = () => {
+    const payload = buildCapsuleSendPayload({
       detail,
       anchorBubble,
+      accountId: composerAccountId,
+      composerText,
       ccInput,
       newTopicMode,
       newTopicSubject,
-    );
-    if (!detail || !body || t.to.length === 0) return false;
-    sendMailWithUndo({
-      accountId: composerAccountId,
-      to: t.to,
-      cc: t.cc.length > 0 ? t.cc : undefined,
-      subject: t.subject,
-      body,
-      replyToMailId: newTopicMode ? undefined : anchorBubble?.id,
+      attachments: media.capsuleAttachments,
+      schedule: media.capsuleSchedule,
     });
+    if (!payload) return false;
+    p.sendMailWithUndo(payload);
     setComposerText("");
     setNewTopicMode(false);
     setNewTopicSubject("");
     setCcInput("");
     setCcOpen(false);
-    window.setTimeout(() => void reloadAllChat(), 140);
+    setInlineAiOpen(false);
+    media.clearPeerCapsuleExtras(selectedPeerKey);
+    window.setTimeout(() => void p.reloadAllChat(), 140);
     return true;
-  }, [
-    anchorBubble,
-    ccInput,
-    composerAccountId,
-    composerText,
-    detail,
-    newTopicMode,
-    newTopicSubject,
-    reloadAllChat,
-    sendMailWithUndo,
-    setComposerText,
-  ]);
-
-  const promoteToRichCompose = () => {
-    if (!detail) return;
-    const t = resolveChatComposeTargets(
-      detail,
-      anchorBubble,
-      ccInput,
-      newTopicMode,
-      newTopicSubject,
-    );
-    promoteChatComposeDraft(
-      composeStore,
-      t,
-      composerAccountId,
-      composerText,
-      newTopicMode ? undefined : anchorBubble?.id,
-    );
   };
 
   return {
@@ -169,12 +121,12 @@ export function useChatComposerActions({
     selectReplyAnchor: (mailId: string) => {
       if (!selectedPeerKey) return;
       setNewTopicMode(false);
-      setAnchorByPeer((p) => ({ ...p, [selectedPeerKey]: mailId }));
+      setAnchorByPeer((cur) => ({ ...cur, [selectedPeerKey]: mailId }));
     },
     composerAccountId,
     setComposerAccountId: (id: string) =>
       selectedPeerKey &&
-      setAccountByPeer((p) => ({ ...p, [selectedPeerKey]: id })),
+      setAccountByPeer((cur) => ({ ...cur, [selectedPeerKey]: id })),
     newTopicMode,
     setNewTopicMode,
     newTopicSubject,
@@ -183,12 +135,58 @@ export function useChatComposerActions({
     setCcOpen,
     ccInput,
     setCcInput,
+    inlineAiOpen,
+    setInlineAiOpen,
     checkedQuestionIds,
-    togglePendingQuestion,
-    quoteReplyBubble,
+    togglePendingQuestion: (q: ChatPendingQuestion, idx: number) => {
+      const next = !checkedQuestionIds[q.id];
+      setCheckedQuestionIds((cur) => ({ ...cur, [q.id]: next }));
+      if (next && selectedPeerKey) {
+        setDraftByPeer((cur) => ({
+          ...cur,
+          [selectedPeerKey]: appendQuestionAnswerStub(
+            cur[selectedPeerKey] ?? "",
+            q.text,
+            idx,
+          ),
+        }));
+      }
+    },
+    quoteReplyBubble: (bubble: ChatBubble) => {
+      if (!selectedPeerKey) return;
+      setNewTopicMode(false);
+      setAnchorByPeer((cur) => ({ ...cur, [selectedPeerKey]: bubble.id }));
+      setDraftByPeer((cur) => ({
+        ...cur,
+        [selectedPeerKey]: appendQuotedLine(
+          cur[selectedPeerKey] ?? "",
+          bubble.cleanParagraphs[0],
+        ),
+      }));
+    },
     sendCapsuleReply,
-    promoteToRichCompose,
+    promoteToRichCompose: () => {
+      if (!detail) return;
+      promoteChatComposeDraft(
+        p.composeStore,
+        resolveChatComposeTargets(
+          detail,
+          anchorBubble,
+          ccInput,
+          newTopicMode,
+          newTopicSubject,
+        ),
+        composerAccountId,
+        composerText,
+        media.capsuleAttachments,
+        media.capsuleSchedule,
+        newTopicMode ? undefined : anchorBubble?.id,
+      );
+      media.clearPeerCapsuleExtras(selectedPeerKey);
+    },
     startGroupFromSuggestion: (sug: ChatGroupSuggestion) =>
-      openSuggestedGroupCompose(composeStore, detail, sug),
+      openSuggestedGroupCompose(p.composeStore, detail, sug),
+    ...media,
+    ...outboxActions,
   };
 }

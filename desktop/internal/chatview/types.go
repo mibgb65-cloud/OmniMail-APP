@@ -126,7 +126,10 @@ type ChatBubbleDTO struct {
 	SentAtUnixMs        int64                      `json:"sentAtUnixMs"`
 	Unread              bool                       `json:"unread,omitempty"`
 	Starred             bool                       `json:"starred,omitempty"`
+	OutboxJobID         string                     `json:"outboxJobId,omitempty"`
 	OutboxState         string                     `json:"outboxState,omitempty"`
+	OutboxNotBeforeMs   int64                      `json:"outboxNotBeforeMs,omitempty"`
+	OutboxError         string                     `json:"outboxError,omitempty"`
 	Attachments         []search.AttachmentDTO     `json:"attachments"`
 	SecurityWarning     *search.SecurityWarningDTO `json:"securityWarning,omitempty"`
 }

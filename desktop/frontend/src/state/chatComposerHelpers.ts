@@ -1,9 +1,13 @@
+import { t as translate } from "../i18n";
 import type {
   ChatBubble,
   ChatConversationDetail,
   ChatGroupSuggestion,
 } from "../types/chat";
+import type { ComposeDraftState } from "../types/settings";
+import type { CapsuleScheduleItem } from "./useChatCapsuleMedia";
 import type { useComposeStore } from "./useComposeStore";
+import type { FullSendPayload } from "./useSendMailAction";
 
 export function resolveChatComposeTargets(
   detail: ChatConversationDetail | null,
@@ -37,6 +41,68 @@ export function resolveChatComposeTargets(
   return { to, cc, subject };
 }
 
+export function buildCapsuleSendPayload(params: {
+  detail: ChatConversationDetail | null;
+  anchorBubble: ChatBubble | undefined;
+  accountId: string;
+  composerText: string;
+  ccInput: string;
+  newTopicMode: boolean;
+  newTopicSubject: string;
+  attachments: ComposeDraftState["attachments"];
+  schedule: CapsuleScheduleItem | null;
+}): FullSendPayload | null {
+  const { attachments, schedule } = params;
+  const body =
+    params.composerText.trim() ||
+    (attachments.length > 0
+      ? translate("chat.attachmentOnlyFallbackBody", {
+          count: attachments.length,
+        })
+      : "");
+  const targets = resolveChatComposeTargets(
+    params.detail,
+    params.anchorBubble,
+    params.ccInput,
+    params.newTopicMode,
+    params.newTopicSubject,
+  );
+  if (!params.detail || !body || targets.to.length === 0) return null;
+  const replyId = params.newTopicMode ? undefined : params.anchorBubble?.id;
+  const needsFullDraft = attachments.length > 0 || Boolean(schedule);
+  return {
+    accountId: params.accountId,
+    to: targets.to,
+    cc: targets.cc.length > 0 ? targets.cc : undefined,
+    subject: targets.subject,
+    body,
+    scheduledAt: schedule?.text,
+    attachments: attachments.length > 0 ? attachments : undefined,
+    replyToMailId: replyId,
+    draft: needsFullDraft
+      ? {
+          id: `draft-chat-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          mode: replyId ? "reply" : "new",
+          minimized: false,
+          accountId: params.accountId,
+          lockedAccount: false,
+          unlockIdentity: true,
+          to: targets.to,
+          cc: targets.cc,
+          bcc: [],
+          showCcBcc: targets.cc.length > 0,
+          subject: targets.subject,
+          body,
+          attachments,
+          savedAt: new Date().toTimeString().slice(0, 5),
+          scheduledAt: schedule?.text,
+          scheduledAtUnixMs: schedule?.unixMs,
+          replyToMailId: replyId,
+        }
+      : undefined,
+  };
+}
+
 export function openSuggestedGroupCompose(
   composeStore: ReturnType<typeof useComposeStore>,
   detail: ChatConversationDetail | null,
@@ -55,6 +121,8 @@ export function promoteChatComposeDraft(
   targets: { to: string[]; cc: string[]; subject: string },
   accountId: string,
   body: string,
+  attachments: ComposeDraftState["attachments"],
+  schedule: CapsuleScheduleItem | null,
   replyToMailId?: string,
 ) {
   composeStore.openNewCompose(targets.to, targets.subject);
@@ -64,6 +132,9 @@ export function promoteChatComposeDraft(
       body,
       cc: targets.cc,
       showCcBcc: targets.cc.length > 0,
+      attachments,
+      scheduledAt: schedule?.text,
+      scheduledAtUnixMs: schedule?.unixMs,
       replyToMailId,
     });
   }, 40);

@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import { useI18n } from "../../../i18n";
 import { useApp } from "../../../state/AppContext";
 import { useChatView } from "../../../state/ChatViewContext";
@@ -28,6 +29,9 @@ export function ChatBubbleCard({
     chat.stripQuotesEnabled && !quoteExpanded
       ? bubble.cleanParagraphs
       : bubble.fullParagraphs;
+
+  const trState = chat.bubbleTranslations[bubble.id];
+  const trActive = Boolean(trState?.visible);
 
   const senderProvider = inferProviderFromEmail(
     bubble.viaAliasEmail || bubble.senderEmail,
@@ -97,6 +101,17 @@ export function ChatBubbleCard({
                   >
                     {t("chat.actionQuoteShort")}
                   </button>
+                  {!isOut && (
+                    <button
+                      type="button"
+                      className={`chat-bubble-action-btn${trActive ? " is-active" : ""}`}
+                      onClick={() => chat.toggleBubbleTranslation(bubble)}
+                    >
+                      {trState?.phase === "pending"
+                        ? t("chat.translatingShort")
+                        : t("chat.actionTranslateShort")}
+                    </button>
+                  )}
                   {bubble.bodyHtml && (
                     <button
                       type="button"
@@ -122,9 +137,19 @@ export function ChatBubbleCard({
           )}
 
           <div className="chat-bubble-body">
-            {paragraphs.map((p, idx) => (
-              <p key={`${bubble.id}-p-${idx}`}>{p}</p>
-            ))}
+            {paragraphs.map((p, idx) => {
+              const translated = trActive
+                ? trState?.segments[p.trim()]
+                : undefined;
+              return (
+                <Fragment key={`${bubble.id}-p-${idx}`}>
+                  <p>{p}</p>
+                  {translated && translated !== p.trim() && (
+                    <p className="chat-bubble-bilingual-line">{translated}</p>
+                  )}
+                </Fragment>
+              );
+            })}
           </div>
 
           <ChatBubbleAttachments bubble={bubble} />

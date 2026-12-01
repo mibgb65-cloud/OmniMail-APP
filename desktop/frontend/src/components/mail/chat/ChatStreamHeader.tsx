@@ -109,6 +109,16 @@ export function ChatStreamHeader({
             <Icon name="search" size={13} />
             {showBtnText && <span>{t("chat.headerActionSearch")}</span>}
           </button>
+          <button
+            type="button"
+            className={`chat-header-btn${chat.bilingualMode ? " is-active" : ""}`}
+            aria-label={t("chat.bilingualToggleTip")}
+            title={t("chat.bilingualToggleTip")}
+            onClick={() => chat.toggleBilingualStream(detail.messages)}
+          >
+            <Icon name="language" size={13} />
+            {showBtnText && <span>{t("chat.headerActionBilingual")}</span>}
+          </button>
           {detail.defaultReplyMailId && (
             <button
               type="button"

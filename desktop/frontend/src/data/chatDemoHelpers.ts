@@ -156,6 +156,20 @@ export function makeDemoBubble(
     sentAtUnixMs: ts,
     unread: m.unread,
     starred: m.starred,
+    outboxState:
+      m.folder === "scheduled"
+        ? "scheduled"
+        : m.outboxError
+          ? "failed"
+          : m.statusBadge === "undo_pending"
+            ? "undo_pending"
+            : undefined,
+    outboxNotBeforeMs: m.scheduledAt
+      ? Date.parse(m.scheduledAt.replace(" ", "T")) || undefined
+      : m.statusBadge === "undo_pending"
+        ? ts + 8000
+        : undefined,
+    outboxError: m.outboxError,
     attachments: m.attachments,
     securityWarning: m.securityWarning,
   };

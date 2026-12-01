@@ -106,7 +106,10 @@ export function mapChatBubble(b: ChatBubbleDTO): ChatBubble {
     sentAtUnixMs: b.sentAtUnixMs,
     unread: b.unread,
     starred: b.starred,
+    outboxJobId: b.outboxJobId,
     outboxState: b.outboxState,
+    outboxNotBeforeMs: b.outboxNotBeforeMs,
+    outboxError: b.outboxError,
     attachments: (b.attachments ?? []).map(mapAttachment),
     securityWarning: b.securityWarning
       ? {

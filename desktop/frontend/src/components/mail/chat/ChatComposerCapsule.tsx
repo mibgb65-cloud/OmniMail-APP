@@ -1,19 +1,23 @@
+import { useRef, useState } from "react";
 import { useI18n } from "../../../i18n";
 import { useApp } from "../../../state/AppContext";
 import { useChatView } from "../../../state/ChatViewContext";
-import { originalReplyAction } from "../../ai/aiAnalysisPrompt";
 import { CustomSelect } from "../../common/CustomSelect";
 import { Icon } from "../../common/Icon";
 import { ProviderIcon } from "../../common/ProviderIcon";
 import { FadeTextarea } from "../../common/scroll-fade/FadeTextarea";
-import { Tooltip } from "../../common/Tooltip";
+import { ChatCapsuleAttachmentsBar } from "./ChatCapsuleAttachmentsBar";
+import { ChatComposerFooter } from "./ChatComposerFooter";
+import { ChatComposerInlineAi } from "./ChatComposerInlineAi";
+import { ChatSchedulePopover } from "./ChatSchedulePopover";
 import { formatAccountSendLabel } from "./chatVisualHelpers";
 
 export function ChatComposerCapsule() {
   const { t } = useI18n();
-  const app = useApp();
-  const { workspace, viewport } = app;
+  const { workspace, viewport } = useApp();
   const chat = useChatView();
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const [dragOver, setDragOver] = useState(false);
 
   const accountOptions = workspace.accounts.map((acc) => ({
     value: acc.id,
@@ -28,16 +32,52 @@ export function ChatComposerCapsule() {
     workspace.accounts.find((a) => a.id === chat.composerAccountId) ??
     workspace.accounts[0];
   const receiveOnly = currentAccount?.sendMode === "receive-only";
-  const hasText = Boolean(chat.composerText.trim());
+  const canSend =
+    (Boolean(chat.composerText.trim()) || chat.capsuleAttachments.length > 0) &&
+    !receiveOnly;
   const peerName = chat.detail?.conversation.displayName || "";
   const anchorSubject =
     chat.anchorBubble?.normalizedTopic ||
     chat.detail?.conversation.latestSubject ||
     "";
 
+  const handleAttachClick = async () => {
+    const handledDesktop = await chat.pickCapsuleFiles();
+    if (!handledDesktop) fileInputRef.current?.click();
+  };
+
   return (
     <div className="chat-composer-shell">
-      <div className="chat-composer-capsule">
+      <input
+        ref={fileInputRef}
+        type="file"
+        multiple
+        hidden
+        onChange={(e) => {
+          if (e.target.files?.length) {
+            void chat.uploadCapsuleFiles(e.target.files, false);
+            e.target.value = "";
+          }
+        }}
+      />
+
+      <div
+        className={`chat-composer-capsule${dragOver ? " is-drag-over" : ""}`}
+        onDragOver={(e) => {
+          if (e.dataTransfer?.types?.includes("Files")) {
+            e.preventDefault();
+            setDragOver(true);
+          }
+        }}
+        onDragLeave={() => setDragOver(false)}
+        onDrop={(e) => {
+          setDragOver(false);
+          if (e.dataTransfer?.files?.length) {
+            e.preventDefault();
+            void chat.uploadCapsuleFiles(e.dataTransfer.files, false);
+          }
+        }}
+      >
         <div className="chat-composer-meta-bar">
           <div className="chat-reply-context">
             <Icon name="reply" size={12} />
@@ -106,6 +146,10 @@ export function ChatComposerCapsule() {
           </div>
         )}
 
+        <ChatComposerInlineAi />
+        <ChatCapsuleAttachmentsBar />
+        <ChatSchedulePopover />
+
         <FadeTextarea
           frameClassName="chat-composer-textarea-frame"
           surface="--chat-composer-surface"
@@ -118,69 +162,25 @@ export function ChatComposerCapsule() {
               ? t("chat.receiveOnlyHint")
               : t("chat.composerPlaceholder")
           }
+          onPaste={(e) => {
+            const files = Array.from(e.clipboardData?.files ?? []);
+            if (files.length > 0) {
+              e.preventDefault();
+              void chat.uploadCapsuleFiles(files, true);
+            }
+          }}
           onKeyDown={(e) => {
-            if ((e.ctrlKey || e.metaKey) && e.key === "Enter" && !receiveOnly) {
+            if ((e.ctrlKey || e.metaKey) && e.key === "Enter" && canSend) {
               e.preventDefault();
               chat.sendCapsuleReply();
             }
           }}
         />
 
-        <div className="chat-composer-footer">
-          <div className="row" style={{ gap: 6 }}>
-            <Tooltip label={t("chat.attachViaComposeTip")} placement="top">
-              <button
-                type="button"
-                className="chat-composer-square-btn"
-                aria-label={t("chat.attachViaComposeTip")}
-                onClick={chat.promoteToRichCompose}
-              >
-                <Icon name="paperclip" size={13} />
-              </button>
-            </Tooltip>
-            <button
-              type="button"
-              className="chat-composer-tool-btn is-ai"
-              onClick={() => {
-                if (chat.anchorBubble?.id) {
-                  app.mailStore.openMail(chat.anchorBubble.id);
-                }
-                app.requestAiAction(
-                  t("ai.generateReplyDraft"),
-                  originalReplyAction(),
-                );
-              }}
-            >
-              <Icon name="sparkle" size={13} />
-              <span>{t("chat.aiPolishBtn")}</span>
-            </button>
-            <Tooltip label={t("chat.richComposeTip")} placement="top">
-              <button
-                type="button"
-                className="chat-composer-tool-btn"
-                onClick={chat.promoteToRichCompose}
-              >
-                <Icon name="external" size={12} />
-                <span>{t("chat.richComposeBtn")}</span>
-              </button>
-            </Tooltip>
-          </div>
-
-          <div className="row" style={{ gap: 10 }}>
-            {viewport === "wide" && (
-              <span className="chat-composer-kbd">Ctrl + Enter</span>
-            )}
-            <button
-              type="button"
-              className="chat-send-btn"
-              disabled={!hasText || receiveOnly}
-              onClick={chat.sendCapsuleReply}
-            >
-              <span>{t("chat.sendBtn")}</span>
-              <Icon name="send" size={13} />
-            </button>
-          </div>
-        </div>
+        <ChatComposerFooter
+          canSend={canSend}
+          onAttachClick={() => void handleAttachClick()}
+        />
       </div>
     </div>
   );
