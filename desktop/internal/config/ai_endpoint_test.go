@@ -10,6 +10,7 @@ func TestResolveAiEndpoint(t *testing.T) {
 		{"openai", "", "https://api.openai.com/v1"},
 		{"ollama", "", OllamaDefaultBaseURL},
 		{"ollama", "http://localhost:11435/v1/", "http://localhost:11435/v1"},
+		{"custom", " http://192.168.1.10:3000/v1/ ", "http://192.168.1.10:3000/v1"},
 		{"custom", " https://GATEWAY.example.com/v1/ ", "https://gateway.example.com/v1"},
 	} {
 		provider, endpoint, err := ResolveAiEndpoint(tc.provider, tc.input)
@@ -38,7 +39,7 @@ func TestAiVaultKeysAreProviderAndEndpointScoped(t *testing.T) {
 	if AiVaultKey("openai", base) != LegacyAiVaultKey("openai") {
 		t.Fatal("官方已有密钥应保留兼容")
 	}
-	if AiEndpointAllowsKey("http://gateway.example.com/v1") || !AiEndpointAllowsKey("http://[::1]:11434/v1") {
-		t.Fatal("远程 HTTP 不应携带密钥；本机回环允许")
+	if AiVaultKey("custom", "http://192.168.1.10:3000/v1") == AiVaultKey("custom", "https://192.168.1.10:3000/v1") {
+		t.Fatal("HTTP 与 HTTPS 自定义网关应分别隔离保存密钥")
 	}
 }

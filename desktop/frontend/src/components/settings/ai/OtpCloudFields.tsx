@@ -79,7 +79,7 @@ export function OtpCloudFields({
           aria-label={t("otp.gateway")}
           value={endpoint}
           maxLength={2048}
-          placeholder="https://"
+          placeholder="http(s)://"
           spellCheck={false}
           onChange={(e) => setEndpoint(e.target.value)}
         />

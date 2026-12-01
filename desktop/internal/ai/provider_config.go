@@ -25,9 +25,6 @@ func NormalizeProviderConfig(cfg ProviderConfig, requireModel bool) (ProviderCon
 	if strings.IndexFunc(cfg.APIKey, func(r rune) bool { return r < '!' || r > '~' }) >= 0 {
 		return ProviderConfig{}, invalidAPIKey()
 	}
-	if cfg.APIKey != "" && !config.AiEndpointAllowsKey(endpoint) {
-		return ProviderConfig{}, apperr.New(apperr.CodeInvalidInput, "非本机地址使用 API 密钥时必须使用 HTTPS")
-	}
 	cfg.Model = strings.TrimSpace(cfg.Model)
 	if requireModel && (!validModelID(cfg.Model) || (cfg.APIKey != "" && strings.Contains(cfg.Model, cfg.APIKey))) {
 		return ProviderConfig{}, apperr.New(apperr.CodeInvalidInput, "请选择或填写有效的模型名称")
