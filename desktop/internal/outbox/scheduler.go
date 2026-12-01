@@ -28,6 +28,7 @@ type Scheduler struct {
 	tm                *oauth.TokenManager
 	bus               *events.Bus
 	loopCancel        context.CancelFunc
+	loopDone          chan struct{}
 	wakeCh            chan struct{}
 	transportOverride TransportFunc
 	onMessageSent     func(db *sql.DB, accountID string, to, cc []mailproto.EmailAddress)
@@ -54,25 +55,34 @@ func (s *Scheduler) SetSentHook(fn func(db *sql.DB, accountID string, to, cc []m
 
 func (s *Scheduler) OnSessionOpened(sess *profilemgr.Session) {
 	s.mu.Lock()
-	defer s.mu.Unlock()
-	if s.loopCancel != nil {
-		s.loopCancel()
-	}
+	prevCancel, prevDone := s.loopCancel, s.loopDone
 	s.sess = sess
 	ctx, cancel := context.WithCancel(sess.Ctx)
-	s.loopCancel = cancel
-	go s.runTickerLoop(ctx, sess)
+	done := make(chan struct{})
+	s.loopCancel, s.loopDone = cancel, done
+	s.mu.Unlock()
+	if prevCancel != nil {
+		prevCancel()
+		<-prevDone
+	}
+	go func() {
+		defer close(done)
+		s.runTickerLoop(ctx, sess)
+	}()
 }
 
 func (s *Scheduler) OnSessionClosing(sess *profilemgr.Session) {
 	s.mu.Lock()
-	defer s.mu.Unlock()
+	var cancel context.CancelFunc
+	var done chan struct{}
 	if s.sess != nil && s.sess.Meta.ID == sess.Meta.ID {
-		if s.loopCancel != nil {
-			s.loopCancel()
-			s.loopCancel = nil
-		}
-		s.sess = nil
+		cancel, done = s.loopCancel, s.loopDone
+		s.loopCancel, s.loopDone, s.sess = nil, nil, nil
+	}
+	s.mu.Unlock()
+	if cancel != nil {
+		cancel()
+		<-done
 	}
 }
 
