@@ -1,5 +1,6 @@
 import { useI18n } from "../../i18n";
 import { useApp } from "../../state/AppContext";
+import { useOptionalChatView } from "../../state/ChatViewContext";
 import { CustomSelect } from "../common/CustomSelect";
 import { Icon } from "../common/Icon";
 
@@ -16,14 +17,44 @@ const DARK_HTML_OPTIONS = [
 
 export function AppearanceCard() {
   const { workspace } = useApp();
+  const chatView = useOptionalChatView();
   const { t } = useI18n();
   const s = workspace.settings;
+  const defMailView = chatView?.defaultViewMode ?? "list";
 
   return (
     <div className="settings-card">
       <strong style={{ fontSize: 14 }}>
         {t("settings.appearanceSection")}
       </strong>
+      {chatView && (
+        <div className="settings-row">
+          <div>
+            <div style={{ fontSize: 13, fontWeight: 600 }}>
+              {t("chat.defaultViewTitle")}
+            </div>
+            <div className="text-xs text-muted">
+              {t("chat.defaultViewDesc")}
+            </div>
+          </div>
+          <div className="row" style={{ gap: 6, flexShrink: 0 }}>
+            <button
+              type="button"
+              className={`btn btn-sm ${defMailView === "list" ? "btn-primary" : "btn-secondary"}`}
+              onClick={() => chatView.setDefaultViewMode("list")}
+            >
+              <Icon name="listBullet" size={13} /> {t("chat.defaultViewList")}
+            </button>
+            <button
+              type="button"
+              className={`btn btn-sm ${defMailView === "chat" ? "btn-primary" : "btn-secondary"}`}
+              onClick={() => chatView.setDefaultViewMode("chat")}
+            >
+              <Icon name="chatBubble" size={13} /> {t("chat.defaultViewChat")}
+            </button>
+          </div>
+        </div>
+      )}
       <div className="settings-row">
         <div>
           <div style={{ fontSize: 13, fontWeight: 600 }}>

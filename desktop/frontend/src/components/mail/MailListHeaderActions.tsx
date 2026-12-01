@@ -2,7 +2,6 @@ import { useI18n } from "../../i18n";
 import { useApp } from "../../state/AppContext";
 import { Icon } from "../common/Icon";
 import { Tooltip } from "../common/Tooltip";
-import { MailViewModeSwitch } from "./chat/MailViewModeSwitch";
 import { MarkAllReadButton } from "./MarkAllReadButton";
 
 export function MailListHeaderActions({
@@ -22,7 +21,6 @@ export function MailListHeaderActions({
 
   return (
     <div className="row" style={{ gap: 5, flexShrink: 0 }}>
-      <MailViewModeSwitch readOnly={readOnlyExit} />
       {activeFolder === "trash" && trashCount > 0 && (
         <button
           type="button"

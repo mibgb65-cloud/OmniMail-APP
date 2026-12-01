@@ -1,6 +1,12 @@
 import type { chat as zhChat } from "../zh/chat.ts";
 
 export const chat = {
+  navLabel: "Chat Inbox",
+  defaultViewTitle: "Default Mail View",
+  defaultViewDesc:
+    "Preferred inbox layout on startup (switch anytime in sidebar)",
+  defaultViewList: "Classic List",
+  defaultViewChat: "Chat Inbox",
   modeList: "List",
   modeChat: "Chat",
   modeSwitchAria: "Switch between list and chat view",

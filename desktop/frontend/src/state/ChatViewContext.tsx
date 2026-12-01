@@ -19,7 +19,10 @@ function useChatViewController() {
     useApp();
   const {
     prefs,
+    viewMode,
     setViewMode,
+    defaultViewMode,
+    setDefaultViewMode,
     setStripQuotesEnabled,
     setVipPinBoost,
     setProfileSidebarOpen,
@@ -40,7 +43,7 @@ function useChatViewController() {
   const [inChatQuery, setInChatQuery] = useState("");
 
   const data = useChatViewData({
-    enabled: workspace.screen === "mail" && prefs.viewMode === "chat",
+    enabled: workspace.screen === "mail" && viewMode === "chat",
     activeTab,
     vipPinBoost: prefs.vipPinBoost,
     searchQuery: mailStore.searchQuery,
@@ -96,8 +99,10 @@ function useChatViewController() {
   );
 
   return {
-    viewMode: prefs.viewMode,
+    viewMode,
     setViewMode,
+    defaultViewMode,
+    setDefaultViewMode,
     stripQuotesEnabled: prefs.stripQuotesEnabled,
     setStripQuotesEnabled,
     vipPinBoost: prefs.vipPinBoost,

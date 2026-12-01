@@ -119,7 +119,7 @@ beforeEach(() => {
   window.localStorage.setItem(
     "omnimail.chat.prefs.v1",
     JSON.stringify({
-      viewMode: "chat",
+      defaultViewMode: "chat",
       stripQuotesEnabled: true,
       vipPinBoost: true,
       profileSidebarOpen: true,
@@ -148,6 +148,7 @@ it("渲染四栏对话视图、勾选 AI 待办自动带入草稿并携带 In-Re
   expect(document.body.textContent).toContain("林哲");
   expect(document.body.textContent).toContain("已合并 2 个邮箱");
   expect(document.body.textContent).not.toContain("> 旧引用内容");
+  expect(document.querySelector(".mail-view-mode-switch")).toBeNull();
 
   const questionBtn = document.querySelector<HTMLButtonElement>(
     ".chat-ai-question-item",

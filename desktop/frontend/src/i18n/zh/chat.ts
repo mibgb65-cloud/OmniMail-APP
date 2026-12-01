@@ -1,4 +1,9 @@
 export const chat = {
+  navLabel: "对话收件箱",
+  defaultViewTitle: "默认邮件视图",
+  defaultViewDesc: "启动应用时优先展示的收件箱形态（左栏仍可随时切换）",
+  defaultViewList: "传统列表",
+  defaultViewChat: "对话收件箱",
   modeList: "列表",
   modeChat: "对话",
   modeSwitchAria: "切换邮件列表与对话视图",

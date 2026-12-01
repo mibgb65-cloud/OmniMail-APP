@@ -7,7 +7,7 @@ import { Icon } from "../../common/Icon";
 import { Tooltip } from "../../common/Tooltip";
 import { ChatConversationRow } from "./ChatConversationRow";
 import { ChatVipStrip } from "./ChatVipStrip";
-import { MailViewModeSwitch } from "./MailViewModeSwitch";
+import { MarkAllReadButton } from "../MarkAllReadButton";
 
 export function ChatListPane({
   readOnlyExit = false,
@@ -68,7 +68,7 @@ export function ChatListPane({
             )}
           </div>
           <div className="row" style={{ gap: 5, flexShrink: 0 }}>
-            <MailViewModeSwitch readOnly={readOnlyExit} />
+            {!readOnlyExit && <MarkAllReadButton busy={isBusy} />}
             {!isCompact && (
               <Tooltip label={t("mailList.refreshSyncTip")} shortcut="Ctrl+R">
                 <button
