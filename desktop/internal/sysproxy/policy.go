@@ -44,12 +44,12 @@ func resolvePolicy(target *url.URL, p ProxyPolicy) (*url.URL, error) {
 	if p.Mode == config.ProxyModeOff || target == nil || target.Host == "" {
 		return nil, nil
 	}
-	if p.Mode != config.ProxyModeCustom {
-		return resolveWithSources(target, os.Getenv, readSystemProxyConfig)
-	}
 	host := strings.TrimSuffix(target.Hostname(), ".")
 	if strings.EqualFold(host, "localhost") || net.ParseIP(host).IsLoopback() {
 		return nil, nil
+	}
+	if p.Mode != config.ProxyModeCustom {
+		return resolveWithSources(target, os.Getenv, readSystemProxyConfig)
 	}
 	protocol, address, err := config.NormalizeProxyEndpoint(p.Protocol, p.Address)
 	if err != nil {

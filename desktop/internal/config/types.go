@@ -33,6 +33,7 @@ type AutoReplyConfig struct {
 }
 
 type AppSettings struct {
+	OtpSettings
 	ProxyMode                  string `json:"proxyMode"`
 	ProxyProtocol              string `json:"proxyProtocol"`
 	ProxyAddress               string `json:"proxyAddress"`
@@ -80,6 +81,7 @@ type AppSettings struct {
 }
 
 type AppSettingsPatch struct {
+	OtpSettingsPatch
 	ProxyMode                     *string          `json:"proxyMode,omitempty"`
 	ProxyProtocol                 *string          `json:"proxyProtocol,omitempty"`
 	ProxyAddress                  *string          `json:"proxyAddress,omitempty"`

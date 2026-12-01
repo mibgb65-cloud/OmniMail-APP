@@ -8,13 +8,22 @@ import {
 } from "../mail/reader/externalLinkGuard";
 import { SwitchRow } from "./SwitchRow";
 
-export function PrivacyTab() {
+export function PrivacyTab({ openOtp }: { openOtp: () => void }) {
   const { workspace, toastStore } = useApp();
   const { t } = useI18n();
   const s = workspace.settings;
   const [savingImagePolicy, setSavingImagePolicy] = useState(false);
   const [, setTrustedVersion] = useState(0);
   const trustedDomains = listTrustedDomains(workspace.activeProfileId);
+  const otpStatus = !s.otpExtractEnabled
+    ? "disabled"
+    : s.otpEngine === "local"
+      ? "localSource"
+      : !s.otpCloudflareTokenMasked
+        ? "cloudPending"
+        : s.otpCloudflareEndpoint
+          ? "gatewayMode"
+          : "zeroRetention";
 
   const handleClearTrusted = () => {
     clearTrustedDomains(workspace.activeProfileId);
@@ -47,6 +56,12 @@ export function PrivacyTab() {
     <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
       <div className="settings-card">
         <strong style={{ fontSize: 14 }}>{t("settings.privacySection")}</strong>
+        <div className="settings-row">
+          <strong>{t("otp.title")}</strong>
+          <button type="button" className="btn btn-sm" onClick={openOtp}>
+            {t(`otp.${otpStatus}`)} →
+          </button>
+        </div>
         <SwitchRow
           heading={t("settings.privacyBlockRemoteTitle")}
           desc={t("settings.privacyBlockRemoteDesc")}

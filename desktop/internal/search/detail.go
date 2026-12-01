@@ -36,7 +36,7 @@ func GetThreadDetail(db *sql.DB, idOrThreadID string, blockRemoteImages bool) (M
 func GetMessageItem(db *sql.DB, msgID string, includeThread bool, blockRemoteImages bool) (MailItemDTO, error) {
 	mailrepair.EnsureLegacyMailRepaired(db)
 	var m MailItemDTO
-	var toJ, ccJ, secJ, icsJ, bodyText, bodyHTML string
+	var toJ, ccJ, secJ, icsJ, otpJ, bodyText, bodyHTML string
 	var unreadInt, starInt, remImgInt, remAllowInt, aiSumInt int
 	var snoozeMs, schedMs int64
 
@@ -45,7 +45,7 @@ func GetMessageItem(db *sql.DB, msgID string, includeThread bool, blockRemoteIma
 		       m.folder, m.sender_name, m.sender_email, m.to_json, m.cc_json, m.subject, m.snippet,
 		       m.body_text, m.body_html_sanitized, m.raw_headers, m.received_at,
 		       m.is_unread, m.is_starred, m.has_remote_images, m.remote_images_allowed,
-		       m.snooze_until, m.scheduled_at, m.outbox_error, m.security_json, m.meeting_invite_json,
+		       m.snooze_until, m.scheduled_at, m.outbox_error, m.security_json, m.meeting_invite_json, m.otp_json,
 		       CASE WHEN m.ai_summarized != 0 THEN 1 ELSE EXISTS (
 		           SELECT 1 FROM ai_insights i WHERE i.message_id = m.id AND
 		           CASE WHEN json_valid(i.insight_json)
@@ -61,7 +61,7 @@ func GetMessageItem(db *sql.DB, msgID string, includeThread bool, blockRemoteIma
 		&m.Folder, &m.SenderName, &m.SenderEmail, &toJ, &ccJ, &m.Subject, &m.Snippet,
 		&bodyText, &bodyHTML, &m.RawHeaders, &m.ReceivedAtUnixMs,
 		&unreadInt, &starInt, &remImgInt, &remAllowInt,
-		&snoozeMs, &schedMs, &m.OutboxError, &secJ, &icsJ, &aiSumInt,
+		&snoozeMs, &schedMs, &m.OutboxError, &secJ, &icsJ, &otpJ, &aiSumInt,
 	)
 	if err != nil {
 		return MailItemDTO{}, err
@@ -83,12 +83,7 @@ func GetMessageItem(db *sql.DB, msgID string, includeThread bool, blockRemoteIma
 		m.ScheduledAt = time.UnixMilli(schedMs).Format("2006-01-02 15:04")
 	}
 	m.SecurityWarning = decodeSecurityWarning(secJ)
-	if icsJ != "" {
-		var inv MeetingInviteDTO
-		if json.Unmarshal([]byte(icsJ), &inv) == nil && inv.Title != "" {
-			m.MeetingInvite = &inv
-		}
-	}
+	m.Otp, m.MeetingInvite = decodeMailExtras(otpJ, icsJ)
 
 	m.Labels = queryMessageLabels(db, m.ID)
 	m.Attachments = queryMessageAttachments(db, m.ID)

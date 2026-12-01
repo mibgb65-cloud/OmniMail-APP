@@ -1,6 +1,8 @@
 package main
 
 import (
+	"log/slog"
+
 	"github.com/wailsapp/wails/v3/pkg/application"
 	wailevents "github.com/wailsapp/wails/v3/pkg/events"
 
@@ -11,6 +13,8 @@ const desktopInstanceID = "com.omnimail.desktop.client"
 
 func newPrimaryDesktopApp(webviewDir string, svc *DesktopService, mgr *profilemgr.Manager) *application.App {
 	return application.New(application.Options{
+		// Wails 的 Debug 会记录绑定参数及返回值，其中可能包含令牌、邮件正文或验证码。
+		LogLevel:         slog.LevelInfo,
 		Name:             "OmniMail",
 		Description:      "OmniMail 多源统一邮件桌面工作台",
 		Icon:             appIconForPlatform(),

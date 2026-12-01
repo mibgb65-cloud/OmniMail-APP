@@ -16,6 +16,9 @@ func (m *Manager) readMaskedSettingsUnlocked() config.AppSettings {
 		return config.DefaultAppSettings()
 	}
 	s := config.LoadProfileSettings(m.active.ProfileDir)
+	if token := m.active.OtpToken(s.OtpSettings); token != "" {
+		s.OtpCloudflareTokenMasked = "••••••••"
+	}
 	prov, base, err := config.ResolveAiEndpoint(s.AiProvider, s.AiBaseURL)
 	if err == nil {
 		s.AiProvider, s.AiBaseURL = prov, base
@@ -47,6 +50,9 @@ func (m *Manager) UpdateAppSettings(patch config.AppSettingsPatch) (config.AppSe
 }
 
 func (m *Manager) UpdateSessionSettings(sess *Session, patch config.AppSettingsPatch) (config.AppSettings, error) {
+	if err := config.ValidateOtpSettingsPatch(patch.OtpSettingsPatch); err != nil {
+		return config.AppSettings{}, err
+	}
 	if err := config.ValidateTranslationSettingsPatch(patch); err != nil {
 		return config.AppSettings{}, err
 	}

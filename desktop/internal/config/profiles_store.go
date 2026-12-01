@@ -101,6 +101,7 @@ func LoadProfileSettings(profileDir string) AppSettings {
 		return def
 	}
 	loaded.AiApiKeyMasked = ""
+	normalizeStoredOtpSettings(&loaded)
 	normalizeStoredTranslationSettings(&loaded)
 	normalizeStoredMcpSettings(&loaded)
 	normalizeStoredProxySettings(&loaded)
@@ -121,6 +122,7 @@ func LoadProfileSettings(profileDir string) AppSettings {
 
 func SaveProfileSettings(profileDir string, s AppSettings) error {
 	s.AiApiKeyMasked = ""
+	s.OtpCloudflareTokenMasked = ""
 	if err := os.MkdirAll(profileDir, 0o700); err != nil {
 		return err
 	}

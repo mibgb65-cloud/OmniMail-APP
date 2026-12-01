@@ -115,7 +115,18 @@ export interface MailItem {
     dmarc: string;
   };
   meetingInvite?: MeetingInvite;
+  otp?: MailOtp;
   attachments: AttachmentItem[];
   messages: ThreadMessage[];
   rawHeaders?: string;
+}
+
+export interface MailOtp {
+  code: string;
+  issuer: string;
+  expiresMinutes?: number;
+  expiresAtUnixMs: number;
+  confidence: number;
+  source: "clairic" | "local";
+  extractedAtMs: number;
 }

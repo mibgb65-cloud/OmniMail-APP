@@ -18,6 +18,7 @@ import {
   type RemoteBackfillEligibility,
 } from "./mailListBackfillPolicy";
 import { getListReloadDelayMs } from "./mailListLoadingPolicy";
+import { mergeMailOtp } from "./mailOtpMerge";
 import { isWailsDesktop } from "./storageHelpers";
 import { useMailListArrivals } from "./useMailListArrivals";
 import {
@@ -95,7 +96,7 @@ export function useMailPages(
       try {
         const page = await mailApi.listMessages(buildQuery());
         if (seq !== listSeq.current) return;
-        setMails(page.items);
+        setMails((previous) => mergeMailOtp(previous, page.items));
         setTotalCount(page.totalCount);
         setPageState({
           ...emptyScopeState(buildQuery),

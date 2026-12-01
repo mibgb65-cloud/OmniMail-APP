@@ -46,6 +46,11 @@ func resolveDarwinMasterKey() ([]byte, bool) {
 	return darwinMasterKey, len(darwinMasterKey) == 32
 }
 
+func OSVaultProtectionAvailable() bool {
+	_, ok := resolveDarwinMasterKey()
+	return ok
+}
+
 func readKeychainMasterKey() ([]byte, bool) {
 	ctx, cancel := context.WithTimeout(context.Background(), keychainCmdTimeout)
 	defer cancel()

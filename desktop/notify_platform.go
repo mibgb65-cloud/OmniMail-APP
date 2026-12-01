@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"strings"
+	"unicode"
 
 	"omnimail/services"
 )
@@ -40,4 +41,18 @@ func limitToastText(text string, maxRunes int) string {
 		n++
 	}
 	return text
+}
+
+func sanitizeNotificationArg(raw string) string {
+	return strings.TrimSpace(strings.Map(func(r rune) rune {
+		if unicode.IsControl(r) || unicode.Is(unicode.Cf, r) || unicode.Is(unicode.Zl, r) || unicode.Is(unicode.Zp, r) {
+			return ' '
+		}
+		return r
+	}, raw))
+}
+
+func appleScriptLiteral(text string) string {
+	escaped := strings.NewReplacer(`\`, `\\`, `"`, `\"`).Replace(sanitizeNotificationArg(text))
+	return `"` + escaped + `"`
 }

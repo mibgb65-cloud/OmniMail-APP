@@ -4,7 +4,7 @@ import {
   type Dispatch,
   type SetStateAction,
 } from "react";
-import type { FolderId, MailFilterTab, MailItem } from "../types/mail";
+import type { FolderId, MailFilterTab, MailItem, MailOtp } from "../types/mail";
 import { EMPTY_ADV_SEARCH, type AdvancedSearchCriteria } from "./mailFilter";
 import {
   isUnfilteredSearch,
@@ -58,6 +58,12 @@ export function useNotificationMailSelection(state: SelectionState) {
       pinned,
     ),
     actions: {
+      updateOtp: (id: string, otp: MailOtp) => {
+        setAnchor((item) => (item?.id === id ? { ...item, otp } : item));
+        state.setMails((mails) =>
+          mails.map((mail) => (mail.id === id ? { ...mail, otp } : mail)),
+        );
+      },
       show: (item: MailItem | null) => {
         state.setActiveFolder(notificationFolder(item?.folder));
         state.setActiveAccountId(item?.accountId ?? null);

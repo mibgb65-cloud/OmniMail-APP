@@ -108,6 +108,7 @@ var coreSchemaStatements = []string{
 		outbox_error          TEXT NOT NULL DEFAULT '',
 		security_json         TEXT NOT NULL DEFAULT '',
 		meeting_invite_json   TEXT NOT NULL DEFAULT '',
+		otp_json              TEXT NOT NULL DEFAULT '',
 		ai_summarized         INTEGER NOT NULL DEFAULT 0,
 		ai_blocked            INTEGER NOT NULL DEFAULT 0,
 		trusted_sender        INTEGER NOT NULL DEFAULT 0,

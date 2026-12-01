@@ -13,6 +13,8 @@ const (
 	CodeIdentityLocked         = "ERR_IDENTITY_LOCKED"
 	CodeUndoWindowExpired      = "ERR_UNDO_WINDOW_EXPIRED"
 	CodeAiDisabled             = "ERR_AI_DISABLED"
+	CodeOtpNotConfigured       = "ERR_OTP_NOT_CONFIGURED"
+	CodeOtpProviderFailed      = "ERR_OTP_PROVIDER_FAILED"
 	CodeAiConsentRequired      = "ERR_AI_CONSENT_REQUIRED"
 	CodeAiSensitiveBlocked     = "ERR_AI_SENSITIVE_BLOCKED"
 	CodeAiSensitiveSoftBlocked = "ERR_AI_SENSITIVE_SOFT_BLOCKED"

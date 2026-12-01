@@ -1,13 +1,16 @@
 package services
 
 import (
+	"context"
 	"database/sql"
 	"encoding/json"
 	"sync"
 
 	"omnimail/internal/config"
 	"omnimail/internal/contacts"
+	"omnimail/internal/events"
 	"omnimail/internal/mailproto"
+	"omnimail/internal/otp"
 	"omnimail/internal/outbox"
 	"omnimail/internal/profilemgr"
 	"omnimail/internal/rules"
@@ -16,22 +19,33 @@ import (
 )
 
 type MailPipelineCoordinator struct {
-	mgr      *profilemgr.Manager
-	sched    *outbox.Scheduler
-	mu       sync.Mutex
-	onNotify func(NotifyMailEvent)
-	lastHits map[string][]string
+	mgr           *profilemgr.Manager
+	sched         *outbox.Scheduler
+	mu            sync.Mutex
+	onNotify      func(NotifyMailEvent)
+	lastHits      map[string][]string
+	otpSlots      chan struct{}
+	otpLocalSlots chan struct{}
+	otpBus        *events.Bus
+	otpCopy       func(string) bool
 }
 
 func NewMailPipelineCoordinator(mgr *profilemgr.Manager, sched *outbox.Scheduler) *MailPipelineCoordinator {
 	return &MailPipelineCoordinator{
-		mgr:      mgr,
-		sched:    sched,
-		lastHits: make(map[string][]string),
+		mgr:           mgr,
+		sched:         sched,
+		lastHits:      make(map[string][]string),
+		otpSlots:      make(chan struct{}, 4),
+		otpLocalSlots: make(chan struct{}, 4),
 	}
 }
 
-type NotifyMailEvent struct{ ProfileID, MailID, AccountID, AccountTag, Sender, Subject string }
+type NotifyMailEvent struct {
+	ProfileID, MailID, AccountID, AccountTag, Sender, Subject string
+	Otp                                                       *otp.MailOtpDTO
+	ShowOtpCode, AutoCopied                                   bool
+	SessionContext                                            context.Context
+}
 
 func (p *MailPipelineCoordinator) SetNotifier(fn func(NotifyMailEvent)) {
 	p.mu.Lock()
@@ -150,21 +164,7 @@ func (p *MailPipelineCoordinator) AfterMessageCommit(
 		return
 	}
 	rules.MaybeSendAutoReply(sess, p.sched, accountID, accountEmail, parsed, finalFolder)
-	if finalUnread && !suppressNotify {
-		settings := config.LoadProfileSettings(sess.ProfileDir)
-		if settings.ShowDesktopNotifications {
-			p.mu.Lock()
-			notifyFn := p.onNotify
-			p.mu.Unlock()
-			if notifyFn != nil {
-				var shortTag string
-				_ = db.QueryRow(`SELECT short_tag FROM accounts WHERE id=?`, accountID).Scan(&shortTag)
-				sender := parsed.Sender.Name
-				if sender == "" {
-					sender = parsed.Sender.Email
-				}
-				notifyFn(NotifyMailEvent{ProfileID: sess.Meta.ID, MailID: msgID, AccountID: accountID, Sender: sender, Subject: parsed.Subject, AccountTag: shortTag})
-			}
-		}
+	if !suppressNotify {
+		p.dispatchIncoming(sess, accountID, msgID, parsed, finalUnread)
 	}
 }

@@ -12,6 +12,8 @@ export default defineConfig({
       "src/components/mcp/McpSendApprovalDock.test.tsx",
       "src/components/settings/mcp/McpKeyModal.test.tsx",
       "src/components/settings/NetworkProxyCard.test.tsx",
+      "src/components/settings/ai/OtpExtractCard.test.tsx",
+      "src/components/common/OtpFloatingCard.test.tsx",
     ],
     environment: "jsdom",
     globals: false,

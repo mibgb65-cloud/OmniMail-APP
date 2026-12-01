@@ -70,7 +70,18 @@ export function SettingsModal({
       case "mcp":
         return <McpSettingsTab />;
       case "privacy":
-        return <PrivacyTab />;
+        return (
+          <PrivacyTab
+            openOtp={() => {
+              setTab("ai");
+              requestAnimationFrame(() =>
+                document
+                  .getElementById("otp-settings")
+                  ?.scrollIntoView({ block: "start" }),
+              );
+            }}
+          />
+        );
       case "storage":
         return <StorageTab />;
       case "shortcuts":

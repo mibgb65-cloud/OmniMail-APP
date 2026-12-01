@@ -6,6 +6,7 @@ func DefaultAppSettings() AppSettings {
 	return AppSettings{
 		ProxyMode:                     ProxyModeSystem,
 		ProxyProtocol:                 ProxyProtoHTTP,
+		OtpSettings:                   OtpSettings{OtpEngine: OtpEngineClairic, OtpShowCodeInSystemToast: true, OtpMarkReadOnCopy: true},
 		Theme:                         "light",
 		ThemePreference:               "system",
 		Language:                      "zh-CN",
@@ -59,6 +60,7 @@ func DefaultAppSettings() AppSettings {
 
 func ApplySettingsPatch(cur AppSettings, p AppSettingsPatch) AppSettings {
 	out := cur
+	out.OtpSettings.apply(p.OtpSettingsPatch)
 	if p.Theme != nil && (*p.Theme == "light" || *p.Theme == "dark") {
 		out.Theme = *p.Theme
 	}
