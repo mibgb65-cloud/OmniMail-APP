@@ -5,14 +5,16 @@ import (
 	"sort"
 	"strings"
 	"unicode/utf8"
+
+	"omnimail/internal/mailproto"
 )
 
 var (
 	reNewsletterHeaders  = regexp.MustCompile(`(?im)^(?:list-(?:unsubscribe|id|post|archive|help|owner)\s*:|precedence\s*:\s*(?:bulk|list)\b)`)
-	reOTPLabel           = regexp.MustCompile(`(?i)(验证码|动态口令|一次性密码|\b(?:verification|security|sign[- ]in|login)\s+code\b|\bone[- ]time\s+(?:passcode|password|code)\b|\botp\b)`)
+	reOTPLabel           = regexp.MustCompile(mailproto.OTPLabelPattern)
 	rePasswordReset      = regexp.MustCompile(`(?i)(重置密码|密码重置|\breset\s+(?:your\s+)?password\b|\bpassword\s+reset\b)`)
 	reResetActionContext = regexp.MustCompile(`(?i)(https?://|\bclick\s+here\b|点击|有效期|\bexpires?\s+in\b|\bignore\s+this\s+email\b)`)
-	reOTPCandidate       = regexp.MustCompile(`[A-Za-z]-\d{4,8}|\d{3}[ \t]\d{3}|\d{4}[ \t]\d{4}|\d{4,8}|[A-Z0-9]{4,8}`)
+	reOTPCandidate       = regexp.MustCompile(`(?i)[A-Z]{1,2}-\d{4,8}|\d{3}[ \t]\d{3}|\d{4}[ \t]\d{4}|[A-Z0-9]{4,8}`)
 	reRFCPrefix          = regexp.MustCompile(`(?i)\brfc[- \t]*$`)
 )
 
@@ -160,27 +162,28 @@ func isStandaloneOTPToken(s string, start, end int) bool {
 }
 
 func isValidOTPLexeme(tok string) bool {
-	if len(tok) >= 6 && tok[1] == '-' {
+	if strings.ContainsRune(tok, '-') {
 		return true
 	}
 	if strings.ContainsAny(tok, " \t") {
 		return true
 	}
-	digits, uppers := 0, 0
+	tok = strings.ToUpper(tok)
+	digits, letters := 0, 0
 	for i := 0; i < len(tok); i++ {
 		switch c := tok[i]; {
 		case c >= '0' && c <= '9':
 			digits++
 		case c >= 'A' && c <= 'Z':
-			uppers++
+			letters++
 		default:
 			return false
 		}
 	}
-	if uppers == 0 {
+	if letters == 0 {
 		return !(len(tok) == 4 && (strings.HasPrefix(tok, "19") || strings.HasPrefix(tok, "20")))
 	}
-	if digits < 2 {
+	if digits == 0 {
 		return false
 	}
 	for _, p := range nonOTPTechPrefixes {

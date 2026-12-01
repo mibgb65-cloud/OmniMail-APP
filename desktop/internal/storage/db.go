@@ -122,7 +122,32 @@ func RunMigrations(db *sql.DB) error {
 		}
 	}
 	if !hasMigrationVersion(db, 7) {
-		return migrateAccountSendMode(db)
+		if err := migrateAccountSendMode(db); err != nil {
+			return err
+		}
+	}
+	if !hasMigrationVersion(db, 8) {
+		if err := migrateMcpTables(db); err != nil {
+			return err
+		}
+	}
+	if !hasMigrationVersion(db, 9) {
+		if err := migrateMcpClientDetectedPeer(db); err != nil {
+			return err
+		}
+	}
+	if !hasMigrationVersion(db, 10) {
+		if err := migrateJMAPProtocol(db); err != nil {
+			return err
+		}
+	}
+	if !hasMigrationVersion(db, 11) {
+		if err := migrateGmailAPISendMode(db); err != nil {
+			return err
+		}
+	}
+	if !hasMigrationVersion(db, otpMigrationVersion) {
+		return migrateOtpExtraction(db)
 	}
 	return nil
 }

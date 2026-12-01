@@ -3,6 +3,7 @@ import { useI18n } from "../../i18n";
 import type { MailItem } from "../../types/mail";
 import { Checkbox } from "../common/Checkbox";
 import { Icon } from "../common/Icon";
+import { MailOtpInline } from "./otp/MailOtpInline";
 
 interface MailCardProps {
   mail: MailItem;
@@ -100,6 +101,7 @@ export function MailCard({
       {!compact && (
         <div className="mail-card-snippet">{localizeText(mail.snippet)}</div>
       )}
+      {mail.otp && <MailOtpInline mail={mail} variant="list" />}
 
       <div className="mail-card-bottom">
         <span className="source-tag truncate" data-provider={mail.provider}>

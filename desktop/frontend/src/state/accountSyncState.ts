@@ -22,14 +22,12 @@ export interface DerivedAccountSyncState {
   allHealthy: boolean;
 }
 
-export function normalizeAccountRuntimeStatus(
-  raw: string | undefined,
-): EmailAccount["status"] {
-  if (raw === "syncing" || raw === "auth-expired" || raw === "error") {
-    return raw;
-  }
-  return "connected";
-}
+export {
+  applyAccountStatusToList,
+  buildAccountStatusPatch,
+  normalizeAccountRuntimeStatus,
+  type AccountStatusEvent,
+} from "./accountStatusEvents.ts";
 
 export function deriveAccountSyncState(
   accounts: readonly EmailAccount[],
@@ -71,36 +69,6 @@ export function resolveIdleSyncLabel(
   return translateWithLang(
     lang,
     hasIssues ? "topbar.syncPartialFailed" : "topbar.allAccountsSynced",
-  );
-}
-
-export function buildAccountStatusPatch(
-  payload: { accountId: string; status: string; lastError?: string },
-  lang: LanguageCode,
-): Partial<EmailAccount> {
-  const status = normalizeAccountRuntimeStatus(payload.status);
-  const nowLabel = formatLocalizedTime("刚刚", lang);
-  if (status === "connected") {
-    return { status: "connected", lastError: "", lastSyncedAt: nowLabel };
-  }
-  if (status === "syncing") {
-    return { status: "syncing" };
-  }
-  return {
-    status,
-    lastError: (payload.lastError ?? "").trim(),
-    lastSyncedAt: nowLabel,
-  };
-}
-
-export function applyAccountStatusToList(
-  accounts: readonly EmailAccount[],
-  payload: { accountId: string; status: string; lastError?: string },
-  lang: LanguageCode,
-): EmailAccount[] {
-  const patch = buildAccountStatusPatch(payload, lang);
-  return accounts.map((acc) =>
-    acc.id === payload.accountId ? { ...acc, ...patch } : acc,
   );
 }
 

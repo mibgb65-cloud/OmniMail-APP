@@ -1,6 +1,9 @@
 import type { AppSettings } from "../types/settings";
 
 export const INITIAL_SETTINGS: AppSettings = {
+  proxyMode: "system",
+  proxyProtocol: "http",
+  proxyAddress: "",
   theme: "light",
   themePreference: "system",
   darkHtmlMode: "adaptive",
@@ -28,11 +31,22 @@ export const INITIAL_SETTINGS: AppSettings = {
   aiProvider: "openai",
   aiModel: "",
   aiApiKeyMasked: "",
+  otpExtractEnabled: false,
+  otpEngine: "clairic",
+  otpCloudflareAccountId: "",
+  otpCloudflareEndpoint: "",
+  otpCloudflareTokenMasked: "",
+  otpShowCodeInSystemToast: true,
+  otpAutoCopyToClipboard: false,
+  otpMarkReadOnCopy: true,
   aiIncludeSenderAndAttachments: false,
   blockRemoteImages: true,
   phishingCheckEnabled: true,
   localEncryptionEnabled: true,
   attachmentCacheLimitGb: 2,
+  mcpEnabled: false,
+  mcpPort: 42891,
+  mcpPaused: false,
   autoReply: {
     enabled: false,
     accountId: "acc-gmail",

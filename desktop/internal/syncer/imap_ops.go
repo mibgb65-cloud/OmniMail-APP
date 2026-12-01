@@ -21,9 +21,9 @@ func enqueueMessageOps(tx *sql.Tx, mailIDs []string, opType, targetFolder string
 			return err
 		}
 	}
-	_, err = tx.Exec(`INSERT INTO imap_op_queue(account_id,message_id,remote_mailbox,remote_uid,op_type,target_folder,created_at)
-	SELECT account_id,id,substr(remote_mailbox_id,instr(remote_mailbox_id,':')+1),remote_uid,?,?,?
-	FROM messages WHERE id IN (SELECT value FROM json_each(?)) AND remote_uid>0 AND remote_mailbox_id<>''`,
+	_, err = tx.Exec(`INSERT INTO imap_op_queue(account_id,message_id,remote_mailbox,remote_uid,remote_msg_id,op_type,target_folder,created_at)
+	SELECT account_id,id,substr(remote_mailbox_id,instr(remote_mailbox_id,':')+1),remote_uid,remote_msg_id,?,?,?
+	FROM messages WHERE id IN (SELECT value FROM json_each(?)) AND ((remote_uid>0 AND remote_mailbox_id<>'') OR remote_msg_id<>'')`,
 		opType, targetFolder, time.Now().UnixMilli(), string(raw))
 	return err
 }

@@ -6,11 +6,15 @@ import { contacts } from "./en/contacts.ts";
 import { externalLink } from "./en/externalLink.ts";
 import { imageLightbox } from "./en/imageLightbox.ts";
 import { labelPopover } from "./en/labelPopover.ts";
+import { jmap, jmapErrors } from "./en/jmap.ts";
 import { mailList, reader, security } from "./en/mailAndSecurity.ts";
 import { mailListBackfill } from "./en/mailListBackfill.ts";
+import { mcp, mcpErrors } from "./en/mcp.ts";
+import { networkProxy } from "./en/networkProxy.ts";
 import { muse, museErrors } from "./en/museMail.ts";
 import { onboarding } from "./en/onboarding.ts";
 import { overlaysPrimary } from "./en/overlaysPrimary.ts";
+import { otp } from "./en/otp.ts";
 import { overlaysSecondary } from "./en/overlaysSecondary.ts";
 import { providerConnect } from "./en/providerConnect.ts";
 import {
@@ -71,6 +75,10 @@ export const enUS = {
   },
   muse,
   workbuddy,
+  jmap,
+  mcp,
+  networkProxy,
+  otp,
   updater,
   toasts,
   errors: {
@@ -78,5 +86,7 @@ export const enUS = {
     ...sensitiveGuardErrors,
     ...museErrors,
     ...workbuddyErrors,
+    ...jmapErrors,
+    ...mcpErrors,
   },
 } satisfies typeof zhCN;

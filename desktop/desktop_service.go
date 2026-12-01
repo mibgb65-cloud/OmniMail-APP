@@ -30,6 +30,7 @@ func (s *DesktopService) GetBootstrapState() BootstrapStateDTO {
 	s.mu.Lock()
 	intent := s.pendingIntent
 	s.pendingIntent = LaunchIntent{}
+	s.bootstrapRead = true
 	app := s.app
 	s.mu.Unlock()
 

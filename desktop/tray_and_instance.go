@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"path/filepath"
 	"runtime"
-	"strings"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 
@@ -19,45 +18,24 @@ var embeddedAppIconPNG []byte
 //go:embed build/windows/icon.ico
 var embeddedWindowsICO []byte
 
-type LaunchIntent struct {
-	MailtoURL string `json:"mailtoUrl,omitempty"`
-	FilePath  string `json:"filePath,omitempty"`
-}
-
-func extractLaunchIntent(args []string) LaunchIntent {
-	var intent LaunchIntent
-	for _, raw := range args {
-		arg := strings.Trim(strings.TrimSpace(raw), `"`)
-		if arg == "" || strings.HasPrefix(arg, "-") {
-			continue
-		}
-		lower := strings.ToLower(arg)
-		if strings.HasPrefix(lower, "mailto:") && len(arg) <= 1024 {
-			intent.MailtoURL = arg
-			continue
-		}
-		ext := strings.ToLower(filepath.Ext(arg))
-		if (ext == ".eml" || ext == ".ics") && len(arg) <= 512 && filepath.IsAbs(arg) {
-			intent.FilePath = filepath.Clean(arg)
-		}
-	}
-	return intent
-}
-
 func wakeMainWindow(win *application.WebviewWindow) {
 	if win == nil {
 		return
 	}
-	if win.IsMinimised() {
+	if win.IsMinimised() || nativeWindowMinimised(win) {
 		win.UnMinimise()
 	}
 	win.Show()
+	raiseNativeWindow(win)
 	win.Focus()
 }
 
 func emitLaunchIntent(app *application.App, intent LaunchIntent) {
 	if app == nil {
 		return
+	}
+	if intent.OpenMail != nil {
+		app.Event.Emit(events.DesktopIntent, events.DesktopIntentPayload{Type: "open-mail", OpenMail: intent.OpenMail})
 	}
 	if intent.MailtoURL != "" {
 		app.Event.Emit("app:open-mailto", intent.MailtoURL)

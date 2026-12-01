@@ -1,0 +1,31 @@
+export const networkProxy = {
+  title: "Network and proxy",
+  scope: "IMAP/SMTP · OAuth · JMAP · AI · Updater",
+  systemDetected: "System proxy detected: {address}",
+  systemMissing: "No system proxy detected",
+  systemUnknown: "Could not read system proxy status",
+  mode: "Proxy mode",
+  system: "Use system proxy (default)",
+  custom: "Custom proxy",
+  off: "Direct connection",
+  protocol: "Proxy protocol",
+  address: "Proxy address",
+  customHint:
+    "External services never connect directly if the proxy fails. Loopback stays direct. Do not enter proxy credentials here.",
+  test: "Test connection",
+  testing: "Testing…",
+  save: "Save proxy settings",
+  saving: "Saving…",
+  saved: "Proxy settings saved and active",
+  testOK: "Connection successful · {ms} ms",
+  testFailed:
+    "Connection failed. Check your network, proxy address, port, and server.",
+  invalid: "Enter a valid proxy host and port without credentials or a path.",
+  saveFailed: "Could not save proxy settings. Try again.",
+  desktopOnly: "Use the desktop app to test the network connection.",
+  configure: "Configure network proxy",
+  useOAuth: "Use OAuth instead (HTTPS 443)",
+  gmailLane: "HTTPS 443 · Gmail API",
+  gmailDescription:
+    "Mail is sent over HTTPS 443 without additional SMTP port configuration.",
+};

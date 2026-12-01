@@ -17,6 +17,9 @@ type IngestInput struct {
 	AccountEmail    string
 	RemoteMailboxID string
 	RemoteUID       uint32
+	RemoteMsgID     string
+	RemoteBlobID    string
+	RemoteThreadID  string
 	Folder          string
 	IsUnread        bool
 	IsStarred       bool
@@ -66,6 +69,19 @@ func IngestMessage(db *sql.DB, blobs *storage.BlobStore, hooks PipelineHooks, in
 	if err != nil {
 		return "", false, err
 	}
+	defer tx.Rollback()
+	if in.RemoteMsgID != "" {
+		id, err := matchJMAPIngestedMessage(tx, in, rfcClean)
+		if err != nil {
+			return "", false, err
+		}
+		if id != "" {
+			if err := fillJMAPSentMirror(tx, id, in, attRows, sanitizedHTML, attNames, nowMs); err != nil {
+				return "", false, err
+			}
+			return id, false, tx.Commit()
+		}
+	}
 	tid, err := resolveIngestThread(tx, in, rfcClean, recvMs, snippet)
 	if err != nil {
 		_ = tx.Rollback()
@@ -97,8 +113,8 @@ func IngestMessage(db *sql.DB, blobs *storage.BlobStore, hooks PipelineHooks, in
 			id, account_id, thread_id, remote_mailbox_id, remote_uid, rfc_message_id, in_reply_to, references_json,
 			folder, sender_name, sender_email, to_json, cc_json, subject, snippet, body_text, body_html_sanitized,
 			raw_blob_sha256, raw_headers, sent_at, received_at, is_unread, is_starred, has_attachments,
-			has_remote_images, security_json, meeting_invite_json, size_bytes
-		) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+			has_remote_images, security_json, meeting_invite_json, size_bytes, remote_msg_id, remote_blob_id, remote_thread_id
+		) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 	`,
 		msgID, in.AccountID, tid, in.RemoteMailboxID, in.RemoteUID, rfcClean,
 		strings.Trim(in.Parsed.InReplyTo, "<>"), string(refsJ), finalFolder,
@@ -106,6 +122,7 @@ func IngestMessage(db *sql.DB, blobs *storage.BlobStore, hooks PipelineHooks, in
 		in.Parsed.Subject, snippet, in.Parsed.BodyText, sanitizedHTML,
 		rawSHA, in.Parsed.RawHeaders, sentMs, recvMs, unreadInt, starInt, boolToInt(len(attNames) > 0),
 		boolToInt(hasRemoteImg), decision.SecurityJSON, decision.MeetingJSON, in.SizeBytes,
+		in.RemoteMsgID, in.RemoteBlobID, in.RemoteThreadID,
 	)
 	if err != nil {
 		_ = tx.Rollback()
@@ -113,6 +130,11 @@ func IngestMessage(db *sql.DB, blobs *storage.BlobStore, hooks PipelineHooks, in
 	}
 
 	insertIngestedAuxRows(tx, msgID, in.Parsed, attRows, attNames, decision.AddLabelIDs, nowMs)
+	if in.RemoteMsgID != "" {
+		if err := enqueueJMAPIngestDecisions(tx, in, msgID, finalFolder, unreadInt, starInt); err != nil {
+			return "", false, err
+		}
+	}
 	_ = mailproto.RefreshThreadStats(tx, tid)
 	if err := tx.Commit(); err != nil {
 		return "", false, err

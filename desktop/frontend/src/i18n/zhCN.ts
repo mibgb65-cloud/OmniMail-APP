@@ -6,12 +6,16 @@ import { contacts } from "./zh/contacts.ts";
 import { externalLink } from "./zh/externalLink.ts";
 import { imageLightbox } from "./zh/imageLightbox.ts";
 import { labelPopover } from "./zh/labelPopover.ts";
+import { jmap, jmapErrors } from "./zh/jmap.ts";
 import { mailList, reader, security } from "./zh/mailAndSecurity.ts";
 import { mailListBackfill } from "./zh/mailListBackfill.ts";
+import { mcp, mcpErrors } from "./zh/mcp.ts";
+import { networkProxy } from "./zh/networkProxy.ts";
 import { muse, museErrors } from "./zh/museMail.ts";
 import { onboarding } from "./zh/onboarding.ts";
 import { providerConnect } from "./zh/providerConnect.ts";
 import { overlaysPrimary } from "./zh/overlaysPrimary.ts";
+import { otp } from "./zh/otp.ts";
 import { overlaysSecondary } from "./zh/overlaysSecondary.ts";
 import {
   aiSensitiveGuard,
@@ -70,6 +74,10 @@ export const zhCN = {
   },
   muse,
   workbuddy,
+  jmap,
+  mcp,
+  networkProxy,
+  otp,
   updater,
   toasts,
   errors: {
@@ -77,6 +85,8 @@ export const zhCN = {
     ...sensitiveGuardErrors,
     ...museErrors,
     ...workbuddyErrors,
+    ...jmapErrors,
+    ...mcpErrors,
   },
 };
 

@@ -8,6 +8,7 @@ export type OAuthFailurePhase = "config" | "browser_auth" | "probe" | "vault";
 export type OAuthActionKind =
   | ""
   | "configure_client_id"
+  | "configure_proxy"
   | "outlook_enable_imap"
   | "outlook_confirm_mailbox"
   | "outlook_manage_alias"

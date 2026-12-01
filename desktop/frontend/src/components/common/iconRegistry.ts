@@ -69,6 +69,7 @@ import {
 } from "@heroicons/react/24/outline";
 
 import { CheckCheckIcon } from "./CheckCheckIcon.ts";
+import { PlugIcon } from "./PlugIcon.ts";
 // 语义名称供应用复用；组件对应设计稿里的 heroicons:<name> 图层。
 export const appIcons = {
   inbox: InboxIcon,
@@ -143,4 +144,5 @@ export const appIcons = {
   arrowRight: ArrowRightIcon,
   arrowLeft: ArrowLeftIcon,
   arrowUp: ArrowUpIcon,
+  plug: PlugIcon,
 };

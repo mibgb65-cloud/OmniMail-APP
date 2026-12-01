@@ -125,15 +125,24 @@ func (s *Scheduler) deliverSingleJob(ctx context.Context, sess *profilemgr.Sessi
 	sendCtx, cancel := context.WithTimeout(ctx, 60*time.Second)
 	var ep mailproto.EndpointConfig
 	var sendErr error
+	var jmapSentID string
 	transport := "SMTP"
 	if accDTO.SendMode == accounts.SendGraph {
 		transport = "Microsoft Graph"
 		sendErr = s.deliverGraph(sendCtx, sess, job.accountID, rawBytes, env.BccAddrs)
+	} else if accDTO.SendMode == accounts.SendJMAP {
+		transport = "JMAP Submission"
+		jmapSentID, sendErr = deliverJMAP(sendCtx, sess, accDTO, env, rawBytes)
+	} else if accDTO.SendMode == accounts.SendGmailAPI {
+		transport = "Gmail HTTPS API"
+		sendErr = s.deliverGmailAPI(sendCtx, sess, job.accountID, rawBytes, env.BccAddrs)
 	} else {
 		ep, _, sendErr = accounts.ResolveEndpointConfig(sendCtx, sess.DB, sess.Vault, s.tm, job.accountID)
 		if sendErr == nil {
 			if override != nil {
 				sendErr = override(sendCtx, ep, env.FromEmail, env.EnvelopeRecipients, rawBytes)
+			} else if ep.Provider == "gmail" {
+				transport, sendErr = s.deliverGmailSMTP(sendCtx, sess, job, ep, env, rawBytes)
 			} else {
 				sendErr = sendViaSMTP(sendCtx, ep, env.FromEmail, env.EnvelopeRecipients, rawBytes)
 			}
@@ -154,6 +163,9 @@ func (s *Scheduler) deliverSingleJob(ctx context.Context, sess *profilemgr.Sessi
 		UPDATE messages SET folder='sent', scheduled_at=0, outbox_error='', sent_at=?, received_at=?, is_unread=0
 		WHERE id=?
 	`, nowMs, nowMs, job.msgID)
+	if jmapSentID != "" {
+		mergeJMAPSentMirror(sess.DB, job, jmapSentID)
+	}
 	if job.draftID != "" {
 		_ = DeleteDraft(sess.DB, job.draftID)
 	}
@@ -164,7 +176,7 @@ func (s *Scheduler) deliverSingleJob(ctx context.Context, sess *profilemgr.Sessi
 	s.emitOutboxAndDelta(sess.DB, job.accountID, job.id, "sent", nowMs, "")
 
 	preset := mailproto.PresetByID(accDTO.Provider)
-	if accDTO.SendMode != accounts.SendGraph && override == nil && !preset.AutoAppendsSent {
+	if accDTO.SendMode == accounts.SendSMTP && override == nil && !preset.AutoAppendsSent {
 		go appendToRemoteSent(sess.Ctx, sess.DB, ep, rawBytes)
 	}
 }

@@ -64,7 +64,7 @@ func TestPipelineSourceAndFinalUnread(t *testing.T) {
 	notifications := 0
 	p.SetNotifier(func(ev NotifyMailEvent) {
 		notifications++
-		if ev.AccountTag != "T" || ev.AccountID != "a" || ev.MailID == "" {
+		if ev.ProfileID != s.Meta.ID || ev.AccountTag != "T" || ev.AccountID != "a" || ev.MailID == "" {
 			t.Error("通知元数据丢失")
 		}
 	})

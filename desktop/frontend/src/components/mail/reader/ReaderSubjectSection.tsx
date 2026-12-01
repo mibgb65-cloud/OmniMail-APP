@@ -6,6 +6,7 @@ import { Icon } from "../../common/Icon";
 import { ProviderIcon } from "../../common/ProviderIcon";
 import { Tooltip } from "../../common/Tooltip";
 import { LabelPickerPopover } from "../LabelPickerPopover";
+import { ReaderOtpBanner } from "./ReaderOtpBanner";
 
 export function ReaderSubjectSection({
   mail,
@@ -125,6 +126,7 @@ export function ReaderSubjectSection({
           {translatedSubject}
         </p>
       )}
+      {mail.otp && <ReaderOtpBanner mail={mail} />}
     </>
   );
 }

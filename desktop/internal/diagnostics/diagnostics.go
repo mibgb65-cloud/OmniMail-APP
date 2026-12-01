@@ -3,16 +3,18 @@ package diagnostics
 import (
 	"context"
 	"database/sql"
-	"net/http"
 	"strings"
 	"time"
 
 	"omnimail/internal/accounts"
 	"omnimail/internal/apperr"
+	"omnimail/internal/jmap"
 	"omnimail/internal/mailproto"
 	"omnimail/internal/oauth"
+	"omnimail/internal/outbox"
 	"omnimail/internal/profilemgr"
 	"omnimail/internal/security"
+	"omnimail/internal/sysproxy"
 )
 
 type SyncLogFilter struct {
@@ -72,12 +74,31 @@ func RunAccountDiagnostics(ctx context.Context, sess *profilemgr.Session, tm *oa
 		return DiagnosticReport{}, apperr.New(apperr.CodeNotFound, "当前空间尚无邮箱账户可供诊断")
 	}
 	ep, dto, err := accounts.ResolveEndpointConfig(ctx, sess.DB, sess.Vault, tm, accountID)
+	proxyHint := connectionProxyHint()
+	if dto.Protocol == "jmap" {
+		cfg := accounts.JMAPConnectRequest(dto)
+		if sess.Vault != nil {
+			cfg.Secret, _ = sess.Vault.Get(accounts.VaultJMAPKey(dto.ID))
+		}
+		probeCtx, cancel := context.WithTimeout(ctx, 25*time.Second)
+		defer cancel()
+		rep := jmap.TestConnection(probeCtx, accounts.JMAPConfig(cfg))
+		return DiagnosticReport{AccountID: dto.ID, Email: dto.Email, ProxyHint: proxyHint,
+			OK: rep.OK, Summary: rep.Summary, Steps: rep.Steps}, nil
+	}
 	if err != nil {
 		return DiagnosticReport{}, err
 	}
 	probeCtx, cancel := context.WithTimeout(ctx, 25*time.Second)
 	defer cancel()
-	rep := mailproto.TestConnection(probeCtx, ep)
+	var rep mailproto.ConnectionTestReport
+	if dto.SendMode == accounts.SendGmailAPI {
+		rep = mailproto.TestConnectionWithSendProbe(probeCtx, ep, "Gmail API · HTTPS 443", func(ctx context.Context) error {
+			return outbox.ProbeGmailAPI(ctx, ep.Secret)
+		})
+	} else {
+		rep = mailproto.TestConnection(probeCtx, ep)
+	}
 	steps := append([]mailproto.ProbeStepResult{}, rep.Steps...)
 	overallOK := rep.OK
 	summary := security.RedactSensitive(rep.Summary)
@@ -100,12 +121,6 @@ func RunAccountDiagnostics(ctx context.Context, sess *profilemgr.Session, tm *oa
 		}
 	}
 
-	proxyHint := "直连（未检测到显式 HTTP_PROXY）"
-	if req, rErr := http.NewRequest(http.MethodGet, "https://example.com", nil); rErr == nil {
-		if u, pErr := http.ProxyFromEnvironment(req); pErr == nil && u != nil {
-			proxyHint = "检测到系统环境变量代理: " + u.Host
-		}
-	}
 	return DiagnosticReport{
 		AccountID: dto.ID,
 		Email:     dto.Email,
@@ -114,6 +129,24 @@ func RunAccountDiagnostics(ctx context.Context, sess *profilemgr.Session, tm *oa
 		Summary:   summary,
 		Steps:     steps,
 	}, nil
+}
+
+func connectionProxyHint() string {
+	policy := sysproxy.GetActiveProxyPolicy()
+	switch policy.Mode {
+	case "off":
+		return "强制直连"
+	case "custom":
+		if policy.Address == "" {
+			return "自定义代理配置无效，外部连接已阻止"
+		}
+		return "自定义代理（严格模式）：" + security.RedactSensitive(policy.Address)
+	default:
+		if detected, enabled := sysproxy.InspectSystemProxy(); enabled {
+			return "跟随系统代理，检测到：" + detected
+		}
+		return "跟随系统代理，未检测到代理"
+	}
 }
 
 func ListSyncLogs(db *sql.DB, f SyncLogFilter) ([]SyncLogEntry, error) {

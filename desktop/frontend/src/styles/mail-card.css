@@ -12,9 +12,11 @@
   cursor: pointer;
   flex-shrink: 0;
   overflow: hidden;
+  /* 悬停与选中都用短时长交叉过渡；原先 100ms 近似瞬跳，点选时显得生硬 */
   transition:
-    background var(--dur-instant) var(--ease-standard),
-    border-color var(--dur-instant) var(--ease-standard);
+    background var(--dur-fast) var(--ease-standard),
+    border-color var(--dur-fast) var(--ease-standard),
+    box-shadow var(--dur-fast) var(--ease-standard);
 }
 
 .mail-card:hover {

@@ -41,14 +41,14 @@ test("添加邮箱双栏选型：三分类统计、企业邮箱分组与奇数�
   const merged = mergePickerPresets(legacyPresets);
   const counts = countProvidersByCategory(merged);
   assert.equal(counts.agent, PROVIDERS_AGENT.length);
-  assert.equal(counts.standard, 9);
+  assert.equal(counts.standard, 11);
   assert.equal(counts.enterprise, 6);
-  assert.equal(counts.total, 17);
+  assert.equal(counts.total, 19);
 
   const allView = filterPickerDirectory(merged, "all", "");
-  assert.equal(allView.matched.length, 17);
+  assert.equal(allView.matched.length, 19);
   assert.equal(allView.agentItems.length, 2);
-  assert.equal(allView.standardItems.length, 9);
+  assert.equal(allView.standardItems.length, 11);
   assert.equal(allView.enterpriseItems.length, 6);
   assert.equal(allView.showCustomBalanceCard, true);
 
@@ -60,7 +60,7 @@ test("添加邮箱双栏选型：三分类统计、企业邮箱分组与奇数�
   assert.equal(agentView.showCustomBalanceCard, false);
 
   const stdView = filterPickerDirectory(merged, "standard", "");
-  assert.equal(stdView.matched.length, 9);
+  assert.equal(stdView.matched.length, 11);
   assert.equal(stdView.showCustomBalanceCard, true);
 
   const entView = filterPickerDirectory(merged, "enterprise", "");

@@ -23,6 +23,40 @@ const BUILTIN_TEXT_EN: Record<string, string> = {
   "正在连接收件服务器…": "Connecting to incoming server…",
   "正在读取邮件文件夹…": "Discovering mail folders…",
   "正在同步收件箱邮件…": "Syncing inbox messages…",
+  "正在同步 JMAP 邮件…": "Syncing JMAP mail…",
+  "JMAP 同步失败": "JMAP sync failed",
+  "JMAP 连接验证通过": "JMAP connection verified",
+  "已确定 Session 端点": "Session endpoint found",
+  "JMAP Session 鉴权通过": "JMAP Session authenticated",
+  "Mail 与 Submission 均可用": "Mail and Submission are available",
+  "Mail 可用；服务器未提供 Submission，账户只能收件":
+    "Mail is available; sending is not supported",
+  "SSE 实时推送可用": "SSE live push is available",
+  "实时推送暂不可用，将改用定时轮询":
+    "Live push is unavailable; the app will use polling",
+  "请核对邮箱域名，或手动填写 JMAP Session URL":
+    "Check the email domain or enter a JMAP Session URL",
+  "请核对令牌、密码或服务器证书":
+    "Check the token, password, or server certificate",
+  "请确认服务器已启用 JMAP Mail 能力":
+    "Check that JMAP Mail is enabled on the server",
+  "无法读取邮箱文件夹，请检查 JMAP 访问权限":
+    "Could not list folders; check JMAP access permissions",
+  "请检查 JMAP 实时推送权限": "Check JMAP live push permissions",
+  "465 端口受限，已自动切换为 587 STARTTLS 发信通道":
+    "Port 465 is blocked. Sending switched to STARTTLS on port 587.",
+  "SMTP 端口受限，已自动切换为 Gmail API（HTTPS 443）发信":
+    "SMTP ports are blocked. Sending switched to the Gmail API over HTTPS 443.",
+  "收件已验证，Gmail HTTPS 发信可用":
+    "Incoming mail verified. Gmail sending over HTTPS is available.",
+  "代理无法建立连接，请检查代理地址、端口和节点":
+    "The proxy could not connect. Check its address, port, and server.",
+  "无法通过当前代理连接发件服务器，请检查代理地址、端口和节点":
+    "The proxy could not reach the outgoing mail server. Check the proxy address, port, and server.",
+  "当前网络或代理节点可能屏蔽 SMTP 端口（465/587）。请配置代理、切换支持 SMTP 的节点，或改用支持 HTTPS 443 发信的 Google OAuth 授权。":
+    "The network or proxy may block SMTP ports 465 and 587. Configure another proxy that supports SMTP, or use Google OAuth to send over HTTPS 443.",
+  "请在 Google Cloud 项目中启用 Gmail API，并重新授权。":
+    "Enable the Gmail API in your Google Cloud project, then authorize again.",
   邮箱同步已完成: "Mailbox sync complete",
   未能读取邮箱凭据: "Could not read mailbox credentials",
   未能连接收件服务器: "Could not connect to incoming server",

@@ -5,6 +5,9 @@ import (
 	"net"
 	"strings"
 	"time"
+
+	"omnimail/internal/config"
+	"omnimail/internal/sysproxy"
 )
 
 var lookupMXFn = func(domain string) ([]*net.MX, error) {
@@ -70,6 +73,9 @@ func ResolveProviderByEmail(email string) ProviderPreset {
 	}
 	domain := cleaned[at+1:]
 
+	if IsFastmailDomain(domain) {
+		return PresetByID("fastmail")
+	}
 	if isOutlookConsumerDomain(domain) {
 		p := PresetByID("outlook")
 		p.DefaultSmtpHost = "smtp-mail.outlook.com"
@@ -119,6 +125,13 @@ func ResolveProviderByEmail(email string) ProviderPreset {
 
 	if strings.HasSuffix(domain, ".onmicrosoft.com") {
 		return PresetByID("outlook")
+	}
+
+	if sysproxy.GetActiveProxyPolicy().Mode == config.ProxyModeCustom {
+		// 系统 DNS 发现不能走 CONNECT。严格模式只给出预填值，实际目标由代理解析。
+		custom := PresetByID("imap")
+		custom.DefaultImapHost, custom.DefaultSmtpHost = "imap."+domain, "smtp."+domain
+		return custom
 	}
 
 	if mxRecords, err := lookupMXFn(domain); err == nil && len(mxRecords) > 0 {

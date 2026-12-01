@@ -2,12 +2,14 @@ import { useRef, type CSSProperties, type MouseEvent } from "react";
 import { MailAiSidebar } from "./components/ai/MailAiSidebar";
 import { useAiPanelResize } from "./components/ai/useAiPanelResize";
 import { ToastStack } from "./components/common/ToastStack";
+import { OtpFloatingOverlay } from "./components/common/OtpFloatingCard";
 import { ComposeDock } from "./components/compose/ComposeDock";
 import { ComposeModal } from "./components/compose/ComposeModal";
 import { ContactsSidebar } from "./components/contacts/ContactsSidebar";
 import { DuplicateCenter } from "./components/contacts/duplicates/DuplicateCenter";
 import { useContactsNavState } from "./components/contacts/ContactsWorkspace";
 import { TranslationProvider } from "./components/mail/translation/TranslationContext";
+import { McpSendApprovalDock } from "./components/mcp/McpSendApprovalDock";
 import { ConnectSyncDock } from "./components/onboarding/ConnectSyncDock";
 import { OnboardingScreen } from "./components/onboarding/OnboardingScreen";
 import { OverlayRouter } from "./components/overlays/OverlayRouter";
@@ -117,10 +119,12 @@ function OmniMailShell() {
           <>
             <ComposeModal />
             <ComposeDock />
+            <McpSendApprovalDock />
           </>
         )}
         <ConnectSyncDock />
         <OverlayRouter />
+        {!isOnboarding && <OtpFloatingOverlay />}
         <ToastStack
           toasts={toastStore.toasts}
           onDismiss={toastStore.dismissToast}

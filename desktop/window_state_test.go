@@ -25,6 +25,27 @@ func TestMainWindowEstablishesNormalGeometryBeforeRestoringMaximised(t *testing.
 	}
 }
 
+func TestSilentWindowRestoresMaximisedOnlyAfterFirstShow(t *testing.T) {
+	for _, hidden := range []bool{true, false} {
+		r := newWindowMaximiseRestore(true, hidden)
+		if !r.pending.Load() || r.claim() {
+			t.Fatal("未就绪时应保留标记但不能提前最大化")
+		}
+		r.ready.Store(true)
+		if hidden && r.claim() {
+			t.Fatal("WebView 就绪后不可提前打开静默窗口")
+		}
+		r.visible.Store(true)
+		if !r.claim() || r.claim() || !r.pending.Load() {
+			t.Fatal("首次唤醒只允许一次最大化，期间保护持久化标记")
+		}
+		r.finished()
+		if r.pending.Load() || r.claim() {
+			t.Fatal("已完成的恢复不应重复执行")
+		}
+	}
+}
+
 func TestMainWindowOptionsPlatformBranchesAndBuildInfo(t *testing.T) {
 	geom := WindowGeometryState{Width: 1440, Height: 900}
 
@@ -37,9 +58,10 @@ func TestMainWindowOptionsPlatformBranchesAndBuildInfo(t *testing.T) {
 	if macOpts.Frameless {
 		t.Fatal("macOS 主窗口必须设置 Frameless=false 以保留原生系统红绿灯")
 	}
-	if macOpts.Mac.TitleBar != application.MacTitleBarHiddenInset {
-		t.Fatalf("macOS 主窗口必须启用 MacTitleBarHiddenInset，实际为 %+v", macOpts.Mac.TitleBar)
-	}
+	// 顶栏直接覆盖标题栏：用 MacTitleBarHidden（不带工具栏）而不是 HiddenInset，
+	// 否则工具栏会额外占位，顶栏与红绿灯的垂直间距无法压到 30pt 拖拽区。
+	// 外壳参数的完整断言集中在 window_chrome_test.go，那里不限定平台。
+	assertMacWindowShell(t, macOpts)
 
 	info := (&DesktopService{}).GetAppBuildInfo()
 	if info.Platform == "" || info.Arch == "" {

@@ -92,9 +92,12 @@ export async function runCredentialConnectFlow(
       }));
       return;
     }
-    const created = await p
-      .getDeps()
-      .addAccount({ ...p.reqCopy, skipProbe: true });
+    const created = await p.getDeps().addAccount({
+      ...p.reqCopy,
+      smtpPort: probe.resolvedSmtpPort || p.reqCopy.smtpPort,
+      smtpSecurity: probe.resolvedSmtpSecurity || p.reqCopy.smtpSecurity,
+      skipProbe: true,
+    });
     wipeDraftSecretInPlace(p.draftCopy);
     if (p.myEpoch !== p.getEpoch() || !p.isTaskActive(p.taskId)) {
       return;

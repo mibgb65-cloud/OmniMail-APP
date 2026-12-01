@@ -12,7 +12,9 @@ import { useAppActions } from "./useAppActions";
 import { useComposeStore } from "./useComposeStore";
 import { useDesktopBridge } from "./useDesktopBridge";
 import { useMailStore } from "./useMailStore";
+import { useNotificationMailBridge } from "./useNotificationMailBridge";
 import { useMarkAllRead } from "./useMarkAllRead";
+import { useMcpStore } from "./useMcpStore";
 import { useMuseMailStore } from "./useMuseMailStore";
 import { useSendMailAction } from "./useSendMailAction";
 import { useWorkspaceShortcuts } from "./useShortcuts";
@@ -52,6 +54,12 @@ function useAppController() {
     workspace.settings.defaultSendAccountId,
     `${workspace.activeProfileId}:${mailStore.selectedMail?.id ?? ""}`,
   );
+  const mcpStore = useMcpStore({
+    activeProfileId: workspace.activeProfileId,
+    applySettingsFromBackend: workspace.applySettingsFromBackend,
+    openSavedDraft: composeStore.openSavedDraft,
+    pushToast: toastStore.pushToast,
+  });
   const updateCore = useUpdateStore({
     hasActiveComposeDraft: Boolean(composeStore.draft),
     pushToast: toastStore.pushToast,
@@ -92,17 +100,8 @@ function useAppController() {
   ]);
 
   const desktopBridge = useDesktopBridge({
-    accounts: workspace.accounts,
-    manualSyncPending: workspace.manualSyncPending,
-    syncLabel: workspace.syncLabel,
-    settings: workspace.settings,
-    applySettingsFromBackend: workspace.applySettingsFromBackend,
-    setScreen: workspace.setScreen,
-    setOverlay: workspace.setOverlay,
-    setBannerMode: workspace.setBannerMode,
-    setSyncLabel: workspace.setSyncLabel,
-    updateAccount: workspace.updateAccount,
-    refreshProfilesAndAccounts: workspace.refreshProfilesAndAccounts,
+    ...workspace,
+    ...useNotificationMailBridge(workspace, mailStore.notificationActions),
     onResetStoresForSwitch,
     onMailDelta: (addedIds) => {
       refreshAfterMailDelta(addedIds);
@@ -174,6 +173,7 @@ function useAppController() {
     museStore,
     workBuddyStore,
     composeStore,
+    mcpStore,
     updateStore,
     aiStore,
     toastStore,

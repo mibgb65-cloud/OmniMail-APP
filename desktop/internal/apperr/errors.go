@@ -13,6 +13,8 @@ const (
 	CodeIdentityLocked         = "ERR_IDENTITY_LOCKED"
 	CodeUndoWindowExpired      = "ERR_UNDO_WINDOW_EXPIRED"
 	CodeAiDisabled             = "ERR_AI_DISABLED"
+	CodeOtpNotConfigured       = "ERR_OTP_NOT_CONFIGURED"
+	CodeOtpProviderFailed      = "ERR_OTP_PROVIDER_FAILED"
 	CodeAiConsentRequired      = "ERR_AI_CONSENT_REQUIRED"
 	CodeAiSensitiveBlocked     = "ERR_AI_SENSITIVE_BLOCKED"
 	CodeAiSensitiveSoftBlocked = "ERR_AI_SENSITIVE_SOFT_BLOCKED"
@@ -22,11 +24,15 @@ const (
 	CodeInvalidInput           = "ERR_INVALID_INPUT"
 	CodeNotFound               = "ERR_NOT_FOUND"
 	CodeConnFailed             = "ERR_CONN_FAILED"
+	CodeProxyUnreachable       = "ERR_PROXY_UNREACHABLE"
 	CodeSMTPAuthDisabled       = "ERR_SMTP_AUTH_DISABLED"
 	CodeReceiveOnly            = "ERR_RECEIVE_ONLY"
 	CodeDeliveryUnconfirmed    = "ERR_DELIVERY_UNCONFIRMED"
 	CodeCertUntrusted          = "ERR_CERT_UNTRUSTED"
 	CodeInternal               = "ERR_INTERNAL"
+	CodeJMAPDiscoveryFailed    = "ERR_JMAP_DISCOVERY_FAILED"
+	CodeJMAPCapabilityMissing  = "ERR_JMAP_CAPABILITY_MISSING"
+	CodeJMAPStateExpired       = "ERR_JMAP_STATE_EXPIRED"
 
 	CodeMuseNotLoggedIn     = "ERR_MUSE_NOT_LOGGED_IN"
 	CodeMuseAuthExpired     = "ERR_MUSE_AUTH_EXPIRED"
@@ -46,6 +52,18 @@ const (
 	CodeWBAttachmentTooLarge = "ERR_WB_ATTACHMENT_TOO_LARGE"
 	CodeWBGatewayFailed      = "ERR_WB_GATEWAY_FAILED"
 	CodeWBCancelled          = "ERR_WB_CANCELLED"
+
+	CodeMcpDisabled          = "ERR_MCP_DISABLED"
+	CodeMcpPaused            = "ERR_MCP_PAUSED"
+	CodeMcpUnauthorized      = "ERR_MCP_UNAUTHORIZED"
+	CodeMcpForbidden         = "ERR_MCP_FORBIDDEN"
+	CodeMcpProfileLocked     = "ERR_MCP_PROFILE_LOCKED"
+	CodeMcpProfileInactive   = "ERR_MCP_PROFILE_INACTIVE"
+	CodeMcpSensitiveBlocked  = "ERR_MCP_SENSITIVE_BLOCKED"
+	CodeMcpRateLimited       = "ERR_MCP_RATE_LIMITED"
+	CodeMcpPortInUse         = "ERR_MCP_PORT_IN_USE"
+	CodeMcpApprovalExpired   = "ERR_MCP_APPROVAL_EXPIRED"
+	CodeMcpAttachmentBlocked = "ERR_MCP_ATTACHMENT_BLOCKED"
 )
 
 // AppError 统一格式化为 "[ERR_CODE] 中文人类可读提示"，方便前端精准识别错误码。

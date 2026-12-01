@@ -19,7 +19,13 @@ export function useMailReaderEffects(
         setMails((p) =>
           p.map((m) =>
             m.id === targetId
-              ? { ...m, ...detail, id: targetId, unread: m.unread }
+              ? {
+                  ...m,
+                  ...detail,
+                  id: targetId,
+                  unread: m.unread,
+                  otp: detail.otp ?? m.otp,
+                }
               : m,
           ),
         );

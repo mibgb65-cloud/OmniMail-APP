@@ -14,6 +14,7 @@ import {
   resolveExternalFixAction,
 } from "./oauthStatusDerived";
 import { ProbeReportList } from "./ProbeReportList";
+import { needsProxyAction, ProxyProbeActions } from "./ProxyProbeActions";
 import { ProviderConnectInfoBanner } from "./ProviderConnectShell";
 import type { OAuthUiStage } from "./useOAuthFlowSession";
 
@@ -30,6 +31,7 @@ export function OAuthStatusColumn({
   onCopyLink,
   onSwitchAppPassword,
   onOpenOAuthSettings,
+  onConfigureProxy,
 }: {
   provider: ProviderId;
   stage: OAuthUiStage;
@@ -43,8 +45,9 @@ export function OAuthStatusColumn({
   onCopyLink: () => void;
   onSwitchAppPassword: () => void;
   onOpenOAuthSettings: () => void;
+  onConfigureProxy?: () => void;
 }) {
-  const { t } = useI18n();
+  const { t, localizeText } = useI18n();
   const waiting = stage === "waiting";
   const verifying = stage === "verifying";
   const isOutlook = provider === "outlook";
@@ -70,7 +73,7 @@ export function OAuthStatusColumn({
     ? verifyingEmail
       ? t("onboarding.oauthVerifyingHint", { email: verifyingEmail })
       : t("onboarding.oauthExchangingHint")
-    : errorMsg || defaultHint;
+    : localizeText(errorMsg) || defaultHint;
 
   const extFix = isProbeOrVault ? resolveExternalFixAction(actionKind) : null;
   const showAppPwd =
@@ -116,6 +119,9 @@ export function OAuthStatusColumn({
 
         {isProbeOrVault && report && <ProbeReportList report={report} />}
         {mailboxForm}
+        {!verifying && needsProxyAction(report, actionKind) && (
+          <ProxyProbeActions onConfigure={onConfigureProxy} />
+        )}
 
         {!verifying &&
           (extFix || showAppPwd || showClientIdBtn || showCopyBtn) && (

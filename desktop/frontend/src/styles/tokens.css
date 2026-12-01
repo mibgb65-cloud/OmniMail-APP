@@ -1,6 +1,16 @@
 /* OmniMail 设计令牌：严格对应 OmniMail-redesign.fig 的 Theme、Overlay 与 Motion 变量 */
 :root,
 [data-theme="light"] {
+  --otp-code-ink: #312e81;
+  --otp-exp-bg: #eaeff5;
+  --otp-exp-fg: #5e6b7e;
+  --tag-jmap-bg: #e0f2fe;
+  --tag-jmap-border: #bae6fd;
+  --tag-jmap-fg: #0369a1;
+  --sse-live-ink: #15803d;
+  --sse-live-bg: #ecfdf3;
+  --sse-warn-ink: #b45309;
+  --sse-warn-bg: #fffbeb;
   color-scheme: light;
 
   --bg-canvas: #eff2f6;
@@ -81,6 +91,10 @@
   --dur-fast: 150ms;
   --dur-base: 200ms;
   --dur-emphasis: 240ms;
+  /* 主视图互切（收件箱 / 联系人 / Muse / WorkBuddy）专用时长：
+     一次切换要同时跑完旧视图退场与新视图入场，需要比普通强调动效更长才连贯 */
+  --dur-route-exit: 120ms;
+  --dur-route-enter: 320ms;
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
   --ease-enter: cubic-bezier(0.05, 0.7, 0.1, 1);
   --ease-exit: cubic-bezier(0.3, 0, 0.8, 0.15);
@@ -101,6 +115,16 @@
 }
 
 [data-theme="dark"] {
+  --otp-code-ink: #e0e7ff;
+  --otp-exp-bg: #1f2737;
+  --otp-exp-fg: #8292a8;
+  --tag-jmap-bg: #102a43;
+  --tag-jmap-border: #1e4e79;
+  --tag-jmap-fg: #38bdf8;
+  --sse-live-ink: #4ade80;
+  --sse-live-bg: #0f291e;
+  --sse-warn-ink: #fbbf24;
+  --sse-warn-bg: #2b2110;
   color-scheme: dark;
 
   --bg-canvas: #0b0e14;

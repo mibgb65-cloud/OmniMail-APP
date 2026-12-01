@@ -45,6 +45,8 @@ export const CONCISE_PROVIDER_LABELS: Record<
   zoho_exmail: { zh: "Zoho", en: "Zoho" },
   workbuddy: { zh: "WorkBuddy", en: "WorkBuddy" },
   muse: { zh: "Muse", en: "Muse" },
+  fastmail: { zh: "Fastmail", en: "Fastmail" },
+  jmap: { zh: "JMAP", en: "JMAP" },
 };
 
 const LEGACY_AUTO_PREFIXES = new Set([

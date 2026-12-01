@@ -18,17 +18,19 @@ const rootDir = path.resolve(
   "..",
 );
 
-test("15 家内置个人与企业服务商均补齐 domainHint、https 官方指引链接与 3 步准备文案", () => {
+test("内置服务商与通用 JMAP 提供 domainHint 和三步指引，官方指引仅使用 HTTPS", () => {
   const expectedIds = [
     "gmail",
     "outlook",
     "qq",
     "netease",
     "linuxdo",
+    "fastmail",
     "nevermail",
     "yandex",
     "icloud",
     "yahoo",
+    "jmap",
     "tencent_exmail",
     "aliyun_exmail",
     "netease_exmail",
@@ -43,11 +45,11 @@ test("15 家内置个人与企业服务商均补齐 domainHint、https 官方指
 
   for (const item of PROVIDER_CATALOG) {
     assert.ok(item.domainHint.trim().length > 0, `${item.id} domainHint empty`);
-    assert.match(
-      item.officialGuideUrl,
-      /^https:\/\//,
-      `${item.id} officialGuideUrl must be https`,
-    );
+    if (item.id === "jmap") {
+      assert.equal(item.officialGuideUrl, "");
+    } else {
+      assert.match(item.officialGuideUrl, /^https:\/\//, item.id);
+    }
     assert.equal(item.steps.length, 3, `${item.id} must have 3 steps`);
 
     const enItem = localizeProviderPreset(item, "en-US");

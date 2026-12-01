@@ -7,8 +7,12 @@ import (
 
 func TestProviderPresetsAndEmailResolution(t *testing.T) {
 	presets := ListProviderPresets()
-	if len(presets) != 16 {
-		t.Fatalf("期望内置 16 家服务商预设（9 常规 + 6 企业 + 1 通用 IMAP），实际: %d", len(presets))
+	if len(presets) != 18 {
+		t.Fatalf("期望内置 18 项服务商预设，实际: %d", len(presets))
+	}
+	if preset := ResolveProviderByEmail("user@fastmail.fm"); preset.ID != "fastmail" ||
+		preset.Protocol != "jmap" || preset.DefaultJmapSessionURL != FastmailSessionURL {
+		t.Fatal("Fastmail 预设解析异常")
 	}
 	if presets[len(presets)-1].ID != "imap" {
 		t.Fatalf("末尾兜底预设必须保持为 imap，实际: %s", presets[len(presets)-1].ID)

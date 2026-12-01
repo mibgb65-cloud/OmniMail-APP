@@ -4,6 +4,9 @@ import "time"
 
 func DefaultAppSettings() AppSettings {
 	return AppSettings{
+		ProxyMode:                     ProxyModeSystem,
+		ProxyProtocol:                 ProxyProtoHTTP,
+		OtpSettings:                   OtpSettings{OtpEngine: OtpEngineClairic, OtpShowCodeInSystemToast: true, OtpMarkReadOnCopy: true},
 		Theme:                         "light",
 		ThemePreference:               "system",
 		Language:                      "zh-CN",
@@ -49,11 +52,15 @@ func DefaultAppSettings() AppSettings {
 			RepliedCount:              0,
 		},
 		AttachmentCacheLimitGb: 2.0,
+		McpEnabled:             false,
+		McpPort:                DefaultMcpPort,
+		McpPaused:              false,
 	}
 }
 
 func ApplySettingsPatch(cur AppSettings, p AppSettingsPatch) AppSettings {
 	out := cur
+	out.OtpSettings.apply(p.OtpSettingsPatch)
 	if p.Theme != nil && (*p.Theme == "light" || *p.Theme == "dark") {
 		out.Theme = *p.Theme
 	}
@@ -163,6 +170,15 @@ func ApplySettingsPatch(cur AppSettings, p AppSettingsPatch) AppSettings {
 	}
 	if p.AttachmentCacheLimitGb != nil && *p.AttachmentCacheLimitGb >= 0.2 && *p.AttachmentCacheLimitGb <= 100 {
 		out.AttachmentCacheLimitGb = *p.AttachmentCacheLimitGb
+	}
+	if p.McpEnabled != nil {
+		out.McpEnabled = *p.McpEnabled
+	}
+	if p.McpPort != nil && ValidateMcpPort(*p.McpPort) == nil {
+		out.McpPort = *p.McpPort
+	}
+	if p.McpPaused != nil {
+		out.McpPaused = *p.McpPaused
 	}
 	if p.OAuthGoogleClientID != nil {
 		out.OAuthGoogleClientID = *p.OAuthGoogleClientID

@@ -31,6 +31,12 @@ export interface ProviderGuideDraftSnapshot {
   imapPort: number;
   smtpHost: string;
   smtpPort: number;
+  jmap?: {
+    authMode: "token" | "basic";
+    sessionUrl: string;
+    username: string;
+    certFingerprint?: string;
+  };
 }
 
 export interface ManualImapDraftSnapshot {

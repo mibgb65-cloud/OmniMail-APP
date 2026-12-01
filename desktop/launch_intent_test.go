@@ -1,0 +1,69 @@
+package main
+
+import (
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"omnimail/internal/events"
+)
+
+func TestExtractNotificationIntentAndLegacyActivations(t *testing.T) {
+	target := events.OpenMailIntent{ProfileID: "personal", AccountID: "acc-12", MailID: "msg-a_b"}
+	intent := extractLaunchIntent([]string{`"` + toastURI(target) + `"`})
+	if intent.OpenMail == nil || *intent.OpenMail != target || intent.WakeOnly {
+		t.Fatal("邮件通知目标未解析")
+	}
+	if got := extractLaunchIntent([]string{wakeToastURI}); !got.WakeOnly || got.OpenMail != nil {
+		t.Fatal("仅唤醒协议不应带有邮件目标")
+	}
+	for _, ext := range []string{".eml", ".ics"} {
+		path := filepath.Join(t.TempDir(), "mail"+ext)
+		got := extractLaunchIntent([]string{"mailto:alice@example.test", path})
+		if got.MailtoURL == "" || got.FilePath != path {
+			t.Fatal("原有 mailto 或文件关联回归")
+		}
+	}
+}
+
+func TestNotificationIntentRejectsInjectionAndOversizedParameters(t *testing.T) {
+	const good = "omnimail://open-mail?profile=personal&account=a&mail=m"
+	bad := []string{
+		good + "&mail=other", good + "&subject=test", good + "#x", good + "%0a",
+		good + "%2541", good + "%00", good + "%2f..", good + "%3Fx", good + "%22", good + ";mail=other",
+		"\n" + good, good + strings.Repeat("x", 129), good + strings.Repeat("a", 1500),
+		"omnimail://u@open-mail?profile=a&account=b&mail=c",
+		"omnimail://open-mail:443?profile=a&account=b&mail=c",
+		"omnimail://open-mail/path?profile=a&account=b&mail=c",
+		"omnimail://open-mail?profile=a&account=b&mail=邮件",
+		"omnimail://open?mail=a",
+	}
+	for i, input := range bad {
+		got := extractLaunchIntent([]string{input})
+		if got.OpenMail != nil || got.WakeOnly {
+			t.Errorf("非法协议输入 #%d 未被拦截", i)
+		}
+	}
+}
+
+func TestNotificationBeforeBootstrapIsConsumedOnce(t *testing.T) {
+	target := events.OpenMailIntent{ProfileID: "personal", AccountID: "account", MailID: "mail"}
+	root := t.TempDir()
+	svc := NewDesktopService(&DesktopStateStore{configRoot: root, localRoot: root}, LaunchIntent{MailtoURL: "mailto:test@example.test"})
+	svc.forwardLaunchIntent(nil, LaunchIntent{OpenMail: &target})
+	first := svc.GetBootstrapState().LaunchIntent
+	if first.MailtoURL == "" || first.OpenMail == nil || *first.OpenMail != target {
+		t.Fatal("早到的第二实例意图未与冷启动载荷合并")
+	}
+	if second := svc.GetBootstrapState().LaunchIntent; second.OpenMail != nil || second.MailtoURL != "" {
+		t.Fatal("启动意图只能消费一次")
+	}
+}
+
+func TestNotificationProtocolCannotInjectOtherLaunchCommands(t *testing.T) {
+	args := []string{"OmniMail.exe", toastActivationFlag, wakeToastURI, "--quit-existing", "--silent-tray"}
+	if isQuitExistingRequest(args) || shouldHideMainWindowOnBoot(args, DesktopPreferences{}) ||
+		extractLaunchIntent(args).WakeOnly {
+		t.Fatal("协议激活的多余参数不能触发退出、隐藏或邮件跳转")
+	}
+}

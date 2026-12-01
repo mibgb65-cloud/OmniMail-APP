@@ -45,7 +45,12 @@ function renderModal(
   switch (ov.type) {
     case "settings":
       return (
-        <SettingsModal initialTab={ov.tab} initialAccountId={ov.accountId} />
+        <SettingsModal
+          key={ov.focusProxy ? "proxy" : undefined}
+          initialTab={ov.tab}
+          initialAccountId={ov.accountId}
+          focusProxy={ov.focusProxy}
+        />
       );
     case "command-palette":
       return <CommandPaletteModal />;
@@ -77,6 +82,7 @@ function renderModal(
     case "profile-manage":
       return (
         <ProfileManageModal
+          key={ov.targetProfileId ?? "current"}
           initialMode={ov.mode}
           targetProfileId={ov.targetProfileId}
         />
@@ -160,13 +166,11 @@ function renderModal(
 }
 
 export const OVERLAY_EXIT_MS = 180;
-
 export function OverlayRouter() {
   const { workspace } = useApp();
   const active = workspace.overlay.type === "none" ? null : workspace.overlay;
   const { rendered, closing } = useValuePresence(active, OVERLAY_EXIT_MS);
   if (!rendered) return null;
-
   const isConnectSuite = isConnectSuiteOverlay(rendered);
   const rootKey = isConnectSuite ? "connect-suite" : rendered.type;
   const stageDir =

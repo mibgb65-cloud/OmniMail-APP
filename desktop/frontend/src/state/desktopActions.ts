@@ -11,7 +11,12 @@ import {
 import type { PickedFileInfo } from "../../bindings/omnimail/models";
 import { t } from "../i18n";
 import type { AppSettings } from "../types/settings";
+import type { AccountStatusEvent } from "./accountSyncState";
 import { addedMailIds } from "./mailListArrivalPolicy";
+import {
+  parseNotificationMailIntent,
+  type NotificationMailIntent,
+} from "./notificationMailIntent";
 import { isWailsDesktop, parseMailtoUrl } from "./storageHelpers";
 import { isLiveSyncProgress, type LiveSyncProgress } from "./syncProgress";
 
@@ -67,12 +72,9 @@ export interface RuntimeEventHandlers {
   onTrayCompose: (to?: string[], subject?: string, body?: string) => void;
   onTraySyncAll: () => void;
   onOpenExternalFile: (fileName: string) => void;
+  onOpenNotification?: (target: NotificationMailIntent) => void;
   onProfileSwitched: () => void;
-  onAccountStatus: (p: {
-    accountId: string;
-    status: string;
-    lastError?: string;
-  }) => void;
+  onAccountStatus: (p: AccountStatusEvent) => void;
   onSyncProgress: (p: LiveSyncProgress) => void;
   onMailDelta?: (addedIds: readonly string[]) => void;
   onAttachmentProgress?: (p: {
@@ -108,13 +110,7 @@ export function useDesktopRuntimeEvents(h: RuntimeEventHandlers) {
       Events.On("omnimail:profile:switched", () => h.onProfileSwitched()),
       Events.On("omnimail:account:status", (ev) => {
         if (ev.data && typeof ev.data === "object") {
-          h.onAccountStatus(
-            ev.data as {
-              accountId: string;
-              status: string;
-              lastError?: string;
-            },
-          );
+          h.onAccountStatus(ev.data as AccountStatusEvent);
         }
       }),
       Events.On("omnimail:sync:progress", (ev) => {
@@ -147,9 +143,13 @@ export function useDesktopRuntimeEvents(h: RuntimeEventHandlers) {
         }
       }),
       Events.On("omnimail:desktop:intent", (ev) => {
-        const d = ev.data as { type?: string; payload?: string } | undefined;
+        const d = ev.data as
+          { type?: string; payload?: string; openMail?: unknown } | undefined;
         if (!d?.type) return;
-        if (d.type === "compose-mailto" && d.payload) {
+        if (d.type === "open-mail") {
+          const target = parseNotificationMailIntent(d.openMail);
+          if (target) h.onOpenNotification?.(target);
+        } else if (d.type === "compose-mailto" && d.payload) {
           const p = parseMailtoUrl(d.payload);
           h.onTrayCompose(p.to, p.subject, p.body);
         } else if (d.type === "open-eml" && d.payload) {

@@ -7,13 +7,11 @@ import type {
 import * as ProfileService from "../../bindings/omnimail/services/profileservice";
 import { INITIAL_SETTINGS } from "../data/settingsDefaults";
 import { readStoredLanguage, t } from "../i18n";
-import {
-  isWailsDesktop,
-  readStoredDarkHtmlMode,
-  resolveThemeFromPref,
-} from "../state/storageHelpers";
-import type { AppSettings, ThemePreference } from "../types/settings";
+import { isWailsDesktop } from "../state/storageHelpers";
+import type { AppSettings, ProxySettings } from "../types/settings";
+import { mapBackendSettings } from "./settingsMapper";
 
+export { mapBackendSettings };
 export type { CreateProfileRequest, ProfileSummary, UpdateProfileRequest };
 
 export interface NormalizedProfileList {
@@ -43,31 +41,6 @@ let browserSettings: AppSettings = {
   ...INITIAL_SETTINGS,
   language: readStoredLanguage(),
 };
-
-export function mapBackendSettings(raw: Partial<AppSettings>): AppSettings {
-  const pref = (
-    raw.themePreference === "light" ||
-    raw.themePreference === "dark" ||
-    raw.themePreference === "system"
-      ? raw.themePreference
-      : "system"
-  ) as ThemePreference;
-  return {
-    ...INITIAL_SETTINGS,
-    ...raw,
-    themePreference: pref,
-    theme: resolveThemeFromPref(pref),
-    darkHtmlMode: raw.darkHtmlMode ?? readStoredDarkHtmlMode(),
-    offlineRetentionDays:
-      raw.offlineRetentionDays === 30 || raw.offlineRetentionDays === 180
-        ? raw.offlineRetentionDays
-        : 90,
-    undoSendSeconds:
-      raw.undoSendSeconds === 5 || raw.undoSendSeconds === 20
-        ? raw.undoSendSeconds
-        : 10,
-  };
-}
 
 export const profileApi = {
   async listProfiles(): Promise<NormalizedProfileList> {
@@ -182,6 +155,24 @@ export const profileApi = {
     if (!isWailsDesktop()) return browserSettings;
     const raw = await ProfileService.GetAppSettings();
     return mapBackendSettings(raw as unknown as Partial<AppSettings>);
+  },
+
+  async getProxyStatus() {
+    if (!isWailsDesktop()) {
+      return { detectedSystemProxy: "", systemProxyEnabled: false };
+    }
+    return ProfileService.GetProxyStatus();
+  },
+
+  async testProxyConnection(draft: ProxySettings) {
+    if (!isWailsDesktop()) {
+      return { ok: false, latencyMs: 0, route: "", errorCode: "DESKTOP_ONLY" };
+    }
+    return ProfileService.TestProxyConnection(
+      draft.proxyMode,
+      draft.proxyProtocol,
+      draft.proxyAddress,
+    );
   },
 
   async updateAppSettings(patch: Partial<AppSettings>): Promise<AppSettings> {

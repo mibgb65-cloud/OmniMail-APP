@@ -38,6 +38,17 @@ func (s *Scheduler) deliverGraph(ctx context.Context, sess *profilemgr.Session, 
 
 // Graph 没有 SMTP 信封。只在 HTTPS 投递时加 Bcc，不改本地归档或 SMTP 使用的 MIME。
 func graphBccHeader(raw []byte, bcc []mailproto.EmailAddress) (string, error) {
+	header, err := httpsBccHeader(bcc)
+	if err != nil {
+		return "", err
+	}
+	if base64.StdEncoding.EncodedLen(len(header)+len(raw)) > maxGraphRequestBytes {
+		return "", apperr.New(apperr.CodeInvalidInput, "邮件超过 Outlook Graph 发送大小上限，请减少附件或改用下载链接")
+	}
+	return header, nil
+}
+
+func httpsBccHeader(bcc []mailproto.EmailAddress) (string, error) {
 	var header strings.Builder
 	for i, recipient := range bcc {
 		addr, err := mail.ParseAddress(recipient.Email)
@@ -54,9 +65,6 @@ func graphBccHeader(raw []byte, bcc []mailproto.EmailAddress) (string, error) {
 	}
 	if header.Len() > 0 {
 		header.WriteString("\r\n")
-	}
-	if base64.StdEncoding.EncodedLen(header.Len()+len(raw)) > maxGraphRequestBytes {
-		return "", apperr.New(apperr.CodeInvalidInput, "邮件超过 Outlook Graph 发送大小上限，请减少附件或改用下载链接")
 	}
 	return header.String(), nil
 }

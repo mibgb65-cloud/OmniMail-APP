@@ -66,7 +66,11 @@ export function AccountsTab({
                   </strong>
                   {acc.sendMode === "receive-only" ? (
                     <span className="pill pill-warning">
-                      {t("onboarding.oauthOutlookReceiveOnlyBadge")}
+                      {t(
+                        acc.protocol === "jmap"
+                          ? "jmap.receiveOnlyBadge"
+                          : "onboarding.oauthOutlookReceiveOnlyBadge",
+                      )}
                     </span>
                   ) : (
                     workspace.settings.defaultSendAccountId === acc.id && (

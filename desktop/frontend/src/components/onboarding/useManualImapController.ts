@@ -59,6 +59,12 @@ export function useManualImapController(restoreTaskId?: string) {
     if (!val.includes("@")) return;
     const p = await accountApi.resolveProviderByEmail(val).catch(() => null);
     if (!p) return;
+    if (p.protocol === "jmap") {
+      // 用户主动选择 IMAP 时，不将域名识别到的 JMAP 预设带入提交请求。
+      setDetectedProvider("imap");
+      setDetectedMx(null);
+      return;
+    }
     const matchedId = (p.id || "imap") as ProviderId;
     const concise = resolveConciseProviderLabel(matchedId, val, lang);
     setDetectedProvider(matchedId);

@@ -22,6 +22,13 @@ const STEP_META: ReadonlyArray<{
     hintKey: "onboarding.connectDockStep4Hint",
   },
 ];
+const JMAP_SHORT = ["Session", "TLS", "Mail", "SSE"] as const;
+const JMAP_HINTS = [
+  "jmap.discoveryStep",
+  "jmap.authStep",
+  "jmap.capabilitiesStep",
+  "jmap.pushStep",
+] as const;
 
 export function resolveDockCardTexts(
   t: (k: TranslationKey, p?: Record<string, string | number>) => string,
@@ -30,6 +37,7 @@ export function resolveDockCardTexts(
   stepIdx: number,
 ) {
   const stepInfo = STEP_META[stepIdx];
+  const isJmap = task.provider === "jmap" || task.provider === "fastmail";
   const isDone = task.phase === "done";
   const isFailed = task.phase === "connect-failed";
 
@@ -64,14 +72,19 @@ export function resolveDockCardTexts(
       ? t("onboarding.connectDockAgentGatewayPill")
       : task.source === "muse"
         ? t("onboarding.connectDockMuseSessionPill")
-        : t(stepInfo.shortKey);
+        : isJmap
+          ? `${stepIdx + 1}/4 ${JMAP_SHORT[stepIdx]}`
+          : t(stepInfo.shortKey);
 
   const failedStepIdx = (task.report?.steps ?? []).findIndex((s) => !s.ok);
   const failedPill =
     failedStepIdx >= 0
       ? t("onboarding.connectDockFailedStageBadge", {
           step: failedStepIdx + 1,
-          stage: ["DNS", "TLS", "IMAP", "SMTP"][failedStepIdx] ?? "IMAP",
+          stage:
+            (isJmap ? JMAP_SHORT : ["DNS", "TLS", "IMAP", "SMTP"])[
+              failedStepIdx
+            ] ?? "",
         })
       : task.source === "oauth" || task.source === "muse"
         ? t("onboarding.connectDockFailedDiagnoseBadge")
@@ -82,11 +95,13 @@ export function resolveDockCardTexts(
       ? t("onboarding.connectDockWorkBuddyTestingHint")
       : task.source === "muse"
         ? t("onboarding.connectDockMuseTestingHint")
-        : task.source === "oauth" && stepIdx === 2
-          ? t("onboarding.connectDockOAuthStep3Hint")
-          : task.source === "oauth" && stepIdx === 3
-            ? t("onboarding.connectDockOAuthStep4Hint")
-            : t(stepInfo.hintKey);
+        : isJmap
+          ? t(JMAP_HINTS[stepIdx])
+          : task.source === "oauth" && stepIdx === 2
+            ? t("onboarding.connectDockOAuthStep3Hint")
+            : task.source === "oauth" && stepIdx === 3
+              ? t("onboarding.connectDockOAuthStep4Hint")
+              : t(stepInfo.hintKey);
 
   return { title, subline, testingPill, failedPill, stepHint };
 }

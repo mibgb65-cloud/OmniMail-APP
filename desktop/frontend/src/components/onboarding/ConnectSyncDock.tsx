@@ -4,6 +4,7 @@ import { useApp } from "../../state/AppContext";
 import { MAX_VISIBLE_DOCK_CARDS } from "../../state/useAccountConnectStore";
 import { Icon } from "../common/Icon";
 import { ConnectSyncDockCard } from "./ConnectSyncDockCard";
+import { proxySettingsOverlay } from "./ProxyProbeActions";
 
 export function ConnectSyncDock() {
   const { workspace, connectStore, composeStore } = useApp();
@@ -31,6 +32,7 @@ export function ConnectSyncDock() {
           task={task}
           onDismiss={connectStore.dismissTask}
           onExpandFailed={connectStore.expandFailedTask}
+          onConfigureProxy={() => workspace.setOverlay(proxySettingsOverlay)}
           onRetrySync={connectStore.retrySyncIssue}
           onViewDetails={(accountId) =>
             workspace.setOverlay({ type: "diagnostics", accountId })

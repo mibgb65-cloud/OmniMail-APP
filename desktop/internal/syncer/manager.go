@@ -23,6 +23,7 @@ type Manager struct {
 	backfillLocks map[string]*sync.Mutex
 	pollCancel    context.CancelFunc
 	pollMinutes   int
+	proxySettings [3]string
 	onUnreadSync  func(unread int)
 }
 
@@ -56,6 +57,7 @@ func (m *Manager) OnSessionOpened(sess *profilemgr.Session) {
 	m.stopAllUnlocked()
 	m.sess = sess
 	cfg := config.LoadProfileSettings(sess.ProfileDir)
+	m.proxySettings = profileProxySettings(cfg)
 	if cfg.SyncIntervalMinutes > 0 {
 		m.pollMinutes = cfg.SyncIntervalMinutes
 	}
@@ -77,15 +79,6 @@ func (m *Manager) OnSessionClosing(sess *profilemgr.Session) {
 	if m.sess != nil && m.sess.Meta.ID == sess.Meta.ID {
 		m.stopAllUnlocked()
 		m.sess = nil
-	}
-}
-
-func (m *Manager) OnSettingsChanged(_ *profilemgr.Session, next config.AppSettings) {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	if next.SyncIntervalMinutes > 0 && next.SyncIntervalMinutes != m.pollMinutes {
-		m.pollMinutes = next.SyncIntervalMinutes
-		m.restartTimersUnlocked()
 	}
 }
 

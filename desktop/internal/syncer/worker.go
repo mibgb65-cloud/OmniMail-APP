@@ -104,6 +104,9 @@ func (w *SyncWorker) runOneSyncCycle() error {
 	start := time.Now()
 	w.emitSyncProgress("syncing", "正在连接收件服务器…")
 	epCfg, accDTO, err := accounts.ResolveEndpointConfig(w.ctx, w.sess.DB, w.sess.Vault, w.tm, w.accountID)
+	if accDTO.Protocol == "jmap" {
+		return w.runJMAPSync(accDTO, start)
+	}
 	if err != nil {
 		w.reportStatus("auth-expired", formatStageLastError("读取邮箱凭据失败", err), 0)
 		w.emitSyncProgress("failed", "未能读取邮箱凭据")
