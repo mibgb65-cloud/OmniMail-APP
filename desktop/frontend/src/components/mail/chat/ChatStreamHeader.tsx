@@ -4,6 +4,7 @@ import { useChatView } from "../../../state/ChatViewContext";
 import type { ChatConversationDetail } from "../../../types/chat";
 import { Icon } from "../../common/Icon";
 import { ProviderIcon } from "../../common/ProviderIcon";
+import { ChatStreamHeaderActions } from "./ChatStreamHeaderActions";
 import { ChatTopicSubbar } from "./ChatTopicSubbar";
 import { resolvePeerProviders } from "./chatVisualHelpers";
 
@@ -13,7 +14,7 @@ export function ChatStreamHeader({
   detail: ChatConversationDetail;
 }) {
   const { t } = useI18n();
-  const { mailStore, workspace, viewport } = useApp();
+  const { workspace } = useApp();
   const chat = useChatView();
   const { conversation, topics } = detail;
   const isGroup = conversation.kind === "group";
@@ -23,7 +24,6 @@ export function ChatStreamHeader({
   ].filter(Boolean);
   const aliasTotal = allEmails.length;
   const providers = resolvePeerProviders(allEmails, workspace.accounts);
-  const showBtnText = viewport !== "compact";
   const subtitleText = [
     conversation.subtitle,
     allEmails.slice(0, 2).join(" / "),
@@ -96,53 +96,7 @@ export function ChatStreamHeader({
           </div>
         </div>
 
-        <div className="row" style={{ gap: 6, flexShrink: 0 }}>
-          <button
-            type="button"
-            className={`chat-header-btn${chat.inChatSearchOpen ? " is-active" : ""}`}
-            aria-label={t("chat.searchInChatTip")}
-            onClick={() => {
-              if (chat.inChatSearchOpen) chat.setInChatQuery("");
-              chat.setInChatSearchOpen(!chat.inChatSearchOpen);
-            }}
-          >
-            <Icon name="search" size={13} />
-            {showBtnText && <span>{t("chat.headerActionSearch")}</span>}
-          </button>
-          <button
-            type="button"
-            className={`chat-header-btn${chat.bilingualMode ? " is-active" : ""}`}
-            aria-label={t("chat.bilingualToggleTip")}
-            title={t("chat.bilingualToggleTip")}
-            onClick={() => chat.toggleBilingualStream(detail.messages)}
-          >
-            <Icon name="language" size={13} />
-            {showBtnText && <span>{t("chat.headerActionBilingual")}</span>}
-          </button>
-          {detail.defaultReplyMailId && (
-            <button
-              type="button"
-              className="chat-header-btn"
-              aria-label={t("chat.openClassicReaderTip")}
-              onClick={() => {
-                mailStore.openMail(detail.defaultReplyMailId);
-                chat.setViewMode("list");
-              }}
-            >
-              <Icon name="mail" size={13} />
-              {showBtnText && <span>{t("chat.headerActionMail")}</span>}
-            </button>
-          )}
-          <button
-            type="button"
-            className={`chat-header-btn${chat.profileSidebarOpen ? " is-active" : ""}`}
-            aria-label={t("chat.toggleProfileTip")}
-            onClick={() => chat.setProfileSidebarOpen(!chat.profileSidebarOpen)}
-          >
-            <Icon name="users" size={13} />
-            {showBtnText && <span>{t("chat.headerActionProfile")}</span>}
-          </button>
-        </div>
+        <ChatStreamHeaderActions detail={detail} />
       </div>
 
       {chat.inChatSearchOpen && (

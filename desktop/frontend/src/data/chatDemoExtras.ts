@@ -9,6 +9,9 @@ import type { AttachmentItem } from "../types/mail";
 import type { ContactItem } from "../types/workspace";
 import { deriveDemoBadge } from "./chatDemoHelpers.ts";
 
+const RE_FALSE_QUESTION =
+  /\b(?:need\s+help|unsubscribe|privacy\s+policy|view\s+in\s+browser|forgot\s+password|trouble\s+viewing|contact\s+us)\b|→|->/i;
+
 export function buildDemoTopicsAndExtras(
   bubbles: ChatBubble[],
   contacts: ContactItem[],
@@ -49,10 +52,22 @@ export function buildDemoTopicsAndExtras(
 
   const last = bubbles[bubbles.length - 1];
   let pendingReply: ChatPendingCard | undefined;
-  if (last && last.direction === "in") {
+  if (last && last.direction === "in" && last.cleanParagraphs.length <= 16) {
     const questions = last.cleanParagraphs
-      .filter((p) => p.includes("？") || p.includes("?"))
-      .slice(0, 3)
+      .map((p) =>
+        p
+          .replace(/<\s*https?:\/\/[^>\s]+\s*>/gi, "")
+          .replace(/https?:\/\/\S+/gi, "")
+          .trim(),
+      )
+      .filter(
+        (p) =>
+          p.length >= 4 &&
+          p.length <= 110 &&
+          !RE_FALSE_QUESTION.test(p) &&
+          (p.includes("？") || p.includes("?")),
+      )
+      .slice(0, 4)
       .map((p, idx) => ({
         id: `${last.id}-q-${idx + 1}`,
         text: p.replace(/^(?:\d+[.、)）]\s*|[-*•]\s*)/, "").trim(),

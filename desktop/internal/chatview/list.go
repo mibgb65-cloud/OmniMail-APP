@@ -10,9 +10,12 @@ import (
 )
 
 type convAccum struct {
-	item       ChatConversationItemDTO
-	accSeen    map[string]struct{}
-	memberSeen map[string]struct{}
+	item          ChatConversationItemDTO
+	contact       *contactProfile
+	hasOutgoing   bool
+	hasAutoSignal bool
+	accSeen       map[string]struct{}
+	memberSeen    map[string]struct{}
 }
 
 func ListConversations(db *sql.DB, q ChatConversationQuery) (ChatConversationListDTO, error) {
@@ -34,9 +37,15 @@ func ListConversations(db *sql.DB, q ChatConversationQuery) (ChatConversationLis
 		}
 		a, ok := accMap[cl.peerKey]
 		if !ok {
-			a = newConvAccum(idx, cl, r, ts)
+			a = newConvAccum(cl, r, ts)
 			accMap[cl.peerKey] = a
 			accOrder = append(accOrder, a)
+		}
+		if cl.direction == "out" {
+			a.hasOutgoing = true
+		}
+		if cl.kind == "automated" {
+			a.hasAutoSignal = true
 		}
 		a.item.TotalCount++
 		if r.unread != 0 {
@@ -66,6 +75,12 @@ func ListConversations(db *sql.DB, q ChatConversationQuery) (ChatConversationLis
 			}
 			a.item.ParticipantCount = len(a.memberSeen) + 1
 		}
+	}
+
+	for _, a := range accOrder {
+		a.item.Kind, a.item.ManualCategory = resolveFinalConvKind(
+			a.item.PeerKey, a.item.Kind, a.contact, a.hasOutgoing, a.hasAutoSignal, idx.peerOverrides,
+		)
 	}
 
 	out := ChatConversationListDTO{
@@ -114,13 +129,10 @@ func ListConversations(db *sql.DB, q ChatConversationQuery) (ChatConversationLis
 	return out, nil
 }
 
-func newConvAccum(idx *identityIndex, cl msgClassification, r rawChatMsg, ts int64) *convAccum {
+func newConvAccum(cl msgClassification, r rawChatMsg, ts int64) *convAccum {
 	shortT, _ := formatChatTimes(ts)
 	cleanParas, _, _ := mailproto.StripQuotedMailBody(r.bodyText, r.bodyHTML)
-	preview := strings.TrimSpace(r.snippet)
-	if len(cleanParas) > 0 {
-		preview = cleanParas[0]
-	}
+	preview := cleanChatPreview(r.snippet, r.bodyText, r.bodyHTML, cleanParas)
 	if cl.kind == "group" {
 		normSub := mailproto.NormalizeSubject(r.subject)
 		if normSub == "" {
@@ -132,8 +144,7 @@ func newConvAccum(idx *identityIndex, cl msgClassification, r rawChatMsg, ts int
 		}
 		avTxt, avTone := deriveAvatar(normSub, cl.peerKey)
 		return &convAccum{
-			accSeen:    make(map[string]struct{}),
-			memberSeen: make(map[string]struct{}),
+			accSeen: make(map[string]struct{}), memberSeen: make(map[string]struct{}),
 			item: ChatConversationItemDTO{
 				PeerKey: cl.peerKey, Kind: "group", ThreadID: r.threadID,
 				DisplayName: normSub, Subtitle: strings.Join(names, "、"),
@@ -146,19 +157,15 @@ func newConvAccum(idx *identityIndex, cl msgClassification, r rawChatMsg, ts int
 	}
 
 	p := cl.primaryPeer
-	sub := p.primaryEmail
-	vip := false
-	cid := ""
+	sub, cid, vip := p.primaryEmail, "", false
 	if p.contact != nil {
-		cid = p.contact.id
-		vip = p.contact.vip
+		cid, vip = p.contact.id, p.contact.vip
 		if p.contact.company != "" {
 			sub = p.contact.company
 		}
 	}
 	return &convAccum{
-		accSeen:    make(map[string]struct{}),
-		memberSeen: make(map[string]struct{}),
+		contact: p.contact, accSeen: make(map[string]struct{}), memberSeen: make(map[string]struct{}),
 		item: ChatConversationItemDTO{
 			PeerKey: cl.peerKey, Kind: cl.kind, ContactID: cid,
 			DisplayName: p.displayName, Subtitle: sub, PrimaryEmail: p.primaryEmail,
@@ -168,26 +175,4 @@ func newConvAccum(idx *identityIndex, cl msgClassification, r rawChatMsg, ts int
 			Snippet: preview, TimeText: shortT, LastMsgAtUnixMs: ts, VIP: vip,
 		},
 	}
-}
-
-func buildVipPins(idx *identityIndex, accMap map[string]*convAccum) []ChatVipPinDTO {
-	pins := make([]ChatVipPinDTO, 0, len(idx.vipContacts))
-	for _, c := range idx.vipContacts {
-		key := "contact:" + c.id
-		avTxt, avTone := deriveAvatar(c.name, c.primaryEmail)
-		unread := 0
-		if a, ok := accMap[key]; ok {
-			unread = a.item.UnreadCount
-		}
-		pins = append(pins, ChatVipPinDTO{
-			PeerKey: key, ContactID: c.id, DisplayName: c.name, PrimaryEmail: c.primaryEmail,
-			AvatarText: avTxt, AvatarTone: avTone, UnreadCount: unread,
-		})
-	}
-	return pins
-}
-
-func matchesConvKeyword(it ChatConversationItemDTO, kw string) bool {
-	haystack := strings.ToLower(it.DisplayName + " " + it.PrimaryEmail + " " + it.LatestSubject + " " + it.Snippet + " " + it.Subtitle + " " + strings.Join(it.AlternateEmails, " "))
-	return strings.Contains(haystack, kw)
 }

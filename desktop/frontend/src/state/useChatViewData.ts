@@ -90,7 +90,12 @@ export function useChatViewData({
         setListData(next);
         setSelectedPeerKey((prev) => {
           if (prev && next.items.some((it) => it.peerKey === prev)) return prev;
-          if (prev && prev.startsWith("contact:")) return prev;
+          if (
+            activeTab === "direct" &&
+            prev &&
+            next.vipPins.some((p) => p.peerKey === prev)
+          )
+            return prev;
           return next.items[0]?.peerKey ?? "";
         });
       })

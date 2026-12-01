@@ -8,12 +8,15 @@ import (
 	"sort"
 	"strings"
 
+	"omnimail/internal/mailproto"
 	"omnimail/internal/search"
 )
 
 var (
 	reQuestionPrefix = regexp.MustCompile(`^(?:\d+[.、)）]\s*|[①②③④⑤]\s*|[-*•]\s*)`)
 	reDeadlineHint   = regexp.MustCompile(`(?:周[一二三四五六日天]|明天|今日|今天|本周|下周|\d{1,2}月\d{1,2}日|\d{1,2}[:：]\d{2}|EOD|before\s+\w+)`)
+	reInlineURL      = regexp.MustCompile(`https?://\S+`)
+	reFalseQuestion  = regexp.MustCompile(`(?i)\b(?:need\s+help|unsubscribe|privacy\s+policy|view\s+in\s+browser|forgot\s+password|trouble\s+viewing|contact\s+us)\b|→|->`)
 )
 
 func buildConversationTopics(msgs []ChatBubbleDTO) []ChatTopicSummaryDTO {
@@ -71,7 +74,6 @@ func extractPendingReplyCard(db *sql.DB, msgs []ChatBubbleDTO) *ChatPendingCardD
 
 	var questions []ChatPendingQuestionDTO
 	deadline := ""
-
 	var rawInsight string
 	if db != nil && db.QueryRow(`SELECT insight_json FROM ai_insights WHERE message_id = ?`, last.ID).Scan(&rawInsight) == nil {
 		var parsed struct {
@@ -92,21 +94,27 @@ func extractPendingReplyCard(db *sql.DB, msgs []ChatBubbleDTO) *ChatPendingCardD
 		}
 	}
 
-	for _, p := range last.CleanParagraphs {
-		if deadline == "" {
-			if m := reDeadlineHint.FindString(p); m != "" {
-				deadline = m
+	if len(questions) == 0 && len(last.CleanParagraphs) <= 16 {
+		for _, p := range last.CleanParagraphs {
+			withoutURL := strings.TrimSpace(reInlineURL.ReplaceAllString(reAngleURL.ReplaceAllString(p, ""), ""))
+			if withoutURL == "" || reFalseQuestion.MatchString(withoutURL) {
+				continue
 			}
-		}
-		if len(questions) >= 4 {
-			break
-		}
-		if strings.Contains(p, "？") || strings.Contains(p, "?") {
-			clean := strings.TrimSpace(reQuestionPrefix.ReplaceAllString(p, ""))
-			if len([]rune(clean)) >= 4 && len([]rune(clean)) <= 120 {
-				questions = append(questions, ChatPendingQuestionDTO{
-					ID: fmt.Sprintf("%s-q-%d", last.ID, len(questions)+1), Text: clean, SourceMailID: last.ID,
-				})
+			if deadline == "" {
+				if m := reDeadlineHint.FindString(withoutURL); m != "" {
+					deadline = m
+				}
+			}
+			if len(questions) >= 4 {
+				break
+			}
+			if strings.Contains(withoutURL, "？") || strings.Contains(withoutURL, "?") {
+				clean := strings.TrimSpace(reQuestionPrefix.ReplaceAllString(withoutURL, ""))
+				if n := len([]rune(clean)); n >= 4 && n <= 110 {
+					questions = append(questions, ChatPendingQuestionDTO{
+						ID: fmt.Sprintf("%s-q-%d", last.ID, len(questions)+1), Text: clean, SourceMailID: last.ID,
+					})
+				}
 			}
 		}
 	}
@@ -114,4 +122,44 @@ func extractPendingReplyCard(db *sql.DB, msgs []ChatBubbleDTO) *ChatPendingCardD
 		return nil
 	}
 	return &ChatPendingCardDTO{MailID: last.ID, DeadlineText: deadline, Questions: questions}
+}
+
+func formatSimpleAddrs(rawJSON string) string {
+	var list []mailproto.EmailAddress
+	_ = json.Unmarshal([]byte(rawJSON), &list)
+	var parts []string
+	for _, a := range list {
+		if strings.TrimSpace(a.Name) != "" {
+			parts = append(parts, strings.TrimSpace(a.Name))
+		} else if strings.TrimSpace(a.Email) != "" {
+			parts = append(parts, strings.TrimSpace(a.Email))
+		}
+	}
+	return strings.Join(parts, ", ")
+}
+
+func splitPlainLines(text string) []string {
+	var out []string
+	for _, l := range strings.Split(strings.ReplaceAll(text, "\r\n", "\n"), "\n") {
+		if t := strings.TrimSpace(l); t != "" {
+			out = append(out, t)
+		}
+	}
+	return out
+}
+
+func queryIDsBySQL(db *sql.DB, sqlStr string, args ...any) []string {
+	rows, err := db.Query(sqlStr, args...)
+	if err != nil {
+		return nil
+	}
+	defer rows.Close()
+	var ids []string
+	for rows.Next() {
+		var id string
+		if rows.Scan(&id) == nil && id != "" {
+			ids = append(ids, id)
+		}
+	}
+	return ids
 }

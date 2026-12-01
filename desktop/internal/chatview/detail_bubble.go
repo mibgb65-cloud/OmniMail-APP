@@ -11,15 +11,16 @@ import (
 )
 
 func buildChatBubble(
-	db *sql.DB, idx *identityIndex, r rawChatMsg, cl msgClassification,
+	db *sql.DB, idx *identityIndex, r rawChatMsg, cl msgClassification, convKind string,
 	contact *contactProfile, blockRemoteImages bool, ob outboxBubbleMeta, ccAdded []string,
 ) ChatBubbleDTO {
-	cleanParas, trimmedLines, hasTrimmed := mailproto.StripQuotedMailBody(r.bodyText, r.bodyHTML)
+	rawCleanParas, trimmedLines, hasTrimmed := mailproto.StripQuotedMailBody(r.bodyText, r.bodyHTML)
 	fullText := strings.TrimSpace(r.bodyText)
 	if fullText == "" && r.bodyHTML != "" {
 		fullText = mailproto.StripHTMLToText(r.bodyHTML)
 	}
-	fullParas := splitPlainLines(fullText)
+	fullParas := normalizeBubbleParas(splitPlainLines(fullText))
+	cleanParas := normalizeBubbleParas(rawCleanParas)
 	if len(cleanParas) == 0 {
 		cleanParas = fullParas
 	}
@@ -34,6 +35,7 @@ func buildChatBubble(
 	if allowRemote && renderedHTML != "" {
 		renderedHTML = security.RestoreRemoteImages(renderedHTML)
 	}
+	preferRich := cl.direction == "in" && shouldPreferRichHTML(renderedHTML, rawCleanParas, r.remImg != 0, convKind)
 
 	badge := idx.resolveBadge(r.senderEmail, r.senderName)
 	viaAlias := ""
@@ -63,12 +65,28 @@ func buildChatBubble(
 		Subject: r.subject, NormalizedTopic: normSub,
 		CleanParagraphs: cleanParas, FullParagraphs: fullParas,
 		TrimmedQuoteLines: trimmedLines, HasTrimmedQuote: hasTrimmed,
-		BodyHTML: renderedHTML, HasRemoteImages: r.remImg != 0, RemoteImagesAllowed: allowRemote,
+		BodyHTML: renderedHTML, PreferRichHTML: preferRich,
+		HasRemoteImages: r.remImg != 0, RemoteImagesAllowed: allowRemote,
 		TimeText: shortT, FullTimeText: fullT, SentAtUnixMs: ts,
 		Unread: r.unread != 0, Starred: r.starred != 0,
 		OutboxJobID: ob.jobID, OutboxState: ob.state, OutboxNotBeforeMs: ob.notBeforeMs, OutboxError: ob.lastErr,
 		Attachments: queryBubbleAttachments(db, r.id), SecurityWarning: warn,
 	}
+}
+
+func normalizeBubbleParas(lines []string) []string {
+	out := make([]string, 0, len(lines))
+	for _, l := range lines {
+		c := cleanChatParagraphLine(l)
+		if c == "" {
+			continue
+		}
+		if len(out) > 0 && out[len(out)-1] == c {
+			continue
+		}
+		out = append(out, c)
+	}
+	return out
 }
 
 func buildDetailHeader(
@@ -142,44 +160,4 @@ func buildDetailHeader(
 		}
 	}
 	return item, defAccID, defReplyID
-}
-
-func formatSimpleAddrs(rawJSON string) string {
-	var list []mailproto.EmailAddress
-	_ = json.Unmarshal([]byte(rawJSON), &list)
-	var parts []string
-	for _, a := range list {
-		if strings.TrimSpace(a.Name) != "" {
-			parts = append(parts, strings.TrimSpace(a.Name))
-		} else if strings.TrimSpace(a.Email) != "" {
-			parts = append(parts, strings.TrimSpace(a.Email))
-		}
-	}
-	return strings.Join(parts, ", ")
-}
-
-func splitPlainLines(text string) []string {
-	var out []string
-	for _, l := range strings.Split(strings.ReplaceAll(text, "\r\n", "\n"), "\n") {
-		if t := strings.TrimSpace(l); t != "" {
-			out = append(out, t)
-		}
-	}
-	return out
-}
-
-func queryIDsBySQL(db *sql.DB, sqlStr string, args ...any) []string {
-	rows, err := db.Query(sqlStr, args...)
-	if err != nil {
-		return nil
-	}
-	defer rows.Close()
-	var ids []string
-	for rows.Next() {
-		var id string
-		if rows.Scan(&id) == nil && id != "" {
-			ids = append(ids, id)
-		}
-	}
-	return ids
 }

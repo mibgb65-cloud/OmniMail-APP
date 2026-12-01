@@ -12,7 +12,7 @@ import (
 func GetConversationDetail(db *sql.DB, peerKey string, accountIDs []string, blockRemoteImages bool) (ChatConversationDetailDTO, error) {
 	mailrepair.EnsureLegacyMailRepaired(db)
 	idx := loadIdentityIndex(db)
-	rawMsgs, kind, contact, primaryEmail, err := loadConversationRawMessages(db, idx, peerKey, accountIDs)
+	rawMsgs, baseKind, contact, primaryEmail, err := loadConversationRawMessages(db, idx, peerKey, accountIDs)
 	if err != nil {
 		return ChatConversationDetailDTO{}, err
 	}
@@ -31,6 +31,22 @@ func GetConversationDetail(db *sql.DB, peerKey string, accountIDs []string, bloc
 		return rawMsgs[i].receivedAt < rawMsgs[j].receivedAt
 	})
 
+	hasOutgoing, hasAutoSignal := false, baseKind == "automated"
+	clsList := make([]msgClassification, len(rawMsgs))
+	for i, r := range rawMsgs {
+		cl := classifyMessage(idx, r)
+		clsList[i] = cl
+		if cl.direction == "out" {
+			hasOutgoing = true
+		}
+		if cl.kind == "automated" {
+			hasAutoSignal = true
+		}
+	}
+	kind, manualCat := resolveFinalConvKind(
+		strings.TrimSpace(peerKey), baseKind, contact, hasOutgoing, hasAutoSignal, idx.peerOverrides,
+	)
+
 	outboxMeta := queryOutboxMeta(db, rawMsgs)
 	seenGroupMembers := make(map[string]struct{})
 	partBadges := make([]ChatMemberBadgeDTO, 0, 4)
@@ -38,7 +54,7 @@ func GetConversationDetail(db *sql.DB, peerKey string, accountIDs []string, bloc
 	bubbles := make([]ChatBubbleDTO, 0, len(rawMsgs))
 
 	for idxPos, r := range rawMsgs {
-		cl := classifyMessage(idx, r)
+		cl := clsList[idxPos]
 		var ccAdded []string
 		for _, p := range cl.peers {
 			if _, ok := partSeen[p.peerKey]; !ok {
@@ -54,10 +70,11 @@ func GetConversationDetail(db *sql.DB, peerKey string, accountIDs []string, bloc
 				}
 			}
 		}
-		bubbles = append(bubbles, buildChatBubble(db, idx, r, cl, contact, blockRemoteImages, outboxMeta[r.id], ccAdded))
+		bubbles = append(bubbles, buildChatBubble(db, idx, r, cl, kind, contact, blockRemoteImages, outboxMeta[r.id], ccAdded))
 	}
 
 	conv, defAccID, defReplyID := buildDetailHeader(idx, peerKey, kind, contact, primaryEmail, partBadges, bubbles)
+	conv.ManualCategory = manualCat
 	topics := buildConversationTopics(bubbles)
 	sharedAtts := collectSharedAttachments(bubbles)
 	var pending *ChatPendingCardDTO
@@ -115,15 +132,13 @@ func loadConversationRawMessages(
 			return nil, "", nil, "", apperr.New(apperr.CodeNotFound, "未找到对应的联系人对话")
 		}
 		primaryEmail = contact.primaryEmail
-		emails = append(emails, contact.primaryEmail)
-		emails = append(emails, contact.aliases...)
+		emails = append(append(emails, contact.primaryEmail), contact.aliases...)
 	} else if strings.HasPrefix(key, "email:") {
 		primaryEmail = strings.ToLower(strings.TrimSpace(strings.TrimPrefix(key, "email:")))
 		if c, ok := idx.emailToContact[primaryEmail]; ok {
 			contact = c
 			primaryEmail = c.primaryEmail
-			emails = append(emails, c.primaryEmail)
-			emails = append(emails, c.aliases...)
+			emails = append(append(emails, c.primaryEmail), c.aliases...)
 		} else if primaryEmail != "" {
 			emails = []string{primaryEmail}
 		}

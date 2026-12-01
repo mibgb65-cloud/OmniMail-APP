@@ -1,12 +1,11 @@
-import { Fragment } from "react";
 import { useI18n } from "../../../i18n";
 import { useApp } from "../../../state/AppContext";
 import { useChatView } from "../../../state/ChatViewContext";
 import type { ChatBubble } from "../../../types/chat";
 import { Icon } from "../../common/Icon";
 import { ProviderIcon } from "../../common/ProviderIcon";
-import { SafeMailHtmlView } from "../reader/SafeMailHtmlView";
 import { ChatBubbleAttachments } from "./ChatBubbleAttachments";
+import { ChatBubbleBodyContent } from "./ChatBubbleBodyContent";
 import { ChatBubbleFooter } from "./ChatBubbleFooter";
 import { inferProviderFromEmail } from "./chatVisualHelpers";
 
@@ -22,7 +21,10 @@ export function ChatBubbleCard({
   const chat = useChatView();
 
   const isOut = bubble.direction === "out";
-  const htmlExpanded = Boolean(chat.expandedHtmlIds[bubble.id]);
+  const modeOverride = chat.htmlModeOverride[bubble.id];
+  const isRichMode =
+    Boolean(bubble.bodyHtml) &&
+    (modeOverride ? modeOverride === "html" : Boolean(bubble.preferRichHtml));
   const quoteExpanded = Boolean(chat.expandedQuoteIds[bubble.id]);
   const isAnchor = chat.replyAnchorMailId === bubble.id && !chat.newTopicMode;
   const paragraphs =
@@ -32,7 +34,6 @@ export function ChatBubbleCard({
 
   const trState = chat.bubbleTranslations[bubble.id];
   const trActive = Boolean(trState?.visible);
-
   const senderProvider = inferProviderFromEmail(
     bubble.viaAliasEmail || bubble.senderEmail,
     workspace.accounts,
@@ -41,6 +42,7 @@ export function ChatBubbleCard({
     workspace.accounts.find((a) => a.id === bubble.accountId) ??
     workspace.accounts[0];
   const hasFoldedQuote =
+    !isRichMode &&
     chat.stripQuotesEnabled &&
     bubble.hasTrimmedQuote &&
     (bubble.trimmedQuoteLines ?? 0) > 0;
@@ -62,7 +64,7 @@ export function ChatBubbleCard({
       )}
 
       <article
-        className={`chat-bubble-row ${isOut ? "is-out" : "is-in"}${isAnchor ? " is-anchor" : ""}`}
+        className={`chat-bubble-row ${isOut ? "is-out" : "is-in"}${isRichMode ? " is-rich" : ""}${isAnchor ? " is-anchor" : ""}`}
       >
         {!isOut && (
           <div
@@ -73,7 +75,9 @@ export function ChatBubbleCard({
           </div>
         )}
 
-        <div className={`chat-bubble-card ${isOut ? "is-out" : "is-in"}`}>
+        <div
+          className={`chat-bubble-card ${isOut ? "is-out" : "is-in"}${isRichMode ? " is-rich" : ""}`}
+        >
           {(!isOut || isGroup) && (
             <div className="chat-bubble-meta">
               <div className="chat-bubble-meta-left">
@@ -115,10 +119,12 @@ export function ChatBubbleCard({
                   {bubble.bodyHtml && (
                     <button
                       type="button"
-                      className={`chat-bubble-action-btn${htmlExpanded ? " is-active" : ""}`}
-                      onClick={() => chat.toggleExpandedHtml(bubble.id)}
+                      className={`chat-bubble-action-btn${isRichMode ? " is-active" : ""}`}
+                      onClick={() => chat.toggleBubbleHtmlMode(bubble)}
                     >
-                      {t("chat.actionHtmlShort")}
+                      {isRichMode
+                        ? t("chat.togglePlainTextShort")
+                        : t("chat.toggleRichHtmlShort")}
                     </button>
                   )}
                   <button
@@ -136,33 +142,13 @@ export function ChatBubbleCard({
             </div>
           )}
 
-          <div className="chat-bubble-body">
-            {paragraphs.map((p, idx) => {
-              const translated = trActive
-                ? trState?.segments[p.trim()]
-                : undefined;
-              return (
-                <Fragment key={`${bubble.id}-p-${idx}`}>
-                  <p>{p}</p>
-                  {translated && translated !== p.trim() && (
-                    <p className="chat-bubble-bilingual-line">{translated}</p>
-                  )}
-                </Fragment>
-              );
-            })}
-          </div>
+          <ChatBubbleBodyContent
+            bubble={bubble}
+            isRichMode={isRichMode}
+            paragraphs={paragraphs}
+          />
 
           <ChatBubbleAttachments bubble={bubble} />
-
-          {htmlExpanded && bubble.bodyHtml && (
-            <div className="chat-bubble-html-frame">
-              <SafeMailHtmlView
-                html={bubble.bodyHtml}
-                theme={workspace.settings.theme}
-                htmlThemeMode={workspace.settings.darkHtmlMode ?? "adaptive"}
-              />
-            </div>
-          )}
 
           <ChatBubbleFooter
             bubble={bubble}

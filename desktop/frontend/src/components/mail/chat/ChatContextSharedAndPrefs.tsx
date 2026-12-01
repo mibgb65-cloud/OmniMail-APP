@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useI18n } from "../../../i18n";
 import { mailApi } from "../../../services/backendClient";
 import { useApp } from "../../../state/AppContext";
@@ -5,6 +6,8 @@ import { useChatView } from "../../../state/ChatViewContext";
 import type { ChatConversationDetail } from "../../../types/chat";
 import { Icon } from "../../common/Icon";
 import { resolveAttachmentVisual } from "./chatVisualHelpers";
+
+const DEFAULT_VISIBLE_TOPICS = 6;
 
 export function ChatContextSharedAndPrefs({
   detail,
@@ -15,6 +18,14 @@ export function ChatContextSharedAndPrefs({
   const { toastStore } = useApp();
   const chat = useChatView();
   const { groupSuggestion } = detail;
+  const [expandedPeerKey, setExpandedPeerKey] = useState<string | null>(null);
+  const peerKey = detail.conversation.peerKey;
+  const topicsExpanded = expandedPeerKey === peerKey;
+  const canFoldTopics = detail.topics.length > DEFAULT_VISIBLE_TOPICS;
+  const visibleTopics =
+    canFoldTopics && !topicsExpanded
+      ? detail.topics.slice(0, DEFAULT_VISIBLE_TOPICS)
+      : detail.topics;
 
   return (
     <>
@@ -83,7 +94,7 @@ export function ChatContextSharedAndPrefs({
             <h4>{t("chat.topicsTitle", { count: detail.topics.length })}</h4>
           </div>
           <div className="chat-ctx-topic-list">
-            {detail.topics.map((tp) => {
+            {visibleTopics.map((tp) => {
               const active = chat.topicFilter === tp.topicKey;
               return (
                 <button
@@ -102,6 +113,25 @@ export function ChatContextSharedAndPrefs({
               );
             })}
           </div>
+          {canFoldTopics && (
+            <button
+              type="button"
+              className="chat-ctx-topics-more-btn"
+              onClick={() =>
+                setExpandedPeerKey(topicsExpanded ? null : peerKey)
+              }
+            >
+              <Icon
+                name={topicsExpanded ? "chevronUp" : "chevronDown"}
+                size={12}
+              />
+              <span>
+                {topicsExpanded
+                  ? t("chat.collapseTopics")
+                  : t("chat.expandAllTopics", { count: detail.topics.length })}
+              </span>
+            </button>
+          )}
         </div>
       )}
 

@@ -40,6 +40,7 @@ export interface ChatMemberBadge {
 export interface ChatConversationItem {
   peerKey: string;
   kind: ChatConversationKind;
+  manualCategory?: "direct" | "automated";
   contactId?: string;
   threadId?: string;
   displayName: string;
@@ -127,6 +128,7 @@ export interface ChatBubble {
   trimmedQuoteLines?: number;
   hasTrimmedQuote?: boolean;
   bodyHtml?: string;
+  preferRichHtml?: boolean;
   hasRemoteImages?: boolean;
   remoteImagesAllowed?: boolean;
   timeText: string;

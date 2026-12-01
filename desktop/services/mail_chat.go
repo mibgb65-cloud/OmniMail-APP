@@ -45,3 +45,11 @@ func (s *MailService) BindChatContactAlias(contactID, aliasEmail string) error {
 	}
 	return chatview.BindContactAlias(sess.DB, contactID, aliasEmail)
 }
+
+func (s *MailService) SetChatPeerCategory(peerKey, category string) error {
+	sess, err := s.mgr.ActiveSession()
+	if err != nil {
+		return err
+	}
+	return chatview.SetPeerCategoryOverride(sess.DB, peerKey, category)
+}

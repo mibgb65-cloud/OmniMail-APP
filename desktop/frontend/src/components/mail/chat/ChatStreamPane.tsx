@@ -5,7 +5,7 @@ import type { ChatBubble } from "../../../types/chat";
 import { Icon } from "../../common/Icon";
 import { ChatAiPendingCard } from "./ChatAiPendingCard";
 import { ChatBubbleCard } from "./ChatBubbleCard";
-import { ChatComposerCapsule } from "./ChatComposerCapsule";
+import { ChatAutomatedFooterBar } from "./ChatAutomatedFooterBar";
 import { ChatStreamHeader } from "./ChatStreamHeader";
 
 interface TopicSegment {
@@ -184,7 +184,7 @@ export function ChatStreamPane() {
       </div>
 
       {detail.pendingReply && <ChatAiPendingCard card={detail.pendingReply} />}
-      <ChatComposerCapsule />
+      <ChatAutomatedFooterBar />
     </section>
   );
 }

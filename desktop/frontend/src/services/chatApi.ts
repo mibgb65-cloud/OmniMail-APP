@@ -3,6 +3,7 @@ import {
   buildDemoChatDetail,
   buildDemoChatList,
 } from "../data/chatDemoQueries";
+import { setDemoPeerCategoryOverride } from "../data/chatDemoHelpers";
 import { isWailsDesktop } from "../state/storageHelpers";
 import type { EmailAccount } from "../types/account";
 import type {
@@ -103,5 +104,16 @@ export const chatApi = {
   async bindContactAlias(contactId: string, aliasEmail: string): Promise<void> {
     if (!isWailsDesktop()) return;
     await MailService.BindChatContactAlias(contactId, aliasEmail);
+  },
+
+  async setPeerCategory(
+    peerKey: string,
+    category: "direct" | "automated" | "auto",
+  ): Promise<void> {
+    if (!isWailsDesktop()) {
+      setDemoPeerCategoryOverride(peerKey, category);
+      return;
+    }
+    await MailService.SetChatPeerCategory(peerKey, category);
   },
 };

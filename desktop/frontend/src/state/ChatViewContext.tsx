@@ -7,11 +7,12 @@ import {
 } from "react";
 import { t } from "../i18n";
 import { chatApi, contactApi } from "../services/backendClient";
-import type { ChatTabId } from "../types/chat";
+import type { ChatBubble, ChatTabId } from "../types/chat";
 import { useApp } from "./AppContext";
 import { isWailsDesktop } from "./storageHelpers";
 import { useChatComposerActions } from "./useChatComposerActions";
 import { useChatPrefsState } from "./useChatPrefsState";
+import { useChatRichControls } from "./useChatRichControls";
 import { useChatTranslations } from "./useChatTranslations";
 import { useChatViewData } from "./useChatViewData";
 
@@ -32,9 +33,6 @@ function useChatViewController() {
   const [activeTab, setActiveTab] = useState<ChatTabId>("direct");
   const [topicFilter, setTopicFilter] = useState<string | null>(null);
   const [collapsedTopics, setCollapsedTopics] = useState<
-    Record<string, boolean>
-  >({});
-  const [expandedHtmlIds, setExpandedHtmlIds] = useState<
     Record<string, boolean>
   >({});
   const [expandedQuoteIds, setExpandedQuoteIds] = useState<
@@ -67,6 +65,15 @@ function useChatViewController() {
     composeStore,
     toastStore,
     sendMailWithUndo,
+    reloadAllChat: data.reloadAllChat,
+  });
+
+  const rich = useChatRichControls({
+    activeTab,
+    setActiveTab,
+    setSelectedPeerKey: data.setSelectedPeerKey,
+    mailStore,
+    toastStore,
     reloadAllChat: data.reloadAllChat,
   });
 
@@ -126,9 +133,6 @@ function useChatViewController() {
     collapsedTopics,
     toggleCollapsedTopic: (k: string) =>
       setCollapsedTopics((p) => ({ ...p, [k]: !p[k] })),
-    expandedHtmlIds,
-    toggleExpandedHtml: (id: string) =>
-      setExpandedHtmlIds((p) => ({ ...p, [id]: !p[id] })),
     expandedQuoteIds,
     toggleExpandedQuote: (id: string) =>
       setExpandedQuoteIds((p) => ({ ...p, [id]: !p[id] })),
@@ -139,6 +143,11 @@ function useChatViewController() {
     bindAlias,
     ...data,
     ...composer,
+    ...rich,
+    quoteReplyBubble: (bubble: ChatBubble) => {
+      rich.expandAutomatedComposer(data.selectedPeerKey);
+      composer.quoteReplyBubble(bubble);
+    },
     ...translations,
   };
 }

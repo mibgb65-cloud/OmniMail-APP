@@ -80,12 +80,8 @@ func classifyMessage(idx *identityIndex, m rawChatMsg) msgClassification {
 			}
 			seen[key] = struct{}{}
 			extPeers = append(extPeers, peerIdentity{
-				peerKey:      key,
-				displayName:  c.name,
-				primaryEmail: c.primaryEmail,
-				altEmails:    c.aliases,
-				contact:      c,
-				badge:        idx.resolveBadge(c.primaryEmail, c.name),
+				peerKey: key, displayName: c.name, primaryEmail: c.primaryEmail,
+				altEmails: c.aliases, contact: c, badge: idx.resolveBadge(c.primaryEmail, c.name),
 			})
 			continue
 		}
@@ -96,15 +92,12 @@ func classifyMessage(idx *identityIndex, m rawChatMsg) msgClassification {
 		seen[key] = struct{}{}
 		badge := idx.resolveBadge(em, a.Name)
 		extPeers = append(extPeers, peerIdentity{
-			peerKey:      key,
-			displayName:  badge.Name,
-			primaryEmail: em,
-			altEmails:    []string{},
-			badge:        badge,
+			peerKey: key, displayName: badge.Name, primaryEmail: em, altEmails: []string{}, badge: badge,
 		})
 	}
 
-	if len(extPeers) >= 2 && !isAutomatedMessage(sEmail, m.rawHeaders) {
+	autoSig := isAutomatedMailSignal(sEmail, m.rawHeaders, m.bodyText, m.bodyHTML)
+	if len(extPeers) >= 2 && !autoSig {
 		tid := strings.TrimSpace(m.threadID)
 		if tid == "" {
 			tid = m.id
@@ -115,7 +108,7 @@ func classifyMessage(idx *identityIndex, m rawChatMsg) msgClassification {
 	if len(extPeers) >= 1 {
 		p := extPeers[0]
 		kind := "direct"
-		if direction == "in" && isAutomatedMessage(sEmail, m.rawHeaders) && (p.contact == nil || (!p.contact.vip && !p.contact.userEdited)) {
+		if direction == "in" && autoSig && (p.contact == nil || (!p.contact.vip && !p.contact.userEdited)) {
 			kind = "automated"
 		}
 		return msgClassification{peerKey: p.peerKey, kind: kind, direction: direction, peers: extPeers, primaryPeer: &p}
@@ -128,4 +121,31 @@ func classifyMessage(idx *identityIndex, m rawChatMsg) msgClassification {
 	badge := idx.resolveBadge(fallback, m.senderName)
 	p := peerIdentity{peerKey: "email:" + fallback, displayName: badge.Name, primaryEmail: fallback, altEmails: []string{}, badge: badge}
 	return msgClassification{peerKey: p.peerKey, kind: "direct", direction: direction, peers: []peerIdentity{p}, primaryPeer: &p}
+}
+
+func buildVipPins(idx *identityIndex, accMap map[string]*convAccum) []ChatVipPinDTO {
+	pins := make([]ChatVipPinDTO, 0, len(idx.vipContacts))
+	for _, c := range idx.vipContacts {
+		key := "contact:" + c.id
+		unread := 0
+		if a, ok := accMap[key]; ok {
+			unread = a.item.UnreadCount
+		}
+		avTxt, avTone := deriveAvatar(c.name, c.primaryEmail)
+		pins = append(pins, ChatVipPinDTO{
+			PeerKey: key, ContactID: c.id, DisplayName: c.name, PrimaryEmail: c.primaryEmail,
+			AvatarText: avTxt, AvatarTone: avTone, UnreadCount: unread,
+		})
+	}
+	return pins
+}
+
+func matchesConvKeyword(it ChatConversationItemDTO, kw string) bool {
+	fields := append([]string{it.DisplayName, it.PrimaryEmail, it.Subtitle, it.LatestSubject, it.Snippet}, it.AlternateEmails...)
+	for _, f := range fields {
+		if strings.Contains(strings.ToLower(f), kw) {
+			return true
+		}
+	}
+	return false
 }

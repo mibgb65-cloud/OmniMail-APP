@@ -49,6 +49,10 @@ export function mapChatConversationItem(
   return {
     peerKey: it.peerKey,
     kind,
+    manualCategory:
+      it.manualCategory === "direct" || it.manualCategory === "automated"
+        ? it.manualCategory
+        : undefined,
     contactId: it.contactId,
     threadId: it.threadId,
     displayName: it.displayName,
@@ -99,6 +103,7 @@ export function mapChatBubble(b: ChatBubbleDTO): ChatBubble {
     trimmedQuoteLines: b.trimmedQuoteLines,
     hasTrimmedQuote: b.hasTrimmedQuote,
     bodyHtml: b.bodyHtml,
+    preferRichHtml: Boolean(b.preferRichHtml),
     hasRemoteImages: b.hasRemoteImages,
     remoteImagesAllowed: b.remoteImagesAllowed,
     timeText: b.timeText,

@@ -32,6 +32,7 @@ type ChatMemberBadgeDTO struct {
 type ChatConversationItemDTO struct {
 	PeerKey          string               `json:"peerKey"`
 	Kind             string               `json:"kind"`
+	ManualCategory   string               `json:"manualCategory,omitempty"`
 	ContactID        string               `json:"contactId,omitempty"`
 	ThreadID         string               `json:"threadId,omitempty"`
 	DisplayName      string               `json:"displayName"`
@@ -119,6 +120,7 @@ type ChatBubbleDTO struct {
 	TrimmedQuoteLines   int                        `json:"trimmedQuoteLines,omitempty"`
 	HasTrimmedQuote     bool                       `json:"hasTrimmedQuote,omitempty"`
 	BodyHTML            string                     `json:"bodyHtml,omitempty"`
+	PreferRichHTML      bool                       `json:"preferRichHtml,omitempty"`
 	HasRemoteImages     bool                       `json:"hasRemoteImages,omitempty"`
 	RemoteImagesAllowed bool                       `json:"remoteImagesAllowed,omitempty"`
 	TimeText            string                     `json:"timeText"`

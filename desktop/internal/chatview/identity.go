@@ -8,8 +8,6 @@ import (
 	"strings"
 	"time"
 	"unicode"
-
-	"omnimail/internal/contacts"
 )
 
 var (
@@ -44,6 +42,7 @@ type identityIndex struct {
 	contactByID    map[string]*contactProfile
 	emailToContact map[string]*contactProfile
 	vipContacts    []*contactProfile
+	peerOverrides  map[string]string
 }
 
 func loadIdentityIndex(db *sql.DB) *identityIndex {
@@ -52,6 +51,7 @@ func loadIdentityIndex(db *sql.DB) *identityIndex {
 		accountByID:    make(map[string]accountMeta),
 		contactByID:    make(map[string]*contactProfile),
 		emailToContact: make(map[string]*contactProfile),
+		peerOverrides:  loadPeerOverrides(db),
 	}
 	if db == nil {
 		return idx
@@ -144,13 +144,7 @@ func (idx *identityIndex) resolveBadge(rawEmail, rawName string) ChatMemberBadge
 }
 
 func isAutomatedMessage(senderEmail, rawHeaders string) bool {
-	if contacts.IsAutomatedAddress(senderEmail) {
-		return true
-	}
-	if rawHeaders == "" {
-		return false
-	}
-	return reListUnsubHdr.MatchString(rawHeaders) || reAutoSubHdr.MatchString(rawHeaders)
+	return isAutomatedMailSignal(senderEmail, rawHeaders, "", "")
 }
 
 func deriveAvatar(name, email string) (string, string) {

@@ -1,26 +1,23 @@
 import type { EmailAccount } from "../types/account";
 import type {
-  ChatBubble,
-  ChatConversationItem,
+  ChatConversationKind,
   ChatConversationQueryInput,
-  ChatMemberBadge,
 } from "../types/chat";
 import type { MailItem } from "../types/mail";
 import type { ContactItem } from "../types/workspace";
 import {
+  finalizeDemoBuckets,
+  makeDemoBubble,
+  mergeDemoBubbleIntoBucket,
+  type DemoBucket,
+} from "./chatDemoBubbleFactory.ts";
+import {
+  cleanDemoLine,
   deriveDemoBadge,
   extractDemoEmailList,
   isAutomatedDemoSender,
-  makeDemoBubble,
   normalizeSubjectTopic,
 } from "./chatDemoHelpers.ts";
-
-interface DemoBucket {
-  item: ChatConversationItem;
-  contact?: ContactItem;
-  members: ChatMemberBadge[];
-  bubbles: ChatBubble[];
-}
 
 export function buildDemoBuckets(
   mails: MailItem[],
@@ -63,6 +60,9 @@ export function buildDemoBuckets(
       m.folder === "outbox" ||
       m.folder === "scheduled" ||
       selfEmails.has(sLow);
+    const lastMsg = m.messages[m.messages.length - 1];
+    const rawParas = lastMsg?.bodyParagraphs ?? [m.snippet];
+    const autoSig = isAutomatedDemoSender(sLow, rawParas, lastMsg?.bodyHtml);
     const allAddrs = [
       { name: m.senderName, email: sLow },
       ...extractDemoEmailList(m.recipients),
@@ -86,14 +86,14 @@ export function buildDemoBuckets(
     }
     const peers = [...uniqPeers.entries()];
     const tid = m.threadId ?? `thr-${m.id}`;
-    const isGroup = peers.length >= 2 && !isAutomatedDemoSender(sLow);
+    const isGroup = peers.length >= 2 && !autoSig;
     const firstPeer = peers[0]?.[1];
     const peerKey = isGroup
       ? `group:${tid}`
       : (peers[0]?.[0] ?? `email:${sLow || "self"}`);
-    const kind = isGroup
+    const baseKind: ChatConversationKind = isGroup
       ? "group"
-      : !isOut && isAutomatedDemoSender(sLow) && !firstPeer?.contact?.vip
+      : !isOut && autoSig && !firstPeer?.contact?.vip
         ? "automated"
         : "direct";
 
@@ -113,6 +113,7 @@ export function buildDemoBuckets(
       normTopic,
       ts,
       senderBadge,
+      baseKind,
       firstPeer?.contact?.email,
     );
 
@@ -123,11 +124,13 @@ export function buildDemoBuckets(
     if (!existing) {
       buckets.set(peerKey, {
         contact: firstPeer?.contact,
+        hasOutgoing: isOut,
+        hasAutoSignal: baseKind === "automated",
         members: memberBadges,
         bubbles: [bubble],
         item: {
           peerKey,
-          kind,
+          kind: baseKind,
           contactId: firstPeer?.contact?.id,
           threadId: isGroup ? tid : undefined,
           displayName: isGroup
@@ -149,7 +152,7 @@ export function buildDemoBuckets(
           latestMailId: m.id,
           latestDirection: bubble.direction,
           latestSubject: m.subject,
-          snippet: bubble.cleanParagraphs[0] ?? m.snippet,
+          snippet: bubble.cleanParagraphs[0] || cleanDemoLine(m.snippet),
           timeText: m.timeText,
           lastMsgAtUnixMs: ts,
           unreadCount: m.unread ? 1 : 0,
@@ -160,12 +163,10 @@ export function buildDemoBuckets(
         },
       });
     } else {
-      existing.bubbles.push(bubble);
-      existing.item.totalCount += 1;
-      if (m.unread) existing.item.unreadCount += 1;
-      if (m.starred) existing.item.starred = true;
-      if (m.attachments.length > 0) existing.item.hasAttachment = true;
+      mergeDemoBubbleIntoBucket(existing, m, bubble, isOut, baseKind, ts);
     }
   });
+
+  finalizeDemoBuckets(buckets);
   return buckets;
 }
