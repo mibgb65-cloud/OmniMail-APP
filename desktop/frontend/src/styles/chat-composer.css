@@ -1,0 +1,94 @@
+/* 底部悬浮胶囊邮件回复框 */
+.chat-composer-shell {
+  padding: 0 16px 14px;
+}
+
+.chat-composer-capsule {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 16px;
+  background: var(--chat-composer-surface);
+  border: 1px solid var(--border-default);
+  box-shadow: var(--shadow-card);
+}
+
+.chat-composer-meta-bar,
+.chat-composer-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.chat-anchor-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--bg-surface);
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+.chat-new-topic-input,
+.chat-cc-input {
+  flex: 1;
+  min-width: 0;
+  height: 26px;
+  padding: 0 8px;
+  border-radius: 6px;
+  border: 1px solid var(--border-default);
+  background: var(--bg-surface);
+  font-size: 12px;
+  color: var(--text-ink);
+}
+
+.chat-meta-pill-btn,
+.chat-composer-tool-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 25px;
+  padding: 0 8px;
+  border-radius: 6px;
+  font-size: 11.5px;
+  color: var(--text-secondary);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-default);
+}
+
+.chat-meta-pill-btn.is-active,
+.chat-composer-tool-btn.is-ai {
+  color: var(--brand-ai);
+  border-color: var(--border-ai);
+  background: var(--bg-ai-surface);
+}
+
+.chat-composer-cc-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+.chat-composer-textarea-frame {
+  min-height: 54px;
+  max-height: 132px;
+}
+
+.chat-composer-textarea {
+  width: 100%;
+  min-height: 52px;
+  max-height: 128px;
+  border: 0;
+  resize: none;
+  background: transparent;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-ink);
+  outline: none;
+}

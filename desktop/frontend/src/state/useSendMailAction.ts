@@ -68,6 +68,7 @@ export function useSendMailAction(
             if (!init) return;
             targetDraft = {
               ...init,
+              cc: payload.cc?.length ? payload.cc : init.cc,
               body: payload.body,
               subject: payload.subject,
             };

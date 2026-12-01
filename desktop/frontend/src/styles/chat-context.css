@@ -1,0 +1,132 @@
+/* 右栏/抽屉：往来档案、聚合邮箱身份、共享附件、群聊建议与偏好开关 */
+.chat-context-sidebar {
+  width: 280px;
+  min-width: 280px;
+  flex-shrink: 0;
+  background: var(--bg-card);
+}
+
+.chat-ctx-drawer-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 34;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.chat-ctx-backdrop {
+  position: absolute;
+  inset: 0;
+  background: var(--drawer-scrim);
+  border-radius: var(--radius-lg);
+}
+
+.chat-context-sidebar.is-drawer {
+  position: relative;
+  z-index: 1;
+  height: 100%;
+  box-shadow: var(--shadow-drawer);
+}
+
+.chat-ctx-hero {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 16px 14px 12px;
+  border-bottom: 1px solid var(--border-default);
+  text-align: center;
+}
+
+.chat-ctx-close-btn {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 26px;
+  height: 26px;
+}
+
+.chat-ctx-avatar {
+  width: 48px;
+  height: 48px;
+  font-size: 18px;
+}
+
+.chat-ctx-name {
+  margin: 0;
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--text-ink);
+}
+
+.chat-ctx-role {
+  margin: 0;
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+.chat-ctx-group-tags {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
+  margin-top: 2px;
+}
+
+.chat-ctx-group-tag {
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-default);
+  color: var(--text-secondary);
+}
+
+.chat-ctx-scroll {
+  flex: 1;
+  overflow-y: auto;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.chat-ctx-section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.chat-ctx-section-head h4 {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.chat-ctx-email-list,
+.chat-ctx-file-list,
+.chat-ctx-topic-list,
+.chat-ctx-pref-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.chat-ctx-email-row,
+.chat-ctx-file-row,
+.chat-ctx-topic-row,
+.chat-ctx-pref-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-default);
+  font-size: 12px;
+  text-align: left;
+}

@@ -1,0 +1,148 @@
+/* 右栏卡片细项：邮箱别名绑定、多人协作建议卡与自定义开关 */
+.chat-ctx-email-tag {
+  flex-shrink: 0;
+  padding: 1px 5px;
+  border-radius: 5px;
+  font-size: 10px;
+  font-weight: 600;
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+}
+
+.chat-ctx-email-tag.is-primary {
+  background: var(--chat-alias-bg);
+  color: var(--chat-alias-fg);
+}
+
+.chat-ctx-email-addr {
+  font-size: 11.5px;
+  color: var(--text-body);
+}
+
+.chat-ctx-add-alias-btn {
+  align-self: flex-start;
+  padding: 3px 6px;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--brand-accent);
+}
+
+.chat-ctx-alias-form {
+  display: flex;
+  gap: 6px;
+}
+
+.chat-ctx-alias-input {
+  flex: 1;
+  min-width: 0;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 6px;
+  border: 1px solid var(--border-default);
+  background: var(--bg-card);
+  font-size: 11.5px;
+  color: var(--text-ink);
+}
+
+.chat-ctx-suggest-card {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 10px;
+  border-radius: 10px;
+  background: var(--chat-ai-card-bg);
+  border: 1px solid var(--chat-ai-card-border);
+  color: var(--chat-ai-card-ink);
+}
+
+.chat-ctx-suggest-badge {
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.chat-ctx-suggest-reason {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--text-body);
+}
+
+.chat-ctx-suggest-avatars {
+  display: flex;
+  gap: 4px;
+}
+
+.chat-ctx-suggest-btn {
+  height: 27px;
+  border-radius: 7px;
+  background: var(--brand-ai);
+  color: #ffffff;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.chat-ctx-file-meta {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  font-size: 11.5px;
+}
+
+.chat-ctx-file-meta span,
+.chat-ctx-empty-hint {
+  margin: 0;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.chat-ctx-topic-row {
+  justify-content: space-between;
+}
+
+.chat-ctx-topic-row.is-active {
+  background: var(--bg-selected);
+  border-color: var(--border-selected);
+  color: var(--brand-accent);
+}
+
+.chat-ctx-topic-count {
+  flex-shrink: 0;
+  font-size: 10.5px;
+  color: var(--text-muted);
+}
+
+.chat-ctx-pref-row {
+  justify-content: space-between;
+  font-size: 11.5px;
+  color: var(--text-body);
+}
+
+.chat-switch-track {
+  position: relative;
+  width: 30px;
+  height: 17px;
+  border-radius: 999px;
+  background: var(--border-strong);
+  flex-shrink: 0;
+  transition: background-color 150ms ease;
+}
+
+.chat-switch-track.is-on {
+  background: var(--brand-accent);
+}
+
+.chat-switch-thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 13px;
+  height: 13px;
+  border-radius: 999px;
+  background: #ffffff;
+  transition: transform 150ms ease;
+}
+
+.chat-switch-track.is-on .chat-switch-thumb {
+  transform: translateX(13px);
+}

@@ -1,0 +1,131 @@
+package chatview
+
+import (
+	"encoding/json"
+	"strings"
+
+	"omnimail/internal/mailproto"
+)
+
+type rawChatMsg struct {
+	id          string
+	accountID   string
+	threadID    string
+	rfcMsgID    string
+	folder      string
+	senderName  string
+	senderEmail string
+	toJSON      string
+	ccJSON      string
+	subject     string
+	snippet     string
+	bodyText    string
+	bodyHTML    string
+	rawHeaders  string
+	secJSON     string
+	sentAt      int64
+	receivedAt  int64
+	unread      int
+	starred     int
+	hasAtt      int
+	remImg      int
+	remAllow    int
+}
+
+type peerIdentity struct {
+	peerKey      string
+	displayName  string
+	primaryEmail string
+	altEmails    []string
+	contact      *contactProfile
+	badge        ChatMemberBadgeDTO
+}
+
+type msgClassification struct {
+	peerKey     string
+	kind        string
+	direction   string
+	peers       []peerIdentity
+	primaryPeer *peerIdentity
+}
+
+func classifyMessage(idx *identityIndex, m rawChatMsg) msgClassification {
+	sEmail := strings.ToLower(strings.TrimSpace(m.senderEmail))
+	direction := "in"
+	if m.folder == "sent" || m.folder == "outbox" || m.folder == "scheduled" || idx.isSelf(sEmail) {
+		direction = "out"
+	}
+
+	var addrList []mailproto.EmailAddress
+	if sEmail != "" {
+		addrList = append(addrList, mailproto.EmailAddress{Name: m.senderName, Email: sEmail})
+	}
+	var toAddrs, ccAddrs []mailproto.EmailAddress
+	_ = json.Unmarshal([]byte(m.toJSON), &toAddrs)
+	_ = json.Unmarshal([]byte(m.ccJSON), &ccAddrs)
+	addrList = append(addrList, toAddrs...)
+	addrList = append(addrList, ccAddrs...)
+
+	seen := make(map[string]struct{})
+	var extPeers []peerIdentity
+	for _, a := range addrList {
+		em := strings.ToLower(strings.TrimSpace(a.Email))
+		if em == "" || !strings.Contains(em, "@") || idx.isSelf(em) {
+			continue
+		}
+		if c, ok := idx.emailToContact[em]; ok {
+			key := "contact:" + c.id
+			if _, dup := seen[key]; dup {
+				continue
+			}
+			seen[key] = struct{}{}
+			extPeers = append(extPeers, peerIdentity{
+				peerKey:      key,
+				displayName:  c.name,
+				primaryEmail: c.primaryEmail,
+				altEmails:    c.aliases,
+				contact:      c,
+				badge:        idx.resolveBadge(c.primaryEmail, c.name),
+			})
+			continue
+		}
+		key := "email:" + em
+		if _, dup := seen[key]; dup {
+			continue
+		}
+		seen[key] = struct{}{}
+		badge := idx.resolveBadge(em, a.Name)
+		extPeers = append(extPeers, peerIdentity{
+			peerKey:      key,
+			displayName:  badge.Name,
+			primaryEmail: em,
+			altEmails:    []string{},
+			badge:        badge,
+		})
+	}
+
+	if len(extPeers) >= 2 && !isAutomatedMessage(sEmail, m.rawHeaders) {
+		tid := strings.TrimSpace(m.threadID)
+		if tid == "" {
+			tid = m.id
+		}
+		return msgClassification{peerKey: "group:" + tid, kind: "group", direction: direction, peers: extPeers}
+	}
+
+	if len(extPeers) >= 1 {
+		p := extPeers[0]
+		kind := "direct"
+		if direction == "in" && isAutomatedMessage(sEmail, m.rawHeaders) && (p.contact == nil || (!p.contact.vip && !p.contact.userEdited)) {
+			kind = "automated"
+		}
+		return msgClassification{peerKey: p.peerKey, kind: kind, direction: direction, peers: extPeers, primaryPeer: &p}
+	}
+
+	fallback := sEmail
+	if fallback == "" {
+		fallback = "self"
+	}
+	badge := idx.resolveBadge(fallback, m.senderName)
+	p := peerIdentity{peerKey: "email:" + fallback, displayName: badge.Name, primaryEmail: fallback, altEmails: []string{}, badge: badge}
+	return msgClassification{peerKey: p.peerKey, kind: "direct", direction: direction, peers: []peerIdentity{p}, primaryPeer: &p}
+}

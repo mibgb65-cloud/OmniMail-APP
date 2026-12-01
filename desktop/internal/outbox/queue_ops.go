@@ -38,7 +38,7 @@ func (s *Scheduler) persistJob(
 	nowMs := time.Now().UnixMilli()
 	jobID := newRandomJobID("job")
 	msgID := "outmsg-" + jobID
-	tid := "thr-" + msgID
+	tid, inReplyTo, refsJSON, standalone := resolveReplyThreadAndHeaders(sess.DB, accountID, draftID, "thr-"+msgID)
 	cleanSubj := strings.TrimSpace(subject)
 	if cleanSubj == "" {
 		cleanSubj = "（无主题）"
@@ -63,17 +63,21 @@ func (s *Scheduler) persistJob(
 	ccJ, _ := json.Marshal(built.CcAddrs)
 	bccJ, _ := json.Marshal(built.BccAddrs)
 
-	_, _ = sess.DB.Exec(`
-		INSERT INTO threads(id, account_id, subject, snippet, last_msg_at, msg_count, unread_count, has_star, has_attachment)
-		VALUES (?, ?, ?, ?, ?, 1, 0, 0, 0)
-	`, tid, accountID, cleanSubj, snippet, nowMs)
+	if standalone {
+		_, _ = sess.DB.Exec(`
+			INSERT INTO threads(id, account_id, subject, snippet, last_msg_at, msg_count, unread_count, has_star, has_attachment)
+			VALUES (?, ?, ?, ?, ?, 1, 0, 0, 0)
+		`, tid, accountID, cleanSubj, snippet, nowMs)
+	} else {
+		touchReplyThreadStats(sess.DB, tid, snippet, nowMs)
+	}
 	_, _ = sess.DB.Exec(`
 		INSERT INTO messages (
-			id, account_id, thread_id, rfc_message_id, folder, sender_name, sender_email,
+			id, account_id, thread_id, rfc_message_id, in_reply_to, references_json, folder, sender_name, sender_email,
 			to_json, cc_json, bcc_json, subject, snippet, body_text, body_html_sanitized,
 			raw_blob_sha256, sent_at, received_at, is_unread, scheduled_at, size_bytes
-		) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)
-	`, msgID, accountID, tid, built.RFCMessageID, folder, fromName, fromEmail,
+		) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)
+	`, msgID, accountID, tid, built.RFCMessageID, inReplyTo, refsJSON, folder, fromName, fromEmail,
 		string(toJ), string(ccJ), string(bccJ), cleanSubj, snippet, bodyText, sanitizeJobHTML(bodyText, bodyHTML),
 		rawSHA, nowMs, nowMs, schedVal, int64(len(built.RawBytes)))
 

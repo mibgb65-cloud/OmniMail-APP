@@ -5,6 +5,7 @@ import type { MailItem } from "../types/mail";
 export interface SendMailPayload {
   accountId: string;
   to: string[];
+  cc?: string[];
   subject: string;
   body: string;
   scheduledAt?: string;
@@ -33,6 +34,7 @@ export function createSentMailItem(
     avatarText: senderName.slice(0, 1).toUpperCase(),
     avatarTone: "slate",
     recipients: payload.to.join(", "),
+    cc: payload.cc?.join(", "),
     subject: payload.subject || t("common.noSubject"),
     snippet: payload.body.slice(0, 72) || "—",
     timeText: payload.scheduledAt ? payload.scheduledAt.slice(5) : justNow,

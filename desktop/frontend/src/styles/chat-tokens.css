@@ -1,0 +1,84 @@
+/* 对话视图（Issue #17）亮暗双色语义令牌与列表/对话模式切换器 */
+:root,
+[data-theme="light"] {
+  --chat-stream-bg: #f8fafd;
+  --chat-bubble-in-bg: #ffffff;
+  --chat-bubble-in-border: #e2e8f0;
+  --chat-bubble-out-bg: #ebf3ff;
+  --chat-bubble-out-border: #bfdbfe;
+  --chat-bubble-out-ink: #0f172a;
+  --chat-composer-surface: #ffffff;
+  --chat-ai-card-bg: #f5f3ff;
+  --chat-ai-card-border: #ddd6fe;
+  --chat-ai-card-ink: #4338ca;
+  --chat-vip-ring: #2563eb;
+  --chat-digest-bg: #f4f7fb;
+  --chat-alias-bg: #eff6ff;
+  --chat-alias-fg: #1d4ed8;
+}
+
+[data-theme="dark"] {
+  --chat-stream-bg: #0d131f;
+  --chat-bubble-in-bg: #161f30;
+  --chat-bubble-in-border: #263349;
+  --chat-bubble-out-bg: #172b4d;
+  --chat-bubble-out-border: #27477a;
+  --chat-bubble-out-ink: #f1f5f9;
+  --chat-composer-surface: #151e2e;
+  --chat-ai-card-bg: #1b1836;
+  --chat-ai-card-border: #37306b;
+  --chat-ai-card-ink: #a5b4fc;
+  --chat-vip-ring: #60a5fa;
+  --chat-digest-bg: #131b29;
+  --chat-alias-bg: rgba(59, 130, 246, 0.16);
+  --chat-alias-fg: #93c5fd;
+}
+
+.mail-view-mode-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 8px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-default);
+}
+
+.mail-view-mode-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: 6px;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  transition:
+    background-color 150ms ease,
+    color 150ms ease,
+    box-shadow 150ms ease;
+}
+
+.mail-view-mode-btn:hover:not(:disabled) {
+  color: var(--text-ink);
+}
+
+.mail-view-mode-btn.is-active {
+  background: var(--bg-card);
+  color: var(--brand-accent);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mail-view-mode-btn,
+  .chat-conv-row,
+  .chat-bubble-card,
+  .chat-switch-track,
+  .chat-switch-thumb,
+  .chat-context-sidebar {
+    transition-duration: 0ms !important;
+    animation-duration: 0ms !important;
+  }
+}

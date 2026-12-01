@@ -1,0 +1,186 @@
+/* 左二栏：联系人聚合会话列表、VIP 常驻环与通知自动收纳匣 */
+.chat-filter-tabs {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.chat-filter-tabs .filter-tabs-indicator {
+  width: calc((100% - 6px) / 3);
+}
+
+.chat-tab-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-left: 4px;
+  padding: 0 5px;
+  height: 15px;
+  border-radius: 999px;
+  font-size: 10px;
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+}
+
+.chat-vip-strip {
+  padding: 8px 12px 10px;
+  border-bottom: 1px solid var(--border-default);
+  background: var(--bg-card);
+}
+
+.chat-vip-strip-head {
+  margin-bottom: 6px;
+}
+
+.chat-vip-strip-label {
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--text-muted);
+}
+
+.chat-vip-scroll {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+}
+
+.chat-vip-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: 52px;
+  flex-shrink: 0;
+}
+
+.chat-vip-ring {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 999px;
+  border: 2px solid transparent;
+}
+
+.chat-vip-ring.has-unread,
+.chat-vip-item.is-active .chat-vip-ring {
+  border-color: var(--chat-vip-ring);
+}
+
+.chat-vip-avatar {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.chat-vip-unread-dot {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--status-danger);
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 16px;
+}
+
+.chat-vip-name {
+  max-width: 52px;
+  font-size: 11px;
+  color: var(--text-body);
+}
+
+.chat-conv-list-scroll {
+  flex: 1;
+  overflow-y: auto;
+  padding: 4px 0;
+}
+
+.chat-conv-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 12px;
+  text-align: left;
+  border-bottom: 1px solid
+    color-mix(in srgb, var(--border-default) 55%, transparent);
+  transition: background-color 140ms ease;
+}
+
+.chat-conv-row:hover {
+  background: var(--bg-surface);
+}
+
+.chat-conv-row.is-selected {
+  background: var(--bg-selected);
+}
+
+.chat-conv-row.is-selected::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 6px;
+  bottom: 6px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--brand-accent);
+}
+
+.chat-conv-avatar-wrap {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.chat-conv-avatar {
+  width: 38px;
+  height: 38px;
+  font-size: 14px;
+}
+
+.chat-group-avatar-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 2px;
+  width: 38px;
+  height: 38px;
+  padding: 2px;
+  border-radius: 11px;
+  background: var(--bg-subtle);
+}
+
+.chat-group-mini-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 5px;
+  font-size: 9.5px;
+  font-weight: 700;
+}
+
+.chat-conv-vip-badge {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  width: 15px;
+  height: 15px;
+  border-radius: 999px;
+  background: #f59e0b;
+  color: #ffffff;
+  font-size: 9px;
+  line-height: 15px;
+  text-align: center;
+}
+
+.chat-conv-vip-badge.is-inline {
+  position: static;
+  display: inline-block;
+}
