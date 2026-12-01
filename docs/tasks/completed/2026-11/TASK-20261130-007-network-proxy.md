@@ -3,7 +3,7 @@
 - 状态：Completed（代码已提交、自动化验证通过、Windows 本地 Alpha 已构建）
 - 需求：[GitHub Issue #28](https://github.com/mibgb65-cloud/OmniMail-APP/issues/28)
 - 基线：独立工作区 `codex/issue-28-network-proxy`；从 JMAP v10 基线 `707eed9` 快进至含 Issue #25 的 `origin/dev`（`cd6173c`）。
-- 实现提交：`7aab96a`（`feat(mail): 支持网络代理与 Gmail 发信降级`）；未推送或线上发布。
+- 实现提交：`7aab96a`（`feat(mail): 支持网络代理与 Gmail 发信降级`）；代码按 `dev` 的 PR 流程合入，Alpha 19 安装包仅用于本地更新，不随 PR 上传或线上发版。
 
 ## 实现
 
