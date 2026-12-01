@@ -4,7 +4,12 @@ import (
 	"omnimail/internal/apperr"
 	"omnimail/internal/config"
 	"omnimail/internal/security"
+	"omnimail/internal/sysproxy"
 )
+
+func activateProxySettings(s config.AppSettings) {
+	sysproxy.SetActiveProxyPolicy(sysproxy.ProxyPolicy{Mode: s.ProxyMode, Protocol: s.ProxyProtocol, Address: s.ProxyAddress})
+}
 
 func (m *Manager) readMaskedSettingsUnlocked() config.AppSettings {
 	if m.active == nil {
@@ -55,11 +60,17 @@ func (m *Manager) UpdateSessionSettings(sess *Session, patch config.AppSettingsP
 	}
 	cur := config.LoadProfileSettings(sess.ProfileDir)
 	next := config.ApplySettingsPatch(cur, patch)
+	next, err := config.ResolveProxySettingsPatch(next, patch)
+	if err != nil {
+		m.mu.Unlock()
+		return config.AppSettings{}, err
+	}
 	if err := config.SaveProfileSettings(sess.ProfileDir, next); err != nil {
 		m.mu.Unlock()
 		return config.AppSettings{}, err
 	}
 	masked := m.readMaskedSettingsUnlocked()
+	activateProxySettings(next)
 	hooks := append([]SessionHook(nil), m.hooks...)
 	m.mu.Unlock()
 	for _, h := range hooks {

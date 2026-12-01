@@ -52,7 +52,7 @@ export interface EmailAccount {
   providerLabel: string;
   authMode: AuthMode;
   status: "connected" | "syncing" | "auth-expired" | "error";
-  sendMode?: "smtp" | "graph" | "jmap" | "receive-only";
+  sendMode?: "smtp" | "graph" | "jmap" | "gmail_api" | "receive-only";
   protocol?: "imap" | "jmap";
   username?: string;
   certFingerprint?: string;

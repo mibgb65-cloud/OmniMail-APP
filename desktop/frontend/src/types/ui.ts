@@ -35,7 +35,12 @@ export interface LightboxImageItem {
 
 export type OverlayModal =
   | { type: "none" }
-  | { type: "settings"; tab: SettingsTabId; accountId?: string }
+  | {
+      type: "settings";
+      tab: SettingsTabId;
+      accountId?: string;
+      focusProxy?: boolean;
+    }
   | { type: "command-palette" }
   | { type: "advanced-search" }
   | { type: "add-account" }

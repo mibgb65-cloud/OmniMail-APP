@@ -8,7 +8,7 @@ export const settingsGeneral = {
   navScrollLabel: "Settings categories",
   navGeneral: "General",
   navAccounts: "Accounts",
-  navSync: "Sync & Offline",
+  navSync: "Sync & Network",
   navCompose: "Compose & Signatures",
   navRules: "Rules",
   navAutoReply: "Auto-Reply",

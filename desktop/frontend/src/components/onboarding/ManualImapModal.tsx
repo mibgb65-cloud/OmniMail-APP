@@ -11,6 +11,11 @@ import {
   ProviderConnectShell,
   ProviderSummaryCard,
 } from "./ProviderConnectShell";
+import {
+  needsProxyAction,
+  ProxyProbeActions,
+  proxySettingsOverlay,
+} from "./ProxyProbeActions";
 import { useManualImapController } from "./useManualImapController";
 
 export function ManualImapModal({
@@ -115,6 +120,26 @@ export function ManualImapModal({
           ) : (
             <ProviderConnectInfoBanner
               description={t("onboarding.namingInfoNote")}
+            />
+          )}
+          {c.status !== "loading" && c.report && !c.report.ok && (
+            <ProxyProbeActions
+              onConfigure={
+                needsProxyAction(c.report)
+                  ? () => workspace.setOverlay(proxySettingsOverlay)
+                  : undefined
+              }
+              onOAuth={
+                c.detectedProvider === "gmail" &&
+                c.report.steps?.find((s) => !s.ok)?.stage === "smtp"
+                  ? () =>
+                      workspace.setOverlay({
+                        type: "oauth-flow",
+                        provider: "gmail",
+                        stage: "waiting",
+                      })
+                  : undefined
+              }
             />
           )}
         </div>

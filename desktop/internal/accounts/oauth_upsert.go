@@ -36,7 +36,10 @@ func FindByEmail(db *sql.DB, vault *security.Vault, rawEmail string) (EmailAccou
 
 // UpsertOAuthAccount 在 OAuth 浏览器授权通过后新建账户，或原地刷新已存在（如 auth-expired）账户的协议端点与状态。
 func UpsertOAuthAccount(db *sql.DB, vault *security.Vault, req ConnectRequest, sendMode SendMode) (EmailAccountDTO, bool, error) {
-	if sendMode != SendSMTP && (req.Provider != "outlook" || (sendMode != SendGraph && sendMode != SendReceiveOnly)) {
+	allowed := sendMode == SendSMTP ||
+		(req.Provider == "outlook" && (sendMode == SendGraph || sendMode == SendReceiveOnly)) ||
+		(req.Provider == "gmail" && sendMode == SendGmailAPI)
+	if !allowed {
 		return EmailAccountDTO{}, false, apperr.New(apperr.CodeInvalidInput, "该邮箱不支持此发件模式")
 	}
 	email := strings.ToLower(strings.TrimSpace(req.Email))

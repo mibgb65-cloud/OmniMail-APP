@@ -10,6 +10,8 @@ import (
 	"net/http"
 	"strings"
 	"time"
+
+	"omnimail/internal/sysproxy"
 )
 
 // CheckConfig 描述双通道 GitHub Release 查询参数。
@@ -84,7 +86,7 @@ func CheckRelease(ctx context.Context, cfg CheckConfig) (UpdateCheckResult, erro
 
 	client := cfg.HTTPClient
 	if client == nil {
-		client = http.DefaultClient
+		client = sysproxy.NewHTTPClient(timeout)
 	}
 	resp, err := client.Do(req)
 	if err != nil {

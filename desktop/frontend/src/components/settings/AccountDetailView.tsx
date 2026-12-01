@@ -13,6 +13,7 @@ import {
 } from "../common/AsyncActionButton";
 import { Icon } from "../common/Icon";
 import { ProviderIcon } from "../common/ProviderIcon";
+import { AccountConnectionSummary } from "./AccountConnectionSummary";
 import { AccountIdentityFields } from "./AccountIdentityFields";
 import { RemoveAccountCard } from "./RemoveAccountCard";
 import { JmapAccountCard } from "./JmapAccountCard";
@@ -96,10 +97,6 @@ export function AccountDetailView({
   const openOverlay = workspace.setOverlay;
   const isDefault = workspace.settings.defaultSendAccountId === detail.id;
   const headerTitle = resolveSidebarAccountTitle(detail, lang);
-  const protoLine =
-    detail.protocol === "jmap"
-      ? `${detail.email} · JMAP`
-      : `${detail.email} · IMAP: ${detail.imap.host}:${detail.imap.port} · SMTP: ${detail.smtp.host}:${detail.smtp.port}`;
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
@@ -124,7 +121,7 @@ export function AccountDetailView({
             <ProviderIcon provider={detail.provider} size={36} />
             <div>
               <div style={{ fontSize: 16, fontWeight: 700 }}>{headerTitle}</div>
-              <div className="text-xs text-muted">{protoLine}</div>
+              <AccountConnectionSummary account={detail} />
             </div>
           </div>
           <span className={`pill ${statusMeta.tone}`}>{statusMeta.text}</span>

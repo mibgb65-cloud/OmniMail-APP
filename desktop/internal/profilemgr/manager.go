@@ -104,6 +104,7 @@ func (m *Manager) openSessionUnlocked(rootDir string, meta config.ProfileMeta) e
 		Blobs: blobs, Ctx: ctx, Cancel: cancel,
 	}
 	m.active = sess
+	activateProxySettings(config.LoadProfileSettings(profDir))
 	hooks := append([]SessionHook(nil), m.hooks...)
 	go func() {
 		for _, h := range hooks {
@@ -120,6 +121,7 @@ func (m *Manager) closeActiveUnlocked() {
 	sess := m.active
 	m.active = nil
 	sess.Cancel()
+	activateProxySettings(config.DefaultAppSettings())
 	for _, h := range m.hooks {
 		h.OnSessionClosing(sess)
 	}

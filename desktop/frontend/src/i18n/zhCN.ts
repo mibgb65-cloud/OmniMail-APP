@@ -10,6 +10,7 @@ import { jmap, jmapErrors } from "./zh/jmap.ts";
 import { mailList, reader, security } from "./zh/mailAndSecurity.ts";
 import { mailListBackfill } from "./zh/mailListBackfill.ts";
 import { mcp, mcpErrors } from "./zh/mcp.ts";
+import { networkProxy } from "./zh/networkProxy.ts";
 import { muse, museErrors } from "./zh/museMail.ts";
 import { onboarding } from "./zh/onboarding.ts";
 import { providerConnect } from "./zh/providerConnect.ts";
@@ -74,6 +75,7 @@ export const zhCN = {
   workbuddy,
   jmap,
   mcp,
+  networkProxy,
   updater,
   toasts,
   errors: {

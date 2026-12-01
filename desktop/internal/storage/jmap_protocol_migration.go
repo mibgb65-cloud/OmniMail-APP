@@ -14,7 +14,7 @@ const accountV7CopyColumns = `id,name,short_tag,email,username,provider,provider
 	imap_host,imap_port,imap_security,smtp_host,smtp_port,smtp_security,cert_fingerprint,
 	imap_idle,offline_window_days,is_default,created_at,send_mode`
 
-func migrateJMAPProtocol(db *sql.DB) (err error) {
+func withAccountTableMigration(db *sql.DB, migrate func(*sql.Tx) error) (err error) {
 	ctx := context.Background()
 	conn, err := db.Conn(ctx)
 	if err != nil {
@@ -36,6 +36,20 @@ func migrateJMAPProtocol(db *sql.DB) (err error) {
 		return err
 	}
 	defer tx.Rollback()
+	if err := migrate(tx); err != nil {
+		return err
+	}
+	if err := checkJMAPMigrationForeignKeys(tx); err != nil {
+		return err
+	}
+	return tx.Commit()
+}
+
+func migrateJMAPProtocol(db *sql.DB) error {
+	return withAccountTableMigration(db, addJMAPColumns)
+}
+
+func addJMAPColumns(tx *sql.Tx) error {
 	hasProtocol, err := tableHasColumn(tx, "accounts", "protocol")
 	if err != nil {
 		return err
@@ -71,13 +85,8 @@ func migrateJMAPProtocol(db *sql.DB) (err error) {
 	if _, err := tx.Exec(jmapRemoteIDIndex); err != nil {
 		return err
 	}
-	if err := checkJMAPMigrationForeignKeys(tx); err != nil {
-		return err
-	}
-	if _, err := tx.Exec(`INSERT INTO schema_migrations(version, applied_at) VALUES (10, ?)`, time.Now().UnixMilli()); err != nil {
-		return err
-	}
-	return tx.Commit()
+	_, err = tx.Exec(`INSERT INTO schema_migrations(version, applied_at) VALUES (10, ?)`, time.Now().UnixMilli())
+	return err
 }
 
 func checkJMAPMigrationForeignKeys(tx *sql.Tx) error {
@@ -87,7 +96,7 @@ func checkJMAPMigrationForeignKeys(tx *sql.Tx) error {
 	}
 	defer rows.Close()
 	if rows.Next() {
-		return errors.New("JMAP 迁移后外键完整性校验失败")
+		return errors.New("邮箱账户迁移后外键完整性校验失败")
 	}
 	return rows.Err()
 }

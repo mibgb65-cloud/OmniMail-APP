@@ -8,6 +8,7 @@ import { Icon } from "../common/Icon";
 import { OAuthStatusColumn } from "./OAuthStatusColumn";
 import { OutlookMailboxConfirm } from "./OutlookMailboxConfirm";
 import { PreparationGuideCard } from "./ProbeReportList";
+import { proxySettingsOverlay } from "./ProxyProbeActions";
 import {
   ProviderConnectShell,
   ProviderSummaryCard,
@@ -119,6 +120,7 @@ export function OAuthFlowModal({
           onOpenOAuthSettings={() =>
             leaveTo({ type: "settings", tab: "accounts" })
           }
+          onConfigureProxy={() => leaveTo(proxySettingsOverlay)}
           onCopyLink={() => {
             void navigator.clipboard?.writeText(authUrl);
             toastStore.pushToast({

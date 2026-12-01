@@ -133,11 +133,16 @@ func (s *Scheduler) deliverSingleJob(ctx context.Context, sess *profilemgr.Sessi
 	} else if accDTO.SendMode == accounts.SendJMAP {
 		transport = "JMAP Submission"
 		jmapSentID, sendErr = deliverJMAP(sendCtx, sess, accDTO, env, rawBytes)
+	} else if accDTO.SendMode == accounts.SendGmailAPI {
+		transport = "Gmail HTTPS API"
+		sendErr = s.deliverGmailAPI(sendCtx, sess, job.accountID, rawBytes, env.BccAddrs)
 	} else {
 		ep, _, sendErr = accounts.ResolveEndpointConfig(sendCtx, sess.DB, sess.Vault, s.tm, job.accountID)
 		if sendErr == nil {
 			if override != nil {
 				sendErr = override(sendCtx, ep, env.FromEmail, env.EnvelopeRecipients, rawBytes)
+			} else if ep.Provider == "gmail" {
+				transport, sendErr = s.deliverGmailSMTP(sendCtx, sess, job, ep, env, rawBytes)
 			} else {
 				sendErr = sendViaSMTP(sendCtx, ep, env.FromEmail, env.EnvelopeRecipients, rawBytes)
 			}

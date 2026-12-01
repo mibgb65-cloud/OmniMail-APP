@@ -137,7 +137,12 @@ func RunMigrations(db *sql.DB) error {
 		}
 	}
 	if !hasMigrationVersion(db, 10) {
-		return migrateJMAPProtocol(db)
+		if err := migrateJMAPProtocol(db); err != nil {
+			return err
+		}
+	}
+	if !hasMigrationVersion(db, 11) {
+		return migrateGmailAPISendMode(db)
 	}
 	return nil
 }

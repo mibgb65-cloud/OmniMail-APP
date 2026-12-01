@@ -1,15 +1,36 @@
 import { useI18n } from "../../i18n";
+import { profileApi } from "../../services/profileApi";
 import { useApp } from "../../state/AppContext";
+import type { ProxySettings } from "../../types/settings";
 import { CustomSelect } from "../common/CustomSelect";
 import { Icon } from "../common/Icon";
+import { NetworkProxyCard } from "./NetworkProxyCard";
 
-export function SyncTab() {
-  const { workspace, triggerSyncAll } = useApp();
+export function SyncTab({ focusProxy }: { focusProxy?: boolean }) {
+  const { workspace, triggerSyncAll, toastStore } = useApp();
   const { t } = useI18n();
   const s = workspace.settings;
+  const updateProxySettings = async (patch: ProxySettings) => {
+    // 代理变更需等待后端校验与持久化，不能沿用乐观且延迟的常规设置保存。
+    const saved = await profileApi.updateAppSettings(patch);
+    const proxy = {
+      proxyMode: saved.proxyMode,
+      proxyProtocol: saved.proxyProtocol,
+      proxyAddress: saved.proxyAddress,
+    };
+    workspace.applySettingsFromBackend(proxy);
+    toastStore.pushToast({ tone: "success", title: t("networkProxy.saved") });
+    return proxy;
+  };
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+      <NetworkProxyCard
+        key={workspace.activeProfileId}
+        settings={s}
+        focus={focusProxy}
+        updateSettings={updateProxySettings}
+      />
       <div className="settings-card">
         <div className="row-between">
           <strong style={{ fontSize: 14 }}>

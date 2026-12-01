@@ -27,13 +27,10 @@ var errInvalidResponse = apperr.New(apperr.CodeConnFailed, "JMAP 服务器返回
 
 func newHTTP(cfg Config) *http.Client {
 	tr := http.DefaultTransport.(*http.Transport).Clone()
-	tr.Proxy = func(req *http.Request) (*url.URL, error) {
-		return sysproxy.ResolveProxyURL(req.URL)
-	}
 	tr.TLSClientConfig = mailproto.BuildTLSConfig("", cfg.CertFingerprint)
 	tr.ResponseHeaderTimeout = 15 * time.Second
 	tr.MaxResponseHeaderBytes = 128 << 10
-	return &http.Client{Transport: tr, CheckRedirect: checkRedirect}
+	return &http.Client{Transport: sysproxy.NewHTTPTransport(tr), CheckRedirect: checkRedirect}
 }
 
 func parseEndpoint(raw string) (*url.URL, error) {
@@ -108,6 +105,9 @@ func request(ctx context.Context, client *http.Client, method, endpoint, content
 		return nil, ctx.Err()
 	}
 	// URL 查询参数及对端错误详情可能包含凭据；不把原始 HTTP 错误写入诊断。
+	if apperr.CodeOf(err) == apperr.CodeProxyUnreachable {
+		return nil, apperr.New(apperr.CodeProxyUnreachable, "代理无法连接 JMAP 服务器")
+	}
 	if mailproto.IsCertVerifyError(err) {
 		return nil, apperr.New(apperr.CodeCertUntrusted, "JMAP 服务器的 TLS 证书校验失败")
 	}

@@ -116,7 +116,7 @@ test("全局统一英文术语表与翻译品牌边界严格符合设计稿规�
     [
       "General",
       "Accounts",
-      "Sync & Offline",
+      "Sync & Network",
       "Compose & Signatures",
       "AI Assistant",
       "Mail Translation",

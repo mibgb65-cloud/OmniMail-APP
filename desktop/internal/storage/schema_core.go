@@ -28,6 +28,7 @@ const accountsColumns = `
 		created_at          INTEGER NOT NULL`
 
 const accountSendModeJMAP = `send_mode TEXT NOT NULL DEFAULT 'smtp' CHECK(send_mode IN ('smtp','graph','jmap','receive-only'))`
+const accountSendModeGmailAPI = `send_mode TEXT NOT NULL DEFAULT 'smtp' CHECK(send_mode IN ('smtp','graph','jmap','gmail_api','receive-only'))`
 
 const jmapAccountColumns = `
 		protocol TEXT NOT NULL DEFAULT 'imap' CHECK(protocol IN ('imap','jmap')),
@@ -43,7 +44,7 @@ const jmapRemoteIDIndex = `CREATE UNIQUE INDEX IF NOT EXISTS idx_msg_acc_remote_
 	ON messages(account_id, remote_msg_id) WHERE remote_msg_id <> '';`
 
 var coreSchemaStatements = []string{
-	`CREATE TABLE IF NOT EXISTS accounts (` + accountsColumns + `,` + accountSendModeJMAP + `,` + jmapAccountColumns + `);`,
+	`CREATE TABLE IF NOT EXISTS accounts (` + accountsColumns + `,` + accountSendModeGmailAPI + `,` + jmapAccountColumns + `);`,
 	`CREATE TABLE IF NOT EXISTS remote_mailboxes (
 		id                TEXT PRIMARY KEY,
 		account_id        TEXT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,

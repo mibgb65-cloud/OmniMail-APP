@@ -103,6 +103,7 @@ func LoadProfileSettings(profileDir string) AppSettings {
 	loaded.AiApiKeyMasked = ""
 	normalizeStoredTranslationSettings(&loaded)
 	normalizeStoredMcpSettings(&loaded)
+	normalizeStoredProxySettings(&loaded)
 	if loaded.SyncIntervalMinutes <= 0 {
 		loaded.SyncIntervalMinutes = def.SyncIntervalMinutes
 	}

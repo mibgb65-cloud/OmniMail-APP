@@ -4,6 +4,8 @@ import "time"
 
 func DefaultAppSettings() AppSettings {
 	return AppSettings{
+		ProxyMode:                     ProxyModeSystem,
+		ProxyProtocol:                 ProxyProtoHTTP,
 		Theme:                         "light",
 		ThemePreference:               "system",
 		Language:                      "zh-CN",

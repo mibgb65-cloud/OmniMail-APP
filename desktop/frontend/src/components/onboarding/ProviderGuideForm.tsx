@@ -14,6 +14,7 @@ import {
   ProviderConnectInfoBanner,
   resolveSecretLabelKey,
 } from "./ProviderConnectShell";
+import { needsProxyAction, ProxyProbeActions } from "./ProxyProbeActions";
 
 export interface ProviderGuideFormProps {
   provider: ProviderId;
@@ -38,6 +39,8 @@ export interface ProviderGuideFormProps {
   onSmtpHostChange: (next: string) => void;
   onSmtpPortChange: (next: number) => void;
   onStepLabelChange: (label: string) => void;
+  onConfigureProxy?: () => void;
+  onSwitchOAuth?: () => void;
 }
 
 export function ProviderGuideForm(p: ProviderGuideFormProps) {
@@ -175,6 +178,19 @@ export function ProviderGuideForm(p: ProviderGuideFormProps) {
       ) : (
         <ProviderConnectInfoBanner
           description={t("onboarding.namingInfoNote")}
+        />
+      )}
+      {p.status !== "loading" && p.report && !p.report.ok && (
+        <ProxyProbeActions
+          onConfigure={
+            needsProxyAction(p.report) ? p.onConfigureProxy : undefined
+          }
+          onOAuth={
+            p.provider === "gmail" &&
+            p.report.steps?.find((s) => !s.ok)?.stage === "smtp"
+              ? p.onSwitchOAuth
+              : undefined
+          }
         />
       )}
     </div>

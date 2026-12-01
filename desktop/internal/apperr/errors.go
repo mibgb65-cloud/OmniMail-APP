@@ -22,6 +22,7 @@ const (
 	CodeInvalidInput           = "ERR_INVALID_INPUT"
 	CodeNotFound               = "ERR_NOT_FOUND"
 	CodeConnFailed             = "ERR_CONN_FAILED"
+	CodeProxyUnreachable       = "ERR_PROXY_UNREACHABLE"
 	CodeSMTPAuthDisabled       = "ERR_SMTP_AUTH_DISABLED"
 	CodeReceiveOnly            = "ERR_RECEIVE_ONLY"
 	CodeDeliveryUnconfirmed    = "ERR_DELIVERY_UNCONFIRMED"

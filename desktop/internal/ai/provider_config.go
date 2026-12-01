@@ -9,6 +9,7 @@ import (
 
 	"omnimail/internal/apperr"
 	"omnimail/internal/config"
+	"omnimail/internal/sysproxy"
 )
 
 func NormalizeProviderConfig(cfg ProviderConfig, requireModel bool) (ProviderConfig, error) {
@@ -51,9 +52,8 @@ func requireProviderKey(cfg ProviderConfig) error {
 }
 
 func providerHTTPClient(timeout time.Duration) *http.Client {
-	return &http.Client{
-		Timeout: timeout,
-		// 避免跳转到未经用户确认的服务器，尤其是会携带密钥的自定义请求头和查询参数。
-		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
-	}
+	client := sysproxy.NewHTTPClient(timeout)
+	// 避免跳转到未经用户确认的服务器，尤其是会携带密钥的自定义请求头和查询参数。
+	client.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+	return client
 }

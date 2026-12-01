@@ -62,6 +62,7 @@ export function mapAccountDTO(dto: EmailAccountDTO): EmailAccount {
     sendMode:
       dto.sendMode === "graph" ||
       dto.sendMode === "jmap" ||
+      dto.sendMode === "gmail_api" ||
       dto.sendMode === "receive-only"
         ? dto.sendMode
         : "smtp",

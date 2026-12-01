@@ -8,7 +8,7 @@ import * as ProfileService from "../../bindings/omnimail/services/profileservice
 import { INITIAL_SETTINGS } from "../data/settingsDefaults";
 import { readStoredLanguage, t } from "../i18n";
 import { isWailsDesktop } from "../state/storageHelpers";
-import type { AppSettings } from "../types/settings";
+import type { AppSettings, ProxySettings } from "../types/settings";
 import { mapBackendSettings } from "./settingsMapper";
 
 export { mapBackendSettings };
@@ -155,6 +155,24 @@ export const profileApi = {
     if (!isWailsDesktop()) return browserSettings;
     const raw = await ProfileService.GetAppSettings();
     return mapBackendSettings(raw as unknown as Partial<AppSettings>);
+  },
+
+  async getProxyStatus() {
+    if (!isWailsDesktop()) {
+      return { detectedSystemProxy: "", systemProxyEnabled: false };
+    }
+    return ProfileService.GetProxyStatus();
+  },
+
+  async testProxyConnection(draft: ProxySettings) {
+    if (!isWailsDesktop()) {
+      return { ok: false, latencyMs: 0, route: "", errorCode: "DESKTOP_ONLY" };
+    }
+    return ProfileService.TestProxyConnection(
+      draft.proxyMode,
+      draft.proxyProtocol,
+      draft.proxyAddress,
+    );
   },
 
   async updateAppSettings(patch: Partial<AppSettings>): Promise<AppSettings> {

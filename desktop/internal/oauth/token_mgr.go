@@ -70,7 +70,22 @@ func (tm *TokenManager) GetValidAccessToken(
 	vault *security.Vault,
 	accountID, provider, fallbackClientID string,
 ) (string, error) {
-	val, err, _ := tm.sf.Do("mail:"+accountID, func() (any, error) {
+	return tm.getMailAccessToken(ctx, vault, accountID, provider, fallbackClientID, "")
+}
+
+// RefreshRejectedGmailToken 不复用被 Gmail 明确拒绝的令牌；并发刷新成功的值可安全复用。
+func (tm *TokenManager) RefreshRejectedGmailToken(ctx context.Context, vault *security.Vault, accountID, rejected string) (string, error) {
+	return tm.getMailAccessToken(ctx, vault, accountID, "gmail", "", rejected)
+}
+
+func (tm *TokenManager) getMailAccessToken(
+	ctx context.Context, vault *security.Vault, accountID, provider, fallbackClientID, rejected string,
+) (string, error) {
+	key := "mail:" + accountID
+	if rejected != "" {
+		key = "mail-rejected:" + accountID
+	}
+	val, err, _ := tm.sf.Do(key, func() (any, error) {
 		unlock := tm.lockToken(accountID)
 		defer unlock()
 		raw, ok := vault.Get(VaultOAuthKey(accountID))
@@ -86,7 +101,7 @@ func (tm *TokenManager) GetValidAccessToken(
 			effProvider = strings.TrimSpace(stored.Provider)
 		}
 		exp := time.UnixMilli(stored.ExpiryUnixMs)
-		if stored.AccessToken != "" && time.Until(exp) > 5*time.Minute {
+		if stored.AccessToken != "" && stored.AccessToken != rejected && time.Until(exp) > 5*time.Minute {
 			return stored.AccessToken, nil
 		}
 		if strings.TrimSpace(stored.RefreshToken) == "" {
@@ -110,8 +125,8 @@ func (tm *TokenManager) GetValidAccessToken(
 		tm.mu.RUnlock()
 
 		httpClient := sysproxy.NewHTTPClient(25 * time.Second)
+		httpClient.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
 		if effProvider == "outlook" {
-			httpClient.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
 			if err := refreshExchangeToken(ctx, httpClient, oauthCfg.Endpoint.TokenURL, cid, &stored); err != nil {
 				return "", err
 			}

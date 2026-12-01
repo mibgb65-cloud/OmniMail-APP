@@ -41,7 +41,7 @@ func (c EndpointConfig) LoginUser() string {
 func ConnectIMAP(ctx context.Context, cfg EndpointConfig, unilateral *imapclient.UnilateralDataHandler) (*imapclient.Client, error) {
 	rawConn, route, err := dialTCPWithRoute(ctx, cfg.ImapHost, cfg.ImapPort)
 	if err != nil {
-		return nil, err
+		return nil, &imapCommandFailure{"TCP", route, err}
 	}
 	tlsCfg := BuildTLSConfig(cfg.ImapHost, cfg.CertFingerprint)
 	opts := &imapclient.Options{
