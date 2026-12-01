@@ -5,6 +5,7 @@ import (
 	"context"
 	"crypto/tls"
 	"encoding/base64"
+	"errors"
 	"fmt"
 	"io"
 	"net"
@@ -12,6 +13,7 @@ import (
 	"net/url"
 	"strings"
 	"time"
+	"unicode"
 
 	"golang.org/x/net/proxy"
 )
@@ -25,21 +27,6 @@ func (c *bufferedConn) Read(p []byte) (int, error) {
 	return c.br.Read(p)
 }
 
-// NewHTTPClient 创建支持环境变量与系统代理（HTTP/HTTPS/SOCKS5）的 HTTP 客户端。
-func NewHTTPClient(timeout time.Duration) *http.Client {
-	tr := http.DefaultTransport.(*http.Transport).Clone()
-	tr.Proxy = func(req *http.Request) (*url.URL, error) {
-		if req == nil {
-			return nil, nil
-		}
-		return ResolveProxyURL(req.URL)
-	}
-	return &http.Client{
-		Transport: tr,
-		Timeout:   timeout,
-	}
-}
-
 type TCPRoute string
 
 const (
@@ -48,48 +35,57 @@ const (
 	TCPRouteDirectFallback TCPRoute = "代理失败后直连"
 )
 
-// DialTCPContext 优先通过配置的 HTTP CONNECT 或 SOCKS5 代理拨号，失败后直连，并报告实际路径。
+// DialTCPContext 按工作空间策略拨号；只有系统模式允许代理失败后直连。
 func DialTCPContext(ctx context.Context, dialer *net.Dialer, targetAddr string) (net.Conn, TCPRoute, error) {
-	targetURL := &url.URL{Scheme: "https", Host: targetAddr}
-	proxyURL, err := ResolveProxyURL(targetURL)
-	if err != nil {
-		proxyURL = nil
-	}
-	return dialTCPWithProxy(ctx, dialer, targetAddr, proxyURL)
+	return dialWithPolicy(ctx, dialer, targetAddr, GetActiveProxyPolicy())
 }
 
 func dialTCPWithProxy(ctx context.Context, dialer *net.Dialer, targetAddr string, proxyURL *url.URL) (net.Conn, TCPRoute, error) {
+	return dialTunnel(ctx, dialer, targetAddr, proxyURL, false)
+}
+
+func dialTunnel(ctx context.Context, dialer *net.Dialer, targetAddr string, proxyURL *url.URL, strict bool) (net.Conn, TCPRoute, error) {
+	if strings.ContainsAny(targetAddr, `/\@?#`) || strings.ContainsFunc(targetAddr, func(r rune) bool {
+		return unicode.IsSpace(r) || unicode.IsControl(r)
+	}) {
+		return nil, "", errors.New("目标地址格式无效")
+	}
 	if dialer == nil {
 		dialer = &net.Dialer{Timeout: 10 * time.Second, KeepAlive: 30 * time.Second}
 	}
 	dialDirect := func(route TCPRoute) (net.Conn, TCPRoute, error) {
 		conn, err := dialer.DialContext(ctx, "tcp", targetAddr)
-		if err != nil {
-			return nil, "", err
-		}
-		return conn, route, nil
+		return conn, route, err
 	}
 	if proxyURL == nil || proxyURL.Host == "" {
 		return dialDirect(TCPRouteDirect)
 	}
 
+	proxyCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	defer cancel()
 	var tunConn net.Conn
 	var tunErr error
 	switch strings.ToLower(proxyURL.Scheme) {
 	case "http", "https":
-		tunConn, tunErr = dialHTTPConnect(ctx, dialer, proxyURL, targetAddr)
+		tunConn, tunErr = dialHTTPConnect(proxyCtx, dialer, proxyURL, targetAddr)
 	case "socks5", "socks5h", "socks":
-		tunConn, tunErr = dialSOCKS5(ctx, dialer, proxyURL, targetAddr)
+		tunConn, tunErr = dialSOCKS5(proxyCtx, dialer, proxyURL, targetAddr)
 	default:
+		if strict {
+			return nil, TCPRouteProxy, proxyUnavailable(errors.New("代理协议不受支持"))
+		}
 		return dialDirect(TCPRouteDirect)
 	}
 	if tunErr == nil {
 		return tunConn, TCPRouteProxy, nil
 	}
+	if strict {
+		return nil, TCPRouteProxy, proxyUnavailable(tunErr)
+	}
 	if directConn, route, dErr := dialDirect(TCPRouteDirectFallback); dErr == nil {
 		return directConn, route, nil
 	}
-	return nil, "", tunErr
+	return nil, TCPRouteDirectFallback, tunErr
 }
 
 func dialHTTPConnect(ctx context.Context, dialer *net.Dialer, proxyURL *url.URL, targetAddr string) (net.Conn, error) {
@@ -110,11 +106,11 @@ func dialHTTPConnect(ctx context.Context, dialer *net.Dialer, proxyURL *url.URL,
 		}
 		conn = tlsProxy
 	}
-	if dl, ok := ctx.Deadline(); ok {
-		_ = conn.SetDeadline(dl)
-	} else {
-		_ = conn.SetDeadline(time.Now().Add(15 * time.Second))
+	deadline := time.Now().Add(10 * time.Second)
+	if dl, ok := ctx.Deadline(); ok && dl.Before(deadline) {
+		deadline = dl
 	}
+	_ = conn.SetDeadline(deadline)
 	defer func() { _ = conn.SetDeadline(time.Time{}) }()
 
 	var sb strings.Builder
@@ -140,10 +136,10 @@ func dialHTTPConnect(ctx context.Context, dialer *net.Dialer, proxyURL *url.URL,
 		_ = conn.Close()
 		return nil, err
 	}
-	_ = resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
 		_ = conn.Close()
-		return nil, fmt.Errorf("系统代理拒绝建立隧道: HTTP %d", resp.StatusCode)
+		_ = resp.Body.Close()
+		return nil, proxyConnectStatus(resp.StatusCode)
 	}
 	if br.Buffered() > 0 {
 		return &bufferedConn{Conn: conn, br: br}, nil

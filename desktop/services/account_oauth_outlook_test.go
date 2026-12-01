@@ -117,7 +117,7 @@ func TestOutlookAndGmailOAuthIMAPFailureAndNetworkTimeoutClassification(t *testi
 		}
 		netProbe := imapFailedProbe
 		netProbe.ErrorCode = nCode
-		if act := classifyOAuthProbeAction(outlookDone, outlookDone.Email, netProbe); act != "" {
+		if act := classifyOAuthProbeAction(outlookDone, outlookDone.Email, netProbe); act != "configure_proxy" {
 			t.Fatalf("网络超时不应误分类为开启 IMAP 动作，实际: %q", act)
 		}
 	}

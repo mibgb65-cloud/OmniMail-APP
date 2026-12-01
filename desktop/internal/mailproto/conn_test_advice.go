@@ -8,10 +8,14 @@ import (
 
 	"omnimail/internal/apperr"
 	"omnimail/internal/security"
+	"omnimail/internal/sysproxy"
 )
 
 // ClassifyIMAPProbeError 根据服务商、认证方式与原始错误判定 IMAP 探测失败错误码与中文排查指引。
 func ClassifyIMAPProbeError(provider, authMode string, err error) (string, string) {
+	if apperr.CodeOf(err) == apperr.CodeProxyUnreachable {
+		return apperr.CodeProxyUnreachable, "代理无法建立连接，请检查代理地址、端口和节点"
+	}
 	return imapAuthAdvice(provider, authMode, imapProbeErrorDetail(err, EndpointConfig{}))
 }
 
@@ -48,7 +52,8 @@ func imapAuthAdvice(provider, authMode, detail string) (string, string) {
 }
 
 func isLikelyNetworkError(lowerErr string) bool {
-	for _, kw := range []string{"timeout", "deadline exceeded", "connection refused", "no such host", "eof", "forcibly closed", "reset by peer"} {
+	for _, kw := range []string{"timeout", "deadline exceeded", "connection refused", "no such host", "eof", "forcibly closed",
+		"connection was aborted", "connection reset", "reset by peer", "broken pipe"} {
 		if strings.Contains(lowerErr, kw) {
 			return true
 		}
@@ -57,6 +62,12 @@ func isLikelyNetworkError(lowerErr string) bool {
 }
 
 func smtpAuthAdvice(provider, authMode string, err error) string {
+	if apperr.CodeOf(err) == apperr.CodeProxyUnreachable {
+		return "无法通过当前代理连接发件服务器，请检查代理地址、端口和节点"
+	}
+	if provider == "gmail" && CanFallbackGmailSMTP(err) {
+		return "当前网络或代理节点可能屏蔽 SMTP 端口（465/587）。请配置代理、切换支持 SMTP 的节点，或改用支持 HTTPS 443 发信的 Google OAuth 授权。"
+	}
 	raw := ""
 	if err != nil {
 		raw = strings.TrimSpace(security.RedactSensitive(err.Error()))
@@ -75,6 +86,21 @@ func smtpAuthAdvice(provider, authMode string, err error) string {
 		return "Outlook / Hotmail 已停用基本密码发信，请返回使用浏览器 OAuth 2.0 授权接入"
 	}
 	return "收件配置已通，但发件 SMTP 认证失败，请核对发件服务器端口（465 SSL 或 587 STARTTLS）"
+}
+
+func probeConnectionCode(err error) string {
+	if apperr.CodeOf(err) == apperr.CodeProxyUnreachable {
+		return apperr.CodeProxyUnreachable
+	}
+	var response *smtp.SMTPError
+	if errors.As(err, &response) && (response.Code == 534 || response.Code == 535) {
+		return apperr.CodeAuthExpired
+	}
+	return apperr.CodeConnFailed
+}
+
+func probeRouteDetail(route sysproxy.TCPRoute, err error) string {
+	return security.RedactSensitive(string(route) + "：" + err.Error())
 }
 
 func IsOutlookSMTPAuthDisabled(err error) bool {

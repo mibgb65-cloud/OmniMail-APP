@@ -13,6 +13,7 @@ const (
 	SendSMTP        SendMode = "smtp"
 	SendGraph       SendMode = "graph"
 	SendJMAP        SendMode = "jmap"
+	SendGmailAPI    SendMode = "gmail_api"
 	SendReceiveOnly SendMode = "receive-only"
 )
 

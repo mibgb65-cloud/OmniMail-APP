@@ -1,6 +1,7 @@
 import { useI18n } from "../../i18n";
 import type { AccountConnectTask } from "../../state/useAccountConnectStore";
 import { Icon } from "../common/Icon";
+import { needsProxyAction } from "./ProxyProbeActions";
 
 export function ConnectSyncCardBody({
   task,
@@ -9,6 +10,7 @@ export function ConnectSyncCardBody({
   hasSyncTotal,
   syncPct,
   onExpandFailed,
+  onConfigureProxy,
   onRetrySync,
   onViewDetails,
 }: {
@@ -18,6 +20,7 @@ export function ConnectSyncCardBody({
   hasSyncTotal: boolean;
   syncPct: number;
   onExpandFailed: (id: string) => void;
+  onConfigureProxy?: () => void;
   onRetrySync: (id: string) => void;
   onViewDetails: (accountId: string) => void;
 }) {
@@ -124,18 +127,32 @@ export function ConnectSyncCardBody({
           <span className="csd-action-hint" data-tone="danger">
             {savedHint}
           </span>
-          <button
-            type="button"
-            className="csd-btn csd-btn-danger"
-            onClick={(e) => {
-              e.stopPropagation();
-              onExpandFailed(task.id);
-            }}
-          >
-            {isDiagSource
-              ? t("onboarding.connectDockExpandDiagnoseBtn")
-              : t("onboarding.connectDockExpandEditBtn")}
-          </button>
+          <div className="csd-btn-group">
+            {onConfigureProxy && needsProxyAction(task.report) && (
+              <button
+                type="button"
+                className="csd-btn csd-btn-secondary"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onConfigureProxy();
+                }}
+              >
+                {t("networkProxy.configure")}
+              </button>
+            )}
+            <button
+              type="button"
+              className="csd-btn csd-btn-danger"
+              onClick={(e) => {
+                e.stopPropagation();
+                onExpandFailed(task.id);
+              }}
+            >
+              {isDiagSource
+                ? t("onboarding.connectDockExpandDiagnoseBtn")
+                : t("onboarding.connectDockExpandEditBtn")}
+            </button>
+          </div>
         </div>
       </>
     );

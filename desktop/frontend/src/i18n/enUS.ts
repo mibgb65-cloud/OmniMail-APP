@@ -10,6 +10,7 @@ import { jmap, jmapErrors } from "./en/jmap.ts";
 import { mailList, reader, security } from "./en/mailAndSecurity.ts";
 import { mailListBackfill } from "./en/mailListBackfill.ts";
 import { mcp, mcpErrors } from "./en/mcp.ts";
+import { networkProxy } from "./en/networkProxy.ts";
 import { muse, museErrors } from "./en/museMail.ts";
 import { onboarding } from "./en/onboarding.ts";
 import { overlaysPrimary } from "./en/overlaysPrimary.ts";
@@ -75,6 +76,7 @@ export const enUS = {
   workbuddy,
   jmap,
   mcp,
+  networkProxy,
   updater,
   toasts,
   errors: {

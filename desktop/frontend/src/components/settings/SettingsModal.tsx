@@ -22,9 +22,11 @@ import { getSettingsNav } from "./settingsNav";
 export function SettingsModal({
   initialTab,
   initialAccountId,
+  focusProxy,
 }: {
   initialTab: SettingsTabId;
   initialAccountId?: string;
+  focusProxy?: boolean;
 }) {
   const { workspace } = useApp();
   const { t } = useI18n();
@@ -54,7 +56,7 @@ export function SettingsModal({
           />
         );
       case "sync":
-        return <SyncTab />;
+        return <SyncTab focusProxy={focusProxy} />;
       case "compose":
         return <ComposeTab />;
       case "rules":

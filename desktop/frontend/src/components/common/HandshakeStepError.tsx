@@ -8,17 +8,17 @@ export function HandshakeStepError({
   step?: ProbeStepResult;
   summary?: string;
 }) {
-  const { t } = useI18n();
+  const { t, localizeText } = useI18n();
   const tip = step?.suggestion || step?.detail || summary;
   if (!tip) return null;
 
   return (
     <div className="handshake-step-err">
-      <div>{tip}</div>
-      {step?.stage === "imap" && step.detail && !tip.includes(step.detail) && (
+      <div>{localizeText(tip)}</div>
+      {step?.detail && !tip.includes(step.detail) && (
         <div className="handshake-step-detail">
           <strong>{t("onboarding.handshakeDiagnosticDetail")}</strong>{" "}
-          {step.detail}
+          {localizeText(step.detail)}
         </div>
       )}
     </div>

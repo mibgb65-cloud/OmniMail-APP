@@ -28,6 +28,9 @@ func createMailAccount(sess *profilemgr.Session, req accounts.ConnectRequest) (a
 			}
 			return accounts.EmailAccountDTO{}, apperr.New(code, report.Summary)
 		}
+		if report.ResolvedSMTPPort != 0 {
+			req.SmtpPort, req.SmtpSecurity = report.ResolvedSMTPPort, report.ResolvedSMTPSecurity
+		}
 	}
 	return accounts.Create(sess.DB, sess.Vault, req)
 }

@@ -73,7 +73,11 @@ export function ImapServerModal({ accountId }: { accountId: string }) {
           port: iPort,
           security: acc.imap.security,
         },
-        smtp: { host: smtpHost.trim(), port: sPort, security: smtpSec },
+        smtp: {
+          host: smtpHost.trim(),
+          port: probe.resolvedSmtpPort || sPort,
+          security: probe.resolvedSmtpSecurity || smtpSec,
+        },
         secret: newSecret || undefined,
       });
       setNewSecret("");

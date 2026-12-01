@@ -111,7 +111,7 @@ func (s *AccountService) StartOAuthFlow(provider, mailboxHint string) (oauth.Flo
 		}
 		s.emitOAuthProgress(done.FlowID, provider, "verifying", email, done.DisplayName)
 
-		probe, smtpHost, smtpDisabled := probeOAuthConnectionWithOutlookFallback(done, email, preset)
+		probe, smtpHost, smtpDisabled := probeOAuthMailConnection(sess.Ctx, done, email, preset)
 		if !probe.OK && !smtpDisabled {
 			s.emitOAuthResult(events.AccountOAuthResultPayload{
 				FlowID: done.FlowID, Provider: provider, OK: false,
@@ -121,10 +121,17 @@ func (s *AccountService) StartOAuthFlow(provider, mailboxHint string) (oauth.Flo
 			})
 			return
 		}
-		sendMode := s.resolveOutlookSendMode(smtpDisabled, &done.Token)
+		sendMode := accounts.SendGmailAPI
+		if probe.ResolvedSendMode != string(accounts.SendGmailAPI) {
+			sendMode = s.resolveOutlookSendMode(smtpDisabled, &done.Token)
+		}
+		smtpPort, smtpSecurity := preset.DefaultSmtpPort, preset.DefaultSmtpSecurity
+		if probe.ResolvedSMTPPort != 0 {
+			smtpPort, smtpSecurity = probe.ResolvedSMTPPort, probe.ResolvedSMTPSecurity
+		}
 
 		curSess, sErr := s.mgr.ActiveSession()
-		if sErr != nil || curSess.Meta.ID != originProfileID {
+		if sErr != nil || curSess != sess || curSess.Meta.ID != originProfileID {
 			code := apperr.CodeAuthExpired
 			if sErr != nil {
 				code = apperr.CodeOf(sErr)
@@ -141,7 +148,7 @@ func (s *AccountService) StartOAuthFlow(provider, mailboxHint string) (oauth.Flo
 			Name: done.DisplayName, Email: email, Provider: provider,
 			AuthMode: "oauth", SenderName: done.DisplayName, SkipProbe: true,
 			ImapHost: preset.DefaultImapHost, ImapPort: preset.DefaultImapPort, ImapSecurity: preset.DefaultImapSecurity,
-			SmtpHost: smtpHost, SmtpPort: preset.DefaultSmtpPort, SmtpSecurity: preset.DefaultSmtpSecurity,
+			SmtpHost: smtpHost, SmtpPort: smtpPort, SmtpSecurity: smtpSecurity,
 		}, sendMode)
 		if saveErr != nil {
 			s.emitOAuthResult(events.AccountOAuthResultPayload{

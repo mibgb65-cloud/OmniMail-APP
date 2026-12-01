@@ -10,6 +10,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"omnimail/internal/sysproxy"
 )
 
 const maxInstallerBytes = 350 << 20 // 350 MB 安全上限
@@ -130,7 +132,7 @@ func (m *Manager) EmitStage(p ProgressPayload) {
 }
 
 func (m *Manager) newSafeClient(base *http.Client, feedOverride string, timeout time.Duration) *http.Client {
-	transport := http.DefaultTransport
+	transport := sysproxy.NewHTTPClient(0).Transport
 	if base != nil && base.Transport != nil {
 		transport = base.Transport
 	}

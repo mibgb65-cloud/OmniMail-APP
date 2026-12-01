@@ -33,8 +33,15 @@ export interface AutoReplyConfig {
 }
 
 export type TranslationProvider = "bilibili" | "ai";
+export type ProxyMode = "system" | "custom" | "off";
+export type ProxyProtocol = "http" | "socks5";
+export interface ProxySettings {
+  proxyMode: ProxyMode;
+  proxyProtocol: ProxyProtocol;
+  proxyAddress: string;
+}
 
-export interface AppSettings {
+export interface AppSettings extends ProxySettings {
   theme: ThemeMode;
   themePreference: ThemePreference;
   darkHtmlMode?: DarkHtmlMode;

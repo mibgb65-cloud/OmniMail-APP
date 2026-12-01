@@ -10,6 +10,7 @@ export interface ConnectSyncDockCardProps {
   task: AccountConnectTask;
   onDismiss: (id: string) => void;
   onExpandFailed: (id: string) => void;
+  onConfigureProxy?: () => void;
   onRetrySync: (id: string) => void;
   onViewDetails: (accountId: string) => void;
   onPauseDismiss: (id: string) => void;
@@ -111,6 +112,7 @@ export function ConnectSyncDockCard(p: ConnectSyncDockCardProps) {
         hasSyncTotal={hasSyncTotal}
         syncPct={syncPct}
         onExpandFailed={p.onExpandFailed}
+        onConfigureProxy={p.onConfigureProxy}
         onRetrySync={p.onRetrySync}
         onViewDetails={p.onViewDetails}
       />

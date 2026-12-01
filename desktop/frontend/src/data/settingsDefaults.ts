@@ -1,6 +1,9 @@
 import type { AppSettings } from "../types/settings";
 
 export const INITIAL_SETTINGS: AppSettings = {
+  proxyMode: "system",
+  proxyProtocol: "http",
+  proxyAddress: "",
   theme: "light",
   themePreference: "system",
   darkHtmlMode: "adaptive",

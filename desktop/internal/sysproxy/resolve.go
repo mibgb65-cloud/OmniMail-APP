@@ -3,7 +3,6 @@ package sysproxy
 import (
 	"net"
 	"net/url"
-	"os"
 	"strings"
 
 	"golang.org/x/net/http/httpproxy"
@@ -15,9 +14,9 @@ type systemProxyConfig struct {
 	Override string
 }
 
-// ResolveProxyURL 依次读取环境变量代理与系统级代理配置（如 Windows Internet Settings）。
+// ResolveProxyURL 按当前工作空间的策略选择代理。
 func ResolveProxyURL(target *url.URL) (*url.URL, error) {
-	return resolveWithSources(target, os.Getenv, readSystemProxyConfig)
+	return resolvePolicy(target, GetActiveProxyPolicy())
 }
 
 func resolveWithSources(

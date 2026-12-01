@@ -27,7 +27,19 @@ func imapProbeErrorDetail(err error, cfg EndpointConfig) string {
 		return ""
 	}
 
-	raw := err.Error()
+	detail := redactProbeCredentials(err.Error(), cfg)
+	var failure *imapCommandFailure
+	if errors.As(err, &failure) {
+		prefix := failure.command
+		if failure.route != "" {
+			prefix += " / " + string(failure.route)
+		}
+		detail = "[" + prefix + "] " + detail
+	}
+	return limitProbeDetail(detail)
+}
+
+func redactProbeCredentials(raw string, cfg EndpointConfig) string {
 	secret := strings.TrimSpace(cfg.Secret)
 	if cfg.AuthMode != "oauth" {
 		secret = NormalizeAccountSecret(cfg.Provider, cfg.Email, cfg.Secret)
@@ -53,15 +65,10 @@ func imapProbeErrorDetail(err error, cfg EndpointConfig) string {
 		}
 		return r
 	}, detail)
-	detail = strings.Join(strings.Fields(detail), " ")
-	var failure *imapCommandFailure
-	if errors.As(err, &failure) {
-		prefix := failure.command
-		if failure.route != "" {
-			prefix += " / " + string(failure.route)
-		}
-		detail = "[" + prefix + "] " + detail
-	}
+	return strings.Join(strings.Fields(detail), " ")
+}
+
+func limitProbeDetail(detail string) string {
 	if runes := []rune(detail); len(runes) > maxIMAPProbeDetailRunes {
 		return string(runes[:maxIMAPProbeDetailRunes-1]) + "…"
 	}

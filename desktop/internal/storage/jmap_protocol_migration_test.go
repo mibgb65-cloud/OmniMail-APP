@@ -19,7 +19,7 @@ func TestJMAPMigrationV7PreservesAccountAndForeignKeys(t *testing.T) {
 		DROP TABLE accounts;
 		ALTER TABLE accounts_v7 RENAME TO accounts;
 		PRAGMA foreign_keys=ON;
-		DELETE FROM schema_migrations WHERE version=10;
+		DELETE FROM schema_migrations WHERE version>=10;
 		INSERT INTO mcp_clients(id,name,token_prefix,token_hash,scopes_json,created_at,updated_at,detected_client)
 			VALUES('client','MCP','fixture','hash-fixture','[]',1,1,'test-peer');
 		DROP INDEX idx_msg_acc_remote_id;

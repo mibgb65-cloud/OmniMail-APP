@@ -6,7 +6,7 @@ export const settingsGeneral = {
   navScrollLabel: "设置分类",
   navGeneral: "通用",
   navAccounts: "邮箱账户",
-  navSync: "收信与同步",
+  navSync: "同步与网络",
   navCompose: "写信与签名",
   navRules: "收件规则",
   navAutoReply: "自动回复",

@@ -10,6 +10,7 @@ import {
   ProviderSummaryCard,
 } from "./ProviderConnectShell";
 import { ProviderGuideForm } from "./ProviderGuideForm";
+import { proxySettingsOverlay } from "./ProxyProbeActions";
 import { useProviderGuideController } from "./useProviderGuideController";
 
 export function ProviderGuideModal({
@@ -93,6 +94,9 @@ export function ProviderGuideModal({
             }}
             onSecretChange={c.bindField(c.setSecret)}
             onStepLabelChange={c.setStepLabel}
+            onConfigureProxy={() =>
+              c.workspace.setOverlay(proxySettingsOverlay)
+            }
           />
         ) : (
           <ProviderGuideForm
@@ -121,6 +125,16 @@ export function ProviderGuideModal({
             onSmtpHostChange={c.bindField(c.setSmtpHost)}
             onSmtpPortChange={c.bindField(c.setSmtpPort)}
             onStepLabelChange={c.setStepLabel}
+            onConfigureProxy={() =>
+              c.workspace.setOverlay(proxySettingsOverlay)
+            }
+            onSwitchOAuth={() =>
+              c.workspace.setOverlay({
+                type: "oauth-flow",
+                provider,
+                stage: "waiting",
+              })
+            }
           />
         )}
       </div>

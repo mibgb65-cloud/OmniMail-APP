@@ -4,6 +4,7 @@ import { JmapConnectionFields } from "../common/jmap/JmapConnectionFields";
 import type { JmapConnection } from "../common/jmap/jmapConnection";
 import { AccountDisplayNameField } from "./AccountNamingWidgets";
 import type { ProviderGuideFormProps } from "./ProviderGuideForm";
+import { needsProxyAction, ProxyProbeActions } from "./ProxyProbeActions";
 
 export function JmapGuideForm(
   p: Pick<
@@ -19,6 +20,7 @@ export function JmapGuideForm(
     | "onAccountNameChange"
     | "onSecretChange"
     | "onStepLabelChange"
+    | "onConfigureProxy"
   > & {
     connection: JmapConnection;
     onConnectionChange: (value: JmapConnection) => void;
@@ -58,6 +60,9 @@ export function JmapGuideForm(
         report={p.report}
         onStepLabelChange={p.onStepLabelChange}
       />
+      {p.status !== "loading" && needsProxyAction(p.report) && (
+        <ProxyProbeActions onConfigure={p.onConfigureProxy} />
+      )}
     </div>
   );
 }

@@ -9,6 +9,7 @@ import (
 	"omnimail/internal/apperr"
 	"omnimail/internal/mailproto"
 	"omnimail/internal/oauth"
+	"omnimail/internal/outbox"
 	"omnimail/internal/security"
 )
 
@@ -49,6 +50,9 @@ func classifyOAuthProbeAction(
 	email string,
 	probe mailproto.ConnectionTestReport,
 ) string {
+	if !probe.OK && probe.ErrorCode == apperr.CodeProxyUnreachable {
+		return "configure_proxy"
+	}
 	if done.Provider == "outlook" {
 		if len(probe.Steps) >= 4 && probe.Steps[2].OK && !probe.Steps[3].OK &&
 			done.IsMicrosoftConsumer() && !mailproto.IsOutlookConsumerEmail(email) {
@@ -64,10 +68,14 @@ func classifyOAuthProbeAction(
 	if done.Provider == "gmail" && len(probe.Steps) >= 3 && !probe.Steps[2].OK && probe.ErrorCode != apperr.CodeConnFailed {
 		return "gmail_enable_imap"
 	}
+	if !probe.OK && probe.ErrorCode == apperr.CodeConnFailed {
+		return "configure_proxy"
+	}
 	return ""
 }
 
-func probeOAuthConnectionWithOutlookFallback(
+func probeOAuthMailConnection(
+	ctx context.Context,
 	done oauth.CompletedOAuth,
 	email string,
 	preset mailproto.ProviderPreset,
@@ -79,9 +87,12 @@ func probeOAuthConnectionWithOutlookFallback(
 		SmtpHost: smtpHost, SmtpPort: preset.DefaultSmtpPort, SmtpSecurity: preset.DefaultSmtpSecurity,
 	}
 
-	probeCtx, cancel := context.WithTimeout(context.Background(), 45*time.Second)
+	probeCtx, cancel := context.WithTimeout(ctx, 45*time.Second)
 	probe := mailproto.TestConnection(probeCtx, baseCfg)
 	cancel()
+	if done.Provider == "gmail" {
+		return resolveGmailOAuthProbe(ctx, probe, done.Token.AccessToken, outbox.ProbeGmailAPI), smtpHost, false
+	}
 	return resolveOutlookOAuthProbe(done, baseCfg, probe, tryAlternateOutlookSMTP)
 }
 

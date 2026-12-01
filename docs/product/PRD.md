@@ -11,6 +11,7 @@ OmniMail 是一款开源、无云端登录、本地优先（Local-First）的多
 - **无登录本地多空间与安全存储**：支持多独立本地空间（`profiles/<id>/`）自由切换与物理目录隔离、Argon2id 空间 PIN 锁、Windows DPAPI 加密凭据盒（`secrets.vault`）、SQLite WAL 16 表本地关系库与 Zstd 压缩 CAS 内容寻址存储（`blobs/raw/*.eml.zst`、`blobs/attachments/`）。
 - **10 家服务商预设与 PKCE OAuth2 / 授权码接入**：内置 Gmail（含 OAuth2 与 16 位应用专用密码去空格回退）、Outlook、QQ、网易（含 RFC2971 `ID` 握手）、iCloud、Yahoo、Yandex、韩国 Naver（`@naver.com`）、Linux.do 与通用企业 IMAP/SMTP，提供 4 阶段（DNS/TLS/IMAP/SMTP）连接探测报告。
 - **Outlook 收发能力分离**：IMAP 收件正常但微软明确禁用 SMTP 认证时，优先使用 Microsoft Graph 发信；无 Graph 发件权限或验证暂不可用时仍可接入，仅同步收件并提示重新授权。
+- **网络代理与 Gmail 发信**：「设置 → 同步与网络」支持跟随系统、自定义 HTTP CONNECT / SOCKS5 和强制直连。自定义代理失败时外部服务不直连；接入探测失败可从诊断直接进入代理设置。Gmail 默认使用 SMTP 465，遇到网络阻断尝试 587 STARTTLS；OAuth 账户在两端口不可用时可用 Gmail API（HTTPS 443）发信，应用专用密码仅支持 SMTP。使用自己的 Google OAuth 客户端时，需在相应 Google Cloud 项目启用 Gmail API。
 - **Meta Muse Mail（`@muse.ai`）独立网页登录与原生只读接入**：零外部 Python/`muse-cli` 依赖，通过隔离临时用户数据目录的原生 WebView2 登录窗口完成官方认证，由 Go 后端同连接核验 `@muse.ai` 身份并经加密 WSS 只读浏览会话与纯文本正文；不混入常规 IMAP 账户表、统一收件箱、发件人选择器、规则或 AI 管道，切空间/锁屏/断开即刻清空。
 - **腾讯 WorkBuddy Agent 邮箱原生接入**：零外部 CLI/Node/Electron 依赖，通过系统默认浏览器完成官方授权轮询登录，由 Go 原生 REST 客户端管理单飞自动续期、收发记录分页与搜索、`bluemonday` HTML 净化阅读、25MB 上限原生另存附件与两步令牌确认删除；凭据按活跃空间 DPAPI 加密持久化于 `secrets.vault`，不混入常规 SMTP 发件人列表与发件队列。
 - **双连接 IMAP 同步、安全阅读与 FTS5 全文搜索**：每个账户运行 `workConn + idleConn`（24 分钟保活 `IDLE` + 指数退避重连），支持 Special-Use 映射、GBK/GB18030/Big5/ISO-2022-JP/EUC-KR 解码、3 级会话归并、`bluemonday` HTML 净化与外链追踪图拦截、Shadow DOM 样式隔离阅读、按需附件下载与 LRU 回收、以及 FTS5 `trigram` + 1~2 字中文短词降级检索。
