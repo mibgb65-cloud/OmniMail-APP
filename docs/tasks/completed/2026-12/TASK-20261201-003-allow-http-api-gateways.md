@@ -1,6 +1,7 @@
 # TASK-20261201-003: 取消 AI 自定义端点与 Clairic 网关「非本机地址使用 API 密钥必须使用 HTTPS」限制
 
 - **状态**：Completed
+- **实现提交**：`18852c57487601aad3c56082a064722656d25d55`（`feat(ai): 取消非本机地址使用 API 密钥与 Clairic 网关强制 HTTPS 限制`）
 - **关联 Issue**：[#36](https://github.com/mibgb65-cloud/OmniMail-APP/issues/36)
 - **分支 / 工作树**：`fix/allow-http-api-gateways`（独立工作树 `.task/issue-36-http-gateway`，基于 `origin/dev` `cd39c84`，与主工作区 `#17` 完全隔离）
 - **关联文档**：[`docs/product/mail-otp.md`](../../../product/mail-otp.md)、[`docs/development/TESTING.md`](../../../development/TESTING.md)
