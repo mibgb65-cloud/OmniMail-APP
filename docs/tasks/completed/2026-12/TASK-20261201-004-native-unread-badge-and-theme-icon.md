@@ -1,6 +1,7 @@
 # TASK-20261201-004: macOS Dock 与 Windows 任务栏/托盘未读角标及系统主题自适应图标
 
 - **状态**：Completed
+- **实现提交**：`cf8068012fb97e5854fc48f689d4306dcc19b241`
 - **关联 Issue**：[#38](https://github.com/mibgb65-cloud/OmniMail-APP/issues/38)
 - **分支 / 工作树**：`feat/native-unread-badge-and-theme-icon`（独立工作树 `.task/issue-38-dock-taskbar-badge`，基于 `origin/dev` `07f1450`，与主工作区 `#17` 完全隔离）
 - **关联文档**：[`docs/development/BUILD.md`](../../../development/BUILD.md)、[`docs/development/TESTING.md`](../../../development/TESTING.md)、[`docs/plans/CURRENT.md`](../../../plans/CURRENT.md)
