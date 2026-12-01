@@ -14,6 +14,7 @@ import { networkProxy } from "./en/networkProxy.ts";
 import { muse, museErrors } from "./en/museMail.ts";
 import { onboarding } from "./en/onboarding.ts";
 import { overlaysPrimary } from "./en/overlaysPrimary.ts";
+import { otp } from "./en/otp.ts";
 import { overlaysSecondary } from "./en/overlaysSecondary.ts";
 import { providerConnect } from "./en/providerConnect.ts";
 import {
@@ -77,6 +78,7 @@ export const enUS = {
   jmap,
   mcp,
   networkProxy,
+  otp,
   updater,
   toasts,
   errors: {

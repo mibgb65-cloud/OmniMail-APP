@@ -7,6 +7,8 @@
 
 ## 自动化测试覆盖
 
+- **邮件验证码**：`go test ./internal/otp -bench . -benchmem` 在 `desktop/` 下运行四语合成语料、HTTP 模拟契约及性能基准。`task verify` 同时覆盖 v11 到 v12 迁移、通知分流、普通摘要守卫、设置与复制交互。人工验收需使用测试账号及合成邮件，检查 Clairic 返回的 `usage.passes`、Windows/macOS 原生通知、剪贴板与亮暗主题。
+
 - **JMAP**：本地 HTTP 模拟服务器验证匿名 Session 发现及重定向、Bearer/Basic 鉴权、四步探测、SSE 心跳超时与轮询降级、Blob 流式读取和发信结果不确定时停止重试。SQLite 测试验证升级后保留原账户、邮件附件和 MCP 记录，并覆盖远端 ID 去重、游标过期重对齐、离线回写和会话统计。Vitest 覆盖 Fastmail 默认参数、Basic 表单及同步状态浮层。测试不要求真实邮箱或凭据。
 
 - `task frontend:test` 依次运行 Node 原生测试及 Vitest/jsdom 点击测试。全部已读覆盖零未读禁用、50/51 封边界、账户和文件夹作用域、主色确认按钮及 6 秒撤销。Go 测试使用本地数据库、模拟 IMAP 对话和注入的通知发送函数，不访问真实邮箱或系统通知中心。

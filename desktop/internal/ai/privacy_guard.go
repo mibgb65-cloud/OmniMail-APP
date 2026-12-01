@@ -137,7 +137,7 @@ func ClassifySensitiveMail(folder, subject, body, snippet, rawHeaders, securityJ
 	if reOTPLabel.MatchString(subject) && (!isNewsletter || hasStandaloneOTPCode(subject)) {
 		return SensitiveClassification{Tier: SensitiveSoft, Category: "otp_code", Reason: "主题命中一次性验证码/动态口令特征"}
 	}
-	if !isNewsletter && shortBody && hasOTPCodeNearLabel(content, 160) {
+	if !isNewsletter && hasOTPCodeNearLabel(otpGuardPrefix(content), 160) {
 		return SensitiveClassification{Tier: SensitiveSoft, Category: "otp_code", Reason: "正文检测到验证码标签及邻近独立验证码数字"}
 	}
 	if !isNewsletter && shortBody {
@@ -153,4 +153,16 @@ func ClassifySensitiveMail(folder, subject, body, snippet, rawHeaders, securityJ
 
 func IsSensitiveMail(folder, subject, body, securityJSON string, aiBlocked bool) bool {
 	return ClassifySensitiveMail(folder, subject, body, "", "", securityJSON, aiBlocked).Tier != SensitiveNone
+}
+
+func otpGuardPrefix(content string) string {
+	// 长尾免责声明不能让正文开头的验证码避开摘要拦截。
+	n := 2500
+	for i := range content {
+		if n == 0 {
+			return content[:i]
+		}
+		n--
+	}
+	return content
 }

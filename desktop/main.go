@@ -78,6 +78,8 @@ func main() {
 	profileSvc := services.NewProfileService(profMgr)
 	accountSvc := services.NewAccountService(profMgr, bus, tokenMgr)
 	mailSvc := services.NewMailService(profMgr, bus, tokenMgr)
+	otpSvc := services.NewOtpService(mailSvc, app.Clipboard.SetText)
+	services.AttachOtpRuntime(pipeline, bus, app.Clipboard.SetText)
 	composeSvc := services.NewComposeService(profMgr, outboxSched, bus)
 	contactSvc := services.NewContactService(profMgr)
 	ruleSvc := services.NewRuleService(profMgr, bus)
@@ -92,6 +94,7 @@ func main() {
 		application.NewService(profileSvc),
 		application.NewService(accountSvc),
 		application.NewService(mailSvc),
+		application.NewService(otpSvc),
 		application.NewService(composeSvc),
 		application.NewService(contactSvc),
 		application.NewService(ruleSvc),
@@ -140,7 +143,7 @@ func main() {
 			rebuildTrayMenu(app, tray, desktopSvc, profMgr)
 		}
 	})
-	pipeline.SetNotifier(toastQueue.EnqueueMail)
+	pipeline.SetNotifier(toastQueue.NotifyIncoming)
 	syncMgr.SetUnreadCallback(func(unread int) {
 		updateTrayUnreadCount(tray, unread)
 	})

@@ -4,6 +4,8 @@ import (
 	"sync"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
+
+	"omnimail/internal/otp"
 )
 
 const (
@@ -13,6 +15,7 @@ const (
 	AccountStatus        = "omnimail:account:status"
 	SyncProgress         = "omnimail:sync:progress"
 	MailDelta            = "omnimail:mail:delta"
+	MailOtpDetected      = "omnimail:mail:otp-detected"
 	OutboxUpdated        = "omnimail:outbox:updated"
 	AttachmentProgress   = "omnimail:attachment:progress"
 	AiChunk              = "omnimail:ai:chunk"
@@ -77,6 +80,16 @@ type MailDeltaPayload struct {
 	UpdatedIDs   []string       `json:"updatedIds,omitempty"`
 	RemovedIDs   []string       `json:"removedIds,omitempty"`
 	FolderCounts map[string]int `json:"folderCounts,omitempty"`
+}
+
+type MailOtpDetectedPayload struct {
+	OpenMailIntent
+	AccountTag  string         `json:"accountTag"`
+	Sender      string         `json:"sender"`
+	Subject     string         `json:"subject"`
+	Otp         otp.MailOtpDTO `json:"otp"`
+	AutoCopied  bool           `json:"autoCopied"`
+	ShowInToast bool           `json:"showInToast"`
 }
 
 type OutboxUpdatedPayload struct {

@@ -1,5 +1,7 @@
 package search
 
+import "omnimail/internal/otp"
+
 type MailLabelDTO struct {
 	ID    string `json:"id"`
 	Name  string `json:"name"`
@@ -90,6 +92,7 @@ type MailItemDTO struct {
 	RemoteImagesAllowed bool                `json:"remoteImagesAllowed,omitempty"`
 	SecurityWarning     *SecurityWarningDTO `json:"securityWarning,omitempty"`
 	MeetingInvite       *MeetingInviteDTO   `json:"meetingInvite,omitempty"`
+	Otp                 *otp.MailOtpDTO     `json:"otp,omitempty"`
 	Attachments         []AttachmentDTO     `json:"attachments"`
 	Messages            []ThreadMessageDTO  `json:"messages"`
 	RawHeaders          string              `json:"rawHeaders,omitempty"`

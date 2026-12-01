@@ -1,6 +1,9 @@
 /* OmniMail 设计令牌：严格对应 OmniMail-redesign.fig 的 Theme、Overlay 与 Motion 变量 */
 :root,
 [data-theme="light"] {
+  --otp-code-ink: #312e81;
+  --otp-exp-bg: #eaeff5;
+  --otp-exp-fg: #5e6b7e;
   --tag-jmap-bg: #e0f2fe;
   --tag-jmap-border: #bae6fd;
   --tag-jmap-fg: #0369a1;
@@ -112,6 +115,9 @@
 }
 
 [data-theme="dark"] {
+  --otp-code-ink: #e0e7ff;
+  --otp-exp-bg: #1f2737;
+  --otp-exp-fg: #8292a8;
   --tag-jmap-bg: #102a43;
   --tag-jmap-border: #1e4e79;
   --tag-jmap-fg: #38bdf8;

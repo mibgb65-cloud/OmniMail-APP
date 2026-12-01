@@ -41,7 +41,18 @@ export interface ProxySettings {
   proxyAddress: string;
 }
 
-export interface AppSettings extends ProxySettings {
+export type OtpSettings = {
+  otpExtractEnabled: boolean;
+  otpEngine: "clairic" | "local";
+  otpCloudflareAccountId: string;
+  otpCloudflareEndpoint: string;
+  otpCloudflareTokenMasked: string;
+  otpShowCodeInSystemToast: boolean;
+  otpAutoCopyToClipboard: boolean;
+  otpMarkReadOnCopy: boolean;
+};
+
+export interface AppSettings extends ProxySettings, OtpSettings {
   theme: ThemeMode;
   themePreference: ThemePreference;
   darkHtmlMode?: DarkHtmlMode;

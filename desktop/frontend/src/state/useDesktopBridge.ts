@@ -166,5 +166,9 @@ export function useDesktopBridge(deps: DesktopBridgeDeps) {
   );
   useDesktopRuntimeEvents(eventHandlers);
 
-  return { ...storageOps, syncProgressByAccount };
+  return {
+    ...storageOps,
+    syncProgressByAccount,
+    onOpenNotification: deps.onOpenNotification,
+  };
 }

@@ -22,6 +22,7 @@ export function mapBackendSettings(raw: Partial<AppSettings>): AppSettings {
         : "system",
     proxyProtocol: raw.proxyProtocol === "socks5" ? "socks5" : "http",
     proxyAddress: raw.proxyAddress ?? "",
+    otpEngine: raw.otpEngine === "local" ? "local" : "clairic",
     themePreference: pref,
     theme: resolveThemeFromPref(pref),
     darkHtmlMode: raw.darkHtmlMode ?? readStoredDarkHtmlMode(),

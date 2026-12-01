@@ -15,6 +15,7 @@ import { muse, museErrors } from "./zh/museMail.ts";
 import { onboarding } from "./zh/onboarding.ts";
 import { providerConnect } from "./zh/providerConnect.ts";
 import { overlaysPrimary } from "./zh/overlaysPrimary.ts";
+import { otp } from "./zh/otp.ts";
 import { overlaysSecondary } from "./zh/overlaysSecondary.ts";
 import {
   aiSensitiveGuard,
@@ -76,6 +77,7 @@ export const zhCN = {
   jmap,
   mcp,
   networkProxy,
+  otp,
   updater,
   toasts,
   errors: {

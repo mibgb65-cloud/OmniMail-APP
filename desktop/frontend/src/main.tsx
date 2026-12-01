@@ -81,6 +81,7 @@ import "./styles/compose-drop-zone.css";
 import "./styles/settings.css";
 import "./styles/about-updater.css";
 import "./styles/ai-provider-settings.css";
+import "./styles/otp.css";
 import "./styles/translation-settings.css";
 import "./styles/mcp-settings.css";
 import "./styles/mcp-settings-cards.css";

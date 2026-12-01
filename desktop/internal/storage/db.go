@@ -142,7 +142,12 @@ func RunMigrations(db *sql.DB) error {
 		}
 	}
 	if !hasMigrationVersion(db, 11) {
-		return migrateGmailAPISendMode(db)
+		if err := migrateGmailAPISendMode(db); err != nil {
+			return err
+		}
+	}
+	if !hasMigrationVersion(db, otpMigrationVersion) {
+		return migrateOtpExtraction(db)
 	}
 	return nil
 }
