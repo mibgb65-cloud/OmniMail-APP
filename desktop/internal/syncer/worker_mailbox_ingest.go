@@ -1,10 +1,12 @@
 package syncer
 
 import (
+	"context"
 	"database/sql"
 	"fmt"
 	"slices"
 	"sort"
+	"time"
 
 	"github.com/emersion/go-imap/v2"
 	"github.com/emersion/go-imap/v2/imapclient"
@@ -15,6 +17,68 @@ import (
 	"omnimail/internal/search"
 	"omnimail/internal/storage"
 )
+
+const maxFetchBatchBytes int64 = 20 * 1024 * 1024
+
+func planMemoryBoundedBatches(ctx context.Context, cli *imapclient.Client, targetUIDs []imap.UID) [][]imap.UID {
+	if len(targetUIDs) <= 1 {
+		if len(targetUIDs) == 0 {
+			return nil
+		}
+		return [][]imap.UID{targetUIDs}
+	}
+	sizes := make(map[imap.UID]int64, len(targetUIDs))
+	if cli != nil && len(targetUIDs) > 4 {
+		meta, err := runIMAPWithTimeout(ctx, cli, imapControlCmdTimeout, "UID FETCH RFC822.SIZE", func() ([]*imapclient.FetchMessageBuffer, error) {
+			return cli.Fetch(buildCompactUIDSet(targetUIDs), &imap.FetchOptions{UID: true, RFC822Size: true}).Collect()
+		})
+		if err == nil {
+			for _, m := range meta {
+				if m.UID > 0 && m.RFC822Size > 0 {
+					sizes[m.UID] = m.RFC822Size
+				}
+			}
+		}
+	}
+	return splitUIDsByBatchAndBytes(targetUIDs, sizes)
+}
+
+func splitUIDsByBatchAndBytes(targetUIDs []imap.UID, sizes map[imap.UID]int64) [][]imap.UID {
+	var batches [][]imap.UID
+	var cur []imap.UID
+	var curBytes int64
+	for _, u := range targetUIDs {
+		sz := sizes[u]
+		if len(cur) > 0 && (len(cur) >= syncBatchSize || (sz > 0 && curBytes+sz > maxFetchBatchBytes)) {
+			batches = append(batches, cur)
+			cur, curBytes = nil, 0
+		}
+		cur = append(cur, u)
+		curBytes += sz
+	}
+	if len(cur) > 0 {
+		batches = append(batches, cur)
+	}
+	return batches
+}
+
+func sortUIDsForSync(uids []imap.UID, incremental bool) {
+	if incremental {
+		sort.Slice(uids, func(i, j int) bool { return uids[i] < uids[j] })
+		return
+	}
+	sort.Slice(uids, func(i, j int) bool { return uids[i] > uids[j] })
+}
+
+func advanceMailboxLastUID(db *sql.DB, mbID string, nextLastUID uint32) {
+	if nextLastUID == 0 {
+		return
+	}
+	_, _ = db.Exec(
+		`UPDATE remote_mailboxes SET last_uid = CASE WHEN last_uid < ? THEN ? ELSE last_uid END, updated_at=? WHERE id=?`,
+		nextLastUID, nextLastUID, time.Now().UnixMilli(), mbID,
+	)
+}
 
 func fetchAndIngestTargetUIDs(
 	cli *imapclient.Client,
@@ -48,9 +112,7 @@ func fetchAndIngestTargetUIDs(
 	}
 	reportInboxProgress()
 
-	for offset := 0; offset < total; offset += syncBatchSize {
-		end := minInt(offset+syncBatchSize, total)
-		batchUIDs := targetUIDs[offset:end]
+	for _, batchUIDs := range planMemoryBoundedBatches(opts.Ctx, cli, targetUIDs) {
 		bodySec := &imap.FetchItemBodySection{Peek: true}
 		fetched, nextCli, failedInBatch, batchErr := fetchBatchWithFallback(cli, db, acc, mb, batchUIDs, bodySec, opts)
 		cli = nextCli
@@ -67,9 +129,10 @@ func fetchAndIngestTargetUIDs(
 			return fetched[i].UID > fetched[j].UID
 		})
 		batchIngestFailed := false
-		for _, fm := range fetched {
+		for i, fm := range fetched {
 			raw := fm.FindBodySection(bodySec)
 			if len(raw) == 0 {
+				fetched[i] = nil
 				continue
 			}
 			mid, created, ingErr := IngestMessage(db, blobs, hooks, IngestInput{
@@ -80,6 +143,8 @@ func fetchAndIngestTargetUIDs(
 				IsStarred:  slices.Contains(fm.Flags, imap.FlagFlagged),
 				ReceivedAt: fm.InternalDate, RawBytes: raw, SizeBytes: fm.RFC822Size,
 			})
+			// 单封入库后立即释放原始报文缓冲引用，降低大附件批次堆内存驻留峰值
+			fetched[i] = nil
 			if ingErr != nil {
 				batchIngestFailed = true
 				if firstErr == nil {

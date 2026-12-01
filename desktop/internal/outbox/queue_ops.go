@@ -150,6 +150,7 @@ func (s *Scheduler) SendNow(sess *profilemgr.Session, jobID string) error {
 	if n, _ := res.RowsAffected(); n == 0 {
 		return apperr.New(apperr.CodeNotFound, "发件任务不存在或正在投递中")
 	}
+	s.notifyWake()
 	go s.processDueJobs(sess.Ctx, sess)
 	return nil
 }

@@ -154,3 +154,21 @@ func (s *AccountService) ReconnectJMAP(accountID string) error {
 	s.syncer.StartAccount(account.ID)
 	return nil
 }
+
+// ReconnectSync 主动中断指定账户（空串表示全部账户）当前挂起的同步连接并立即重新建立同步会话。
+func (s *AccountService) ReconnectSync(accountID string) error {
+	if s.syncer == nil {
+		return apperr.New(apperr.CodeConnFailed, "同步服务尚未就绪")
+	}
+	sess, err := s.mgr.ActiveSession()
+	if err != nil {
+		return err
+	}
+	id := strings.TrimSpace(accountID)
+	if id != "" {
+		if _, err := accounts.GetByID(sess.DB, sess.Vault, id); err != nil {
+			return err
+		}
+	}
+	return s.syncer.ReconnectSync(id)
+}

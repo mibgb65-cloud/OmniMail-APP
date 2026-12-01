@@ -9,8 +9,16 @@ import (
 )
 
 func (w *SyncWorker) emitSyncProgress(status, stage string) {
+	w.emitSyncProgressWithMailbox(status, stage, "")
+}
+
+func (w *SyncWorker) emitSyncProgressWithMailbox(status, stage, mailbox string) {
+	startedAt := w.state.updateStage(stage, mailbox)
+	if w.bus == nil {
+		return
+	}
 	w.bus.Emit(events.SyncProgress, events.SyncProgressPayload{
-		AccountID: w.accountID, Status: status, Stage: stage,
+		AccountID: w.accountID, Status: status, Stage: stage, Mailbox: mailbox, StartedAt: startedAt,
 	})
 }
 

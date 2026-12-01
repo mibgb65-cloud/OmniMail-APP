@@ -1,6 +1,7 @@
 package syncer
 
 import (
+	"context"
 	"time"
 
 	"github.com/emersion/go-imap/v2"
@@ -36,10 +37,10 @@ func (w *SyncWorker) idleLoop() {
 
 		unilateral := &imapclient.UnilateralDataHandler{
 			Mailbox: func(_ *imapclient.UnilateralDataMailbox) {
-				w.Trigger()
+				w.TriggerInboxOnly("idle")
 			},
 			Expunge: func(_ uint32) {
-				w.Trigger()
+				w.TriggerInboxOnly("idle")
 			},
 		}
 		idleConn, err := mailproto.ConnectIMAP(w.ctx, epCfg, unilateral)
@@ -50,7 +51,7 @@ func (w *SyncWorker) idleLoop() {
 				}
 				continue
 			}
-			delay := backoffSchedule[minInt(failures, len(backoffSchedule)-1)]
+			delay := backoffSchedule[min(failures, len(backoffSchedule)-1)]
 			failures++
 			if !w.sleepWithCtx(delay) {
 				return
@@ -59,7 +60,7 @@ func (w *SyncWorker) idleLoop() {
 		}
 		failures = 0
 
-		if !idleConn.Caps().Has(imap.CapIdle) || selectInboxReadOnly(idleConn) != nil {
+		if !idleConn.Caps().Has(imap.CapIdle) || selectInboxReadOnly(w.ctx, idleConn) != nil {
 			_ = idleConn.Close()
 			// 服务端不支持 IDLE 时自动退回轮询调度器
 			if !w.sleepWithCtx(5 * time.Minute) {
@@ -73,8 +74,10 @@ func (w *SyncWorker) idleLoop() {
 	}
 }
 
-func selectInboxReadOnly(cli *imapclient.Client) error {
-	_, err := cli.Select("INBOX", &imap.SelectOptions{ReadOnly: true}).Wait()
+func selectInboxReadOnly(ctx context.Context, cli *imapclient.Client) error {
+	_, err := runIMAPWithTimeout(ctx, cli, imapControlCmdTimeout, "IDLE SELECT INBOX", func() (*imap.SelectData, error) {
+		return cli.Select("INBOX", &imap.SelectOptions{ReadOnly: true}).Wait()
+	})
 	return err
 }
 
@@ -95,10 +98,12 @@ func (w *SyncWorker) holdIdleCycles(idleConn *imapclient.Client) {
 			return
 		case <-timer.C:
 			// 每 24 分钟主动发送 DONE -> NOOP -> 重入 IDLE 防止 NAT 静默断流
-			if err := idleCmd.Close(); err != nil {
+			if err := runIMAPActionWithTimeout(w.ctx, idleConn, imapControlCmdTimeout, "IDLE DONE", idleCmd.Close); err != nil {
 				return
 			}
-			if err := idleConn.Noop().Wait(); err != nil {
+			if err := runIMAPActionWithTimeout(w.ctx, idleConn, imapControlCmdTimeout, "IDLE NOOP", func() error {
+				return idleConn.Noop().Wait()
+			}); err != nil {
 				return
 			}
 		}

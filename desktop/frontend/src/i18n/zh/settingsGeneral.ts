@@ -104,6 +104,11 @@ export const settingsGeneral = {
   last30Days: "最近 30 天",
   last90Days: "最近 90 天",
   last180Days: "最近 180 天",
+  syncDiagHeading: "同步日志与连接诊断",
+  syncDiagDesc:
+    "查看 IMAP/SMTP/JMAP 各阶段耗时与失败原因，或一键导出自动脱敏的诊断压缩包（.zip）用于排查同步卡顿。",
+  openDiagModalBtn: "查看同步日志",
+  exportDiagBundleBtn: "导出诊断日志 (.zip)",
   composeSafetyHeading: "发件账户与安全防错",
   defaultSendAccountTitle: "新建邮件默认发件账户",
   defaultSendAccountDesc: "点击左侧「写邮件」时默认选中的身份",

@@ -128,6 +128,7 @@ func main() {
 	services.AttachMailRuntime(mailSvc, app, mainWin, syncMgr, calResponder)
 	services.AttachContactRuntime(contactSvc, app, mainWin)
 	services.AttachDiagnosticRuntime(diagSvc, app, mainWin)
+	services.AttachDiagnosticSnapshots(diagSvc, syncMgr)
 	services.AttachWorkBuddyRuntime(wbMailSvc, app, mainWin)
 	attachWindowLifecycle(app, mainWin, desktopSvc, geom, hideBoot)
 	desktopSvc.attachPendingWake(mainWin)

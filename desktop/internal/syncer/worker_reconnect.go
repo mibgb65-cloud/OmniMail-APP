@@ -31,7 +31,7 @@ func isConnectionLevelError(err error) bool {
 	if err == nil {
 		return false
 	}
-	if errors.Is(err, io.EOF) || errors.Is(err, io.ErrUnexpectedEOF) || errors.Is(err, net.ErrClosed) {
+	if errors.Is(err, context.DeadlineExceeded) || errors.Is(err, io.EOF) || errors.Is(err, io.ErrUnexpectedEOF) || errors.Is(err, net.ErrClosed) {
 		return true
 	}
 	var netErr net.Error
@@ -63,12 +63,15 @@ func closeIMAPQuietly(cli *imapclient.Client, broken bool) {
 		return
 	}
 	if !broken {
-		_ = cli.Logout().Wait()
+		_ = runIMAPActionWithTimeout(context.Background(), cli, imapLogoutTimeout, "LOGOUT", func() error {
+			return cli.Logout().Wait()
+		})
 	}
 	_ = cli.Close()
 }
 
 func reconnectAndSelectMailbox(
+	ctx context.Context,
 	cur *imapclient.Client,
 	reconnect imapReconnectFunc,
 	remoteName string,
@@ -81,7 +84,9 @@ func reconnectAndSelectMailbox(
 	if err != nil {
 		return nil, nil, err
 	}
-	sel, err := nextCli.Select(remoteName, &imap.SelectOptions{ReadOnly: true}).Wait()
+	sel, err := runIMAPWithTimeout(ctx, nextCli, imapControlCmdTimeout, "SELECT "+remoteName, func() (*imap.SelectData, error) {
+		return nextCli.Select(remoteName, &imap.SelectOptions{ReadOnly: true}).Wait()
+	})
 	if err != nil {
 		closeIMAPQuietly(nextCli, isConnectionLevelError(err))
 		return nil, nil, err
@@ -116,6 +121,7 @@ func summarizeFolderErrors(errs []string) string {
 }
 
 func (w *SyncWorker) syncBoxesWithReconnect(
+	cycleCtx context.Context,
 	workConn *imapclient.Client,
 	accDTO accounts.EmailAccountDTO,
 	boxes []mailproto.DiscoveredMailbox,
@@ -123,18 +129,20 @@ func (w *SyncWorker) syncBoxesWithReconnect(
 ) ([]string, bool, bool, []string, *imapclient.Client) {
 	var allAdded, folderErrors []string
 	var syncedBox, failedBox, syncingOtherFolders bool
-	opts := syncMailboxOptions{Ctx: w.ctx, ProfileDir: w.sess.ProfileDir, Reconnect: reconnect}
+	opts := syncMailboxOptions{Ctx: cycleCtx, ProfileDir: w.sess.ProfileDir, Reconnect: reconnect}
 
 	for _, mb := range boxes {
 		if mb.NoSelect || mb.LocalFolder == "custom" {
 			continue
 		}
-		if w.ctx != nil && w.ctx.Err() != nil {
+		if cycleCtx != nil && cycleCtx.Err() != nil {
 			break
 		}
 		if mb.LocalFolder != "inbox" && !syncingOtherFolders {
-			w.emitSyncProgress("syncing", "正在同步其他邮件文件夹…")
+			w.emitSyncProgressWithMailbox("syncing", "正在同步其他邮件文件夹…", mb.RemoteName)
 			syncingOtherFolders = true
+		} else {
+			w.state.updateStage("", mb.RemoteName)
 		}
 		mbStart := time.Now()
 		if workConn == nil {
@@ -153,6 +161,9 @@ func (w *SyncWorker) syncBoxesWithReconnect(
 		if mbErr == nil {
 			syncedBox = true
 			continue
+		}
+		if cycleCtx != nil && cycleCtx.Err() != nil {
+			break
 		}
 		failedBox = true
 		folderErrors = append(folderErrors, formatSanitizedFolderError(mb.RemoteName, mbErr))

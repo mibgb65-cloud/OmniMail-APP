@@ -13,7 +13,12 @@ import {
 } from "./accountSyncState";
 import { useDesktopRuntimeEvents } from "./desktopActions";
 import type { DesktopBridgeDeps } from "./desktopBridgeTypes";
-import type { LiveSyncProgress } from "./syncProgress";
+import { useMailDeltaCoalescer } from "./mailDeltaCoalescer";
+import {
+  seedAccountSyncingProgress,
+  upsertLiveSyncProgress,
+  type LiveSyncProgress,
+} from "./syncProgress";
 import { useDesktopBootstrap } from "./useDesktopBootstrap";
 import { useDesktopStorageOps } from "./useDesktopStorageOps";
 
@@ -96,6 +101,11 @@ export function useDesktopBridge(deps: DesktopBridgeDeps) {
     [deps],
   );
 
+  const coalescedMailDelta = useMailDeltaCoalescer((mergedIds) => {
+    deps.onMailDelta(mergedIds);
+    void deps.refreshAccountsOnly().catch(() => undefined);
+  }, 250);
+
   const eventHandlers = useMemo(
     () => ({
       onTrayCompose,
@@ -122,6 +132,15 @@ export function useDesktopBridge(deps: DesktopBridgeDeps) {
         );
         runtimeRef.current.accounts = next;
         deps.updateAccount(p.accountId, buildAccountStatusPatch(p, lang));
+        if (normalizeAccountRuntimeStatus(p.status) === "syncing") {
+          setSyncProgressByAccount((prev) =>
+            seedAccountSyncingProgress(
+              prev,
+              p.accountId,
+              t("topbar.syncingEllipsis"),
+            ),
+          );
+        }
         if (p.status)
           syncLabelForAccounts(
             next,
@@ -131,7 +150,7 @@ export function useDesktopBridge(deps: DesktopBridgeDeps) {
       },
       onSyncProgress: (p: LiveSyncProgress) => {
         const lang = getCurrentLanguage();
-        setSyncProgressByAccount((prev) => new Map(prev).set(p.accountId, p));
+        setSyncProgressByAccount((prev) => upsertLiveSyncProgress(prev, p));
         const cur = runtimeRef.current.accounts;
         const prevAcc = cur.find((a) => a.id === p.accountId);
         const next = applySyncProgressToAccounts(cur, p, lang);
@@ -141,11 +160,11 @@ export function useDesktopBridge(deps: DesktopBridgeDeps) {
           deps.updateAccount(p.accountId, updatedAcc);
         syncLabelForAccounts(next, p.status === "syncing", lang);
         if (p.status !== "syncing" && prevAcc?.status === "syncing")
-          void deps.refreshProfilesAndAccounts().catch(() => undefined);
+          void deps.refreshAccountsOnly().catch(() => undefined);
       },
-      onMailDelta: deps.onMailDelta,
+      onMailDelta: coalescedMailDelta,
       onOutboxUpdated: (p: { state: string; lastError?: string }) => {
-        deps.onMailDelta();
+        coalescedMailDelta();
         if (p.state === "sent")
           deps.pushToast({ tone: "success", title: t("toasts.mailDelivered") });
         else if (p.state === "failed")
@@ -162,7 +181,13 @@ export function useDesktopBridge(deps: DesktopBridgeDeps) {
           targetProfileId: profileId,
         }),
     }),
-    [deps, onOpenExternalFile, onTrayCompose, syncLabelForAccounts],
+    [
+      coalescedMailDelta,
+      deps,
+      onOpenExternalFile,
+      onTrayCompose,
+      syncLabelForAccounts,
+    ],
   );
   useDesktopRuntimeEvents(eventHandlers);
 

@@ -19,6 +19,7 @@ export interface DesktopBridgeDeps {
     requiresUnlock: boolean;
     accounts: EmailAccount[];
   }>;
+  refreshAccountsOnly: () => Promise<EmailAccount[]>;
   onResetStoresForSwitch: () => void;
   onMailDelta: (addedIds?: readonly string[]) => void;
   openNewCompose: (to?: string[]) => void;

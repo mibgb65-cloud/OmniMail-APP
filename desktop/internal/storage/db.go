@@ -19,6 +19,7 @@ func buildSQLiteDSN(dbPath string) string {
 	q.Add("_pragma", "foreign_keys(ON)")
 	q.Add("_pragma", "busy_timeout(5000)")
 	q.Add("_pragma", "temp_store(MEMORY)")
+	q.Add("_pragma", "cache_size(-16000)")
 	return dbPath + "?" + q.Encode()
 }
 
@@ -42,6 +43,7 @@ func OpenProfileDB(profileDir string) (*sql.DB, error) {
 		"PRAGMA foreign_keys = ON;",
 		"PRAGMA busy_timeout = 5000;",
 		"PRAGMA temp_store = MEMORY;",
+		"PRAGMA cache_size = -16000;",
 	}
 	for _, stmt := range pragmas {
 		if _, err := db.Exec(stmt); err != nil {
