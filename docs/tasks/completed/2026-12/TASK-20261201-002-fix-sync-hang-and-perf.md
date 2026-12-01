@@ -1,7 +1,7 @@
 # TASK-20261201-002: 修复邮箱同步卡死、补齐实时进度诊断并优化多账号内存与 CPU 峰值
 
-- **状态**：Completed
-- **提交记录**：未提交（按协作规则保留工作树待用户确认）
+- **状态**：Completed（代码已提交、自动化验证通过、Windows 本地 Alpha 23 已构建）
+- **实现提交**：`92e0dc9beaecb1845a1363a11cec025f8a596869`（`fix(sync): 修复邮箱同步偶发卡死并优化多账号内存与列表性能`）
 - **关联 Issue**：[#35](https://github.com/mibgb65-cloud/OmniMail-APP/issues/35)、[#37](https://github.com/mibgb65-cloud/OmniMail-APP/issues/37)
 - **分支 / 工作树**：`fix/sync-hang-and-perf`（独立工作树 `.task/fix-sync-perf`，基于 `origin/dev`，与主工作区 `#17` 完全隔离且未新增 `schema_migrations` 版本号）
 - **关联文档**：[`docs/architecture/OVERVIEW.md`](../../../architecture/OVERVIEW.md)
@@ -39,4 +39,11 @@
   - 执行 `task verify` 全绿通过（退出码 `0`）：Wails v3 TS 绑定生成、`gofmt`、`prettier --check`、`eslint`（0 error）、`tsc --noEmit` + Vite 构建、Node 测试（`165/165` 通过）、Vitest 组件测试（`17/17` 文件、`36/36` 用例通过）、`go vet ./...`、`go test ./...`（24 个 Go 测试包全绿，含新增 `cas_zstd_test.go`、`list_batch_test.go`、`sync_perf_timeout_test.go`、`bundle_snapshots_test.go`、`scheduler_wakeup_test.go`）及 `bin/omnimail.exe` 开发版构建；
   - 核查主工作区 `E:\go\new\wails3-v\newui\OmniMail-APP` 分支 `feat/contact-chat-view` 未受任何污染。
 - **未验证事项**：
-  - 未在 14 个真实外部邮箱在线环境下启动桌面 GUI 进行长时任务管理器实测（按协作规则未主动启动桌面程序）。
+  - 未在 14 个真实外部邮箱在线环境下启动桌面 GUI 进行长时任务管理器实测（待本地覆盖更新 Alpha 23 后实机观察）。
+
+## 4. Windows 本地 Alpha 23 构建记录（2026-12-01）
+
+- 从实现提交 `92e0dc9` 执行 `task package:windows:alpha VERSION=v0.0.2-alpha.23`，前端生产压缩构建、Windows amd64 无 CGO 生产编译与 NSIS 打包均通过；Alpha 安装包仅用于本地覆盖更新验收，不推送标签或触发线上发版。
+- 主工作区产物：`dist/release/v0.0.2-alpha.23/OmniMail-windows-Setup-v0.0.2.alpha.23.exe`（`8,108,768` 字节 / `7.73 MB`），产品版本 `v0.0.2-alpha.23`，PE 数字版本 `0.0.2.23`。
+- SHA-256：`1fef8a63fa1a21e327fb6281dadd89b4b57d214569d96164f32d85bb8861eed3`（与同目录 `SHA256SUMS.txt` 复核一致）。
+- 签名：使用本地代码签名证书 `CN=OmniMail`（指纹 `9A7EA83575F5CDCA6D3B63EA697E199298E8789D`）完成主程序与安装包双重签名；未运行安装器、未启动桌面程序、未更改系统证书信任设置。
