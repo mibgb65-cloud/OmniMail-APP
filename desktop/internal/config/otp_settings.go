@@ -3,9 +3,9 @@ package config
 import (
 	"crypto/sha256"
 	"fmt"
-	"net"
 	"net/url"
 	"regexp"
+	"strconv"
 	"strings"
 	"unicode"
 
@@ -49,14 +49,21 @@ func NormalizeOtpEndpoint(raw string) (string, error) {
 	if err == nil && len(raw) <= 2048 && !strings.ContainsAny(raw, `?#\`) &&
 		strings.IndexFunc(raw, func(r rune) bool { return unicode.IsControl(r) || unicode.IsSpace(r) }) < 0 &&
 		strings.IndexFunc(u.Path, unicode.IsControl) < 0 &&
-		u.Hostname() != "" && u.User == nil && u.Opaque == "" {
-		host := strings.ToLower(u.Hostname())
-		if u.Scheme == "https" || (u.Scheme == "http" && (host == "localhost" || net.ParseIP(host).IsLoopback())) {
-			u.Host = strings.ToLower(u.Host)
-			return u.String(), nil
+		u.Hostname() != "" && u.User == nil && u.Opaque == "" &&
+		(u.Scheme == "http" || u.Scheme == "https") {
+		if port := u.Port(); port != "" {
+			if n, err := strconv.Atoi(port); err != nil || n < 1 || n > 65535 {
+				return "", invalidOtpEndpoint()
+			}
 		}
+		u.Host = strings.ToLower(u.Host)
+		return u.String(), nil
 	}
-	return "", apperr.New(apperr.CodeInvalidInput, "网关必须使用 HTTPS 或本机回环 HTTP，不得含凭据、查询参数或锚点")
+	return "", invalidOtpEndpoint()
+}
+
+func invalidOtpEndpoint() error {
+	return apperr.New(apperr.CodeInvalidInput, "请输入有效的 HTTP(S) 网关地址，不得含凭据、查询参数或锚点")
 }
 
 func ValidateOtpSettingsPatch(p OtpSettingsPatch) error {

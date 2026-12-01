@@ -3,7 +3,6 @@ package config
 import (
 	"crypto/sha256"
 	"fmt"
-	"net"
 	"net/url"
 	"strconv"
 	"strings"
@@ -66,15 +65,6 @@ func ResolveAiEndpoint(provider, baseURL string) (string, string, error) {
 
 func invalidAiBaseURL() error {
 	return apperr.New(apperr.CodeInvalidInput, "请输入有效的 HTTP(S) Base URL，不含用户名、密码、查询参数或锚点")
-}
-
-func AiEndpointAllowsKey(baseURL string) bool {
-	u, err := url.Parse(baseURL)
-	if err != nil {
-		return false
-	}
-	host := u.Hostname()
-	return u.Scheme == "https" || host == "localhost" || net.ParseIP(host).IsLoopback()
 }
 
 func LegacyAiVaultKey(provider string) string {
