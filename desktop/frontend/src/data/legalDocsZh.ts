@@ -18,7 +18,7 @@ export const LEGAL_DOCS: Record<"terms" | "privacy", LegalDocument> = {
     sections: [
       {
         heading: "1. 软件性质与开源许可",
-        body: "OmniMail 是一款基于 MIT 开源许可证发布的本地优先（Local-First）桌面多源邮件工作台（支持 Windows 与 macOS）。软件不设中心化注册账号体系，不收取订阅费用，源代码公开透明并接受社区审阅与安全监督。",
+        body: "OmniMail 是一款基于 MIT 开源许可证发布的本地优先（Local-First）桌面多源邮件工作台（支持 Windows、macOS 与 Linux）。软件不设中心化注册账号体系，不收取订阅费用，源代码公开透明并接受社区审阅与安全监督。",
       },
       {
         heading: "2. 邮箱接入与授权规范",
@@ -34,11 +34,11 @@ export const LEGAL_DOCS: Record<"terms" | "privacy", LegalDocument> = {
       },
       {
         heading: "5. 本地数据管理与高风险确认",
-        body: "邮件原文、全文索引、联系人及规则均保存在用户选定的本机数据目录，凭据经 Windows DPAPI 或 macOS Keychain 系统级加密存储。执行永久删除邮件、清空回收站、移除账户或抹除本地空间数据前，界面均会弹出二次风险确认；请妥善管理本机存储并定期导出备份。",
+        body: "邮件原文、全文索引、联系人及规则均保存在用户选定的本机数据目录，凭据经 Windows DPAPI、macOS Keychain 或 Linux Secret Service 系统级加密存储。执行永久删除邮件、清空回收站、移除账户或抹除本地空间数据前，界面均会弹出二次风险确认；请妥善管理本机存储并定期导出备份。",
       },
       {
         heading: "6. 免责声明与版本分发",
-        body: "依据 MIT 开源许可条款，本软件按「现状（AS IS）」免费提供，不对特定商业场景适用性或第三方邮局服务连续性作默示担保。官方 Windows 安装向导与 macOS Universal DMG 统一通过 GitHub Releases 分发并附带强制 SHA-256 强校验，用户可随时在设置中切换通道或关闭自动检查。",
+        body: "依据 MIT 开源许可条款，本软件按「现状（AS IS）」免费提供，不对特定商业场景适用性或第三方邮局服务连续性作默示担保。官方 Windows 安装向导、macOS Universal DMG 与 Linux DEB 软件包统一通过 GitHub Releases 分发并附带强制 SHA-256 强校验，用户可随时在设置中切换通道或关闭自动检查。",
       },
     ],
   },
@@ -52,8 +52,8 @@ export const LEGAL_DOCS: Record<"terms" | "privacy", LegalDocument> = {
         body: "OmniMail 坚持「数据主权完全归属本机」原则，不部署任何收集用户数据的中转服务端，无遥测上报、无行为埋点、无广告追踪。每个本地工作空间拥有物理隔离的 SQLite 数据库与 Zstd 压缩归档目录，并支持独立启用 Argon2id 密码学派生 PIN 锁。",
       },
       {
-        heading: "2. 双平台系统级加密与只读内存边界",
-        body: "OAuth 刷新令牌、客户端授权码及 AI API Key 永不明文落盘：在 Windows 上经当前用户级 Windows DPAPI 加密写入本地凭据盒（secrets.vault），在 macOS 上存入系统原生 macOS Keychain（钥匙串）。Meta Muse（@muse.ai）等只读智能体会话仅驻留活跃内存与独占临时目录，切换空间、锁屏或退出应用时立即销毁。",
+        heading: "2. 三平台系统级加密与只读内存边界",
+        body: "OAuth 刷新令牌、客户端授权码及 AI API Key 永不明文落盘：在 Windows 上经当前用户级 Windows DPAPI 加密写入本地凭据盒（secrets.vault），在 macOS 上由系统原生 macOS Keychain（钥匙串）保护，在 Linux 上通过 Freedesktop Secret Service（GNOME Keyring / KWallet）保护。Meta Muse（@muse.ai）等只读智能体会话仅驻留活跃内存与独占临时目录，切换空间、锁屏或退出应用时立即销毁。",
       },
       {
         heading: "3. 邮件净化渲染与反追踪防护",

@@ -66,3 +66,19 @@ func TestMacWindowKeepsOpaquePageForClearText(t *testing.T) {
 		t.Fatalf("macOS 主窗口不应设置任何窗口级材质，got=%v", opts.Mac.Backdrop)
 	}
 }
+
+func TestLinuxMainWindowUsesNativeChromeAndOnDemandGPU(t *testing.T) {
+	opts := mainWindowOptionsForOS("linux", WindowGeometryState{Width: 1280, Height: 760}, "dark", false, false)
+	if opts.Frameless {
+		t.Fatal("Linux 主窗口应使用系统原生窗口框架，避免 Wayland/GTK 无边框缩放缺失")
+	}
+	if opts.Linux.WindowIsTranslucent {
+		t.Fatal("Linux 主窗口应保持不透明背景")
+	}
+	if opts.Linux.WebviewGpuPolicy != application.WebviewGpuPolicyOnDemand {
+		t.Fatalf("Linux WebKitGTK 应启用按需 GPU 加速，实际为 %v", opts.Linux.WebviewGpuPolicy)
+	}
+	if len(opts.Linux.Icon) == 0 {
+		t.Fatal("Linux 主窗口应设置内嵌品牌图标")
+	}
+}

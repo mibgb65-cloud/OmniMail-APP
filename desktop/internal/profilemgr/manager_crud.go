@@ -3,6 +3,7 @@ package profilemgr
 import (
 	"fmt"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"omnimail/internal/apperr"
@@ -11,6 +12,8 @@ import (
 	"omnimail/internal/security"
 	"omnimail/internal/storage"
 )
+
+var profileIDSeq atomic.Uint64
 
 func (m *Manager) ListProfiles() (ProfileListResponse, error) {
 	m.mu.Lock()
@@ -77,7 +80,7 @@ func (m *Manager) CreateProfile(req CreateProfileRequest) (ProfileSummary, error
 	if err != nil {
 		return ProfileSummary{}, err
 	}
-	id := fmt.Sprintf("prof-%d", time.Now().UnixMilli()%1_000_000_000)
+	id := fmt.Sprintf("prof-%d-%d", time.Now().UnixMilli()%1_000_000_000, profileIDSeq.Add(1))
 	now := nowISO()
 	meta := config.ProfileMeta{
 		ID: id, Name: name, Badge: string([]rune(badge)[:1]), Color: color,

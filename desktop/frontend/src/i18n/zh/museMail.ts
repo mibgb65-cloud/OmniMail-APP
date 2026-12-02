@@ -99,7 +99,7 @@ export const muse = {
   connectMuseBtn: "连接 Muse Mail",
   macWindowsOnlySub: "当前仅支持 Windows 桌面端（依赖独立 WebView2 登录宿主）",
   macWindowsOnlyBanner:
-    "当前仅支持 Windows 桌面端：Muse Mail 专用隔离登录窗口依赖 Windows 原生 WebView2 宿主，macOS 端暂未开放连接。",
+    "当前仅支持 Windows 桌面端：Muse Mail 专用隔离登录窗口依赖 Windows 原生 WebView2 宿主，macOS 与 Linux 端暂未开放连接。",
 };
 
 export const museErrors = {

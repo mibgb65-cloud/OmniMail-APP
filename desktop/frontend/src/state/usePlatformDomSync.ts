@@ -21,7 +21,11 @@ function detectDOMFullscreen(): boolean {
 export function usePlatformDomSync(buildPlatform?: string) {
   const resolved = detectClientPlatform(buildPlatform);
   const isMac = resolved === "darwin";
-  const dataPlatform = isMac ? "darwin" : "windows";
+  const dataPlatform = isMac
+    ? "darwin"
+    : resolved === "linux"
+      ? "linux"
+      : "windows";
   const [rawFullscreen, setRawFullscreen] =
     useState<boolean>(detectDOMFullscreen);
   const isFullscreen = isMac && rawFullscreen;

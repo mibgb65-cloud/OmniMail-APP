@@ -2,7 +2,7 @@ import { useI18n } from "../../i18n";
 import { museMailApi } from "../../services/backendClient";
 import { useApp } from "../../state/AppContext";
 import { MUSE_OFFICIAL_GUIDE_URL } from "../../types/muse";
-import { isMacClient } from "../../utils/platform";
+import { isNonWindowsDesktop } from "../../utils/platform";
 import { AsyncActionButton } from "../common/AsyncActionButton";
 import { Icon } from "../common/Icon";
 import { MuseConnectForm } from "./MuseConnectForm";
@@ -20,7 +20,7 @@ export function MuseConnectModal({
 } = {}) {
   const { workspace, museStore, connectStore, updateStore } = useApp();
   const { t } = useI18n();
-  const isMac = isMacClient(updateStore.buildInfo.platform);
+  const isNonWindows = isNonWindowsDesktop(updateStore.buildInfo.platform);
 
   const restored = restoreTaskId
     ? connectStore.getTask(restoreTaskId)
@@ -46,7 +46,8 @@ export function MuseConnectModal({
   };
 
   const canSubmit =
-    !isMac && (Boolean(flow.verifiedEmail) || flow.loginStage === "login_open");
+    !isNonWindows &&
+    (Boolean(flow.verifiedEmail) || flow.loginStage === "login_open");
 
   const handlePrimaryAction = () => {
     if (!canSubmit || flow.verifyLockRef.current) return;
@@ -92,10 +93,12 @@ export function MuseConnectModal({
         provider="muse"
         name={t("muse.providerName")}
         domainHint={t("muse.providerDomain")}
-        pillLabel={isMac ? t("muse.macWindowsOnlySub") : t("muse.summaryPill")}
+        pillLabel={
+          isNonWindows ? t("muse.macWindowsOnlySub") : t("muse.summaryPill")
+        }
       />
 
-      {isMac && (
+      {isNonWindows && (
         <div
           className="settings-card"
           style={{

@@ -44,18 +44,22 @@ func TestInstallerAssetFileNameForOS(t *testing.T) {
 	cases := []struct {
 		ver  string
 		goos string
+		arch string
 		want string
 	}{
-		{"v0.2.0", "darwin", "OmniMail-macos-universal-v0.2.0.dmg"},
-		{"v0.2.0-beta.3", "darwin", "OmniMail-macos-universal-v0.2.0.beta.3.dmg"},
-		{"v0.2.0-alpha.2", "darwin", "OmniMail-macos-universal-v0.2.0.alpha.2.dmg"},
-		{"v0.2.0", "windows", "OmniMail-windows-Setup-v0.2.0.exe"},
-		{"v0.2.0-beta.3", "windows", "OmniMail-windows-Setup-v0.2.0.beta.3.exe"},
-		{"v0.2.0-alpha.2", "windows", "OmniMail-windows-Setup-v0.2.0.alpha.2.exe"},
+		{"v0.2.0", "darwin", "arm64", "OmniMail-macos-universal-v0.2.0.dmg"},
+		{"v0.2.0-beta.3", "darwin", "amd64", "OmniMail-macos-universal-v0.2.0.beta.3.dmg"},
+		{"v0.2.0-alpha.2", "darwin", "arm64", "OmniMail-macos-universal-v0.2.0.alpha.2.dmg"},
+		{"v0.2.0", "windows", "amd64", "OmniMail-windows-Setup-v0.2.0.exe"},
+		{"v0.2.0-beta.3", "windows", "amd64", "OmniMail-windows-Setup-v0.2.0.beta.3.exe"},
+		{"v0.2.0-alpha.2", "windows", "amd64", "OmniMail-windows-Setup-v0.2.0.alpha.2.exe"},
+		{"v0.2.0", "linux", "amd64", "OmniMail-linux-amd64-v0.2.0.deb"},
+		{"v0.2.0-beta.3", "linux", "arm64", "OmniMail-linux-arm64-v0.2.0.beta.3.deb"},
+		{"v0.2.0-alpha.2", "linux", "amd64", "OmniMail-linux-amd64-v0.2.0.alpha.2.deb"},
 	}
 	for _, tc := range cases {
-		if got := InstallerAssetFileNameForOS(tc.ver, tc.goos); got != tc.want {
-			t.Fatalf("InstallerAssetFileNameForOS(%q, %q) = %q, want %q", tc.ver, tc.goos, got, tc.want)
+		if got := InstallerAssetFileNameForTarget(tc.ver, tc.goos, tc.arch); got != tc.want {
+			t.Fatalf("InstallerAssetFileNameForTarget(%q, %q, %q) = %q, want %q", tc.ver, tc.goos, tc.arch, got, tc.want)
 		}
 	}
 }

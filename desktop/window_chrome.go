@@ -21,3 +21,12 @@ func applyMacWindowChrome(opts *application.WebviewWindowOptions) {
 	opts.Mac.TitleBar = application.MacTitleBarHidden
 	opts.Mac.InvisibleTitleBarHeight = macTitleDragRegionHeight
 }
+
+// applyLinuxWindowChrome 把主窗口切换成 Linux (GTK / Wayland / X11) 原生外壳：
+// 交给系统窗口管理器提供标题栏、边缘缩放、阴影与贴靠手势，并启用按需 GPU 加速与任务栏最小化图标。
+func applyLinuxWindowChrome(opts *application.WebviewWindowOptions) {
+	opts.Frameless = false
+	opts.Linux.WindowIsTranslucent = false
+	opts.Linux.WebviewGpuPolicy = application.WebviewGpuPolicyOnDemand
+	opts.Linux.Icon = embeddedAppIconPNG
+}

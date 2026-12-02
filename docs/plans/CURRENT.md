@@ -1,5 +1,7 @@
 # 当前状态
 
+- **Go 1.27.4 基线升级与 Linux 桌面端支持（#47）**：已完成 Go 工具链与模块基线升级至 `Go 1.27.4`（含 CI/Release 全绿门禁），并新增纯 Go 零 CGO（`purego`）Linux 桌面端支持：接入 Freedesktop Secret Service（`org.freedesktop.secrets` / `secret-tool`）凭据盒主密钥保护、D-Bus `org.freedesktop.Notifications` 原生通知与点击唤醒、真实 `Statfs` 卷余量与系统外观监听、GTK 原生窗口框架与按需 GPU 加速、应用内 `.deb` 更新检测与 SHA-256 强校验，以及 `amd64`/`arm64` 双架构 `.deb` 打包脚本与 GitHub Actions 三平台统一发版流水线。
+
 - **全量历史邮件同步与对话联系人定向补齐（#48）**：已完成 SQLite v14 `full_sync_jobs` 断点续拉表、离线历史窗口 `0（全部历史）| 30 | 90 | 180 | 365` 前后端联动、最多 2 账号并行的后台低优先级 IMAP/JMAP 全量调度器（含 512MB 磁盘余量熔断、静默入库与 `omnimail:sync:full-progress` 实时进度）、按联系人与别名精准回溯远端往来且不破坏 `oldest_uid` 游标的 `BackfillChatContactHistory`、以及设置页/账号详情/顶栏同步浮层/对话流顶部完整度提示横幅四处双语交互。
 
 - **联系人对话视图与聊天闭环（#17）**：已完成 SQLite v13 `message_participants` 物化索引、确定性历史引用/签名剥离、`internal/chatview` 多邮箱联系人归并与群聊/通知分流服务、以及四栏沉浸式对话前端（含 VIP 常驻环、方向气泡、按需原邮件 HTML 展开、AI 待回复勾选带入与胶囊回复框）。

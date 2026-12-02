@@ -11,7 +11,7 @@ import {
   type UpdaterProgressEvent,
 } from "../services/backendClient";
 import type { ToastNotice } from "../types/ui";
-import { isMacClient } from "../utils/platform";
+import { isLinuxClient, isMacClient } from "../utils/platform";
 import { formatVersionTag, type UpdateFlowState } from "../utils/updateFormat";
 import { openSafeExternalUrl } from "./desktopActions";
 import {
@@ -79,6 +79,7 @@ export function useUpdateStore({
           ev,
           latestVersion: checkResult?.latestVersion,
           isMac: isMacClient(buildInfo.platform),
+          isLinux: isLinuxClient(buildInfo.platform),
           draftOpen: draftOpenRef.current,
           clearAutoRestart,
           scheduleRestart: (fp) => {

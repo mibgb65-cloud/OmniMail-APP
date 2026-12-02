@@ -1,4 +1,4 @@
-export type ClientPlatform = "darwin" | "windows" | "other";
+export type ClientPlatform = "darwin" | "windows" | "linux" | "other";
 
 export interface NavigatorPlatformHint {
   userAgent?: string;
@@ -15,6 +15,9 @@ export function detectClientPlatform(
   }
   if (raw === "windows" || raw === "win32") {
     return "windows";
+  }
+  if (raw === "linux") {
+    return "linux";
   }
   if (raw && raw !== "unknown" && raw !== "dev") {
     return "other";
@@ -33,19 +36,42 @@ export function detectClientPlatform(
   if (/win/i.test(combined)) {
     return "windows";
   }
+  if (/linux/i.test(combined) && !/android/i.test(combined)) {
+    return "linux";
+  }
   return "other";
 }
 
-export function isMacClient(buildPlatform?: string): boolean {
+function resolvePlatformWithDomHint(buildPlatform?: string): ClientPlatform {
   if (buildPlatform && buildPlatform.trim() !== "") {
-    return detectClientPlatform(buildPlatform) === "darwin";
+    return detectClientPlatform(buildPlatform);
   }
   if (typeof document !== "undefined") {
     const attr = document.documentElement.getAttribute("data-platform");
-    if (attr === "darwin") return true;
-    if (attr === "windows" || attr === "other") return false;
+    if (attr === "darwin" || attr === "windows" || attr === "linux") {
+      return attr;
+    }
+    if (attr === "other") return "other";
   }
-  return detectClientPlatform() === "darwin";
+  return detectClientPlatform();
+}
+
+export function isMacClient(buildPlatform?: string): boolean {
+  return resolvePlatformWithDomHint(buildPlatform) === "darwin";
+}
+
+export function isLinuxClient(buildPlatform?: string): boolean {
+  return resolvePlatformWithDomHint(buildPlatform) === "linux";
+}
+
+export function usesNativeWindowFrame(buildPlatform?: string): boolean {
+  const p = resolvePlatformWithDomHint(buildPlatform);
+  return p === "darwin" || p === "linux";
+}
+
+export function isNonWindowsDesktop(buildPlatform?: string): boolean {
+  const p = resolvePlatformWithDomHint(buildPlatform);
+  return p === "darwin" || p === "linux";
 }
 
 export function formatPlatformShortcut(

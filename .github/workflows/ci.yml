@@ -118,8 +118,8 @@ jobs:
       - name: 安装构建工具链并生成绑定与前端产物
         run: |
           npm install -g pnpm@12.6.0
-          go install github.com/go-task/task/v3/cmd/task@v3.53.1
-          go install github.com/wailsapp/wails/v3/cmd/wails3@v3.1.0
+          CGO_ENABLED=0 go install github.com/go-task/task/v3/cmd/task@v3.53.1
+          CGO_ENABLED=0 go install -tags "purego" github.com/wailsapp/wails/v3/cmd/wails3@v3.1.0
           task setup
           task bindings
           task frontend:build
@@ -127,8 +127,40 @@ jobs:
       - name: 执行 macOS Go 单测与双架构纯 Go 编译校验
         working-directory: desktop
         run: |
-          go vet ./...
-          go test ./...
+          CGO_ENABLED=0 go vet -tags "purego" ./...
+          CGO_ENABLED=0 go test -tags "purego" ./...
           CGO_ENABLED=0 GOOS=darwin GOARCH=arm64 go vet -tags "production,purego" ./...
           CGO_ENABLED=0 GOOS=darwin GOARCH=arm64 go build -tags "production,purego" -o /tmp/omnimail-arm64 .
           CGO_ENABLED=0 GOOS=darwin GOARCH=amd64 go build -tags "production,purego" -o /tmp/omnimail-amd64 .
+
+  verify-linux:
+    runs-on: ubuntu-latest
+    needs: verify
+    if: needs.verify.outputs.docs_only != 'true'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.27.x'
+          cache-dependency-path: desktop/go.sum
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+
+      - name: 安装构建工具链并验证 Linux 纯 Go 单测与双架构 DEB 打包
+        run: |
+          npm install -g pnpm@12.6.0
+          CGO_ENABLED=0 go install github.com/go-task/task/v3/cmd/task@v3.53.1
+          CGO_ENABLED=0 go install -tags "purego,gtk3" github.com/wailsapp/wails/v3/cmd/wails3@v3.1.0
+          task setup
+          task bindings
+          task frontend:build
+          (cd desktop && CGO_ENABLED=0 go vet -tags "purego,gtk3" ./...)
+          (cd desktop && CGO_ENABLED=0 go test -tags "purego,gtk3" ./...)
+          bash ./desktop/build/linux/package-linux.sh --version "v0.0.1-alpha.1" --arch "all"
+          dpkg-deb --info "dist/release/v0.0.1-alpha.1/OmniMail-linux-amd64-v0.0.1.alpha.1.deb"
+          dpkg-deb --info "dist/release/v0.0.1-alpha.1/OmniMail-linux-arm64-v0.0.1.alpha.1.deb"

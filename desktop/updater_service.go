@@ -119,7 +119,7 @@ func (s *DesktopService) CancelUpdateDownload() error {
 	return nil
 }
 
-// InstallDownloadedUpdate 复核安装包 SHA-256，在 Windows 执行 NSIS 静默覆盖，在 macOS 挂载打开 DMG。
+// InstallDownloadedUpdate 复核安装包 SHA-256，在 Windows 执行 NSIS 静默覆盖，在 macOS/Linux 打开 DMG/DEB 安装包。
 func (s *DesktopService) InstallDownloadedUpdate(filePath string, silent bool) error {
 	mgr := s.ensureUpdater()
 	cleanPath, shaHex, err := mgr.EnsureVerified(filePath)
@@ -130,11 +130,12 @@ func (s *DesktopService) InstallDownloadedUpdate(filePath string, silent bool) e
 	exePath, _ := os.Executable()
 	installInfo := updater.DetectLocalInstall(exePath)
 
-	if runtime.GOOS == "darwin" {
+	if runtime.GOOS == "darwin" || runtime.GOOS == "linux" {
 		mgr.EmitStage(updater.ProgressPayload{Stage: "installing", SHA256: shaHex, FilePath: cleanPath, Percent: 100})
 		if err := updater.LaunchInstaller(cleanPath, installInfo, false); err != nil {
-			mgr.EmitStage(updater.ProgressPayload{Stage: "error", SHA256: shaHex, FilePath: cleanPath, Error: "打开 DMG 映像失败：" + err.Error()})
-			return apperr.Wrap(apperr.CodeInternal, "挂载 DMG 安装映像失败，可在 Finder 中手动打开", err)
+			errMsg := "打开更新安装包失败：" + err.Error()
+			mgr.EmitStage(updater.ProgressPayload{Stage: "error", SHA256: shaHex, FilePath: cleanPath, Error: errMsg})
+			return apperr.Wrap(apperr.CodeInternal, "打开安装包失败，可在下载目录中手动执行安装", err)
 		}
 		mgr.EmitStage(updater.ProgressPayload{Stage: "ready", SHA256: shaHex, FilePath: cleanPath, Percent: 100})
 		return nil

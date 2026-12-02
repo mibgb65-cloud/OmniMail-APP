@@ -1,6 +1,6 @@
 # 产品范围
 
-OmniMail 是一款开源、无云端登录、本地优先（Local-First）的多源统一桌面邮件工作台（Windows 10/11 x64）。
+OmniMail 是一款开源、无云端登录、本地优先（Local-First）的多源统一桌面邮件工作台（支持 Windows 10/11 x64、macOS 12+ Universal 与主流 Linux `amd64`/`arm64` 桌面）。
 
 ## 当前已实现验收范围
 
@@ -14,7 +14,7 @@ OmniMail 是一款开源、无云端登录、本地优先（Local-First）的多
 
 - **作用域全部已读**：列表顶栏、文件夹/账户右键、命令面板和 `Ctrl+Shift+A` 共用同一操作。1–50 封直接执行，超过 50 封先确认；6 秒内可撤销，只恢复本次实际改过的邮件。首次接入、UID 重建和历史回填不弹新邮件通知，也不发送休假回复。
 
-- **无登录本地多空间与安全存储**：支持多独立本地空间（`profiles/<id>/`）自由切换与物理目录隔离、Argon2id 空间 PIN 锁、Windows DPAPI 加密凭据盒（`secrets.vault`）、SQLite WAL 16 表本地关系库与 Zstd 压缩 CAS 内容寻址存储（`blobs/raw/*.eml.zst`、`blobs/attachments/`）。
+- **无登录本地多空间与安全存储**：支持多独立本地空间（`profiles/<id>/`）自由切换与物理目录隔离、Argon2id 空间 PIN 锁、三平台系统级加密凭据盒（Windows DPAPI / macOS Keychain / Linux Freedesktop Secret Service 保护 `secrets.vault`）、SQLite WAL 本地关系库与 Zstd 压缩 CAS 内容寻址存储（`blobs/raw/*.eml.zst`、`blobs/attachments/`）。
 - **10 家服务商预设与 PKCE OAuth2 / 授权码接入**：内置 Gmail（含 OAuth2 与 16 位应用专用密码去空格回退）、Outlook、QQ、网易（含 RFC2971 `ID` 握手）、iCloud、Yahoo、Yandex、韩国 Naver（`@naver.com`）、Linux.do 与通用企业 IMAP/SMTP，提供 4 阶段（DNS/TLS/IMAP/SMTP）连接探测报告。
 - **Outlook 收发能力分离**：IMAP 收件正常但微软明确禁用 SMTP 认证时，优先使用 Microsoft Graph 发信；无 Graph 发件权限或验证暂不可用时仍可接入，仅同步收件并提示重新授权。
 - **网络代理与 Gmail 发信**：「设置 → 同步与网络」支持跟随系统、自定义 HTTP CONNECT / SOCKS5 和强制直连。自定义代理失败时外部服务不直连；接入探测失败可从诊断直接进入代理设置。Gmail 默认使用 SMTP 465，遇到网络阻断尝试 587 STARTTLS；OAuth 账户在两端口不可用时可用 Gmail API（HTTPS 443）发信，应用专用密码仅支持 SMTP。使用自己的 Google OAuth 客户端时，需在相应 Google Cloud 项目启用 Gmail API。
@@ -26,4 +26,4 @@ OmniMail 是一款开源、无云端登录、本地优先（Local-First）的多
 - **阅读摘要与按需拟稿**：摘要和回复草稿独立生成并在本地缓存。可选择在右侧 AI 面板展开时自动摘要新打开的邮件，默认关闭；敏感邮件始终拦截，回复草稿从不自动生成，也不会代替用户发送。
 - **邮件保真翻译**：用户可用内置免费引擎或 BYOK 模型手动翻译。阅读器按段显示进度，保留原有排版，翻译中可切换原文、仅译文或双语。每批译文保存在当前空间；停止或失败后可跨重启续翻，完整命中不再请求引擎，也可手动重新翻译。
 - **内置本地 HTTP MCP 服务与 Agent 授权闭环**：零外部 CLI（取代 `himalaya`），桌面端内置仅绑定 `127.0.0.1` 回环地址的 Streamable HTTP MCP Server，支持为 Claude Code、Codex、Cursor、OpenClaw 等本机 Agent 签发空间绑定的独立密钥（仅存 `SHA-256` 哈希）、限制可用邮箱账号与四档最小权限（只读元数据、读取净化纯文本正文、读写草稿、发信动作），复用本地 FTS5 检索、敏感邮件分级守卫（高危硬拦截、验证码软拦截默认打码为 `[REDACTED_CODE]`）与持久化发件队列，提供唤起桌面写信窗及禁发 / 10 分钟桌面审批卡 / 受控直发（每小时配额 + 不少于 10 秒撤销窗口 + 系统通知提醒）三态发信闭环。
-- **桌面端深度集成、中英双语、交互动效与分发**：全站零依赖强类型中英双语（`zh-CN` / `en-US`）即时切换与持久化、去原生化自定义控件库（含 ESLint 与单测门禁）、列表与正文阅读区统一回到顶部轻胶囊、冷启动棱镜开屏、可打断 GPU 反向亮暗主题过渡、0 邮箱冷启动四区空态引导、异步闭环画勾（`AsyncActionButton`）与四步实时握手步进条（`HandshakeSteps`）、单实例锁（`mailto:` / `.eml` / `.ics` 唤起）、窗口几何状态记忆、带本地空间切换子菜单的系统托盘、开机自启与 `--silent-tray` 静默驻留、Windows 隐私 Toast 通知、双通道（Stable / Beta）GitHub Releases 自动检测与后台 SHA-256 强校验 NSIS 静默覆盖升级闭环，以及 Windows NSIS 交互式安装向导 `.exe` 构建链路。
+- **桌面端深度集成、中英双语、交互动效与三端分发**：全站零依赖强类型中英双语（`zh-CN` / `en-US`）即时切换与持久化、去原生化自定义控件库（含 ESLint 与单测门禁）、列表与正文阅读区统一回到顶部轻胶囊、冷启动棱镜开屏、可打断 GPU 反向亮暗主题过渡、0 邮箱冷启动四区空态引导、异步闭环画勾（`AsyncActionButton`）与四步实时握手步进条（`HandshakeSteps`）、单实例锁（`mailto:` / `.eml` / `.ics` 唤起）、窗口几何状态记忆、带本地空间切换子菜单的系统托盘、开机自启与 `--silent-tray` 静默驻留、Windows / macOS / Linux 原生隐私桌面通知、双通道（Stable / Beta）GitHub Releases 自动检测与 SHA-256 强校验升级闭环（Windows NSIS 静默覆盖、macOS DMG 与 Linux DEB 打开安装），以及 Windows `.exe` / macOS Universal `.dmg` / Linux 双架构 `.deb` 构建链路。
