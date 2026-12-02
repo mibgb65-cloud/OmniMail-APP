@@ -35,6 +35,19 @@ func (d *mockSyncDriver) ReconnectSync(string) error  { return nil }
 func (d *mockSyncDriver) LoadOlderMessages(context.Context, string, string, int) (syncer.LoadOlderResult, error) {
 	return syncer.LoadOlderResult{}, nil
 }
+func (d *mockSyncDriver) GetFullSyncStates() ([]syncer.FullSyncStateDTO, error) { return nil, nil }
+func (d *mockSyncDriver) StartFullHistorySync(string, bool) ([]syncer.FullSyncStateDTO, error) {
+	return nil, nil
+}
+func (d *mockSyncDriver) PauseFullHistorySync(string) ([]syncer.FullSyncStateDTO, error) {
+	return nil, nil
+}
+func (d *mockSyncDriver) CancelFullHistorySync(string) ([]syncer.FullSyncStateDTO, error) {
+	return nil, nil
+}
+func (d *mockSyncDriver) BackfillContactHistory(context.Context, []string, []string) (syncer.ContactBackfillResult, error) {
+	return syncer.ContactBackfillResult{}, nil
+}
 
 func TestPipelineSourceAndFinalUnread(t *testing.T) {
 	m := profilemgr.NewManager(&aiTestBootstrap{state: profilemgr.BootstrapState{DataDir: t.TempDir(), ActiveProfileID: "personal"}}, nil)

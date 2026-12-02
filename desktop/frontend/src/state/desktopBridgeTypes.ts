@@ -1,4 +1,5 @@
 import type { EmailAccount } from "../types/account";
+import type { FullSyncState } from "../types/fullSync";
 import type { AppSettings } from "../types/settings";
 import type { OverlayModal, WorkspaceScreen } from "../types/ui";
 import type { NotificationMailIntent } from "./notificationMailIntent";
@@ -21,6 +22,7 @@ export interface DesktopBridgeDeps {
   }>;
   refreshAccountsOnly: () => Promise<EmailAccount[]>;
   onResetStoresForSwitch: () => void;
+  onFullSyncProgress?: (payload: FullSyncState) => void;
   onMailDelta: (addedIds?: readonly string[]) => void;
   openNewCompose: (to?: string[]) => void;
   updateComposeDraft: (patch: { subject?: string; body?: string }) => void;

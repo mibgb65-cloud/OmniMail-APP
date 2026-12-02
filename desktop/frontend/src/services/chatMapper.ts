@@ -158,5 +158,8 @@ export function mapChatDetail(
       : undefined,
     defaultAccountId: d.defaultAccountId,
     defaultReplyMailId: d.defaultReplyMailId,
+    historyIncomplete: Boolean(d.historyIncomplete),
+    remoteRemaining: d.remoteRemaining ?? 0,
+    historyAccountIds: d.historyAccountIds ?? undefined,
   };
 }

@@ -5,6 +5,7 @@ import { compose } from "./en/compose.ts";
 import { composeInlineAi } from "./en/composeInlineAi.ts";
 import { contacts } from "./en/contacts.ts";
 import { externalLink } from "./en/externalLink.ts";
+import { fullSync } from "./en/fullSync.ts";
 import { imageLightbox } from "./en/imageLightbox.ts";
 import { labelPopover } from "./en/labelPopover.ts";
 import { jmap, jmapErrors } from "./en/jmap.ts";
@@ -82,6 +83,7 @@ export const enUS = {
   networkProxy,
   otp,
   updater,
+  fullSync,
   toasts,
   errors: {
     ...errors,

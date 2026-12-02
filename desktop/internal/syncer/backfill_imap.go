@@ -27,14 +27,19 @@ type backfillMailboxRow struct {
 	TotalCount  uint32
 }
 
-func queryOlderRemoteUIDs(cli *imapclient.Client, oldestUID uint32, numMessages uint32) ([]imap.UID, error) {
+func queryOlderRemoteUIDs(ctx context.Context, cli *imapclient.Client, oldestUID uint32, numMessages uint32) ([]imap.UID, error) {
 	if oldestUID == 0 {
-		if sData, err := cli.UIDSearch(&imap.SearchCriteria{}, nil).Wait(); err == nil && sData != nil {
+		sData, err := runIMAPWithTimeout(ctx, cli, imapControlCmdTimeout, "BACKFILL UID SEARCH ALL", func() (*imap.SearchData, error) {
+			return cli.UIDSearch(&imap.SearchCriteria{}, nil).Wait()
+		})
+		if err == nil && sData != nil {
 			return sData.AllUIDs(), nil
 		}
 		var allSeq imap.SeqSet
 		allSeq.AddRange(1, numMessages)
-		fMsgs, err := cli.Fetch(allSeq, &imap.FetchOptions{UID: true}).Collect()
+		fMsgs, err := runIMAPWithTimeout(ctx, cli, imapControlCmdTimeout, "BACKFILL UID FETCH ALL", func() ([]*imapclient.FetchMessageBuffer, error) {
+			return cli.Fetch(allSeq, &imap.FetchOptions{UID: true}).Collect()
+		})
 		if err != nil {
 			return nil, err
 		}
@@ -49,10 +54,15 @@ func queryOlderRemoteUIDs(cli *imapclient.Client, oldestUID uint32, numMessages 
 
 	var rangeSet imap.UIDSet
 	rangeSet.AddRange(imap.UID(1), imap.UID(oldestUID-1))
-	if sData, err := cli.UIDSearch(&imap.SearchCriteria{UID: []imap.UIDSet{rangeSet}}, nil).Wait(); err == nil && sData != nil {
+	sData, err := runIMAPWithTimeout(ctx, cli, imapControlCmdTimeout, "BACKFILL UID SEARCH RANGE", func() (*imap.SearchData, error) {
+		return cli.UIDSearch(&imap.SearchCriteria{UID: []imap.UIDSet{rangeSet}}, nil).Wait()
+	})
+	if err == nil && sData != nil {
 		return sData.AllUIDs(), nil
 	}
-	fMsgs, err := cli.Fetch(rangeSet, &imap.FetchOptions{UID: true}).Collect()
+	fMsgs, err := runIMAPWithTimeout(ctx, cli, imapControlCmdTimeout, "BACKFILL UID FETCH RANGE", func() ([]*imapclient.FetchMessageBuffer, error) {
+		return cli.Fetch(rangeSet, &imap.FetchOptions{UID: true}).Collect()
+	})
 	if err != nil {
 		return nil, err
 	}
@@ -84,14 +94,31 @@ func backfillSingleMailboxIMAP(
 	if err != nil {
 		return 0, err
 	}
-	defer func() {
-		_ = cli.Logout().Wait()
-		_ = cli.Close()
-	}()
+	defer func() { closeIMAPQuietly(cli, false) }()
 
-	sel, err := cli.Select(mb.RemoteName, &imap.SelectOptions{ReadOnly: true}).Wait()
+	reconnect := func() (*imapclient.Client, error) {
+		return mailproto.ConnectIMAP(ctx, epCfg, nil)
+	}
+	fetched, nextCli, err := backfillMailboxIMAPWithClient(ctx, cli, reconnect, sess, hooks, accDTO, mb, limit)
+	cli = nextCli
+	return fetched, err
+}
+
+func backfillMailboxIMAPWithClient(
+	ctx context.Context,
+	cli *imapclient.Client,
+	reconnect imapReconnectFunc,
+	sess *profilemgr.Session,
+	hooks PipelineHooks,
+	accDTO accounts.EmailAccountDTO,
+	mb backfillMailboxRow,
+	limit int,
+) (int, *imapclient.Client, error) {
+	sel, err := runIMAPWithTimeout(ctx, cli, imapControlCmdTimeout, "SELECT "+mb.RemoteName, func() (*imap.SelectData, error) {
+		return cli.Select(mb.RemoteName, &imap.SelectOptions{ReadOnly: true}).Wait()
+	})
 	if err != nil {
-		return 0, err
+		return 0, cli, err
 	}
 	nowMs := time.Now().UnixMilli()
 	if mb.UIDValidity > 0 && sel.UIDValidity > 0 && mb.UIDValidity != sel.UIDValidity {
@@ -104,72 +131,69 @@ func backfillSingleMailboxIMAP(
 	}
 	if sel.NumMessages == 0 {
 		_, _ = sess.DB.Exec(`UPDATE remote_mailboxes SET history_exhausted=1, updated_at=? WHERE id=?`, nowMs, mb.ID)
-		return 0, nil
+		return 0, cli, nil
 	}
 
 	oldestUID := resolveCurrentOldestUID(sess.DB, mb)
 	if oldestUID == 1 {
 		_, _ = sess.DB.Exec(`UPDATE remote_mailboxes SET oldest_uid=1, history_exhausted=1, updated_at=? WHERE id=?`, nowMs, mb.ID)
-		return 0, nil
+		return 0, cli, nil
 	}
-	candidates, err := queryOlderRemoteUIDs(cli, oldestUID, sel.NumMessages)
+	candidates, err := queryOlderRemoteUIDs(ctx, cli, oldestUID, sel.NumMessages)
 	if err != nil {
-		return 0, err
+		return 0, cli, err
 	}
 	batchUIDs, exhausted := pickOlderUIDBatch(candidates, oldestUID, limit)
 	if len(batchUIDs) == 0 {
 		_, _ = sess.DB.Exec(`UPDATE remote_mailboxes SET oldest_uid=?, history_exhausted=1, updated_at=? WHERE id=?`, oldestUID, nowMs, mb.ID)
-		return 0, nil
+		return 0, cli, nil
 	}
 
 	fetchedTotal := 0
 	committedOldest := oldestUID
 	highestSeen := mb.LastUID
-	for offset := 0; offset < len(batchUIDs); offset += syncBatchSize {
+	disc := mailproto.DiscoveredMailbox{RemoteName: mb.RemoteName, LocalFolder: mb.LocalFolder}
+	opts := syncMailboxOptions{Ctx: ctx, ProfileDir: sess.ProfileDir, Reconnect: reconnect}
+	for _, chunk := range planMemoryBoundedBatches(ctx, cli, batchUIDs) {
 		if err := ctx.Err(); err != nil {
 			saveBackfillProgress(sess.DB, mb.ID, committedOldest, highestSeen, sel.NumMessages, false)
-			return fetchedTotal, err
-		}
-		end := minInt(offset+syncBatchSize, len(batchUIDs))
-		var batchSet imap.UIDSet
-		for _, u := range batchUIDs[offset:end] {
-			batchSet.AddNum(u)
+			return fetchedTotal, cli, err
 		}
 		bodySec := &imap.FetchItemBodySection{Peek: true}
-		fetched, fErr := cli.Fetch(batchSet, &imap.FetchOptions{
-			UID: true, Flags: true, InternalDate: true, RFC822Size: true,
-			BodySection: []*imap.FetchItemBodySection{bodySec},
-		}).Collect()
-		if fErr != nil {
+		fetched, nextCli, failedInBatch, fErr := fetchBatchWithFallback(cli, sess.DB, accDTO, disc, chunk, bodySec, opts)
+		cli = nextCli
+		if len(fetched) == 0 && fErr != nil {
 			saveBackfillProgress(sess.DB, mb.ID, committedOldest, highestSeen, sel.NumMessages, false)
-			return fetchedTotal, fErr
+			return fetchedTotal, cli, fErr
 		}
 		sort.Slice(fetched, func(i, j int) bool { return fetched[i].UID > fetched[j].UID })
-		for _, fm := range fetched {
+		for i, fm := range fetched {
 			raw := fm.FindBodySection(bodySec)
 			if len(raw) == 0 {
+				fetched[i] = nil
 				continue
 			}
 			_, created, ingErr := IngestMessage(sess.DB, sess.Blobs, hooks, IngestInput{
-				Source:    IngestSourceBackfill,
-				AccountID: accDTO.ID, AccountEmail: accDTO.Email, RemoteMailboxID: mb.ID,
-				RemoteUID: uint32(fm.UID), Folder: mb.LocalFolder,
-				IsUnread:   !slices.Contains(fm.Flags, imap.FlagSeen),
-				IsStarred:  slices.Contains(fm.Flags, imap.FlagFlagged),
+				Source: IngestSourceBackfill, AccountID: accDTO.ID, AccountEmail: accDTO.Email,
+				RemoteMailboxID: mb.ID, RemoteUID: uint32(fm.UID), Folder: mb.LocalFolder,
+				IsUnread: !slices.Contains(fm.Flags, imap.FlagSeen), IsStarred: slices.Contains(fm.Flags, imap.FlagFlagged),
 				ReceivedAt: fm.InternalDate, RawBytes: raw, SizeBytes: fm.RFC822Size,
 			})
+			fetched[i] = nil
 			if ingErr == nil && created {
 				fetchedTotal++
 			}
 		}
-		// 本批次成功入库后推进游标至本批最小 UID。
-		if top := uint32(batchUIDs[offset]); top > highestSeen {
+		if top := uint32(chunk[0]); top > highestSeen {
 			highestSeen = top
 		}
-		if low := uint32(batchUIDs[end-1]); committedOldest == 0 || low < committedOldest {
-			committedOldest = low
+		// 单批即便存在极个别远端毒丸邮件拉取失败，单封已记录日志，仍推进游标避免死循环卡死。
+		if failedInBatch < len(chunk) {
+			if low := uint32(chunk[len(chunk)-1]); committedOldest == 0 || low < committedOldest {
+				committedOldest = low
+			}
 		}
 	}
 	saveBackfillProgress(sess.DB, mb.ID, committedOldest, highestSeen, sel.NumMessages, exhausted)
-	return fetchedTotal, nil
+	return fetchedTotal, cli, nil
 }

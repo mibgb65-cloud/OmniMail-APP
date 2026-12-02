@@ -27,7 +27,10 @@ export function mapBackendSettings(raw: Partial<AppSettings>): AppSettings {
     theme: resolveThemeFromPref(pref),
     darkHtmlMode: raw.darkHtmlMode ?? readStoredDarkHtmlMode(),
     offlineRetentionDays:
-      raw.offlineRetentionDays === 30 || raw.offlineRetentionDays === 180
+      raw.offlineRetentionDays === 0 ||
+      raw.offlineRetentionDays === 30 ||
+      raw.offlineRetentionDays === 180 ||
+      raw.offlineRetentionDays === 365
         ? raw.offlineRetentionDays
         : 90,
     undoSendSeconds:

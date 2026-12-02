@@ -15,8 +15,9 @@ import { Icon } from "../common/Icon";
 import { ProviderIcon } from "../common/ProviderIcon";
 import { AccountConnectionSummary } from "./AccountConnectionSummary";
 import { AccountIdentityFields } from "./AccountIdentityFields";
-import { RemoveAccountCard } from "./RemoveAccountCard";
+import { FullHistorySyncCard } from "./FullHistorySyncCard";
 import { JmapAccountCard } from "./JmapAccountCard";
+import { RemoveAccountCard } from "./RemoveAccountCard";
 
 export function AccountDetailView({
   accountId,
@@ -180,6 +181,7 @@ export function AccountDetailView({
       </div>
 
       {detail.protocol === "jmap" && <JmapAccountCard account={detail} />}
+      <FullHistorySyncCard accountId={detail.id} />
       <RemoveAccountCard
         onRemove={() =>
           openOverlay({
