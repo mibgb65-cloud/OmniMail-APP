@@ -244,8 +244,8 @@ jobs:
       - name: 安装 pnpm、Task 与 Wails
         run: |
           npm install -g pnpm@12.6.0
-          go install github.com/go-task/task/v3/cmd/task@v3.53.1
-          go install github.com/wailsapp/wails/v3/cmd/wails3@v3.1.0
+          CGO_ENABLED=0 go install github.com/go-task/task/v3/cmd/task@v3.53.1
+          CGO_ENABLED=0 go install -tags "purego,gtk3" github.com/wailsapp/wails/v3/cmd/wails3@v3.1.0
           task setup
 
       - name: 执行 Go 单元测试与 Linux 双架构 DEB 打包
@@ -257,7 +257,7 @@ jobs:
           set -euo pipefail
           task bindings
           task frontend:build
-          (cd desktop && CGO_ENABLED=0 go test -tags "purego" ./...)
+          (cd desktop && CGO_ENABLED=0 go test -tags "purego,gtk3" ./...)
           bash ./desktop/build/linux/package-linux.sh \
             --version "${{ needs.prepare.outputs.tag }}" \
             --repo "${{ github.repository }}" \

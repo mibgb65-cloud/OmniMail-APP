@@ -61,8 +61,8 @@ echo "==> 发布构建元数据：Version=$VERSION | PackageVer=$PKG_VER | Chann
 
 pushd "$DESKTOP_DIR" >/dev/null
 echo "==> [1/4] 生成 Wails TypeScript 绑定与前端生产构建..."
-BIND_TAGS="bindings,purego"
-if [[ "${OS:-}" == "Windows_NT" ]]; then BIND_TAGS="bindings"; fi
+BIND_TAGS="bindings,purego,gtk3"
+if [[ "${OS:-}" == "Windows_NT" ]]; then BIND_TAGS="bindings"; elif [[ "$(uname -s)" == "Darwin" ]]; then BIND_TAGS="bindings,purego"; fi
 CGO_ENABLED=0 wails3 generate bindings -ts -i -f "-tags=${BIND_TAGS}" .
 pnpm --dir frontend build
 
@@ -86,10 +86,10 @@ O_CID="${OUTLOOK_OAUTH_CLIENT_ID:-${OMNIMAIL_OUTLOOK_CLIENT_ID:-}}"
 [[ -n "$G_SEC" ]] && LDFLAGS="$LDFLAGS -X omnimail/internal/oauth.googleClientSecret=${G_SEC}"
 [[ -n "$O_CID" ]] && LDFLAGS="$LDFLAGS -X omnimail/internal/oauth.outlookClientID=${O_CID}"
 
-echo "==> [2/4] 编译纯 Go Linux 二进制 (CGO_ENABLED=0, purego)..."
+echo "==> [2/4] 编译纯 Go Linux 二进制 (CGO_ENABLED=0, purego,gtk3)..."
 for arch in "${ARCH_LIST[@]}"; do
   BIN_HOST="$(to_host_path "$WORK_DIR/omnimail-$arch")"
-  CGO_ENABLED=0 GOOS=linux GOARCH="$arch" go build -tags "production,purego" -trimpath -buildvcs=false -ldflags="$LDFLAGS" -o "$BIN_HOST" .
+  CGO_ENABLED=0 GOOS=linux GOARCH="$arch" go build -tags "production,purego,gtk3" -trimpath -buildvcs=false -ldflags="$LDFLAGS" -o "$BIN_HOST" .
 done
 popd >/dev/null
 

@@ -6,8 +6,11 @@
 
 ```powershell
 npm install -g pnpm@12.6.0
-go install github.com/go-task/task/v3/cmd/task@v3.53.1
-go install github.com/wailsapp/wails/v3/cmd/wails3@v3.1.0
+CGO_ENABLED=0 go install github.com/go-task/task/v3/cmd/task@v3.53.1
+# Windows / macOS:
+CGO_ENABLED=0 go install -tags "purego" github.com/wailsapp/wails/v3/cmd/wails3@v3.1.0
+# Linux (免 C 编译头):
+# CGO_ENABLED=0 go install -tags "purego,gtk3" github.com/wailsapp/wails/v3/cmd/wails3@v3.1.0
 wails3 doctor
 ```
 

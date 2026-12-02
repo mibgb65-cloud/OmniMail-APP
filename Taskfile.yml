@@ -7,8 +7,8 @@ env:
 
 vars:
   APP_BINARY: 'bin/omnimail{{exeExt}}'
-  BINDING_TAGS: '{{if eq OS "windows"}}bindings{{else}}bindings,purego{{end}}'
-  PUREGO_FLAG: '{{if eq OS "windows"}}{{else}}-tags=purego{{end}}'
+  BINDING_TAGS: '{{if eq OS "windows"}}bindings{{else if eq OS "linux"}}bindings,purego,gtk3{{else}}bindings,purego{{end}}'
+  PUREGO_FLAG: '{{if eq OS "windows"}}{{else if eq OS "linux"}}-tags=purego,gtk3{{else}}-tags=purego{{end}}'
 
 tasks:
   setup:
