@@ -4,8 +4,9 @@ import { useChatView } from "../../../state/ChatViewContext";
 import type { ChatBubble } from "../../../types/chat";
 import { Icon } from "../../common/Icon";
 import { ChatAiPendingCard } from "./ChatAiPendingCard";
-import { ChatBubbleCard } from "./ChatBubbleCard";
 import { ChatAutomatedFooterBar } from "./ChatAutomatedFooterBar";
+import { ChatBubbleCard } from "./ChatBubbleCard";
+import { ChatHistoryCompletenessBar } from "./ChatHistoryCompletenessBar";
 import { ChatStreamHeader } from "./ChatStreamHeader";
 
 interface TopicSegment {
@@ -108,6 +109,7 @@ export function ChatStreamPane() {
       <ChatStreamHeader detail={detail} />
 
       <div ref={scrollRef} className="chat-stream-scroll">
+        <ChatHistoryCompletenessBar detail={detail} />
         {canFoldHistory && (
           <div className="chat-archive-fold-bar">
             <span className="row truncate" style={{ gap: 6 }}>

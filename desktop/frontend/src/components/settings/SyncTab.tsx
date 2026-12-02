@@ -3,9 +3,10 @@ import { useI18n } from "../../i18n";
 import { diagnosticApi, parseBackendError } from "../../services/backendClient";
 import { profileApi } from "../../services/profileApi";
 import { useApp } from "../../state/AppContext";
-import type { ProxySettings } from "../../types/settings";
+import type { OfflineRetentionDays, ProxySettings } from "../../types/settings";
 import { CustomSelect } from "../common/CustomSelect";
 import { Icon } from "../common/Icon";
+import { FullHistorySyncCard } from "./FullHistorySyncCard";
 import { NetworkProxyCard } from "./NetworkProxyCard";
 
 export function SyncTab({ focusProxy }: { focusProxy?: boolean }) {
@@ -118,15 +119,19 @@ export function SyncTab({ focusProxy }: { focusProxy?: boolean }) {
                 hint: t("settings.recommendedHint"),
               },
               { value: 180, label: t("settings.last180Days") },
+              { value: 365, label: t("fullSync.last365Days") },
+              { value: 0, label: t("fullSync.allHistoryOption") },
             ]}
             onChange={(val) =>
               workspace.updateSettings({
-                offlineRetentionDays: Number(val) as 30 | 90 | 180,
+                offlineRetentionDays: Number(val) as OfflineRetentionDays,
               })
             }
           />
         </div>
       </div>
+
+      <FullHistorySyncCard />
 
       <div className="settings-card">
         <div

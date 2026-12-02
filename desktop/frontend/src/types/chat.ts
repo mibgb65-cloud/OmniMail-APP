@@ -157,4 +157,7 @@ export interface ChatConversationDetail {
   groupSuggestion?: ChatGroupSuggestion;
   defaultAccountId: string;
   defaultReplyMailId: string;
+  historyIncomplete?: boolean;
+  remoteRemaining?: number;
+  historyAccountIds?: string[];
 }

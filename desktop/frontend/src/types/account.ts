@@ -69,7 +69,7 @@ export interface EmailAccount {
   imap: ServerEndpoint;
   smtp: ServerEndpoint;
   imapIdle: boolean;
-  offlineWindowDays: 30 | 90 | 180;
+  offlineWindowDays: 0 | 30 | 90 | 180 | 365;
   indexedEmails: number;
   storageMb: number;
   attachmentCacheMb: number;

@@ -94,7 +94,7 @@ func ApplySettingsPatch(cur AppSettings, p AppSettingsPatch) AppSettings {
 	if p.SyncIntervalMinutes != nil && *p.SyncIntervalMinutes >= 1 && *p.SyncIntervalMinutes <= 120 {
 		out.SyncIntervalMinutes = *p.SyncIntervalMinutes
 	}
-	if p.OfflineRetentionDays != nil && (*p.OfflineRetentionDays == 30 || *p.OfflineRetentionDays == 90 || *p.OfflineRetentionDays == 180) {
+	if p.OfflineRetentionDays != nil && IsValidOfflineRetentionDays(*p.OfflineRetentionDays) {
 		out.OfflineRetentionDays = *p.OfflineRetentionDays
 	}
 	if p.ImapIdle != nil {
@@ -187,4 +187,14 @@ func ApplySettingsPatch(cur AppSettings, p AppSettingsPatch) AppSettings {
 		out.OAuthOutlookClientID = *p.OAuthOutlookClientID
 	}
 	return out
+}
+
+// IsValidOfflineRetentionDays 校验离线历史同步窗口天数；0 表示全部历史邮件。
+func IsValidOfflineRetentionDays(days int) bool {
+	switch days {
+	case 0, 30, 90, 180, 365:
+		return true
+	default:
+		return false
+	}
 }

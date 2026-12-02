@@ -154,7 +154,12 @@ func RunMigrations(db *sql.DB) error {
 		}
 	}
 	if !hasMigrationVersion(db, chatParticipantsMigrationVersion) {
-		return migrateChatParticipants(db)
+		if err := migrateChatParticipants(db); err != nil {
+			return err
+		}
+	}
+	if !hasMigrationVersion(db, fullSyncJobsMigrationVersion) {
+		return migrateFullSyncJobs(db)
 	}
 	return nil
 }

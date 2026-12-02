@@ -17,6 +17,7 @@ export default defineConfig({
       "src/components/mail/chat/ChatWorkspaceView.test.tsx",
       "src/components/mail/chat/ChatPhase2Polish.test.tsx",
       "src/components/mail/chat/ChatRealWorldFeed.test.tsx",
+      "src/utils/fullSyncDisplay.spec.ts",
     ],
     environment: "jsdom",
     globals: false,

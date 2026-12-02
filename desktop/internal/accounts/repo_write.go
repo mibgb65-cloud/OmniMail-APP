@@ -116,7 +116,7 @@ func Update(db *sql.DB, vault *security.Vault, req UpdateRequest) (EmailAccountD
 	if req.ImapIdle != nil {
 		cur.ImapIdle = *req.ImapIdle
 	}
-	if req.OfflineWindowDays != nil && (*req.OfflineWindowDays == 30 || *req.OfflineWindowDays == 90 || *req.OfflineWindowDays == 180) {
+	if req.OfflineWindowDays != nil && (*req.OfflineWindowDays == 0 || *req.OfflineWindowDays == 30 || *req.OfflineWindowDays == 90 || *req.OfflineWindowDays == 180 || *req.OfflineWindowDays == 365) {
 		cur.OfflineWindowDays = *req.OfflineWindowDays
 	}
 

@@ -12,6 +12,7 @@ import { INITIAL_ACCOUNTS } from "../data/accounts";
 import { PROVIDER_CATALOG } from "../data/providers";
 import { getCurrentLanguage } from "../i18n";
 import { isWailsDesktop } from "../state/storageHelpers";
+import { accountFullSyncApi } from "./accountFullSyncApi";
 import { accountOAuthApi } from "./accountOAuthApi";
 import { mapAccountDTO, mapPresetToCatalog } from "./accountPresetMapper";
 import type {
@@ -31,6 +32,7 @@ export type {
 
 export const accountApi = {
   ...accountOAuthApi,
+  ...accountFullSyncApi,
 
   async listProviderPresets(): Promise<ProviderCatalogItem[]> {
     if (!isWailsDesktop()) return PROVIDER_CATALOG;

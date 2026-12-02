@@ -52,6 +52,8 @@ export type OtpSettings = {
   otpMarkReadOnCopy: boolean;
 };
 
+export type OfflineRetentionDays = 0 | 30 | 90 | 180 | 365;
+
 export interface AppSettings extends ProxySettings, OtpSettings {
   theme: ThemeMode;
   themePreference: ThemePreference;
@@ -65,7 +67,7 @@ export interface AppSettings extends ProxySettings, OtpSettings {
   showDesktopNotifications: boolean;
   notificationPermission: "granted" | "prompt" | "denied";
   syncIntervalMinutes: number;
-  offlineRetentionDays: 30 | 90 | 180;
+  offlineRetentionDays: OfflineRetentionDays;
   imapIdle?: boolean;
   defaultSendAccountId: string;
   lockReplyToOriginalAccount: boolean;

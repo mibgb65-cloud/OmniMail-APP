@@ -149,4 +149,7 @@ type ChatConversationDetailDTO struct {
 	GroupSuggestion    *ChatGroupSuggestionDTO `json:"groupSuggestion,omitempty"`
 	DefaultAccountID   string                  `json:"defaultAccountId"`
 	DefaultReplyMailID string                  `json:"defaultReplyMailId"`
+	HistoryIncomplete  bool                    `json:"historyIncomplete,omitempty"`
+	RemoteRemaining    int                     `json:"remoteRemaining,omitempty"`
+	HistoryAccountIDs  []string                `json:"historyAccountIds,omitempty"`
 }

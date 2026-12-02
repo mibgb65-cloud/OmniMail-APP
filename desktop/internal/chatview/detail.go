@@ -92,6 +92,7 @@ func GetConversationDetail(db *sql.DB, peerKey string, accountIDs []string, bloc
 		company, title, groups = contact.company, contact.title, contact.groups
 	}
 
+	hist := computeHistoryCompleteness(db, accountIDs, conv.AccountIDs)
 	return ChatConversationDetailDTO{
 		Conversation:       conv,
 		Company:            company,
@@ -105,6 +106,9 @@ func GetConversationDetail(db *sql.DB, peerKey string, accountIDs []string, bloc
 		GroupSuggestion:    groupSug,
 		DefaultAccountID:   defAccID,
 		DefaultReplyMailID: defReplyID,
+		HistoryIncomplete:  hist.incomplete,
+		RemoteRemaining:    hist.remoteRemaining,
+		HistoryAccountIDs:  hist.accountIDs,
 	}, nil
 }
 

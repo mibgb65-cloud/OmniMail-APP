@@ -16,18 +16,23 @@ import (
 const maxConcurrentAccountSyncs = 4
 
 type Manager struct {
-	mu            sync.Mutex
-	sess          *profilemgr.Session
-	tm            *oauth.TokenManager
-	bus           *events.Bus
-	hooks         PipelineHooks
-	workers       map[string]*SyncWorker
-	backfillLocks map[string]*sync.Mutex
-	syncSem       chan struct{}
-	pollCancel    context.CancelFunc
-	pollMinutes   int
-	proxySettings [3]string
-	onUnreadSync  func(unread int)
+	mu                sync.Mutex
+	sess              *profilemgr.Session
+	tm                *oauth.TokenManager
+	bus               *events.Bus
+	hooks             PipelineHooks
+	workers           map[string]*SyncWorker
+	backfillLocks     map[string]*sync.Mutex
+	fullSyncJobs      map[string]*fullSyncRunner
+	fullSyncSem       chan struct{}
+	fullSyncBatchHook fullSyncBatchFunc
+	diskFreeProbe     func(dir string) uint64
+	syncSem           chan struct{}
+	pollCancel        context.CancelFunc
+	pollMinutes       int
+	offlineDays       int
+	proxySettings     [3]string
+	onUnreadSync      func(unread int)
 }
 
 func NewManager(tm *oauth.TokenManager, bus *events.Bus) *Manager {
@@ -39,8 +44,11 @@ func NewManager(tm *oauth.TokenManager, bus *events.Bus) *Manager {
 		bus:           bus,
 		workers:       make(map[string]*SyncWorker),
 		backfillLocks: make(map[string]*sync.Mutex),
+		fullSyncJobs:  make(map[string]*fullSyncRunner),
+		fullSyncSem:   make(chan struct{}, fullSyncMaxConcurrency),
 		syncSem:       make(chan struct{}, maxConcurrentAccountSyncs),
 		pollMinutes:   5,
+		offlineDays:   90,
 	}
 }
 
@@ -62,6 +70,7 @@ func (m *Manager) OnSessionOpened(sess *profilemgr.Session) {
 	m.sess = sess
 	cfg := config.LoadProfileSettings(sess.ProfileDir)
 	m.proxySettings = profileProxySettings(cfg)
+	m.offlineDays = cfg.OfflineRetentionDays
 	if cfg.SyncIntervalMinutes > 0 {
 		m.pollMinutes = cfg.SyncIntervalMinutes
 	}
@@ -69,12 +78,12 @@ func (m *Manager) OnSessionOpened(sess *profilemgr.Session) {
 	m.mu.Unlock()
 
 	_, _ = sess.DB.Exec(`UPDATE accounts SET status='connected' WHERE status='syncing'`)
-	list, err := accounts.List(sess.DB, sess.Vault)
-	if err == nil {
+	if list, err := accounts.List(sess.DB, sess.Vault); err == nil {
 		for _, acc := range list {
 			m.StartAccount(acc.ID)
 		}
 	}
+	m.resumePersistedFullSyncs(sess)
 	m.notifyTrayUnread()
 }
 
@@ -105,9 +114,17 @@ func (m *Manager) StopAccount(accountID string) {
 	if ok {
 		delete(m.workers, accountID)
 	}
+	r, hasFull := m.fullSyncJobs[accountID]
+	if hasFull {
+		r.cancel()
+		delete(m.fullSyncJobs, accountID)
+	}
 	m.mu.Unlock()
 	if ok && w != nil {
 		w.Stop()
+	}
+	if hasFull && r != nil {
+		<-r.done
 	}
 }
 
@@ -140,6 +157,7 @@ func (m *Manager) stopAllUnlocked() {
 		m.pollCancel()
 		m.pollCancel = nil
 	}
+	m.stopAllFullSyncUnlocked()
 	for id, w := range m.workers {
 		delete(m.workers, id)
 		go w.Stop()
@@ -180,19 +198,3 @@ func (m *Manager) restartTimersUnlocked() {
 		}
 	}()
 }
-
-func (m *Manager) notifyTrayUnread() {
-	m.mu.Lock()
-	sess := m.sess
-	cb := m.onUnreadSync
-	m.mu.Unlock()
-	if sess == nil || cb == nil {
-		return
-	}
-	counts, err := search.GetFolderCounts(sess.DB, "")
-	if err == nil {
-		cb(counts.Counts["inbox"])
-	}
-}
-
-func (m *Manager) RefreshUnreadCount() { m.notifyTrayUnread() }

@@ -43,6 +43,10 @@ func main() {
 	_ = os.MkdirAll(webviewDir, 0o700)
 	registerDesktopActivation()
 	syncMgr := syncer.NewManager(tokenMgr, bus)
+	syncMgr.SetDiskFreeProbe(func(dir string) uint64 {
+		free, _ := queryVolumeSpace(dir)
+		return free
+	})
 	outboxSched := outbox.NewScheduler(tokenMgr, bus)
 	outboxSched.SetSentHook(contacts.ExtractFromSent)
 

@@ -19,6 +19,10 @@ import {
 } from "./notificationMailIntent";
 import { isWailsDesktop, parseMailtoUrl } from "./storageHelpers";
 import { isLiveSyncProgress, type LiveSyncProgress } from "./syncProgress";
+import {
+  isFullSyncProgressPayload,
+  type FullSyncState,
+} from "../types/fullSync";
 
 export async function syncDesktopPreferences(next: AppSettings): Promise<void> {
   if (!isWailsDesktop()) return;
@@ -76,6 +80,7 @@ export interface RuntimeEventHandlers {
   onProfileSwitched: () => void;
   onAccountStatus: (p: AccountStatusEvent) => void;
   onSyncProgress: (p: LiveSyncProgress) => void;
+  onFullSyncProgress?: (p: FullSyncState) => void;
   onMailDelta?: (addedIds: readonly string[]) => void;
   onAttachmentProgress?: (p: {
     attachmentId: string;
@@ -115,6 +120,9 @@ export function useDesktopRuntimeEvents(h: RuntimeEventHandlers) {
       }),
       Events.On("omnimail:sync:progress", (ev) => {
         if (isLiveSyncProgress(ev.data)) h.onSyncProgress(ev.data);
+      }),
+      Events.On("omnimail:sync:full-progress", (ev) => {
+        if (isFullSyncProgressPayload(ev.data)) h.onFullSyncProgress?.(ev.data);
       }),
       Events.On("omnimail:mail:delta", (ev) => {
         h.onMailDelta?.(addedMailIds(ev.data));

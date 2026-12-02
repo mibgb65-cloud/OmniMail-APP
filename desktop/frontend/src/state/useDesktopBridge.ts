@@ -132,7 +132,8 @@ export function useDesktopBridge(deps: DesktopBridgeDeps) {
         );
         runtimeRef.current.accounts = next;
         deps.updateAccount(p.accountId, buildAccountStatusPatch(p, lang));
-        if (normalizeAccountRuntimeStatus(p.status) === "syncing") {
+        const syncing = normalizeAccountRuntimeStatus(p.status) === "syncing";
+        if (syncing) {
           setSyncProgressByAccount((prev) =>
             seedAccountSyncingProgress(
               prev,
@@ -141,12 +142,7 @@ export function useDesktopBridge(deps: DesktopBridgeDeps) {
             ),
           );
         }
-        if (p.status)
-          syncLabelForAccounts(
-            next,
-            normalizeAccountRuntimeStatus(p.status) === "syncing",
-            lang,
-          );
+        if (p.status) syncLabelForAccounts(next, syncing, lang);
       },
       onSyncProgress: (p: LiveSyncProgress) => {
         const lang = getCurrentLanguage();
@@ -162,6 +158,7 @@ export function useDesktopBridge(deps: DesktopBridgeDeps) {
         if (p.status !== "syncing" && prevAcc?.status === "syncing")
           void deps.refreshAccountsOnly().catch(() => undefined);
       },
+      onFullSyncProgress: deps.onFullSyncProgress,
       onMailDelta: coalescedMailDelta,
       onOutboxUpdated: (p: { state: string; lastError?: string }) => {
         coalescedMailDelta();

@@ -5,6 +5,7 @@ import { compose } from "./zh/compose.ts";
 import { composeInlineAi } from "./zh/composeInlineAi.ts";
 import { contacts } from "./zh/contacts.ts";
 import { externalLink } from "./zh/externalLink.ts";
+import { fullSync } from "./zh/fullSync.ts";
 import { imageLightbox } from "./zh/imageLightbox.ts";
 import { labelPopover } from "./zh/labelPopover.ts";
 import { jmap, jmapErrors } from "./zh/jmap.ts";
@@ -81,6 +82,7 @@ export const zhCN = {
   networkProxy,
   otp,
   updater,
+  fullSync,
   toasts,
   errors: {
     ...errors,

@@ -5,6 +5,7 @@ import { deriveAccountSyncState } from "../../state/accountSyncState";
 import { useApp } from "../../state/AppContext";
 import { Icon } from "../common/Icon";
 import { FadeScroll } from "../common/scroll-fade/FadeScroll";
+import { FullSyncPopoverSection } from "./FullSyncPopoverSection";
 import { SyncIssueAccountCard } from "./SyncIssueAccountCard";
 import { JmapSyncAccountRow } from "./JmapSyncAccountRow";
 import { SyncingAccountRows } from "./SyncingAccountRows";
@@ -123,6 +124,7 @@ export function SyncStatusPopover({
           ))}
         </FadeScroll>
       )}
+      <FullSyncPopoverSection />
       {issueCount > 0 && healthyAccounts.length > 0 && (
         <div className="ssp-healthy-summary">
           <span className="ssp-healthy-left truncate">

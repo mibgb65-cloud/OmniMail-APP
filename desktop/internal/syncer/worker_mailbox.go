@@ -146,12 +146,15 @@ func syncSingleMailboxWithOptions(
 }
 
 func discoverInitialUIDs(ctx context.Context, cli *imapclient.Client, offlineDays int, numMessages uint32) ([]imap.UID, error) {
-	if offlineDays <= 0 {
+	if offlineDays < 0 {
 		offlineDays = 90
 	}
-	since := time.Now().AddDate(0, 0, -offlineDays)
+	criteria := &imap.SearchCriteria{}
+	if offlineDays > 0 {
+		criteria.Since = time.Now().AddDate(0, 0, -offlineDays)
+	}
 	sData, sErr := runIMAPWithTimeout(ctx, cli, imapControlCmdTimeout, "INITIAL UID SEARCH", func() (*imap.SearchData, error) {
-		return cli.UIDSearch(&imap.SearchCriteria{Since: since}, nil).Wait()
+		return cli.UIDSearch(criteria, nil).Wait()
 	})
 	if sErr == nil && sData != nil {
 		return sData.AllUIDs(), nil
