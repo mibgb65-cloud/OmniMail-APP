@@ -2,6 +2,7 @@ package updater
 
 import (
 	"fmt"
+	"runtime"
 	"strconv"
 	"strings"
 )
@@ -58,14 +59,27 @@ func InstallerAssetFileName(raw string) string {
 	return InstallerAssetFileNameForOS(raw, "windows")
 }
 
-// InstallerAssetFileNameForOS 按目标系统生成标准安装包文件名（windows -> .exe，darwin -> .dmg）。
+// InstallerAssetFileNameForOS 按目标系统生成标准安装包文件名（windows -> .exe，darwin -> .dmg，linux -> .deb）。
 func InstallerAssetFileNameForOS(raw string, goos string) string {
-	isMac := strings.EqualFold(strings.TrimSpace(goos), "darwin")
+	return InstallerAssetFileNameForTarget(raw, goos, runtime.GOARCH)
+}
+
+// InstallerAssetFileNameForTarget 按目标系统与架构生成标准安装包文件名。
+func InstallerAssetFileNameForTarget(raw string, goos string, goarch string) string {
+	cleanOS := strings.ToLower(strings.TrimSpace(goos))
 	prefix := "OmniMail-windows-Setup-"
 	ext := ".exe"
-	if isMac {
+	switch cleanOS {
+	case "darwin":
 		prefix = "OmniMail-macos-universal-"
 		ext = ".dmg"
+	case "linux":
+		arch := "amd64"
+		if strings.EqualFold(strings.TrimSpace(goarch), "arm64") || strings.EqualFold(strings.TrimSpace(goarch), "aarch64") {
+			arch = "arm64"
+		}
+		prefix = fmt.Sprintf("OmniMail-linux-%s-", arch)
+		ext = ".deb"
 	}
 	p, ok := parseVersion(raw)
 	if !ok {

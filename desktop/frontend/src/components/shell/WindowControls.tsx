@@ -2,7 +2,7 @@ import { Window } from "@wailsio/runtime";
 import { type MouseEvent, useEffect, useState } from "react";
 import { useI18n } from "../../i18n";
 import { useApp } from "../../state/AppContext";
-import { isMacClient } from "../../utils/platform";
+import { usesNativeWindowFrame } from "../../utils/platform";
 import { Icon } from "../common/Icon";
 import { Tooltip } from "../common/Tooltip";
 
@@ -20,11 +20,11 @@ export function handleDragRegionDoubleClick(e: MouseEvent<HTMLElement>) {
 export function WindowControls() {
   const { toastStore, updateStore } = useApp();
   const { t } = useI18n();
-  const isMac = isMacClient(updateStore?.buildInfo?.platform);
+  const nativeFrame = usesNativeWindowFrame(updateStore?.buildInfo?.platform);
   const [isMaximised, setIsMaximised] = useState(false);
 
   useEffect(() => {
-    if (isMac) return;
+    if (nativeFrame) return;
     let active = true;
     const syncState = () => {
       void Window.IsMaximised()
@@ -39,9 +39,9 @@ export function WindowControls() {
       active = false;
       window.removeEventListener("resize", syncState);
     };
-  }, [isMac]);
+  }, [nativeFrame]);
 
-  if (isMac) {
+  if (nativeFrame) {
     return null;
   }
 

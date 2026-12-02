@@ -1,6 +1,6 @@
 import { useI18n } from "../../i18n";
 import { useApp } from "../../state/AppContext";
-import { isMacClient } from "../../utils/platform";
+import { isMacClient, usesNativeWindowFrame } from "../../utils/platform";
 import { BrandLogo } from "../common/BrandLogo";
 import { Icon } from "../common/Icon";
 import { Tooltip } from "../common/Tooltip";
@@ -17,6 +17,7 @@ export function TopBar() {
   const isLaptop = viewport === "laptop";
   const isWorkBuddy = screen === "workbuddy";
   const isMac = isMacClient(updateStore.buildInfo.platform);
+  const nativeFrame = usesNativeWindowFrame(updateStore.buildInfo.platform);
 
   const searchPlaceholder =
     screen === "contacts"
@@ -189,7 +190,7 @@ export function TopBar() {
           </button>
         </Tooltip>
 
-        {!isMac && <WindowControls />}
+        {!nativeFrame && <WindowControls />}
       </div>
     </header>
   );

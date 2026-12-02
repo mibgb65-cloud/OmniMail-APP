@@ -6,6 +6,7 @@ import {
 import { useApp } from "../../state/AppContext";
 import { openSafeExternalUrl } from "../../state/desktopActions";
 import { adaptShortcutKeys, isMacClient } from "../../utils/platform";
+import { resolveUpdaterPlatformCopy } from "../../utils/updaterPlatformKeys";
 import { Icon } from "../common/Icon";
 import { AboutVersionCard } from "./AboutVersionCard";
 import { SwitchRow } from "./SwitchRow";
@@ -43,7 +44,7 @@ export function AboutTab() {
   const { workspace, updateStore } = useApp();
   const { t } = useI18n();
   const { buildInfo, prefs, checkResult } = updateStore;
-  const isMac = isMacClient(buildInfo.platform);
+  const platformCopy = resolveUpdaterPlatformCopy(buildInfo.platform);
   const activeChannel = prefs.updateChannel === "beta" ? "beta" : "stable";
   const githubReleaseUrl =
     checkResult?.releaseUrl || DEFAULT_GITHUB_RELEASES_URL;
@@ -120,9 +121,7 @@ export function AboutTab() {
               className="text-xs text-muted"
               style={{ marginTop: 2, lineHeight: 1.5 }}
             >
-              {isMac
-                ? t("updater.macAboutSecurityDesc")
-                : t("updater.aboutSecurityDesc")}
+              {t(platformCopy.aboutSecurityDescKey)}
             </div>
           </div>
           <span className="pill pill-success" style={{ flexShrink: 0 }}>

@@ -1,12 +1,12 @@
 import { formatUnixTimestamp, useI18n } from "../../i18n";
 import { useApp } from "../../state/AppContext";
-import { isMacClient } from "../../utils/platform";
 import {
   formatBuildTimestamp,
   formatSpeedBps,
   formatVersionTag,
   resolveBuildChannel,
 } from "../../utils/updateFormat";
+import { resolveUpdaterPlatformCopy } from "../../utils/updaterPlatformKeys";
 import { BrandLogo } from "../common/BrandLogo";
 import { Icon } from "../common/Icon";
 
@@ -15,7 +15,7 @@ export function AboutVersionCard() {
   const { lang, t } = useI18n();
   const { buildInfo, prefs, checkResult, checking, flowState, progress } =
     updateStore;
-  const isMac = isMacClient(buildInfo.platform);
+  const platformCopy = resolveUpdaterPlatformCopy(buildInfo.platform);
 
   const curVer = formatVersionTag(buildInfo.version);
   const ch = resolveBuildChannel(buildInfo.channel, buildInfo.version);
@@ -63,25 +63,19 @@ export function AboutVersionCard() {
       ? "pill pill-accent"
       : "pill pill-neutral";
   const statusPillLabel = isReady
-    ? t(isMac ? "updater.macAboutStatusReady" : "updater.aboutStatusReady")
+    ? t(platformCopy.aboutStatusReadyKey)
     : isDownloading
       ? t("updater.aboutStatusDownloading", { percent: pct })
       : hasAvail
         ? t("updater.aboutStatusHasUpdate", { version: latestVer })
         : t("updater.aboutStatusLatest");
-  const readyBannerKey = isMac
-    ? "updater.macAboutCardBannerReady"
-    : "updater.aboutCardBannerReady";
-  const readyBtnKey = isMac
-    ? "updater.macOpenDmgBtn"
-    : "updater.popSilentRestartBtn";
   const bannerIcon = isReady
     ? "checkCircle"
     : isError
       ? "alertCircle"
       : "sparkle";
   const bannerText = isReady
-    ? t(readyBannerKey, { version: latestVer })
+    ? t(platformCopy.aboutCardBannerReadyKey, { version: latestVer })
     : flowState === "verifying"
       ? t("updater.aboutCardBannerVerifying")
       : isDownloading
@@ -171,9 +165,13 @@ export function AboutVersionCard() {
                 type="button"
                 className="btn btn-primary btn-sm tup-btn-ready"
                 disabled={flowState === "installing"}
-                onClick={() => void updateStore.installReadyUpdate(!isMac)}
+                onClick={() =>
+                  void updateStore.installReadyUpdate(
+                    platformCopy.supportsSilentInstall,
+                  )
+                }
               >
-                {t(readyBtnKey)}
+                {t(platformCopy.readyBtnKey)}
               </button>
             ) : (
               <button

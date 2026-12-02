@@ -29,23 +29,15 @@ type WindowGeometryState struct {
 
 func normalizeWindowGeometry(in WindowGeometryState) WindowGeometryState {
 	out := in
-	if out.Width < minWindowWidth {
+	if out.Width < minWindowWidth || out.Width > 7680 {
 		out.Width = defaultWindowWidth
 	}
-	if out.Height < minWindowHeight {
-		out.Height = defaultWindowHeight
-	}
-	if out.Width > 7680 {
-		out.Width = defaultWindowWidth
-	}
-	if out.Height > 4320 {
+	if out.Height < minWindowHeight || out.Height > 4320 {
 		out.Height = defaultWindowHeight
 	}
 	// 屏蔽 Windows 最小化时的 -32000 伪坐标与异常离屏位置
 	if out.HasPos && (out.X < -4000 || out.Y < -4000 || out.X > 16000 || out.Y > 16000) {
-		out.HasPos = false
-		out.X = 0
-		out.Y = 0
+		out.HasPos, out.X, out.Y = false, 0, 0
 	}
 	return out
 }
@@ -92,6 +84,7 @@ func mainWindowOptionsForOS(goos string, geom WindowGeometryState, theme string,
 		startURL = "/?autostart=1"
 	}
 	isMac := goos == "darwin"
+	isLinux := goos == "linux"
 	opts := application.WebviewWindowOptions{
 		Name:             "main",
 		Title:            "OmniMail",
@@ -99,7 +92,7 @@ func mainWindowOptionsForOS(goos string, geom WindowGeometryState, theme string,
 		Height:           geom.Height,
 		MinWidth:         minWindowWidth,
 		MinHeight:        minWindowHeight,
-		Frameless:        !isMac,
+		Frameless:        !isMac && !isLinux,
 		Hidden:           hidden,
 		BackgroundColour: splashWindowBackground(theme),
 		URL:              startURL,
@@ -109,6 +102,8 @@ func mainWindowOptionsForOS(goos string, geom WindowGeometryState, theme string,
 	}
 	if isMac {
 		applyMacWindowChrome(&opts)
+	} else if isLinux {
+		applyLinuxWindowChrome(&opts)
 	}
 
 	if geom.HasPos {

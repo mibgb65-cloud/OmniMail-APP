@@ -15,10 +15,12 @@ test("中英文法律协议均为 V1.1 且隐私政策包含双平台系统级�
   const zhVaultBody = LEGAL_DOCS.privacy.sections[1]?.body ?? "";
   assert.match(zhVaultBody, /Windows DPAPI/);
   assert.match(zhVaultBody, /macOS Keychain/);
+  assert.match(zhVaultBody, /Secret Service/);
 
   const enVaultBody = LEGAL_DOCS_EN.privacy.sections[1]?.body ?? "";
   assert.match(enVaultBody, /Windows DPAPI/);
   assert.match(enVaultBody, /macOS Keychain/);
+  assert.match(enVaultBody, /Secret Service/);
 
   const zhGoogleBody = LEGAL_DOCS.privacy.sections[6]?.body ?? "";
   assert.match(zhGoogleBody, /Google API Services User Data Policy/);

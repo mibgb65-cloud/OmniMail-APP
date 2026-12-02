@@ -42,6 +42,11 @@ func newPrimaryDesktopApp(webviewDir string, svc *DesktopService, mgr *profilemg
 			WebviewUserDataPath:           webviewDir,
 		},
 		Mac: application.MacOptions{ApplicationShouldTerminateAfterLastWindowClosed: false},
+		Linux: application.LinuxOptions{
+			DisableQuitOnLastWindowClosed: true,
+			ApplicationID:                 desktopInstanceID,
+			ProgramName:                   desktopInstanceID,
+		},
 	})
 }
 

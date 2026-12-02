@@ -2,7 +2,7 @@
 
 ## 准备工具
 
-本项目基于 Wails v3 + Go + React + TypeScript（零 CGO，`CGO_ENABLED=0`），支持 64 位 Windows 10/11 与 macOS 12+（Apple Silicon `arm64` + Intel `amd64` Universal）。安装 Go 1.27、`.nvmrc` 中的 Node.js 版本（Windows 打包另需 NSIS 3.x `makensis.exe`，macOS 打包使用系统内置 `sips` / `iconutil` / `lipo` / `codesign` / `hdiutil`）后，准备开发工具：
+本项目基于 Wails v3 + Go + React + TypeScript（零 CGO，`CGO_ENABLED=0`），支持 64 位 Windows 10/11、macOS 12+（Apple Silicon `arm64` + Intel `amd64` Universal）与主流 Linux 桌面（Debian / Ubuntu 等 `amd64` / `arm64`）。安装 Go 1.27、`.nvmrc` 中的 Node.js 版本（Windows 打包另需 NSIS 3.x `makensis.exe`，macOS 打包使用系统内置 `sips` / `iconutil` / `lipo` / `codesign` / `hdiutil`，Linux `.deb` 打包直接复用 `wails3 tool package` 内置 nFPM 引擎，运行态依赖系统已安装的 `libgtk-3-0` 与 `libwebkit2gtk-4.1-0`）后，准备开发工具：
 
 ```powershell
 npm install -g pnpm@12.6.0
@@ -104,13 +104,31 @@ task package:macos:stable VERSION=v1.2.0
 2. 使用 `sips` + `iconutil` 从 `desktop/build/appicon.png` 动态合成全套 Retina 图标 `icon.icns`；
 3. 以 `CGO_ENABLED=0` + `-tags "production,purego"` 分别编译 `darwin/arm64` 与 `darwin/amd64`，通过 `lipo -create` 合成 Universal 二进制并校验双架构同时存在；
 4. 组装 `OmniMail.app`（注册 `mailto` URL Scheme 与 `.eml` / `.ics` 文档类型）：未配置 `APPLE_CERT_P12_BASE64` 时默认执行 `codesign --force --deep --sign -` Ad-hoc 本地签名，配置证书环境变量时自动导入临时钥匙串签入 Developer ID；
-5. 创建含 `/Applications` 拖拽软链接的 `UDZO` 压缩卷宗 `dist/release/<Version>/OmniMail-macos-universal-<pkgVer>.dmg`（若配置 `APPLE_NOTARY_KEY_ID` 等变量则自动执行 `notarytool` 公证与 `stapler` 装订），并写入或合并 `SHA256SUMS.txt`（线上 GitHub Actions `release.yml` 并行构建双平台后生成包含 `.exe` 与 `.dmg` 两行的统一 `SHA256SUMS.txt`）。
+5. 创建含 `/Applications` 拖拽软链接的 `UDZO` 压缩卷宗 `dist/release/<Version>/OmniMail-macos-universal-<pkgVer>.dmg`（若配置 `APPLE_NOTARY_KEY_ID` 等变量则自动执行 `notarytool` 公证与 `stapler` 装订），并写入或合并 `SHA256SUMS.txt`（线上 GitHub Actions `release.yml` 并行构建三平台后生成包含 `.exe`、`.dmg` 与双架构 `.deb` 共四行的统一 `SHA256SUMS.txt`）。
 
 > [!TIP]
 > 开源免证书 Ad-hoc 构建首次在 macOS 上打开若遇 Gatekeeper 提示「已损坏 / 无法验证开发者」，执行以下命令即可清除隔离标记：
 > ```bash
 > xattr -cr /Applications/OmniMail.app
 > ```
+
+## Linux 双架构（`amd64` / `arm64` `.deb`）打包流水线
+
+脚本 [`desktop/build/linux/package-linux.sh`](../../desktop/build/linux/package-linux.sh) 与 [`desktop/build/linux/com.omnimail.desktop.client.desktop.tmpl`](../../desktop/build/linux/com.omnimail.desktop.client.desktop.tmpl) 采用 `CGO_ENABLED=0` + `-tags "production,purego"` 纯 Go 零 CGO 模式，结合 `wails3 tool package` 内置 nFPM 打包器，无需安装 C 编译头、交叉工具链或外部 `dpkg-deb` 即可在任意平台构建 `amd64` 与 `arm64` 标准 Debian/Ubuntu `.deb` 软件包：
+
+```bash
+# 1. 本地开发验证包（默认同时构建 amd64 与 arm64，也可传 ARCH=amd64）
+task package:linux:alpha VERSION=v1.2.0-alpha.1
+
+# 2. Beta 测试预发包
+task package:linux:beta VERSION=v1.2.0-beta.1
+
+# 3. 正式生产版软件包
+task package:linux:stable VERSION=v1.2.0
+```
+
+- **产物与规范版本映射**：输出 `OmniMail-linux-amd64-<pkgVer>.deb` 与 `OmniMail-linux-arm64-<pkgVer>.deb`，内部 Debian `Version` 将预发布标签映射为 `1.2.0~alpha.N` / `1.2.0~beta.N`，符合 `dpkg --compare-versions` 升序规范，可直接通过 `sudo apt install ./OmniMail-linux-amd64-vX.Y.Z.deb` 安装升级。
+- **桌面环境与运行时依赖**：包内安装 `/usr/bin/omnimail`、`/usr/share/applications/com.omnimail.desktop.client.desktop`（对齐 GTK/Wayland `ApplicationID` 与 `mailto:` / `omnimail:` / `.eml` / `.ics` 关联）及 Hicolor 图标；运行期动态加载系统 `libgtk-3-0`、`libwebkit2gtk-4.1-0`（兼容 `4.0-37`），推荐搭配 `libayatana-appindicator3-1`（系统托盘）与 `gnome-keyring` / `kwalletmanager`（Secret Service 钥匙串）。
 
 ## 常见问题
 
