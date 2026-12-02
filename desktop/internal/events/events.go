@@ -70,8 +70,10 @@ type SyncProgressPayload struct {
 	AccountID string `json:"accountId"`
 	Status    string `json:"status"`
 	Stage     string `json:"stage"`
+	Mailbox   string `json:"mailbox,omitempty"`
 	Current   int    `json:"current"`
 	Total     int    `json:"total"`
+	StartedAt int64  `json:"startedAt,omitempty"`
 }
 
 type MailDeltaPayload struct {

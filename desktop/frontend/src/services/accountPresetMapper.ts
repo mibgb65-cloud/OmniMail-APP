@@ -1,10 +1,66 @@
+import type { EmailAccountDTO } from "../../bindings/omnimail/internal/accounts/models";
 import type { ProviderPreset } from "../../bindings/omnimail/internal/mailproto/models";
 import { findProviderCatalogItem } from "../data/providers";
 import type {
   AuthMode,
+  EmailAccount,
   ProviderCatalogItem,
   ProviderId,
+  ServerEndpoint,
 } from "../types/account";
+import { parseJmapPushState } from "../types/account";
+
+export function mapAccountDTO(dto: EmailAccountDTO): EmailAccount {
+  const sec = (s: string): ServerEndpoint["security"] =>
+    s === "STARTTLS" || s === "NONE" ? s : "SSL/TLS";
+  const winDays: 30 | 90 | 180 =
+    dto.offlineWindowDays === 30 || dto.offlineWindowDays === 180
+      ? dto.offlineWindowDays
+      : 90;
+  const st: EmailAccount["status"] =
+    dto.status === "syncing" ||
+    dto.status === "auth-expired" ||
+    dto.status === "error"
+      ? dto.status
+      : "connected";
+  return {
+    id: dto.id,
+    name: dto.name,
+    shortTag: dto.shortTag,
+    email: dto.email,
+    provider: (dto.provider || "imap") as ProviderId,
+    providerLabel: dto.providerLabel,
+    authMode: (dto.authMode || "imap") as AuthMode,
+    username: dto.username,
+    certFingerprint: dto.certFingerprint,
+    protocol: dto.protocol === "jmap" ? "jmap" : "imap",
+    jmapSessionUrl: dto.jmapSessionUrl,
+    jmapPushState: parseJmapPushState(dto.jmapPushState),
+    jmapEmailState: dto.jmapEmailState,
+    status: st,
+    sendMode:
+      dto.sendMode === "graph" ||
+      dto.sendMode === "jmap" ||
+      dto.sendMode === "gmail_api" ||
+      dto.sendMode === "receive-only"
+        ? dto.sendMode
+        : "smtp",
+    lastError: st === "connected" ? "" : (dto.lastError ?? ""),
+    unreadCount: dto.unreadCount ?? 0,
+    lastSyncedAt: dto.lastSyncedAt || "尚未同步",
+    senderName: dto.senderName,
+    replyTo: dto.replyTo,
+    signature: dto.signature,
+    imap: { ...dto.imap, security: sec(dto.imap.security) },
+    smtp: { ...dto.smtp, security: sec(dto.smtp.security) },
+    imapIdle: dto.imapIdle,
+    offlineWindowDays: winDays,
+    indexedEmails: dto.indexedEmails ?? 0,
+    storageMb: dto.storageMb ?? 0,
+    attachmentCacheMb: dto.attachmentCacheMb ?? 0,
+    isDefault: dto.isDefault,
+  };
+}
 
 export function mapPresetToCatalog(p: ProviderPreset): ProviderCatalogItem {
   const base = findProviderCatalogItem(p.id as ProviderId);

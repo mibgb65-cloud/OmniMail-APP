@@ -1,10 +1,4 @@
-import {
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-  type RefObject,
-} from "react";
+import { useRef, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { useI18n } from "../../i18n";
 import { deriveAccountSyncState } from "../../state/accountSyncState";
@@ -13,6 +7,8 @@ import { Icon } from "../common/Icon";
 import { FadeScroll } from "../common/scroll-fade/FadeScroll";
 import { SyncIssueAccountCard } from "./SyncIssueAccountCard";
 import { JmapSyncAccountRow } from "./JmapSyncAccountRow";
+import { SyncingAccountRows } from "./SyncingAccountRows";
+import { useSyncPopoverOverlay } from "./useSyncPopoverOverlay";
 
 export interface SyncStatusPopoverProps {
   open: boolean;
@@ -25,64 +21,21 @@ export function SyncStatusPopover({
   anchorRef,
   onClose,
 }: SyncStatusPopoverProps) {
-  const { workspace, triggerSyncAll } = useApp();
+  const { workspace, desktopBridge, triggerSyncAll } = useApp();
   const { lang, t, formatTime, localizeText } = useI18n();
   const popRef = useRef<HTMLDivElement | null>(null);
-  const [coords, setCoords] = useState({ top: 64, left: 16, width: 486 });
-
-  useLayoutEffect(() => {
-    if (!open) return;
-    const updatePosition = () => {
-      const el = anchorRef.current;
-      if (!el) return;
-      const r = el.getBoundingClientRect();
-      const width = Math.min(486, Math.max(320, window.innerWidth - 24));
-      const left = Math.max(
-        12,
-        Math.min(r.left, window.innerWidth - width - 12),
-      );
-      setCoords({
-        top: Math.round(r.bottom + 8),
-        left: Math.round(left),
-        width,
-      });
-    };
-    updatePosition();
-    window.addEventListener("resize", updatePosition);
-    return () => window.removeEventListener("resize", updatePosition);
-  }, [open, anchorRef]);
-
-  useEffect(() => {
-    if (!open) return;
-    const onDown = (e: MouseEvent) => {
-      const tNode = e.target as Node | null;
-      if (
-        !anchorRef.current?.contains(tNode) &&
-        !popRef.current?.contains(tNode)
-      ) {
-        onClose();
-      }
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      e.preventDefault();
-      e.stopImmediatePropagation();
-      onClose();
-      anchorRef.current?.focus({ preventScroll: true });
-    };
-    window.addEventListener("mousedown", onDown);
-    window.addEventListener("keydown", onKey, true);
-    return () => {
-      window.removeEventListener("mousedown", onDown);
-      window.removeEventListener("keydown", onKey, true);
-    };
-  }, [open, anchorRef, onClose]);
+  const coords = useSyncPopoverOverlay(open, anchorRef, popRef, onClose);
 
   if (!open || typeof document === "undefined") return null;
 
-  const { issueAccounts, healthyAccounts, authExpiredAccounts } =
-    deriveAccountSyncState(workspace.accounts);
+  const {
+    issueAccounts,
+    healthyAccounts,
+    authExpiredAccounts,
+    syncingAccounts,
+  } = deriveAccountSyncState(workspace.accounts);
   const issueCount = issueAccounts.length;
+  const syncingCount = syncingAccounts.length;
   const jmapAccounts = workspace.accounts.filter(
     (account) =>
       account.protocol === "jmap" &&
@@ -93,7 +46,9 @@ export function SyncStatusPopover({
       ? "danger"
       : issueCount > 0
         ? "warning"
-        : "healthy";
+        : syncingCount > 0
+          ? "syncing"
+          : "healthy";
   const sampleNames = healthyAccounts
     .slice(0, 3)
     .map((a) => localizeText(a.providerLabel || a.name))
@@ -115,7 +70,9 @@ export function SyncStatusPopover({
             <span className="ssp-badge" data-tone={badgeTone}>
               {issueCount > 0
                 ? t("topbar.popIssueBadge", { count: issueCount })
-                : t("topbar.popHealthyBadge")}
+                : syncingCount > 0
+                  ? t("topbar.popSyncingBadge", { count: syncingCount })
+                  : t("topbar.popHealthyBadge")}
             </span>
           </div>
           <span className="ssp-subtitle">{t("topbar.popSubtitle")}</span>
@@ -129,6 +86,14 @@ export function SyncStatusPopover({
         </button>
       </div>
 
+      {syncingCount > 0 && (
+        <SyncingAccountRows
+          accounts={syncingAccounts}
+          progressMap={desktopBridge?.syncProgressByAccount}
+          onClosePopover={onClose}
+        />
+      )}
+
       {issueCount > 0 ? (
         <FadeScroll className="ssp-card-list" style={{ maxHeight: 332 }}>
           {issueAccounts.map((acc) => (
@@ -139,7 +104,7 @@ export function SyncStatusPopover({
             />
           ))}
         </FadeScroll>
-      ) : (
+      ) : syncingCount === 0 ? (
         <div className="ssp-all-healthy-card">
           <div className="ssp-healthy-title-row">
             <Icon name="checkCircle" size={16} />
@@ -149,7 +114,7 @@ export function SyncStatusPopover({
             {t("topbar.popAllHealthySub", { count: workspace.accounts.length })}
           </p>
         </div>
-      )}
+      ) : null}
 
       {jmapAccounts.length > 0 && (
         <FadeScroll className="ssp-card-list" style={{ maxHeight: 160 }}>

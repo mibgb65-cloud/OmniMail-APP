@@ -1,6 +1,7 @@
 package syncer
 
 import (
+	"context"
 	"database/sql"
 	"fmt"
 	"time"
@@ -43,7 +44,9 @@ func syncSingleMailboxWithOptions(
 	opts syncMailboxOptions,
 ) ([]string, *imapclient.Client, error) {
 	mbID := acc.ID + ":" + mb.RemoteName
-	sel, err := cli.Select(mb.RemoteName, &imap.SelectOptions{ReadOnly: true}).Wait()
+	sel, err := runIMAPWithTimeout(opts.Ctx, cli, imapControlCmdTimeout, "SELECT "+mb.RemoteName, func() (*imap.SelectData, error) {
+		return cli.Select(mb.RemoteName, &imap.SelectOptions{ReadOnly: true}).Wait()
+	})
 	if err != nil {
 		return nil, cli, fmt.Errorf("SELECT %s 失败: %w", mb.RemoteName, err)
 	}
@@ -91,15 +94,15 @@ func syncSingleMailboxWithOptions(
 	var targetUIDs []imap.UID
 	incremental := prevLastUID > 0
 	if !incremental {
-		targetUIDs, err = discoverInitialUIDs(cli, acc.OfflineWindowDays, sel.NumMessages)
+		targetUIDs, err = discoverInitialUIDs(opts.Ctx, cli, acc.OfflineWindowDays, sel.NumMessages)
 		if err != nil {
 			return nil, cli, err
 		}
 	} else {
-		if flagErr := syncExistingFlags(cli, db, acc.ID, mbID, prevLastUID); flagErr != nil {
+		if flagErr := syncExistingFlagsWithContext(opts.Ctx, cli, db, acc.ID, mbID, prevLastUID); flagErr != nil {
 			AppendSyncLog(db, opts.ProfileDir, acc.ID, "IMAP", "warn", "flags-sync", 0, fmt.Sprintf("文件夹 %s 同步状态标志异常", mb.RemoteName), flagErr.Error())
 			if isConnectionLevelError(flagErr) {
-				nextCli, nextSel, rErr := reconnectAndSelectMailbox(cli, opts.Reconnect, mb.RemoteName)
+				nextCli, nextSel, rErr := reconnectAndSelectMailbox(opts.Ctx, cli, opts.Reconnect, mb.RemoteName)
 				if rErr != nil {
 					return nil, cli, fmt.Errorf("同步标志断连后重连失败: %w", flagErr)
 				}
@@ -109,7 +112,7 @@ func syncSingleMailboxWithOptions(
 		if shouldSkipIncrementalDiscovery(prevLastUID, sel.UIDNext) {
 			return nil, cli, nil
 		}
-		targetUIDs, cli, err = discoverIncrementalUIDs(cli, mb.RemoteName, prevLastUID, opts.Reconnect)
+		targetUIDs, cli, err = discoverIncrementalUIDs(opts.Ctx, cli, mb.RemoteName, prevLastUID, opts.Reconnect)
 		if err != nil {
 			return nil, cli, err
 		}
@@ -142,13 +145,19 @@ func syncSingleMailboxWithOptions(
 	return addedIDs, cli, firstErr
 }
 
-func discoverInitialUIDs(cli *imapclient.Client, offlineDays int, numMessages uint32) ([]imap.UID, error) {
+func discoverInitialUIDs(ctx context.Context, cli *imapclient.Client, offlineDays int, numMessages uint32) ([]imap.UID, error) {
 	if offlineDays <= 0 {
 		offlineDays = 90
 	}
 	since := time.Now().AddDate(0, 0, -offlineDays)
-	if sData, sErr := cli.UIDSearch(&imap.SearchCriteria{Since: since}, nil).Wait(); sErr == nil && sData != nil {
+	sData, sErr := runIMAPWithTimeout(ctx, cli, imapControlCmdTimeout, "INITIAL UID SEARCH", func() (*imap.SearchData, error) {
+		return cli.UIDSearch(&imap.SearchCriteria{Since: since}, nil).Wait()
+	})
+	if sErr == nil && sData != nil {
 		return sData.AllUIDs(), nil
+	}
+	if sErr != nil && isConnectionLevelError(sErr) {
+		return nil, fmt.Errorf("首次同步检索 UID 列表失败: %w", sErr)
 	}
 	var allSeq imap.SeqSet
 	start := uint32(1)
@@ -156,7 +165,9 @@ func discoverInitialUIDs(cli *imapclient.Client, offlineDays int, numMessages ui
 		start = numMessages - maxInitialPerBox + 1
 	}
 	allSeq.AddRange(start, numMessages)
-	fMsgs, err := cli.Fetch(allSeq, &imap.FetchOptions{UID: true}).Collect()
+	fMsgs, err := runIMAPWithTimeout(ctx, cli, imapControlCmdTimeout, "INITIAL UID FETCH", func() ([]*imapclient.FetchMessageBuffer, error) {
+		return cli.Fetch(allSeq, &imap.FetchOptions{UID: true}).Collect()
+	})
 	if err != nil {
 		return nil, fmt.Errorf("首次同步拉取 UID 列表失败: %w", err)
 	}

@@ -111,6 +111,11 @@ export const settingsGeneral = {
   last30Days: "Last 30 days",
   last90Days: "Last 90 days",
   last180Days: "Last 180 days",
+  syncDiagHeading: "Sync Logs & Diagnostics",
+  syncDiagDesc:
+    "Inspect IMAP/SMTP/JMAP stage timings and errors, or export a redacted diagnostic bundle (.zip) to troubleshoot slow syncs.",
+  openDiagModalBtn: "View Sync Logs",
+  exportDiagBundleBtn: "Export Diagnostics (.zip)",
   composeSafetyHeading: "Sender Identity & Safeguards",
   defaultSendAccountTitle: "Default account for new emails",
   defaultSendAccountDesc: "Selected automatically when clicking Compose",

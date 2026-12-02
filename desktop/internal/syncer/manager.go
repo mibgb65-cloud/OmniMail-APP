@@ -13,6 +13,8 @@ import (
 	"omnimail/internal/search"
 )
 
+const maxConcurrentAccountSyncs = 4
+
 type Manager struct {
 	mu            sync.Mutex
 	sess          *profilemgr.Session
@@ -21,6 +23,7 @@ type Manager struct {
 	hooks         PipelineHooks
 	workers       map[string]*SyncWorker
 	backfillLocks map[string]*sync.Mutex
+	syncSem       chan struct{}
 	pollCancel    context.CancelFunc
 	pollMinutes   int
 	proxySettings [3]string
@@ -36,6 +39,7 @@ func NewManager(tm *oauth.TokenManager, bus *events.Bus) *Manager {
 		bus:           bus,
 		workers:       make(map[string]*SyncWorker),
 		backfillLocks: make(map[string]*sync.Mutex),
+		syncSem:       make(chan struct{}, maxConcurrentAccountSyncs),
 		pollMinutes:   5,
 	}
 }
@@ -64,6 +68,7 @@ func (m *Manager) OnSessionOpened(sess *profilemgr.Session) {
 	m.restartTimersUnlocked()
 	m.mu.Unlock()
 
+	_, _ = sess.DB.Exec(`UPDATE accounts SET status='connected' WHERE status='syncing'`)
 	list, err := accounts.List(sess.DB, sess.Vault)
 	if err == nil {
 		for _, acc := range list {
@@ -91,7 +96,7 @@ func (m *Manager) StartAccount(accountID string) {
 	if _, exists := m.workers[accountID]; exists {
 		return
 	}
-	m.workers[accountID] = newSyncWorker(m.sess.Ctx, m.sess, accountID, m.tm, m.bus, m.hooks)
+	m.workers[accountID] = newSyncWorker(m.sess.Ctx, m.sess, accountID, m.tm, m.bus, m.hooks, m.syncSem)
 }
 
 func (m *Manager) StopAccount(accountID string) {
@@ -107,6 +112,10 @@ func (m *Manager) StopAccount(accountID string) {
 }
 
 func (m *Manager) TriggerSync(accountID string) error {
+	return m.triggerSyncWithSource(accountID, "manual")
+}
+
+func (m *Manager) triggerSyncWithSource(accountID, source string) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	if m.sess == nil {
@@ -114,14 +123,14 @@ func (m *Manager) TriggerSync(accountID string) error {
 	}
 	if accountID != "" {
 		if w, ok := m.workers[accountID]; ok {
-			w.Trigger()
+			w.TriggerWithSource(source)
 		} else {
-			m.workers[accountID] = newSyncWorker(m.sess.Ctx, m.sess, accountID, m.tm, m.bus, m.hooks)
+			m.workers[accountID] = newSyncWorker(m.sess.Ctx, m.sess, accountID, m.tm, m.bus, m.hooks, m.syncSem)
 		}
 		return nil
 	}
 	for _, w := range m.workers {
-		w.Trigger()
+		w.TriggerWithSource(source)
 	}
 	return nil
 }
@@ -159,7 +168,7 @@ func (m *Manager) restartTimersUnlocked() {
 			case <-ctx.Done():
 				return
 			case <-pollTick.C:
-				_ = m.TriggerSync("")
+				_ = m.triggerSyncWithSource("", "poll")
 				m.notifyTrayUnread()
 			case <-snoozeTick.C:
 				if woke := wakeDueSnoozed(db); len(woke) > 0 && m.bus != nil {

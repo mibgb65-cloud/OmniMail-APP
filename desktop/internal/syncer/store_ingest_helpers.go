@@ -7,12 +7,15 @@ import (
 	"encoding/hex"
 	"fmt"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"omnimail/internal/mailproto"
 	"omnimail/internal/security"
 	"omnimail/internal/storage"
 )
+
+var messageIDSeq atomic.Uint64
 
 type preparedAttachmentRow struct {
 	id, partID, fn, ext, mime, cid, kind, status, sha, path, prev string
@@ -136,7 +139,7 @@ func normalizeMessageTimes(receivedAt, sentAt time.Time) (int64, int64) {
 }
 
 func deriveMessageID(accID, mbID string, uid uint32, rfcID string) string {
-	seed := fmt.Sprintf("%s|%s|%d|%s|%d", accID, mbID, uid, rfcID, time.Now().UnixNano())
+	seed := fmt.Sprintf("%s|%s|%d|%s|%d|%d", accID, mbID, uid, rfcID, time.Now().UnixNano(), messageIDSeq.Add(1))
 	sum := sha256.Sum256([]byte(seed))
 	return "msg-" + hex.EncodeToString(sum[:10])
 }

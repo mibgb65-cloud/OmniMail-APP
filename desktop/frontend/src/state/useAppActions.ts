@@ -5,6 +5,7 @@ import type { MailAiAction } from "../types/mailAi";
 import {
   buildAccountStatusPatch,
   canTriggerManualSync,
+  deriveAccountSyncState,
   resolveIdleSyncLabel,
 } from "./accountSyncState";
 import type { useAiStore } from "./useAiStore";
@@ -35,20 +36,20 @@ export function useAppActions(
     const minSpin = new Promise((r) => window.setTimeout(r, 420));
 
     void Promise.all([
-      accountApi
-        .triggerSync("")
-        .then(() => workspace.refreshProfilesAndAccounts()),
+      accountApi.triggerSync("").then(() => workspace.refreshAccountsOnly()),
       minSpin,
     ])
-      .then(([prof]) => {
+      .then(([accs]) => {
         refreshUnreadView();
-        workspace.setSyncLabel(
-          resolveIdleSyncLabel(prof.accounts, getCurrentLanguage()),
-        );
-        toastStore.pushToast({
-          tone: "success",
-          title: t("toasts.syncAllDone", { count }),
-        });
+        if (deriveAccountSyncState(accs).syncingAccounts.length === 0) {
+          workspace.setSyncLabel(
+            resolveIdleSyncLabel(accs, getCurrentLanguage()),
+          );
+          toastStore.pushToast({
+            tone: "success",
+            title: t("toasts.syncAllDone", { count }),
+          });
+        }
       })
       .catch((err) => {
         workspace.setSyncLabel(t("topbar.syncPartialFailed"));
@@ -73,12 +74,14 @@ export function useAppActions(
 
       void accountApi
         .triggerSync(accountId)
-        .then(() => workspace.refreshProfilesAndAccounts())
-        .then((prof) => {
+        .then(() => workspace.refreshAccountsOnly())
+        .then((accs) => {
           refreshUnreadView();
-          workspace.setSyncLabel(
-            resolveIdleSyncLabel(prof.accounts, getCurrentLanguage()),
-          );
+          if (deriveAccountSyncState(accs).syncingAccounts.length === 0) {
+            workspace.setSyncLabel(
+              resolveIdleSyncLabel(accs, getCurrentLanguage()),
+            );
+          }
         })
         .catch((err) => {
           const errMsg = parseBackendError(err).message;
@@ -89,7 +92,7 @@ export function useAppActions(
               getCurrentLanguage(),
             ),
           );
-          void workspace.refreshProfilesAndAccounts().catch(() => undefined);
+          void workspace.refreshAccountsOnly().catch(() => undefined);
           toastStore.pushToast({
             tone: "warning",
             title: t("toasts.syncProblem"),

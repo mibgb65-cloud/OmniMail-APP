@@ -31,6 +31,7 @@ func (d *mockSyncDriver) RefreshUnreadCount()         { d.refreshes++ }
 func (d *mockSyncDriver) StartAccount(string)         {}
 func (d *mockSyncDriver) StopAccount(string)          {}
 func (d *mockSyncDriver) TriggerSync(id string) error { d.synced = append(d.synced, id); return nil }
+func (d *mockSyncDriver) ReconnectSync(string) error  { return nil }
 func (d *mockSyncDriver) LoadOlderMessages(context.Context, string, string, int) (syncer.LoadOlderResult, error) {
 	return syncer.LoadOlderResult{}, nil
 }

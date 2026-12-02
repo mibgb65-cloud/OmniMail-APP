@@ -52,7 +52,7 @@ export const settingsAdvanced = {
   aiCustomBaseUrlLabel: "Custom Base URL",
   aiCustomBaseUrlRequired: " (Required)",
   aiHttpsRequiredHint:
-    "HTTPS is required when sending API keys to remote hosts.",
+    "Supports HTTP and HTTPS (e.g. LAN gateways); HTTPS is recommended over public networks.",
   aiApiKeyLabel: "API Key ({optional}DPAPI encrypted · Current: {mask})",
   aiOptionalPrefix: "Optional · ",
   aiNotSet: "Not set",

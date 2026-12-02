@@ -28,15 +28,18 @@ func TestOtpDefaultAndMaskedSettings(t *testing.T) {
 
 func TestOtpEndpointBoundaries(t *testing.T) {
 	for _, bad := range []string{
-		"http://example.test/otp", "https://user:pass@example.test", "https://example.test/#",
-		"https://example.test/?", "https://example.test/\r\n", "http://localhost.example.test/",
+		"ftp://example.test/otp", "https://user:pass@example.test", "https://example.test/#",
+		"https://example.test/?", "https://example.test/\r\n", "http://example.test:99999/",
 		"https://example.test/a\\b", "file:///sensitive", "//example.test",
 	} {
 		if _, err := NormalizeOtpEndpoint(bad); err == nil {
-			t.Error("接受了无效网关")
+			t.Errorf("接受了无效网关 %q", bad)
 		}
 	}
-	for _, good := range []string{"", "https://example.test/ai", "http://localhost:8787/", "http://127.0.0.1:8787", "http://[::1]:8787"} {
+	for _, good := range []string{
+		"", "https://example.test/ai", "http://example.test/otp",
+		"http://192.168.1.15:8787/clairic", "http://localhost:8787/", "http://127.0.0.1:8787", "http://[::1]:8787",
+	} {
 		if _, err := NormalizeOtpEndpoint(good); err != nil {
 			t.Fatal(err)
 		}

@@ -2,12 +2,10 @@ import { useState, type CSSProperties, type MouseEvent } from "react";
 import { isSyncLabelActive, useI18n } from "../../i18n";
 import { useApp } from "../../state/AppContext";
 import type { MailFilterTab, MailItem } from "../../types/mail";
-import { Icon } from "../common/Icon";
-import { Tooltip } from "../common/Tooltip";
 import { MailContextMenu } from "./MailContextMenu";
 import { MailListBatchBar } from "./MailListExtras";
 import { MailListBody } from "./MailListBody";
-import { MarkAllReadButton } from "./MarkAllReadButton";
+import { MailListHeaderActions } from "./MailListHeaderActions";
 import { isWailsDesktop } from "../../state/storageHelpers";
 
 import { folderTitleKey } from "../../state/unreadScope";
@@ -18,7 +16,7 @@ export function MailListPane({
   readOnlyExit?: boolean;
 }) {
   const { t } = useI18n();
-  const { viewport, workspace, mailStore, triggerSyncAll } = useApp();
+  const { viewport, workspace, mailStore } = useApp();
   const [menuState, setMenuState] = useState<{
     mail: MailItem;
     x: number;
@@ -104,53 +102,12 @@ export function MailListPane({
             {!isCompact && <p className="list-subtitle truncate">{subtitle}</p>}
           </div>
 
-          <div className="row" style={{ gap: 5, flexShrink: 0 }}>
-            {activeFolder === "trash" && filteredMails.length > 0 && (
-              <button
-                type="button"
-                className="btn btn-sm btn-danger-soft"
-                onClick={() =>
-                  workspace.setOverlay({
-                    type: "danger-confirm",
-                    kind: "empty-trash",
-                    targetLabel: t("mailList.trashTargetCount", {
-                      count: filteredMails.length,
-                    }),
-                  })
-                }
-              >
-                {t("common.clear")}
-              </button>
-            )}
-            {!readOnlyExit &&
-              !["drafts", "outbox", "scheduled"].includes(activeFolder) && (
-                <MarkAllReadButton busy={isBusy} />
-              )}
-            {!isCompact && (
-              <Tooltip label={t("mailList.refreshSyncTip")} shortcut="Ctrl+R">
-                <button
-                  type="button"
-                  className={`icon-btn icon-btn-bordered list-head-icon-btn${isBusy ? " is-spinning" : ""}`}
-                  onClick={triggerSyncAll}
-                  aria-label={t("mailList.refreshSyncTip")}
-                >
-                  <Icon name="refresh" size={13} />
-                </button>
-              </Tooltip>
-            )}
-            <Tooltip label={t("mailList.advancedFilterTip")}>
-              <button
-                type="button"
-                className="icon-btn icon-btn-bordered list-head-icon-btn"
-                onClick={() =>
-                  workspace.setOverlay({ type: "advanced-search" })
-                }
-                aria-label={t("mailList.advancedFilterTip")}
-              >
-                <Icon name="filter" size={13} />
-              </button>
-            </Tooltip>
-          </div>
+          <MailListHeaderActions
+            isBusy={isBusy}
+            isCompact={isCompact}
+            readOnlyExit={readOnlyExit}
+            trashCount={filteredMails.length}
+          />
         </div>
 
         <div

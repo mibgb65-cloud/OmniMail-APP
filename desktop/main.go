@@ -128,12 +128,17 @@ func main() {
 	services.AttachMailRuntime(mailSvc, app, mainWin, syncMgr, calResponder)
 	services.AttachContactRuntime(contactSvc, app, mainWin)
 	services.AttachDiagnosticRuntime(diagSvc, app, mainWin)
+	services.AttachDiagnosticSnapshots(diagSvc, syncMgr)
 	services.AttachWorkBuddyRuntime(wbMailSvc, app, mainWin)
 	attachWindowLifecycle(app, mainWin, desktopSvc, geom, hideBoot)
 	desktopSvc.attachPendingWake(mainWin)
-	setupPlatformRuntime(app, desktopSvc)
 
 	tray := setupSystemTray(app, desktopSvc, profMgr)
+	shell := newNativeShellCoordinator(app, mainWin, tray, profMgr)
+	profMgr.RegisterHook(shell)
+	shell.AttachEvents(bus, syncMgr)
+	setupPlatformRuntime(app, desktopSvc, shell)
+
 	toastQueue := startSystemToastQueue()
 	defer toastQueue.Stop()
 	services.AttachToastCleaner(mailSvc, toastQueue.ClearPending)
@@ -144,11 +149,9 @@ func main() {
 		}
 	})
 	pipeline.SetNotifier(toastQueue.NotifyIncoming)
-	syncMgr.SetUnreadCallback(func(unread int) {
-		updateTrayUnreadCount(tray, unread)
-	})
 	if !quitOnly {
 		_ = profMgr.InitStartup()
+		shell.RefreshUnread()
 		rebuildTrayMenu(app, tray, desktopSvc, profMgr)
 	}
 

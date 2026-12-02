@@ -24,6 +24,7 @@ import {
 } from "./components/shell/WorkspaceStageSlot";
 import { useI18n } from "./i18n";
 import { AppProvider, useApp } from "./state/AppContext";
+import { ChatViewProvider } from "./state/ChatViewContext";
 import { useLaunchSplash } from "./state/useLaunchSplash";
 import { usePlatformDomSync } from "./state/usePlatformDomSync";
 import { usePresence } from "./state/usePresence";
@@ -150,7 +151,9 @@ export default function App() {
     <AppProvider>
       <TranslationProvider>
         <DuplicateCenter>
-          <OmniMailShell />
+          <ChatViewProvider>
+            <OmniMailShell />
+          </ChatViewProvider>
         </DuplicateCenter>
       </TranslationProvider>
     </AppProvider>

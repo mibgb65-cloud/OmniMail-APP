@@ -1,4 +1,5 @@
 import { addAccountPicker } from "./zh/addAccountPicker.ts";
+import { chat } from "./zh/chat.ts";
 import { common, sidebar, topbar } from "./zh/commonAndShell.ts";
 import { compose } from "./zh/compose.ts";
 import { composeInlineAi } from "./zh/composeInlineAi.ts";
@@ -42,6 +43,7 @@ export const zhCN = {
     ...mailListBackfill,
   },
   reader,
+  chat,
   security,
   externalLink,
   imageLightbox,

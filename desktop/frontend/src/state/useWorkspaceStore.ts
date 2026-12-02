@@ -124,6 +124,19 @@ export function useWorkspaceStore() {
     setRules,
   ]);
 
+  const refreshAccountsOnly = useCallback(async () => {
+    const accs = await accountApi.listAccounts().catch(() => []);
+    setAccounts(accs);
+    if (
+      accs.length > 0 &&
+      manualSyncCountRef.current === 0 &&
+      deriveAccountSyncState(accs).syncingAccounts.length === 0
+    ) {
+      setSyncLabel(resolveIdleSyncLabel(accs, getCurrentLanguage()));
+    }
+    return accs;
+  }, [setAccounts]);
+
   const resetLocalData = useCallback(() => {
     clearCollections();
     manualSyncCountRef.current = 0;
@@ -154,6 +167,7 @@ export function useWorkspaceStore() {
     leftNavOpen,
     setLeftNavOpen,
     refreshProfilesAndAccounts,
+    refreshAccountsOnly,
     resetLocalData,
   };
 }

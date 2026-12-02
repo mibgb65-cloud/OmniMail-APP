@@ -4,7 +4,6 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
-	"sort"
 	"time"
 
 	"github.com/emersion/go-imap/v2"
@@ -26,6 +25,7 @@ func shouldSkipIncrementalDiscovery(prevLastUID uint32, uidNext imap.UID) bool {
 
 // discoverIncrementalUIDs 优先使用 UID SEARCH 发现大于 prevLastUID 的新邮件，不支持时再安全回退 UID FETCH。
 func discoverIncrementalUIDs(
+	ctx context.Context,
 	cli *imapclient.Client,
 	remoteName string,
 	prevLastUID uint32,
@@ -34,19 +34,25 @@ func discoverIncrementalUIDs(
 	var newSet imap.UIDSet
 	newSet.AddRange(imap.UID(prevLastUID+1), 0)
 
-	sData, sErr := cli.UIDSearch(&imap.SearchCriteria{UID: []imap.UIDSet{newSet}}, nil).Wait()
+	sData, sErr := runIMAPWithTimeout(ctx, cli, imapControlCmdTimeout, "UID SEARCH", func() (*imap.SearchData, error) {
+		return cli.UIDSearch(&imap.SearchCriteria{UID: []imap.UIDSet{newSet}}, nil).Wait()
+	})
 	if sErr == nil && sData != nil {
 		return filterUIDsAfter(sData.AllUIDs(), prevLastUID), cli, nil
 	}
 	if sErr != nil && isConnectionLevelError(sErr) && reconnect != nil {
-		nextCli, _, rErr := reconnectAndSelectMailbox(cli, reconnect, remoteName)
+		nextCli, _, rErr := reconnectAndSelectMailbox(ctx, cli, reconnect, remoteName)
 		if rErr != nil {
 			return nil, cli, fmt.Errorf("UID SEARCH 断连后重连失败: %w", rErr)
 		}
 		cli = nextCli
+	} else if sErr != nil && isConnectionLevelError(sErr) {
+		return nil, cli, sErr
 	}
 
-	fMsgs, fErr := cli.Fetch(newSet, &imap.FetchOptions{UID: true}).Collect()
+	fMsgs, fErr := runIMAPWithTimeout(ctx, cli, imapControlCmdTimeout, "UID FETCH", func() ([]*imapclient.FetchMessageBuffer, error) {
+		return cli.Fetch(newSet, &imap.FetchOptions{UID: true}).Collect()
+	})
 	if fErr != nil {
 		return nil, cli, fmt.Errorf("发现新邮件 UID 失败(SEARCH=%v): %w", sErr, fErr)
 	}
@@ -138,7 +144,7 @@ func fetchBatchWithFallback(
 	)
 
 	if opts.Reconnect != nil && (isConnectionLevelError(fErr) || len(batchUIDs) > 1) {
-		nextCli, _, rErr := reconnectAndSelectMailbox(cli, opts.Reconnect, mb.RemoteName)
+		nextCli, _, rErr := reconnectAndSelectMailbox(opts.Ctx, cli, opts.Reconnect, mb.RemoteName)
 		if rErr != nil {
 			return nil, cli, len(batchUIDs), fmt.Errorf("批次拉取失败且重连失败: %w", rErr)
 		}
@@ -163,7 +169,7 @@ func fetchBatchWithFallback(
 				fmt.Sprintf("文件夹 %s 单封邮件 UID=%d 拉取失败", mb.RemoteName, u), sErr.Error(),
 			)
 			if isConnectionLevelError(sErr) && opts.Reconnect != nil {
-				nextCli, _, rErr := reconnectAndSelectMailbox(cli, opts.Reconnect, mb.RemoteName)
+				nextCli, _, rErr := reconnectAndSelectMailbox(opts.Ctx, cli, opts.Reconnect, mb.RemoteName)
 				if rErr != nil {
 					return out, cli, failedCount, fmt.Errorf("单封降级重连失败: %w", rErr)
 				}
@@ -176,22 +182,4 @@ func fetchBatchWithFallback(
 		out = append(out, single...)
 	}
 	return out, cli, failedCount, firstErr
-}
-
-func sortUIDsForSync(uids []imap.UID, incremental bool) {
-	if incremental {
-		sort.Slice(uids, func(i, j int) bool { return uids[i] < uids[j] })
-		return
-	}
-	sort.Slice(uids, func(i, j int) bool { return uids[i] > uids[j] })
-}
-
-func advanceMailboxLastUID(db *sql.DB, mbID string, nextLastUID uint32) {
-	if nextLastUID == 0 {
-		return
-	}
-	_, _ = db.Exec(
-		`UPDATE remote_mailboxes SET last_uid = CASE WHEN last_uid < ? THEN ? ELSE last_uid END, updated_at=? WHERE id=?`,
-		nextLastUID, nextLastUID, time.Now().UnixMilli(), mbID,
-	)
 }

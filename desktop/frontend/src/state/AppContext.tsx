@@ -103,10 +103,7 @@ function useAppController() {
     ...workspace,
     ...useNotificationMailBridge(workspace, mailStore.notificationActions),
     onResetStoresForSwitch,
-    onMailDelta: (addedIds) => {
-      refreshAfterMailDelta(addedIds);
-      void workspace.refreshProfilesAndAccounts();
-    },
+    onMailDelta: refreshAfterMailDelta,
     openNewCompose: composeStore.openNewCompose,
     updateComposeDraft: composeStore.updateDraft,
     pushToast: toastStore.pushToast,

@@ -21,6 +21,7 @@ type SyncDriver interface {
 	StartAccount(accountID string)
 	StopAccount(accountID string)
 	TriggerSync(accountID string) error
+	ReconnectSync(accountID string) error
 	LoadOlderMessages(ctx context.Context, accountID string, folder string, limit int) (syncer.LoadOlderResult, error)
 }
 

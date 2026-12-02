@@ -46,7 +46,8 @@ export const settingsAdvanced = {
   aiModelName: "模型名称",
   aiCustomBaseUrlLabel: "自定义 Base URL",
   aiCustomBaseUrlRequired: "（必填）",
-  aiHttpsRequiredHint: "非本机地址使用密钥时须用 HTTPS。",
+  aiHttpsRequiredHint:
+    "支持 HTTP / HTTPS（如内网网关）；公网传输建议使用 HTTPS。",
   aiApiKeyLabel: "API 密钥（{optional}DPAPI 加密存储 · 当前：{mask}）",
   aiOptionalPrefix: "选填 · ",
   aiNotSet: "未设置",

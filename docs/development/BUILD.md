@@ -19,7 +19,7 @@ macOS 上同样使用上表的 `task build` / `task verify`；外壳由 `desktop
 
 - **窗口外壳**：`applyMacWindowChrome` 在 `mainWindowOptionsForOS` 的 `if isMac` 分支内把窗口设为 `Frameless: false` + `Mac.TitleBar: application.MacTitleBarHidden`，保留系统原生红绿灯、圆角、阴影与双击缩放，并留出 30pt 的 `Mac.InvisibleTitleBarHeight` 拖拽区；Windows / Linux 仍走无边框窗口 + 自绘窗口控件。`application.MacWindow` 在所有平台都是普通结构体字段，因此该函数不按平台拆分文件，`window_chrome_test.go` 也是跨平台测试，Windows / Linux 的 `go test ./...` 同样能校验 darwin 分支参数。
 - **不启用窗口级材质**：这里刻意不设置 `Mac.Backdrop` / `Mac.LiquidGlass`。Wails 一旦走 `NSGlassEffectView` 分支，会把 `WKWebView` 重新挂到玻璃层并对整个图层开启位图光栅化，文字按位图放大后会发虚；同时页面本身的不透明底色会盖住玻璃层，观感只会整体发灰。页面保持不透明是当前取舍。
-- **Dock 图标**：macOS 使用 `desktop/build/darwin/appicon.png`（1024×1024 画布、824×824 内容，四周留白符合 Apple 图标网格），由 `desktop/app_icon_darwin.go` 通过 `go:embed` 注入 `application.Options.Icon`；Windows / Linux 继续使用 `desktop/build/appicon.png`（`desktop/app_icon_other.go`）。打包脚本 `desktop/build/darwin/package-darwin.sh` 的 `ICON_SRC` 同步指向该目录，生成的 `.icns` 与运行时 Dock 图标一致。
+- **自适应品牌图标与未读角标**：macOS 同时内嵌 `desktop/build/darwin/appicon.png` 与 `appicon-dark.png`（1024×1024 画布、824×824 内容，四周留白符合 Apple 图标网格），启动及监听系统外观变更事件时动态切换浅/深色 Dock 与状态栏图标，并通过纯 Go `dock.New()` 同步精确收件箱未读角标（`0` 或 PIN 锁屏自动清除）；Windows 同时内嵌 `desktop/build/appicon.png` 与 `appicon-dark.png`（512×512 RGBA），同步系统托盘浅/深色图标（有未读时叠加右上角未读红点）、主窗口 `WM_SETICON` 以及任务栏 `ITaskbarList3::SetOverlayIcon`（`1~99` / `99+`）。打包脚本 `desktop/build/darwin/package-darwin.sh` 的 `ICON_SRC` 继续指向 `build/darwin/appicon.png` 生成 `.icns`。
 - **界面细节**：`desktop/frontend/src/styles/macos.css` 在 `html[data-platform="darwin"]` 下调整外壳留白、顶栏贴边、面板圆角与阴影、选中态内描边；红绿灯避让仍由 `topbar.css` 的 `--topbar-mac-inset` 控制，Windows 布局完全不受影响。
 
 ## 日常开发与质量验证命令

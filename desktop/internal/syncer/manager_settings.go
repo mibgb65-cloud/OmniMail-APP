@@ -1,9 +1,65 @@
 package syncer
 
 import (
+	"sort"
+
 	"omnimail/internal/config"
 	"omnimail/internal/profilemgr"
 )
+
+func (m *Manager) WorkerSnapshots() []WorkerSnapshot {
+	if m == nil {
+		return nil
+	}
+	m.mu.Lock()
+	workers := make([]*SyncWorker, 0, len(m.workers))
+	for _, w := range m.workers {
+		workers = append(workers, w)
+	}
+	m.mu.Unlock()
+
+	out := make([]WorkerSnapshot, 0, len(workers))
+	for _, w := range workers {
+		out = append(out, w.Snapshot())
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].AccountID < out[j].AccountID })
+	return out
+}
+
+func (m *Manager) ReconnectSync(accountID string) error {
+	m.mu.Lock()
+	sess := m.sess
+	if sess == nil {
+		m.mu.Unlock()
+		return nil
+	}
+	var targets []string
+	if accountID != "" {
+		targets = []string{accountID}
+	} else {
+		for id := range m.workers {
+			targets = append(targets, id)
+		}
+	}
+	stopped := make(map[string]*SyncWorker, len(targets))
+	for _, id := range targets {
+		if w, ok := m.workers[id]; ok {
+			w.cancel()
+			delete(m.workers, id)
+			stopped[id] = w
+		}
+	}
+	m.mu.Unlock()
+
+	for _, id := range targets {
+		if w := stopped[id]; w != nil {
+			go m.restartWorkerAfterStop(sess, id, w)
+		} else {
+			m.StartAccount(id)
+		}
+	}
+	return nil
+}
 
 func (m *Manager) OnSettingsChanged(sess *profilemgr.Session, next config.AppSettings) {
 	m.mu.Lock()
@@ -33,7 +89,7 @@ func (m *Manager) restartWorkerAfterStop(sess *profilemgr.Session, id string, wo
 	if m.sess == sess && m.workers[id] == nil && sess.Ctx.Err() == nil {
 		var exists int
 		if sess.DB.QueryRow(`SELECT 1 FROM accounts WHERE id=?`, id).Scan(&exists) == nil {
-			m.workers[id] = newSyncWorker(sess.Ctx, sess, id, m.tm, m.bus, m.hooks)
+			m.workers[id] = newSyncWorker(sess.Ctx, sess, id, m.tm, m.bus, m.hooks, m.syncSem)
 		}
 	}
 }
