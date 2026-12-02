@@ -149,7 +149,12 @@ func RunMigrations(db *sql.DB) error {
 		}
 	}
 	if !hasMigrationVersion(db, otpMigrationVersion) {
-		return migrateOtpExtraction(db)
+		if err := migrateOtpExtraction(db); err != nil {
+			return err
+		}
+	}
+	if !hasMigrationVersion(db, chatParticipantsMigrationVersion) {
+		return migrateChatParticipants(db)
 	}
 	return nil
 }

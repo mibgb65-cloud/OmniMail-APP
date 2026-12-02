@@ -15,6 +15,7 @@ import {
   BellIcon,
   BoltIcon,
   CalendarIcon,
+  ChatBubbleLeftRightIcon,
   CheckCircleIcon,
   CheckIcon,
   ChevronDownIcon,
@@ -40,6 +41,7 @@ import {
   GlobeAltIcon,
   InboxIcon,
   LanguageIcon,
+  ListBulletIcon,
   InformationCircleIcon,
   LockClosedIcon,
   MagnifyingGlassIcon,
@@ -145,4 +147,6 @@ export const appIcons = {
   arrowLeft: ArrowLeftIcon,
   arrowUp: ArrowUpIcon,
   plug: PlugIcon,
+  chatBubble: ChatBubbleLeftRightIcon,
+  listBullet: ListBulletIcon,
 };

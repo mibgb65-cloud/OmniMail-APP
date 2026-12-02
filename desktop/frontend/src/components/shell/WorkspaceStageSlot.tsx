@@ -5,9 +5,11 @@ import {
   type useContactsNavState,
 } from "../contacts/ContactsWorkspace";
 import { MailListPane } from "../mail/MailListPane";
+import { ChatWorkspaceView } from "../mail/chat/ChatWorkspaceView";
 import { MailReaderPane } from "../mail/reader/MailReaderPane";
 import { MuseMailView } from "../muse/MuseMailView";
 import { WorkBuddyMailView } from "../workbuddy/WorkBuddyMailView";
+import { useOptionalChatView } from "../../state/ChatViewContext";
 
 export type StageRoute = "mail" | "contacts" | "muse" | "workbuddy";
 
@@ -37,6 +39,7 @@ export function resolveStageRoute(screen: WorkspaceScreen): StageRoute {
 function renderStageContent(
   route: StageRoute,
   contactsNav: ReturnType<typeof useContactsNavState>,
+  chatMode: boolean,
   readOnlyExit = false,
 ) {
   if (route === "contacts") {
@@ -47,6 +50,9 @@ function renderStageContent(
   }
   if (route === "workbuddy") {
     return <WorkBuddyMailView readOnlyExit={readOnlyExit} />;
+  }
+  if (chatMode) {
+    return <ChatWorkspaceView readOnlyExit={readOnlyExit} />;
   }
   return (
     <>
@@ -65,6 +71,8 @@ export function WorkspaceStageSlot({
   contactsNav: ReturnType<typeof useContactsNavState>;
   aiDocked?: boolean;
 }) {
+  const chatView = useOptionalChatView();
+  const isChatMode = chatView?.viewMode === "chat";
   const [prevRoute, setPrevRoute] = useState<StageRoute>(activeRoute);
   const [routeDir, setRouteDir] = useState<"fwd" | "back" | undefined>();
   const [exitingRoute, setExitingRoute] = useState<StageRoute | null>(null);
@@ -90,7 +98,7 @@ export function WorkspaceStageSlot({
     <div className="route-slot-wrap">
       {exitingRoute && (
         <div className="route-exit-layer" aria-hidden="true">
-          {renderStageContent(exitingRoute, contactsNav, true)}
+          {renderStageContent(exitingRoute, contactsNav, isChatMode, true)}
         </div>
       )}
       <div
@@ -99,7 +107,7 @@ export function WorkspaceStageSlot({
         data-dir={routeDir}
         data-ai-docked={aiDocked}
       >
-        {renderStageContent(activeRoute, contactsNav)}
+        {renderStageContent(activeRoute, contactsNav, isChatMode)}
       </div>
     </div>
   );

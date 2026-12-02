@@ -7,6 +7,8 @@
 
 ## 自动化测试覆盖
 
+- **联系人对话视图（#17）**：Go 单元测试覆盖中英文回复引用与尾部签名剥离（`internal/mailproto`）、SQLite v13 `message_participants` 迁移回填与触发器同步（`internal/storage`）、以及联系人多邮箱别名合并、3 人群聊自动识别与抄送增量提示、机器通知分流与待回复问题提取（`internal/chatview`）；Node 与 Vitest 覆盖前端对话聚合、AI 待回复勾选带入胶囊回复框及携带 `replyToMailId` 发送闭环。
+
 - **邮件验证码**：`go test ./internal/otp -bench . -benchmem` 在 `desktop/` 下运行四语合成语料、HTTP 模拟契约及性能基准。`task verify` 同时覆盖 v11 到 v12 迁移、通知分流、普通摘要守卫、设置与复制交互。人工验收需使用测试账号及合成邮件，检查 Clairic 返回的 `usage.passes`、Windows/macOS 原生通知、剪贴板与亮暗主题。
 
 - **JMAP**：本地 HTTP 模拟服务器验证匿名 Session 发现及重定向、Bearer/Basic 鉴权、四步探测、SSE 心跳超时与轮询降级、Blob 流式读取和发信结果不确定时停止重试。SQLite 测试验证升级后保留原账户、邮件附件和 MCP 记录，并覆盖远端 ID 去重、游标过期重对齐、离线回写和会话统计。Vitest 覆盖 Fastmail 默认参数、Basic 表单及同步状态浮层。测试不要求真实邮箱或凭据。

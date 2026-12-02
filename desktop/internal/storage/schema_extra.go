@@ -142,6 +142,11 @@ var extraSchemaStatements = []string{
 		created_at  INTEGER NOT NULL
 	);`,
 	`CREATE INDEX IF NOT EXISTS idx_sync_logs_time ON sync_logs(created_at DESC);`,
+	chatParticipantsTableDDL,
+	chatParticipantsIdxPeerDDL,
+	chatParticipantsIdxMsgDDL,
+	chatParticipantsInsertTriggerDDL,
+	chatParticipantsUpdateTriggerDDL,
 }
 
 func allSchemaStatements() []string {

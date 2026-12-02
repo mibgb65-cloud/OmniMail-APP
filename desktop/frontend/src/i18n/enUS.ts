@@ -1,4 +1,5 @@
 import { addAccountPicker } from "./en/addAccountPicker.ts";
+import { chat } from "./en/chat.ts";
 import { common, sidebar, topbar } from "./en/commonAndShell.ts";
 import { compose } from "./en/compose.ts";
 import { composeInlineAi } from "./en/composeInlineAi.ts";
@@ -43,6 +44,7 @@ export const enUS = {
     ...mailListBackfill,
   },
   reader,
+  chat,
   security,
   externalLink,
   imageLightbox,
