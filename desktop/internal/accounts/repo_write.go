@@ -2,7 +2,6 @@ package accounts
 
 import (
 	"database/sql"
-	"fmt"
 	"strings"
 	"time"
 
@@ -40,7 +39,7 @@ func createAccount(db *sql.DB, vault *security.Vault, req ConnectRequest, sendMo
 	smtpPort := intOrDefault(req.SmtpPort, preset.DefaultSmtpPort)
 	smtpSec := strOrDefault(req.SmtpSecurity, preset.DefaultSmtpSecurity)
 	authMode := strOrDefault(req.AuthMode, preset.AuthMode)
-	id := strOrDefault(req.ID, fmt.Sprintf("acc-%d", time.Now().UnixMilli()%1_000_000_000))
+	id := strOrDefault(req.ID, nextAccountID())
 	localPart := email[:strings.IndexByte(email, '@')]
 	concise := ConciseProviderName(preset.ID, email)
 	name := truncateRunes(strOrDefault(req.Name, concise), 24)

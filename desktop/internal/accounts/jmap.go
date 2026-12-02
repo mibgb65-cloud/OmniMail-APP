@@ -3,7 +3,6 @@ package accounts
 import (
 	"context"
 	"database/sql"
-	"fmt"
 	"strings"
 	"time"
 
@@ -99,7 +98,7 @@ func CreateJMAP(db *sql.DB, vault *security.Vault, req ConnectRequest, probe jma
 	local, _, _ := strings.Cut(email, "@")
 	name := truncateRunes(strOrDefault(req.Name, local), 24)
 	shortTag := truncateRunes(strOrDefault(req.ShortTag, name), 10)
-	id := fmt.Sprintf("acc-%d", time.Now().UnixNano())
+	id := strOrDefault(req.ID, nextAccountID())
 	mode := SendReceiveOnly
 	if probe.CanSend {
 		mode = SendJMAP

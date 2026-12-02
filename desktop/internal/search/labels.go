@@ -5,11 +5,14 @@ import (
 	"encoding/json"
 	"fmt"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"omnimail/internal/apperr"
 	"omnimail/internal/mailproto"
 )
+
+var labelIDSeq atomic.Uint64
 
 func queryMessageLabels(db *sql.DB, msgID string) []string {
 	rows, err := db.Query(`SELECT label_id FROM message_labels WHERE message_id = ?`, msgID)
@@ -54,7 +57,7 @@ func SaveLabel(db *sql.DB, in MailLabelDTO) (MailLabelDTO, error) {
 	}
 	id := strings.TrimSpace(in.ID)
 	if id == "" {
-		id = fmt.Sprintf("lbl-%d", time.Now().UnixMilli()%1_000_000_000)
+		id = fmt.Sprintf("lbl-%d-%d", time.Now().UnixMilli()%1_000_000_000, labelIDSeq.Add(1))
 	}
 	_, err := db.Exec(`INSERT INTO labels(id, name, color) VALUES (?, ?, ?)
 		ON CONFLICT(id) DO UPDATE SET name=excluded.name, color=excluded.color`, id, name, color)

@@ -3,14 +3,23 @@ package accounts
 import (
 	"context"
 	"database/sql"
+	"fmt"
 	"math"
 	"strings"
+	"sync/atomic"
+	"time"
 
 	"omnimail/internal/apperr"
 	"omnimail/internal/mailproto"
 	"omnimail/internal/oauth"
 	"omnimail/internal/security"
 )
+
+var accountIDSeq atomic.Uint64
+
+func nextAccountID() string {
+	return fmt.Sprintf("acc-%d-%d", time.Now().UnixMilli()%1_000_000_000, accountIDSeq.Add(1))
+}
 
 func List(db *sql.DB, vault *security.Vault) ([]EmailAccountDTO, error) {
 	rows, err := db.Query(`
@@ -24,7 +33,7 @@ func List(db *sql.DB, vault *security.Vault) ([]EmailAccountDTO, error) {
 		       (SELECT COALESCE(SUM(m.size_bytes), 0) FROM messages m WHERE m.account_id = a.id),
 		       (SELECT COALESCE(SUM(att.size_bytes), 0) FROM attachments att JOIN messages m ON m.id = att.message_id WHERE m.account_id = a.id AND att.status = 'ready')
 		FROM accounts a
-		ORDER BY a.is_default DESC, a.created_at ASC
+		ORDER BY a.is_default DESC, a.created_at ASC, a.rowid ASC
 	`)
 	if err != nil {
 		return nil, err
