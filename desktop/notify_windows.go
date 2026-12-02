@@ -26,7 +26,8 @@ func showSystemToast(ctx context.Context, msg toastMessage) error {
 	if err := registerToastOnce(); err != nil {
 		return errors.New("无法在 Windows 注册 OmniMail 通知或点击协议，请检查当前用户的系统权限")
 	}
-	payload, err := windowsToastXML(msg)
+	iconPath := currentWindowsToastIconPath()
+	payload, err := windowsToastXML(msg, iconPath)
 	if err != nil {
 		return errors.New("无法生成通知内容")
 	}
@@ -44,6 +45,10 @@ func registerWindowsToastApp() error {
 	}
 	if err := app.SetDWordValue("ShowInSettings", 1); err != nil {
 		return err
+	}
+	if iconPath := currentWindowsToastIconPath(); iconPath != "" {
+		_ = app.SetStringValue("IconUri", iconPath)
+		_ = app.SetStringValue("IconBackgroundColor", windowsToastIconBGColor)
 	}
 	return registerWindowsToastProtocol()
 }
@@ -88,19 +93,28 @@ func windowsToastSettingError(setting int32) error {
 	}
 }
 
+type windowsToastImage struct {
+	Placement string `xml:"placement,attr"`
+	Src       string `xml:"src,attr"`
+}
+
 type windowsToastDocument struct {
 	XMLName        xml.Name `xml:"toast"`
 	ActivationType string   `xml:"activationType,attr"`
 	Launch         string   `xml:"launch,attr"`
 	Binding        struct {
-		Template string   `xml:"template,attr"`
-		Text     []string `xml:"text"`
+		Template string             `xml:"template,attr"`
+		Image    *windowsToastImage `xml:"image,omitempty"`
+		Text     []string           `xml:"text"`
 	} `xml:"visual>binding"`
 }
 
-func windowsToastXML(msg toastMessage) ([]byte, error) {
+func windowsToastXML(msg toastMessage, logoPath string) ([]byte, error) {
 	doc := windowsToastDocument{ActivationType: "protocol", Launch: toastURI(msg.target)}
 	doc.Binding.Template = "ToastGeneric"
+	if strings.TrimSpace(logoPath) != "" {
+		doc.Binding.Image = &windowsToastImage{Placement: "appLogoOverride", Src: logoPath}
+	}
 	doc.Binding.Text = []string{limitToastText(msg.title, 120), limitToastText(msg.body, 240)}
 	return xml.Marshal(doc)
 }

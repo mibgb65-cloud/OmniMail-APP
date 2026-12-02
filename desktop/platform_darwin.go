@@ -32,6 +32,7 @@ func setupPlatformRuntime(app *application.App, svc *DesktopService, shell *nati
 		}
 	})
 	app.Event.OnApplicationEvent(events.Mac.ApplicationDidFinishLaunching, func(_ *application.ApplicationEvent) {
+		initDarwinNotificationCenter(app, svc)
 		shell.OnRuntimeReady()
 	})
 	for _, ev := range []events.ApplicationEventType{
