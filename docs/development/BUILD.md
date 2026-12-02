@@ -2,7 +2,7 @@
 
 ## 准备工具
 
-本项目基于 Wails v3 + Go + React + TypeScript（零 CGO，`CGO_ENABLED=0`），支持 64 位 Windows 10/11 与 macOS 12+（Apple Silicon `arm64` + Intel `amd64` Universal）。安装 Go 1.26、`.nvmrc` 中的 Node.js 版本（Windows 打包另需 NSIS 3.x `makensis.exe`，macOS 打包使用系统内置 `sips` / `iconutil` / `lipo` / `codesign` / `hdiutil`）后，准备开发工具：
+本项目基于 Wails v3 + Go + React + TypeScript（零 CGO，`CGO_ENABLED=0`），支持 64 位 Windows 10/11 与 macOS 12+（Apple Silicon `arm64` + Intel `amd64` Universal）。安装 Go 1.27、`.nvmrc` 中的 Node.js 版本（Windows 打包另需 NSIS 3.x `makensis.exe`，macOS 打包使用系统内置 `sips` / `iconutil` / `lipo` / `codesign` / `hdiutil`）后，准备开发工具：
 
 ```powershell
 npm install -g pnpm@12.6.0
