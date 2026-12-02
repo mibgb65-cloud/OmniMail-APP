@@ -51,6 +51,7 @@
   ReadRegStr $0 HKCU "Software\Classes\omnimail\shell\open\command" ""
   ${If} $0 == '"$INSTDIR\${APP_EXE}" --toast-activation "%1"'
     DeleteRegKey HKCU "Software\Classes\omnimail"
+    DeleteRegKey HKCU "Software\Classes\AppUserModelId\OmniMail"
   ${EndIf}
   DeleteRegValue SHCTX "Software\Classes\.eml\OpenWithProgids" "OmniMail.eml"
   DeleteRegValue SHCTX "Software\Classes\.ics\OpenWithProgids" "OmniMail.ics"
