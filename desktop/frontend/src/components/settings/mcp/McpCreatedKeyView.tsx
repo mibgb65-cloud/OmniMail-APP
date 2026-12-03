@@ -4,6 +4,7 @@ import {
   buildMcpClientSnippet,
   type McpSnippetPreset,
 } from "../../../services/backendClient";
+import { buildKeySetupExample } from "../../../services/mcpSnippets";
 import { useApp } from "../../../state/AppContext";
 import type { McpCreateKeyResult } from "../../../types/mcp";
 import { ModalShell } from "../../common/ModalShell";
@@ -25,11 +26,10 @@ export function McpCreatedKeyView({
       ? result.client.preset
       : "generic";
   const [tab, setTab] = useState<McpSnippetPreset>(initialTab);
-  const snippet = buildMcpClientSnippet(
-    tab,
-    result.endpointUrl,
-    result.plainToken,
-  );
+  const isAPI = result.client.transport === "api";
+  const snippet = isAPI
+    ? buildKeySetupExample(result.client, result.endpointUrl)
+    : buildMcpClientSnippet(tab, result.endpointUrl, result.plainToken);
 
   const copyToken = async () => {
     await navigator.clipboard
@@ -42,7 +42,7 @@ export function McpCreatedKeyView({
     await navigator.clipboard?.writeText(snippet.json).catch(() => undefined);
     toastStore.pushToast({
       tone: "success",
-      title: t("mcp.copiedSnippetToast"),
+      title: t(isAPI ? "mcp.copiedApiExample" : "mcp.copiedSnippetToast"),
     });
   };
 
@@ -77,7 +77,7 @@ export function McpCreatedKeyView({
               className="btn btn-secondary btn-sm"
               onClick={() => void copyJson()}
             >
-              {t("mcp.copyJsonBtn")}
+              {t(isAPI ? "mcp.copyApiExample" : "mcp.copyJsonBtn")}
             </button>
             <button
               type="button"
@@ -107,23 +107,29 @@ export function McpCreatedKeyView({
           <code className="mcp-plain-token-value">{result.plainToken}</code>
         </div>
 
-        <div className="mcp-snippet-tabs" role="tablist">
-          {tabs.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              role="tab"
-              aria-selected={tab === item.id}
-              className={`mcp-snippet-tab ${tab === item.id ? "is-active" : ""}`}
-              onClick={() => setTab(item.id)}
-            >
-              {item.label}
-            </button>
-          ))}
-        </div>
+        {!isAPI && (
+          <div className="mcp-snippet-tabs" role="tablist">
+            {tabs.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                role="tab"
+                aria-selected={tab === item.id}
+                className={`mcp-snippet-tab ${tab === item.id ? "is-active" : ""}`}
+                onClick={() => setTab(item.id)}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+        )}
         <pre className="mcp-code-block">
-          <span className="mcp-code-comment">{snippet.comment}</span>
-          {"\n"}
+          {snippet.comment && (
+            <span className="mcp-code-comment">
+              {snippet.comment}
+              {"\n"}
+            </span>
+          )}
           <code>{snippet.json}</code>
         </pre>
       </div>

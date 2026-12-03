@@ -12,7 +12,7 @@ export const settingsGeneral = {
   navAutoReply: "自动回复",
   navAi: "AI 助手",
   navTranslation: "邮件翻译",
-  navMcp: "MCP 服务",
+  navMcp: "MCP 与 API",
   navPrivacy: "隐私与安全",
   navStorage: "存储与数据",
   navShortcuts: "快捷键",

@@ -14,7 +14,7 @@ export const settingsGeneral = {
   navAutoReply: "Auto-Reply",
   navAi: "AI Assistant",
   navTranslation: "Mail Translation",
-  navMcp: "MCP Server",
+  navMcp: "MCP & API",
   navPrivacy: "Privacy & Security",
   navStorage: "Storage & Migration",
   navShortcuts: "Shortcuts",

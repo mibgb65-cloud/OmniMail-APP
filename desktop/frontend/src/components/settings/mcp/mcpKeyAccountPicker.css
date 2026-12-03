@@ -1,0 +1,93 @@
+.mcp-key-account-picker {
+  min-width: 0;
+  overflow: hidden;
+  background: var(--bg-card);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-sm);
+}
+
+.mcp-key-account-search {
+  position: relative;
+  display: block;
+  margin: 8px;
+}
+
+.mcp-key-account-search svg {
+  position: absolute;
+  inset: 0 auto 0 10px;
+  margin: auto 0;
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+.mcp-key-account-search .input {
+  padding-inline-start: 32px;
+}
+
+.mcp-accounts-scroll {
+  max-height: 144px;
+  --scroll-padding: 6px 8px 8px;
+}
+
+.mcp-accounts-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.mcp-account-cell {
+  min-width: 0;
+  padding: 5px 7px;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-sm);
+}
+
+.mcp-account-cell:hover,
+.mcp-account-cell.is-checked {
+  background: var(--bg-selected);
+}
+
+.mcp-account-cell.is-checked {
+  border-color: var(--brand-accent);
+}
+
+.mcp-account-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.mcp-account-icon {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  flex: 0 0 auto;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-default);
+  background: var(--bg-card);
+}
+
+.mcp-account-text {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+  font-size: 12px;
+}
+
+.mcp-account-email {
+  color: var(--text-muted);
+  font-size: 11.5px;
+}
+
+.mcp-key-empty {
+  margin: 0;
+  padding: 12px;
+}
+
+@media (max-width: 590px) {
+  .mcp-accounts-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

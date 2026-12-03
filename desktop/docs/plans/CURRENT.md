@@ -1,5 +1,7 @@
 # 当前状态
 
+- **本地 MCP / HTTP API 授权（#56）**：新增按入口、空间、邮箱和操作签发的独立密钥；HTTP API v1 只读，不开放远程连接。见[本地集成与 HTTP API](../development/LOCAL_INTEGRATIONS.md)。
+
 - **多端文档下沉与按年月日三级任务归档**：原根目录 `docs/` 已完整下沉至 `desktop/docs/`（140 份历史任务全部重排至 `desktop/docs/tasks/completed/YYYY/MM/DD/` 三级目录），同步初始化 [`android/docs/`](../../../android/docs/README.md) 与 [`ios/docs/`](../../../ios/docs/README.md) 独立文档体系，并对齐根 `AGENTS.md`、`README.md`、CI 纯文档快通道与 Release 发版说明路径。
 
 - **多账户侧栏体验与对话视图性能治理（#51）**：已完成深色模式「写邮件」沉稳品牌蓝令牌（`#1d4ed8`）与键盘焦点环修复、侧栏「邮箱账户（N）」按空间折叠记忆与单账户筛选复位胶囊、`<= 1024px` 窄抽屉与宽侧栏共用待发/定时入口、SQLite v15 `idx_msg_labels_label` 反向索引与 `GetScopedCounts` 全范围标签计数（零后台 `MailDelta` 负担、三态乐观更新与乱序保护）、以及 SQLite v16 `message_chat_digest` 窄边表 + 三覆盖索引、`chatview` 零溢出页窄列列表、会话详情游标分页 + `GetChatBubbleHTML` 单封按需富文本（随外链拦截设置即时失效且带活跃保护的 150 条有界淘汰）、`useChatViewData` 后台重查风暴消除、对话模式下普通列表查询挂起与空轮询 `MailDelta` 抑制，并通过 30 账户 10,000 封磁盘基准实测。

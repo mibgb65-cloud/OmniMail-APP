@@ -28,7 +28,8 @@ func TestStreamableHTTPProtocolSensitiveGuardAndApprovalFlow(t *testing.T) {
 	keyRes, err := CreateClientKey(sess.DB, sess.Meta.ID, CreateClientKeyRequest{
 		Name:              "Claude Code",
 		Preset:            "claude_code",
-		Scopes:            []string{ScopeReadMeta, ScopeReadBody, ScopeWriteDraft, ScopeSendMail},
+		Transport:         TransportMCP,
+		Scopes:            []string{ScopeReadMeta, ScopeReadBody, ScopeReadFolders, ScopeWriteDraft, ScopeSendMail},
 		AllowedAccountIDs: []string{"acc-work"},
 		SendPolicy:        SendPolicyApproval,
 		AllowOTPPlaintext: false,
@@ -54,8 +55,8 @@ func TestStreamableHTTPProtocolSensitiveGuardAndApprovalFlow(t *testing.T) {
 	}
 	_, _, listRPC := postMcpRPC(t, endpoint, tok, map[string]any{"jsonrpc": "2.0", "id": 2, "method": "tools/list"})
 	toolsArr := listRPC["result"].(map[string]any)["tools"].([]any)
-	if len(toolsArr) != 14 {
-		t.Fatalf("期望暴露 14 个 V1 核心 Tools，实际=%d", len(toolsArr))
+	if len(toolsArr) != 13 {
+		t.Fatalf("限定邮箱的密钥不应发现空间通讯录工具，实际=%d", len(toolsArr))
 	}
 
 	// 2. list_accounts 白名单与 MuseMail 严格隔离
@@ -71,8 +72,8 @@ func TestStreamableHTTPProtocolSensitiveGuardAndApprovalFlow(t *testing.T) {
 	if fldTxt, isErr := callMcpTool(t, endpoint, tok, "list_folders", map[string]any{}); isErr || !strings.Contains(fldTxt, "inbox") {
 		t.Fatalf("list_folders 失败: %s", fldTxt)
 	}
-	if cntTxt, isErr := callMcpTool(t, endpoint, tok, "search_contacts", map[string]any{"query": "Sarah"}); isErr || !strings.Contains(cntTxt, "sarah@partner.io") {
-		t.Fatalf("search_contacts 失败: %s", cntTxt)
+	if cntTxt, isErr := callMcpTool(t, endpoint, tok, "search_contacts", map[string]any{"query": "Sarah"}); !isErr || strings.Contains(cntTxt, "sarah@partner.io") {
+		t.Fatalf("限制邮箱的密钥不能读空间通讯录: %s", cntTxt)
 	}
 	if msgTxt, isErr := callMcpTool(t, endpoint, tok, "search_messages", map[string]any{"pageSize": 99}); isErr || strings.Contains(msgTxt, "839204") {
 		t.Fatalf("search_messages 应自动打码软拦截摘要验证码: %s", msgTxt)
@@ -163,11 +164,11 @@ func TestStreamableHTTPProtocolSensitiveGuardAndApprovalFlow(t *testing.T) {
 		t.Fatalf("撤回窗口内取消失败: %s", cancelTxt)
 	}
 
-	_, _ = UpdateClientKey(sess.DB, UpdateClientKeyRequest{
-		ID: keyRes.Client.ID, Name: keyRes.Client.Name, Preset: "openclaw",
-		Scopes: keyRes.Client.Scopes, AllowedAccountIDs: []string{"acc-work"},
-		SendPolicy: SendPolicyDirectControlled, HourlySendLimit: 1,
-	})
+	// 模拟升级前已经获准受控直发的旧密钥。
+	if _, err := sess.DB.Exec(`UPDATE mcp_clients SET send_policy=?, hourly_send_limit=1 WHERE id=?`,
+		SendPolicyDirectControlled, keyRes.Client.ID); err != nil {
+		t.Fatal(err)
+	}
 	beforeSend := time.Now().UnixMilli()
 	directTxt, dirErr := callMcpTool(t, endpoint, tok, "send_draft", map[string]any{"draftId": draftID})
 	if dirErr || !strings.Contains(directTxt, `"status":"queued"`) {

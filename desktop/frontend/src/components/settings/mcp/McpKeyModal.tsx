@@ -8,47 +8,36 @@ import type {
   McpClientPreset,
   McpScope,
   McpSendPolicy,
+  McpTransport,
 } from "../../../types/mcp";
 import { McpCreatedKeyView } from "./McpCreatedKeyView";
 import { McpKeyEditorDialog } from "./McpKeyEditorDialog";
 
 type TranslateFn = ReturnType<typeof useI18n>["t"];
-export type McpQuickTemplate = "readonly" | "drafts" | "send";
-
 export interface McpKeyFormState {
   preset: McpClientPreset;
   name: string;
-  tpl: McpQuickTemplate;
+  transport: McpTransport;
+  scopes: McpScope[];
   policy: McpSendPolicy;
   hourlyLimit: string;
   selectedAccounts: string[];
+  allAccounts: boolean;
   allowOtp: boolean;
 }
 
-export function scopesForTemplate(tpl: McpQuickTemplate): McpScope[] {
-  if (tpl === "readonly") return ["read_meta", "read_body"];
-  if (tpl === "drafts") return ["read_meta", "read_body", "write_draft"];
-  return ["read_meta", "read_body", "write_draft", "send_mail"];
-}
-
 export function createInitialKeyForm(editing?: McpClientKey): McpKeyFormState {
-  const canSend = Boolean(
-    editing?.scopes.includes("send_mail") && editing?.sendPolicy !== "disabled",
-  );
-  const tpl: McpQuickTemplate = !editing
-    ? "send"
-    : canSend
-      ? "send"
-      : editing.scopes.includes("write_draft")
-        ? "drafts"
-        : "readonly";
   return {
     preset: editing?.preset ?? "claude_code",
     name: editing?.name ?? "Claude Code",
-    tpl,
-    policy: !editing ? "approval" : canSend ? editing.sendPolicy : "disabled",
+    transport: editing?.transport ?? "mcp",
+    scopes: editing?.scopes.filter(
+      (scope) => scope !== "send_mail" || editing.sendPolicy !== "disabled",
+    ) ?? ["read_meta"],
+    policy: editing?.sendPolicy ?? "approval",
     hourlyLimit: String(editing?.hourlySendLimit ?? 10),
     selectedAccounts: editing?.allowedAccountIds ?? [],
+    allAccounts: editing?.allAccounts ?? false,
     allowOtp: Boolean(editing?.allowOtpPlaintext),
   };
 }
@@ -66,24 +55,6 @@ export function buildMcpPresets(
   ];
 }
 
-export function buildMcpAuthModes(
-  t: TranslateFn,
-  isDirect: boolean,
-  hourlyLimit: string,
-): Array<[McpQuickTemplate, string, string]> {
-  return [
-    ["readonly", t("mcp.modeReadOnlyTitle"), t("mcp.modeReadOnlyDesc")],
-    ["drafts", t("mcp.modeDraftsTitle"), t("mcp.modeDraftsDesc")],
-    [
-      "send",
-      isDirect ? t("mcp.modeDirectActiveTitle") : t("mcp.modeSendTitle"),
-      isDirect
-        ? t("mcp.modeDirectActiveDesc", { limit: Number(hourlyLimit) || 10 })
-        : t("mcp.modeSendDesc"),
-    ],
-  ];
-}
-
 export function McpKeyModal() {
   const { workspace, mcpStore, toastStore } = useApp();
   const mode = mcpStore.keyModalMode;
@@ -92,6 +63,12 @@ export function McpKeyModal() {
     if (!mode.open) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
+        if (
+          document.querySelector(
+            '.mcp-key-editor [role="combobox"][aria-expanded="true"]',
+          )
+        )
+          return;
         e.preventDefault();
         e.stopPropagation();
         e.stopImmediatePropagation();

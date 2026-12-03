@@ -1,9 +1,21 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+  buildLocalAPIExample,
   buildMcpClientSnippet,
   normalizeMcpEndpointUrl,
 } from "./mcpSnippets.ts";
+
+test("HTTP API 示例按权限选路径并始终使用回环与密钥占位符", () => {
+  assert.match(
+    buildLocalAPIExample("http://127.0.0.1:44999/api/v1", true),
+    /127\.0\.0\.1:44999\/api\/v1\/messages.*Bearer YOUR_OMNIMAIL_API_TOKEN/,
+  );
+  assert.match(
+    buildLocalAPIExample("https://example.invalid/api/v1", false),
+    /127\.0\.0\.1:42891\/api\/v1\/threads\/MAIL_OR_THREAD_ID.*Bearer YOUR_OMNIMAIL_API_TOKEN/,
+  );
+});
 
 test("强制将非回环或非法端口归一化至 127.0.0.1 安全端点", () => {
   assert.equal(normalizeMcpEndpointUrl(45000), "http://127.0.0.1:45000/mcp");

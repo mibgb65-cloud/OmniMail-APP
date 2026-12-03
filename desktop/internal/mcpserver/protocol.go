@@ -54,11 +54,14 @@ func (m *Manager) buildHTTPHandler(boundPort int) http.Handler {
 	mux.HandleFunc("/mcp", func(w http.ResponseWriter, r *http.Request) {
 		m.serveMcpEndpoint(w, r, boundPort)
 	})
+	mux.HandleFunc(apiPrefix+"/", func(w http.ResponseWriter, r *http.Request) {
+		m.serveLocalAPI(w, r, boundPort)
+	})
 	return mux
 }
 
 func (m *Manager) serveMcpEndpoint(w http.ResponseWriter, r *http.Request, boundPort int) {
-	gctx, ok := m.authorizeHTTPRequest(w, r, boundPort)
+	gctx, ok := m.authorizeHTTPRequest(w, r, boundPort, TransportMCP)
 	if !ok {
 		return
 	}
@@ -160,7 +163,7 @@ func (m *Manager) dispatchRPC(w http.ResponseWriter, gctx *GuardContext, req jso
 	case "ping":
 		return jsonRPCResponse{JSONRPC: "2.0", ID: req.ID, Result: map[string]any{}}, true
 	case "tools/list":
-		return jsonRPCResponse{JSONRPC: "2.0", ID: req.ID, Result: map[string]any{"tools": buildToolCatalog()}}, true
+		return jsonRPCResponse{JSONRPC: "2.0", ID: req.ID, Result: map[string]any{"tools": m.visibleTools(gctx.Client)}}, true
 	case "tools/call":
 		var p mcpToolCallParams
 		if err := json.Unmarshal(req.Params, &p); err != nil || strings.TrimSpace(p.Name) == "" {

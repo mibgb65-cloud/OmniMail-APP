@@ -169,7 +169,12 @@ func RunMigrations(db *sql.DB) error {
 		}
 	}
 	if !hasMigrationVersion(db, chatPerfMigrationVersion) {
-		return migrateChatPerf(db)
+		if err := migrateChatPerf(db); err != nil {
+			return err
+		}
+	}
+	if !hasMigrationVersion(db, mcpAccessMigrationVersion) {
+		return migrateMcpAccess(db)
 	}
 	return nil
 }

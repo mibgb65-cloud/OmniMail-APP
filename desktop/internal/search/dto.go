@@ -100,6 +100,7 @@ type MailItemDTO struct {
 
 type MailSearchQuery struct {
 	Keyword       string   `json:"keyword"`
+	MetadataOnly  bool     `json:"-"`
 	AccountIDs    []string `json:"accountIds,omitempty"`
 	Folder        string   `json:"folder"`
 	Tab           string   `json:"tab"`

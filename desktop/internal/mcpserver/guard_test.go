@@ -93,7 +93,7 @@ func TestGuardLoopbackHostOriginTokenLockAndPause(t *testing.T) {
 		t.Fatal(err)
 	}
 	keyRes, err := CreateClientKey(sess.DB, sess.Meta.ID, CreateClientKeyRequest{
-		Name: "Claude Code", Preset: "claude_code", Scopes: []string{ScopeReadMeta},
+		Name: "Claude Code", Preset: "claude_code", Scopes: []string{ScopeReadMeta}, Transport: TransportMCP, AllAccounts: true,
 	}, mgr.EndpointURL(port))
 	if err != nil {
 		t.Fatalf("CreateClientKey 失败: %v", err)
@@ -143,7 +143,7 @@ func TestGuardLoopbackHostOriginTokenLockAndPause(t *testing.T) {
 	if rr := sendReq(fmt.Sprintf("127.0.0.1:%d", port), "", "Bearer om_mcp_personal.deadbeefdeadbeefdeadbeef"); rr.Code != http.StatusUnauthorized {
 		t.Fatalf("无效 Token 应返回 401，实际=%d", rr.Code)
 	}
-	secondKey, _ := CreateClientKey(sess.DB, sess.Meta.ID, CreateClientKeyRequest{Name: "Temp"}, mgr.EndpointURL(port))
+	secondKey, _ := CreateClientKey(sess.DB, sess.Meta.ID, CreateClientKeyRequest{Name: "Temp", Transport: TransportMCP, AllAccounts: true}, mgr.EndpointURL(port))
 	_ = RevokeClientKey(sess.DB, secondKey.Client.ID)
 	if rr := sendReq(fmt.Sprintf("127.0.0.1:%d", port), "", "Bearer "+secondKey.PlainToken); rr.Code != http.StatusUnauthorized {
 		t.Fatalf("已吊销 Token 应返回 401，实际=%d", rr.Code)
@@ -161,7 +161,7 @@ func TestGuardLoopbackHostOriginTokenLockAndPause(t *testing.T) {
 	}
 
 	pinSess, _ := prof.ActiveSession()
-	pinKey, _ := CreateClientKey(pinSess.DB, pinSess.Meta.ID, CreateClientKeyRequest{Name: "LockedCli"}, mgr.EndpointURL(port))
+	pinKey, _ := CreateClientKey(pinSess.DB, pinSess.Meta.ID, CreateClientKeyRequest{Name: "LockedCli", Transport: TransportMCP, AllAccounts: true}, mgr.EndpointURL(port))
 	_ = prof.LockProfile(pinProfile.ID)
 	rrLocked := sendReq(fmt.Sprintf("127.0.0.1:%d", port), "", "Bearer "+pinKey.PlainToken)
 	if rrLocked.Code != http.StatusLocked || !strings.Contains(rrLocked.Body.String(), apperr.CodeMcpProfileLocked) {
