@@ -114,18 +114,20 @@ export function useMailPages(
     markFreshRef.current = markListFresh;
   }, [markListFresh]);
 
-  const refreshHistoryWindow = useMailHistoryRefresh({
-    buildQuery,
-    listSeqRef: listSeq,
-    activeQueryRef: activeQuery,
-    mailsRef,
-    setMails,
-    setTotalCount,
-    patchScopeState,
-    refreshCounts,
-    markListFresh,
-    revisionRef,
-  });
+  const { refreshHistoryWindow, flushPendingHistoryRefresh } =
+    useMailHistoryRefresh({
+      buildQuery,
+      listSeqRef: listSeq,
+      pagingRef: paging,
+      activeQueryRef: activeQuery,
+      mailsRef,
+      setMails,
+      setTotalCount,
+      patchScopeState,
+      refreshCounts,
+      markListFresh,
+      revisionRef,
+    });
 
   const loadMore = useMailLoadMore({
     buildQuery,
@@ -143,6 +145,7 @@ export function useMailPages(
     patchScopeState,
     refreshCounts,
     onRetryLocalRefresh: refreshHistoryWindow,
+    onPagingFinished: flushPendingHistoryRefresh,
   });
 
   const resetPages = useCallback(
