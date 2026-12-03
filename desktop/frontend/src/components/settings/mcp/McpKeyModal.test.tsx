@@ -6,12 +6,10 @@ import type { EmailAccount } from "../../../types/account";
 import type { McpAuditLog, McpCreateKeyResult } from "../../../types/mcp";
 import { McpAuditLogCard } from "./McpAuditLogCard";
 import { McpKeyModal } from "./McpKeyModal";
-
 const createKeyMock = vi.fn().mockResolvedValue(undefined);
 const updateKeyMock = vi.fn().mockResolvedValue(undefined);
 const setModeMock = vi.fn();
 const pushToastMock = vi.fn();
-
 let mockMode: { open: boolean; created?: McpCreateKeyResult } = { open: false };
 let mockAccounts: Array<
   Pick<EmailAccount, "id" | "name" | "email" | "provider">
@@ -31,6 +29,7 @@ vi.mock("../../../state/AppContext", () => ({
         return mockMode;
       },
       status: {
+        activeProfileName: "个人空间",
         todayCallCount: 12,
         pendingApprovalCount: 0,
         hardBlockedTodayCount: 0,
@@ -53,7 +52,6 @@ vi.mock("../../../state/AppContext", () => ({
 }));
 
 let root: Root;
-
 beforeEach(() => {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   if (!("ResizeObserver" in globalThis)) {
@@ -93,8 +91,7 @@ beforeEach(() => {
 afterEach(async () => {
   await act(async () => root.unmount());
 });
-
-it("Portal 挂载至 body，默认收起高级选项，展开后去重展示 14 账号并隔离 Escape", async () => {
+it("默认不授权任何邮箱，只有显式全选才覆盖新增邮箱；Portal 隔离 Escape", async () => {
   const outerEscSpy = vi.fn();
   window.addEventListener("keydown", outerEscSpy);
   try {
@@ -104,28 +101,30 @@ it("Portal 挂载至 body，默认收起高级选项，展开后去重展示 14 
     const backdrop = document.body.querySelector(
       ":scope > .modal-backdrop.mcp-key-modal-backdrop",
     )!;
-    expect(backdrop.textContent).toContain("默认全部 14 个常规邮箱");
-    expect(backdrop.querySelector(".mcp-accounts-grid")).toBeNull();
-
-    await act(async () =>
-      (backdrop.querySelector(".mcp-adv-trigger") as HTMLButtonElement).click(),
-    );
-    expect(backdrop.textContent).not.toContain(
-      "QQ 邮箱 · 1915992742 · 1915992742@qq.com",
-    );
+    expect(backdrop.textContent).toContain("仅限当前工作空间：个人空间");
+    const submit = getButton("生成独立密钥");
+    expect(submit.disabled).toBe(true);
     expect(backdrop.textContent).toContain("1915992742@qq.com");
     const checkboxes = backdrop.querySelectorAll(
       '.mcp-accounts-grid button[role="checkbox"]',
     );
     expect(checkboxes.length).toBe(14);
     await act(async () => (checkboxes[0] as HTMLButtonElement).click());
-    expect(backdrop.textContent).toContain("已限定 1 / 14 个");
-
-    const resetBtn = Array.from(backdrop.querySelectorAll("button")).find(
-      (b) => b.textContent === "恢复全部",
-    )!;
-    await act(async () => resetBtn.click());
-    expect(backdrop.textContent).toContain("默认全部 14 个常规邮箱");
+    expect(submit.disabled).toBe(false);
+    const all = getCheckbox("授权整个工作空间的常规邮箱");
+    await act(async () => all.click());
+    expect(backdrop.textContent).toContain("包含此空间以后新增的常规邮箱");
+    expect(backdrop.querySelector(".mcp-accounts-grid")).toBeNull();
+    await act(async () => submit.click());
+    expect(createKeyMock).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        allAccounts: true,
+        allowedAccountIds: [],
+        scopes: ["read_meta"],
+      }),
+    );
+    await act(async () => all.click());
+    expect(submit.disabled).toBe(true);
 
     await act(async () => {
       window.dispatchEvent(
@@ -139,7 +138,7 @@ it("Portal 挂载至 body，默认收起高级选项，展开后去重展示 14 
   }
 });
 
-it("支持三选一授权模式与 DeepSeek 预设联动，审计记录默认折叠按需展开", async () => {
+it("MCP 可独立授权草稿与审批发信；API 单独签发且不显示写入权限", async () => {
   await act(async () =>
     root.render(
       <>
@@ -156,33 +155,45 @@ it("支持三选一授权模式与 DeepSeek 预设联动，审计记录默认折
   expect(stage.textContent).toContain("deepseek-harness");
   expect(stage.textContent).toContain("已脱敏");
 
-  const deepseekBtn = Array.from(
-    document.body.querySelectorAll(".mcp-seg-btn"),
-  ).find((b) => b.textContent === "DeepSeek") as HTMLButtonElement;
-  await act(async () => deepseekBtn.click());
-
-  const submitBtn = Array.from(document.body.querySelectorAll("button")).find(
-    (b) => b.textContent === "生成独立密钥",
-  )!;
+  await act(async () => getButton("DeepSeek").click());
+  for (const label of ["1915992742@qq.com", "管理草稿", "发起发送请求"]) {
+    await act(async () => getCheckbox(label).click());
+  }
+  expect(document.body.textContent).toContain("每次发信需要桌面审批");
+  const submitBtn = getButton("生成独立密钥");
   await act(async () => submitBtn.click());
   expect(createKeyMock).toHaveBeenLastCalledWith(
     expect.objectContaining({
       preset: "deepseek",
       name: "DeepSeek Harness",
-      scopes: ["read_meta", "read_body", "write_draft", "send_mail"],
+      transport: "mcp",
+      allAccounts: false,
+      allowedAccountIds: ["acc-1"],
+      scopes: ["read_meta", "write_draft", "send_mail"],
       sendPolicy: "approval",
     }),
   );
 
-  const draftsCard = Array.from(
-    document.body.querySelectorAll('.mcp-policy-card[role="radio"]'),
-  ).find((b) => b.textContent?.includes("读写草稿")) as HTMLButtonElement;
-  await act(async () => draftsCard.click());
+  await act(async () => getButton("HTTP API").click());
+  expect(document.body.textContent).not.toMatch(/发起发送请求|读取空间通讯录/);
+  await act(async () => getCheckbox("读取净化后的纯文本正文").click());
   await act(async () => submitBtn.click());
   expect(createKeyMock).toHaveBeenLastCalledWith(
     expect.objectContaining({
-      scopes: ["read_meta", "read_body", "write_draft"],
+      transport: "api",
+      scopes: ["read_meta", "read_body"],
       sendPolicy: "disabled",
     }),
   );
 });
+
+function getButton(text: string): HTMLButtonElement {
+  return Array.from(document.body.querySelectorAll("button")).find(
+    (button) => button.textContent === text,
+  )!;
+}
+function getCheckbox(label: string): HTMLButtonElement {
+  return document.body.querySelector<HTMLButtonElement>(
+    `button[role="checkbox"][aria-label="${label}"]`,
+  )!;
+}

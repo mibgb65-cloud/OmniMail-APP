@@ -43,6 +43,8 @@ const mapKey = (raw: ClientKeyDTO): McpClientKey => ({
   tokenPrefix: raw.tokenPrefix,
   scopes: (raw.scopes ?? []) as McpScope[],
   allowedAccountIds: raw.allowedAccountIds ?? [],
+  allAccounts: raw.allAccounts,
+  transport: raw.transport === "api" ? "api" : "mcp",
   sendPolicy: (raw.sendPolicy as McpSendPolicy) || "approval",
   hourlySendLimit: raw.hourlySendLimit || 10,
   allowOtpPlaintext: Boolean(raw.allowOtpPlaintext),
@@ -115,15 +117,14 @@ export const mcpApi = {
       return {
         client,
         plainToken: "om_mcp_personal.a1b2c3d4e5f60718293a4b5c6d7e8f90f9e0",
-        endpointUrl: mock.status.endpointUrl,
+        endpointUrl:
+          input.transport === "api"
+            ? mock.status.endpointUrl.replace(/\/mcp$/, "/api/v1")
+            : mock.status.endpointUrl,
       };
     }
     const res = await McpService.CreateClientKey(input);
-    return {
-      client: mapKey(res.client),
-      plainToken: res.plainToken,
-      endpointUrl: res.endpointUrl,
-    };
+    return { ...res, client: mapKey(res.client) };
   },
   async updateClientKey(input: McpUpdateKeyInput): Promise<McpClientKey> {
     if (!isWailsDesktop()) {

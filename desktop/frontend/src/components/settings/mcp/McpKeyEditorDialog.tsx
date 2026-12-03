@@ -2,16 +2,17 @@ import { useState } from "react";
 import { useI18n } from "../../../i18n";
 import { useApp } from "../../../state/AppContext";
 import type { EmailAccount } from "../../../types/account";
-import type { McpClientKey, McpSendPolicy } from "../../../types/mcp";
+import type { McpClientKey, McpTransport } from "../../../types/mcp";
 import { ModalShell } from "../../common/ModalShell";
 import {
-  buildMcpAuthModes,
   buildMcpPresets,
   createInitialKeyForm,
   type McpKeyFormState,
-  scopesForTemplate,
 } from "./McpKeyModal";
-import { McpPolicyAndScopeFields } from "./McpPolicyAndScopeFields";
+import {
+  McpPermissionFields,
+  isEligibleMcpAccount,
+} from "./McpPermissionFields";
 
 export function McpKeyEditorDialog({
   editing,
@@ -32,37 +33,48 @@ export function McpKeyEditorDialog({
   const patchForm = (patch: Partial<McpKeyFormState>) =>
     setForm((prev) => ({ ...prev, ...patch }));
   const presets = buildMcpPresets(t);
-  const modes = buildMcpAuthModes(
-    t,
-    form.tpl === "send" && form.policy === "direct_controlled",
-    form.hourlyLimit,
+  const eligible = accounts.filter(isEligibleMcpAccount);
+  const selected = form.selectedAccounts.filter((id) =>
+    eligible.some((account) => account.id === id),
   );
+  const canSubmit =
+    form.name.trim() &&
+    form.scopes.length > 0 &&
+    (form.allAccounts || selected.length > 0) &&
+    !submitting;
+  const profileName = mcpStore.status?.activeProfileName;
+
+  const changeTransport = (transport: McpTransport) => {
+    if (transport === form.transport) return;
+    patchForm({
+      transport,
+      name: transport === "api" ? t("mcp.transportApi") : "Claude Code",
+      preset: transport === "api" ? "generic" : "claude_code",
+      scopes: ["read_meta"],
+      allowOtp: false,
+    });
+  };
 
   const handleSubmit = async () => {
-    const cleanName = form.name.trim();
-    if (!cleanName) return;
+    if (!canSubmit) return;
     setSubmitting(true);
     try {
-      const sendPolicy: McpSendPolicy =
-        form.tpl !== "send"
-          ? "disabled"
-          : form.policy === "disabled"
-            ? "approval"
-            : form.policy;
       const payload = {
-        name: cleanName,
+        name: form.name.trim(),
         preset: form.preset,
-        scopes: scopesForTemplate(form.tpl),
-        allowedAccountIds: form.selectedAccounts,
-        sendPolicy,
-        hourlySendLimit: Math.min(
-          60,
-          Math.max(1, Number(form.hourlyLimit) || 10),
-        ),
+        scopes: form.scopes,
+        allowedAccountIds: form.allAccounts ? [] : selected,
+        allAccounts: form.allAccounts,
+        sendPolicy: form.scopes.includes("send_mail")
+          ? form.policy === "direct_controlled"
+            ? ("direct_controlled" as const)
+            : ("approval" as const)
+          : ("disabled" as const),
+        hourlySendLimit: Number(form.hourlyLimit),
         allowOtpPlaintext: form.allowOtp,
       };
       if (editing) await mcpStore.updateKey({ id: editing.id, ...payload });
-      else await mcpStore.createKey(payload);
+      else await mcpStore.createKey({ ...payload, transport: form.transport });
     } catch (err) {
       onError(err);
     } finally {
@@ -95,7 +107,7 @@ export function McpKeyEditorDialog({
             <button
               type="button"
               className="btn btn-primary btn-sm"
-              disabled={submitting || !form.name.trim()}
+              disabled={!canSubmit}
               onClick={() => void handleSubmit()}
             >
               {editing
@@ -107,80 +119,78 @@ export function McpKeyEditorDialog({
       }
     >
       <div className="mcp-key-form">
-        <div className="mcp-form-top-row">
-          <div className="mcp-field">
-            <span className="mcp-field-label">{t("mcp.presetLabel")}</span>
-            <div className="mcp-segmented">
-              {presets.map(([id, chipLabel, defaultName]) => (
-                <button
-                  key={id}
-                  type="button"
-                  className={`mcp-seg-btn ${form.preset === id ? "is-active" : ""}`}
-                  onClick={() => {
-                    const cur = form.name.trim();
-                    const keep =
-                      editing &&
-                      !presets.some(([, c, d]) => c === cur || d === cur);
-                    patchForm({
-                      preset: id,
-                      name: keep ? form.name : defaultName,
-                    });
-                  }}
-                >
-                  {chipLabel}
-                </button>
-              ))}
-            </div>
+        <div className="mcp-field">
+          <span className="mcp-field-label">{t("mcp.transportLabel")}</span>
+          <div
+            className="mcp-segmented"
+            role="group"
+            aria-label={t("mcp.transportLabel")}
+          >
+            {(["mcp", "api"] as const).map((transport) => (
+              <button
+                key={transport}
+                type="button"
+                className={`mcp-seg-btn ${form.transport === transport ? "is-active" : ""}`}
+                aria-pressed={form.transport === transport}
+                disabled={Boolean(editing)}
+                onClick={() => changeTransport(transport)}
+              >
+                {transport === "mcp"
+                  ? t("mcp.transportMcp")
+                  : t("mcp.transportApi")}
+              </button>
+            ))}
           </div>
+          <span className="mcp-footer-hint">
+            {profileName
+              ? t("mcp.keyBoundProfile", { name: profileName })
+              : t("mcp.boundWorkspacePill")}
+          </span>
+        </div>
+        <div className="mcp-form-top-row">
+          {form.transport === "mcp" && (
+            <div className="mcp-field">
+              <span className="mcp-field-label">{t("mcp.presetLabel")}</span>
+              <div className="mcp-segmented">
+                {presets.map(([id, chipLabel, defaultName]) => (
+                  <button
+                    key={id}
+                    type="button"
+                    className={`mcp-seg-btn ${form.preset === id ? "is-active" : ""}`}
+                    aria-pressed={form.preset === id}
+                    onClick={() => {
+                      const cur = form.name.trim();
+                      const keep =
+                        editing &&
+                        !presets.some(([, c, d]) => c === cur || d === cur);
+                      patchForm({
+                        preset: id,
+                        name: keep ? form.name : defaultName,
+                      });
+                    }}
+                  >
+                    {chipLabel}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
           <label className="mcp-field mcp-name-field">
             <span className="mcp-field-label">{t("mcp.clientNameLabel")}</span>
             <input
               type="text"
               className="input-control"
               value={form.name}
+              maxLength={64}
               placeholder={t("mcp.clientNamePlaceholder")}
               onChange={(e) => patchForm({ name: e.target.value })}
             />
           </label>
         </div>
 
-        <div className="mcp-field">
-          <span className="mcp-field-label">{t("mcp.authModeLabel")}</span>
-          <div
-            className="mcp-policy-grid"
-            role="radiogroup"
-            aria-label={t("mcp.authModeLabel")}
-          >
-            {modes.map(([id, title, desc]) => (
-              <button
-                key={id}
-                type="button"
-                role="radio"
-                aria-checked={form.tpl === id}
-                className={`mcp-policy-card ${form.tpl === id ? "is-selected" : ""}`}
-                onClick={() =>
-                  patchForm({
-                    tpl: id,
-                    policy:
-                      id !== "send"
-                        ? "disabled"
-                        : form.policy === "disabled"
-                          ? "approval"
-                          : form.policy,
-                  })
-                }
-              >
-                <strong>{title}</strong>
-                <span>{desc}</span>
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <McpPolicyAndScopeFields
-          editing={editing}
+        <McpPermissionFields
           form={form}
-          accounts={accounts}
+          accounts={eligible}
           onPatch={patchForm}
         />
       </div>

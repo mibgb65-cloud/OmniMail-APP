@@ -8,6 +8,7 @@
 | 目录及 React → Wails → Go 调用边界 | [架构](architecture/OVERVIEW.md) |
 | 依赖版本和新增依赖原则 | [技术栈](architecture/TECH_STACK.md) |
 | 安装、热更新、开发 EXE | [构建与启动](development/BUILD.md) |
+| 连接本机 MCP 或通过脚本读取邮件 | [本地集成与 HTTP API](development/LOCAL_INTEGRATIONS.md) |
 | 编码、测试和提交 | [编码](development/CODING_RULES.md) · [测试](development/TESTING.md) · [Git](development/GIT_WORKFLOW.md) |
 | 正在推进什么 | [当前状态](plans/CURRENT.md) |
 | 各版本更新说明与发版规范 | [版本更新文档](releases/README.md) |

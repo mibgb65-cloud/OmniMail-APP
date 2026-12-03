@@ -7,7 +7,7 @@ export const mcp = {
   badgePaused: "Paused",
   badgePortConflict: "Port Conflict",
   badgeDisabled: "Off",
-  enableTitle: "Enable Local MCP Server",
+  enableTitle: "Enable Local MCP & HTTP API",
   enableDesc:
     "Bound to active workspace ({profile}); auto-disconnects on PIN lock or switch; MuseMail & permanent delete stay isolated",
   endpointRowTitle: "Local Endpoint & Port",
@@ -67,12 +67,31 @@ export const mcp = {
   auditTagError: "Error",
   statusResolvedLabel: "Resolved",
   goToApproveBtn: "Pending · Review →",
-  modalCreateHeading: "Create MCP Client Key",
+  modalCreateHeading: "Create Local Access Key",
   modalEditHeading: "Edit Client Key & Policy",
   modalCreateSub:
-    "Recommended: Read + Drafts + Desktop Approval across regular accounts; advanced limits are tucked below",
-  createFooterHint:
-    "Shows one-time plaintext token & copyable JSON after creation",
+    "Choose a connection type, email accounts, and permissions for a local client.",
+  createFooterHint: "The plaintext key is shown once, after creation",
+  transportLabel: "Connection type",
+  transportMcp: "MCP",
+  transportApi: "HTTP API",
+  keyBoundProfile: "Current workspace only: {name}",
+  allAccountsExplicit: "Allow all regular accounts in this workspace",
+  allAccountsIncludesFuture:
+    "Includes regular accounts added to this workspace later.",
+  pickAccountHint:
+    "Select at least one account. Unselected accounts are not authorized.",
+  permMetadata: "List authorized accounts and search mail metadata",
+  permBody: "Read sanitized plain-text bodies",
+  permFolders: "Read mailbox folder counts",
+  permDraft: "Manage drafts",
+  permSend: "Request to send mail",
+  permContacts: "Read workspace contacts",
+  keepLegacyDirect: "Keep this key's existing controlled direct send",
+  sendRequiresApproval: "Each send requires desktop approval.",
+  copyApiExample: "Copy API example",
+  copiedApiExample:
+    "API example copied. Replace the placeholder with your access key.",
   editFooterHint:
     "Changes apply immediately without rotating your existing token",
   modalCreatedHeading: "Client Key Generated · Quick Setup Snippet",

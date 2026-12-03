@@ -1,4 +1,4 @@
-import type { McpClientPreset } from "../types/mcp.ts";
+import type { McpClientKey, McpClientPreset } from "../types/mcp.ts";
 
 export type McpSnippetPreset =
   "claude_code" | "deepseek" | "codex" | "cursor" | "generic";
@@ -22,6 +22,27 @@ export function normalizeMcpEndpointUrl(
     if (p >= 1024 && p <= 65535) return `http://127.0.0.1:${p}/mcp`;
   }
   return "http://127.0.0.1:42891/mcp";
+}
+
+export function buildLocalAPIExample(
+  endpoint: string,
+  canSearch: boolean,
+): string {
+  const mcpEndpoint = normalizeMcpEndpointUrl(
+    endpoint.replace(/\/api\/v1\/?$/, "/mcp"),
+  );
+  const path = canSearch ? "/messages" : "/threads/MAIL_OR_THREAD_ID";
+  const url = mcpEndpoint.replace(/\/mcp$/, `/api/v1${path}`);
+  return `curl "${url}" -H "Authorization: Bearer YOUR_OMNIMAIL_API_TOKEN"`;
+}
+
+export function buildKeySetupExample(key: McpClientKey, endpoint: string) {
+  return key.transport === "api"
+    ? {
+        json: buildLocalAPIExample(endpoint, key.scopes.includes("read_meta")),
+        comment: "",
+      }
+    : buildMcpClientSnippet(key.preset, endpoint, "");
 }
 
 export function buildMcpClientSnippet(

@@ -16,6 +16,9 @@ type rowScanner interface {
 	Scan(dest ...any) error
 }
 
+const clientColumns = `id, name, COALESCE(detected_client,''), preset, token_prefix, token_hash, scopes_json, allowed_account_ids_json,
+	send_policy, hourly_send_limit, allow_otp_plaintext, revoked_at, last_used_at, created_at, updated_at, transport, all_accounts`
+
 func scanClientRow(rs rowScanner) (ClientKeyDTO, string, bool) {
 	var c ClientKeyDTO
 	var hashHex, scopesJ, accsJ string
@@ -23,13 +26,14 @@ func scanClientRow(rs rowScanner) (ClientKeyDTO, string, bool) {
 	var revNull, usedNull sql.NullInt64
 	err := rs.Scan(
 		&c.ID, &c.Name, &c.DetectedClient, &c.Preset, &c.TokenPrefix, &hashHex, &scopesJ, &accsJ,
-		&c.SendPolicy, &c.HourlySendLimit, &otpInt, &revNull, &usedNull, &c.CreatedAt, &c.UpdatedAt,
+		&c.SendPolicy, &c.HourlySendLimit, &otpInt, &revNull, &usedNull, &c.CreatedAt, &c.UpdatedAt, &c.Transport, &c.AllAccounts,
 	)
 	if err != nil {
 		return ClientKeyDTO{}, "", false
 	}
-	_ = json.Unmarshal([]byte(scopesJ), &c.Scopes)
-	_ = json.Unmarshal([]byte(accsJ), &c.AllowedAccountIDs)
+	if json.Unmarshal([]byte(scopesJ), &c.Scopes) != nil || json.Unmarshal([]byte(accsJ), &c.AllowedAccountIDs) != nil {
+		return ClientKeyDTO{}, "", false
+	}
 	if c.Scopes == nil {
 		c.Scopes = []string{}
 	}
@@ -47,11 +51,7 @@ func scanClientRow(rs rowScanner) (ClientKeyDTO, string, bool) {
 }
 
 func getClientByID(db *sql.DB, id string) (ClientKeyDTO, error) {
-	row := db.QueryRow(`
-		SELECT id, name, COALESCE(detected_client,''), preset, token_prefix, token_hash, scopes_json, allowed_account_ids_json,
-		       send_policy, hourly_send_limit, allow_otp_plaintext, revoked_at, last_used_at, created_at, updated_at
-		FROM mcp_clients WHERE id=?
-	`, id)
+	row := db.QueryRow(`SELECT `+clientColumns+` FROM mcp_clients WHERE id=?`, id)
 	c, _, ok := scanClientRow(row)
 	if !ok {
 		return ClientKeyDTO{}, apperr.New(apperr.CodeNotFound, "未找到客户端密钥")
@@ -60,11 +60,7 @@ func getClientByID(db *sql.DB, id string) (ClientKeyDTO, error) {
 }
 
 func ListActiveClientKeys(db *sql.DB) ([]ClientKeyDTO, error) {
-	rows, err := db.Query(`
-		SELECT id, name, COALESCE(detected_client,''), preset, token_prefix, token_hash, scopes_json, allowed_account_ids_json,
-		       send_policy, hourly_send_limit, allow_otp_plaintext, revoked_at, last_used_at, created_at, updated_at
-		FROM mcp_clients WHERE revoked_at IS NULL ORDER BY created_at DESC
-	`)
+	rows, err := db.Query(`SELECT ` + clientColumns + ` FROM mcp_clients WHERE revoked_at IS NULL ORDER BY created_at DESC`)
 	if err != nil {
 		return nil, err
 	}

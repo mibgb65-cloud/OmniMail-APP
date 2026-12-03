@@ -2,7 +2,6 @@ package mcpserver
 
 import (
 	"encoding/json"
-	"fmt"
 	"html"
 	"strings"
 
@@ -69,6 +68,7 @@ func (m *Manager) toolCreateDraft(gctx *GuardContext, raw json.RawMessage) (tool
 		return toolOutcome{Summary: "无可用授权邮箱"}, apperr.New(apperr.CodeMcpForbidden, "当前密钥没有可用的发件邮箱权限")
 	}
 	mode := firstNonEmpty(strings.ToLower(in.Mode), "new")
+	replyID := strings.TrimSpace(in.ReplyToMailID)
 	reqAccID := strings.TrimSpace(in.AccountID)
 	if reqAccID != "" {
 		if _, ok := allowedMap[reqAccID]; !ok {
@@ -77,10 +77,20 @@ func (m *Manager) toolCreateDraft(gctx *GuardContext, raw json.RawMessage) (tool
 	} else if mode == "new" {
 		reqAccID = allowedList[0].ID
 	}
+	switch mode {
+	case "new":
+		replyID = ""
+	case "reply", "reply-all", "forward":
+		if err := checkDraftQuote(gctx, allowedMap, replyID); err != nil {
+			return toolOutcome{}, err
+		}
+	default:
+		return toolOutcome{}, apperr.New(apperr.CodeInvalidInput, "无效的草稿类型")
+	}
 
 	settings := config.LoadProfileSettings(gctx.Session.ProfileDir)
 	created, err := outbox.CreateDraft(gctx.Session.DB, settings, outbox.CreateDraftRequest{
-		Mode: mode, AccountID: reqAccID, ReplyToMailID: strings.TrimSpace(in.ReplyToMailID),
+		Mode: mode, AccountID: reqAccID, ReplyToMailID: replyID,
 		PrefillTo: in.To, Subject: in.Subject, Body: in.Body,
 	})
 	if err != nil {
@@ -118,7 +128,7 @@ func (m *Manager) toolCreateDraft(gctx *GuardContext, raw json.RawMessage) (tool
 	}
 	m.emitDraftMailDelta(gctx, created.AccountID)
 	return toolOutcome{
-		Data: created, Summary: fmt.Sprintf("创建草稿 · %s", truncatePreviewRunes(created.Subject, 60)), DraftID: created.ID,
+		Data: created, Summary: "创建草稿", DraftID: created.ID,
 	}, nil
 }
 
@@ -174,5 +184,5 @@ func (m *Manager) toolUpdateDraft(gctx *GuardContext, raw json.RawMessage) (tool
 		return toolOutcome{}, err
 	}
 	m.emitDraftMailDelta(gctx, saved.AccountID)
-	return toolOutcome{Data: saved, Summary: "更新草稿 · " + truncatePreviewRunes(saved.Subject, 60), DraftID: saved.ID}, nil
+	return toolOutcome{Data: saved, Summary: "更新草稿", DraftID: saved.ID}, nil
 }

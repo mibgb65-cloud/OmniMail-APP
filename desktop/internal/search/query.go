@@ -10,6 +10,9 @@ import (
 func buildMessageWhere(q MailSearchQuery) (string, []any) {
 	parsed := ParseKeywordOperators(q.Keyword)
 	ftsExpr, shortTerms := SplitTermsForFTS(parsed.FreeTerms)
+	if q.MetadataOnly {
+		ftsExpr, shortTerms = "", parsed.FreeTerms
+	}
 
 	var wheres []string
 	var args []any
@@ -80,8 +83,14 @@ func buildMessageWhere(q MailSearchQuery) (string, []any) {
 	}
 	for _, st := range shortTerms {
 		like := "%" + st + "%"
-		wheres = append(wheres, "(m.subject LIKE ? OR m.sender_name LIKE ? OR m.sender_email LIKE ? OR m.body_text LIKE ?)")
-		args = append(args, like, like, like, like)
+		if q.MetadataOnly {
+			like = "%" + strings.NewReplacer(`\`, `\\`, "%", `\%`, "_", `\_`).Replace(st) + "%"
+			wheres = append(wheres, `(m.subject LIKE ? ESCAPE '\' OR m.sender_name LIKE ? ESCAPE '\' OR m.sender_email LIKE ? ESCAPE '\')`)
+			args = append(args, like, like, like)
+		} else {
+			wheres = append(wheres, "(m.subject LIKE ? OR m.sender_name LIKE ? OR m.sender_email LIKE ? OR m.body_text LIKE ?)")
+			args = append(args, like, like, like, like)
+		}
 	}
 
 	whereSQL := ""
