@@ -43,6 +43,7 @@ export function useMailPages(
   const markFreshRef = useRef<(scope: typeof buildQuery, rev: number) => void>(
     () => undefined,
   );
+  const flushPendingRef = useRef<() => void>(() => undefined);
   useLayoutEffect(() => {
     mailsRef.current = mails;
     revisionRef.current = revision;
@@ -81,6 +82,8 @@ export function useMailPages(
     activeQueryRef: activeQuery,
     revisionRef,
     markFreshRef,
+    mailsRef,
+    onPagingFinishedRef: flushPendingRef,
     setMails,
     setTotalCount,
     setPageState,
@@ -128,6 +131,9 @@ export function useMailPages(
       markListFresh,
       revisionRef,
     });
+  useLayoutEffect(() => {
+    flushPendingRef.current = flushPendingHistoryRefresh;
+  }, [flushPendingHistoryRefresh]);
 
   const loadMore = useMailLoadMore({
     buildQuery,

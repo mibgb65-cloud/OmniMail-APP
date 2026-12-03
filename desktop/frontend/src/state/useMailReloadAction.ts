@@ -25,6 +25,8 @@ interface UseMailReloadActionParams {
   markFreshRef: MutableRefObject<
     (scope: (cursor?: string) => MailSearchQuery, rev: number) => void
   >;
+  mailsRef: MutableRefObject<MailItem[]>;
+  onPagingFinishedRef?: MutableRefObject<() => void>;
   setMails: Dispatch<SetStateAction<MailItem[]>>;
   setTotalCount: Dispatch<SetStateAction<number>>;
   setPageState: Dispatch<SetStateAction<ScopedPageState | undefined>>;
@@ -39,6 +41,8 @@ export function useMailReloadAction({
   activeQueryRef,
   revisionRef,
   markFreshRef,
+  mailsRef,
+  onPagingFinishedRef,
   setMails,
   setTotalCount,
   setPageState,
@@ -49,7 +53,8 @@ export function useMailReloadAction({
     async (retryFromEmpty = false) => {
       if (!isWailsDesktop() || activeQueryRef.current !== buildQuery) return;
       const seq = ++listSeqRef.current;
-      pagingRef.current = null;
+      const ticket = {};
+      pagingRef.current = ticket;
       setPageState((prev) => {
         if (retryFromEmpty) return emptyScopeState(buildQuery);
         if (prev?.scope === buildQuery && prev.loaded) {
@@ -61,6 +66,7 @@ export function useMailReloadAction({
       try {
         const page = await mailApi.listMessages(buildQuery());
         if (seq !== listSeqRef.current) return;
+        mailsRef.current = mergeMailOtp(mailsRef.current, page.items);
         setMails((previous) => mergeMailOtp(previous, page.items));
         setTotalCount(page.totalCount);
         markFreshRef.current(buildQuery, revisionRef.current);
@@ -78,13 +84,20 @@ export function useMailReloadAction({
           isRefreshing: false,
           listError: parseBackendError(err).message,
         });
+      } finally {
+        if (pagingRef.current === ticket) {
+          pagingRef.current = null;
+          if (seq === listSeqRef.current) onPagingFinishedRef?.current();
+        }
       }
     },
     [
       activeQueryRef,
       buildQuery,
       listSeqRef,
+      mailsRef,
       markFreshRef,
+      onPagingFinishedRef,
       pagingRef,
       patchScopeState,
       refreshCounts,

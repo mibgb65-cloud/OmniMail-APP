@@ -106,6 +106,9 @@ func syncSingleMailboxWithOptions(
 		}
 	} else {
 		if flagErr := syncExistingFlagsWithContext(opts.Ctx, cli, db, acc.ID, mbID, prevLastUID, opts.Changes); flagErr != nil {
+			if err := imapCancellation(opts.Ctx, flagErr); err != nil {
+				return nil, cli, err
+			}
 			AppendSyncLog(db, opts.ProfileDir, acc.ID, "IMAP", "warn", "flags-sync", 0, fmt.Sprintf("文件夹 %s 同步状态标志异常", mb.RemoteName), flagErr.Error())
 			if isConnectionLevelError(flagErr) {
 				nextCli, nextSel, rErr := opts.reconnectMailbox(cli, mb.RemoteName)
@@ -145,8 +148,8 @@ func syncSingleMailboxWithOptions(
 	}
 	if !incremental {
 		if firstErr == nil && highestContiguous > 0 {
-			firstErr = updateMailboxSyncCursors(db, mbID, prevLastUID, prevOldestUID, highestContiguous, lowestSucceeded, len(targetUIDs), sel.NumMessages, validity, true)
-		} else if lowestSucceeded > 0 {
+			firstErr = finishInitialIMAPSync(db, mbID, prevOldestUID, highestContiguous, lowestSucceeded, len(targetUIDs), sel, validity, opts.bodyFailures.highestSkipped)
+		} else if lowestSucceeded > 0 && opts.bodyFailures.highestSkipped == 0 {
 			firstErr = errors.Join(firstErr, updateMailboxSyncCursors(db, mbID, prevLastUID, prevOldestUID, 0, lowestSucceeded, 0, sel.NumMessages, validity, false))
 		}
 	} else if highestContiguous > prevLastUID {

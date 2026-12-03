@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
+import { parseMailDeltaEvent } from "../src/state/historyMailDelta.ts";
 import { createMailDeltaCoalescer } from "../src/state/mailDeltaCoalescer.ts";
 import { mergeMailOtp } from "../src/state/mailOtpMerge.ts";
 import {
@@ -41,11 +42,11 @@ test("mailDeltaCoalescer 将高频批次事件去重合并为单次刷新", () =
   assert.deepEqual(flushed, [["m-1", "m-2", "m-3"]]);
 });
 
-test("mailDeltaCoalescer 同时聚合实时 addedIds 与按账号归并的 historyFolders 且不互丢", () => {
+test("mailDeltaCoalescer 聚合 addedIds/historyFolders 并准确区分纯历史与普通更新删除标记", () => {
   const flushed = [];
   let scheduledCb = null;
   const coalescer = createMailDeltaCoalescer(
-    (ids, history) => flushed.push({ ids, history }),
+    (ids, history, meta) => flushed.push({ ids, history, meta }),
     250,
     (cb) => {
       scheduledCb = cb;
@@ -56,22 +57,31 @@ test("mailDeltaCoalescer 同时聚合实时 addedIds 与按账号归并的 histo
     },
   );
 
-  coalescer.push({ accountId: "acc-1", historyFolders: ["inbox"] });
-  coalescer.push({
-    accountId: "acc-1",
-    addedIds: ["rt-1"],
-    historyFolders: ["sent", "inbox"],
-  });
-  coalescer.push({ accountId: "acc-2", historyFolders: ["archive"] });
+  // 批次 1：纯历史回填事件 -> hasNormalDelta=false
+  coalescer.push(
+    parseMailDeltaEvent({ accountId: "acc-1", historyFolders: ["inbox"] }),
+  );
+  scheduledCb();
+
+  // 批次 2：普通 updatedIds/removedIds 与无关账号 historyFolders 同批 -> hasNormalDelta=true
+  coalescer.push(
+    parseMailDeltaEvent({ accountId: "acc-1", updatedIds: ["u-1"] }),
+  );
+  coalescer.push(
+    parseMailDeltaEvent({ accountId: "acc-2", historyFolders: ["archive"] }),
+  );
   scheduledCb();
 
   assert.deepEqual(flushed, [
     {
-      ids: ["rt-1"],
-      history: {
-        "acc-1": ["inbox", "sent"],
-        "acc-2": ["archive"],
-      },
+      ids: [],
+      history: { "acc-1": ["inbox"] },
+      meta: { hasNormalDelta: false },
+    },
+    {
+      ids: [],
+      history: { "acc-2": ["archive"] },
+      meta: { hasNormalDelta: true },
     },
   ]);
 });

@@ -150,3 +150,10 @@ func fetchBatchWithFallback(
 	}
 	return fetchIndividually(cli, db, acc, mb, batchUIDs, bodySec, opts, fetched, fErr)
 }
+
+func (opts syncMailboxOptions) bodyFetchTimeout() time.Duration {
+	if opts.singleBodyTimeout > 0 {
+		return opts.singleBodyTimeout
+	}
+	return singleFetchTimeout
+}

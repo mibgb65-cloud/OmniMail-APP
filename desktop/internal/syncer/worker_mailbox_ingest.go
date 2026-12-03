@@ -63,11 +63,6 @@ func fetchAndIngestTargetUIDs(cli *imapclient.Client, db *sql.DB, blobs *storage
 		}
 	}
 	report()
-	if opts.bodyFailures != nil {
-		opts.OnBodyFailure = func(uid imap.UID, err error) bool {
-			return opts.bodyFailures.maySkip(db, opts, acc.ID, uid, err)
-		}
-	}
 	batches, cli, err := planMemoryBoundedBatches(cli, mb, opts, targets)
 	if err != nil {
 		return nil, cli, 0, 0, err
@@ -77,7 +72,11 @@ func fetchAndIngestTargetUIDs(cli *imapclient.Client, db *sql.DB, blobs *storage
 			return added, cli, high, low, err
 		}
 		confirmed := make(map[imap.UID]bool, len(batch))
+		var isolated []imap.UID
 		opts.OnMissingUID = func(uid imap.UID) { confirmed[uid] = true }
+		opts.OnIsolatedBody = func(uid imap.UID) {
+			isolated = append(isolated, uid)
+		}
 		body := &imap.FetchItemBodySection{Peek: true}
 		fetched, next, fetchErr := fetchBatchWithFallback(cli, db, acc, mb, batch, body, opts)
 		cli = next
@@ -86,6 +85,9 @@ func fetchAndIngestTargetUIDs(cli *imapclient.Client, db *sql.DB, blobs *storage
 		}
 		ids, ingestErr := ingestOrdinaryIMAPBodies(db, blobs, hooks, acc, mb, mbID, source, opts, body, fetched, confirmed)
 		added = append(added, ids...)
+		if ingestErr == nil && fetchErr == nil {
+			fetchErr = applyOrdinaryBodyBudget(db, opts, acc.ID, isolated, confirmed)
+		}
 		firstErr = firstSyncBatchError(firstErr, errors.Join(fetchErr, ingestErr))
 		for _, uid := range batch {
 			if !confirmed[uid] {
@@ -103,7 +105,7 @@ func fetchAndIngestTargetUIDs(cli *imapclient.Client, db *sql.DB, blobs *storage
 		// 增量只交接完整分片，首次失败时保留该分片原高水位。
 		if incremental && prefixOpen && imapContextErr(opts.Ctx) == nil {
 			checkpoint := uint32(batch[len(batch)-1])
-			if err := advanceMailboxLastUID(db, mbID, checkpoint, opts.ExpectedUIDValidity); err != nil {
+			if err := checkpointOrdinaryIMAPBatch(db, mbID, checkpoint, opts); err != nil {
 				prefixOpen = false
 				firstErr = firstSyncBatchError(firstErr, err)
 			} else {
@@ -111,11 +113,24 @@ func fetchAndIngestTargetUIDs(cli *imapclient.Client, db *sql.DB, blobs *storage
 			}
 		}
 		report()
-		if cli == nil || isConnectionLevelError(fetchErr) || imapContextErr(opts.Ctx) != nil {
+		if cli == nil || imapContextErr(opts.Ctx) != nil {
 			break
 		}
 	}
 	return added, cli, high, low, firstErr
+}
+
+func checkpointOrdinaryIMAPBatch(db *sql.DB, mbID string, checkpoint uint32, opts syncMailboxOptions) error {
+	if opts.bodyFailures != nil && opts.ExpectedUIDValidity != nil {
+		if skipped := opts.bodyFailures.highestSkipped; skipped != 0 {
+			if err := reopenIMAPHistoryGap(db, mbID, checkpoint, *opts.ExpectedUIDValidity, skipped); err != nil {
+				return err
+			}
+			opts.bodyFailures.highestSkipped = 0
+			return nil
+		}
+	}
+	return advanceMailboxLastUID(db, mbID, checkpoint, opts.ExpectedUIDValidity)
 }
 
 func firstSyncBatchError(first, next error) error {

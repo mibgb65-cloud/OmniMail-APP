@@ -1,8 +1,17 @@
+import type { MailSearchQuery } from "../services/backendClient";
 import type { MailItem } from "../types/mail";
 import { MAIL_LIST_PAGE_SIZE } from "./mailFilter";
 import { mergeMailOtp } from "./mailOtpMerge";
 
 export const MAX_HISTORY_REFRESH_PAGES = 20;
+
+export interface HistoryPageResult {
+  items: MailItem[];
+  totalCount: number;
+  nextCursor: string;
+  hasRemoteMore: boolean;
+  remoteTotalCount: number;
+}
 
 export function appendUniqueMails(
   target: MailItem[],
@@ -28,70 +37,42 @@ export function planHistoryRefreshPages(loadedCount: number): {
   };
 }
 
-function isOlderThanBoundary(item: MailItem, boundary: MailItem): boolean {
-  const itemTs = item.receivedAtUnixMs;
-  const boundTs = boundary.receivedAtUnixMs;
-  if (itemTs && boundTs) {
-    if (itemTs !== boundTs) return itemTs < boundTs;
-    return item.id < boundary.id;
+export async function fetchHistoryRefreshWindow<T extends HistoryPageResult>({
+  targetPages,
+  buildQuery,
+  listMessages,
+  isValid,
+}: {
+  targetPages: number;
+  buildQuery: (cursor?: string) => MailSearchQuery;
+  listMessages: (q: MailSearchQuery) => Promise<T>;
+  isValid: () => boolean;
+}): Promise<{ collected: MailItem[]; lastPage: T } | null> {
+  const collected: MailItem[] = [];
+  const seen = new Set<string>();
+  let cursor = "";
+  let lastPage: T | null = null;
+
+  for (let i = 0; i < targetPages; i++) {
+    const page = await listMessages(buildQuery(cursor));
+    if (!isValid()) return null;
+    lastPage = page;
+    appendUniqueMails(collected, seen, page.items);
+    if (!page.nextCursor || page.items.length === 0) break;
+    cursor = page.nextCursor;
   }
-  return false;
+
+  return lastPage && isValid() ? { collected, lastPage } : null;
 }
 
 /**
- * 合并后台历史刷新结果；当已加载页数超出 MAX_HISTORY_REFRESH_PAGES 且第 20 页后仍有更早数据时，
- * 保留拼接早于第 20 页末尾游标的原有尾部条目，防止深滚长列表被截断。
+ * 合并后台历史刷新结果：始终仅采用自首屏起连续核实的键集前缀（最多 MAX_HISTORY_REFRESH_PAGES 页）。
+ * 当已加载页数超出上限且第 20 页仍有 nextCursor 时，严禁拼接未经连续性验证的旧断层尾部或沿用旧深尾游标，
+ * 而是由调用方采用第 20 页返回的真实 nextCursor，使后续滚动 loadMore 无缝补齐区间内全部新增历史且绝不假报“已显示全部”。
  */
 export function mergeHistoryRefreshWindow(
   previous: MailItem[],
   collected: MailItem[],
-  preserveTail: boolean,
-): {
-  items: MailItem[];
-  preservedTail: boolean;
-} {
-  if (!preserveTail || collected.length === 0 || previous.length === 0) {
-    return {
-      items: mergeMailOtp(previous, collected),
-      preservedTail: false,
-    };
-  }
-
-  const seen = new Set(collected.map((item) => item.id));
-  const boundary = collected[collected.length - 1];
-  const hasBoundaryTs = Boolean(boundary.receivedAtUnixMs);
-  let lastMatchedIdx = -1;
-  if (!hasBoundaryTs) {
-    for (let i = previous.length - 1; i >= 0; i--) {
-      if (seen.has(previous[i].id)) {
-        lastMatchedIdx = i;
-        break;
-      }
-    }
-  }
-
-  const tail: MailItem[] = [];
-  for (let i = 0; i < previous.length; i++) {
-    const item = previous[i];
-    if (seen.has(item.id)) continue;
-    const isTailItem =
-      hasBoundaryTs && item.receivedAtUnixMs
-        ? isOlderThanBoundary(item, boundary)
-        : i > lastMatchedIdx;
-    if (isTailItem) {
-      tail.push(item);
-    }
-  }
-
-  if (tail.length === 0) {
-    return {
-      items: mergeMailOtp(previous, collected),
-      preservedTail: false,
-    };
-  }
-
-  return {
-    items: mergeMailOtp(previous, [...collected, ...tail]),
-    preservedTail: true,
-  };
+): MailItem[] {
+  return mergeMailOtp(previous, collected);
 }

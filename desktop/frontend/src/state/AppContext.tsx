@@ -108,8 +108,8 @@ function useAppController() {
     ),
     onResetStoresForSwitch,
     onFullSyncProgress: fullSyncStore.upsertProgress,
-    onMailDelta: (addedIds, historyByAccount) => {
-      mailStore.refreshAfterMailDelta(addedIds, historyByAccount);
+    onMailDelta: (addedIds, historyByAccount, meta) => {
+      mailStore.refreshAfterMailDelta(addedIds, historyByAccount, meta);
       setMailDeltaTick((tick) => tick + 1);
     },
     openNewCompose: composeStore.openNewCompose,

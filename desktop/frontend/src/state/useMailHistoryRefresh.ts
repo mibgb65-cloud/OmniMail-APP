@@ -1,6 +1,6 @@
 import {
   useCallback,
-  useEffect,
+  useLayoutEffect,
   useRef,
   type Dispatch,
   type MutableRefObject,
@@ -13,31 +13,36 @@ import {
 } from "../services/backendClient";
 import type { MailItem } from "../types/mail";
 import {
-  appendUniqueMails,
+  fetchHistoryRefreshWindow,
   mergeHistoryRefreshWindow,
   planHistoryRefreshPages,
 } from "./mailHistoryRefreshMerge";
 import type { ScopedPageState } from "./mailPageState";
 import { isWailsDesktop } from "./storageHelpers";
 
-type MailListPage = Awaited<ReturnType<typeof mailApi.listMessages>>;
+type QueryFn = (cursor?: string) => MailSearchQuery;
+
+interface RefreshContext {
+  seq: number;
+  scope: QueryFn;
+  revision: number;
+}
+
+interface InFlightRefresh extends RefreshContext {
+  ticket: object;
+}
 
 interface UseMailHistoryRefreshParams {
-  buildQuery: (cursor?: string) => MailSearchQuery;
+  buildQuery: QueryFn;
   listSeqRef: MutableRefObject<number>;
   pagingRef: MutableRefObject<object | null>;
-  activeQueryRef: MutableRefObject<
-    ((cursor?: string) => MailSearchQuery) | null
-  >;
+  activeQueryRef: MutableRefObject<QueryFn | null>;
   mailsRef: MutableRefObject<MailItem[]>;
   setMails: Dispatch<SetStateAction<MailItem[]>>;
   setTotalCount: Dispatch<SetStateAction<number>>;
   patchScopeState: (patch: Partial<Omit<ScopedPageState, "scope">>) => void;
   refreshCounts: () => Promise<void>;
-  markListFresh: (
-    scope: (cursor?: string) => MailSearchQuery,
-    rev: number,
-  ) => void;
+  markListFresh: (scope: QueryFn, rev: number) => void;
   revisionRef: MutableRefObject<number>;
 }
 
@@ -54,116 +59,93 @@ export function useMailHistoryRefresh({
   markListFresh,
   revisionRef,
 }: UseMailHistoryRefreshParams) {
-  const inFlightRef = useRef(false);
-  const pendingRef = useRef(false);
+  const inFlightRef = useRef<InFlightRefresh | null>(null);
+  const pendingRef = useRef<RefreshContext | null>(null);
+  const latestExecuteRef = useRef<() => Promise<void>>(async () => undefined);
 
-  useEffect(() => {
-    return () => {
-      pendingRef.current = false;
-    };
-  }, [buildQuery]);
+  const isCurrentContext = useCallback(
+    (entry: RefreshContext | null): boolean =>
+      entry !== null &&
+      entry.seq === listSeqRef.current &&
+      entry.scope === activeQueryRef.current &&
+      entry.revision === revisionRef.current,
+    [activeQueryRef, listSeqRef, revisionRef],
+  );
 
   const executeRefresh = useCallback(async () => {
-    while (true) {
+    if (
+      !isWailsDesktop() ||
+      activeQueryRef.current !== buildQuery ||
+      isCurrentContext(inFlightRef.current) ||
+      pagingRef.current
+    ) {
+      return;
+    }
+
+    const seq = listSeqRef.current;
+    const rev = revisionRef.current;
+    const ticket = {};
+    const isValid = () =>
+      seq === listSeqRef.current &&
+      activeQueryRef.current === buildQuery &&
+      rev === revisionRef.current &&
+      pagingRef.current === ticket;
+
+    inFlightRef.current = { ticket, seq, scope: buildQuery, revision: rev };
+    pagingRef.current = ticket;
+    void refreshCounts();
+
+    try {
+      const { targetPages } = planHistoryRefreshPages(mailsRef.current.length);
+      const result = await fetchHistoryRefreshWindow({
+        targetPages,
+        buildQuery,
+        listMessages: mailApi.listMessages,
+        isValid,
+      });
+      if (!result) return;
+      const { collected, lastPage } = result;
+
+      const merged = mergeHistoryRefreshWindow(mailsRef.current, collected);
+      mailsRef.current = merged;
+      setMails((previous) => mergeHistoryRefreshWindow(previous, collected));
+      setTotalCount(lastPage.totalCount);
+      markListFresh(buildQuery, rev);
+      patchScopeState({
+        loaded: true,
+        isRefreshing: false,
+        listError: "",
+        loadMoreError: "",
+        nextCursor: lastPage.nextCursor,
+        hasRemoteMore: lastPage.hasRemoteMore,
+        remoteTotalCount: lastPage.remoteTotalCount,
+      });
+    } catch (err) {
+      if (isValid()) {
+        const message = parseBackendError(err).message;
+        patchScopeState(
+          mailsRef.current.length > 0
+            ? { loadMoreError: message }
+            : { loaded: true, isRefreshing: false, listError: message },
+        );
+      }
+    } finally {
+      if (inFlightRef.current?.ticket === ticket) inFlightRef.current = null;
+      if (pagingRef.current === ticket) pagingRef.current = null;
+      // 仅清理自身票据，绝不清除新范围/新代次的 pending，并在空闲时调度当前最新范围执行器。
       if (
-        !isWailsDesktop() ||
-        activeQueryRef.current !== buildQuery ||
-        inFlightRef.current ||
-        pagingRef.current
+        isCurrentContext(pendingRef.current) &&
+        !isCurrentContext(inFlightRef.current) &&
+        !pagingRef.current
       ) {
-        return;
+        pendingRef.current = null;
+        void latestExecuteRef.current();
       }
-
-      const seq = listSeqRef.current;
-      const ticket = {};
-      const isValid = () =>
-        seq === listSeqRef.current &&
-        activeQueryRef.current === buildQuery &&
-        pagingRef.current === ticket;
-      inFlightRef.current = true;
-      pagingRef.current = ticket;
-      void refreshCounts();
-
-      try {
-        const { targetPages, exceededCap } = planHistoryRefreshPages(
-          mailsRef.current.length,
-        );
-        const collected: MailItem[] = [];
-        const seen = new Set<string>();
-        let cursor = "";
-        let lastPage: MailListPage | null = null;
-
-        for (let i = 0; i < targetPages; i++) {
-          const page = await mailApi.listMessages(buildQuery(cursor));
-          if (!isValid()) {
-            pendingRef.current = false;
-            return;
-          }
-          lastPage = page;
-          appendUniqueMails(collected, seen, page.items);
-          if (!page.nextCursor || page.items.length === 0) break;
-          cursor = page.nextCursor;
-        }
-
-        if (!lastPage || !isValid()) return;
-
-        const shouldPreserveTail = exceededCap && Boolean(lastPage.nextCursor);
-        const preview = mergeHistoryRefreshWindow(
-          mailsRef.current,
-          collected,
-          shouldPreserveTail,
-        );
-        mailsRef.current = preview.items;
-        setMails(
-          (previous) =>
-            mergeHistoryRefreshWindow(previous, collected, shouldPreserveTail)
-              .items,
-        );
-        setTotalCount(lastPage.totalCount);
-        markListFresh(buildQuery, revisionRef.current);
-        patchScopeState({
-          loaded: true,
-          isRefreshing: false,
-          listError: "",
-          loadMoreError: "",
-          remoteTotalCount: lastPage.remoteTotalCount,
-          ...(preview.preservedTail
-            ? {}
-            : {
-                nextCursor: lastPage.nextCursor,
-                hasRemoteMore: lastPage.hasRemoteMore,
-              }),
-        });
-      } catch (err) {
-        if (
-          seq === listSeqRef.current &&
-          activeQueryRef.current === buildQuery
-        ) {
-          const message = parseBackendError(err).message;
-          patchScopeState(
-            mailsRef.current.length > 0
-              ? { loadMoreError: message }
-              : { loaded: true, isRefreshing: false, listError: message },
-          );
-        }
-      } finally {
-        inFlightRef.current = false;
-        if (pagingRef.current === ticket) pagingRef.current = null;
-      }
-
-      if (
-        !pendingRef.current ||
-        seq !== listSeqRef.current ||
-        activeQueryRef.current !== buildQuery ||
-        pagingRef.current
-      ) {
-        return;
-      }
-      pendingRef.current = false;
     }
   }, [
     activeQueryRef,
     buildQuery,
+    isCurrentContext,
     listSeqRef,
     mailsRef,
     markListFresh,
@@ -175,20 +157,42 @@ export function useMailHistoryRefresh({
     setTotalCount,
   ]);
 
+  useLayoutEffect(() => {
+    latestExecuteRef.current = executeRefresh;
+  }, [executeRefresh]);
+
   const refreshHistoryWindow = useCallback(async () => {
     if (!isWailsDesktop() || activeQueryRef.current !== buildQuery) return;
-    if (inFlightRef.current || pagingRef.current) {
-      pendingRef.current = true;
+    if (isCurrentContext(inFlightRef.current) || pagingRef.current) {
+      pendingRef.current = {
+        seq: listSeqRef.current,
+        scope: buildQuery,
+        revision: revisionRef.current,
+      };
       return;
     }
     await executeRefresh();
-  }, [activeQueryRef, buildQuery, executeRefresh, pagingRef]);
+  }, [
+    activeQueryRef,
+    buildQuery,
+    executeRefresh,
+    isCurrentContext,
+    listSeqRef,
+    pagingRef,
+    revisionRef,
+  ]);
 
   const flushPendingHistoryRefresh = useCallback(() => {
-    if (!pendingRef.current || inFlightRef.current || pagingRef.current) return;
-    pendingRef.current = false;
-    void executeRefresh();
-  }, [executeRefresh, pagingRef]);
+    if (
+      !isCurrentContext(pendingRef.current) ||
+      isCurrentContext(inFlightRef.current) ||
+      pagingRef.current
+    ) {
+      return;
+    }
+    pendingRef.current = null;
+    void latestExecuteRef.current();
+  }, [isCurrentContext, pagingRef]);
 
   return { refreshHistoryWindow, flushPendingHistoryRefresh };
 }

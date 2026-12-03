@@ -26,21 +26,22 @@ var backoffSchedule = []time.Duration{
 const maxSyncCycleDuration = 4 * time.Minute
 
 type SyncWorker struct {
-	accountID        string
-	sess             *profilemgr.Session
-	tm               *oauth.TokenManager
-	bus              *events.Bus
-	hooks            PipelineHooks
-	sem              chan struct{}
-	ctx              context.Context
-	cancel           context.CancelFunc
-	wakeCh           chan struct{}
-	wg               sync.WaitGroup
-	state            workerStateTracker
-	dialIMAP         func(ctx context.Context, cfg mailproto.EndpointConfig, unilateral *imapclient.UnilateralDataHandler) (*imapclient.Client, error)
-	connectBackoffs  []time.Duration
-	connectJitterMax *time.Duration
-	imapBodyFailures map[string]*imapBodyFailures // 仅普通同步循环读写。
+	accountID         string
+	sess              *profilemgr.Session
+	tm                *oauth.TokenManager
+	bus               *events.Bus
+	hooks             PipelineHooks
+	sem               chan struct{}
+	ctx               context.Context
+	cancel            context.CancelFunc
+	wakeCh            chan struct{}
+	wg                sync.WaitGroup
+	state             workerStateTracker
+	dialIMAP          func(ctx context.Context, cfg mailproto.EndpointConfig, unilateral *imapclient.UnilateralDataHandler) (*imapclient.Client, error)
+	connectBackoffs   []time.Duration
+	connectJitterMax  *time.Duration
+	imapBodyFailures  map[string]*imapBodyFailures // 仅普通同步循环读写。
+	singleBodyTimeout time.Duration
 }
 
 func newSyncWorker(parent context.Context, sess *profilemgr.Session, accountID string, tm *oauth.TokenManager, bus *events.Bus, hooks PipelineHooks, sem chan struct{}) *SyncWorker {

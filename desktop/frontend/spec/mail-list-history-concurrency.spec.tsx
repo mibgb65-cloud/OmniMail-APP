@@ -9,7 +9,6 @@ import {
 } from "../src/state/mailFilter";
 import {
   MAX_HISTORY_REFRESH_PAGES,
-  mergeHistoryRefreshWindow,
   planHistoryRefreshPages,
 } from "../src/state/mailHistoryRefreshMerge";
 import { useMailStore } from "../src/state/useMailStore";
@@ -17,6 +16,7 @@ import {
   makeHistoryMail,
   makeHistoryPage,
   makeHistoryRange,
+  sliceKeysetPage,
   type MailListPage,
 } from "./mailListHistoryFixtures";
 
@@ -107,12 +107,10 @@ it("loadMore 并发进行中收到历史刷新通知时延后衔接，按新深�
   });
   const callsDuringLoadMore = api.listMessages.mock.calls.length;
 
-  // 在 loadMore 飞行中触发历史刷新：仅标 pending，不抢发请求
   refreshPhase = true;
   act(() => store.refreshAfterMailDelta([], { "acc-qq": ["inbox"] }));
   expect(api.listMessages).toHaveBeenCalledTimes(callsDuringLoadMore);
 
-  // loadMore 完成后自动衔接执行 3 页历史刷新，列表保持 150 封且不回退游标
   await act(async () => {
     resolvePage3(
       makeHistoryPage(makeHistoryRange(101, 50), 200, "c3", true, 240),
@@ -127,7 +125,7 @@ it("loadMore 并发进行中收到历史刷新通知时延后衔接，按新深�
   expect(store.hasMore).toBe(true);
 });
 
-it("超 20 页深滚刷新时保留 1000 封之后的尾部条目与深尾游标，且共享分页大小常量一致", async () => {
+it("1100 封深尾在第 1000 封后插入 30 封新历史：不跨过新信、不假报已显示全部且续滚全量不漏", async () => {
   const q = buildBackendSearchQuery({
     activeFolder: "inbox",
     activeAccountId: null,
@@ -142,59 +140,51 @@ it("超 20 页深滚刷新时保留 1000 封之后的尾部条目与深尾游标
     exceededCap: true,
   });
 
-  let stage: "initial" | "refresh" = "initial";
-  api.listMessages.mockImplementation(async (query) => {
-    const idx = query.cursor ? Number(query.cursor.replace("p", "")) : 0;
-    const start = idx * MAIL_LIST_PAGE_SIZE + 1;
-    if (stage === "initial") {
-      const next = idx + 1 < 22 ? `p${idx + 1}` : "c22-deep";
-      return makeHistoryPage(
-        makeHistoryRange(start, 50),
-        1200,
-        next,
-        true,
-        1500,
-      );
-    }
-    const items =
-      idx === 0
-        ? [
-            makeHistoryMail(1),
-            makeHistoryMail(2, "hist-top"),
-            ...makeHistoryRange(3, 48),
-          ]
-        : makeHistoryRange(start, 50);
-    return makeHistoryPage(items, 1250, `p${idx + 1}`, false, 1500);
-  });
+  // 初始 1,100 封有序表（时间戳每隔 1000ms 递减）
+  let db = makeHistoryRange(1, 1100);
+  api.listMessages.mockImplementation(async (query) =>
+    sliceKeysetPage(db, query.cursor, query.limit ?? MAIL_LIST_PAGE_SIZE),
+  );
 
   await act(async () => root.render(<Harness />));
   for (let p = 1; p < 22; p++) {
     await act(async () => await store.loadMore(false));
   }
   expect(store.mails.length).toBe(1100);
-  expect(store.nextCursor).toBe("c22-deep");
-  expect(store.hasRemoteMore).toBe(true);
+  expect(store.hasMore).toBe(false);
+  expect(store.nextCursor).toBe("");
 
-  stage = "refresh";
+  // 在第 1,000 封与第 1,001 封之间插入 30 封新回填邮件（总计 1,130 封）
+  const boundaryTs = db[999].receivedAtUnixMs;
+  const inserted = Array.from({ length: 30 }, (_, i) => ({
+    ...makeHistoryMail(1000, `gap-new-${i + 1}`),
+    receivedAtUnixMs: boundaryTs - (i + 1) * 10,
+  }));
+  db = [...db.slice(0, 1000), ...inserted, ...db.slice(1000)];
+
   const callsBeforeRefresh = api.listMessages.mock.calls.length;
   await act(async () =>
     store.refreshAfterMailDelta([], { "acc-qq": ["inbox"] }),
   );
 
+  // 触及 20 页上限时停在连续已核实的第 1,000 封，暴露真实 nextCursor (hasMore=true)，绝不假报已显示全部
   expect(api.listMessages.mock.calls.length - callsBeforeRefresh).toBe(20);
-  expect(store.mails.length).toBe(1100);
-  expect(store.mails.some((m) => m.id === "hist-top")).toBe(true);
-  expect(store.mails[store.mails.length - 1].id).toBe("mail-1100");
-  expect(store.nextCursor).toBe("c22-deep");
-  expect(store.hasRemoteMore).toBe(true);
-  expect(store.totalCount).toBe(1250);
+  expect(store.mails.length).toBe(1000);
+  expect(store.totalCount).toBe(1130);
+  expect(store.hasMore).toBe(true);
+  expect(store.nextCursor).toBe(`${boundaryTs}:mail-1000`);
 
-  // 若本地已无后续游标（preserveTail=false），不拼接旧尾部
-  const truncated = mergeHistoryRefreshWindow(
-    makeHistoryRange(1, 1100),
-    makeHistoryRange(1, 300),
-    false,
-  );
-  expect(truncated.preservedTail).toBe(false);
-  expect(truncated.items.length).toBe(300);
+  // 继续滚动 loadMore 3 页，从第 20 页真实游标无缝补齐全部 130 封（30 封新信 + 原 100 封旧尾），1 封不漏
+  await act(async () => await store.loadMore(false));
+  await act(async () => await store.loadMore(false));
+  await act(async () => await store.loadMore(false));
+
+  expect(store.mails.length).toBe(1130);
+  expect(store.hasMore).toBe(false);
+  const idSet = new Set(store.mails.map((m) => m.id));
+  expect(idSet.size).toBe(1130);
+  for (let i = 1; i <= 30; i++) {
+    expect(idSet.has(`gap-new-${i}`)).toBe(true);
+  }
+  expect(idSet.has("mail-1100")).toBe(true);
 });

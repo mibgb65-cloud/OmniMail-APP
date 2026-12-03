@@ -64,7 +64,9 @@ func updateMailboxSyncCursors(
 		nextLast = highestUID
 	}
 	nextOldest := prevOldestUID
-	if lowestUID > 0 && (nextOldest == 0 || lowestUID < nextOldest) {
+	if lowestUID == 0 {
+		nextOldest = 0 // 没有新的连续低水位，不能用 SELECT 前的旧快照覆盖已写入的历史缺口。
+	} else if nextOldest == 0 || lowestUID < nextOldest {
 		nextOldest = lowestUID
 	}
 
@@ -83,6 +85,30 @@ func updateMailboxSyncCursors(
 		SET last_uid=MAX(last_uid,?), oldest_uid=CASE WHEN oldest_uid=0 OR (? > 0 AND ? < oldest_uid) THEN ? ELSE oldest_uid END,
 		    history_exhausted=MAX(history_exhausted,?), total_count=?, updated_at=? WHERE id=? AND uid_validity=?`,
 		nextLast, nextOldest, nextOldest, nextOldest, exhausted, remoteTotal, nowMs, mbID, validity)
+	return err
+}
+
+func finishInitialIMAPSync(db *sql.DB, mbID string, prevOldest, high, low uint32, count int,
+	sel *imap.SelectData, validity, skipped uint32) error {
+	if skipped != 0 {
+		return reopenIMAPHistoryGap(db, mbID, high, validity, skipped)
+	}
+	return updateMailboxSyncCursors(db, mbID, 0, prevOldest, high, low, count, sel.NumMessages, validity, true)
+}
+
+func reopenIMAPHistoryGap(db *sql.DB, mbID string, high, validity, skipped uint32) error {
+	// 回填的 < oldest 边界必须包含最高的跳过 UID，不能把这些邮件算作历史已耗尽。
+	boundary := skipped + 1
+	res, err := db.Exec(`UPDATE remote_mailboxes SET last_uid=MAX(last_uid,?), oldest_uid=?, history_exhausted=0,
+		updated_at=? WHERE id=? AND uid_validity=?`,
+		high, boundary, time.Now().UnixMilli(), mbID, validity)
+	if err != nil {
+		return err
+	}
+	n, err := res.RowsAffected()
+	if err == nil && n != 1 {
+		return errBackfillMailboxChanged
+	}
 	return err
 }
 

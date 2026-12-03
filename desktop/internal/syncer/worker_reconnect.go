@@ -27,7 +27,8 @@ type syncMailboxOptions struct {
 	Changes             *syncMessageChanges
 	ExpectedUIDValidity *uint32
 	OnMissingUID        func(imap.UID)
-	OnBodyFailure       func(imap.UID, error) bool
+	OnIsolatedBody      func(imap.UID)
+	singleBodyTimeout   time.Duration
 	bodyFailures        *imapBodyFailures
 }
 
@@ -135,7 +136,7 @@ func (w *SyncWorker) syncBoxesWithReconnect(
 ) ([]string, bool, bool, []string, *imapclient.Client) {
 	var allAdded, folderErrors []string
 	var syncedBox, failedBox, syncingOtherFolders bool
-	opts := syncMailboxOptions{Ctx: cycleCtx, ProfileDir: w.sess.ProfileDir, Reconnect: reconnect, Changes: changes}
+	opts := syncMailboxOptions{Ctx: cycleCtx, ProfileDir: w.sess.ProfileDir, Reconnect: reconnect, Changes: changes, singleBodyTimeout: w.singleBodyTimeout}
 
 	for _, mb := range boxes {
 		if mb.NoSelect || mb.LocalFolder == "custom" {

@@ -28,6 +28,16 @@ func imapContextErr(ctx context.Context) error {
 	return ctx.Err()
 }
 
+func imapCancellation(ctx context.Context, err error) error {
+	if ctxErr := imapContextErr(ctx); ctxErr != nil {
+		return ctxErr
+	}
+	if errors.Is(err, context.Canceled) {
+		return context.Canceled
+	}
+	return nil
+}
+
 func dialIMAPIfActive(ctx context.Context, dial imapReconnectFunc) (*imapclient.Client, error) {
 	if err := imapContextErr(ctx); err != nil {
 		return nil, err

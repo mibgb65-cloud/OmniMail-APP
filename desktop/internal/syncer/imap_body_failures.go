@@ -6,15 +6,19 @@ import (
 	"fmt"
 
 	"github.com/emersion/go-imap/v2"
+
+	"omnimail/internal/mailproto"
 )
 
 const maxIMAPBodyFailureCycles = 3
+const maxIMAPBodyFailureUIDs = 32
 
 type imapBodyFailures struct {
-	validity uint32
-	counts   map[imap.UID]int
-	next     map[imap.UID]int
-	retry    bool
+	validity       uint32
+	counts         map[imap.UID]int
+	next           map[imap.UID]int
+	retry          bool
+	highestSkipped uint32
 }
 
 func (w *SyncWorker) nextIMAPBodyFailures(mailbox string) *imapBodyFailures {
@@ -44,46 +48,75 @@ func (w *SyncWorker) consumeIMAPBodyRetry() bool {
 	return retry
 }
 
+func (w *SyncWorker) pruneIMAPBodyFailures(boxes []mailproto.DiscoveredMailbox) {
+	active := make(map[string]bool, len(boxes))
+	for _, box := range boxes {
+		if !box.NoSelect && box.LocalFolder != "custom" {
+			active[box.RemoteName] = true
+		}
+	}
+	for mailbox := range w.imapBodyFailures {
+		if !active[mailbox] {
+			delete(w.imapBodyFailures, mailbox)
+		}
+	}
+}
+
 func (s *imapBodyFailures) begin(validity uint32) {
 	if s.validity != validity {
 		s.validity, s.counts = validity, nil
 	}
 	s.next = make(map[imap.UID]int)
 	s.retry = false
+	s.highestSkipped = 0
 }
 
-func (s *imapBodyFailures) maySkip(db *sql.DB, opts syncMailboxOptions, account string, uid imap.UID, err error) bool {
-	if !isSkippableBodyError(err) || imapContextErr(opts.Ctx) != nil {
-		return false
+func (s *imapBodyFailures) record(uid imap.UID) int {
+	if n := s.next[uid]; n > 0 {
+		return n
 	}
-	n, seen := s.next[uid]
-	if !seen {
-		n = min(s.counts[uid]+1, maxIMAPBodyFailureCycles)
-		s.next[uid] = n
-		if n == maxIMAPBodyFailureCycles {
-			AppendSyncLog(db, opts.ProfileDir, account, "IMAP", "warn", "message-fetch-skip", 0,
-				fmt.Sprintf("UID=%d 连续 %d 轮无法拉取正文，普通同步已跳过该邮件", uid, n), "")
+	if len(s.next) >= maxIMAPBodyFailureUIDs {
+		var largest imap.UID
+		for prior := range s.next {
+			largest = max(largest, prior)
 		}
+		if uid >= largest {
+			return 0
+		}
+		delete(s.next, largest)
 	}
-	s.retry = s.retry || n < maxIMAPBodyFailureCycles
-	return n >= maxIMAPBodyFailureCycles
+	n := min(s.counts[uid]+1, maxIMAPBodyFailureCycles)
+	s.next[uid] = n
+	return n
 }
 
 var errIMAPNeedsBodyRetry = errors.New("部分邮件正文需要在下一轮普通同步重试")
 
-func isSkippableBodyError(err error) bool {
-	if errors.Is(err, errIMAPEmptyBody) {
-		return true
+func applyOrdinaryBodyBudget(db *sql.DB, opts syncMailboxOptions, account string, isolated []imap.UID, confirmed map[imap.UID]bool) error {
+	if err := imapContextErr(opts.Ctx); err != nil {
+		return err
 	}
-	var status *imap.Error
-	if !errors.As(err, &status) || !imapRejectedCommand(err) {
-		return false
+	s := opts.bodyFailures
+	for _, uid := range isolated {
+		if s != nil {
+			s.record(uid)
+		}
 	}
-	// 权限、认证及临时服务错误未证明是单信问题，不能消耗跳过预算。
-	switch status.Code {
-	case "", imap.ResponseCodeCorruption, imap.ResponseCodeParse:
-		return true
-	default:
-		return false
+	var firstErr error
+	for _, uid := range isolated {
+		if s == nil || s.next[uid] < maxIMAPBodyFailureCycles {
+			if s != nil {
+				s.retry = true
+			}
+			if firstErr == nil {
+				firstErr = uidBodyError(uid, errIMAPNeedsBodyRetry)
+			}
+			continue
+		}
+		confirmed[uid] = true
+		s.highestSkipped = max(s.highestSkipped, uint32(uid))
+		AppendSyncLog(db, opts.ProfileDir, account, "IMAP", "warn", "message-fetch-skip", 0,
+			fmt.Sprintf("UID=%d 连续 %d 轮确认单信正文不可用，普通同步已跳过该邮件", uid, maxIMAPBodyFailureCycles), "")
 	}
+	return firstErr
 }

@@ -93,13 +93,12 @@ func TestHistoryIMAPMissingBodiesUseOneRangeAndDoNotSkipPresentUIDs(t *testing.T
 func TestIMAPBodyFailureBudgetResetsOnUIDValidityAndExcludesUnsafeErrors(t *testing.T) {
 	s := &imapBodyFailures{validity: 1, counts: map[imap.UID]int{5: 2}}
 	s.begin(2)
-	s.counts = map[imap.UID]int{7: 2}
-	opts := syncMailboxOptions{Ctx: context.Background()}
-	if s.maySkip(nil, opts, "", 5, errIMAPEmptyBody) {
+	if n := s.record(5); n != 1 {
 		t.Fatal("旧 UIDValidity 的失败不能继承")
 	}
-	for _, err := range []error{context.Canceled, context.DeadlineExceeded, &imap.Error{Type: imap.StatusResponseTypeNo, Code: imap.ResponseCodeNoPerm}} {
-		if s.maySkip(nil, opts, "", 7, err) || s.next[7] != 0 {
+	for _, err := range []error{context.Canceled, &imap.Error{Type: imap.StatusResponseTypeNo, Code: imap.ResponseCodeNoPerm}} {
+		issue := classifyIMAPBodyIssue(err)
+		if issue.isolation || issue.needsPeer || issue.mayBeGone {
 			t.Fatalf("未确认的邮箱错误不应消耗跳过预算：%v", err)
 		}
 	}

@@ -101,10 +101,13 @@ export function useDesktopBridge(deps: DesktopBridgeDeps) {
     [deps],
   );
 
-  const mailDelta = useMailDeltaCoalescer((mergedIds, historyByAccount) => {
-    deps.onMailDelta(mergedIds, historyByAccount);
-    void deps.refreshAccountsOnly().catch(() => undefined);
-  }, 250);
+  const mailDelta = useMailDeltaCoalescer(
+    (mergedIds, historyByAccount, meta) => {
+      deps.onMailDelta(mergedIds, historyByAccount, meta);
+      void deps.refreshAccountsOnly().catch(() => undefined);
+    },
+    250,
+  );
 
   useDesktopRuntimeEvents({
     onTrayCompose,

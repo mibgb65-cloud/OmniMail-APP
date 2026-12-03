@@ -124,6 +124,7 @@ it("useDesktopRuntimeEvents 重渲染时不重复解绑重订并始终触发最�
     payload: {
       accountId: "acc-qq",
       addedIds: ["m-new"],
+      hasNormalDelta: true,
       historyFolders: ["inbox"],
     },
   });

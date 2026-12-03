@@ -29,6 +29,11 @@ export interface RawMailDeltaInput {
   addedIds?: readonly string[];
   accountId?: string;
   historyFolders?: readonly string[];
+  hasNormalDelta?: boolean;
+}
+
+export interface MailDeltaMeta {
+  hasNormalDelta: boolean;
 }
 
 export interface HistoryScopeMatchContext {
@@ -48,14 +53,20 @@ function isValidToken(value: unknown): value is string {
   );
 }
 
+function hasValidTokens(value: unknown): boolean {
+  return Array.isArray(value) && value.some(isValidToken);
+}
+
 export function parseMailDeltaEvent(payload: unknown): RawMailDeltaInput {
   if (!payload || typeof payload !== "object") {
-    return { addedIds: [] };
+    return { addedIds: [], hasNormalDelta: true };
   }
   const obj = payload as Record<string, unknown>;
   const addedIds = Array.isArray(obj.addedIds)
     ? obj.addedIds.filter(isValidToken)
     : [];
+  const hasUpdatedOrRemoved =
+    hasValidTokens(obj.updatedIds) || hasValidTokens(obj.removedIds);
   const accountId = isValidToken(obj.accountId) ? obj.accountId : undefined;
   const historySet = new Set<string>();
   if (Array.isArray(obj.historyFolders)) {
@@ -67,8 +78,11 @@ export function parseMailDeltaEvent(payload: unknown): RawMailDeltaInput {
       }
     }
   }
+  const hasNormalDelta =
+    addedIds.length > 0 || hasUpdatedOrRemoved || historySet.size === 0;
   return {
     addedIds,
+    hasNormalDelta,
     ...(accountId ? { accountId } : {}),
     ...(historySet.size > 0 ? { historyFolders: [...historySet] } : {}),
   };

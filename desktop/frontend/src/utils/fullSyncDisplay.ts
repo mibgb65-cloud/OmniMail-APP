@@ -31,8 +31,9 @@ export function formatFullSyncFolder(
 export function calcFullSyncPercent(st?: FullSyncState): number {
   if (!st) return 0;
   if (st.state === "completed") return 100;
-  if (st.remoteTotal > 0) {
-    const pct = Math.round((st.localSynced / st.remoteTotal) * 100);
+  const remote = Math.max(st.remoteTotal, st.localSynced);
+  if (remote > 0) {
+    const pct = Math.round((st.localSynced / remote) * 100);
     return Math.max(0, Math.min(99, pct));
   }
   return st.state === "running" ? 15 : 0;
@@ -63,13 +64,12 @@ export function formatFullSyncStatusText(
     if ((st.currentFolderTotal ?? 0) > 0) {
       const folderLocal = Math.max(0, st.currentFolderSynced ?? 0);
       const folderRemote = Math.max(st.currentFolderTotal ?? 0, folderLocal);
-      const acctRemote = Math.max(remote, folderRemote);
       return t("fullSync.statusRunningFolder", {
         folder,
         folderLocal,
         folderRemote,
         local,
-        remote: acctRemote,
+        remote,
       });
     }
     return remote > 0

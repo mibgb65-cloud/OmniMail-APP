@@ -3,6 +3,7 @@ import {
   mergeHistoryFolders,
   snapshotHistoryFolders,
   type HistoryFoldersByAccount,
+  type MailDeltaMeta,
   type RawMailDeltaInput,
 } from "./historyMailDelta.ts";
 
@@ -28,6 +29,7 @@ export function createMailDeltaCoalescer(
   onFlush: (
     addedIds: string[],
     historyByAccount: HistoryFoldersByAccount,
+    meta: MailDeltaMeta,
   ) => void,
   windowMs = 250,
   schedule: typeof setTimeout = setTimeout,
@@ -35,6 +37,7 @@ export function createMailDeltaCoalescer(
 ): MailDeltaCoalescer {
   const pendingIds = new Set<string>();
   const pendingHistory = new Map<string, Set<string>>();
+  let pendingNormalDelta = false;
   let timer: ReturnType<typeof setTimeout> | null = null;
 
   const clearPending = () => {
@@ -44,34 +47,55 @@ export function createMailDeltaCoalescer(
     }
     pendingIds.clear();
     pendingHistory.clear();
+    pendingNormalDelta = false;
   };
 
   const runFlush = () => {
     timer = null;
     const merged = [...pendingIds];
     const history = snapshotHistoryFolders(pendingHistory);
+    const hasNormalDelta = pendingNormalDelta;
     pendingIds.clear();
     pendingHistory.clear();
-    onFlush(merged, history);
+    pendingNormalDelta = false;
+    onFlush(merged, history, { hasNormalDelta });
   };
 
   return {
     push(input?: MailDeltaPushInput) {
-      if (isStringArray(input)) {
+      if (input === undefined) {
+        pendingNormalDelta = true;
+      } else if (isStringArray(input)) {
+        pendingNormalDelta = true;
         for (const id of input) {
           if (id) pendingIds.add(id);
         }
-      } else if (input && typeof input === "object") {
+      } else if (typeof input === "object") {
+        let addedCount = 0;
         if (input.addedIds) {
           for (const id of input.addedIds) {
-            if (id) pendingIds.add(id);
+            if (id) {
+              pendingIds.add(id);
+              addedCount++;
+            }
           }
         }
+        const beforeHistoryCount = pendingHistory.size;
         mergeHistoryFolders(
           pendingHistory,
           input.accountId,
           input.historyFolders,
         );
+        const hasHistory =
+          Boolean(input.historyFolders && input.historyFolders.length > 0) ||
+          pendingHistory.size > beforeHistoryCount;
+        if (
+          input.hasNormalDelta === true ||
+          addedCount > 0 ||
+          (input.hasNormalDelta !== false && !hasHistory)
+        ) {
+          pendingNormalDelta = true;
+        }
       }
       if (timer === null) {
         timer = schedule(runFlush, windowMs);
@@ -92,6 +116,7 @@ export function useMailDeltaCoalescer(
   onFlush: (
     addedIds: string[],
     historyByAccount: HistoryFoldersByAccount,
+    meta: MailDeltaMeta,
   ) => void,
   windowMs = 250,
 ): {
@@ -107,7 +132,7 @@ export function useMailDeltaCoalescer(
 
   useEffect(() => {
     const inst = createMailDeltaCoalescer(
-      (ids, history) => flushRef.current(ids, history),
+      (ids, history, meta) => flushRef.current(ids, history, meta),
       windowMs,
     );
     coalescerRef.current = inst;

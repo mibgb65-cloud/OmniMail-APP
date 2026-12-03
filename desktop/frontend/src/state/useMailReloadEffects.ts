@@ -5,6 +5,7 @@ import {
   hasHistoryDelta,
   isHistoryDeltaRelevantToScope,
   type HistoryFoldersByAccount,
+  type MailDeltaMeta,
 } from "./historyMailDelta";
 import {
   hasActiveSearchCriteria,
@@ -63,6 +64,7 @@ export function useMailReloadEffects({
   const refreshAfterMailDelta = (
     addedIds: readonly string[] = [],
     historyByAccount?: HistoryFoldersByAccount,
+    meta?: MailDeltaMeta,
   ) => {
     if (!listActive) {
       markListStale?.();
@@ -71,6 +73,9 @@ export function useMailReloadEffects({
     }
     const wouldReload = shouldReloadOnMailDelta(filterTab);
     const hasHistory = hasHistoryDelta(historyByAccount);
+    const hasNormalDelta = meta
+      ? meta.hasNormalDelta
+      : addedIds.length > 0 || !hasHistory;
     const historyRelevant =
       hasHistory &&
       isHistoryDeltaRelevantToScope(historyByAccount, {
@@ -101,7 +106,7 @@ export function useMailReloadEffects({
       return;
     }
 
-    if (hasHistory && addedIds.length === 0) {
+    if (hasHistory && !hasNormalDelta) {
       void refreshCounts();
       return;
     }
