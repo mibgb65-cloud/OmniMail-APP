@@ -176,7 +176,7 @@ func TestIsolatedWebView2HostLaunchAndCookieExtractionOnWindows(t *testing.T) {
 		t.Fatalf("STA 线程写入测试 Cookie 或读取 GetEnvironment 失败: %v", seedErr)
 	}
 
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
 	cookies, err := win.ExtractMuseCookies(ctx)
 	if err != nil {

@@ -20,6 +20,17 @@ func (s *Scheduler) notifyWake() {
 	}
 }
 
+func (s *Scheduler) spawnProcessDueJobs(sess *profilemgr.Session) {
+	if s == nil || sess == nil {
+		return
+	}
+	s.asyncWG.Add(1)
+	go func() {
+		defer s.asyncWG.Done()
+		s.processDueJobs(sess.Ctx, sess)
+	}()
+}
+
 func (s *Scheduler) runTickerLoop(ctx context.Context, sess *profilemgr.Session) {
 	// 启动时立即补扫一次；无待发任务时进入零轮询休眠，仅在新入队或最近到期时间点唤醒。
 	for {

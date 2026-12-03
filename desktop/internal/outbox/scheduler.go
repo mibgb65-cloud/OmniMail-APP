@@ -24,6 +24,8 @@ type TransportFunc func(ctx context.Context, cfg mailproto.EndpointConfig, from 
 // Scheduler 管理持久化发件队列（撤销发送窗口、定时发送、断网退避重发与 Sent 同步）。
 type Scheduler struct {
 	mu                sync.Mutex
+	deliverMu         sync.Mutex
+	asyncWG           sync.WaitGroup
 	sess              *profilemgr.Session
 	tm                *oauth.TokenManager
 	bus               *events.Bus
@@ -84,6 +86,7 @@ func (s *Scheduler) OnSessionClosing(sess *profilemgr.Session) {
 		cancel()
 		<-done
 	}
+	s.asyncWG.Wait()
 }
 
 func (s *Scheduler) OnSettingsChanged(_ *profilemgr.Session, _ config.AppSettings) {}
