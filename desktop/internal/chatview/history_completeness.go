@@ -21,16 +21,13 @@ func computeHistoryCompleteness(db *sql.DB, scopedAccountIDs []string, convAccou
 	}
 	query := `
 		SELECT rm.account_id, rm.total_count, rm.oldest_uid, rm.history_exhausted,
-		       (SELECT COUNT(1) FROM messages m WHERE m.remote_mailbox_id = rm.id)
+		       (SELECT COUNT(1) FROM messages m WHERE m.account_id=rm.account_id AND m.remote_mailbox_id=rm.id)
 		FROM remote_mailboxes rm
 		WHERE rm.local_folder IN ('inbox', 'sent', 'archive')`
 	var args []any
 	if len(targetIDs) > 0 {
-		ph := strings.TrimRight(strings.Repeat("?,", len(targetIDs)), ",")
-		query += ` AND rm.account_id IN (` + ph + `)`
-		for _, id := range targetIDs {
-			args = append(args, id)
-		}
+		query += ` AND rm.account_id IN (SELECT value FROM json_each(?))`
+		args = append(args, jsonValues(targetIDs))
 	}
 	rows, err := db.Query(query, args...)
 	if err != nil {

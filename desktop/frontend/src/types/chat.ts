@@ -128,6 +128,7 @@ export interface ChatBubble {
   trimmedQuoteLines?: number;
   hasTrimmedQuote?: boolean;
   bodyHtml?: string;
+  hasBodyHtml?: boolean;
   preferRichHtml?: boolean;
   hasRemoteImages?: boolean;
   remoteImagesAllowed?: boolean;
@@ -160,4 +161,8 @@ export interface ChatConversationDetail {
   historyIncomplete?: boolean;
   remoteRemaining?: number;
   historyAccountIds?: string[];
+  hasMoreOlder?: boolean;
+  nextBeforeCursor?: string;
+  totalMessageCount?: number;
+  allMessageIds?: string[];
 }

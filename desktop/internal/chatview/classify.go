@@ -21,8 +21,11 @@ type rawChatMsg struct {
 	snippet     string
 	bodyText    string
 	bodyHTML    string
-	rawHeaders  string
 	secJSON     string
+	preview     string
+	digestVer   int
+	autoSignal  bool
+	richLayout  bool
 	sentAt      int64
 	receivedAt  int64
 	unread      int
@@ -96,7 +99,7 @@ func classifyMessage(idx *identityIndex, m rawChatMsg) msgClassification {
 		})
 	}
 
-	autoSig := isAutomatedMailSignal(sEmail, m.rawHeaders, m.bodyText, m.bodyHTML)
+	autoSig := m.autoSignal
 	if len(extPeers) >= 2 && !autoSig {
 		tid := strings.TrimSpace(m.threadID)
 		if tid == "" {

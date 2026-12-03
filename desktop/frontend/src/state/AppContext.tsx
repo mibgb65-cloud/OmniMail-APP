@@ -3,12 +3,14 @@ import {
   useContext,
   useEffect,
   useRef,
+  useState,
   type ReactNode,
 } from "react";
 import { useAccountConnectStore } from "./useAccountConnectStore";
 import { useAiStore } from "./useAiStore";
 import { useAppActions } from "./useAppActions";
 import { useAppSwitchLifecycle } from "./useAppSwitchLifecycle";
+import { readInitialChatViewMode } from "./useChatPrefsState";
 import { useComposeStore } from "./useComposeStore";
 import { useDesktopBridge } from "./useDesktopBridge";
 import { useFullSyncStore } from "./useFullSyncStore";
@@ -33,7 +35,13 @@ const AppContext = createContext<AppContextValue | null>(null);
 function useAppController() {
   const viewport = useViewportMode();
   const workspace = useWorkspaceStore();
-  const mailStore = useMailStore(workspace.settings.blockRemoteImages);
+  const [mailViewMode, setMailViewMode] = useState(readInitialChatViewMode);
+  const [mailDeltaTick, setMailDeltaTick] = useState(0);
+  const mailListActive = workspace.screen !== "mail" || mailViewMode !== "chat";
+  const mailStore = useMailStore(
+    workspace.settings.blockRemoteImages,
+    mailListActive,
+  );
   const aiStore = useAiStore();
   const toastStore = useToasts();
   const fullSyncStore = useFullSyncStore(
@@ -93,10 +101,17 @@ function useAppController() {
 
   const desktopBridge = useDesktopBridge({
     ...workspace,
-    ...useNotificationMailBridge(workspace, mailStore.notificationActions),
+    ...useNotificationMailBridge(
+      workspace,
+      mailStore.notificationActions,
+      setMailViewMode,
+    ),
     onResetStoresForSwitch,
     onFullSyncProgress: fullSyncStore.upsertProgress,
-    onMailDelta: mailStore.refreshAfterMailDelta,
+    onMailDelta: (addedIds) => {
+      mailStore.refreshAfterMailDelta(addedIds);
+      setMailDeltaTick((tick) => tick + 1);
+    },
     openNewCompose: composeStore.openNewCompose,
     updateComposeDraft: composeStore.updateDraft,
     pushToast: toastStore.pushToast,
@@ -151,6 +166,9 @@ function useAppController() {
     desktopBridge,
     connectStore,
     mailStore,
+    mailViewMode,
+    setMailViewMode,
+    mailDeltaTick,
     museStore,
     workBuddyStore,
     composeStore,

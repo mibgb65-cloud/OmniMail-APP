@@ -1,24 +1,25 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { chatApi } from "../services/backendClient";
 import type { EmailAccount } from "../types/account";
-import type {
-  ChatConversationDetail,
-  ChatConversationList,
-  ChatTabId,
-} from "../types/chat";
+import type { ChatConversationDetail, ChatTabId } from "../types/chat";
 import type { FolderId, MailItem } from "../types/mail";
 import type { ContactItem } from "../types/workspace";
+import {
+  EMPTY_CHAT_LIST,
+  mergeIncrementalChatDetail,
+  resolveSelectedPeerKey,
+  syncConversationReadOnOpen,
+} from "./chatDetailMerge";
 import { isWailsDesktop } from "./storageHelpers";
-
-const EMPTY_LIST: ChatConversationList = {
-  vipPins: [],
-  items: [],
-  directCount: 0,
-  groupCount: 0,
-  automatedCount: 0,
-  automatedUnread: 0,
-  automatedPreview: "",
-};
+import { useChatDeltaRefresh } from "./useChatDeltaRefresh";
+import { useChatDetailPaging } from "./useChatDetailPaging";
 
 interface ChatViewDataParams {
   enabled: boolean;
@@ -31,6 +32,8 @@ interface ChatViewDataParams {
   mails: MailItem[];
   contacts: ContactItem[];
   accounts: EmailAccount[];
+  mailDeltaTick?: number;
+  blockRemoteImages?: boolean;
   markMailRead: (ids: string[], unread: boolean) => unknown;
 }
 
@@ -45,15 +48,24 @@ export function useChatViewData({
   mails,
   contacts,
   accounts,
+  mailDeltaTick = 0,
+  blockRemoteImages,
   markMailRead,
 }: ChatViewDataParams) {
-  const [listData, setListData] = useState<ChatConversationList>(EMPTY_LIST);
+  const [listData, setListData] = useState(EMPTY_CHAT_LIST);
   const [selectedPeerKey, setSelectedPeerKey] = useState("");
   const [detail, setDetail] = useState<ChatConversationDetail | null>(null);
   const [loadingList, setLoadingList] = useState(false);
   const [loadingDetail, setLoadingDetail] = useState(false);
   const reqSeqRef = useRef(0);
   const detailSeqRef = useRef(0);
+  const selectedPeerRef = useRef(selectedPeerKey);
+  const demoFallbackRef = useRef({ mails, contacts, accounts });
+
+  useLayoutEffect(() => {
+    demoFallbackRef.current = { mails, contacts, accounts };
+    selectedPeerRef.current = selectedPeerKey;
+  }, [accounts, contacts, mails, selectedPeerKey]);
 
   const accountIds = useMemo(
     () => (activeAccountId ? [activeAccountId] : []),
@@ -63,122 +75,109 @@ export function useChatViewData({
     () => (activeLabelId ? [activeLabelId] : []),
     [activeLabelId],
   );
-  const demoFallback = useMemo(
-    () => ({ mails, contacts, accounts }),
+  const demoDepsKey = useMemo(
+    () => (isWailsDesktop() ? null : { mails, contacts, accounts }),
     [accounts, contacts, mails],
   );
 
-  const reloadList = useCallback(() => {
+  const reloadList = useCallback(async () => {
     const seq = ++reqSeqRef.current;
-    return Promise.resolve()
-      .then(() => {
-        setLoadingList(true);
-        return chatApi.listConversations(
-          {
-            keyword: searchQuery,
-            accountIds,
-            folder: activeFolder,
-            labelIds,
-            tab: activeTab,
-            vipBoost: vipPinBoost,
-          },
-          demoFallback,
-        );
-      })
-      .then((next) => {
-        if (seq !== reqSeqRef.current) return;
-        setListData(next);
-        setSelectedPeerKey((prev) => {
-          if (prev && next.items.some((it) => it.peerKey === prev)) return prev;
-          if (
-            activeTab === "direct" &&
-            prev &&
-            next.vipPins.some((p) => p.peerKey === prev)
-          )
-            return prev;
-          return next.items[0]?.peerKey ?? "";
-        });
-      })
-      .finally(() => {
-        if (seq === reqSeqRef.current) setLoadingList(false);
-      });
-  }, [
-    accountIds,
-    activeFolder,
-    activeTab,
-    demoFallback,
-    labelIds,
-    searchQuery,
-    vipPinBoost,
-  ]);
+    setLoadingList(true);
+    try {
+      const next = await chatApi.listConversations(
+        {
+          keyword: searchQuery,
+          accountIds,
+          folder: activeFolder,
+          labelIds,
+          tab: activeTab,
+          vipBoost: vipPinBoost,
+        },
+        demoFallbackRef.current,
+      );
+      if (seq !== reqSeqRef.current) return;
+      setListData(next);
+      setSelectedPeerKey((prev) =>
+        resolveSelectedPeerKey(prev, next, activeTab),
+      );
+    } finally {
+      if (seq === reqSeqRef.current) setLoadingList(false);
+    }
+  }, [accountIds, activeFolder, activeTab, labelIds, searchQuery, vipPinBoost]);
 
   const reloadDetail = useCallback(
-    (targetKey: string) => {
-      if (!targetKey) return Promise.resolve();
+    async (targetKey: string, preserveOlder = false) => {
+      if (!targetKey) return;
       const seq = ++detailSeqRef.current;
-      return Promise.resolve()
-        .then(() => {
-          setLoadingDetail(true);
-          return chatApi.getConversationDetail(
-            targetKey,
-            accountIds,
-            demoFallback,
-          );
-        })
-        .then((next) => {
-          if (seq === detailSeqRef.current) setDetail(next);
-        })
-        .finally(() => {
-          if (seq === detailSeqRef.current) setLoadingDetail(false);
-        });
+      if (!preserveOlder) setLoadingDetail(true);
+      try {
+        const next = await chatApi.getConversationDetail(
+          targetKey,
+          accountIds,
+          demoFallbackRef.current,
+        );
+        if (seq !== detailSeqRef.current) return;
+        setDetail((prev) =>
+          mergeIncrementalChatDetail(prev, next, preserveOlder),
+        );
+      } finally {
+        if (seq === detailSeqRef.current) setLoadingDetail(false);
+      }
     },
-    [accountIds, demoFallback],
+    [accountIds],
   );
 
   useEffect(() => {
-    if (enabled) void reloadList();
+    if (!enabled) return;
+    void Promise.resolve().then(() => reloadList());
   }, [enabled, reloadList]);
 
   useEffect(() => {
-    if (enabled && selectedPeerKey) void reloadDetail(selectedPeerKey);
+    if (!enabled || !selectedPeerKey) return;
+    void Promise.resolve().then(() => reloadDetail(selectedPeerKey, false));
   }, [enabled, reloadDetail, selectedPeerKey]);
+
+  const reloadAllChat = useCallback(async () => {
+    await reloadList();
+    const peerKey = selectedPeerRef.current;
+    if (peerKey) await reloadDetail(peerKey, true);
+  }, [reloadDetail, reloadList]);
+
+  useChatDeltaRefresh({
+    enabled,
+    mailDeltaTick,
+    blockRemoteImages,
+    demoDepsKey,
+    onRefresh: () => void reloadAllChat(),
+    onPolicyRefresh: () => {
+      if (selectedPeerRef.current)
+        void reloadDetail(selectedPeerRef.current, false);
+    },
+  });
+
+  const paging = useChatDetailPaging({
+    selectedPeerKey,
+    selectedPeerRef,
+    accountIds,
+    detail,
+    detailSeqRef,
+    setDetail,
+  });
 
   const openConversation = useCallback(
     (peerKey: string) => {
       setSelectedPeerKey(peerKey);
-      const item = listData.items.find((it) => it.peerKey === peerKey);
-      const vipUnread =
-        listData.vipPins.find((p) => p.peerKey === peerKey)?.unreadCount ?? 0;
-      if ((item?.unreadCount ?? vipUnread) <= 0) return;
-
-      if (isWailsDesktop()) {
-        void chatApi
-          .markConversationRead(peerKey, accountIds)
-          .then(() => reloadList());
-      } else {
-        void chatApi
-          .getConversationDetail(peerKey, accountIds, demoFallback)
-          .then((d) => {
-            const unreadIds = (d?.messages ?? [])
-              .filter((m) => m.unread)
-              .map((m) => m.id);
-            if (unreadIds.length > 0) void markMailRead(unreadIds, false);
-          });
-      }
+      syncConversationReadOnOpen({
+        peerKey,
+        listData,
+        accountIds,
+        demoFallback: demoFallbackRef.current,
+        reloadList,
+        markMailRead,
+      });
     },
-    [
-      accountIds,
-      demoFallback,
-      listData.items,
-      listData.vipPins,
-      markMailRead,
-      reloadList,
-    ],
+    [accountIds, listData, markMailRead, reloadList],
   );
-  const reloadAllChat = useCallback(async () => {
-    await reloadList();
-    if (selectedPeerKey) await reloadDetail(selectedPeerKey);
-  }, [reloadDetail, reloadList, selectedPeerKey]);
 
   return {
     listData,
@@ -188,6 +187,7 @@ export function useChatViewData({
     detail: selectedPeerKey ? detail : null,
     loadingList,
     loadingDetail,
+    ...paging,
     reloadAllChat,
   };
 }

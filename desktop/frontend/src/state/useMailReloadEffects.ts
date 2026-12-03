@@ -8,6 +8,8 @@ export function useMailReloadEffects({
   buildQuery,
   filterTab,
   mails,
+  listActive = true,
+  markListStale,
   deferMailDelta,
   refreshCounts,
   reloadMessages,
@@ -15,6 +17,8 @@ export function useMailReloadEffects({
   buildQuery: (cursor?: string) => MailSearchQuery;
   filterTab: MailFilterTab;
   mails: MailItem[];
+  listActive?: boolean;
+  markListStale?: () => void;
   deferMailDelta: (
     addedIds: readonly string[],
     mails: MailItem[],
@@ -42,6 +46,11 @@ export function useMailReloadEffects({
     [buildQuery, filterTab],
   );
   const refreshAfterMailDelta = (addedIds: readonly string[] = []) => {
+    if (!listActive) {
+      markListStale?.();
+      void refreshCounts();
+      return;
+    }
     const wouldReload = shouldReloadOnMailDelta(filterTab);
     if (deferMailDelta(addedIds, mails, wouldReload) || !wouldReload)
       void refreshCounts();

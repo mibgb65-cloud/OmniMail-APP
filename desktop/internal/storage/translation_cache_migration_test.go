@@ -23,10 +23,14 @@ func testTranslationUpgrade(t *testing.T, legacyRepair bool) {
 	CREATE TABLE schema_migrations(version INTEGER PRIMARY KEY,applied_at INTEGER NOT NULL);
 	INSERT INTO schema_migrations VALUES(1,0),(2,0),(3,0),(4,0);
 	CREATE TABLE accounts(` + accountsColumns + `);
-	CREATE TABLE messages(id TEXT PRIMARY KEY,is_unread INTEGER,folder TEXT,account_id TEXT,remote_mailbox_id TEXT,remote_uid INTEGER);
+	CREATE TABLE messages(id TEXT PRIMARY KEY,is_unread INTEGER,folder TEXT,account_id TEXT,remote_mailbox_id TEXT,remote_uid INTEGER,
+		sent_at INTEGER,received_at INTEGER,snooze_until INTEGER,is_starred INTEGER,has_attachments INTEGER,thread_id TEXT,
+		sender_email TEXT,sender_name TEXT,to_json TEXT,cc_json TEXT,
+		body_text TEXT,body_html_sanitized TEXT,raw_headers TEXT,snippet TEXT);
 	CREATE TABLE imap_op_queue(account_id TEXT,message_id TEXT,op_type TEXT);
 	CREATE TABLE attachments(id TEXT PRIMARY KEY);
 	CREATE TABLE remote_mailboxes(id TEXT PRIMARY KEY);
+	` + labelsTableDDL + messageLabelsTableDDL + `
 	INSERT INTO messages(id) VALUES('sample');`)
 	if err != nil {
 		t.Fatal(err)

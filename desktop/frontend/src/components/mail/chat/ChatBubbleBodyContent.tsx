@@ -30,11 +30,25 @@ export function ChatBubbleBodyContent({
     bubble.attachments,
   );
 
+  const hasHtml = Boolean(bubble.hasBodyHtml || bubble.bodyHtml);
   const unlockedHtml = chat.unlockedHtmlByMailId[bubble.id];
-  const effectiveHtml = unlockedHtml || bubble.bodyHtml || "";
-  const remoteAllowed = Boolean(bubble.remoteImagesAllowed || unlockedHtml);
+  const lazyHtml = chat.lazyHtmlByMailId?.[bubble.id];
+  const lazyFlags = chat.lazyRemoteFlagsByMailId?.[bubble.id];
+  const loadingHtml = Boolean(chat.loadingHtmlMailIds?.[bubble.id]);
+  const effectiveHtml = unlockedHtml || lazyHtml || bubble.bodyHtml || "";
+  const hasRemoteImages = Boolean(
+    bubble.hasRemoteImages || lazyFlags?.hasRemoteImages,
+  );
+  const remoteAllowed = Boolean(
+    bubble.remoteImagesAllowed ||
+    lazyFlags?.remoteImagesAllowed ||
+    unlockedHtml,
+  );
   const showRemoteBanner = Boolean(
-    bubble.bodyHtml && bubble.hasRemoteImages && !remoteAllowed && !isDanger,
+    (hasHtml || effectiveHtml) &&
+    hasRemoteImages &&
+    !remoteAllowed &&
+    !isDanger,
   );
   const unlocking = Boolean(chat.unlockingMailIds[bubble.id]);
 
@@ -125,6 +139,10 @@ export function ChatBubbleBodyContent({
             onRetryInlineCid={onRetryInlineCid}
             translation={bodyTranslation}
           />
+        </div>
+      ) : isRichMode && hasHtml && loadingHtml ? (
+        <div className="chat-bubble-html-loading">
+          {t("chat.loadingOriginalHtml")}
         </div>
       ) : (
         <div className="chat-bubble-body">

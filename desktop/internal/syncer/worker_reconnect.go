@@ -24,6 +24,7 @@ type syncMailboxOptions struct {
 	Ctx        context.Context
 	ProfileDir string
 	Reconnect  imapReconnectFunc
+	Changes    *syncMessageChanges
 }
 
 // isConnectionLevelError 判断错误是否属于底层连接断开、EOF、超时或协议状态损坏。
@@ -126,10 +127,11 @@ func (w *SyncWorker) syncBoxesWithReconnect(
 	accDTO accounts.EmailAccountDTO,
 	boxes []mailproto.DiscoveredMailbox,
 	reconnect imapReconnectFunc,
+	changes *syncMessageChanges,
 ) ([]string, bool, bool, []string, *imapclient.Client) {
 	var allAdded, folderErrors []string
 	var syncedBox, failedBox, syncingOtherFolders bool
-	opts := syncMailboxOptions{Ctx: cycleCtx, ProfileDir: w.sess.ProfileDir, Reconnect: reconnect}
+	opts := syncMailboxOptions{Ctx: cycleCtx, ProfileDir: w.sess.ProfileDir, Reconnect: reconnect, Changes: changes}
 
 	for _, mb := range boxes {
 		if mb.NoSelect || mb.LocalFolder == "custom" {

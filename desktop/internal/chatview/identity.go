@@ -4,17 +4,12 @@ import (
 	"database/sql"
 	"encoding/json"
 	"hash/fnv"
-	"regexp"
 	"strings"
 	"time"
 	"unicode"
 )
 
-var (
-	chatAvatarTones = []string{"blue", "indigo", "emerald", "amber", "slate", "rose"}
-	reListUnsubHdr  = regexp.MustCompile(`(?im)^list-unsubscribe\s*:`)
-	reAutoSubHdr    = regexp.MustCompile(`(?im)^auto-submitted\s*:\s*auto-`)
-)
+var chatAvatarTones = []string{"blue", "indigo", "emerald", "amber", "slate", "rose"}
 
 type accountMeta struct {
 	id    string
@@ -141,10 +136,6 @@ func (idx *identityIndex) resolveBadge(rawEmail, rawName string) ChatMemberBadge
 	}
 	avTxt, avTone := deriveAvatar(name, email)
 	return ChatMemberBadgeDTO{Name: name, Email: email, AvatarText: avTxt, AvatarTone: avTone}
-}
-
-func isAutomatedMessage(senderEmail, rawHeaders string) bool {
-	return isAutomatedMailSignal(senderEmail, rawHeaders, "", "")
 }
 
 func deriveAvatar(name, email string) (string, string) {

@@ -43,6 +43,15 @@ func syncSingleMailboxWithOptions(
 	mb mailproto.DiscoveredMailbox,
 	opts syncMailboxOptions,
 ) ([]string, *imapclient.Client, error) {
+	if opts.Changes == nil && bus != nil {
+		var changes syncMessageChanges
+		opts.Changes = &changes
+		added, conn, err := syncSingleMailboxWithOptions(cli, db, blobs, hooks, bus, acc, mb, opts)
+		emitSyncMailDelta(bus, db, events.MailDeltaPayload{
+			AccountID: acc.ID, AddedIDs: added, UpdatedIDs: changes.updated, RemovedIDs: changes.removed,
+		})
+		return added, conn, err
+	}
 	mbID := acc.ID + ":" + mb.RemoteName
 	sel, err := runIMAPWithTimeout(opts.Ctx, cli, imapControlCmdTimeout, "SELECT "+mb.RemoteName, func() (*imap.SelectData, error) {
 		return cli.Select(mb.RemoteName, &imap.SelectOptions{ReadOnly: true}).Wait()
@@ -51,29 +60,20 @@ func syncSingleMailboxWithOptions(
 		return nil, cli, fmt.Errorf("SELECT %s 失败: %w", mb.RemoteName, err)
 	}
 
-	var prevValidity, prevLastUID, prevOldestUID uint32
-	_ = db.QueryRow(`SELECT uid_validity, last_uid, oldest_uid FROM remote_mailboxes WHERE id=?`, mbID).Scan(&prevValidity, &prevLastUID, &prevOldestUID)
+	var prevValidity, prevLastUID, prevOldestUID, prevTotal uint32
+	_ = db.QueryRow(`SELECT uid_validity, last_uid, oldest_uid, total_count FROM remote_mailboxes WHERE id=?`, mbID).
+		Scan(&prevValidity, &prevLastUID, &prevOldestUID, &prevTotal)
 	validityReset := prevValidity > 0 && sel.UIDValidity > 0 && prevValidity != sel.UIDValidity
 	if validityReset {
-		tx, err := db.Begin()
-		if err != nil {
-			return nil, cli, err
-		}
-		// 清除整代 UID 的写回（包括本轮 LIMIT 之外的记录），再允许推进 UIDValidity。
-		if _, err = tx.Exec(`DELETE FROM imap_op_queue WHERE account_id=? AND remote_mailbox=?`, acc.ID, mb.RemoteName); err == nil {
-			_, err = tx.Exec(`DELETE FROM messages_fts WHERE message_id IN (SELECT id FROM messages WHERE account_id=? AND remote_mailbox_id=?)`, acc.ID, mbID)
-		}
-		if err == nil {
-			_, err = tx.Exec(`DELETE FROM messages WHERE account_id=? AND remote_mailbox_id=?`, acc.ID, mbID)
-		}
-		if err != nil {
-			tx.Rollback()
-			return nil, cli, err
-		}
-		if err = tx.Commit(); err != nil {
+		if err := resetMailboxMessages(db, acc.ID, mbID, mb.RemoteName, opts.Changes); err != nil {
 			return nil, cli, err
 		}
 		prevLastUID, prevOldestUID = 0, 0
+	}
+	if sel.NumMessages == 0 && prevTotal > 0 && !validityReset {
+		if err := resetMailboxMessages(db, acc.ID, mbID, "", opts.Changes); err != nil {
+			return nil, cli, err
+		}
 	}
 
 	nowMs := time.Now().UnixMilli()
@@ -99,7 +99,7 @@ func syncSingleMailboxWithOptions(
 			return nil, cli, err
 		}
 	} else {
-		if flagErr := syncExistingFlagsWithContext(opts.Ctx, cli, db, acc.ID, mbID, prevLastUID); flagErr != nil {
+		if flagErr := syncExistingFlagsWithContext(opts.Ctx, cli, db, acc.ID, mbID, prevLastUID, opts.Changes); flagErr != nil {
 			AppendSyncLog(db, opts.ProfileDir, acc.ID, "IMAP", "warn", "flags-sync", 0, fmt.Sprintf("文件夹 %s 同步状态标志异常", mb.RemoteName), flagErr.Error())
 			if isConnectionLevelError(flagErr) {
 				nextCli, nextSel, rErr := reconnectAndSelectMailbox(opts.Ctx, cli, opts.Reconnect, mb.RemoteName)

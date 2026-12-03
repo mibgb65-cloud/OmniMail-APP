@@ -2,6 +2,7 @@ import {
   createContext,
   useCallback,
   useContext,
+  useMemo,
   useState,
   type ReactNode,
 } from "react";
@@ -17,8 +18,20 @@ import { useChatTranslations } from "./useChatTranslations";
 import { useChatViewData } from "./useChatViewData";
 
 function useChatViewController() {
-  const { workspace, mailStore, composeStore, sendMailWithUndo, toastStore } =
-    useApp();
+  const {
+    workspace,
+    mailStore,
+    mailViewMode,
+    setMailViewMode,
+    mailDeltaTick,
+    composeStore,
+    sendMailWithUndo,
+    toastStore,
+  } = useApp();
+  const externalView =
+    mailViewMode && setMailViewMode
+      ? { mode: mailViewMode, setMode: setMailViewMode }
+      : undefined;
   const {
     prefs,
     viewMode,
@@ -28,7 +41,7 @@ function useChatViewController() {
     setStripQuotesEnabled,
     setVipPinBoost,
     setProfileSidebarOpen,
-  } = useChatPrefsState(workspace.screen);
+  } = useChatPrefsState(workspace.screen, externalView);
 
   const [activeTab, setActiveTab] = useState<ChatTabId>("direct");
   const [topicFilter, setTopicFilter] = useState<string | null>(null);
@@ -52,6 +65,8 @@ function useChatViewController() {
     mails: mailStore.mails,
     contacts: workspace.contacts,
     accounts: workspace.accounts,
+    mailDeltaTick: mailDeltaTick ?? 0,
+    blockRemoteImages: workspace.settings.blockRemoteImages,
     markMailRead: mailStore.markRead,
   });
 
@@ -68,7 +83,15 @@ function useChatViewController() {
     reloadAllChat: data.reloadAllChat,
   });
 
+  const activeMailIds = useMemo(
+    () => new Set((data.detail?.messages ?? []).map((m) => m.id)),
+    [data.detail?.messages],
+  );
+
   const rich = useChatRichControls({
+    profileId: workspace.activeProfileId ?? "default",
+    blockRemoteImages: workspace.settings.blockRemoteImages,
+    activeMailIds,
     activeTab,
     setActiveTab,
     setSelectedPeerKey: data.setSelectedPeerKey,

@@ -12,35 +12,22 @@ import type {
   MailLabel,
 } from "../types/mail";
 import { mapAttachment, mapMailDTO } from "./mailMapper";
+import { mailCountsApi, type ScopedMailCounts } from "./mailCountsApi";
 import { mailExportApi } from "./mailExportApi";
 import { markNotificationRead } from "./notificationMailApi";
 import { unreadScopeApi } from "./unreadScopeApi";
 
 export { mapAttachment, mapMailDTO };
-export type { LoadOlderResult, MailSearchQuery };
+export type { LoadOlderResult, MailSearchQuery, ScopedMailCounts };
 
 export const mailApi = {
   ...unreadScopeApi,
+  ...mailCountsApi,
   ...mailExportApi,
   async matchMailIds(query: MailSearchQuery, ids: string[]): Promise<string[]> {
     return isWailsDesktop()
       ? ((await MailService.MatchMailIDs(query, ids)) ?? [])
       : [];
-  },
-
-  async getFolderCounts(accountId = ""): Promise<Record<string, number>> {
-    if (!isWailsDesktop()) {
-      return {
-        inbox: INITIAL_MAILS.filter((m) => m.unread && m.folder === "inbox")
-          .length,
-      };
-    }
-    const res = await MailService.GetFolderCounts(accountId);
-    const out: Record<string, number> = {};
-    for (const [k, v] of Object.entries(res.counts ?? {})) {
-      if (typeof v === "number") out[k] = v;
-    }
-    return out;
   },
 
   async listMessages(query: MailSearchQuery): Promise<{

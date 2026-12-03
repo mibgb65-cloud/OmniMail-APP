@@ -10,7 +10,6 @@ import (
 	"omnimail/internal/apperr"
 	"omnimail/internal/events"
 	"omnimail/internal/jmap"
-	"omnimail/internal/search"
 )
 
 const jmapPageSize = 20
@@ -67,7 +66,7 @@ func (s *jmapSync) sync() error {
 	if err := s.saveMailboxes(mailboxes.List); err != nil {
 		return err
 	}
-	queueErr := s.flushQueue()
+	_, queueErr := s.flushQueue()
 	if apperr.CodeOf(queueErr) == apperr.CodeAuthExpired {
 		return queueErr
 	}
@@ -102,7 +101,8 @@ func (s *jmapSync) sync() error {
 			if queueErr != nil {
 				return queueErr
 			}
-			return s.flushQueue()
+			_, err := s.flushQueue()
+			return err
 		}
 	}
 }
@@ -122,9 +122,5 @@ func (s *jmapSync) saveStates(emailState, mailboxState string) error {
 }
 
 func (s *jmapSync) emitDelta() {
-	if s.w.bus != nil {
-		counts, _ := search.GetFolderCounts(s.db(), "")
-		s.delta.FolderCounts = counts.Counts
-		s.w.bus.Emit(events.MailDelta, s.delta)
-	}
+	emitSyncMailDelta(s.w.bus, s.db(), s.delta)
 }

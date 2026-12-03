@@ -64,15 +64,13 @@ func resolveReplyThreadAndHeaders(
 	return
 }
 
-func touchReplyThreadStats(db *sql.DB, threadID, snippet string, nowMs int64) {
-	if db == nil || strings.TrimSpace(threadID) == "" {
-		return
-	}
-	_, _ = db.Exec(`
+func touchReplyThreadStats(tx *sql.Tx, threadID, snippet string, nowMs int64) error {
+	_, err := tx.Exec(`
 		UPDATE threads
 		SET msg_count = msg_count + 1,
 		    last_msg_at = CASE WHEN last_msg_at > ? THEN last_msg_at ELSE ? END,
 		    snippet = ?
 		WHERE id = ?
 	`, nowMs, nowMs, snippet, threadID)
+	return err
 }

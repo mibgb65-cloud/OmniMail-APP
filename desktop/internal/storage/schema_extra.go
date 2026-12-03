@@ -147,6 +147,9 @@ var extraSchemaStatements = []string{
 	chatParticipantsIdxMsgDDL,
 	chatParticipantsInsertTriggerDDL,
 	chatParticipantsUpdateTriggerDDL,
+	messageChatDigestDDL,
+	messageChatDigestUpdateTriggerDDL,
+	chatPeerOverridesDDL,
 }
 
 func allSchemaStatements() []string {

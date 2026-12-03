@@ -155,4 +155,9 @@ export const chat = {
   expandReplyComposerBtn: "Write reply",
   expandAllTopics: "Show all ({count})",
   collapseTopics: "Show less",
+  loadOlderMessages: "Load older messages ({loaded} / {total})",
+  loadingOlderMessages: "Loading older messages…",
+  searchLoadedOnlyHint:
+    "Searching loaded messages only. Load older history above for more.",
+  loadingOriginalHtml: "Loading original email layout…",
 } satisfies typeof zhChat;

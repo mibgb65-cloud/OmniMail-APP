@@ -159,7 +159,8 @@ export function ChatBubbleFooter({
     );
   }
 
-  if (!hasFoldedQuote && !bubble.bodyHtml) return null;
+  const hasHtml = Boolean(bubble.hasBodyHtml || bubble.bodyHtml);
+  if (!hasFoldedQuote && !hasHtml) return null;
 
   return (
     <div className="chat-bubble-in-footer">

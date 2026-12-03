@@ -3,14 +3,13 @@ package syncer
 import (
 	"context"
 	"sync"
-	"time"
 
 	"omnimail/internal/accounts"
+	"omnimail/internal/chatview"
 	"omnimail/internal/config"
 	"omnimail/internal/events"
 	"omnimail/internal/oauth"
 	"omnimail/internal/profilemgr"
-	"omnimail/internal/search"
 )
 
 const maxConcurrentAccountSyncs = 4
@@ -84,6 +83,7 @@ func (m *Manager) OnSessionOpened(sess *profilemgr.Session) {
 		}
 	}
 	m.resumePersistedFullSyncs(sess)
+	chatview.StartDigestBackfill(sess.Ctx, sess.DB)
 	m.notifyTrayUnread()
 }
 
@@ -162,39 +162,4 @@ func (m *Manager) stopAllUnlocked() {
 		delete(m.workers, id)
 		go w.Stop()
 	}
-}
-
-func (m *Manager) restartTimersUnlocked() {
-	if m.pollCancel != nil {
-		m.pollCancel()
-	}
-	if m.sess == nil {
-		return
-	}
-	ctx, cancel := context.WithCancel(m.sess.Ctx)
-	m.pollCancel = cancel
-	pollDur := time.Duration(m.pollMinutes) * time.Minute
-	db := m.sess.DB
-
-	go func() {
-		pollTick := time.NewTicker(pollDur)
-		snoozeTick := time.NewTicker(30 * time.Second)
-		defer pollTick.Stop()
-		defer snoozeTick.Stop()
-		for {
-			select {
-			case <-ctx.Done():
-				return
-			case <-pollTick.C:
-				_ = m.triggerSyncWithSource("", "poll")
-				m.notifyTrayUnread()
-			case <-snoozeTick.C:
-				if woke := wakeDueSnoozed(db); len(woke) > 0 && m.bus != nil {
-					counts, _ := search.GetFolderCounts(db, "")
-					m.bus.Emit(events.MailDelta, events.MailDeltaPayload{UpdatedIDs: woke, FolderCounts: counts.Counts})
-					m.notifyTrayUnread()
-				}
-			}
-		}
-	}()
 }

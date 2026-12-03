@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useId, useState } from "react";
 import { useI18n } from "../../i18n";
 import { useApp } from "../../state/AppContext";
 import type { EmailAccount } from "../../types/account";
@@ -6,6 +6,8 @@ import { ActionMenu } from "../common/ActionMenu";
 import { Icon } from "../common/Icon";
 import { AccountRenamePopover } from "./AccountRenamePopover";
 import { SidebarAccountRow } from "./SidebarAccountRow";
+import { SidebarAccountSectionHeader } from "./SidebarAccountSectionHeader";
+import { useSidebarAccountsCollapse } from "./useSidebarAccountsCollapse";
 import { resolveSidebarAccountTitle } from "../../utils/accountDisplay";
 import { isWailsDesktop } from "../../state/storageHelpers";
 
@@ -25,8 +27,7 @@ export function SidebarAccountSection({
           (m) => m.accountId === a.id && m.folder === "inbox" && m.unread,
         ).length,
       }));
-  const { activeAccountId } = mailStore;
-
+  const listId = useId();
   const [renaming, setRenaming] = useState<{
     account: EmailAccount;
     rect: DOMRect;
@@ -38,25 +39,47 @@ export function SidebarAccountSection({
     rowRect: DOMRect;
   } | null>(null);
 
+  const handleCollapsedChange = useCallback((collapsed: boolean) => {
+    if (collapsed) {
+      setCtxMenu(null);
+      setRenaming(null);
+    }
+  }, []);
+  const { activeAccountId } = mailStore;
+  const { isCollapsed, toggleCollapsed } = useSidebarAccountsCollapse(
+    workspace.activeProfileId,
+    handleCollapsedChange,
+  );
+  const hasAccounts = accounts.length > 0;
+  const effectiveCollapsed = hasAccounts && isCollapsed;
+  const hasIssueAccount = accounts.some(
+    (a) => a.status === "error" || a.status === "auth-expired",
+  );
+  const activeAccount =
+    workspace.screen === "mail" && activeAccountId !== null
+      ? (accounts.find((a) => a.id === activeAccountId) ?? null)
+      : null;
+
   return (
     <div className="nav-section">
-      <div className="nav-section-head">
-        <span className="truncate">
-          {t("sidebar.accounts")} ({accounts.length})
-        </span>
-        <button
-          type="button"
-          className="nav-section-action"
-          onClick={() => {
-            onNavigate?.();
-            workspace.setOverlay({ type: "add-account" });
-          }}
-        >
-          <Icon name="plus" size={12} /> {t("sidebar.addAccountBtn")}
-        </button>
-      </div>
+      <SidebarAccountSectionHeader
+        listId={listId}
+        accountCount={accounts.length}
+        collapsed={effectiveCollapsed}
+        hasIssueAccount={hasIssueAccount}
+        activeAccount={activeAccount}
+        onToggleCollapsed={toggleCollapsed}
+        onAddAccount={() => {
+          onNavigate?.();
+          workspace.setOverlay({ type: "add-account" });
+        }}
+        onClearAccountFilter={() => {
+          mailStore.selectAccount(null);
+          onNavigate?.();
+        }}
+      />
 
-      {accounts.length === 0 ? (
+      {!hasAccounts ? (
         <button
           type="button"
           className="account-empty-card"
@@ -82,23 +105,25 @@ export function SidebarAccountSection({
             <Icon name="plus" size={12} /> {t("sidebar.addFirstAccount")}
           </span>
         </button>
-      ) : (
-        accounts.map((acc) => (
-          <SidebarAccountRow
-            key={acc.id}
-            account={acc}
-            active={workspace.screen === "mail" && activeAccountId === acc.id}
-            isRenaming={renaming?.account.id === acc.id}
-            onNavigate={onNavigate}
-            onOpenRename={(rect) => setRenaming({ account: acc, rect })}
-            onOpenContextMenu={(x, y, rowRect) =>
-              setCtxMenu({ account: acc, x, y, rowRect })
-            }
-          />
-        ))
-      )}
+      ) : !effectiveCollapsed ? (
+        <div id={listId} className="nav-section-list">
+          {accounts.map((acc) => (
+            <SidebarAccountRow
+              key={acc.id}
+              account={acc}
+              active={workspace.screen === "mail" && activeAccountId === acc.id}
+              isRenaming={renaming?.account.id === acc.id}
+              onNavigate={onNavigate}
+              onOpenRename={(rect) => setRenaming({ account: acc, rect })}
+              onOpenContextMenu={(x, y, rowRect) =>
+                setCtxMenu({ account: acc, x, y, rowRect })
+              }
+            />
+          ))}
+        </div>
+      ) : null}
 
-      {ctxMenu && (
+      {!effectiveCollapsed && ctxMenu && (
         <ActionMenu
           x={ctxMenu.x}
           y={ctxMenu.y}
@@ -149,7 +174,7 @@ export function SidebarAccountSection({
         />
       )}
 
-      {renaming && (
+      {!effectiveCollapsed && renaming && (
         <AccountRenamePopover
           account={renaming.account}
           anchorRect={renaming.rect}

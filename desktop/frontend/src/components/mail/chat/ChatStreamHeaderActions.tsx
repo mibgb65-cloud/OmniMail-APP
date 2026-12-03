@@ -1,6 +1,7 @@
 import { useI18n } from "../../../i18n";
 import { useApp } from "../../../state/AppContext";
 import { useChatView } from "../../../state/ChatViewContext";
+import { openOriginalMailFromChat } from "../../../state/openOriginalMailFromChat";
 import type { ChatConversationDetail } from "../../../types/chat";
 import { Icon } from "../../common/Icon";
 
@@ -10,7 +11,7 @@ export function ChatStreamHeaderActions({
   detail: ChatConversationDetail;
 }) {
   const { t } = useI18n();
-  const { mailStore, viewport } = useApp();
+  const { workspace, mailStore, viewport } = useApp();
   const chat = useChatView();
   const { conversation } = detail;
   const showBtnText = viewport !== "compact";
@@ -69,8 +70,20 @@ export function ChatStreamHeaderActions({
           className="chat-header-btn"
           aria-label={t("chat.openClassicReaderTip")}
           onClick={() => {
-            mailStore.openMail(detail.defaultReplyMailId);
-            chat.setViewMode("list");
+            const matched = detail.messages.find(
+              (m) => m.id === detail.defaultReplyMailId,
+            );
+            void openOriginalMailFromChat({
+              target: {
+                id: detail.defaultReplyMailId,
+                folder: matched?.folder,
+                accountId: matched?.accountId ?? detail.defaultAccountId,
+              },
+              mailStore,
+              setViewMode: chat.setViewMode,
+              setScreen: workspace.setScreen,
+              setCompactView: workspace.setCompactView,
+            });
           }}
         >
           <Icon name="mail" size={13} />

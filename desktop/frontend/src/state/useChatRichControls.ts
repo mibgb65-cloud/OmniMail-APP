@@ -3,10 +3,18 @@ import { t } from "../i18n";
 import { chatApi, mailApi, parseBackendError } from "../services/backendClient";
 import type { ChatBubble, ChatTabId } from "../types/chat";
 import { isWailsDesktop } from "./storageHelpers";
+import {
+  MAX_CHAT_HTML_CACHE,
+  setBoundedRecord,
+  useChatBubbleHtmlCache,
+} from "./useChatBubbleHtmlCache";
 import type { useMailStore } from "./useMailStore";
 import type { useToasts } from "./useToasts";
 
 interface RichControlsParams {
+  profileId?: string;
+  blockRemoteImages?: boolean;
+  activeMailIds?: ReadonlySet<string>;
   activeTab: ChatTabId;
   setActiveTab: (tab: ChatTabId) => void;
   setSelectedPeerKey: (key: string) => void;
@@ -16,6 +24,9 @@ interface RichControlsParams {
 }
 
 export function useChatRichControls({
+  profileId = "default",
+  blockRemoteImages = true,
+  activeMailIds,
   activeTab,
   setActiveTab,
   setSelectedPeerKey,
@@ -23,6 +34,7 @@ export function useChatRichControls({
   toastStore,
   reloadAllChat,
 }: RichControlsParams) {
+  const [prevProfileId, setPrevProfileId] = useState(profileId);
   const [htmlModeOverride, setHtmlModeOverride] = useState<
     Record<string, "html" | "plain">
   >({});
@@ -35,15 +47,47 @@ export function useChatRichControls({
   const [expandedReplyPeers, setExpandedReplyPeers] = useState<
     Record<string, boolean>
   >({});
+  const htmlCache = useChatBubbleHtmlCache(
+    profileId,
+    blockRemoteImages,
+    mailStore.mails,
+    activeMailIds,
+  );
 
-  const toggleBubbleHtmlMode = useCallback((bubble: ChatBubble) => {
-    setHtmlModeOverride((prev) => {
-      const cur = prev[bubble.id]
-        ? prev[bubble.id] === "html"
+  if (prevProfileId !== profileId) {
+    setPrevProfileId(profileId);
+    setHtmlModeOverride({});
+    setUnlockedHtmlByMailId({});
+    setUnlockingMailIds({});
+  }
+
+  const ensureBubbleHtml = useCallback(
+    (bubble: ChatBubble) =>
+      htmlCache.ensureBubbleHtml(bubble, unlockedHtmlByMailId[bubble.id]),
+    [htmlCache, unlockedHtmlByMailId],
+  );
+
+  const toggleBubbleHtmlMode = useCallback(
+    (bubble: ChatBubble) => {
+      const current = htmlModeOverride[bubble.id]
+        ? htmlModeOverride[bubble.id] === "html"
         : Boolean(bubble.preferRichHtml);
-      return { ...prev, [bubble.id]: cur ? "plain" : "html" };
-    });
-  }, []);
+      const nextMode: "html" | "plain" = current ? "plain" : "html";
+      setHtmlModeOverride((prev) =>
+        setBoundedRecord(
+          prev,
+          bubble.id,
+          nextMode,
+          MAX_CHAT_HTML_CACHE,
+          activeMailIds,
+        ),
+      );
+      if (nextMode === "html" && !bubble.bodyHtml) {
+        void ensureBubbleHtml(bubble);
+      }
+    },
+    [activeMailIds, ensureBubbleHtml, htmlModeOverride],
+  );
 
   const allowBubbleRemoteImages = useCallback(
     async (bubble: ChatBubble) => {
@@ -54,15 +98,33 @@ export function useChatRichControls({
         if (isWailsDesktop()) {
           restored = await mailApi.allowRemoteImages(bubble.id);
         } else {
-          restored = (bubble.bodyHtml ?? "").replace(
+          const sourceHtml =
+            bubble.bodyHtml || htmlCache.lazyHtmlByMailId[bubble.id] || "";
+          restored = sourceHtml.replace(
             /\bdata-omnimail-blocked-src=/gi,
             "src=",
           );
           mailStore.updateMail?.(bubble.id, { remoteImagesAllowed: true });
         }
         if (restored) {
-          setUnlockedHtmlByMailId((p) => ({ ...p, [bubble.id]: restored }));
-          setHtmlModeOverride((p) => ({ ...p, [bubble.id]: "html" }));
+          setUnlockedHtmlByMailId((p) =>
+            setBoundedRecord(
+              p,
+              bubble.id,
+              restored,
+              MAX_CHAT_HTML_CACHE,
+              activeMailIds,
+            ),
+          );
+          setHtmlModeOverride((p) =>
+            setBoundedRecord(
+              p,
+              bubble.id,
+              "html",
+              MAX_CHAT_HTML_CACHE,
+              activeMailIds,
+            ),
+          );
         }
       } catch (err) {
         toastStore.pushToast({
@@ -73,7 +135,7 @@ export function useChatRichControls({
         setUnlockingMailIds((p) => ({ ...p, [bubble.id]: false }));
       }
     },
-    [mailStore, toastStore],
+    [activeMailIds, htmlCache.lazyHtmlByMailId, mailStore, toastStore],
   );
 
   const switchPeerCategory = useCallback(
@@ -105,8 +167,13 @@ export function useChatRichControls({
   }, []);
 
   return {
+    htmlCacheScopeKey: htmlCache.htmlCacheScopeKey,
     htmlModeOverride,
     toggleBubbleHtmlMode,
+    lazyHtmlByMailId: htmlCache.lazyHtmlByMailId,
+    lazyRemoteFlagsByMailId: htmlCache.lazyRemoteFlagsByMailId,
+    loadingHtmlMailIds: htmlCache.loadingHtmlMailIds,
+    ensureBubbleHtml,
     unlockedHtmlByMailId,
     unlockingMailIds,
     allowBubbleRemoteImages,

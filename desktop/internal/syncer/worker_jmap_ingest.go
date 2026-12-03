@@ -32,7 +32,8 @@ func (s *jmapSync) ingest(email jmap.Email, source IngestSource) error {
 		RemoteMsgID: email.ID, RemoteBlobID: email.BlobID, RemoteThreadID: email.ThreadID,
 		RemoteMailboxID: s.localMailboxID(mailbox), Folder: folder, ReceivedAt: email.ReceivedAt,
 		IsUnread: !email.Keywords["$seen"], IsStarred: email.Keywords["$flagged"], SizeBytes: email.Size,
-		Parsed: parsed,
+		Parsed:    parsed,
+		onUpdated: func(id string) { s.delta.UpdatedIDs = append(s.delta.UpdatedIDs, id) },
 	})
 	if err == nil && created {
 		s.delta.AddedIDs = append(s.delta.AddedIDs, msgID)
@@ -105,16 +106,21 @@ func (s *jmapSync) updateKnown(tx *sql.Tx, e jmap.Email) (bool, error) {
 	}
 	mailbox, folder := s.selectMailbox(e.MailboxIDs)
 	// 用户在拉取过程中可能新建离线操作；不覆盖尚未被远端确认的本地修改。
-	_, err = tx.ExecContext(s.ctx, `UPDATE messages SET
-		is_unread=CASE WHEN EXISTS(SELECT 1 FROM imap_op_queue WHERE message_id=? AND op_type IN ('mark_read','mark_unread')) THEN is_unread ELSE ? END,
-		is_starred=CASE WHEN EXISTS(SELECT 1 FROM imap_op_queue WHERE message_id=? AND op_type IN ('star','unstar')) THEN is_starred ELSE ? END,
-		folder=CASE WHEN snooze_until>0 OR EXISTS(SELECT 1 FROM imap_op_queue WHERE message_id=? AND op_type='move') THEN folder ELSE ? END,
-		remote_mailbox_id=?
-		WHERE id=?`,
-		id, !e.Keywords["$seen"], id, e.Keywords["$flagged"], id, folder, s.localMailboxID(mailbox), id)
-	if err == nil {
-		err = mailproto.RefreshThreadStats(tx, threadID)
+	const nextUnread = `CASE WHEN EXISTS(SELECT 1 FROM imap_op_queue WHERE message_id=?1 AND op_type IN ('mark_read','mark_unread')) THEN is_unread ELSE ?2 END`
+	const nextStar = `CASE WHEN EXISTS(SELECT 1 FROM imap_op_queue WHERE message_id=?1 AND op_type IN ('star','unstar')) THEN is_starred ELSE ?3 END`
+	const nextFolder = `CASE WHEN snooze_until>0 OR EXISTS(SELECT 1 FROM imap_op_queue WHERE message_id=?1 AND op_type='move') THEN folder ELSE ?4 END`
+	res, err := tx.ExecContext(s.ctx, `UPDATE messages SET is_unread=`+nextUnread+`, is_starred=`+nextStar+`,
+		folder=`+nextFolder+`, remote_mailbox_id=?5 WHERE id=?1 AND
+		(is_unread<>`+nextUnread+` OR is_starred<>`+nextStar+` OR folder<>`+nextFolder+` OR remote_mailbox_id<>?5)`,
+		id, !e.Keywords["$seen"], e.Keywords["$flagged"], folder, s.localMailboxID(mailbox))
+	if err != nil {
+		return true, err
 	}
+	n, err := res.RowsAffected()
+	if err != nil || n == 0 {
+		return true, err
+	}
+	err = mailproto.RefreshThreadStats(tx, threadID)
 	if err == nil {
 		s.delta.UpdatedIDs = append(s.delta.UpdatedIDs, id)
 	}
@@ -134,10 +140,14 @@ func (s *jmapSync) removeKnown(tx *sql.Tx, id string) error {
 	if localID == "" {
 		return nil
 	}
-	if _, err := tx.ExecContext(s.ctx, `DELETE FROM messages_fts WHERE message_id=?`, localID); err != nil {
+	res, err := tx.ExecContext(s.ctx, `DELETE FROM messages WHERE id=?`, localID)
+	if err != nil {
 		return err
 	}
-	if _, err := tx.ExecContext(s.ctx, `DELETE FROM messages WHERE id=?`, localID); err != nil {
+	if n, err := res.RowsAffected(); err != nil || n == 0 {
+		return err
+	}
+	if _, err := tx.ExecContext(s.ctx, `DELETE FROM messages_fts WHERE message_id=?`, localID); err != nil {
 		return err
 	}
 	if err := mailproto.RefreshThreadStats(tx, threadID); err != nil {

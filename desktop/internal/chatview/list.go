@@ -6,7 +6,6 @@ import (
 	"strings"
 
 	"omnimail/internal/mailproto"
-	"omnimail/internal/mailrepair"
 )
 
 type convAccum struct {
@@ -16,18 +15,19 @@ type convAccum struct {
 	hasAutoSignal bool
 	accSeen       map[string]struct{}
 	memberSeen    map[string]struct{}
+	needsPreview  bool
 }
 
 func ListConversations(db *sql.DB, q ChatConversationQuery) (ChatConversationListDTO, error) {
-	mailrepair.EnsureLegacyMailRepaired(db)
 	idx := loadIdentityIndex(db)
-	rows, err := queryCandidateMessages(db, q.AccountIDs, q.Folder, q.LabelIDs, nil)
+	rows, err := queryCandidateMessages(db, q.AccountIDs, q.Folder, q.LabelIDs)
 	if err != nil {
 		return ChatConversationListDTO{}, err
 	}
 
 	accMap := make(map[string]*convAccum)
 	var accOrder []*convAccum
+	var missingPreviews []string
 
 	for _, r := range rows {
 		cl := classifyMessage(idx, r)
@@ -40,6 +40,14 @@ func ListConversations(db *sql.DB, q ChatConversationQuery) (ChatConversationLis
 			a = newConvAccum(cl, r, ts)
 			accMap[cl.peerKey] = a
 			accOrder = append(accOrder, a)
+		}
+		if !ok {
+			a.needsPreview = !r.hasCurrentDigest()
+		} else if ts > a.item.LastMsgAtUnixMs {
+			a.item.LatestMailID, a.item.LatestDirection, a.item.LatestSubject = r.id, cl.direction, r.subject
+			a.item.TimeText, _ = formatChatTimes(ts)
+			a.item.LastMsgAtUnixMs, a.item.Snippet = ts, r.preview
+			a.needsPreview = !r.hasCurrentDigest()
 		}
 		if cl.direction == "out" {
 			a.hasOutgoing = true
@@ -78,6 +86,18 @@ func ListConversations(db *sql.DB, q ChatConversationQuery) (ChatConversationLis
 	}
 
 	for _, a := range accOrder {
+		if a.needsPreview {
+			missingPreviews = append(missingPreviews, a.item.LatestMailID)
+		}
+	}
+	previews, err := loadMissingPreviews(db, missingPreviews)
+	if err != nil {
+		return ChatConversationListDTO{}, err
+	}
+	for _, a := range accOrder {
+		if preview, ok := previews[a.item.LatestMailID]; ok {
+			a.item.Snippet = preview
+		}
 		a.item.Kind, a.item.ManualCategory = resolveFinalConvKind(
 			a.item.PeerKey, a.item.Kind, a.contact, a.hasOutgoing, a.hasAutoSignal, idx.peerOverrides,
 		)
@@ -131,8 +151,7 @@ func ListConversations(db *sql.DB, q ChatConversationQuery) (ChatConversationLis
 
 func newConvAccum(cl msgClassification, r rawChatMsg, ts int64) *convAccum {
 	shortT, _ := formatChatTimes(ts)
-	cleanParas, _, _ := mailproto.StripQuotedMailBody(r.bodyText, r.bodyHTML)
-	preview := cleanChatPreview(r.snippet, r.bodyText, r.bodyHTML, cleanParas)
+	preview := r.preview
 	if cl.kind == "group" {
 		normSub := mailproto.NormalizeSubject(r.subject)
 		if normSub == "" {

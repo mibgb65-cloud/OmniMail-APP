@@ -21,6 +21,7 @@ import "./styles/sync-status-popover-healthy.css";
 import "./styles/full-sync.css";
 import "./styles/sidebar.css";
 import "./styles/sidebar-accounts.css";
+import "./styles/sidebar-accounts-collapse.css";
 import "./styles/sidebar-account-row.css";
 import "./styles/account-rename-popover.css";
 import "./styles/label-popover.css";

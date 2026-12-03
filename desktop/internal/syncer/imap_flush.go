@@ -21,7 +21,8 @@ func FlushOpQueue(db *sql.DB, client *imapclient.Client, accountID string) {
 	FlushOpQueueWithContext(context.Background(), db, client, accountID)
 }
 
-func FlushOpQueueWithContext(ctx context.Context, db *sql.DB, client *imapclient.Client, accountID string) {
+// FlushOpQueueWithContext 返回已清理的成功写回项数。本地邮件已乐观更新，队列确认本身不发 MailDelta。
+func FlushOpQueueWithContext(ctx context.Context, db *sql.DB, client *imapclient.Client, accountID string) (confirmed int64) {
 	rows, err := db.Query(`SELECT id,remote_mailbox,remote_uid,op_type,target_folder FROM imap_op_queue WHERE account_id=? ORDER BY id LIMIT 500`, accountID)
 	if err != nil {
 		return
@@ -78,7 +79,7 @@ func FlushOpQueueWithContext(ctx context.Context, db *sql.DB, client *imapclient
 				err = runIMAPActionWithTimeout(ctx, client, imapFlushCmdTimeout, "FLUSH "+batch[0].op, func() error {
 					return executeUIDGroup(db, client, accountID, batch, buildCompactUIDSet(uids))
 				})
-				finishFlush(db, batch, err)
+				confirmed += finishFlush(db, batch, err)
 				if err != nil {
 					break
 				}
@@ -91,6 +92,7 @@ func FlushOpQueueWithContext(ctx context.Context, db *sql.DB, client *imapclient
 			return
 		}
 	}
+	return
 }
 
 // 不同 UID 可合并；同一 UID 的后续指令只能放进更晚的组，以保留移动/删除的执行顺序。
@@ -120,24 +122,28 @@ func queueIDs(ops []queuedOp) string {
 	raw, _ := json.Marshal(ids)
 	return string(raw)
 }
-func finishFlush(db *sql.DB, ops []queuedOp, opErr error) {
+func finishFlush(db *sql.DB, ops []queuedOp, opErr error) int64 {
 	raw := queueIDs(ops)
 	const which = ` WHERE id IN (SELECT value FROM json_each(?))`
 	if opErr == nil {
-		_, _ = db.Exec(`DELETE FROM imap_op_queue`+which, string(raw))
-		return
+		if res, err := db.Exec(`DELETE FROM imap_op_queue`+which, raw); err == nil {
+			n, _ := res.RowsAffected()
+			return n
+		}
+		return 0
 	}
 	tx, err := db.Begin()
 	if err != nil {
-		return
+		return 0
 	}
 	defer tx.Rollback()
 	if _, err = tx.Exec(`UPDATE imap_op_queue SET retry_count=retry_count+1,last_error=?`+which, security.RedactSensitive(opErr.Error()), string(raw)); err != nil {
-		return
+		return 0
 	}
 	if _, err = tx.Exec(`DELETE FROM imap_op_queue`+which+` AND retry_count>=3`, string(raw)); err == nil {
 		_ = tx.Commit()
 	}
+	return 0
 }
 func executeUIDGroup(db *sql.DB, c *imapclient.Client, account string, batch []queuedOp, set imap.UIDSet) error {
 	o := batch[0]

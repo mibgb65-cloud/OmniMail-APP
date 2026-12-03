@@ -62,7 +62,7 @@ func (s *MailService) GetFolderCounts(accountID string) (search.FolderCounts, er
 	if err != nil {
 		return search.FolderCounts{}, err
 	}
-	return search.GetFolderCounts(sess.DB, strings.TrimSpace(accountID))
+	return search.GetScopedCounts(sess.DB, strings.TrimSpace(accountID))
 }
 
 func (s *MailService) ListMessages(query search.MailSearchQuery) (search.MessageListPage, error) {
@@ -97,11 +97,12 @@ func (s *MailService) AllowRemoteImages(mailID string) (string, error) {
 		return "", err
 	}
 	id := strings.TrimSpace(mailID)
-	var sanitized, secJSON string
-	if err := sess.DB.QueryRow(`SELECT body_html_sanitized, security_json FROM messages WHERE id=?`, id).Scan(&sanitized, &secJSON); err != nil {
+	var sanitized, level string
+	if err := sess.DB.QueryRow(`SELECT body_html_sanitized, CASE WHEN json_valid(security_json) THEN COALESCE(json_extract(security_json,'$.level'),'') ELSE '' END
+		FROM messages WHERE id=?`, id).Scan(&sanitized, &level); err != nil {
 		return "", apperr.New(apperr.CodeNotFound, "未找到对应的邮件")
 	}
-	if strings.Contains(secJSON, `"danger"`) {
+	if level == "danger" {
 		return "", apperr.New(apperr.CodeInvalidInput, "高风险疑似钓鱼邮件已强制锁定外链图片拦截")
 	}
 	_, _ = sess.DB.Exec(`UPDATE messages SET remote_images_allowed=1 WHERE id=?`, id)
