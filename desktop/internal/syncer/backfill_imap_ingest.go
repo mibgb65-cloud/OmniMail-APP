@@ -19,7 +19,7 @@ func ingestIMAPHistoryChunk(cli *imapclient.Client, sess *profilemgr.Session, ho
 	skipped := make(map[imap.UID]bool)
 	opts.OnMissingUID = func(uid imap.UID) { skipped[uid] = true }
 	body := &imap.FetchItemBodySection{Peek: true}
-	msgs, cli, _, fetchErr := fetchBatchWithFallback(cli, sess.DB, acc, disc, chunk, body, opts)
+	msgs, cli, fetchErr := fetchBatchWithFallback(cli, sess.DB, acc, disc, chunk, body, opts)
 	byUID := make(map[imap.UID]*imapclient.FetchMessageBuffer, len(msgs))
 	for _, msg := range msgs {
 		if len(msg.FindBodySection(body)) > 0 {

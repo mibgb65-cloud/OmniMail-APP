@@ -116,6 +116,7 @@ func (m *Manager) runFullSyncLoop(ctx context.Context, sess *profilemgr.Session,
 		if len(delays) != 0 && !sleepWithContext(ctx, delays[min(failures, len(delays))-1]) {
 			return
 		}
+		// 测试可传入空退避表，让首次失败直接收敛。
 		if failures >= max(1, len(delays)) {
 			m.finishFullSyncRun(sess, &st, FullSyncError, reason)
 			return

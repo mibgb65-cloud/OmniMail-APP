@@ -90,6 +90,10 @@ func fetchMessagesWithTimeout(
 	bodySec *imap.FetchItemBodySection,
 	timeout time.Duration,
 ) ([]*imapclient.FetchMessageBuffer, error) {
+	if err := imapContextErr(ctx); err != nil {
+		closeIMAPQuietly(cli, true)
+		return nil, err
+	}
 	if cli == nil {
 		return nil, fmt.Errorf("拉取邮件失败: IMAP 客户端未连接: %w", net.ErrClosed)
 	}
@@ -136,17 +140,13 @@ func fetchBatchWithFallback(
 	batchUIDs []imap.UID,
 	bodySec *imap.FetchItemBodySection,
 	opts syncMailboxOptions,
-) ([]*imapclient.FetchMessageBuffer, *imapclient.Client, int, error) {
+) ([]*imapclient.FetchMessageBuffer, *imapclient.Client, error) {
 	fetched, fErr := fetchMessagesWithTimeout(opts.Ctx, cli, batchUIDs, bodySec, batchFetchTimeout)
-	if fErr == nil {
-		// 普通增量维持已有策略；历史回填必须核实缺失 UID，不能把短返回当作成功。
-		if opts.OnMissingUID == nil {
-			return fetched, cli, 0, nil
-		}
-		batchUIDs = missingHistoryBodies(batchUIDs, fetched, bodySec)
-		if len(batchUIDs) == 0 {
-			return fetched, cli, 0, nil
-		}
+	if fErr == nil && opts.OnMissingUID == nil {
+		return fetched, cli, nil
+	}
+	if fErr == nil && len(missingIMAPBodies(batchUIDs, fetched, bodySec)) == 0 {
+		return fetched, cli, nil
 	}
 	return fetchIndividually(cli, db, acc, mb, batchUIDs, bodySec, opts, fetched, fErr)
 }

@@ -134,7 +134,7 @@ func backfillContactAccountIMAP(
 		}
 		for _, chunk := range chunks {
 			bodySec := &imap.FetchItemBodySection{Peek: true}
-			fetched, nextCli, _, fErr := fetchBatchWithFallback(cli, sess.DB, accDTO, disc, chunk, bodySec, opts)
+			fetched, nextCli, fErr := fetchBatchWithFallback(cli, sess.DB, accDTO, disc, chunk, bodySec, opts)
 			cli = nextCli
 			if fErr != nil && firstErr == nil {
 				firstErr = fErr

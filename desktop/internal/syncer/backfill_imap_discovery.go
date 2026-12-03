@@ -127,18 +127,3 @@ func imapRejectedCommand(err error) bool {
 	var status *imap.Error
 	return errors.As(err, &status) && (status.Type == imap.StatusResponseTypeBad || status.Type == imap.StatusResponseTypeNo)
 }
-
-func verifyHistoryUIDGone(cli *imapclient.Client, opts syncMailboxOptions, uid imap.UID) (bool, error) {
-	data, err := runIMAPWithTimeout(opts.Ctx, cli, imapControlCmdTimeout, "核实历史 UID", func() (*imap.SearchData, error) {
-		return cli.UIDSearch(&imap.SearchCriteria{}, nil).Wait()
-	})
-	if err != nil {
-		return false, err
-	}
-	if data != nil {
-		if set, ok := data.All.(imap.UIDSet); ok {
-			return !set.Contains(uid), nil
-		}
-	}
-	return false, nil
-}

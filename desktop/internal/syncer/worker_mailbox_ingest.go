@@ -2,6 +2,7 @@ package syncer
 
 import (
 	"database/sql"
+	"errors"
 	"fmt"
 	"slices"
 	"sort"
@@ -18,162 +19,146 @@ import (
 
 func sortUIDsForSync(uids []imap.UID, incremental bool) {
 	if incremental {
-		sort.Slice(uids, func(i, j int) bool { return uids[i] < uids[j] })
-		return
+		slices.Sort(uids)
+	} else {
+		sort.Slice(uids, func(i, j int) bool { return uids[i] > uids[j] })
 	}
-	sort.Slice(uids, func(i, j int) bool { return uids[i] > uids[j] })
 }
 
-func advanceMailboxLastUID(db *sql.DB, mbID string, nextLastUID uint32, validity *uint32) error {
-	if nextLastUID == 0 {
-		return nil
-	}
+func advanceMailboxLastUID(db *sql.DB, mbID string, next uint32, validity *uint32) error {
 	query := `UPDATE remote_mailboxes SET last_uid=MAX(last_uid,?), updated_at=? WHERE id=?`
-	args := []any{nextLastUID, time.Now().UnixMilli(), mbID}
+	args := []any{next, time.Now().UnixMilli(), mbID}
 	if validity != nil {
 		query += ` AND uid_validity=?`
 		args = append(args, *validity)
 	}
-	_, err := db.Exec(query, args...)
+	res, err := db.Exec(query, args...)
+	if err == nil {
+		n, affectedErr := res.RowsAffected()
+		err = affectedErr
+		if err == nil && n != 1 {
+			err = errBackfillMailboxChanged
+		}
+	}
 	return err
 }
 
-func fetchAndIngestTargetUIDs(
-	cli *imapclient.Client,
-	db *sql.DB,
-	blobs *storage.BlobStore,
-	hooks PipelineHooks,
-	bus *events.Bus,
-	acc accounts.EmailAccountDTO,
-	mb mailproto.DiscoveredMailbox,
-	mbID string,
-	targetUIDs []imap.UID,
-	incremental bool,
-	opts syncMailboxOptions,
-) ([]string, *imapclient.Client, uint32, uint32, error) {
-	var addedIDs []string
+func fetchAndIngestTargetUIDs(cli *imapclient.Client, db *sql.DB, blobs *storage.BlobStore, hooks PipelineHooks,
+	bus *events.Bus, acc accounts.EmailAccountDTO, mb mailproto.DiscoveredMailbox, mbID string,
+	targets []imap.UID, incremental bool, opts syncMailboxOptions) ([]string, *imapclient.Client, uint32, uint32, error) {
+	var added []string
 	var firstErr error
-	var highestContiguous, lowestSucceeded uint32
-	canAdvance := true
-	initialPrefix := true
+	var high, low uint32
+	prefixOpen := true
 	source := IngestSourceInitial
 	if incremental {
 		source = IngestSourceIncremental
 	}
-	processed, total := 0, len(targetUIDs)
-
-	reportInboxProgress := func() {
+	processed := 0
+	report := func() {
 		if bus != nil && mb.LocalFolder == "inbox" {
 			bus.Emit(events.SyncProgress, events.SyncProgressPayload{
-				AccountID: acc.ID, Status: "syncing", Stage: "正在同步收件箱邮件…", Current: processed, Total: total,
+				AccountID: acc.ID, Status: "syncing", Stage: "正在同步收件箱邮件…", Current: processed, Total: len(targets),
 			})
 		}
 	}
-	reportInboxProgress()
-
-	batches, cli, err := planMemoryBoundedBatches(cli, mb, opts, targetUIDs)
+	report()
+	if opts.bodyFailures != nil {
+		opts.OnBodyFailure = func(uid imap.UID, err error) bool {
+			return opts.bodyFailures.maySkip(db, opts, acc.ID, uid, err)
+		}
+	}
+	batches, cli, err := planMemoryBoundedBatches(cli, mb, opts, targets)
 	if err != nil {
 		return nil, cli, 0, 0, err
 	}
-	for _, batchUIDs := range batches {
-		bodySec := &imap.FetchItemBodySection{Peek: true}
-		fetched, nextCli, failedInBatch, batchErr := fetchBatchWithFallback(cli, db, acc, mb, batchUIDs, bodySec, opts)
-		cli = nextCli
-		if batchErr != nil && firstErr == nil {
-			firstErr = batchErr
+	for _, batch := range batches {
+		if err := imapContextErr(opts.Ctx); err != nil {
+			return added, cli, high, low, err
 		}
-		if failedInBatch > 0 {
-			canAdvance = false
+		confirmed := make(map[imap.UID]bool, len(batch))
+		opts.OnMissingUID = func(uid imap.UID) { confirmed[uid] = true }
+		body := &imap.FetchItemBodySection{Peek: true}
+		fetched, next, fetchErr := fetchBatchWithFallback(cli, db, acc, mb, batch, body, opts)
+		cli = next
+		if err := imapContextErr(opts.Ctx); err != nil {
+			return added, cli, high, low, err
 		}
-		short := len(fetched) != len(batchUIDs)
-		if short && batchErr == nil {
-			canAdvance = false
-			if firstErr == nil {
-				firstErr = fmt.Errorf("远端未返回完整的邮件分片")
-			}
-		}
-		sort.Slice(fetched, func(i, j int) bool {
-			if incremental {
-				return fetched[i].UID < fetched[j].UID
-			}
-			return fetched[i].UID > fetched[j].UID
-		})
-		batchIngestFailed := false
-		var batchOldest uint32
-		for i, fm := range fetched {
-			raw := fm.FindBodySection(bodySec)
-			if len(raw) == 0 {
-				batchIngestFailed = true
+		ids, ingestErr := ingestOrdinaryIMAPBodies(db, blobs, hooks, acc, mb, mbID, source, opts, body, fetched, confirmed)
+		added = append(added, ids...)
+		firstErr = firstSyncBatchError(firstErr, errors.Join(fetchErr, ingestErr))
+		for _, uid := range batch {
+			if !confirmed[uid] {
+				prefixOpen = false
 				if firstErr == nil {
-					firstErr = fmt.Errorf("UID=%d 没有返回正文", fm.UID)
+					firstErr = fmt.Errorf("UID=%d 未确认拉取成功或已消失", uid)
 				}
-				fetched[i] = nil
-				continue
-			}
-			mid, created, ingErr := IngestMessage(db, blobs, hooks, IngestInput{
-				Source:    source,
-				AccountID: acc.ID, AccountEmail: acc.Email, RemoteMailboxID: mbID,
-				RemoteUID: uint32(fm.UID), Folder: mb.LocalFolder,
-				IsUnread:   !slices.Contains(fm.Flags, imap.FlagSeen),
-				IsStarred:  slices.Contains(fm.Flags, imap.FlagFlagged),
-				ReceivedAt: fm.InternalDate, RawBytes: raw, SizeBytes: fm.RFC822Size,
-				expectedUIDValidity: opts.ExpectedUIDValidity,
-				onUpdated: func(id string) {
-					if opts.Changes != nil {
-						opts.Changes.updated = append(opts.Changes.updated, id)
-					}
-				},
-			})
-			// 单封入库后立即释放原始报文缓冲引用，降低大附件批次堆内存驻留峰值
-			fetched[i] = nil
-			if ingErr != nil {
-				batchIngestFailed = true
-				if firstErr == nil {
-					firstErr = fmt.Errorf("入库 UID=%d 失败: %w", fm.UID, ingErr)
-				}
-				AppendSyncLog(db, opts.ProfileDir, acc.ID, "IMAP", "error", "message-ingest", 0, fmt.Sprintf("文件夹 %s 邮件 UID=%d 入库失败", mb.RemoteName, fm.UID), ingErr.Error())
 				continue
 			}
 			processed++
-			u32 := uint32(fm.UID)
-			if batchOldest == 0 || u32 < batchOldest {
-				batchOldest = u32
-			}
-			if !incremental && u32 > highestContiguous {
-				highestContiguous = u32
-			}
-			if created && mid != "" {
-				addedIDs = append(addedIDs, mid)
+			if !incremental && prefixOpen {
+				high, low = max(high, uint32(uid)), uint32(uid)
 			}
 		}
-		if batchIngestFailed {
-			canAdvance = false
-		}
-		if !incremental && initialPrefix {
-			// 首轮只交接完整的连续分片；更低 UID 可以已入库，但不能跳过失败的中间分片。
-			initialPrefix = batchErr == nil && !short && !batchIngestFailed
-			if initialPrefix {
-				lowestSucceeded = batchOldest
+		// 增量只交接完整分片，首次失败时保留该分片原高水位。
+		if incremental && prefixOpen && imapContextErr(opts.Ctx) == nil {
+			checkpoint := uint32(batch[len(batch)-1])
+			if err := advanceMailboxLastUID(db, mbID, checkpoint, opts.ExpectedUIDValidity); err != nil {
+				prefixOpen = false
+				firstErr = firstSyncBatchError(firstErr, err)
+			} else {
+				high = checkpoint
 			}
 		}
-		if incremental && canAdvance && len(batchUIDs) > 0 {
-			batchMax := uint32(batchUIDs[len(batchUIDs)-1])
-			if batchMax > highestContiguous {
-				highestContiguous = batchMax
-				if err := advanceMailboxLastUID(db, mbID, batchMax, opts.ExpectedUIDValidity); err != nil {
-					canAdvance = false
-					if firstErr == nil {
-						firstErr = err
-					}
-				}
-			}
-		}
-		if bus != nil && mb.LocalFolder == "inbox" {
-			reportInboxProgress()
-		}
-		if cli == nil || batchErr != nil && isConnectionLevelError(batchErr) && opts.Reconnect == nil {
+		report()
+		if cli == nil || isConnectionLevelError(fetchErr) || imapContextErr(opts.Ctx) != nil {
 			break
 		}
 	}
-	return addedIDs, cli, highestContiguous, lowestSucceeded, firstErr
+	return added, cli, high, low, firstErr
+}
+
+func firstSyncBatchError(first, next error) error {
+	if first == nil || isConnectionLevelError(next) {
+		return next
+	}
+	return first
+}
+
+func ingestOrdinaryIMAPBodies(db *sql.DB, blobs *storage.BlobStore, hooks PipelineHooks, acc accounts.EmailAccountDTO,
+	mb mailproto.DiscoveredMailbox, mbID string, source IngestSource, opts syncMailboxOptions, body *imap.FetchItemBodySection,
+	fetched []*imapclient.FetchMessageBuffer, confirmed map[imap.UID]bool) ([]string, error) {
+	var added []string
+	var firstErr error
+	for i, fm := range fetched {
+		fetched[i] = nil // 不保留已处理的正文缓冲。
+		raw := fm.FindBodySection(body)
+		if len(raw) == 0 || confirmed[fm.UID] {
+			continue
+		}
+		mid, created, err := IngestMessage(db, blobs, hooks, IngestInput{
+			Source: source, AccountID: acc.ID, AccountEmail: acc.Email, RemoteMailboxID: mbID,
+			RemoteUID: uint32(fm.UID), Folder: mb.LocalFolder, IsUnread: !slices.Contains(fm.Flags, imap.FlagSeen),
+			IsStarred: slices.Contains(fm.Flags, imap.FlagFlagged), ReceivedAt: fm.InternalDate,
+			RawBytes: raw, SizeBytes: fm.RFC822Size, expectedUIDValidity: opts.ExpectedUIDValidity,
+			onUpdated: func(id string) {
+				if opts.Changes != nil {
+					opts.Changes.updated = append(opts.Changes.updated, id)
+				}
+			},
+		})
+		if err != nil {
+			firstErr = firstSyncBatchError(firstErr, fmt.Errorf("入库 UID=%d 失败: %w", fm.UID, err))
+			AppendSyncLog(db, opts.ProfileDir, acc.ID, "IMAP", "error", "message-ingest", 0,
+				fmt.Sprintf("文件夹 %s 邮件 UID=%d 入库失败", mb.RemoteName, fm.UID), err.Error())
+			continue
+		}
+		if mid != "" {
+			confirmed[fm.UID] = true
+			if created {
+				added = append(added, mid)
+			}
+		}
+	}
+	return added, firstErr
 }

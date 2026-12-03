@@ -71,7 +71,7 @@ func (m *Manager) runFullSyncStep(ctx context.Context, sess *profilemgr.Session,
 	}
 	reconnect := backfillIMAPDialer(ctx, cfg)
 	if *cli == nil {
-		*cli, err = reconnect()
+		*cli, err = dialIMAPIfActive(ctx, reconnect)
 		if err != nil {
 			return err
 		}

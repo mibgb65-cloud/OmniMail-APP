@@ -27,7 +27,7 @@ func backfillSingleMailboxIMAP(ctx context.Context, sess *profilemgr.Session, tm
 		return err
 	}
 	reconnect := backfillIMAPDialer(ctx, cfg)
-	cli, err := reconnect()
+	cli, err := dialIMAPIfActive(ctx, reconnect)
 	if err != nil {
 		return err
 	}

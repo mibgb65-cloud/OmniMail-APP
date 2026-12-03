@@ -27,14 +27,16 @@ type syncMailboxOptions struct {
 	Changes             *syncMessageChanges
 	ExpectedUIDValidity *uint32
 	OnMissingUID        func(imap.UID)
+	OnBodyFailure       func(imap.UID, error) bool
+	bodyFailures        *imapBodyFailures
 }
 
 // isConnectionLevelError 判断错误是否属于底层连接断开、EOF、超时或协议状态损坏。
 func isConnectionLevelError(err error) bool {
-	if err == nil {
+	if err == nil || errors.Is(err, context.Canceled) {
 		return false
 	}
-	if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) || errors.Is(err, io.EOF) || errors.Is(err, io.ErrUnexpectedEOF) || errors.Is(err, net.ErrClosed) {
+	if errors.Is(err, context.DeadlineExceeded) || errors.Is(err, io.EOF) || errors.Is(err, io.ErrUnexpectedEOF) || errors.Is(err, net.ErrClosed) {
 		return true
 	}
 	var netErr net.Error
@@ -83,7 +85,7 @@ func reconnectAndSelectMailbox(
 	if reconnect == nil {
 		return nil, nil, errors.New("未配置 IMAP 重连回调")
 	}
-	nextCli, err := reconnect()
+	nextCli, err := dialIMAPIfActive(ctx, reconnect)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -91,7 +93,7 @@ func reconnectAndSelectMailbox(
 		return nextCli.Select(remoteName, &imap.SelectOptions{ReadOnly: true}).Wait()
 	})
 	if err != nil {
-		closeIMAPQuietly(nextCli, isConnectionLevelError(err))
+		closeIMAPQuietly(nextCli, imapContextErr(ctx) != nil || isConnectionLevelError(err))
 		return nil, nil, err
 	}
 	return nextCli, sel, nil
@@ -150,7 +152,10 @@ func (w *SyncWorker) syncBoxesWithReconnect(
 		}
 		mbStart := time.Now()
 		if workConn == nil {
-			fresh, rErr := reconnect()
+			fresh, rErr := dialIMAPIfActive(cycleCtx, reconnect)
+			if imapContextErr(cycleCtx) != nil {
+				break
+			}
 			if rErr != nil {
 				failedBox = true
 				folderErrors = append(folderErrors, formatSanitizedFolderError(mb.RemoteName, rErr))
@@ -159,15 +164,17 @@ func (w *SyncWorker) syncBoxesWithReconnect(
 			}
 			workConn = fresh
 		}
+		opts.bodyFailures = w.nextIMAPBodyFailures(mb.RemoteName)
 		added, nextConn, mbErr := syncSingleMailboxWithOptions(workConn, w.sess.DB, w.sess.Blobs, w.hooks, w.bus, accDTO, mb, opts)
+		w.keepIMAPBodyFailures(mb.RemoteName, opts.bodyFailures)
 		workConn = nextConn
 		allAdded = append(allAdded, added...)
+		if errors.Is(mbErr, context.Canceled) || imapContextErr(cycleCtx) != nil {
+			break
+		}
 		if mbErr == nil {
 			syncedBox = true
 			continue
-		}
-		if cycleCtx != nil && cycleCtx.Err() != nil {
-			break
 		}
 		failedBox = true
 		folderErrors = append(folderErrors, formatSanitizedFolderError(mb.RemoteName, mbErr))
@@ -176,9 +183,9 @@ func (w *SyncWorker) syncBoxesWithReconnect(
 			closeIMAPQuietly(workConn, true)
 			workConn = nil
 			if reconnect != nil {
-				if fresh, rErr := reconnect(); rErr == nil {
+				if fresh, rErr := dialIMAPIfActive(cycleCtx, reconnect); rErr == nil {
 					workConn = fresh
-				} else {
+				} else if imapContextErr(cycleCtx) == nil {
 					AppendSyncLog(w.sess.DB, w.sess.ProfileDir, w.accountID, "IMAP", "error", "reconnect", 0, "文件夹同步断连后重连失败", rErr.Error())
 				}
 			}

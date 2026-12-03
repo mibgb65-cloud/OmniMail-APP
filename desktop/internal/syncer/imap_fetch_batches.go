@@ -16,6 +16,9 @@ func planMemoryBoundedBatches(cli *imapclient.Client, mb mailproto.DiscoveredMai
 		meta, err := runIMAPWithTimeout(opts.Ctx, cli, imapControlCmdTimeout, "UID FETCH RFC822.SIZE", func() ([]*imapclient.FetchMessageBuffer, error) {
 			return cli.Fetch(buildCompactUIDSet(targetUIDs), &imap.FetchOptions{UID: true, RFC822Size: true}).Collect()
 		})
+		if ctxErr := imapContextErr(opts.Ctx); ctxErr != nil {
+			return nil, cli, ctxErr
+		}
 		if isConnectionLevelError(err) {
 			next, _, err := opts.reconnectMailbox(cli, mb.RemoteName)
 			if err != nil {

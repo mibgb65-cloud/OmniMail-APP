@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/emersion/go-imap/v2"
@@ -81,6 +82,16 @@ func syncSingleMailboxWithOptions(
 		prevLastUID, prevOldestUID = 0, 0
 	}
 	opts.ExpectedUIDValidity = &validity
+	if opts.bodyFailures == nil {
+		opts.bodyFailures = &imapBodyFailures{}
+	}
+	opts.bodyFailures.begin(validity)
+	defer func() {
+		if imapContextErr(opts.Ctx) == nil {
+			opts.bodyFailures.counts = opts.bodyFailures.next
+		}
+		opts.bodyFailures.next = nil
+	}()
 
 	if sel.NumMessages == 0 {
 		return nil, cli, updateMailboxSyncCursors(db, mbID, prevLastUID, prevOldestUID, 0, 0, 0, 0, validity, false)
@@ -118,6 +129,7 @@ func syncSingleMailboxWithOptions(
 	}
 	if !incremental {
 		sortUIDsForSync(targetUIDs, false)
+		targetUIDs = slices.Compact(targetUIDs)
 		if len(targetUIDs) > maxInitialPerBox {
 			targetUIDs = targetUIDs[:maxInitialPerBox]
 		}
@@ -128,6 +140,9 @@ func syncSingleMailboxWithOptions(
 	addedIDs, cli, highestContiguous, lowestSucceeded, firstErr := fetchAndIngestTargetUIDs(
 		cli, db, blobs, hooks, bus, acc, mb, mbID, targetUIDs, incremental, opts,
 	)
+	if err := imapContextErr(opts.Ctx); err != nil {
+		return addedIDs, cli, err
+	}
 	if !incremental {
 		if firstErr == nil && highestContiguous > 0 {
 			firstErr = updateMailboxSyncCursors(db, mbID, prevLastUID, prevOldestUID, highestContiguous, lowestSucceeded, len(targetUIDs), sel.NumMessages, validity, true)
