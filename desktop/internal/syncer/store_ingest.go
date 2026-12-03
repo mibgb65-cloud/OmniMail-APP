@@ -13,22 +13,24 @@ import (
 )
 
 type IngestInput struct {
-	Source          IngestSource
-	AccountID       string
-	AccountEmail    string
-	RemoteMailboxID string
-	RemoteUID       uint32
-	RemoteMsgID     string
-	RemoteBlobID    string
-	RemoteThreadID  string
-	Folder          string
-	IsUnread        bool
-	IsStarred       bool
-	ReceivedAt      time.Time
-	RawBytes        []byte
-	SizeBytes       int64
-	Parsed          *mailproto.ParsedEmail
-	onUpdated       func(string)
+	Source              IngestSource
+	AccountID           string
+	AccountEmail        string
+	RemoteMailboxID     string
+	RemoteUID           uint32
+	RemoteMsgID         string
+	RemoteBlobID        string
+	RemoteThreadID      string
+	Folder              string
+	IsUnread            bool
+	IsStarred           bool
+	ReceivedAt          time.Time
+	RawBytes            []byte
+	SizeBytes           int64
+	Parsed              *mailproto.ParsedEmail
+	onUpdated           func(string)
+	onCreated           func(string)
+	expectedUIDValidity *uint32
 }
 
 // IngestMessage 幂等入库单封邮件，完成 CAS 归档、HTML 净化、会话归并与 FTS5 全文建索。
@@ -73,6 +75,15 @@ func IngestMessage(db *sql.DB, blobs *storage.BlobStore, hooks PipelineHooks, in
 		return existingID, false, err
 	}
 	defer tx.Rollback()
+	if in.expectedUIDValidity != nil {
+		var validity uint32
+		if err := tx.QueryRow(`SELECT uid_validity FROM remote_mailboxes WHERE id=?`, in.RemoteMailboxID).Scan(&validity); err != nil {
+			return "", false, err
+		}
+		if validity != *in.expectedUIDValidity {
+			return "", false, errBackfillMailboxChanged
+		}
+	}
 	tid, err := resolveIngestThread(tx, in, rfcClean, recvMs, snippet)
 	if err != nil {
 		_ = tx.Rollback()
@@ -132,6 +143,9 @@ func IngestMessage(db *sql.DB, blobs *storage.BlobStore, hooks PipelineHooks, in
 	_ = mailproto.RefreshThreadStats(tx, tid)
 	if err := tx.Commit(); err != nil {
 		return "", false, err
+	}
+	if in.onCreated != nil {
+		in.onCreated(finalFolder)
 	}
 	if hooks != nil {
 		if in.Source == "" {

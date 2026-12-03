@@ -121,6 +121,10 @@ test("底部 5 态状态机解析与防遮挡 / 减动效样式契约", () => {
     "manual-more",
   );
   assert.equal(resolveMailListFooterKind(base), "end");
+  assert.equal(
+    resolveMailListFooterKind({ ...base, backgroundHistorySyncing: true }),
+    "background-syncing",
+  );
   assert.equal(resolveMailListFooterKind({ ...base, hasMore: true }), "none");
 
   const rootDir = path.resolve(

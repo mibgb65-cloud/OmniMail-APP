@@ -24,12 +24,28 @@ function ensurePreviewStates(): FullSyncState[] {
   return [...previewFullSyncStates.values()];
 }
 
+type ExtendedFullSyncStateDTO = FullSyncStateDTO & {
+  currentFolderSynced?: number;
+  currentFolderTotal?: number;
+  phase?: string;
+};
+
 export function mapFullSyncStateDTO(dto: FullSyncStateDTO): FullSyncState {
+  const ext = dto as ExtendedFullSyncStateDTO;
   return {
     accountId: dto.accountId,
     state: normalizeFullSyncStatus(dto.state),
     includeJunk: Boolean(dto.includeJunk),
     currentFolder: dto.currentFolder,
+    currentFolderSynced:
+      typeof ext.currentFolderSynced === "number"
+        ? ext.currentFolderSynced
+        : undefined,
+    currentFolderTotal:
+      typeof ext.currentFolderTotal === "number"
+        ? ext.currentFolderTotal
+        : undefined,
+    phase: typeof ext.phase === "string" && ext.phase ? ext.phase : undefined,
     fetchedCount: dto.fetchedCount ?? 0,
     localSynced: dto.localSynced ?? 0,
     remoteTotal: dto.remoteTotal ?? 0,

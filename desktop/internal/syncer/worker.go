@@ -26,20 +26,22 @@ var backoffSchedule = []time.Duration{
 const maxSyncCycleDuration = 4 * time.Minute
 
 type SyncWorker struct {
-	accountID        string
-	sess             *profilemgr.Session
-	tm               *oauth.TokenManager
-	bus              *events.Bus
-	hooks            PipelineHooks
-	sem              chan struct{}
-	ctx              context.Context
-	cancel           context.CancelFunc
-	wakeCh           chan struct{}
-	wg               sync.WaitGroup
-	state            workerStateTracker
-	dialIMAP         func(ctx context.Context, cfg mailproto.EndpointConfig, unilateral *imapclient.UnilateralDataHandler) (*imapclient.Client, error)
-	connectBackoffs  []time.Duration
-	connectJitterMax *time.Duration
+	accountID         string
+	sess              *profilemgr.Session
+	tm                *oauth.TokenManager
+	bus               *events.Bus
+	hooks             PipelineHooks
+	sem               chan struct{}
+	ctx               context.Context
+	cancel            context.CancelFunc
+	wakeCh            chan struct{}
+	wg                sync.WaitGroup
+	state             workerStateTracker
+	dialIMAP          func(ctx context.Context, cfg mailproto.EndpointConfig, unilateral *imapclient.UnilateralDataHandler) (*imapclient.Client, error)
+	connectBackoffs   []time.Duration
+	connectJitterMax  *time.Duration
+	imapBodyFailures  map[string]*imapBodyFailures // 仅普通同步循环读写。
+	singleBodyTimeout time.Duration
 }
 
 func newSyncWorker(parent context.Context, sess *profilemgr.Session, accountID string, tm *oauth.TokenManager, bus *events.Bus, hooks PipelineHooks, sem chan struct{}) *SyncWorker {
@@ -163,6 +165,12 @@ func (w *SyncWorker) runSyncCycleWithMode(mode triggerMode, source string) error
 	emitSyncMailDelta(w.bus, w.sess.DB, events.MailDeltaPayload{
 		AccountID: w.accountID, AddedIDs: allAdded, UpdatedIDs: changes.updated, RemovedIDs: changes.removed,
 	})
+	if err := cycleCtx.Err(); err != nil {
+		return err
+	}
+	if w.consumeIMAPBodyRetry() {
+		return errIMAPNeedsBodyRetry
+	}
 	if !failedBox {
 		AppendSyncLog(w.sess.DB, w.sess.ProfileDir, w.accountID, "IMAP", "info", "imap", time.Since(start).Milliseconds(), "邮箱增量同步完成", "")
 	}

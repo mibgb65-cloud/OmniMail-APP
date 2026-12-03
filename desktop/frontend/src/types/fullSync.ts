@@ -1,11 +1,16 @@
 export type FullSyncJobStatus =
   "idle" | "running" | "paused" | "completed" | "error";
 
+export type FullSyncPhase = "" | "retrying";
+
 export interface FullSyncState {
   accountId: string;
   state: FullSyncJobStatus;
   includeJunk: boolean;
   currentFolder?: string;
+  currentFolderSynced?: number;
+  currentFolderTotal?: number;
+  phase?: string;
   fetchedCount: number;
   localSynced: number;
   remoteTotal: number;

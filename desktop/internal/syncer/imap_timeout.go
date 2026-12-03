@@ -24,6 +24,10 @@ func runIMAPWithTimeout[T any](
 	fn func() (T, error),
 ) (T, error) {
 	var zero T
+	if err := imapContextErr(ctx); err != nil {
+		closeIMAPQuietly(cli, true)
+		return zero, err
+	}
 	if cli == nil {
 		return zero, fmt.Errorf("%s: IMAP 客户端未连接", stage)
 	}

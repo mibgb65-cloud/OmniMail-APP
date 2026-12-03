@@ -2,42 +2,30 @@ package syncer
 
 import (
 	"context"
+	"errors"
 	"strings"
-	"time"
-
-	"github.com/emersion/go-imap/v2/imapclient"
 
 	"omnimail/internal/accounts"
 	"omnimail/internal/apperr"
-	"omnimail/internal/events"
 	"omnimail/internal/profilemgr"
-	"omnimail/internal/search"
 )
 
-const (
-	fullSyncBatchLimit     = 60
-	fullSyncMaxConcurrency = 2
-	fullSyncBatchPause     = 350 * time.Millisecond
-)
+const fullSyncMaxConcurrency = 2
 
 type fullSyncRunner struct {
 	cancel context.CancelFunc
 	done   chan struct{}
 }
 
-type fullSyncBatchFunc func(
-	ctx context.Context, sess *profilemgr.Session, mb backfillMailboxRow,
-	limit int, cli **imapclient.Client, reconnect *imapReconnectFunc,
-) (int, error)
+type fullSyncBatchFunc func(context.Context, *profilemgr.Session, backfillMailboxRow, int, func(backfillStep)) error
 
 func (m *Manager) activeSession() (*profilemgr.Session, error) {
 	m.mu.Lock()
-	sess := m.sess
-	m.mu.Unlock()
-	if sess == nil {
+	defer m.mu.Unlock()
+	if m.sess == nil {
 		return nil, apperr.New(apperr.CodeInternal, "当前工作空间尚未就绪")
 	}
-	return sess, nil
+	return m.sess, nil
 }
 
 func (m *Manager) GetFullSyncStates() ([]FullSyncStateDTO, error) {
@@ -45,10 +33,12 @@ func (m *Manager) GetFullSyncStates() ([]FullSyncStateDTO, error) {
 	if err != nil {
 		return nil, err
 	}
-	return listFullSyncStates(sess.DB)
+	return m.listFullSyncStates(sess)
 }
 
 func (m *Manager) StartFullHistorySync(accountID string, includeJunk bool) ([]FullSyncStateDTO, error) {
+	m.fullSyncControl.Lock()
+	defer m.fullSyncControl.Unlock()
 	sess, err := m.activeSession()
 	if err != nil {
 		return nil, err
@@ -58,9 +48,11 @@ func (m *Manager) StartFullHistorySync(accountID string, includeJunk bool) ([]Fu
 		return nil, err
 	}
 	for _, id := range targets {
-		m.launchFullSyncForAccount(sess, id, includeJunk)
+		if err := m.launchFullSyncForAccount(sess, id, includeJunk); err != nil {
+			return nil, err
+		}
 	}
-	return listFullSyncStates(sess.DB)
+	return m.listFullSyncStates(sess)
 }
 
 func (m *Manager) PauseFullHistorySync(accountID string) ([]FullSyncStateDTO, error) {
@@ -72,66 +64,47 @@ func (m *Manager) CancelFullHistorySync(accountID string) ([]FullSyncStateDTO, e
 }
 
 func (m *Manager) stopFullHistorySync(accountID, nextState string) ([]FullSyncStateDTO, error) {
+	m.fullSyncControl.Lock()
+	defer m.fullSyncControl.Unlock()
 	sess, err := m.activeSession()
 	if err != nil {
 		return nil, err
 	}
-	accID := strings.TrimSpace(accountID)
+	accountID = strings.TrimSpace(accountID)
+	var wait []*fullSyncRunner
 	m.mu.Lock()
-	var stopList []*fullSyncRunner
-	var targetIDs []string
-	for id, r := range m.fullSyncJobs {
-		if accID == "" || id == accID {
-			r.cancel()
-			delete(m.fullSyncJobs, id)
-			stopList, targetIDs = append(stopList, r), append(targetIDs, id)
+	for id, runner := range m.fullSyncJobs {
+		if accountID == "" || id == accountID {
+			runner.cancel()
+			wait = append(wait, runner)
 		}
 	}
 	m.mu.Unlock()
-	for _, r := range stopList {
-		<-r.done
+	for _, runner := range wait {
+		<-runner.done
 	}
-	if len(targetIDs) == 0 && accID != "" {
-		targetIDs = []string{accID}
-	} else if len(targetIDs) == 0 {
-		states, _ := listFullSyncStates(sess.DB)
-		for _, st := range states {
-			if st.State == FullSyncRunning || st.State == FullSyncPaused || st.State == FullSyncError {
-				targetIDs = append(targetIDs, st.AccountID)
-			}
-		}
-	}
-	now := time.Now().UnixMilli()
-	for _, id := range targetIDs {
-		cur := loadAccountFullSyncState(sess.DB, id)
-		cur.State, cur.CurrentFolder, cur.LastError, cur.UpdatedAt = nextState, "", "", now
-		if nextState == FullSyncIdle {
-			cur.FetchedCount, cur.StartedAt, cur.CompletedAt = 0, 0, 0
-		}
-		saveFullSyncJob(sess.DB, cur)
-		m.emitFullSyncState(sess, id)
-	}
-	return listFullSyncStates(sess.DB)
-}
-
-func (m *Manager) resumePersistedFullSyncs(sess *profilemgr.Session) {
-	rows, err := sess.DB.Query(`SELECT account_id, include_junk FROM full_sync_jobs WHERE state = ?`, FullSyncRunning)
+	states, err := m.listFullSyncStates(sess)
 	if err != nil {
-		return
+		return nil, err
 	}
-	defer rows.Close()
-	var ids []string
-	var junk []bool
-	for rows.Next() {
-		var id string
-		var jnk int
-		if rows.Scan(&id, &jnk) == nil && id != "" {
-			ids, junk = append(ids, id), append(junk, jnk != 0)
+	var persistErr error
+	for _, st := range states {
+		if accountID != "" && st.AccountID != accountID {
+			continue
 		}
+		if accountID == "" && st.State != FullSyncRunning && st.State != FullSyncPaused && st.State != FullSyncError {
+			continue
+		}
+		st.State, st.CurrentFolder, st.Phase, st.LastError = nextState, "", "", ""
+		if nextState == FullSyncIdle {
+			st.FetchedCount, st.StartedAt, st.CompletedAt = 0, 0, 0
+		}
+		persistErr = errors.Join(persistErr, m.publishFullSyncState(sess, &st))
 	}
-	for i, id := range ids {
-		m.launchFullSyncForAccount(sess, id, junk[i])
+	if persistErr != nil {
+		return nil, persistErr
 	}
+	return m.listFullSyncStates(sess)
 }
 
 func (m *Manager) stopAllFullSyncUnlocked() {
@@ -139,35 +112,48 @@ func (m *Manager) stopAllFullSyncUnlocked() {
 		r.cancel()
 		delete(m.fullSyncJobs, id)
 	}
+	m.fullSyncSnapshots = nil
 }
 
-func (m *Manager) launchFullSyncForAccount(sess *profilemgr.Session, accountID string, includeJunk bool) {
+func (m *Manager) launchFullSyncForAccount(sess *profilemgr.Session, id string, includeJunk bool) error {
 	m.mu.Lock()
-	if m.sess != sess || sess == nil {
+	if m.sess != sess || sess.Ctx.Err() != nil {
 		m.mu.Unlock()
-		return
+		return context.Canceled
 	}
 	if m.fullSyncJobs == nil {
-		m.fullSyncJobs, m.fullSyncSem = make(map[string]*fullSyncRunner), make(chan struct{}, fullSyncMaxConcurrency)
+		m.fullSyncJobs = make(map[string]*fullSyncRunner)
+		m.fullSyncSem = make(chan struct{}, fullSyncMaxConcurrency)
 	}
-	if _, running := m.fullSyncJobs[accountID]; running {
+	if m.fullSyncJobs[id] != nil {
 		m.mu.Unlock()
-		return
+		return nil
 	}
 	ctx, cancel := context.WithCancel(sess.Ctx)
 	runner := &fullSyncRunner{cancel: cancel, done: make(chan struct{})}
-	m.fullSyncJobs[accountID] = runner
+	m.fullSyncJobs[id] = runner
 	m.mu.Unlock()
 
-	now := time.Now().UnixMilli()
-	cur := loadAccountFullSyncState(sess.DB, accountID)
-	cur.State, cur.IncludeJunk, cur.LastError, cur.UpdatedAt, cur.CompletedAt = FullSyncRunning, includeJunk, "", now, 0
-	if cur.StartedAt == 0 {
-		cur.StartedAt = now
+	st := m.fullSyncState(sess, id)
+	st.State, st.IncludeJunk, st.CurrentFolder, st.Phase, st.LastError = FullSyncRunning, includeJunk, "", "", ""
+	st.CompletedAt = 0
+	if err := m.publishFullSyncState(sess, &st); err != nil {
+		m.finishFullSyncRun(sess, &st, FullSyncError, "无法保存全量同步任务")
+		m.releaseFullSyncRunner(id, runner)
+		return err
 	}
-	saveFullSyncJob(sess.DB, cur)
-	m.emitFullSyncState(sess, accountID)
-	go m.runFullSyncLoop(ctx, sess, accountID, includeJunk, runner)
+	go m.runFullSyncLoop(ctx, sess, runner, st, fullSyncRetryDelays)
+	return nil
+}
+
+func (m *Manager) releaseFullSyncRunner(id string, runner *fullSyncRunner) {
+	runner.cancel()
+	m.mu.Lock()
+	if m.fullSyncJobs[id] == runner {
+		delete(m.fullSyncJobs, id)
+	}
+	m.mu.Unlock()
+	close(runner.done)
 }
 
 func resolveFullSyncTargetAccounts(sess *profilemgr.Session, accountID string) ([]string, error) {
@@ -184,17 +170,4 @@ func resolveFullSyncTargetAccounts(sess *profilemgr.Session, accountID string) (
 		ids = append(ids, a.ID)
 	}
 	return ids, nil
-}
-
-func (m *Manager) emitFullSyncState(sess *profilemgr.Session, accountID string) {
-	if m.bus != nil && sess != nil {
-		m.bus.Emit(events.SyncFullProgress, loadAccountFullSyncState(sess.DB, accountID).toEventPayload())
-	}
-}
-
-func (m *Manager) emitFullSyncDelta(sess *profilemgr.Session, accountID string) {
-	if m.bus != nil && sess != nil {
-		counts, _ := search.GetFolderCounts(sess.DB, "")
-		m.bus.Emit(events.MailDelta, events.MailDeltaPayload{AccountID: accountID, FolderCounts: counts.Counts})
-	}
 }

@@ -1,5 +1,5 @@
 import { Events } from "@wailsio/runtime";
-import { useEffect } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import {
   OpenDataDirectory,
   OpenExternalURL,
@@ -12,7 +12,10 @@ import type { PickedFileInfo } from "../../bindings/omnimail/models";
 import { t } from "../i18n";
 import type { AppSettings } from "../types/settings";
 import type { AccountStatusEvent } from "./accountSyncState";
-import { addedMailIds } from "./mailListArrivalPolicy";
+import {
+  parseMailDeltaEvent,
+  type RawMailDeltaInput,
+} from "./historyMailDelta";
 import {
   parseNotificationMailIntent,
   type NotificationMailIntent,
@@ -81,7 +84,7 @@ export interface RuntimeEventHandlers {
   onAccountStatus: (p: AccountStatusEvent) => void;
   onSyncProgress: (p: LiveSyncProgress) => void;
   onFullSyncProgress?: (p: FullSyncState) => void;
-  onMailDelta?: (addedIds: readonly string[]) => void;
+  onMailDelta?: (delta: RawMailDeltaInput) => void;
   onAttachmentProgress?: (p: {
     attachmentId: string;
     status: string;
@@ -97,39 +100,50 @@ export interface RuntimeEventHandlers {
 }
 
 export function useDesktopRuntimeEvents(h: RuntimeEventHandlers) {
+  const handlersRef = useRef(h);
+  useLayoutEffect(() => {
+    handlersRef.current = h;
+  });
+
   useEffect(() => {
     if (!isWailsDesktop()) return;
     const offs = [
-      Events.On("tray:new-compose", () => h.onTrayCompose()),
-      Events.On("tray:sync-all", () => h.onTraySyncAll()),
+      Events.On("tray:new-compose", () => handlersRef.current.onTrayCompose()),
+      Events.On("tray:sync-all", () => handlersRef.current.onTraySyncAll()),
       Events.On("app:open-mailto", (ev) => {
         if (typeof ev.data !== "string" || !ev.data) return;
         const p = parseMailtoUrl(ev.data);
-        h.onTrayCompose(p.to, p.subject, p.body);
+        handlersRef.current.onTrayCompose(p.to, p.subject, p.body);
       }),
       Events.On("app:open-file", (ev) => {
-        h.onOpenExternalFile(
+        handlersRef.current.onOpenExternalFile(
           typeof ev.data === "string" ? ev.data : "message.eml",
         );
       }),
-      Events.On("omnimail:profile:switched", () => h.onProfileSwitched()),
+      Events.On("omnimail:profile:switched", () =>
+        handlersRef.current.onProfileSwitched(),
+      ),
       Events.On("omnimail:account:status", (ev) => {
         if (ev.data && typeof ev.data === "object") {
-          h.onAccountStatus(ev.data as AccountStatusEvent);
+          handlersRef.current.onAccountStatus(ev.data as AccountStatusEvent);
         }
       }),
       Events.On("omnimail:sync:progress", (ev) => {
-        if (isLiveSyncProgress(ev.data)) h.onSyncProgress(ev.data);
+        if (isLiveSyncProgress(ev.data)) {
+          handlersRef.current.onSyncProgress(ev.data);
+        }
       }),
       Events.On("omnimail:sync:full-progress", (ev) => {
-        if (isFullSyncProgressPayload(ev.data)) h.onFullSyncProgress?.(ev.data);
+        if (isFullSyncProgressPayload(ev.data)) {
+          handlersRef.current.onFullSyncProgress?.(ev.data);
+        }
       }),
       Events.On("omnimail:mail:delta", (ev) => {
-        h.onMailDelta?.(addedMailIds(ev.data));
+        handlersRef.current.onMailDelta?.(parseMailDeltaEvent(ev.data));
       }),
       Events.On("omnimail:attachment:progress", (ev) => {
         if (ev.data && typeof ev.data === "object") {
-          h.onAttachmentProgress?.(
+          handlersRef.current.onAttachmentProgress?.(
             ev.data as {
               attachmentId: string;
               status: string;
@@ -140,7 +154,7 @@ export function useDesktopRuntimeEvents(h: RuntimeEventHandlers) {
       }),
       Events.On("omnimail:outbox:updated", (ev) => {
         if (ev.data && typeof ev.data === "object") {
-          h.onOutboxUpdated?.(
+          handlersRef.current.onOutboxUpdated?.(
             ev.data as {
               jobId: string;
               state: string;
@@ -156,21 +170,21 @@ export function useDesktopRuntimeEvents(h: RuntimeEventHandlers) {
         if (!d?.type) return;
         if (d.type === "open-mail") {
           const target = parseNotificationMailIntent(d.openMail);
-          if (target) h.onOpenNotification?.(target);
+          if (target) handlersRef.current.onOpenNotification?.(target);
         } else if (d.type === "compose-mailto" && d.payload) {
           const p = parseMailtoUrl(d.payload);
-          h.onTrayCompose(p.to, p.subject, p.body);
+          handlersRef.current.onTrayCompose(p.to, p.subject, p.body);
         } else if (d.type === "open-eml" && d.payload) {
-          h.onOpenExternalFile(d.payload);
+          handlersRef.current.onOpenExternalFile(d.payload);
         } else if (d.type === "sync-all") {
-          h.onTraySyncAll();
+          handlersRef.current.onTraySyncAll();
         } else if (d.type === "switch-profile" && d.payload) {
-          h.onTrayUnlockProfile?.(d.payload);
+          handlersRef.current.onTrayUnlockProfile?.(d.payload);
         }
       }),
     ];
     return () => {
       offs.forEach((off) => off());
     };
-  }, [h]);
+  }, []);
 }

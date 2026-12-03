@@ -19,11 +19,13 @@ const TODAY_TIME_RE =
 export function MailListBody({
   compact,
   displayTotal,
+  backgroundHistorySyncing = false,
   onContextMenu,
   readOnlyExit,
 }: {
   compact: boolean;
   displayTotal: number;
+  backgroundHistorySyncing?: boolean;
   onContextMenu: (mail: MailItem, event: MouseEvent<HTMLDivElement>) => void;
   readOnlyExit: boolean;
 }) {
@@ -35,16 +37,6 @@ export function MailListBody({
     checkedIds,
     listScopeKey,
     listScroll,
-    isInitialLoading,
-    listError,
-    hasMore,
-    hasRemoteMore,
-    remoteTotalCount,
-    loadingMore,
-    loadingRemoteOlder,
-    loadMoreError,
-    canAutoBackfill,
-    canManualBackfill,
     loadMore,
     reloadMessages,
   } = mailStore;
@@ -53,8 +45,8 @@ export function MailListBody({
   const sentinelRef = useRef<HTMLDivElement>(null);
   const phase = resolveMailListViewPhase({
     accountCount: workspace.accounts.length,
-    isInitialLoading,
-    listError,
+    isInitialLoading: mailStore.isInitialLoading,
+    listError: mailStore.listError,
     itemCount: filteredMails.length,
   });
   const isReady = phase === "ready";
@@ -65,10 +57,11 @@ export function MailListBody({
   const canAutoLoadNext =
     isReady &&
     !readOnlyExit &&
-    !loadingMore &&
-    !loadingRemoteOlder &&
-    !loadMoreError &&
-    (hasMore || (hasRemoteMore && canAutoBackfill));
+    !mailStore.loadingMore &&
+    !mailStore.loadingRemoteOlder &&
+    !mailStore.loadMoreError &&
+    (mailStore.hasMore ||
+      (mailStore.hasRemoteMore && mailStore.canAutoBackfill));
 
   useLayoutEffect(() => {
     if (readOnlyExit) return;
@@ -98,7 +91,7 @@ export function MailListBody({
   if (phase === "error") {
     return (
       <MailListLoadError
-        detail={listError}
+        detail={mailStore.listError}
         onRetry={() => void reloadMessages(true)}
       />
     );
@@ -157,15 +150,16 @@ export function MailListBody({
           ))}
         </div>
         <MailListFooter
-          loadingMore={loadingMore}
-          loadingRemoteOlder={loadingRemoteOlder}
-          loadMoreError={loadMoreError}
-          hasMore={hasMore}
-          hasRemoteMore={hasRemoteMore}
+          loadingMore={mailStore.loadingMore}
+          loadingRemoteOlder={mailStore.loadingRemoteOlder}
+          loadMoreError={mailStore.loadMoreError}
+          hasMore={mailStore.hasMore}
+          hasRemoteMore={mailStore.hasRemoteMore}
           loadedCount={filteredMails.length}
           displayTotal={displayTotal}
-          remoteTotalCount={remoteTotalCount}
-          canManualBackfill={canManualBackfill}
+          remoteTotalCount={mailStore.remoteTotalCount}
+          canManualBackfill={mailStore.canManualBackfill}
+          backgroundHistorySyncing={backgroundHistorySyncing}
           onRetry={() => void loadMore(true)}
           onManualLoadOlder={() => void loadMore(true)}
         />

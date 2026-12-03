@@ -10,19 +10,19 @@ import (
 	"omnimail/internal/profilemgr"
 )
 
-func backfillJMAPFolder(ctx context.Context, sess *profilemgr.Session, hooks PipelineHooks, mb backfillMailboxRow, limit int) (int, error) {
+func backfillJMAPFolder(ctx context.Context, sess *profilemgr.Session, hooks PipelineHooks, mb backfillMailboxRow, limit int, report func(backfillStep)) error {
 	acc, err := accounts.GetByID(sess.DB, sess.Vault, mb.AccountID)
 	if err != nil {
-		return 0, err
+		return err
 	}
 	client, err := accounts.OpenJMAP(ctx, sess.DB, sess.Vault, acc)
 	if err != nil {
-		return 0, err
+		return err
 	}
 	defer client.Close()
 	mailboxes, err := client.DiscoverMailboxes(ctx)
 	if err != nil {
-		return 0, err
+		return err
 	}
 	s := jmapSync{ctx: ctx, w: &SyncWorker{sess: sess, hooks: hooks}, acc: acc, cli: client, boxes: make(map[string]jmap.Mailbox)}
 	for _, box := range mailboxes.List {
@@ -30,7 +30,7 @@ func backfillJMAPFolder(ctx context.Context, sess *profilemgr.Session, hooks Pip
 	}
 	var oldest int64
 	if err := sess.DB.QueryRowContext(ctx, `SELECT COALESCE(MIN(received_at),0) FROM messages WHERE remote_mailbox_id=?`, mb.ID).Scan(&oldest); err != nil {
-		return 0, err
+		return err
 	}
 	filter := map[string]any{"inMailbox": mb.RemoteID}
 	if oldest > 0 {
@@ -39,26 +39,44 @@ func backfillJMAPFolder(ctx context.Context, sess *profilemgr.Session, hooks Pip
 		filter["before"] = cutoff.Format(time.RFC3339)
 	}
 	var queryState string
+	var step backfillStep
+	s.onCreated = func(folder string) {
+		step.created++
+		step.addFolder(mb.LocalFolder)
+		step.addFolder(folder)
+	}
 	for pos := 0; len(s.delta.AddedIDs) < limit; {
 		page, err := client.QueryAndGetEmails(ctx, filter, jmapRecentFirst, pos, min(jmapPageSize, limit-len(s.delta.AddedIDs)))
 		if err != nil {
-			return len(s.delta.AddedIDs), err
+			return err
 		}
 		if (queryState != "" && queryState != page.QueryState) || (len(page.IDs) > 0 && page.Position != pos) {
-			return len(s.delta.AddedIDs), errors.New("JMAP 邮箱在回填期间变化，请重试")
+			return errors.New("JMAP 邮箱在回填期间变化，请重试")
 		}
 		queryState = page.QueryState
 		if len(page.IDs) == 0 {
-			_, err := sess.DB.ExecContext(ctx, `UPDATE remote_mailboxes SET history_exhausted=1,updated_at=? WHERE id=?`,
+			res, err := sess.DB.ExecContext(ctx, `UPDATE remote_mailboxes SET history_exhausted=1,updated_at=? WHERE id=? AND history_exhausted=0`,
 				time.Now().UnixMilli(), mb.ID)
-			return len(s.delta.AddedIDs), err
+			if err != nil {
+				return err
+			}
+			n, err := res.RowsAffected()
+			if n > 0 {
+				step.advanced = true
+				step.addFolder(mb.LocalFolder)
+				report(step)
+			}
+			return err
 		}
 		for _, email := range page.List {
 			if err := s.ingest(email, IngestSourceBackfill); err != nil {
-				return len(s.delta.AddedIDs), err
+				report(step)
+				return err
 			}
 		}
+		report(step)
+		step = backfillStep{}
 		pos += len(page.IDs)
 	}
-	return len(s.delta.AddedIDs), nil
+	return nil
 }

@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"net"
 	"time"
 
 	"github.com/emersion/go-imap/v2"
@@ -25,12 +26,12 @@ func shouldSkipIncrementalDiscovery(prevLastUID uint32, uidNext imap.UID) bool {
 
 // discoverIncrementalUIDs 优先使用 UID SEARCH 发现大于 prevLastUID 的新邮件，不支持时再安全回退 UID FETCH。
 func discoverIncrementalUIDs(
-	ctx context.Context,
 	cli *imapclient.Client,
 	remoteName string,
 	prevLastUID uint32,
-	reconnect imapReconnectFunc,
+	opts syncMailboxOptions,
 ) ([]imap.UID, *imapclient.Client, error) {
+	ctx := opts.Ctx
 	var newSet imap.UIDSet
 	newSet.AddRange(imap.UID(prevLastUID+1), 0)
 
@@ -40,10 +41,10 @@ func discoverIncrementalUIDs(
 	if sErr == nil && sData != nil {
 		return filterUIDsAfter(sData.AllUIDs(), prevLastUID), cli, nil
 	}
-	if sErr != nil && isConnectionLevelError(sErr) && reconnect != nil {
-		nextCli, _, rErr := reconnectAndSelectMailbox(ctx, cli, reconnect, remoteName)
+	if sErr != nil && isConnectionLevelError(sErr) && opts.Reconnect != nil {
+		nextCli, _, rErr := opts.reconnectMailbox(cli, remoteName)
 		if rErr != nil {
-			return nil, cli, fmt.Errorf("UID SEARCH 断连后重连失败: %w", rErr)
+			return nil, nextCli, fmt.Errorf("UID SEARCH 断连后重连失败: %w", rErr)
 		}
 		cli = nextCli
 	} else if sErr != nil && isConnectionLevelError(sErr) {
@@ -89,6 +90,13 @@ func fetchMessagesWithTimeout(
 	bodySec *imap.FetchItemBodySection,
 	timeout time.Duration,
 ) ([]*imapclient.FetchMessageBuffer, error) {
+	if err := imapContextErr(ctx); err != nil {
+		closeIMAPQuietly(cli, true)
+		return nil, err
+	}
+	if cli == nil {
+		return nil, fmt.Errorf("拉取邮件失败: IMAP 客户端未连接: %w", net.ErrClosed)
+	}
 	if ctx == nil {
 		ctx = context.Background()
 	}
@@ -132,54 +140,20 @@ func fetchBatchWithFallback(
 	batchUIDs []imap.UID,
 	bodySec *imap.FetchItemBodySection,
 	opts syncMailboxOptions,
-) ([]*imapclient.FetchMessageBuffer, *imapclient.Client, int, error) {
+) ([]*imapclient.FetchMessageBuffer, *imapclient.Client, error) {
 	fetched, fErr := fetchMessagesWithTimeout(opts.Ctx, cli, batchUIDs, bodySec, batchFetchTimeout)
-	if fErr == nil {
-		return fetched, cli, 0, nil
+	if fErr == nil && opts.OnMissingUID == nil {
+		return fetched, cli, nil
 	}
-	AppendSyncLog(
-		db, opts.ProfileDir, acc.ID, "IMAP", "warn", "folder-sync", 0,
-		fmt.Sprintf("文件夹 %s 批量拉取失败，降级为逐封拉取（%d 封）", mb.RemoteName, len(batchUIDs)),
-		fErr.Error(),
-	)
+	if fErr == nil && len(missingIMAPBodies(batchUIDs, fetched, bodySec)) == 0 {
+		return fetched, cli, nil
+	}
+	return fetchIndividually(cli, db, acc, mb, batchUIDs, bodySec, opts, fetched, fErr)
+}
 
-	if opts.Reconnect != nil && (isConnectionLevelError(fErr) || len(batchUIDs) > 1) {
-		nextCli, _, rErr := reconnectAndSelectMailbox(opts.Ctx, cli, opts.Reconnect, mb.RemoteName)
-		if rErr != nil {
-			return nil, cli, len(batchUIDs), fmt.Errorf("批次拉取失败且重连失败: %w", rErr)
-		}
-		cli = nextCli
-	} else if isConnectionLevelError(fErr) {
-		return nil, cli, len(batchUIDs), fErr
+func (opts syncMailboxOptions) bodyFetchTimeout() time.Duration {
+	if opts.singleBodyTimeout > 0 {
+		return opts.singleBodyTimeout
 	}
-
-	var out []*imapclient.FetchMessageBuffer
-	var firstErr error
-	failedCount := 0
-	for _, u := range batchUIDs {
-		t0 := time.Now()
-		single, sErr := fetchMessagesWithTimeout(opts.Ctx, cli, []imap.UID{u}, bodySec, singleFetchTimeout)
-		if sErr != nil {
-			failedCount++
-			if firstErr == nil {
-				firstErr = fmt.Errorf("UID=%d 拉取失败: %w", u, sErr)
-			}
-			AppendSyncLog(
-				db, opts.ProfileDir, acc.ID, "IMAP", "error", "message-fetch", time.Since(t0).Milliseconds(),
-				fmt.Sprintf("文件夹 %s 单封邮件 UID=%d 拉取失败", mb.RemoteName, u), sErr.Error(),
-			)
-			if isConnectionLevelError(sErr) && opts.Reconnect != nil {
-				nextCli, _, rErr := reconnectAndSelectMailbox(opts.Ctx, cli, opts.Reconnect, mb.RemoteName)
-				if rErr != nil {
-					return out, cli, failedCount, fmt.Errorf("单封降级重连失败: %w", rErr)
-				}
-				cli = nextCli
-			} else if isConnectionLevelError(sErr) {
-				return out, cli, failedCount, firstErr
-			}
-			continue
-		}
-		out = append(out, single...)
-	}
-	return out, cli, failedCount, firstErr
+	return singleFetchTimeout
 }

@@ -77,11 +77,12 @@ type SyncProgressPayload struct {
 }
 
 type MailDeltaPayload struct {
-	AccountID    string         `json:"accountId"`
-	AddedIDs     []string       `json:"addedIds,omitempty"`
-	UpdatedIDs   []string       `json:"updatedIds,omitempty"`
-	RemovedIDs   []string       `json:"removedIds,omitempty"`
-	FolderCounts map[string]int `json:"folderCounts,omitempty"`
+	AccountID      string         `json:"accountId"`
+	AddedIDs       []string       `json:"addedIds,omitempty"`
+	UpdatedIDs     []string       `json:"updatedIds,omitempty"`
+	RemovedIDs     []string       `json:"removedIds,omitempty"`
+	HistoryFolders []string       `json:"historyFolders,omitempty"`
+	FolderCounts   map[string]int `json:"folderCounts,omitempty"`
 }
 
 type MailOtpDetectedPayload struct {

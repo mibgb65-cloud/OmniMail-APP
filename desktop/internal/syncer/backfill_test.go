@@ -58,7 +58,9 @@ func TestUpdateMailboxSyncCursorsAndSaveBackfillProgress(t *testing.T) {
 	}
 
 	// 首轮截断同步（400 封仅拉取 150 封）→ oldest_uid=251, history_exhausted=0
-	updateMailboxSyncCursors(db, "acc-1:INBOX", 0, 0, 400, 251, 150, 400)
+	if err := updateMailboxSyncCursors(db, "acc-1:INBOX", 0, 0, 400, 251, 150, 400, 1, true); err != nil {
+		t.Fatal(err)
+	}
 	var lastUID, oldestUID, exhausted int
 	_ = db.QueryRow(`SELECT last_uid, oldest_uid, history_exhausted FROM remote_mailboxes WHERE id='acc-1:INBOX'`).Scan(&lastUID, &oldestUID, &exhausted)
 	if lastUID != 400 || oldestUID != 251 || exhausted != 0 {
@@ -66,14 +68,19 @@ func TestUpdateMailboxSyncCursorsAndSaveBackfillProgress(t *testing.T) {
 	}
 
 	// 中途回溯一批（201..250）→ oldest_uid=201, history_exhausted=0
-	saveBackfillProgress(db, "acc-1:INBOX", 201, 400, 400, false)
+	mb := backfillMailboxRow{ID: "acc-1:INBOX", UIDValidity: 1}
+	if _, err := saveBackfillProgress(context.Background(), db, mb, 201, 400, false); err != nil {
+		t.Fatal(err)
+	}
 	_ = db.QueryRow(`SELECT oldest_uid, history_exhausted FROM remote_mailboxes WHERE id='acc-1:INBOX'`).Scan(&oldestUID, &exhausted)
 	if oldestUID != 201 || exhausted != 0 {
 		t.Fatalf("批次推进游标异常: oldest=%d exhausted=%d", oldestUID, exhausted)
 	}
 
 	// 抵达 UID 1 → 自动置 history_exhausted=1
-	saveBackfillProgress(db, "acc-1:INBOX", 1, 400, 400, false)
+	if _, err := saveBackfillProgress(context.Background(), db, mb, 1, 400, true); err != nil {
+		t.Fatal(err)
+	}
 	_ = db.QueryRow(`SELECT oldest_uid, history_exhausted FROM remote_mailboxes WHERE id='acc-1:INBOX'`).Scan(&oldestUID, &exhausted)
 	if oldestUID != 1 || exhausted != 1 {
 		t.Fatalf("抵达 UID 1 应置耗尽: oldest=%d exhausted=%d", oldestUID, exhausted)

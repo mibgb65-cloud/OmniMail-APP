@@ -127,9 +127,14 @@ func backfillContactAccountIMAP(
 		}
 		disc := mailproto.DiscoveredMailbox{RemoteName: mb.RemoteName, LocalFolder: mb.LocalFolder}
 		opts := syncMailboxOptions{Ctx: ctx, ProfileDir: sess.ProfileDir, Reconnect: reconnect}
-		for _, chunk := range planMemoryBoundedBatches(ctx, cli, missing) {
+		chunks, active, err := planMemoryBoundedBatches(cli, disc, opts, missing)
+		cli = active
+		if err != nil {
+			return fetchedTotal, scanned, err
+		}
+		for _, chunk := range chunks {
 			bodySec := &imap.FetchItemBodySection{Peek: true}
-			fetched, nextCli, _, fErr := fetchBatchWithFallback(cli, sess.DB, accDTO, disc, chunk, bodySec, opts)
+			fetched, nextCli, fErr := fetchBatchWithFallback(cli, sess.DB, accDTO, disc, chunk, bodySec, opts)
 			cli = nextCli
 			if fErr != nil && firstErr == nil {
 				firstErr = fErr
@@ -150,6 +155,9 @@ func backfillContactAccountIMAP(
 				if ingErr == nil && created {
 					fetchedTotal++
 				}
+			}
+			if cli == nil {
+				return fetchedTotal, scanned, firstErr
 			}
 		}
 	}
