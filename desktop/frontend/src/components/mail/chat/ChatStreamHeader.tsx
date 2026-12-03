@@ -123,7 +123,10 @@ export function ChatStreamHeader({
         </div>
       )}
 
-      <ChatTopicSubbar topics={topics} totalMessages={detail.messages.length} />
+      <ChatTopicSubbar
+        topics={topics}
+        totalMessages={detail.totalMessageCount ?? detail.messages.length}
+      />
     </header>
   );
 }

@@ -4,12 +4,10 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
-	"slices"
 	"sort"
 
 	"github.com/emersion/go-imap/v2"
 	"github.com/emersion/go-imap/v2/imapclient"
-	"omnimail/internal/mailproto"
 )
 
 const (
@@ -52,24 +50,28 @@ func buildCompactUIDSet(uids []imap.UID) imap.UIDSet {
 
 // syncExistingFlags 按 50 封分片并压缩连续 UID 区间同步已读/星标状态，限制单轮历史未读全扫上限并附带命令超时。
 func syncExistingFlags(cli *imapclient.Client, db *sql.DB, accID, mbID string, lastUID uint32) error {
-	return syncExistingFlagsWithContext(context.Background(), cli, db, accID, mbID, lastUID)
+	return syncExistingFlagsWithContext(context.Background(), cli, db, accID, mbID, lastUID, nil)
 }
 
-func syncExistingFlagsWithContext(ctx context.Context, cli *imapclient.Client, db *sql.DB, accID, mbID string, lastUID uint32) error {
-	rows, err := db.Query(
-		`WITH recent AS (SELECT id,thread_id,remote_uid,is_unread,is_starred FROM messages WHERE account_id=?1 AND remote_mailbox_id=?2 AND remote_uid BETWEEN 1 AND ?3 ORDER BY received_at DESC LIMIT 120),
-		unread AS (SELECT id,thread_id,remote_uid,is_unread,is_starred FROM messages WHERE account_id=?1 AND remote_mailbox_id=?2 AND remote_uid BETWEEN 1 AND ?3 AND is_unread=1 ORDER BY received_at DESC LIMIT ?4)
-		SELECT * FROM recent UNION SELECT * FROM unread`,
-		accID, mbID, lastUID, maxFlagSyncInspect,
-	)
+// UID 保留为过滤条件，不让 SQLite 用 UID 范围索引替代按接收时间顺序的覆盖扫描。
+const mailboxFlagRangeSQL = `SELECT id,thread_id,remote_uid,is_unread,is_starred FROM messages
+	WHERE account_id=?1 AND remote_mailbox_id=?2 AND +remote_uid BETWEEN 1 AND ?3`
+const mailboxRecentFlagsSQL = mailboxFlagRangeSQL + ` ORDER BY received_at DESC LIMIT 120`
+const mailboxUnreadFlagsSQL = mailboxFlagRangeSQL + ` AND is_unread=1 ORDER BY received_at DESC LIMIT ?4`
+const mailboxFlagsSQL = `WITH recent AS (` + mailboxRecentFlagsSQL + `), unread AS (` + mailboxUnreadFlagsSQL + `)
+	SELECT * FROM recent UNION SELECT * FROM unread`
+
+type localFlagState struct {
+	id, thread   string
+	unread, star bool
+}
+
+func syncExistingFlagsWithContext(ctx context.Context, cli *imapclient.Client, db *sql.DB, accID, mbID string, lastUID uint32, delta *syncMessageChanges) error {
+	rows, err := db.Query(mailboxFlagsSQL, accID, mbID, lastUID, maxFlagSyncInspect)
 	if err != nil {
 		return err
 	}
-	type localState struct {
-		id, thread   string
-		unread, star bool
-	}
-	localMap := make(map[imap.UID]localState)
+	localMap := make(map[imap.UID]localFlagState)
 	var uids []imap.UID
 	for rows.Next() {
 		var id, thread string
@@ -82,7 +84,7 @@ func syncExistingFlagsWithContext(ctx context.Context, cli *imapclient.Client, d
 		if uid <= lastUID {
 			u := imap.UID(uid)
 			if _, exists := localMap[u]; !exists {
-				localMap[u] = localState{id: id, thread: thread, unread: uInt != 0, star: sInt != 0}
+				localMap[u] = localFlagState{id: id, thread: thread, unread: uInt != 0, star: sInt != 0}
 				uids = append(uids, u)
 			}
 		}
@@ -106,38 +108,7 @@ func syncExistingFlagsWithContext(ctx context.Context, cli *imapclient.Client, d
 		if fErr != nil {
 			return fmt.Errorf("同步邮件状态标志失败(UID 分片 %d-%d): %w", offset, end, fErr)
 		}
-		tx, err := db.Begin()
-		if err != nil {
-			return err
-		}
-		tids := map[string]bool{}
-		for _, fm := range fetched {
-			ls, ok := localMap[fm.UID]
-			if !ok {
-				continue
-			}
-			remUnread := !slices.Contains(fm.Flags, imap.FlagSeen)
-			remStar := slices.Contains(fm.Flags, imap.FlagFlagged)
-			if remUnread != ls.unread || remStar != ls.star {
-				// 网络往返期间用户可能刚执行或撤销批量标记；待写回状态优先，不被旧 FETCH 覆盖。
-				_, err = tx.Exec(`UPDATE messages SET
-				 is_unread=CASE WHEN is_unread=? AND NOT EXISTS(SELECT 1 FROM imap_op_queue WHERE account_id=? AND message_id=? AND op_type IN ('mark_read','mark_unread')) THEN ? ELSE is_unread END,
-				 is_starred=CASE WHEN is_starred=? AND NOT EXISTS(SELECT 1 FROM imap_op_queue WHERE account_id=? AND message_id=? AND op_type IN ('star','unstar')) THEN ? ELSE is_starred END
-				 WHERE id=?`, ls.unread, accID, ls.id, remUnread, ls.star, accID, ls.id, remStar, ls.id)
-				if err != nil {
-					tx.Rollback()
-					return err
-				}
-				tids[ls.thread] = true
-			}
-		}
-		for tid := range tids {
-			if err := mailproto.RefreshThreadStats(tx, tid); err != nil {
-				tx.Rollback()
-				return err
-			}
-		}
-		if err := tx.Commit(); err != nil {
+		if err := reconcileFlagChunk(db, accID, mbID, uids[offset:end], localMap, fetched, delta); err != nil {
 			return err
 		}
 	}

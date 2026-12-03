@@ -10,6 +10,7 @@ import {
   parseBackendError,
   profileApi,
 } from "../services/backendClient";
+import type { ChatViewMode } from "../types/chat";
 import type { MailItem } from "../types/mail";
 import type { OverlayModal } from "../types/ui";
 import type { NotificationMailIntent } from "./notificationMailIntent";
@@ -21,6 +22,7 @@ interface NavigationWorkspace {
   overlay: OverlayModal;
   setOverlay: (overlay: OverlayModal) => void;
   setScreen: (screen: "mail") => void;
+  setMailViewMode?: (mode: ChatViewMode) => void;
   setCompactView: (view: "reader" | "list") => void;
 }
 
@@ -112,6 +114,7 @@ export function useNotificationNavigation(
       current.current = undefined;
       setRequest(undefined);
       w.setScreen("mail");
+      w.setMailViewMode?.("list");
       w.setOverlay({ type: "none" });
       w.setCompactView(detail ? "reader" : "list");
       latest.current.reveal(detail);

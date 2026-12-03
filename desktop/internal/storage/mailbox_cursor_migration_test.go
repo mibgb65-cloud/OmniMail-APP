@@ -36,10 +36,16 @@ func TestRemoteMailboxHistoryCursorIdempotentMigration(t *testing.T) {
 			id TEXT PRIMARY KEY,
 			account_id TEXT NOT NULL,
 			remote_mailbox_id TEXT NOT NULL DEFAULT '',
-			remote_uid INTEGER NOT NULL DEFAULT 0
+			remote_uid INTEGER NOT NULL DEFAULT 0,
+			sent_at INTEGER, received_at INTEGER, snooze_until INTEGER,
+			is_starred INTEGER, has_attachments INTEGER, thread_id TEXT,
+			sender_email TEXT, sender_name TEXT, to_json TEXT, cc_json TEXT,
+			body_text TEXT, body_html_sanitized TEXT, raw_headers TEXT, snippet TEXT
 		);`,
 		`CREATE TABLE imap_op_queue(account_id TEXT,message_id TEXT,op_type TEXT);`,
 		`CREATE TABLE attachments(id TEXT PRIMARY KEY);`,
+		labelsTableDDL,
+		messageLabelsTableDDL,
 		`INSERT INTO schema_migrations(version, applied_at) VALUES (1, 1), (2, 2);`,
 		`INSERT INTO accounts(id,name,short_tag,email,provider,provider_label,auth_mode,imap_host,imap_port,imap_security,smtp_host,smtp_port,smtp_security,created_at)
 		  VALUES ('acc-1','Work','Work','work@example.com','imap','IMAP','password','imap.example.com',993,'SSL/TLS','smtp.example.com',465,'SSL/TLS',1);`,

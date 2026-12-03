@@ -31,19 +31,22 @@ func (s *jmapSync) queuedOps() ([]jmapQueuedOp, error) {
 	return out, rows.Err()
 }
 
-func (s *jmapSync) flushQueue() error {
+// flushQueue 只确认已在本地生效的离线操作，确认队列项不算邮件变更。
+func (s *jmapSync) flushQueue() (confirmed int64, err error) {
 	for {
 		ops, err := s.queuedOps()
 		if err != nil || len(ops) == 0 {
-			return err
+			return confirmed, err
 		}
-		if err := s.flushOps(ops); err != nil {
-			return err
+		n, err := s.flushOps(ops)
+		confirmed += n
+		if err != nil {
+			return confirmed, err
 		}
 	}
 }
 
-func (s *jmapSync) flushOps(ops []jmapQueuedOp) error {
+func (s *jmapSync) flushOps(ops []jmapQueuedOp) (int64, error) {
 	updates := make(map[string]map[string]any)
 	destroyed := make(map[string]bool)
 	sent := make([]jmapQueuedOp, 0, len(ops))
@@ -80,14 +83,14 @@ func (s *jmapSync) flushOps(ops []jmapQueuedOp) error {
 		destroy = append(destroy, id)
 	}
 	if err := s.patchMoves(updates, moves); err != nil {
-		return err
+		return 0, err
 	}
 	if len(updates)+len(destroy) == 0 {
-		return errors.New("JMAP 离线操作等待有效的目标文件夹")
+		return 0, errors.New("JMAP 离线操作等待有效的目标文件夹")
 	}
 	result, err := s.cli.SetEmails(s.ctx, updates, destroy)
 	if err != nil {
-		return err
+		return 0, err
 	}
 	confirmed := make([]int64, 0, len(sent))
 	for _, op := range sent {
@@ -96,15 +99,16 @@ func (s *jmapSync) flushOps(ops []jmapQueuedOp) error {
 		}
 	}
 	raw, _ := json.Marshal(confirmed)
-	_, err = s.db().ExecContext(s.ctx, `DELETE FROM imap_op_queue WHERE account_id=? AND id IN (SELECT value FROM json_each(?))`,
+	res, err := s.db().ExecContext(s.ctx, `DELETE FROM imap_op_queue WHERE account_id=? AND id IN (SELECT value FROM json_each(?))`,
 		s.acc.ID, string(raw))
 	if err != nil {
-		return err
+		return 0, err
 	}
+	n, err := res.RowsAffected()
 	if len(confirmed) < len(ops) {
-		return errors.New("部分 JMAP 离线操作未被服务器接受，已保留待重试")
+		return n, errors.New("部分 JMAP 离线操作未被服务器接受，已保留待重试")
 	}
-	return nil
+	return n, err
 }
 
 func (s *jmapSync) patchMoves(updates map[string]map[string]any, moves map[string]jmapQueuedOp) error {

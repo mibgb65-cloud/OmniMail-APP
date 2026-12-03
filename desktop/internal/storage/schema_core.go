@@ -43,6 +43,18 @@ const jmapAccountColumns = `
 const jmapRemoteIDIndex = `CREATE UNIQUE INDEX IF NOT EXISTS idx_msg_acc_remote_id
 	ON messages(account_id, remote_msg_id) WHERE remote_msg_id <> '';`
 
+const labelsTableDDL = `CREATE TABLE IF NOT EXISTS labels (
+	id    TEXT PRIMARY KEY,
+	name  TEXT NOT NULL UNIQUE,
+	color TEXT NOT NULL
+);`
+
+const messageLabelsTableDDL = `CREATE TABLE IF NOT EXISTS message_labels (
+	message_id TEXT NOT NULL REFERENCES messages(id) ON DELETE CASCADE,
+	label_id   TEXT NOT NULL REFERENCES labels(id) ON DELETE CASCADE,
+	PRIMARY KEY (message_id, label_id)
+);`
+
 var coreSchemaStatements = []string{
 	`CREATE TABLE IF NOT EXISTS accounts (` + accountsColumns + `,` + accountSendModeGmailAPI + `,` + jmapAccountColumns + `);`,
 	`CREATE TABLE IF NOT EXISTS remote_mailboxes (
@@ -118,6 +130,9 @@ var coreSchemaStatements = []string{
 		remote_thread_id      TEXT NOT NULL DEFAULT ''
 	);`,
 	jmapRemoteIDIndex,
+	chatRecentIndexDDL,
+	folderCountsCoverIndexDDL,
+	mailboxRecentIndexDDL,
 	`CREATE UNIQUE INDEX IF NOT EXISTS idx_msg_acc_mb_uid ON messages(account_id, remote_mailbox_id, remote_uid) WHERE remote_uid > 0;`,
 	`CREATE INDEX IF NOT EXISTS idx_msg_folder_time ON messages(folder, received_at DESC);`,
 	`CREATE INDEX IF NOT EXISTS idx_msg_account_time ON messages(account_id, received_at DESC);`,
@@ -125,17 +140,9 @@ var coreSchemaStatements = []string{
 	`CREATE INDEX IF NOT EXISTS idx_msg_rfc_id ON messages(rfc_message_id);`,
 	`CREATE INDEX IF NOT EXISTS idx_msg_snooze ON messages(snooze_until) WHERE snooze_until > 0;`,
 
-	`CREATE TABLE IF NOT EXISTS labels (
-		id    TEXT PRIMARY KEY,
-		name  TEXT NOT NULL UNIQUE,
-		color TEXT NOT NULL
-	);`,
-
-	`CREATE TABLE IF NOT EXISTS message_labels (
-		message_id TEXT NOT NULL REFERENCES messages(id) ON DELETE CASCADE,
-		label_id   TEXT NOT NULL REFERENCES labels(id) ON DELETE CASCADE,
-		PRIMARY KEY (message_id, label_id)
-	);`,
+	labelsTableDDL,
+	messageLabelsTableDDL,
+	messageLabelsReverseIndexDDL,
 
 	`CREATE TABLE IF NOT EXISTS attachments (
 		id             TEXT PRIMARY KEY,

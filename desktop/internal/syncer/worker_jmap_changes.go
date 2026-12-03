@@ -98,11 +98,22 @@ func (s *jmapSync) applyPage(page jmap.ChangePage, sources ...IngestSource) erro
 			return err
 		}
 	}
+	if len(page.Updated.List)+len(page.Email.Destroyed) == 0 {
+		return nil
+	}
 	tx, err := s.db().BeginTx(s.ctx, nil)
 	if err != nil {
 		return err
 	}
 	defer tx.Rollback()
+	updatedBefore, removedBefore := len(s.delta.UpdatedIDs), len(s.delta.RemovedIDs)
+	committed := false
+	defer func() {
+		if !committed {
+			s.delta.UpdatedIDs = s.delta.UpdatedIDs[:updatedBefore]
+			s.delta.RemovedIDs = s.delta.RemovedIDs[:removedBefore]
+		}
+	}()
 	for _, e := range page.Updated.List {
 		if _, err := s.updateKnown(tx, e); err != nil {
 			return err
@@ -113,5 +124,7 @@ func (s *jmapSync) applyPage(page jmap.ChangePage, sources ...IngestSource) erro
 			return err
 		}
 	}
-	return tx.Commit()
+	err = tx.Commit()
+	committed = err == nil
+	return err
 }

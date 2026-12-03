@@ -19,8 +19,21 @@ import {
   mapChatDetail,
   normalizeChatTone,
 } from "./chatMapper";
+import {
+  chatPageApi,
+  type ChatBubbleHtmlResult,
+  type ChatConversationPageQuery,
+  type ChatConversationPageResult,
+} from "./chatPageApi";
+
+export type {
+  ChatBubbleHtmlResult,
+  ChatConversationPageQuery,
+  ChatConversationPageResult,
+};
 
 export const chatApi = {
+  ...chatPageApi,
   async listConversations(
     query: ChatConversationQueryInput,
     demoFallback: {

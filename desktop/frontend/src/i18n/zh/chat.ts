@@ -150,4 +150,8 @@ export const chat = {
   expandReplyComposerBtn: "撰写回复",
   expandAllTopics: "展开全部 ({count})",
   collapseTopics: "收起话题",
+  loadOlderMessages: "加载更早消息（已加载 {loaded} / 共 {total} 封）",
+  loadingOlderMessages: "正在加载更早消息…",
+  searchLoadedOnlyHint: "当前仅检索已加载消息，可点击上方加载更早历史",
+  loadingOriginalHtml: "正在加载原邮件排版…",
 };

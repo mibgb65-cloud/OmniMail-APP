@@ -6,20 +6,60 @@ import (
 
 	"omnimail/internal/apperr"
 	"omnimail/internal/contacts"
-	"omnimail/internal/mailrepair"
+	"omnimail/internal/mailsignal"
 )
 
 // CollectUnreadMailIDs 收集指定对话下所有未读邮件 ID，供已读状态同步与回写队列复用。
 func CollectUnreadMailIDs(db *sql.DB, peerKey string, accountIDs []string) ([]string, error) {
-	mailrepair.EnsureLegacyMailRepaired(db)
+	if err := validateChatFilterIDs(accountIDs); err != nil {
+		return nil, err
+	}
 	idx := loadIdentityIndex(db)
-	rawMsgs, _, _, _, err := loadConversationRawMessages(db, idx, strings.TrimSpace(peerKey), accountIDs)
+	scope, err := resolveConversationScope(idx, peerKey)
 	if err != nil {
 		return nil, err
 	}
-	var unreadIDs []string
+	if scope.threadID != "" {
+		query, args := scope.unreadIDsSQL(accountIDs)
+		rows, err := db.Query(query, args...)
+		if err != nil {
+			return nil, err
+		}
+		defer rows.Close()
+		ids := make([]string, 0)
+		for rows.Next() {
+			var id string
+			if err := rows.Scan(&id); err != nil {
+				return nil, err
+			}
+			ids = append(ids, id)
+		}
+		return ids, rows.Err()
+	}
+	rawMsgs, err := queryConversationRows(db, scope, accountIDs, true)
+	if err != nil {
+		return nil, err
+	}
+	var ambiguous []rawChatMsg
+	unreadIDs := make([]string, 0, len(rawMsgs))
 	for _, m := range rawMsgs {
-		if m.unread != 0 {
+		if !m.hasCurrentDigest() {
+			m.autoSignal = mailsignal.IsAutomatedMailSignal(m.senderEmail, "", "", "")
+		}
+		cl := classifyMessage(idx, m)
+		// 不去重：归档副本的标志必须与首选副本一起写回。
+		if scope.matchesPeer(cl) {
+			unreadIDs = append(unreadIDs, m.id)
+		} else if cl.kind == "group" && !m.hasCurrentDigest() {
+			// 只有多个外部联系人时，冷摘要中的自动信号才会改变会话归属。
+			ambiguous = append(ambiguous, m)
+		}
+	}
+	if err := resolveMissingSignals(db, ambiguous); err != nil {
+		return nil, err
+	}
+	for _, m := range ambiguous {
+		if scope.matchesPeer(classifyMessage(idx, m)) {
 			unreadIDs = append(unreadIDs, m.id)
 		}
 	}

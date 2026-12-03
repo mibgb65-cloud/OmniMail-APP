@@ -20,6 +20,10 @@ const chatParticipantsIdxPeerDDL = `CREATE INDEX IF NOT EXISTS idx_msg_part_peer
 
 const chatParticipantsIdxMsgDDL = `CREATE INDEX IF NOT EXISTS idx_msg_part_msg ON message_participants(message_id);`
 
+// json_each 对字符串项返回未加引号的文本，须先过滤类型，再交给 json_extract。
+const participantEmail = `json_extract(CASE WHEN j.type='object' THEN j.value END, '$.email')`
+const participantName = `json_extract(CASE WHEN j.type='object' THEN j.value END, '$.name')`
+
 const chatParticipantsInsertTriggerDDL = `CREATE TRIGGER IF NOT EXISTS trg_msg_part_ai
 AFTER INSERT ON messages
 WHEN NEW.folder NOT IN ('drafts')
@@ -29,14 +33,14 @@ BEGIN
 	WHERE INSTR(NEW.sender_email, '@') > 1;
 
 	INSERT OR IGNORE INTO message_participants(message_id, peer_email, peer_name, role)
-	SELECT NEW.id, LOWER(TRIM(json_extract(j.value, '$.email'))), COALESCE(TRIM(json_extract(j.value, '$.name')), ''), 'to'
+	SELECT NEW.id, LOWER(TRIM(` + participantEmail + `)), COALESCE(TRIM(` + participantName + `), ''), 'to'
 	FROM json_each(CASE WHEN json_valid(NEW.to_json) THEN NEW.to_json ELSE '[]' END) j
-	WHERE INSTR(COALESCE(json_extract(j.value, '$.email'), ''), '@') > 1;
+	WHERE INSTR(COALESCE(` + participantEmail + `, ''), '@') > 1;
 
 	INSERT OR IGNORE INTO message_participants(message_id, peer_email, peer_name, role)
-	SELECT NEW.id, LOWER(TRIM(json_extract(j.value, '$.email'))), COALESCE(TRIM(json_extract(j.value, '$.name')), ''), 'cc'
+	SELECT NEW.id, LOWER(TRIM(` + participantEmail + `)), COALESCE(TRIM(` + participantName + `), ''), 'cc'
 	FROM json_each(CASE WHEN json_valid(NEW.cc_json) THEN NEW.cc_json ELSE '[]' END) j
-	WHERE INSTR(COALESCE(json_extract(j.value, '$.email'), ''), '@') > 1;
+	WHERE INSTR(COALESCE(` + participantEmail + `, ''), '@') > 1;
 END;`
 
 const chatParticipantsUpdateTriggerDDL = `CREATE TRIGGER IF NOT EXISTS trg_msg_part_au
@@ -49,14 +53,14 @@ BEGIN
 	WHERE NEW.folder NOT IN ('drafts') AND INSTR(NEW.sender_email, '@') > 1;
 
 	INSERT OR IGNORE INTO message_participants(message_id, peer_email, peer_name, role)
-	SELECT NEW.id, LOWER(TRIM(json_extract(j.value, '$.email'))), COALESCE(TRIM(json_extract(j.value, '$.name')), ''), 'to'
+	SELECT NEW.id, LOWER(TRIM(` + participantEmail + `)), COALESCE(TRIM(` + participantName + `), ''), 'to'
 	FROM json_each(CASE WHEN NEW.folder NOT IN ('drafts') AND json_valid(NEW.to_json) THEN NEW.to_json ELSE '[]' END) j
-	WHERE INSTR(COALESCE(json_extract(j.value, '$.email'), ''), '@') > 1;
+	WHERE INSTR(COALESCE(` + participantEmail + `, ''), '@') > 1;
 
 	INSERT OR IGNORE INTO message_participants(message_id, peer_email, peer_name, role)
-	SELECT NEW.id, LOWER(TRIM(json_extract(j.value, '$.email'))), COALESCE(TRIM(json_extract(j.value, '$.name')), ''), 'cc'
-	FROM json_each(CASE WHEN NEW.folder NOT IN ('drafts') AND json_valid(NEW.cc_json) THEN NEW.to_json ELSE '[]' END) j
-	WHERE INSTR(COALESCE(json_extract(j.value, '$.email'), ''), '@') > 1;
+	SELECT NEW.id, LOWER(TRIM(` + participantEmail + `)), COALESCE(TRIM(` + participantName + `), ''), 'cc'
+	FROM json_each(CASE WHEN NEW.folder NOT IN ('drafts') AND json_valid(NEW.cc_json) THEN NEW.cc_json ELSE '[]' END) j
+	WHERE INSTR(COALESCE(` + participantEmail + `, ''), '@') > 1;
 END;`
 
 func migrateChatParticipants(db *sql.DB) error {
@@ -75,13 +79,10 @@ func migrateChatParticipants(db *sql.DB) error {
 			 SELECT m.id, LOWER(TRIM(m.sender_email)), TRIM(m.sender_name), 'from'
 			 FROM messages m WHERE m.folder NOT IN ('drafts') AND INSTR(m.sender_email, '@') > 1`,
 			`INSERT OR IGNORE INTO message_participants(message_id, peer_email, peer_name, role)
-			 SELECT m.id, LOWER(TRIM(json_extract(j.value, '$.email'))), COALESCE(TRIM(json_extract(j.value, '$.name')), ''), 'to'
+			 SELECT m.id, LOWER(TRIM(`+participantEmail+`)), COALESCE(TRIM(`+participantName+`), ''), 'to'
 			 FROM messages m, json_each(CASE WHEN json_valid(m.to_json) THEN m.to_json ELSE '[]' END) j
-			 WHERE m.folder NOT IN ('drafts') AND INSTR(COALESCE(json_extract(j.value, '$.email'), ''), '@') > 1`,
-			`INSERT OR IGNORE INTO message_participants(message_id, peer_email, peer_name, role)
-			 SELECT m.id, LOWER(TRIM(json_extract(j.value, '$.email'))), COALESCE(TRIM(json_extract(j.value, '$.name')), ''), 'cc'
-			 FROM messages m, json_each(CASE WHEN json_valid(m.cc_json) THEN m.cc_json ELSE '[]' END) j
-			 WHERE m.folder NOT IN ('drafts') AND INSTR(COALESCE(json_extract(j.value, '$.email'), ''), '@') > 1`,
+			 WHERE m.folder NOT IN ('drafts') AND INSTR(COALESCE(`+participantEmail+`, ''), '@') > 1`,
+			backfillCCParticipantsDDL,
 		)
 	}
 	for _, stmt := range stmts {

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { useI18n } from "../../../i18n";
 import { useChatView } from "../../../state/ChatViewContext";
 import type { ChatBubble } from "../../../types/chat";
@@ -8,6 +8,8 @@ import { ChatAutomatedFooterBar } from "./ChatAutomatedFooterBar";
 import { ChatBubbleCard } from "./ChatBubbleCard";
 import { ChatHistoryCompletenessBar } from "./ChatHistoryCompletenessBar";
 import { ChatStreamHeader } from "./ChatStreamHeader";
+import { ChatStreamOlderBar } from "./ChatStreamOlderBar";
+import { useChatStreamScroll } from "./useChatStreamScroll";
 
 interface TopicSegment {
   segKey: string;
@@ -20,10 +22,17 @@ export function ChatStreamPane() {
   const { t } = useI18n();
   const chat = useChatView();
   const { detail } = chat;
-  const scrollRef = useRef<HTMLDivElement | null>(null);
   const [expandedPeers, setExpandedPeers] = useState<Record<string, boolean>>(
     {},
   );
+  const noopLoadOlder = async () => undefined;
+  const { scrollRef, handleScroll, triggerLoadOlder } = useChatStreamScroll({
+    peerKey: detail?.conversation.peerKey ?? "",
+    messages: detail?.messages ?? [],
+    hasMoreOlder: Boolean(chat.hasMoreOlder),
+    loadingOlder: Boolean(chat.loadingOlder),
+    onLoadOlder: chat.loadOlderMessages ?? noopLoadOlder,
+  });
 
   const visibleMessages = useMemo(() => {
     if (!detail) return [];
@@ -49,7 +58,7 @@ export function ChatStreamPane() {
       const last = out[out.length - 1];
       if (!last || last.topicKey !== m.topicKey) {
         out.push({
-          segKey: `${m.topicKey}-${m.id}`,
+          segKey: "",
           topicKey: m.topicKey,
           subject: m.normalizedTopic,
           items: [m],
@@ -58,14 +67,13 @@ export function ChatStreamPane() {
         last.items.push(m);
       }
     }
+    // 以每个话题分段最新一条消息 ID 作为稳定键，避免向前翻页合并同话题时折叠态丢失
+    for (const seg of out) {
+      const tailId = seg.items[seg.items.length - 1]?.id ?? "";
+      seg.segKey = `${seg.topicKey}-${tailId}`;
+    }
     return out;
   }, [visibleMessages]);
-
-  useEffect(() => {
-    const el = scrollRef.current;
-    if (!el) return;
-    el.scrollTop = el.scrollHeight;
-  }, [detail?.conversation.peerKey, detail?.messages.length]);
 
   if (!detail) {
     return (
@@ -96,10 +104,9 @@ export function ChatStreamPane() {
     canFoldHistory && !historyExpanded ? segments.slice(0, -1) : [];
   const renderedSegments =
     canFoldHistory && !historyExpanded ? segments.slice(-1) : segments;
-  const archivedCount = archivedSegments.reduce(
-    (sum, s) => sum + s.items.length,
-    0,
-  );
+  const archivedCount = (
+    archivedSegments.length > 0 ? archivedSegments : segments.slice(0, -1)
+  ).reduce((sum, s) => sum + s.items.length, 0);
 
   return (
     <section
@@ -108,36 +115,27 @@ export function ChatStreamPane() {
     >
       <ChatStreamHeader detail={detail} />
 
-      <div ref={scrollRef} className="chat-stream-scroll">
+      <div
+        ref={scrollRef}
+        className="chat-stream-scroll"
+        onScroll={handleScroll}
+      >
         <ChatHistoryCompletenessBar detail={detail} />
-        {canFoldHistory && (
-          <div className="chat-archive-fold-bar">
-            <span className="row truncate" style={{ gap: 6 }}>
-              <Icon name="archive" size={13} />
-              <span className="truncate">
-                {t("chat.archivedHistorySummary", {
-                  subject: segments[0].subject,
-                  count:
-                    archivedCount ||
-                    segments
-                      .slice(0, -1)
-                      .reduce((s, x) => s + x.items.length, 0),
-                })}
-              </span>
-            </span>
-            <button
-              type="button"
-              className="chat-archive-fold-link"
-              onClick={() =>
-                setExpandedPeers((p) => ({ ...p, [peerKey]: !historyExpanded }))
-              }
-            >
-              {historyExpanded
-                ? t("chat.collapseHistoryBtn")
-                : t("chat.expandHistoryBtn")}
-            </button>
-          </div>
-        )}
+        <ChatStreamOlderBar
+          hasMoreOlder={Boolean(chat.hasMoreOlder)}
+          loadingOlder={Boolean(chat.loadingOlder)}
+          loadedCount={detail.messages.length}
+          totalCount={detail.totalMessageCount ?? detail.messages.length}
+          isFiltering={Boolean(chat.topicFilter || chat.inChatQuery.trim())}
+          onLoadOlder={triggerLoadOlder}
+          canFoldHistory={canFoldHistory}
+          historyExpanded={historyExpanded}
+          archivedSubject={segments[0]?.subject ?? ""}
+          archivedCount={archivedCount}
+          onToggleHistory={() =>
+            setExpandedPeers((p) => ({ ...p, [peerKey]: !historyExpanded }))
+          }
+        />
 
         {renderedSegments.length === 0 ? (
           <div className="chat-no-messages">{t("chat.noMessagesYet")}</div>

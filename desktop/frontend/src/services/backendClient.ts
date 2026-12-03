@@ -34,8 +34,18 @@ export {
   type SyncLogFilter,
 } from "./diagnosticApi";
 export { parseBackendError, type ParsedBackendError } from "./errorParser";
-export { chatApi } from "./chatApi";
-export { mailApi, mapMailDTO, type MailSearchQuery } from "./mailApi";
+export {
+  chatApi,
+  type ChatBubbleHtmlResult,
+  type ChatConversationPageQuery,
+  type ChatConversationPageResult,
+} from "./chatApi";
+export {
+  mailApi,
+  mapMailDTO,
+  type MailSearchQuery,
+  type ScopedMailCounts,
+} from "./mailApi";
 export {
   buildMcpClientSnippet,
   mcpApi,

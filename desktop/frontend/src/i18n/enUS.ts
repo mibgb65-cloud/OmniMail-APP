@@ -26,6 +26,7 @@ import {
 } from "./en/sensitiveGuard.ts";
 import { settingsAdvanced } from "./en/settingsAdvanced.ts";
 import { settingsGeneral } from "./en/settingsGeneral.ts";
+import { sidebarAccounts } from "./en/sidebarAccounts.ts";
 import { syncStatus } from "./en/syncStatus.ts";
 import { errors, toasts } from "./en/toastsAndErrors.ts";
 import { ai, translation } from "./en/translationAndAi.ts";
@@ -39,7 +40,10 @@ export const enUS = {
     ...topbar,
     ...syncStatus,
   },
-  sidebar,
+  sidebar: {
+    ...sidebar,
+    ...sidebarAccounts,
+  },
   mailList: {
     ...mailList,
     ...mailListBackfill,

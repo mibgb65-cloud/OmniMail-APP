@@ -26,6 +26,7 @@ import {
 } from "./zh/sensitiveGuard.ts";
 import { settingsAdvanced } from "./zh/settingsAdvanced.ts";
 import { settingsGeneral } from "./zh/settingsGeneral.ts";
+import { sidebarAccounts } from "./zh/sidebarAccounts.ts";
 import { syncStatus } from "./zh/syncStatus.ts";
 import { errors, toasts } from "./zh/toastsAndErrors.ts";
 import { ai, translation } from "./zh/translationAndAi.ts";
@@ -38,7 +39,10 @@ export const zhCN = {
     ...topbar,
     ...syncStatus,
   },
-  sidebar,
+  sidebar: {
+    ...sidebar,
+    ...sidebarAccounts,
+  },
   mailList: {
     ...mailList,
     ...mailListBackfill,

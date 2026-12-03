@@ -7,47 +7,6 @@ import (
 	"strings"
 )
 
-func GetFolderCounts(db *sql.DB, accountID string) (FolderCounts, error) {
-	out := FolderCounts{Counts: make(map[string]int), Totals: make(map[string]int)}
-	accID := strings.TrimSpace(accountID)
-	accFilter, args := "", []any(nil)
-	if accID != "" {
-		accFilter, args = " WHERE account_id = ?", []any{accID}
-	}
-	rows, err := db.Query(`SELECT folder, COUNT(1) AS total, SUM(CASE WHEN is_unread = 1 THEN 1 ELSE 0 END) AS unread FROM messages`+accFilter+` GROUP BY folder`, args...)
-	if err != nil {
-		return out, err
-	}
-	for rows.Next() {
-		var f string
-		var tot, unr int
-		if rows.Scan(&f, &tot, &unr) == nil {
-			out.Totals[f] = tot
-			if f == "drafts" || f == "outbox" || f == "scheduled" || f == "snoozed" {
-				out.Counts[f] = tot
-			} else {
-				out.Counts[f] = unr
-			}
-		}
-	}
-	_ = rows.Close()
-
-	starSQL := `SELECT COUNT(1) FROM messages WHERE is_starred = 1 AND folder NOT IN ('trash', 'spam')`
-	if accID != "" {
-		starSQL += ` AND account_id = ?`
-	}
-	var starred int
-	_ = db.QueryRow(starSQL, args...).Scan(&starred)
-	out.Counts["starred"], out.Totals["starred"] = starred, starred
-
-	var localDrafts int
-	_ = db.QueryRow(`SELECT COUNT(1) FROM drafts`+accFilter, args...).Scan(&localDrafts)
-	if localDrafts > out.Counts["drafts"] {
-		out.Counts["drafts"] = localDrafts
-	}
-	return out, nil
-}
-
 func buildMessageWhere(q MailSearchQuery) (string, []any) {
 	parsed := ParseKeywordOperators(q.Keyword)
 	ftsExpr, shortTerms := SplitTermsForFTS(parsed.FreeTerms)
