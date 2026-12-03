@@ -4,6 +4,7 @@ import { Icon } from "../common/Icon";
 import { SidebarAccountSection } from "./SidebarAccountSection";
 import { SidebarLabelSection } from "./SidebarLabelSection";
 import { SidebarMuseSection } from "./SidebarMuseSection";
+import { SidebarPendingSection } from "./SidebarPendingSection";
 import { SidebarWorkBuddySection } from "./SidebarWorkBuddySection";
 
 export function SidebarAccountsAndLabels({
@@ -16,6 +17,11 @@ export function SidebarAccountsAndLabels({
 
   return (
     <>
+      <SidebarPendingSection
+        compact={Boolean(onNavigate)}
+        onNavigate={onNavigate}
+      />
+
       <SidebarAccountSection onNavigate={onNavigate} />
 
       <div className="sidebar-divider" />

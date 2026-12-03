@@ -2,175 +2,147 @@ package chatview
 
 import (
 	"database/sql"
-	"sort"
-	"strings"
+	"slices"
 
 	"omnimail/internal/apperr"
-	"omnimail/internal/mailrepair"
+	"omnimail/internal/search"
 )
 
+type conversationRows struct {
+	scope          conversationScope
+	idx            *identityIndex
+	rows           []rawChatMsg
+	classes        []msgClassification
+	participants   []ChatMemberBadgeDTO
+	ccAdded        [][]string
+	kind, category string
+}
+
 func GetConversationDetail(db *sql.DB, peerKey string, accountIDs []string, blockRemoteImages bool) (ChatConversationDetailDTO, error) {
-	mailrepair.EnsureLegacyMailRepaired(db)
-	idx := loadIdentityIndex(db)
-	rawMsgs, baseKind, contact, primaryEmail, err := loadConversationRawMessages(db, idx, peerKey, accountIDs)
+	c, err := loadConversation(db, peerKey, accountIDs)
 	if err != nil {
 		return ChatConversationDetailDTO{}, err
 	}
-
-	sort.SliceStable(rawMsgs, func(i, j int) bool {
-		ti, tj := rawMsgs[i].sentAt, rawMsgs[j].sentAt
-		if ti <= 0 {
-			ti = rawMsgs[i].receivedAt
-		}
-		if tj <= 0 {
-			tj = rawMsgs[j].receivedAt
-		}
-		if ti != tj {
-			return ti < tj
-		}
-		return rawMsgs[i].receivedAt < rawMsgs[j].receivedAt
-	})
-
-	hasOutgoing, hasAutoSignal := false, baseKind == "automated"
-	clsList := make([]msgClassification, len(rawMsgs))
-	for i, r := range rawMsgs {
-		cl := classifyMessage(idx, r)
-		clsList[i] = cl
-		if cl.direction == "out" {
-			hasOutgoing = true
-		}
-		if cl.kind == "automated" {
-			hasAutoSignal = true
+	atts, err := queryConversationAttachments(db, c.rows)
+	if err != nil {
+		return ChatConversationDetailDTO{}, err
+	}
+	limit := 50
+	if c.kind == "automated" {
+		limit = 20
+	}
+	start, end := max(0, len(c.rows)-limit), len(c.rows)
+	page, err := buildConversationPage(db, c, start, end, atts, true, blockRemoteImages)
+	if err != nil {
+		return ChatConversationDetailDTO{}, err
+	}
+	headers := make([]ChatBubbleDTO, len(c.rows))
+	allIDs := make([]string, len(c.rows))
+	for i := range c.rows {
+		allIDs[i] = c.rows[i].id
+		if i >= start {
+			headers[i] = page.Messages[i-start]
+		} else {
+			headers[i] = c.bubbleHeader(i, atts)
 		}
 	}
-	kind, manualCat := resolveFinalConvKind(
-		strings.TrimSpace(peerKey), baseKind, contact, hasOutgoing, hasAutoSignal, idx.peerOverrides,
-	)
-
-	outboxMeta := queryOutboxMeta(db, rawMsgs)
-	seenGroupMembers := make(map[string]struct{})
-	partBadges := make([]ChatMemberBadgeDTO, 0, 4)
-	partSeen := make(map[string]struct{})
-	bubbles := make([]ChatBubbleDTO, 0, len(rawMsgs))
-
-	for idxPos, r := range rawMsgs {
-		cl := clsList[idxPos]
-		var ccAdded []string
-		for _, p := range cl.peers {
-			if _, ok := partSeen[p.peerKey]; !ok {
-				partSeen[p.peerKey] = struct{}{}
-				partBadges = append(partBadges, p.badge)
-			}
-			if kind == "group" {
-				if _, seenBefore := seenGroupMembers[p.peerKey]; !seenBefore {
-					seenGroupMembers[p.peerKey] = struct{}{}
-					if idxPos > 0 {
-						ccAdded = append(ccAdded, p.displayName)
-					}
-				}
-			}
-		}
-		bubbles = append(bubbles, buildChatBubble(db, idx, r, cl, kind, contact, blockRemoteImages, outboxMeta[r.id], ccAdded))
-	}
-
-	conv, defAccID, defReplyID := buildDetailHeader(idx, peerKey, kind, contact, primaryEmail, partBadges, bubbles)
-	conv.ManualCategory = manualCat
-	topics := buildConversationTopics(bubbles)
-	sharedAtts := collectSharedAttachments(bubbles)
+	conv, defAccID, defReplyID := buildDetailHeader(c.idx, c.scope.key, c.kind, c.scope.contact, c.scope.primaryEmail, c.participants, headers)
+	conv.ManualCategory = c.category
 	var pending *ChatPendingCardDTO
-	if kind != "automated" {
-		pending = extractPendingReplyCard(db, bubbles)
+	if c.kind != "automated" {
+		pending = extractPendingReplyCard(db, page.Messages)
 	}
 	var groupSug *ChatGroupSuggestionDTO
-	if kind == "direct" {
-		groupSug = detectGroupSuggestion(db, idx, peerKey, contact, primaryEmail)
+	if c.kind == "direct" {
+		groupSug = detectGroupSuggestion(db, c.idx, c.scope.key, c.scope.contact, c.scope.primaryEmail)
 	}
-
 	var company, title string
 	groups := []string{}
-	if contact != nil {
+	if contact := c.scope.contact; contact != nil {
 		company, title, groups = contact.company, contact.title, contact.groups
 	}
-
+	hist := computeHistoryCompleteness(db, accountIDs, conv.AccountIDs)
 	return ChatConversationDetailDTO{
-		Conversation:       conv,
-		Company:            company,
-		Title:              title,
-		Groups:             groups,
-		Participants:       partBadges,
-		Topics:             topics,
-		Messages:           bubbles,
-		SharedAttachments:  sharedAtts,
-		PendingReply:       pending,
-		GroupSuggestion:    groupSug,
-		DefaultAccountID:   defAccID,
-		DefaultReplyMailID: defReplyID,
+		Conversation: conv, Company: company, Title: title, Groups: groups,
+		Participants: c.participants, Topics: buildConversationTopics(headers), Messages: page.Messages,
+		SharedAttachments: collectSharedAttachments(headers), PendingReply: pending, GroupSuggestion: groupSug,
+		DefaultAccountID: defAccID, DefaultReplyMailID: defReplyID,
+		HistoryIncomplete: hist.incomplete, RemoteRemaining: hist.remoteRemaining, HistoryAccountIDs: hist.accountIDs,
+		HasMoreOlder: page.HasMoreOlder, NextBeforeCursor: page.NextBeforeCursor, TotalMessageCount: page.TotalMessageCount,
+		AllMessageIDs: allIDs,
 	}, nil
 }
 
-func loadConversationRawMessages(
-	db *sql.DB, idx *identityIndex, peerKey string, accountIDs []string,
-) ([]rawChatMsg, string, *contactProfile, string, error) {
-	key := strings.TrimSpace(peerKey)
-	if strings.HasPrefix(key, "group:") {
-		tid := strings.TrimPrefix(key, "group:")
-		ids := queryIDsBySQL(db, `SELECT id FROM messages WHERE thread_id = ? AND folder <> 'drafts'`, tid)
-		if len(ids) == 0 {
-			return nil, "", nil, "", apperr.New(apperr.CodeNotFound, "未找到对应的群聊会话")
-		}
-		msgs, err := queryCandidateMessages(db, accountIDs, "", nil, ids)
-		return msgs, "group", nil, "", err
+func loadConversation(db *sql.DB, peerKey string, accountIDs []string) (conversationRows, error) {
+	if err := validateChatFilterIDs(accountIDs); err != nil {
+		return conversationRows{}, err
 	}
-
-	var emails []string
-	var contact *contactProfile
-	var primaryEmail string
-	if strings.HasPrefix(key, "contact:") {
-		cid := strings.TrimPrefix(key, "contact:")
-		contact = idx.contactByID[cid]
-		if contact == nil {
-			return nil, "", nil, "", apperr.New(apperr.CodeNotFound, "未找到对应的联系人对话")
-		}
-		primaryEmail = contact.primaryEmail
-		emails = append(append(emails, contact.primaryEmail), contact.aliases...)
-	} else if strings.HasPrefix(key, "email:") {
-		primaryEmail = strings.ToLower(strings.TrimSpace(strings.TrimPrefix(key, "email:")))
-		if c, ok := idx.emailToContact[primaryEmail]; ok {
-			contact = c
-			primaryEmail = c.primaryEmail
-			emails = append(append(emails, c.primaryEmail), c.aliases...)
-		} else if primaryEmail != "" {
-			emails = []string{primaryEmail}
-		}
-	}
-	if len(emails) == 0 {
-		return nil, "", nil, "", apperr.New(apperr.CodeInvalidInput, "无效的对话标识")
-	}
-
-	ph := strings.TrimRight(strings.Repeat("?,", len(emails)), ",")
-	args := make([]any, 0, len(emails))
-	for _, em := range emails {
-		args = append(args, strings.ToLower(strings.TrimSpace(em)))
-	}
-	ids := queryIDsBySQL(db, `SELECT DISTINCT message_id FROM message_participants WHERE peer_email IN (`+ph+`)`, args...)
-	if len(ids) == 0 {
-		return []rawChatMsg{}, "direct", contact, primaryEmail, nil
-	}
-	candidates, err := queryCandidateMessages(db, accountIDs, "", nil, ids)
+	c := conversationRows{idx: loadIdentityIndex(db), participants: make([]ChatMemberBadgeDTO, 0, 4)}
+	var err error
+	c.scope, err = resolveConversationScope(c.idx, peerKey)
 	if err != nil {
-		return nil, "", nil, "", err
+		return c, err
 	}
-	var filtered []rawChatMsg
-	kind := "direct"
-	for _, m := range candidates {
-		cl := classifyMessage(idx, m)
-		if cl.kind == "group" {
+	c.rows, err = queryConversationRows(db, c.scope, accountIDs, false)
+	if err != nil {
+		return c, err
+	}
+	if c.scope.threadID != "" && len(c.rows) == 0 {
+		var exists bool
+		err := db.QueryRow(`SELECT EXISTS(SELECT 1 FROM messages WHERE thread_id=? AND folder<>'drafts')`,
+			c.scope.threadID).Scan(&exists)
+		if err != nil {
+			return c, err
+		}
+		if !exists {
+			return c, apperr.New(apperr.CodeNotFound, "未找到对应的群聊会话")
+		}
+	}
+	// 按分页键选择最新同类副本，仍优先保留未归档副本。
+	sortConversationRows(c.rows)
+	slices.Reverse(c.rows)
+	c.rows = dedupChatMessages(c.rows)
+	baseKind := "direct"
+	if c.scope.threadID != "" {
+		baseKind = "group"
+	} else if err := resolveMissingSignals(db, c.rows); err != nil {
+		return c, err
+	}
+	sortConversationRows(c.rows)
+	c.classes = make([]msgClassification, 0, len(c.rows))
+	c.ccAdded = make([][]string, 0, len(c.rows))
+	hasOutgoing, hasAutoSignal := false, false
+	seen := make(map[string]struct{})
+	kept := c.rows[:0]
+	for _, r := range c.rows {
+		cl := classifyMessage(c.idx, r)
+		if baseKind != "group" && !c.scope.matchesPeer(cl) {
 			continue
 		}
-		if cl.kind == "automated" {
-			kind = "automated"
+		first := len(kept) == 0
+		kept = append(kept, r)
+		c.classes = append(c.classes, cl)
+		var added []string
+		hasOutgoing = hasOutgoing || cl.direction == "out"
+		hasAutoSignal = hasAutoSignal || cl.kind == "automated"
+		for _, p := range cl.peers {
+			if _, ok := seen[p.peerKey]; ok {
+				continue
+			}
+			seen[p.peerKey] = struct{}{}
+			c.participants = append(c.participants, p.badge)
+			if baseKind == "group" && !first {
+				added = append(added, p.displayName)
+			}
 		}
-		filtered = append(filtered, m)
+		c.ccAdded = append(c.ccAdded, added)
 	}
-	return filtered, kind, contact, primaryEmail, nil
+	c.rows = kept
+	c.kind, c.category = resolveFinalConvKind(c.scope.key, baseKind, c.scope.contact, hasOutgoing, hasAutoSignal, c.idx.peerOverrides)
+	return c, nil
+}
+
+func (c conversationRows) bubbleHeader(i int, atts map[string][]search.AttachmentDTO) ChatBubbleDTO {
+	r := c.rows[i]
+	return buildBubbleHeader(c.idx, r, c.classes[i], c.scope.contact, c.ccAdded[i], atts[r.id])
 }

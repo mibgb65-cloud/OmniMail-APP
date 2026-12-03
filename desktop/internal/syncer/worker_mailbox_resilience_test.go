@@ -175,7 +175,7 @@ func TestSingleFolderDropReconnectsAndWritesSyncLogs(t *testing.T) {
 		{RemoteName: "Sent", LocalFolder: "sent"},
 	}
 	added, syncedBox, failedBox, folderErrs, finalConn := w.syncBoxesWithReconnect(
-		context.Background(), initConn, accounts.EmailAccountDTO{ID: "acc-qq", Email: "qq@qq.com"}, boxes, reconnect,
+		context.Background(), initConn, accounts.EmailAccountDTO{ID: "acc-qq", Email: "qq@qq.com"}, boxes, reconnect, nil,
 	)
 	closeIMAPQuietly(finalConn, false)
 

@@ -20,7 +20,7 @@ import { createMailScopeActions } from "./mailScopeActions";
 
 export type { AdvancedSearchCriteria };
 
-export function useMailStore(blockRemoteImages: boolean) {
+export function useMailStore(blockRemoteImages: boolean, listActive = true) {
   const [mails, setMails] = useState<MailItem[]>(() =>
     isWailsDesktop() ? [] : INITIAL_MAILS,
   );
@@ -35,47 +35,46 @@ export function useMailStore(blockRemoteImages: boolean) {
     isWailsDesktop() ? "" : "mail-1",
   );
   const [checkedIds, setCheckedIds] = useState<string[]>([]);
-  const labelActions = useMailLabels(mails, setMails, setActiveLabelId);
-
-  const buildQuery = useCallback(
-    (cursor = "") =>
-      buildBackendSearchQuery(
-        {
-          searchQuery,
-          activeFolder,
-          activeAccountId,
-          activeLabelId,
-          filterTab,
-          advSearch,
-        },
-        cursor,
-      ),
-    [
-      activeAccountId,
-      activeFolder,
-      activeLabelId,
-      advSearch,
-      filterTab,
-      searchQuery,
-    ],
-  );
 
   const backfillCtx = useMemo(
     () => ({ activeFolder, activeLabelId, filterTab, searchQuery, advSearch }),
     [activeFolder, activeLabelId, advSearch, filterTab, searchQuery],
   );
+  const buildQuery = useCallback(
+    (cursor = "") =>
+      buildBackendSearchQuery({ ...backfillCtx, activeAccountId }, cursor),
+    [activeAccountId, backfillCtx],
+  );
   const {
     listArrivals: { deferMailDelta, ...listScroll },
     loaded,
     refreshCounts,
+    markListStale,
+    setLabelCounts,
     resetPages,
     ...pageFields
-  } = useMailPages(buildQuery, activeAccountId, backfillCtx, mails, setMails);
+  } = useMailPages(
+    buildQuery,
+    activeAccountId,
+    backfillCtx,
+    mails,
+    setMails,
+    listActive,
+  );
+  const labelActions = useMailLabels(
+    mails,
+    setMails,
+    setActiveLabelId,
+    setLabelCounts,
+    refreshCounts,
+  );
   const { reloadMessages } = pageFields;
   const effects = useMailReloadEffects({
     buildQuery,
     filterTab,
     mails,
+    listActive,
+    markListStale,
     deferMailDelta,
     refreshCounts,
     reloadMessages,
@@ -142,7 +141,7 @@ export function useMailStore(blockRemoteImages: boolean) {
 
   const resetMailState = useCallback(() => {
     setMails(isWailsDesktop() ? [] : INITIAL_MAILS);
-    resetPages();
+    resetPages(true);
     setActiveFolder("inbox");
     setActiveAccountId(null);
     setActiveLabelId(null);

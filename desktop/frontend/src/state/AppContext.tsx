@@ -1,16 +1,19 @@
 import {
   createContext,
-  useCallback,
   useContext,
   useEffect,
   useRef,
+  useState,
   type ReactNode,
 } from "react";
 import { useAccountConnectStore } from "./useAccountConnectStore";
 import { useAiStore } from "./useAiStore";
 import { useAppActions } from "./useAppActions";
+import { useAppSwitchLifecycle } from "./useAppSwitchLifecycle";
+import { readInitialChatViewMode } from "./useChatPrefsState";
 import { useComposeStore } from "./useComposeStore";
 import { useDesktopBridge } from "./useDesktopBridge";
+import { useFullSyncStore } from "./useFullSyncStore";
 import { useMailStore } from "./useMailStore";
 import { useNotificationMailBridge } from "./useNotificationMailBridge";
 import { useMarkAllRead } from "./useMarkAllRead";
@@ -32,10 +35,20 @@ const AppContext = createContext<AppContextValue | null>(null);
 function useAppController() {
   const viewport = useViewportMode();
   const workspace = useWorkspaceStore();
-  const mailStore = useMailStore(workspace.settings.blockRemoteImages);
-  const { refreshAfterMailDelta } = mailStore;
+  const [mailViewMode, setMailViewMode] = useState(readInitialChatViewMode);
+  const [mailDeltaTick, setMailDeltaTick] = useState(0);
+  const mailListActive = workspace.screen !== "mail" || mailViewMode !== "chat";
+  const mailStore = useMailStore(
+    workspace.settings.blockRemoteImages,
+    mailListActive,
+  );
   const aiStore = useAiStore();
   const toastStore = useToasts();
+  const fullSyncStore = useFullSyncStore(
+    workspace.activeProfileId,
+    workspace.accounts.length,
+    toastStore.pushToast,
+  );
   const readActions = useMarkAllRead(workspace, mailStore, toastStore);
   const museStore = useMuseMailStore(
     workspace.activeProfileId,
@@ -66,13 +79,18 @@ function useAppController() {
   });
   const updateStore = useUpdateActions(updateCore, toastStore.pushToast);
 
-  const { leftNavOpen, setLeftNavOpen, overlay } = workspace;
-  const { resetForWorkspaceSwitch } = museStore;
-  const { resetForWorkspaceSwitch: resetWorkBuddy } = workBuddyStore;
   const resetConnectRef = useRef<() => void>(() => undefined);
-  useEffect(() => {
-    if (viewport !== "compact" && leftNavOpen) setLeftNavOpen(false);
-  }, [viewport, leftNavOpen, setLeftNavOpen]);
+  const onResetStoresForSwitch = useAppSwitchLifecycle({
+    viewport,
+    workspace,
+    mailStore,
+    composeStore,
+    aiStore,
+    museStore,
+    workBuddyStore,
+    fullSyncStore,
+    resetConnectRef,
+  });
 
   const { triggerSyncAll, triggerSyncAccount, requestAiAction } = useAppActions(
     workspace,
@@ -81,29 +99,19 @@ function useAppController() {
     toastStore,
   );
 
-  const onResetStoresForSwitch = useCallback(() => {
-    workspace.clearCollections();
-    workspace.resetManualSync();
-    mailStore.resetMailState();
-    composeStore.closeDraft();
-    aiStore.reset();
-    resetForWorkspaceSwitch();
-    resetWorkBuddy();
-    resetConnectRef.current();
-  }, [
-    aiStore,
-    composeStore,
-    mailStore,
-    resetForWorkspaceSwitch,
-    resetWorkBuddy,
-    workspace,
-  ]);
-
   const desktopBridge = useDesktopBridge({
     ...workspace,
-    ...useNotificationMailBridge(workspace, mailStore.notificationActions),
+    ...useNotificationMailBridge(
+      workspace,
+      mailStore.notificationActions,
+      setMailViewMode,
+    ),
     onResetStoresForSwitch,
-    onMailDelta: refreshAfterMailDelta,
+    onFullSyncProgress: fullSyncStore.upsertProgress,
+    onMailDelta: (addedIds) => {
+      mailStore.refreshAfterMailDelta(addedIds);
+      setMailDeltaTick((tick) => tick + 1);
+    },
     openNewCompose: composeStore.openNewCompose,
     updateComposeDraft: composeStore.updateDraft,
     pushToast: toastStore.pushToast,
@@ -118,18 +126,9 @@ function useAppController() {
     workBuddyStore,
     museStore,
   });
-  const { resetAllTasks: resetConnectTasks } = connectStore;
   useEffect(() => {
-    resetConnectRef.current = resetConnectTasks;
-  }, [resetConnectTasks]);
-
-  useEffect(() => {
-    if (overlay.type === "profile-manage" && overlay.mode === "unlock") {
-      resetForWorkspaceSwitch();
-      resetWorkBuddy();
-      resetConnectTasks();
-    }
-  }, [overlay, resetForWorkspaceSwitch, resetWorkBuddy, resetConnectTasks]);
+    resetConnectRef.current = connectStore.resetAllTasks;
+  }, [connectStore.resetAllTasks]);
 
   const sendMailWithUndo = useSendMailAction(
     workspace.accounts,
@@ -167,6 +166,9 @@ function useAppController() {
     desktopBridge,
     connectStore,
     mailStore,
+    mailViewMode,
+    setMailViewMode,
+    mailDeltaTick,
     museStore,
     workBuddyStore,
     composeStore,
@@ -174,6 +176,7 @@ function useAppController() {
     updateStore,
     aiStore,
     toastStore,
+    fullSyncStore,
     triggerSyncAll,
     triggerSyncAccount,
     sendMailWithUndo,

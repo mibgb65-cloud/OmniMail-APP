@@ -1,21 +1,25 @@
 package chatview
 
 import (
-	"database/sql"
-	"encoding/json"
+	"slices"
 	"strings"
 
 	"omnimail/internal/mailproto"
+	"omnimail/internal/mailsignal"
 	"omnimail/internal/search"
-	"omnimail/internal/security"
 )
 
 func buildChatBubble(
-	db *sql.DB, idx *identityIndex, r rawChatMsg, cl msgClassification, convKind string,
-	contact *contactProfile, blockRemoteImages bool, ob outboxBubbleMeta, ccAdded []string,
+	base ChatBubbleDTO, r rawChatMsg, convKind string,
+	blockRemoteImages bool, ob outboxBubbleMeta,
 ) ChatBubbleDTO {
-	rawCleanParas, trimmedLines, hasTrimmed := mailproto.StripQuotedMailBody(r.bodyText, r.bodyHTML)
 	fullText := strings.TrimSpace(r.bodyText)
+	quoteHTML := r.bodyHTML
+	if fullText != "" {
+		// 纯文本一旦存在，引用识别不使用 HTML，避免对长 HTML 做无效的转文本。
+		quoteHTML = ""
+	}
+	rawCleanParas, trimmedLines, hasTrimmed := mailproto.StripQuotedMailBody(fullText, quoteHTML)
 	if fullText == "" && r.bodyHTML != "" {
 		fullText = mailproto.StripHTMLToText(r.bodyHTML)
 	}
@@ -24,28 +28,29 @@ func buildChatBubble(
 	if len(cleanParas) == 0 {
 		cleanParas = fullParas
 	}
-
-	var warn *search.SecurityWarningDTO
-	var w search.SecurityWarningDTO
-	if r.secJSON != "" && json.Unmarshal([]byte(r.secJSON), &w) == nil && w.Level != "" {
-		warn = &w
+	base.CleanParagraphs = cleanParas
+	if !slices.Equal(cleanParas, fullParas) {
+		base.FullParagraphs = fullParas
 	}
-	allowRemote := (!blockRemoteImages || r.remAllow != 0) && (warn == nil || warn.Level != "danger")
-	renderedHTML := security.RewriteLegacyColorSchemeHTML(r.bodyHTML)
-	if allowRemote && renderedHTML != "" {
-		renderedHTML = security.RestoreRemoteImages(renderedHTML)
-	}
-	preferRich := cl.direction == "in" && shouldPreferRichHTML(renderedHTML, rawCleanParas, r.remImg != 0, convKind)
+	base.TrimmedQuoteLines, base.HasTrimmedQuote = trimmedLines, hasTrimmed
+	base.Recipients, base.Cc = formatSimpleAddrs(r.toJSON), formatSimpleAddrs(r.ccJSON)
+	base.SecurityWarning = parseBubbleWarning(r.secJSON)
+	base.HasRemoteImages = r.remImg != 0
+	base.RemoteImagesAllowed = chatAllowsRemote(blockRemoteImages, r.remAllow != 0, base.SecurityWarning)
+	base.HasBodyHTML = strings.TrimSpace(r.bodyHTML) != ""
+	base.PreferRichHTML = base.Direction == "in" &&
+		shouldPreferRichHTML(r.bodyHTML, rawCleanParas, r.remImg != 0, convKind, r.hasCurrentDigest(), r.richLayout)
+	base.OutboxJobID, base.OutboxState, base.OutboxNotBeforeMs, base.OutboxError = ob.jobID, ob.state, ob.notBeforeMs, ob.lastErr
+	return base
+}
 
+func buildBubbleHeader(idx *identityIndex, r rawChatMsg, cl msgClassification, contact *contactProfile, ccAdded []string, atts []search.AttachmentDTO) ChatBubbleDTO {
 	badge := idx.resolveBadge(r.senderEmail, r.senderName)
 	viaAlias := ""
 	if cl.direction == "in" && contact != nil && !strings.EqualFold(r.senderEmail, contact.primaryEmail) {
 		viaAlias = strings.ToLower(strings.TrimSpace(r.senderEmail))
 	}
-	ts := r.sentAt
-	if ts <= 0 {
-		ts = r.receivedAt
-	}
+	ts := effectiveTimestamp(r)
 	shortT, fullT := formatChatTimes(ts)
 	normSub := mailproto.NormalizeSubject(r.subject)
 	if normSub == "" {
@@ -56,28 +61,26 @@ func buildChatBubble(
 		accTag = meta.tag
 	}
 
+	if atts == nil {
+		atts = []search.AttachmentDTO{}
+	}
 	return ChatBubbleDTO{
 		ID: r.id, ThreadID: r.threadID, TopicKey: strings.ToLower(normSub),
 		AccountID: r.accountID, AccountTag: accTag, Folder: r.folder, Direction: cl.direction,
 		SenderName: badge.Name, SenderEmail: strings.ToLower(strings.TrimSpace(r.senderEmail)),
 		ViaAliasEmail: viaAlias, AvatarText: badge.AvatarText, AvatarTone: badge.AvatarTone,
-		Recipients: formatSimpleAddrs(r.toJSON), Cc: formatSimpleAddrs(r.ccJSON), CcAddedNames: ccAdded,
-		Subject: r.subject, NormalizedTopic: normSub,
-		CleanParagraphs: cleanParas, FullParagraphs: fullParas,
-		TrimmedQuoteLines: trimmedLines, HasTrimmedQuote: hasTrimmed,
-		BodyHTML: renderedHTML, PreferRichHTML: preferRich,
-		HasRemoteImages: r.remImg != 0, RemoteImagesAllowed: allowRemote,
+		CcAddedNames: ccAdded,
+		Subject:      r.subject, NormalizedTopic: normSub,
 		TimeText: shortT, FullTimeText: fullT, SentAtUnixMs: ts,
 		Unread: r.unread != 0, Starred: r.starred != 0,
-		OutboxJobID: ob.jobID, OutboxState: ob.state, OutboxNotBeforeMs: ob.notBeforeMs, OutboxError: ob.lastErr,
-		Attachments: queryBubbleAttachments(db, r.id), SecurityWarning: warn,
+		Attachments: atts,
 	}
 }
 
 func normalizeBubbleParas(lines []string) []string {
 	out := make([]string, 0, len(lines))
 	for _, l := range lines {
-		c := cleanChatParagraphLine(l)
+		c := mailsignal.CleanChatParagraphLine(l)
 		if c == "" {
 			continue
 		}

@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef } from "react";
 import { mailApi } from "../services/backendClient";
+import type { ChatViewMode } from "../types/chat";
 import { useNotificationNavigation } from "./useNotificationNavigation";
 import type { useMailStore } from "./useMailStore";
 import type { useWorkspaceStore } from "./useWorkspaceStore";
@@ -7,13 +8,14 @@ import type { useWorkspaceStore } from "./useWorkspaceStore";
 export function useNotificationMailBridge(
   workspace: ReturnType<typeof useWorkspaceStore>,
   mail: ReturnType<typeof useMailStore>["notificationActions"],
+  setMailViewMode?: (mode: ChatViewMode) => void,
 ) {
   const latest = useRef({ workspace, mail });
   useLayoutEffect(() => {
     latest.current = { workspace, mail };
   }, [workspace, mail]);
   const navigation = useNotificationNavigation(
-    workspace,
+    { ...workspace, setMailViewMode },
     mail.show,
     async (target) => {
       try {

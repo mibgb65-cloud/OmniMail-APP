@@ -59,6 +59,7 @@ func isPlatformDarkMode(_ *application.App) bool {
 }
 
 func applyPlatformThemeIcon(_ *application.App, win *application.WebviewWindow, dark bool, unread int) {
+	syncWindowsToastThemeIcon(dark)
 	iconBytes := appIconForTheme(dark)
 	if len(iconBytes) == 0 {
 		return

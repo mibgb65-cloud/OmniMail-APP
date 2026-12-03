@@ -14,7 +14,6 @@ import (
 	"omnimail/internal/accounts"
 	"omnimail/internal/events"
 	"omnimail/internal/mailproto"
-	"omnimail/internal/search"
 	"omnimail/internal/storage"
 )
 
@@ -142,6 +141,11 @@ func fetchAndIngestTargetUIDs(
 				IsUnread:   !slices.Contains(fm.Flags, imap.FlagSeen),
 				IsStarred:  slices.Contains(fm.Flags, imap.FlagFlagged),
 				ReceivedAt: fm.InternalDate, RawBytes: raw, SizeBytes: fm.RFC822Size,
+				onUpdated: func(id string) {
+					if opts.Changes != nil {
+						opts.Changes.updated = append(opts.Changes.updated, id)
+					}
+				},
 			})
 			// 单封入库后立即释放原始报文缓冲引用，降低大附件批次堆内存驻留峰值
 			fetched[i] = nil
@@ -177,8 +181,6 @@ func fetchAndIngestTargetUIDs(
 		}
 		if bus != nil && mb.LocalFolder == "inbox" {
 			reportInboxProgress()
-			counts, _ := search.GetFolderCounts(db, "")
-			bus.Emit(events.MailDelta, events.MailDeltaPayload{AccountID: acc.ID, AddedIDs: addedIDs, FolderCounts: counts.Counts})
 		}
 		if batchErr != nil && isConnectionLevelError(batchErr) && opts.Reconnect == nil {
 			break

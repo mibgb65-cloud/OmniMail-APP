@@ -80,6 +80,14 @@ export function mapChatConversationItem(
 }
 
 export function mapChatBubble(b: ChatBubbleDTO): ChatBubble {
+  const cleanParagraphs = b.cleanParagraphs ?? [];
+  // 后端在无引用剥离时会省略 fullParagraphs 以减半 JSON 体积，前端必须回退到 cleanParagraphs
+  const fullParagraphs = b.fullParagraphs?.length
+    ? b.fullParagraphs
+    : cleanParagraphs;
+  const hasBodyHtml = Boolean(
+    (b as { hasBodyHtml?: boolean }).hasBodyHtml || b.bodyHtml,
+  );
   return {
     id: b.id,
     threadId: b.threadId,
@@ -98,11 +106,12 @@ export function mapChatBubble(b: ChatBubbleDTO): ChatBubble {
     ccAddedNames: b.ccAddedNames ?? undefined,
     subject: b.subject,
     normalizedTopic: b.normalizedTopic,
-    cleanParagraphs: b.cleanParagraphs ?? [],
-    fullParagraphs: b.fullParagraphs ?? [],
+    cleanParagraphs,
+    fullParagraphs,
     trimmedQuoteLines: b.trimmedQuoteLines,
     hasTrimmedQuote: b.hasTrimmedQuote,
     bodyHtml: b.bodyHtml,
+    hasBodyHtml,
     preferRichHtml: Boolean(b.preferRichHtml),
     hasRemoteImages: b.hasRemoteImages,
     remoteImagesAllowed: b.remoteImagesAllowed,
@@ -132,6 +141,13 @@ export function mapChatBubble(b: ChatBubbleDTO): ChatBubble {
 export function mapChatDetail(
   d: ChatConversationDetailDTO,
 ): ChatConversationDetail {
+  const ext = d as ChatConversationDetailDTO & {
+    hasMoreOlder?: boolean;
+    nextBeforeCursor?: string;
+    totalMessageCount?: number;
+    allMessageIds?: string[] | null;
+  };
+  const messages = (d.messages ?? []).map(mapChatBubble);
   return {
     conversation: mapChatConversationItem(d.conversation),
     company: d.company,
@@ -139,7 +155,7 @@ export function mapChatDetail(
     groups: d.groups ?? [],
     participants: (d.participants ?? []).map(mapChatBadge),
     topics: d.topics ?? [],
-    messages: (d.messages ?? []).map(mapChatBubble),
+    messages,
     sharedAttachments: (d.sharedAttachments ?? []).map(mapAttachment),
     pendingReply: d.pendingReply
       ? {
@@ -158,5 +174,12 @@ export function mapChatDetail(
       : undefined,
     defaultAccountId: d.defaultAccountId,
     defaultReplyMailId: d.defaultReplyMailId,
+    historyIncomplete: Boolean(d.historyIncomplete),
+    remoteRemaining: d.remoteRemaining ?? 0,
+    historyAccountIds: d.historyAccountIds ?? undefined,
+    hasMoreOlder: Boolean(ext.hasMoreOlder),
+    nextBeforeCursor: ext.nextBeforeCursor ?? "",
+    totalMessageCount: ext.totalMessageCount ?? messages.length,
+    allMessageIds: ext.allMessageIds ?? undefined,
   };
 }

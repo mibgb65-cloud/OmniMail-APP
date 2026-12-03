@@ -3,31 +3,35 @@ package syncer
 import (
 	"context"
 	"sync"
-	"time"
 
 	"omnimail/internal/accounts"
+	"omnimail/internal/chatview"
 	"omnimail/internal/config"
 	"omnimail/internal/events"
 	"omnimail/internal/oauth"
 	"omnimail/internal/profilemgr"
-	"omnimail/internal/search"
 )
 
 const maxConcurrentAccountSyncs = 4
 
 type Manager struct {
-	mu            sync.Mutex
-	sess          *profilemgr.Session
-	tm            *oauth.TokenManager
-	bus           *events.Bus
-	hooks         PipelineHooks
-	workers       map[string]*SyncWorker
-	backfillLocks map[string]*sync.Mutex
-	syncSem       chan struct{}
-	pollCancel    context.CancelFunc
-	pollMinutes   int
-	proxySettings [3]string
-	onUnreadSync  func(unread int)
+	mu                sync.Mutex
+	sess              *profilemgr.Session
+	tm                *oauth.TokenManager
+	bus               *events.Bus
+	hooks             PipelineHooks
+	workers           map[string]*SyncWorker
+	backfillLocks     map[string]*sync.Mutex
+	fullSyncJobs      map[string]*fullSyncRunner
+	fullSyncSem       chan struct{}
+	fullSyncBatchHook fullSyncBatchFunc
+	diskFreeProbe     func(dir string) uint64
+	syncSem           chan struct{}
+	pollCancel        context.CancelFunc
+	pollMinutes       int
+	offlineDays       int
+	proxySettings     [3]string
+	onUnreadSync      func(unread int)
 }
 
 func NewManager(tm *oauth.TokenManager, bus *events.Bus) *Manager {
@@ -39,8 +43,11 @@ func NewManager(tm *oauth.TokenManager, bus *events.Bus) *Manager {
 		bus:           bus,
 		workers:       make(map[string]*SyncWorker),
 		backfillLocks: make(map[string]*sync.Mutex),
+		fullSyncJobs:  make(map[string]*fullSyncRunner),
+		fullSyncSem:   make(chan struct{}, fullSyncMaxConcurrency),
 		syncSem:       make(chan struct{}, maxConcurrentAccountSyncs),
 		pollMinutes:   5,
+		offlineDays:   90,
 	}
 }
 
@@ -62,6 +69,7 @@ func (m *Manager) OnSessionOpened(sess *profilemgr.Session) {
 	m.sess = sess
 	cfg := config.LoadProfileSettings(sess.ProfileDir)
 	m.proxySettings = profileProxySettings(cfg)
+	m.offlineDays = cfg.OfflineRetentionDays
 	if cfg.SyncIntervalMinutes > 0 {
 		m.pollMinutes = cfg.SyncIntervalMinutes
 	}
@@ -69,12 +77,13 @@ func (m *Manager) OnSessionOpened(sess *profilemgr.Session) {
 	m.mu.Unlock()
 
 	_, _ = sess.DB.Exec(`UPDATE accounts SET status='connected' WHERE status='syncing'`)
-	list, err := accounts.List(sess.DB, sess.Vault)
-	if err == nil {
+	if list, err := accounts.List(sess.DB, sess.Vault); err == nil {
 		for _, acc := range list {
 			m.StartAccount(acc.ID)
 		}
 	}
+	m.resumePersistedFullSyncs(sess)
+	chatview.StartDigestBackfill(sess.Ctx, sess.DB)
 	m.notifyTrayUnread()
 }
 
@@ -105,9 +114,17 @@ func (m *Manager) StopAccount(accountID string) {
 	if ok {
 		delete(m.workers, accountID)
 	}
+	r, hasFull := m.fullSyncJobs[accountID]
+	if hasFull {
+		r.cancel()
+		delete(m.fullSyncJobs, accountID)
+	}
 	m.mu.Unlock()
 	if ok && w != nil {
 		w.Stop()
+	}
+	if hasFull && r != nil {
+		<-r.done
 	}
 }
 
@@ -140,59 +157,9 @@ func (m *Manager) stopAllUnlocked() {
 		m.pollCancel()
 		m.pollCancel = nil
 	}
+	m.stopAllFullSyncUnlocked()
 	for id, w := range m.workers {
 		delete(m.workers, id)
 		go w.Stop()
 	}
 }
-
-func (m *Manager) restartTimersUnlocked() {
-	if m.pollCancel != nil {
-		m.pollCancel()
-	}
-	if m.sess == nil {
-		return
-	}
-	ctx, cancel := context.WithCancel(m.sess.Ctx)
-	m.pollCancel = cancel
-	pollDur := time.Duration(m.pollMinutes) * time.Minute
-	db := m.sess.DB
-
-	go func() {
-		pollTick := time.NewTicker(pollDur)
-		snoozeTick := time.NewTicker(30 * time.Second)
-		defer pollTick.Stop()
-		defer snoozeTick.Stop()
-		for {
-			select {
-			case <-ctx.Done():
-				return
-			case <-pollTick.C:
-				_ = m.triggerSyncWithSource("", "poll")
-				m.notifyTrayUnread()
-			case <-snoozeTick.C:
-				if woke := wakeDueSnoozed(db); len(woke) > 0 && m.bus != nil {
-					counts, _ := search.GetFolderCounts(db, "")
-					m.bus.Emit(events.MailDelta, events.MailDeltaPayload{UpdatedIDs: woke, FolderCounts: counts.Counts})
-					m.notifyTrayUnread()
-				}
-			}
-		}
-	}()
-}
-
-func (m *Manager) notifyTrayUnread() {
-	m.mu.Lock()
-	sess := m.sess
-	cb := m.onUnreadSync
-	m.mu.Unlock()
-	if sess == nil || cb == nil {
-		return
-	}
-	counts, err := search.GetFolderCounts(sess.DB, "")
-	if err == nil {
-		cb(counts.Counts["inbox"])
-	}
-}
-
-func (m *Manager) RefreshUnreadCount() { m.notifyTrayUnread() }

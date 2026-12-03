@@ -21,14 +21,28 @@ func (s *jmapSync) align(mailboxState string) error {
 		return err
 	}
 	window := s.acc.OfflineWindowDays
-	if window <= 0 {
+	if window < 0 {
 		window = 90
 	}
-	after := time.Now().UTC().AddDate(0, 0, -window).Truncate(time.Second)
-	filter := map[string]any{"after": after.Format(time.RFC3339)}
+	filter := map[string]any{}
+	maxAlign := 0
+	if window > 0 {
+		after := time.Now().UTC().AddDate(0, 0, -window).Truncate(time.Second)
+		filter["after"] = after.Format(time.RFC3339)
+	} else {
+		// 全量模式下首屏对齐仅先拉最新一批，避免阻塞首屏，剩余由后台全量调度器续拉。
+		maxAlign = maxInitialPerBox
+	}
 	var state string
 	for pos := 0; ; {
-		page, err := s.cli.QueryAndGetEmails(s.ctx, filter, jmapRecentFirst, pos, jmapPageSize)
+		limit := jmapPageSize
+		if maxAlign > 0 && maxAlign-pos < limit {
+			limit = maxAlign - pos
+		}
+		if maxAlign > 0 && limit <= 0 {
+			break
+		}
+		page, err := s.cli.QueryAndGetEmails(s.ctx, filter, jmapRecentFirst, pos, limit)
 		if err != nil {
 			return err
 		}
@@ -84,11 +98,22 @@ func (s *jmapSync) applyPage(page jmap.ChangePage, sources ...IngestSource) erro
 			return err
 		}
 	}
+	if len(page.Updated.List)+len(page.Email.Destroyed) == 0 {
+		return nil
+	}
 	tx, err := s.db().BeginTx(s.ctx, nil)
 	if err != nil {
 		return err
 	}
 	defer tx.Rollback()
+	updatedBefore, removedBefore := len(s.delta.UpdatedIDs), len(s.delta.RemovedIDs)
+	committed := false
+	defer func() {
+		if !committed {
+			s.delta.UpdatedIDs = s.delta.UpdatedIDs[:updatedBefore]
+			s.delta.RemovedIDs = s.delta.RemovedIDs[:removedBefore]
+		}
+	}()
 	for _, e := range page.Updated.List {
 		if _, err := s.updateKnown(tx, e); err != nil {
 			return err
@@ -99,5 +124,7 @@ func (s *jmapSync) applyPage(page jmap.ChangePage, sources ...IngestSource) erro
 			return err
 		}
 	}
-	return tx.Commit()
+	err = tx.Commit()
+	committed = err == nil
+	return err
 }

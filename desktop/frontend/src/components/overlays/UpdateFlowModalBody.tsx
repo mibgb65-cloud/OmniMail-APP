@@ -1,7 +1,7 @@
 import { useI18n } from "../../i18n";
 import { useApp } from "../../state/AppContext";
-import { isMacClient } from "../../utils/platform";
 import { formatByteSize, formatSpeedBps } from "../../utils/updateFormat";
+import { resolveUpdaterPlatformCopy } from "../../utils/updaterPlatformKeys";
 import { Icon } from "../common/Icon";
 import { FadeScroll } from "../common/scroll-fade/FadeScroll";
 
@@ -16,7 +16,7 @@ export function UpdateFlowModalBody({
   const { t } = useI18n();
   const { buildInfo, checkResult, checking, checkError, flowState, progress } =
     updateStore;
-  const isMac = isMacClient(buildInfo.platform);
+  const platformCopy = resolveUpdaterPlatformCopy(buildInfo.platform);
 
   const isDownloading =
     flowState === "downloading" || flowState === "verifying";
@@ -71,7 +71,7 @@ export function UpdateFlowModalBody({
               {flowState === "verifying"
                 ? t("updater.popVerifyingStage")
                 : isReady
-                  ? t(isMac ? "updater.macReadyStage" : "updater.popReadyStage")
+                  ? t(platformCopy.readyStageKey)
                   : t("updater.popDownloadingStage", { percent: pct })}
             </span>
             <span className="tup-speed">
@@ -94,16 +94,16 @@ export function UpdateFlowModalBody({
         </div>
       )}
 
-      {isMac && isReady && (
+      {platformCopy.upgradeSteps && isReady && (
         <div className="ufm-mac-steps-box">
           <div className="ufm-mac-steps-title">
             <Icon name="shield" size={14} />
-            <span>{t("updater.macUpgradeStepsTitle")}</span>
+            <span>{t(platformCopy.upgradeSteps.titleKey)}</span>
           </div>
           <ol className="ufm-mac-steps-list">
-            <li>{t("updater.macUpgradeStep1")}</li>
-            <li>{t("updater.macUpgradeStep2")}</li>
-            <li>{t("updater.macUpgradeStep3")}</li>
+            <li>{t(platformCopy.upgradeSteps.step1Key)}</li>
+            <li>{t(platformCopy.upgradeSteps.step2Key)}</li>
+            <li>{t(platformCopy.upgradeSteps.step3Key)}</li>
           </ol>
         </div>
       )}

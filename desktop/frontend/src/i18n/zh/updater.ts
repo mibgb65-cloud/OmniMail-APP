@@ -118,4 +118,28 @@ export const updater = {
     "先退出当前 OmniMail（⌘Q），再将卷宗内的 OmniMail.app 拖入 Applications 文件夹选择「替换」；",
   macUpgradeStep3:
     "重新打开应用即可，位于 ~/Library/Application Support/OmniMail 的全部本地空间与缓存将无损保留。",
+
+  linuxOpenDebBtn: "打开 DEB 安装包",
+  linuxReadyStage: "SHA-256 校验通过，点击打开 DEB 或通过 apt 安装完成升级",
+  linuxPopSilentHint:
+    "点击下载并完成 SHA-256 校验后，可调用系统软件包安装器或 sudo apt install 覆盖升级，保留全部本地空间",
+  linuxChipReadyWide: "已校验 · 打开 DEB",
+  linuxChipReadyLaptop: "安装 DEB",
+  linuxChipTooltipReady:
+    "新版本 {version} 已通过 SHA-256 校验 · 点击打开 DEB 软件包",
+  linuxToastReadyTitle: "新版本 {version} DEB 已校验就绪",
+  linuxToastReadyDetail:
+    "点击顶栏或关于页「打开 DEB 安装包」，或打开目录执行 sudo apt install ./OmniMail-*.deb 完成升级",
+  linuxAboutStatusReady: "DEB 已就绪",
+  linuxAboutCardBannerReady:
+    "新版本 {version} 已通过 SHA-256 强校验，点击打开 DEB 软件包完成覆盖升级",
+  linuxAboutSecurityDesc:
+    "仅从受信任 HTTPS 源流式下载架构对应的 DEB 安装包，强制比对 SHA256SUMS.txt；升级时 100% 保留本地空间与钥匙串凭据",
+  linuxUpgradeStepsTitle: "Linux 覆盖升级说明",
+  linuxUpgradeStep1:
+    "点击下方「打开 DEB 安装包」交给系统软件中心安装，或点击「打开安装包目录」；",
+  linuxUpgradeStep2:
+    "也可在安装包目录终端执行 sudo apt install ./OmniMail-linux-*.deb 完成覆盖安装；",
+  linuxUpgradeStep3:
+    "重启 OmniMail 即可，位于 ~/.local/share/OmniMail 或 ~/.cache/OmniMail 的本地数据与钥匙串凭据将无损保留。",
 };

@@ -14,8 +14,8 @@
 
 [![CI Verify](https://github.com/mibgb65-cloud/OmniMail-APP/actions/workflows/ci.yml/badge.svg)](https://github.com/mibgb65-cloud/OmniMail-APP/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/mibgb65-cloud/OmniMail-APP?include_prereleases&label=Release&color=2563eb)](https://github.com/mibgb65-cloud/OmniMail-APP/releases)
-[![Platform](https://img.shields.io/badge/Platform-Windows%2010%2F11%20x64%20%C2%B7%20macOS%20Universal-0078D4?logo=windows)](https://github.com/mibgb65-cloud/OmniMail-APP/releases)
-[![Stack](https://img.shields.io/badge/Wails%20v3.1-Go%201.26%20%C2%B7%20React%2019-00ADD8?logo=go)](docs/architecture/TECH_STACK.md)
+[![Platform](https://img.shields.io/badge/Platform-Windows%20x64%20%C2%B7%20macOS%20Universal%20%C2%B7%20Linux%20DEB-0078D4?logo=windows)](https://github.com/mibgb65-cloud/OmniMail-APP/releases)
+[![Stack](https://img.shields.io/badge/Wails%20v3.1-Go%201.27%20%C2%B7%20React%2019-00ADD8?logo=go)](docs/architecture/TECH_STACK.md)
 [![Installer](https://img.shields.io/badge/Installer-~7.4%20MB%20%C2%B7%20CGO%20Free-16a34a)](docs/development/BUILD.md)
 [![License](https://img.shields.io/badge/License-MIT-f59e0b)](LICENSE)
 
@@ -35,7 +35,7 @@
 2. **本土与极客生态水土不服**：连接 **Linux.do 社区邮箱**、网易 `RFC2971 ID` 握手、QQ 邮箱长连接断流与裸 `GB18030` 头编码、Gmail `All Mail` 重复会话，或是 **Meta Muse (`@muse.ai`)**、**腾讯 WorkBuddy** 等智能体专属邮箱时，传统客户端要么报错繁琐，要么完全无法接入；
 3. **黑盒化的 AI 与翻译**：许多标榜 AI 的邮件工具无差别上传验证码、银行账单与邮件附件，缺乏可审计的脱敏与拦截边界。
 
-**OmniMail** 基于 **Go 1.26（纯 Go 零 CGO）+ Wails v3 + React 19** 构建，安装包仅 **~7.4 MB**。它不设任何云端账号体系，所有凭据、邮件原文与全文索引 **100% 存储在你的本地磁盘**；原生内置 **Linux.do 社区邮箱**、**2 款 AI Agent 专属邮箱工作台** 与 **15 家国内外个人/企业邮局预设**，同时提供**免配置开箱即用的保真邮件翻译**与受 **5 步 `PrivacyGuard`** 严格约束的 BYOK 多模型 AI 助手。
+**OmniMail** 基于 **Go 1.27（纯 Go 零 CGO）+ Wails v3 + React 19** 构建，安装包仅 **~7.4 MB**。它不设任何云端账号体系，所有凭据、邮件原文与全文索引 **100% 存储在你的本地磁盘**；原生内置 **Linux.do 社区邮箱**、**2 款 AI Agent 专属邮箱工作台** 与 **15 家国内外个人/企业邮局预设**，同时提供**免配置开箱即用的保真邮件翻译**与受 **5 步 `PrivacyGuard`** 严格约束的 BYOK 多模型 AI 助手。
 
 > [!TIP]
 > **致 Linux.do 社区佬友**：OmniMail 原生内置了 **Linux.do 邮箱**专属接入预设与四阶段（`DNS → TLS → IMAP → SMTP`）实时握手诊断，同时支持一站式挂载 **Meta Muse (`@muse.ai`)** 与 **腾讯 WorkBuddy** 智能体邮箱、免 Key 双语对照翻译及自定义 OpenAI 兼容网关 / 本地 Ollama。
@@ -142,7 +142,7 @@ flowchart TB
         Stream["受控本地媒体流 (/omnimail-cid/ · /omnimail-attachment/)"]
     end
 
-    subgraph Core["纯 Go 1.26 零 CGO 桌面后端 (desktop/internal)"]
+    subgraph Core["纯 Go 1.27 零 CGO 桌面后端 (desktop/internal)"]
         Sync["双连接 IMAP SyncWorker · MailPipelineCoordinator · Outbox 状态机"]
         Guard["bluemonday + CSS AST 净化 · DMARC 反钓鱼 · 5 步 PrivacyGuard AI / 保真翻译"]
         AgentGW["Muse Mail (uTLS + Noise XX WSS) · WorkBuddy 原生 REST 网关"]
@@ -169,7 +169,7 @@ flowchart TB
 
 ```text
 OmniMail-APP/
-├── desktop/                        # Wails v3 + 纯 Go 1.26 (CGO_ENABLED=0) 桌面后端
+├── desktop/                        # Wails v3 + 纯 Go 1.27 (CGO_ENABLED=0) 桌面后端
 │   ├── build/                      # 应用图标、Wails 配置与 Windows NSIS 打包流水线
 │   ├── frontend/                   # React 19 + TypeScript 5.9 + Vite 8 模块化前端
 │   │   └── src/                    # 组件、Hooks、Store、中英 i18n 字典、品牌与邮局图标资产
@@ -187,13 +187,14 @@ OmniMail-APP/
 
 <a id="quick-start"></a>
 
-## 快速下载与安装（Windows & macOS Universal）
+## 快速下载与安装（Windows · macOS Universal · Linux DEB）
 
 ### 方式一：下载官方安装包（推荐普通用户）
 
 1. 前往 [**GitHub Releases**](https://github.com/mibgb65-cloud/OmniMail-APP/releases) 下载对应平台最新版本安装包：
    - **Windows 10 / 11 x64**：`OmniMail-windows-Setup-vX.Y.Z.exe`（Beta 为 `.beta.N.exe`）
    - **macOS 12+ Universal（Apple Silicon + Intel 通用）**：`OmniMail-macos-universal-vX.Y.Z.dmg`（Beta 为 `.beta.N.dmg`）
+   - **Linux Debian / Ubuntu（`amd64` / `arm64`）**：`OmniMail-linux-amd64-vX.Y.Z.deb` / `OmniMail-linux-arm64-vX.Y.Z.deb`（Beta 为 `.beta.N.deb`）
 2. （可选）核对同版本发布页附带的 `SHA256SUMS.txt` 校验值。
 3. **Windows 安装说明**（需系统内置 Microsoft Edge WebView2 Runtime）：
    - 支持选择**程序安装目录**与独立的**本地邮件数据存储目录**（如将海量邮件数据放在 `D:\OmniMailData`）；
@@ -204,6 +205,11 @@ OmniMail-APP/
    - 当前开源版本默认采用 Ad-hoc 本地签名，首次打开若遇到 macOS Gatekeeper 提示「已损坏 / 无法验证开发者」，可在终端执行以下一行命令清除隔离属性后正常启动：
      ```bash
      xattr -cr /Applications/OmniMail.app
+     ```
+5. **Linux 安装说明**（Debian / Ubuntu / Deepin / Linux Mint 等）：
+   - 在下载目录执行以下命令自动补齐 GTK3 / WebKit2GTK 运行时依赖并完成安装：
+     ```bash
+     sudo apt install ./OmniMail-linux-amd64-vX.Y.Z.deb
      ```
 
 <details>
@@ -223,7 +229,7 @@ OmniMail-windows-Setup-v0.0.1.exe /S /CurrentUser /INSTDIR="C:\Apps\OmniMail" /D
 
 ### 1. 环境准备
 
-需安装 **Go 1.26+**、**Node.js 22.19.0**（见 [`.nvmrc`](.nvmrc)）、**WebView2 Runtime**，打包安装程序另需 **NSIS 3.x**（`makensis.exe`）：
+需安装 **Go 1.27+**、**Node.js 22.19.0**（见 [`.nvmrc`](.nvmrc)）、**WebView2 Runtime**，打包安装程序另需 **NSIS 3.x**（`makensis.exe`）：
 
 ```powershell
 npm install -g pnpm@12.6.0

@@ -2,8 +2,11 @@ import { useCallback } from "react";
 import { t as translateNow } from "../i18n";
 import { parseBackendError, updaterApi } from "../services/backendClient";
 import type { ToastNotice } from "../types/ui";
-import { isMacClient } from "../utils/platform";
 import { formatVersionTag } from "../utils/updateFormat";
+import {
+  buildFallbackInstallerAssetName,
+  resolveUpdaterPlatformCopy,
+} from "../utils/updaterPlatformKeys";
 import { openSafeExternalUrl } from "./desktopActions";
 import type { useUpdateStore } from "./useUpdateStore";
 
@@ -26,7 +29,7 @@ export function useUpdateActions(
     installByPath,
     clearAutoRestart,
   } = core;
-  const isMac = isMacClient(buildInfo.platform);
+  const platformCopy = resolveUpdaterPlatformCopy(buildInfo.platform);
 
   const setAutoCheck = useCallback(
     async (enabled: boolean) => {
@@ -97,16 +100,18 @@ export function useUpdateActions(
         const fallbackVer = formatVersionTag(checkResult.latestVersion)
           .replace(/-beta\./i, ".beta.")
           .replace(/-alpha\./i, ".alpha.");
-        const fallbackAssetName = isMac
-          ? `OmniMail-macos-universal-${fallbackVer}.dmg`
-          : `OmniMail-windows-Setup-${fallbackVer}.exe`;
+        const fallbackAssetName = buildFallbackInstallerAssetName(
+          fallbackVer,
+          buildInfo.platform,
+          buildInfo.arch,
+        );
         await updaterApi.downloadUpdate({
           version: checkResult.latestVersion,
           assetName: checkResult.assetName || fallbackAssetName,
           assetUrl: checkResult.assetUrl,
           assetSize: checkResult.assetSize || 0,
           sumsUrl: checkResult.sumsUrl,
-          autoInstall: isMac ? false : autoInstall,
+          autoInstall: platformCopy.supportsSilentInstall ? autoInstall : false,
         });
       } catch (err) {
         setFlowState("error");
@@ -116,7 +121,15 @@ export function useUpdateActions(
         });
       }
     },
-    [checkResult, clearAutoRestart, isMac, pushToast, setFlowState],
+    [
+      buildInfo.arch,
+      buildInfo.platform,
+      checkResult,
+      clearAutoRestart,
+      platformCopy.supportsSilentInstall,
+      pushToast,
+      setFlowState,
+    ],
   );
 
   const cancelDownload = useCallback(async () => {

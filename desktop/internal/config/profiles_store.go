@@ -113,7 +113,7 @@ func LoadProfileSettings(profileDir string) AppSettings {
 	if loaded.SyncIntervalMinutes <= 0 {
 		loaded.SyncIntervalMinutes = def.SyncIntervalMinutes
 	}
-	if loaded.OfflineRetentionDays != 30 && loaded.OfflineRetentionDays != 90 && loaded.OfflineRetentionDays != 180 {
+	if !IsValidOfflineRetentionDays(loaded.OfflineRetentionDays) {
 		loaded.OfflineRetentionDays = def.OfflineRetentionDays
 	}
 	if loaded.UndoSendSeconds != 5 && loaded.UndoSendSeconds != 10 && loaded.UndoSendSeconds != 20 {

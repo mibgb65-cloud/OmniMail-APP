@@ -116,10 +116,11 @@ type ChatBubbleDTO struct {
 	Subject             string                     `json:"subject"`
 	NormalizedTopic     string                     `json:"normalizedTopic"`
 	CleanParagraphs     []string                   `json:"cleanParagraphs"`
-	FullParagraphs      []string                   `json:"fullParagraphs"`
+	FullParagraphs      []string                   `json:"fullParagraphs,omitempty"`
 	TrimmedQuoteLines   int                        `json:"trimmedQuoteLines,omitempty"`
 	HasTrimmedQuote     bool                       `json:"hasTrimmedQuote,omitempty"`
 	BodyHTML            string                     `json:"bodyHtml,omitempty"`
+	HasBodyHTML         bool                       `json:"hasBodyHtml,omitempty"`
 	PreferRichHTML      bool                       `json:"preferRichHtml,omitempty"`
 	HasRemoteImages     bool                       `json:"hasRemoteImages,omitempty"`
 	RemoteImagesAllowed bool                       `json:"remoteImagesAllowed,omitempty"`
@@ -149,4 +150,11 @@ type ChatConversationDetailDTO struct {
 	GroupSuggestion    *ChatGroupSuggestionDTO `json:"groupSuggestion,omitempty"`
 	DefaultAccountID   string                  `json:"defaultAccountId"`
 	DefaultReplyMailID string                  `json:"defaultReplyMailId"`
+	HistoryIncomplete  bool                    `json:"historyIncomplete,omitempty"`
+	RemoteRemaining    int                     `json:"remoteRemaining,omitempty"`
+	HistoryAccountIDs  []string                `json:"historyAccountIds,omitempty"`
+	HasMoreOlder       bool                    `json:"hasMoreOlder,omitempty"`
+	NextBeforeCursor   string                  `json:"nextBeforeCursor,omitempty"`
+	TotalMessageCount  int                     `json:"totalMessageCount"`
+	AllMessageIDs      []string                `json:"allMessageIds,omitempty"`
 }

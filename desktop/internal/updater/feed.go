@@ -21,6 +21,7 @@ type CheckConfig struct {
 	Repo           string
 	FeedURL        string
 	TargetOS       string
+	TargetArch     string
 	HTTPClient     *http.Client
 	Timeout        time.Duration
 }
@@ -125,7 +126,7 @@ func CheckRelease(ctx context.Context, cfg CheckConfig) (UpdateCheckResult, erro
 		}
 		res.ReleaseNotes = strings.TrimSpace(best.Body)
 		res.PublishedAt = strings.TrimSpace(best.PublishedAt)
-		assetName, assetURL, assetSize, sumsURL := matchPlatformAssets(cfg.TargetOS, best.TagName, bestVer, best.Assets)
+		assetName, assetURL, assetSize, sumsURL := matchPlatformAssets(cfg.TargetOS, cfg.TargetArch, best.TagName, bestVer, best.Assets)
 		res.AssetName = assetName
 		res.AssetURL = assetURL
 		res.AssetSize = assetSize

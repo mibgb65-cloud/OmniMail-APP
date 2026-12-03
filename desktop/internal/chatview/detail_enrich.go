@@ -147,19 +147,3 @@ func splitPlainLines(text string) []string {
 	}
 	return out
 }
-
-func queryIDsBySQL(db *sql.DB, sqlStr string, args ...any) []string {
-	rows, err := db.Query(sqlStr, args...)
-	if err != nil {
-		return nil
-	}
-	defer rows.Close()
-	var ids []string
-	for rows.Next() {
-		var id string
-		if rows.Scan(&id) == nil && id != "" {
-			ids = append(ids, id)
-		}
-	}
-	return ids
-}

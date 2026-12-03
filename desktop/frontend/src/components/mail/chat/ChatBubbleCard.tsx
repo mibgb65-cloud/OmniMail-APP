@@ -1,6 +1,8 @@
 import { useI18n } from "../../../i18n";
 import { useApp } from "../../../state/AppContext";
 import { useChatView } from "../../../state/ChatViewContext";
+import { openOriginalMailFromChat } from "../../../state/openOriginalMailFromChat";
+import { useAutoBubbleHtml } from "../../../state/useChatBubbleHtmlCache";
 import type { ChatBubble } from "../../../types/chat";
 import { Icon } from "../../common/Icon";
 import { ProviderIcon } from "../../common/ProviderIcon";
@@ -21,10 +23,18 @@ export function ChatBubbleCard({
   const chat = useChatView();
 
   const isOut = bubble.direction === "out";
+  const hasHtml = Boolean(bubble.hasBodyHtml || bubble.bodyHtml);
   const modeOverride = chat.htmlModeOverride[bubble.id];
   const isRichMode =
-    Boolean(bubble.bodyHtml) &&
+    hasHtml &&
     (modeOverride ? modeOverride === "html" : Boolean(bubble.preferRichHtml));
+  useAutoBubbleHtml({
+    bubble,
+    isRichMode,
+    hasHtml,
+    cacheScopeKey: chat.htmlCacheScopeKey ?? "",
+    ensureBubbleHtml: chat.ensureBubbleHtml,
+  });
   const quoteExpanded = Boolean(chat.expandedQuoteIds[bubble.id]);
   const isAnchor = chat.replyAnchorMailId === bubble.id && !chat.newTopicMode;
   const paragraphs =
@@ -48,8 +58,13 @@ export function ChatBubbleCard({
     (bubble.trimmedQuoteLines ?? 0) > 0;
 
   const openOriginalDetail = () => {
-    mailStore.openMail(bubble.id);
-    chat.setViewMode("list");
+    void openOriginalMailFromChat({
+      target: bubble,
+      mailStore,
+      setViewMode: chat.setViewMode,
+      setScreen: workspace.setScreen,
+      setCompactView: workspace.setCompactView,
+    });
   };
 
   return (
@@ -116,7 +131,7 @@ export function ChatBubbleCard({
                         : t("chat.actionTranslateShort")}
                     </button>
                   )}
-                  {bubble.bodyHtml && (
+                  {hasHtml && (
                     <button
                       type="button"
                       className={`chat-bubble-action-btn${isRichMode ? " is-active" : ""}`}

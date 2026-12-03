@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"omnimail/internal/mailproto"
+	"omnimail/internal/mailsignal"
 	"omnimail/internal/security"
 	"omnimail/internal/storage"
 )
@@ -27,6 +28,7 @@ type IngestInput struct {
 	RawBytes        []byte
 	SizeBytes       int64
 	Parsed          *mailproto.ParsedEmail
+	onUpdated       func(string)
 }
 
 // IngestMessage 幂等入库单封邮件，完成 CAS 归档、HTML 净化、会话归并与 FTS5 全文建索。
@@ -64,24 +66,13 @@ func IngestMessage(db *sql.DB, blobs *storage.BlobStore, hooks PipelineHooks, in
 	}
 	snippet := mailproto.MakeSnippet(in.Parsed.BodyText, in.Parsed.BodyHTML, 140)
 	recvMs, sentMs := normalizeMessageTimes(in.ReceivedAt, in.Parsed.SentAt)
+	digest := mailsignal.ComputeDigest(in.Parsed.Sender.Email, snippet, in.Parsed.RawHeaders, in.Parsed.BodyText, sanitizedHTML)
 
-	tx, err := db.Begin()
-	if err != nil {
-		return "", false, err
+	tx, existingID, err := beginIngestTx(db, in, rfcClean, sanitizedHTML, attRows, attNames, nowMs)
+	if err != nil || existingID != "" {
+		return existingID, false, err
 	}
 	defer tx.Rollback()
-	if in.RemoteMsgID != "" {
-		id, err := matchJMAPIngestedMessage(tx, in, rfcClean)
-		if err != nil {
-			return "", false, err
-		}
-		if id != "" {
-			if err := fillJMAPSentMirror(tx, id, in, attRows, sanitizedHTML, attNames, nowMs); err != nil {
-				return "", false, err
-			}
-			return id, false, tx.Commit()
-		}
-	}
 	tid, err := resolveIngestThread(tx, in, rfcClean, recvMs, snippet)
 	if err != nil {
 		_ = tx.Rollback()
@@ -130,6 +121,9 @@ func IngestMessage(db *sql.DB, blobs *storage.BlobStore, hooks PipelineHooks, in
 	}
 
 	insertIngestedAuxRows(tx, msgID, in.Parsed, attRows, attNames, decision.AddLabelIDs, nowMs)
+	if err := storage.SaveChatDigest(tx, msgID, digest.IsAutomated, digest.ChatPreview, digest.RichLayout, mailsignal.DigestVersion); err != nil {
+		return "", false, err
+	}
 	if in.RemoteMsgID != "" {
 		if err := enqueueJMAPIngestDecisions(tx, in, msgID, finalFolder, unreadInt, starInt); err != nil {
 			return "", false, err

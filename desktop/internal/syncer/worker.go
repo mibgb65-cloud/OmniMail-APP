@@ -15,7 +15,6 @@ import (
 	"omnimail/internal/mailproto"
 	"omnimail/internal/oauth"
 	"omnimail/internal/profilemgr"
-	"omnimail/internal/search"
 	"omnimail/internal/security"
 )
 
@@ -153,19 +152,17 @@ func (w *SyncWorker) runSyncCycleWithMode(mode triggerMode, source string) error
 		return err
 	}
 
-	allAdded, syncedBox, failedBox, folderErrors, finalConn := w.syncBoxesWithReconnect(cycleCtx, workConn, accDTO, boxes, reconnect)
+	var changes syncMessageChanges
+	allAdded, syncedBox, failedBox, folderErrors, finalConn := w.syncBoxesWithReconnect(cycleCtx, workConn, accDTO, boxes, reconnect, &changes)
 	workConn = finalConn
 	if baseCtx.Err() != nil {
 		return baseCtx.Err()
 	}
 
 	w.finishSyncProgress(syncedBox || len(allAdded) > 0, failedBox, summarizeFolderErrors(folderErrors))
-	if w.bus != nil {
-		counts, _ := search.GetFolderCounts(w.sess.DB, "")
-		w.bus.Emit(events.MailDelta, events.MailDeltaPayload{
-			AccountID: w.accountID, AddedIDs: allAdded, FolderCounts: counts.Counts,
-		})
-	}
+	emitSyncMailDelta(w.bus, w.sess.DB, events.MailDeltaPayload{
+		AccountID: w.accountID, AddedIDs: allAdded, UpdatedIDs: changes.updated, RemovedIDs: changes.removed,
+	})
 	if !failedBox {
 		AppendSyncLog(w.sess.DB, w.sess.ProfileDir, w.accountID, "IMAP", "info", "imap", time.Since(start).Milliseconds(), "邮箱增量同步完成", "")
 	}

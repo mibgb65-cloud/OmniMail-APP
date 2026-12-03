@@ -32,7 +32,9 @@ func TestDualChannelReleaseSelectionAndErrors(t *testing.T) {
 			"assets": []map[string]any{
 				asset("OmniMail-windows-Setup-v0.0.1.beta.17.exe", 7586923),
 				asset("OmniMail-macos-universal-v0.0.1.beta.17.dmg", 12845056),
-				asset("SHA256SUMS.txt", 196),
+				asset("OmniMail-linux-amd64-v0.0.1.beta.17.deb", 10658124),
+				asset("OmniMail-linux-arm64-v0.0.1.beta.17.deb", 9884210),
+				asset("SHA256SUMS.txt", 320),
 			},
 		},
 		{"tag_name": "v0.0.0", "draft": false, "prerelease": false},

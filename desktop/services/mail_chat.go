@@ -19,8 +19,26 @@ func (s *MailService) GetChatConversation(peerKey string, accountIDs []string) (
 	if err != nil {
 		return chatview.ChatConversationDetailDTO{}, err
 	}
-	cfg, _ := s.mgr.GetAppSettings()
-	return chatview.GetConversationDetail(sess.DB, strings.TrimSpace(peerKey), accountIDs, cfg.BlockRemoteImages)
+	cfg, cfgErr := s.mgr.GetAppSettings()
+	return chatview.GetConversationDetail(sess.DB, strings.TrimSpace(peerKey), accountIDs, cfgErr != nil || cfg.BlockRemoteImages)
+}
+
+func (s *MailService) GetChatConversationPage(query chatview.ChatConversationPageQuery) (chatview.ChatBubblePageDTO, error) {
+	sess, err := s.mgr.ActiveSession()
+	if err != nil {
+		return chatview.ChatBubblePageDTO{}, err
+	}
+	cfg, cfgErr := s.mgr.GetAppSettings()
+	return chatview.GetConversationPage(sess.DB, query, cfgErr != nil || cfg.BlockRemoteImages)
+}
+
+func (s *MailService) GetChatBubbleHTML(mailID string) (chatview.ChatBubbleHTMLDTO, error) {
+	sess, err := s.mgr.ActiveSession()
+	if err != nil {
+		return chatview.ChatBubbleHTMLDTO{}, err
+	}
+	cfg, cfgErr := s.mgr.GetAppSettings()
+	return chatview.GetBubbleHTML(sess.DB, mailID, cfgErr != nil || cfg.BlockRemoteImages)
 }
 
 func (s *MailService) MarkChatConversationRead(peerKey string, accountIDs []string) ([]string, error) {

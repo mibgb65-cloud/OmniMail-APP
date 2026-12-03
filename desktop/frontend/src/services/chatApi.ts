@@ -11,6 +11,7 @@ import type {
   ChatConversationList,
   ChatConversationQueryInput,
 } from "../types/chat";
+import type { ContactBackfillOutcome } from "../types/fullSync";
 import type { MailItem } from "../types/mail";
 import type { ContactItem } from "../types/workspace";
 import {
@@ -18,8 +19,21 @@ import {
   mapChatDetail,
   normalizeChatTone,
 } from "./chatMapper";
+import {
+  chatPageApi,
+  type ChatBubbleHtmlResult,
+  type ChatConversationPageQuery,
+  type ChatConversationPageResult,
+} from "./chatPageApi";
+
+export type {
+  ChatBubbleHtmlResult,
+  ChatConversationPageQuery,
+  ChatConversationPageResult,
+};
 
 export const chatApi = {
+  ...chatPageApi,
   async listConversations(
     query: ChatConversationQueryInput,
     demoFallback: {
@@ -115,5 +129,23 @@ export const chatApi = {
       return;
     }
     await MailService.SetChatPeerCategory(peerKey, category);
+  },
+
+  async backfillContactHistory(
+    peerKey: string,
+    accountIds: string[],
+  ): Promise<ContactBackfillOutcome> {
+    if (!isWailsDesktop()) {
+      return { fetchedCount: 0, scannedBoxes: 1, remainingBoxes: 0 };
+    }
+    const res = await MailService.BackfillChatContactHistory(
+      peerKey,
+      accountIds.length ? accountIds : null,
+    );
+    return {
+      fetchedCount: res?.fetchedCount ?? 0,
+      scannedBoxes: res?.scannedBoxes ?? 0,
+      remainingBoxes: res?.remainingBoxes ?? 0,
+    };
   },
 };

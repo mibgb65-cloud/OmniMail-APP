@@ -139,7 +139,7 @@ func (m *Manager) toolListFolders(gctx *GuardContext, raw json.RawMessage) (tool
 		fc, err := search.GetFolderCounts(gctx.Session.DB, accID)
 		return toolOutcome{Data: fc, Summary: "读取目录计数 · " + acc.Email}, err
 	}
-	merged := search.FolderCounts{Counts: map[string]int{}, Totals: map[string]int{}}
+	merged := search.FolderCounts{Counts: map[string]int{}, Totals: map[string]int{}, Labels: map[string]int{}}
 	for _, a := range list {
 		if fc, fErr := search.GetFolderCounts(gctx.Session.DB, a.ID); fErr == nil {
 			for k, v := range fc.Counts {

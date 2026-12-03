@@ -3,7 +3,10 @@
 package main
 
 import (
+	"bytes"
 	"encoding/xml"
+	"os"
+	"path/filepath"
 	"runtime"
 	"strings"
 	"testing"
@@ -14,8 +17,9 @@ import (
 func TestWindowsToastXMLKeepsMailMetadataAsText(t *testing.T) {
 	const title = "发件人 & '名字'"
 	const subtitle = `账号 · <text>& "主题"</text>`
+	const logoPath = `C:\Users\demo\AppData\Local\OmniMail\toast-icon-dark.png`
 	target := events.OpenMailIntent{ProfileID: "personal", AccountID: "acc-1", MailID: "msg-test"}
-	payload, err := windowsToastXML(toastMessage{title: title, body: subtitle, target: target})
+	payload, err := windowsToastXML(toastMessage{title: title, body: subtitle, target: target}, logoPath)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -27,13 +31,51 @@ func TestWindowsToastXMLKeepsMailMetadataAsText(t *testing.T) {
 	if doc.Binding.Template != "ToastGeneric" || len(text) != 2 || text[0] != title || text[1] != subtitle {
 		t.Fatalf("通知中的文本未按字面量还原：%+v", doc.Binding)
 	}
+	if doc.Binding.Image == nil || doc.Binding.Image.Placement != "appLogoOverride" || doc.Binding.Image.Src != logoPath {
+		t.Fatalf("通知未附带预期品牌图标：%+v", doc.Binding.Image)
+	}
 	if doc.ActivationType != "protocol" || doc.Launch != toastURI(target) || !strings.Contains(string(payload), "&amp;") {
 		t.Fatalf("通知激活参数缺失或未按 XML 转义：%s", payload)
 	}
-	wakeOnly, err := windowsToastXML(toastMessage{title: "测试"})
+	wakeOnly, err := windowsToastXML(toastMessage{title: "测试"}, "")
 	var wakeDoc windowsToastDocument
-	if err != nil || xml.Unmarshal(wakeOnly, &wakeDoc) != nil || wakeDoc.ActivationType != "protocol" || wakeDoc.Launch != "omnimail://open" {
-		t.Fatalf("无邮件通知应仅唤醒：%s", wakeOnly)
+	if err != nil || xml.Unmarshal(wakeOnly, &wakeDoc) != nil || wakeDoc.ActivationType != "protocol" || wakeDoc.Launch != "omnimail://open" || wakeDoc.Binding.Image != nil {
+		t.Fatalf("无邮件且无图标通知应仅唤醒且不含 image：%s", wakeOnly)
+	}
+}
+
+func TestEnsureWindowsToastIconFileWritesLightAndDarkPNG(t *testing.T) {
+	dir := t.TempDir()
+	lightPath, err := ensureWindowsToastIconFile(dir, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if filepath.Base(lightPath) != "toast-icon-light.png" {
+		t.Fatalf("浅色图标文件名不符：%s", lightPath)
+	}
+	lightBytes, err := os.ReadFile(lightPath)
+	if err != nil || !bytes.Equal(lightBytes, appIconForTheme(false)) {
+		t.Fatalf("浅色图标内容不匹配：err=%v len=%d", err, len(lightBytes))
+	}
+
+	darkPath, err := ensureWindowsToastIconFile(dir, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if filepath.Base(darkPath) != "toast-icon-dark.png" {
+		t.Fatalf("深色图标文件名不符：%s", darkPath)
+	}
+	darkBytes, err := os.ReadFile(darkPath)
+	if err != nil || !bytes.Equal(darkBytes, appIconForTheme(true)) {
+		t.Fatalf("深色图标内容不匹配：err=%v len=%d", err, len(darkBytes))
+	}
+
+	// 再次调用应保持幂等且不残留临时文件。
+	if again, err := ensureWindowsToastIconFile(dir, true); err != nil || again != darkPath {
+		t.Fatalf("重复落盘应幂等返回相同路径：%q err=%v", again, err)
+	}
+	if _, err := os.Stat(darkPath + ".tmp"); !os.IsNotExist(err) {
+		t.Fatalf("不应残留临时文件：%v", err)
 	}
 }
 
@@ -72,7 +114,12 @@ func TestWinRTToastFactoriesAndXMLABI(t *testing.T) {
 		t.Fatal("WinRT 通知管理器工厂接口不可用", err)
 	}
 	defer manager.release()
-	xmlDoc, err := loadToastDocument(`<toast activationType="protocol" launch="omnimail://open"><visual><binding template="ToastGeneric"><text>测试 &amp;</text></binding></visual></toast>`)
+	logo := filepath.Join(t.TempDir(), "toast-icon-dark.png")
+	payload, err := windowsToastXML(toastMessage{title: "测试 &", body: "品牌图标"}, logo)
+	if err != nil {
+		t.Fatal(err)
+	}
+	xmlDoc, err := loadToastDocument(string(payload))
 	if err != nil {
 		t.Fatal("WinRT XmlDocument 加载失败", err)
 	}

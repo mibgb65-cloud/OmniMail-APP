@@ -8,7 +8,7 @@ export const LEGAL_DOCS_EN: typeof LEGAL_DOCS = {
     sections: [
       {
         heading: "1. Open-Source Nature & License",
-        body: "OmniMail is a local-first desktop multi-account email workspace (for Windows and macOS) distributed under the MIT License. It operates without any centralized cloud account system or subscription fees, with full source code open for community inspection and security auditing.",
+        body: "OmniMail is a local-first desktop multi-account email workspace (for Windows, macOS, and Linux) distributed under the MIT License. It operates without any centralized cloud account system or subscription fees, with full source code open for community inspection and security auditing.",
       },
       {
         heading: "2. Mailbox Connection & Authorization",
@@ -24,11 +24,11 @@ export const LEGAL_DOCS_EN: typeof LEGAL_DOCS = {
       },
       {
         heading: "5. Local Data Custody & High-Impact Actions",
-        body: "Raw messages, full-text indexes, contacts, and inbox rules reside in your chosen local directory, with credentials encrypted via Windows DPAPI or macOS Keychain. Permanent message deletion, emptying Trash, removing accounts, and wiping workspace data require explicit confirmation. Please export periodic local backups.",
+        body: "Raw messages, full-text indexes, contacts, and inbox rules reside in your chosen local directory, with credentials encrypted via Windows DPAPI, macOS Keychain, or Linux Secret Service. Permanent message deletion, emptying Trash, removing accounts, and wiping workspace data require explicit confirmation. Please export periodic local backups.",
       },
       {
         heading: "6. Warranty Disclaimer & Official Updates",
-        body: 'Pursuant to the MIT License, the software is provided "AS IS" without implied warranties of merchantability or third-party mail server uptime. Official Windows installers and macOS Universal DMGs are distributed via GitHub Releases with mandatory SHA-256 verification.',
+        body: 'Pursuant to the MIT License, the software is provided "AS IS" without implied warranties of merchantability or third-party mail server uptime. Official Windows installers, macOS Universal DMGs, and Linux DEB packages are distributed via GitHub Releases with mandatory SHA-256 verification.',
       },
     ],
   },
@@ -42,8 +42,9 @@ export const LEGAL_DOCS_EN: typeof LEGAL_DOCS = {
         body: "OmniMail upholds full local data sovereignty with zero developer relay servers, zero telemetry, zero behavioral analytics, and zero ad tracking. Each local workspace maintains physically isolated SQLite databases and Zstd archives, protected optionally by an Argon2id-derived PIN lock.",
       },
       {
-        heading: "2. OS-Backed Vault (DPAPI & Keychain) & Ephemeral Sessions",
-        body: "OAuth refresh tokens, app passwords, and AI API keys are never written in plaintext: they are encrypted via user-scoped Windows DPAPI into secrets.vault on Windows and stored in macOS Keychain on macOS. Read-only agent mailboxes such as Meta Muse (@muse.ai) run in ephemeral memory and temporary directories wiped upon lock, switch, or exit.",
+        heading:
+          "2. OS-Backed Vault (DPAPI, Keychain & Secret Service) & Ephemeral Sessions",
+        body: "OAuth refresh tokens, app passwords, and AI API keys are never written in plaintext: they are encrypted via user-scoped Windows DPAPI into secrets.vault on Windows, protected by macOS Keychain on macOS, and protected via Freedesktop Secret Service (GNOME Keyring / KWallet) on Linux. Read-only agent mailboxes such as Meta Muse (@muse.ai) run in ephemeral memory and temporary directories wiped upon lock, switch, or exit.",
       },
       {
         heading: "3. Sanitized Rendering & Anti-Tracking",

@@ -38,11 +38,23 @@ function readChatPrefs(): StoredChatPrefs {
   };
 }
 
-export function useChatPrefsState(screen: WorkspaceScreen) {
+export function readInitialChatViewMode(): ChatViewMode {
+  return readChatPrefs().defaultViewMode;
+}
+
+export function useChatPrefsState(
+  screen: WorkspaceScreen,
+  externalView?: {
+    mode: ChatViewMode;
+    setMode: (next: ChatViewMode) => void;
+  },
+) {
   const [prefs, setPrefs] = useState<StoredChatPrefs>(readChatPrefs);
-  const [viewMode, setViewModeState] = useState<ChatViewMode>(
+  const [localViewMode, setLocalViewMode] = useState<ChatViewMode>(
     () => readChatPrefs().defaultViewMode,
   );
+  const viewMode = externalView ? externalView.mode : localViewMode;
+  const externalSetMode = externalView?.setMode;
 
   useEffect(() => {
     try {
@@ -52,25 +64,35 @@ export function useChatPrefsState(screen: WorkspaceScreen) {
     }
   }, [prefs]);
 
+  const setViewMode = useCallback(
+    (next: ChatViewMode) => {
+      if (externalSetMode) {
+        externalSetMode(next);
+      } else {
+        setLocalViewMode(next);
+      }
+    },
+    [externalSetMode],
+  );
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.altKey && e.key.toLowerCase() === "v" && screen === "mail") {
         e.preventDefault();
-        setViewModeState((cur) => (cur === "chat" ? "list" : "chat"));
+        setViewMode(viewMode === "chat" ? "list" : "chat");
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [screen]);
+  }, [screen, setViewMode, viewMode]);
 
-  const setViewMode = useCallback((next: ChatViewMode) => {
-    setViewModeState(next);
-  }, []);
-
-  const setDefaultViewMode = useCallback((next: ChatViewMode) => {
-    setPrefs((prev) => ({ ...prev, defaultViewMode: next }));
-    setViewModeState(next);
-  }, []);
+  const setDefaultViewMode = useCallback(
+    (next: ChatViewMode) => {
+      setPrefs((prev) => ({ ...prev, defaultViewMode: next }));
+      setViewMode(next);
+    },
+    [setViewMode],
+  );
 
   return {
     prefs,

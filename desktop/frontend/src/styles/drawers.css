@@ -8,14 +8,12 @@
   justify-content: space-between;
   border-radius: 14px;
 }
-
 .icon-rail-stack {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 6px;
 }
-
 .icon-rail-btn {
   width: 38px;
   height: 34px;
@@ -26,18 +24,15 @@
   color: var(--text-body);
   border: 1px solid transparent;
 }
-
 .icon-rail-btn:hover {
   background: var(--bg-surface);
   color: var(--text-ink);
 }
-
 .icon-rail-btn.active {
   background: var(--bg-selected);
   border-color: var(--border-selected);
   color: var(--brand-accent);
 }
-
 .icon-rail-trigger {
   background: var(--bg-surface);
   border-color: var(--border-default);
@@ -47,19 +42,34 @@
   width: 38px;
   height: 36px;
   border-radius: 10px;
-  background: var(--brand-primary);
-  color: var(--brand-primary-ink);
+  background: var(--compose-cta-bg);
+  color: var(--compose-cta-ink);
+  border: 1px solid var(--compose-cta-border);
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  transition:
+    background-color var(--dur-instant) var(--ease-standard),
+    border-color var(--dur-instant) var(--ease-standard),
+    box-shadow var(--dur-instant) var(--ease-standard),
+    transform var(--dur-instant) var(--ease-standard);
 }
-
+.icon-rail-compose:hover {
+  background: var(--compose-cta-hover);
+}
+.icon-rail-compose:focus-visible {
+  outline: 2px solid var(--brand-accent);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px var(--compose-cta-focus-ring);
+}
+.icon-rail-compose:active {
+  transform: scale(0.96);
+}
 .icon-rail-divider {
   width: 32px;
   height: 1px;
   background: var(--border-default);
 }
-
 .icon-rail-accounts-badge {
   width: 38px;
   height: 26px;
@@ -71,7 +81,6 @@
   font-weight: 700;
   color: var(--text-secondary);
 }
-
 .icon-rail-accounts-badge.is-empty {
   display: inline-flex;
   align-items: center;
@@ -86,18 +95,15 @@
   color: var(--brand-accent);
   white-space: nowrap;
 }
-
 .icon-rail-accounts-badge.is-empty:hover {
   background: var(--bg-selected);
   border-color: var(--brand-accent);
 }
-
 .icon-rail-avatar {
   width: 32px;
   height: 32px;
   cursor: pointer;
 }
-
 .drawer-head-row {
   display: flex;
   align-items: center;
@@ -106,13 +112,11 @@
   padding: 0 2px;
   min-width: 0;
 }
-
 .drawer-head-title {
   font-size: 13px;
   font-weight: 700;
   color: var(--text-ink);
 }
-
 .drawer-mode-chip {
   display: inline-flex;
   align-items: center;
@@ -125,26 +129,22 @@
   font-weight: 600;
   flex-shrink: 0;
 }
-
 .drawer-close-btn {
   width: 24px;
   height: 24px;
   border-radius: 6px;
   flex-shrink: 0;
 }
-
 .profile-card-drawer {
   padding: 6px 8px;
   border-radius: 9px;
 }
-
 .drawer-esc-hint {
   font-family: var(--font-mono);
   font-size: 10px;
   color: var(--text-muted);
   flex-shrink: 0;
 }
-
 .ai-drawer-badge {
   display: inline-flex;
   align-items: center;
@@ -157,7 +157,6 @@
   font-weight: 700;
   flex-shrink: 0;
 }
-
 .ai-privacy-wrap {
   padding: 8px 12px 0;
   flex-shrink: 0;

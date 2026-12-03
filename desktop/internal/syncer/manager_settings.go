@@ -5,6 +5,7 @@ import (
 
 	"omnimail/internal/config"
 	"omnimail/internal/profilemgr"
+	"omnimail/internal/search"
 )
 
 func (m *Manager) WorkerSnapshots() []WorkerSnapshot {
@@ -63,8 +64,8 @@ func (m *Manager) ReconnectSync(accountID string) error {
 
 func (m *Manager) OnSettingsChanged(sess *profilemgr.Session, next config.AppSettings) {
 	m.mu.Lock()
-	defer m.mu.Unlock()
 	if sess == nil || m.sess != sess {
+		m.mu.Unlock()
 		return
 	}
 	if proxy := profileProxySettings(next); proxy != m.proxySettings {
@@ -80,6 +81,18 @@ func (m *Manager) OnSettingsChanged(sess *profilemgr.Session, next config.AppSet
 		m.pollMinutes = next.SyncIntervalMinutes
 		m.restartTimersUnlocked()
 	}
+	offlineChanged := next.OfflineRetentionDays != m.offlineDays && config.IsValidOfflineRetentionDays(next.OfflineRetentionDays)
+	if offlineChanged {
+		m.offlineDays = next.OfflineRetentionDays
+	}
+	m.mu.Unlock()
+
+	if offlineChanged {
+		_, _ = sess.DB.Exec(`UPDATE accounts SET offline_window_days = ?`, next.OfflineRetentionDays)
+		if next.OfflineRetentionDays == 0 {
+			_, _ = m.StartFullHistorySync("", false)
+		}
+	}
 }
 
 func (m *Manager) restartWorkerAfterStop(sess *profilemgr.Session, id string, worker *SyncWorker) {
@@ -93,6 +106,22 @@ func (m *Manager) restartWorkerAfterStop(sess *profilemgr.Session, id string, wo
 		}
 	}
 }
+
+func (m *Manager) notifyTrayUnread() {
+	m.mu.Lock()
+	sess := m.sess
+	cb := m.onUnreadSync
+	m.mu.Unlock()
+	if sess == nil || cb == nil {
+		return
+	}
+	counts, err := search.GetFolderCounts(sess.DB, "")
+	if err == nil {
+		cb(counts.Counts["inbox"])
+	}
+}
+
+func (m *Manager) RefreshUnreadCount() { m.notifyTrayUnread() }
 
 func profileProxySettings(s config.AppSettings) [3]string {
 	return [3]string{s.ProxyMode, s.ProxyProtocol, s.ProxyAddress}

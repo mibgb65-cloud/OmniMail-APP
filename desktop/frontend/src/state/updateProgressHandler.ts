@@ -7,6 +7,7 @@ export function dispatchReadyAutoInstall({
   ev,
   latestVersion,
   isMac = false,
+  isLinux = false,
   draftOpen,
   clearAutoRestart,
   scheduleRestart,
@@ -15,6 +16,7 @@ export function dispatchReadyAutoInstall({
   ev: UpdaterProgressEvent;
   latestVersion?: string;
   isMac?: boolean;
+  isLinux?: boolean;
   draftOpen: boolean;
   clearAutoRestart: () => void;
   scheduleRestart: (filePath: string) => void;
@@ -22,13 +24,22 @@ export function dispatchReadyAutoInstall({
 }) {
   if (!ev.filePath) return;
   const ver = formatVersionTag(ev.version || latestVersion);
-  if (isMac) {
+  if (isMac || isLinux) {
     clearAutoRestart();
     pushToast(
       {
         tone: "success",
-        title: translateNow("updater.macToastReadyTitle", { version: ver }),
-        detail: translateNow("updater.macToastReadyDetail"),
+        title: translateNow(
+          isLinux
+            ? "updater.linuxToastReadyTitle"
+            : "updater.macToastReadyTitle",
+          { version: ver },
+        ),
+        detail: translateNow(
+          isLinux
+            ? "updater.linuxToastReadyDetail"
+            : "updater.macToastReadyDetail",
+        ),
       },
       5200,
     );

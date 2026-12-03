@@ -4,11 +4,11 @@ import { DEFAULT_GITHUB_RELEASES_URL } from "../../services/updaterApi";
 import { useApp } from "../../state/AppContext";
 import { openSafeExternalUrl } from "../../state/desktopActions";
 import type { UpdateStage } from "../../types/ui";
-import { isMacClient } from "../../utils/platform";
 import {
   formatVersionTag,
   resolveBuildChannel,
 } from "../../utils/updateFormat";
+import { resolveUpdaterPlatformCopy } from "../../utils/updaterPlatformKeys";
 import {
   AsyncActionButton,
   type AsyncActionStatus,
@@ -25,7 +25,7 @@ export function UpdateFlowModal({
   const { workspace, updateStore } = useApp();
   const { isEn, t, formatTime } = useI18n();
   const { buildInfo, checkResult, checking, flowState, progress } = updateStore;
-  const isMac = isMacClient(buildInfo.platform);
+  const platformCopy = resolveUpdaterPlatformCopy(buildInfo.platform);
   const [btnStatus, setBtnStatus] = useState<AsyncActionStatus>("idle");
 
   const triggerManualCheck = useCallback(async () => {
@@ -110,13 +110,7 @@ export function UpdateFlowModal({
                 onClick={() => void updateStore.openDownloadFolder()}
               >
                 <Icon name="folder" size={14} />
-                <span>
-                  {t(
-                    isMac
-                      ? "updater.macRevealInFinderBtn"
-                      : "updater.modalOpenDownloadDirBtn",
-                  )}
-                </span>
+                <span>{t(platformCopy.openDownloadDirBtnKey)}</span>
               </button>
             )}
           </div>
@@ -143,16 +137,14 @@ export function UpdateFlowModal({
                 type="button"
                 className="btn btn-primary btn-sm tup-btn-ready"
                 disabled={flowState === "installing"}
-                onClick={() => void updateStore.installReadyUpdate(!isMac)}
+                onClick={() =>
+                  void updateStore.installReadyUpdate(
+                    platformCopy.supportsSilentInstall,
+                  )
+                }
               >
                 <Icon name="checkCircle" size={14} />
-                <span>
-                  {t(
-                    isMac
-                      ? "updater.macOpenDmgBtn"
-                      : "updater.popSilentRestartBtn",
-                  )}
-                </span>
+                <span>{t(platformCopy.readyBtnKey)}</span>
               </button>
             ) : checkResult?.hasUpdate ? (
               <button

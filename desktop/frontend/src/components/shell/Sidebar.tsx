@@ -28,8 +28,6 @@ export function Sidebar() {
 
   const folders = getMainFolders(t);
   const inboxCount = countForFolder(mails, "inbox", folderCounts);
-  const outboxCount = countForFolder(mails, "outbox", folderCounts);
-  const scheduledCount = countForFolder(mails, "scheduled", folderCounts);
   const openFolder = (id: typeof activeFolder) => {
     chatView?.setViewMode("list");
     workspace.setScreen("mail");
@@ -111,38 +109,6 @@ export function Sidebar() {
       </div>
 
       <FadeScroll className="sidebar-scroll" label={t("sidebar.ariaScroll")}>
-        {(outboxCount > 0 || scheduledCount > 0) && (
-          <div className="nav-section">
-            <button
-              type="button"
-              className={`nav-item ${inMail && !isChatMode && !activeLabelId && activeFolder === "outbox" ? "active" : ""}`}
-              onClick={() => openFolder("outbox")}
-            >
-              <span className="nav-item-main">
-                <Icon name="upload" size={14} />
-                <span className="nav-item-label">{t("sidebar.outbox")}</span>
-              </span>
-              <span
-                className="pill pill-danger"
-                style={{ height: 18, padding: "0 6px", fontSize: 11 }}
-              >
-                {outboxCount}
-              </span>
-            </button>
-            <button
-              type="button"
-              className={`nav-item ${inMail && !isChatMode && !activeLabelId && activeFolder === "scheduled" ? "active" : ""}`}
-              onClick={() => openFolder("scheduled")}
-            >
-              <span className="nav-item-main">
-                <Icon name="calendar" size={14} />
-                <span className="nav-item-label">{t("sidebar.scheduled")}</span>
-              </span>
-              <span className="nav-count">{scheduledCount}</span>
-            </button>
-          </div>
-        )}
-
         <SidebarAccountsAndLabels />
       </FadeScroll>
 

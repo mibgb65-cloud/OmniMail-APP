@@ -5,6 +5,7 @@ import { compose } from "./en/compose.ts";
 import { composeInlineAi } from "./en/composeInlineAi.ts";
 import { contacts } from "./en/contacts.ts";
 import { externalLink } from "./en/externalLink.ts";
+import { fullSync } from "./en/fullSync.ts";
 import { imageLightbox } from "./en/imageLightbox.ts";
 import { labelPopover } from "./en/labelPopover.ts";
 import { jmap, jmapErrors } from "./en/jmap.ts";
@@ -25,6 +26,7 @@ import {
 } from "./en/sensitiveGuard.ts";
 import { settingsAdvanced } from "./en/settingsAdvanced.ts";
 import { settingsGeneral } from "./en/settingsGeneral.ts";
+import { sidebarAccounts } from "./en/sidebarAccounts.ts";
 import { syncStatus } from "./en/syncStatus.ts";
 import { errors, toasts } from "./en/toastsAndErrors.ts";
 import { ai, translation } from "./en/translationAndAi.ts";
@@ -38,7 +40,10 @@ export const enUS = {
     ...topbar,
     ...syncStatus,
   },
-  sidebar,
+  sidebar: {
+    ...sidebar,
+    ...sidebarAccounts,
+  },
   mailList: {
     ...mailList,
     ...mailListBackfill,
@@ -82,6 +87,7 @@ export const enUS = {
   networkProxy,
   otp,
   updater,
+  fullSync,
   toasts,
   errors: {
     ...errors,

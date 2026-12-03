@@ -13,8 +13,11 @@ import { parseJmapPushState } from "../types/account";
 export function mapAccountDTO(dto: EmailAccountDTO): EmailAccount {
   const sec = (s: string): ServerEndpoint["security"] =>
     s === "STARTTLS" || s === "NONE" ? s : "SSL/TLS";
-  const winDays: 30 | 90 | 180 =
-    dto.offlineWindowDays === 30 || dto.offlineWindowDays === 180
+  const winDays: EmailAccount["offlineWindowDays"] =
+    dto.offlineWindowDays === 0 ||
+    dto.offlineWindowDays === 30 ||
+    dto.offlineWindowDays === 180 ||
+    dto.offlineWindowDays === 365
       ? dto.offlineWindowDays
       : 90;
   const st: EmailAccount["status"] =

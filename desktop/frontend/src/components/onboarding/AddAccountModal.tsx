@@ -4,7 +4,7 @@ import { localizeProviderPreset, useI18n } from "../../i18n";
 import { accountApi } from "../../services/backendClient";
 import { useApp } from "../../state/AppContext";
 import type { ProviderCatalogItem } from "../../types/account";
-import { isMacClient } from "../../utils/platform";
+import { isNonWindowsDesktop } from "../../utils/platform";
 import { Icon } from "../common/Icon";
 import { ModalShell } from "../common/ModalShell";
 import { Tooltip } from "../common/Tooltip";
@@ -21,7 +21,7 @@ import { AddAccountSidebar } from "./AddAccountSidebar";
 export function AddAccountModal() {
   const { workspace, updateStore } = useApp();
   const { lang, t } = useI18n();
-  const isMac = isMacClient(updateStore.buildInfo.platform);
+  const isNonWindows = isNonWindowsDesktop(updateStore.buildInfo.platform);
 
   const [standardPresets, setStandardPresets] =
     useState<ProviderCatalogItem[]>(PROVIDER_CATALOG);
@@ -48,10 +48,10 @@ export function AddAccountModal() {
         mergePickerPresets(standardPresets).map((item) =>
           localizeProviderPreset(item, lang),
         ),
-        isMac,
+        isNonWindows,
         t("muse.macWindowsOnlySub"),
       ),
-    [isMac, lang, standardPresets, t],
+    [isNonWindows, lang, standardPresets, t],
   );
 
   const counts = useMemo(
