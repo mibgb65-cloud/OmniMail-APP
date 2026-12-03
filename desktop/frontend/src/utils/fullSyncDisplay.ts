@@ -49,6 +49,29 @@ export function formatFullSyncStatusText(
   const remote = Math.max(st.remoteTotal, st.localSynced);
   const folder = formatFullSyncFolder(st.currentFolder, t);
   if (st.state === "running") {
+    if (st.phase === "retrying") {
+      const error =
+        st.lastError?.trim() || t("fullSync.retryingReasonFallback");
+      return remote > 0
+        ? t("fullSync.statusRetrying", { folder, error, local, remote })
+        : t("fullSync.statusRetryingNoTotal", {
+            folder,
+            error,
+            fetched: st.fetchedCount,
+          });
+    }
+    if ((st.currentFolderTotal ?? 0) > 0) {
+      const folderLocal = Math.max(0, st.currentFolderSynced ?? 0);
+      const folderRemote = Math.max(st.currentFolderTotal ?? 0, folderLocal);
+      const acctRemote = Math.max(remote, folderRemote);
+      return t("fullSync.statusRunningFolder", {
+        folder,
+        folderLocal,
+        folderRemote,
+        local,
+        remote: acctRemote,
+      });
+    }
     return remote > 0
       ? t("fullSync.statusRunning", { folder, local, remote })
       : t("fullSync.statusRunningNoTotal", {

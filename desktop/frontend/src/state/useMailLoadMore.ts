@@ -65,6 +65,7 @@ interface UseMailLoadMoreParams {
   setTotalCount: Dispatch<SetStateAction<number>>;
   patchScopeState: (patch: Partial<Omit<ScopedPageState, "scope">>) => void;
   refreshCounts: () => Promise<void>;
+  onRetryLocalRefresh?: () => Promise<void>;
 }
 
 export function useMailLoadMore({
@@ -82,6 +83,7 @@ export function useMailLoadMore({
   setTotalCount,
   patchScopeState,
   refreshCounts,
+  onRetryLocalRefresh,
 }: UseMailLoadMoreParams) {
   return useCallback(
     async (manual = false) => {
@@ -125,6 +127,9 @@ export function useMailLoadMore({
       }
 
       if (!hasRemoteMore || !canBackfillRemoteFolder(backfillCtx, manual)) {
+        if (manual && loadMoreError && onRetryLocalRefresh) {
+          await onRetryLocalRefresh();
+        }
         return;
       }
       pagingRef.current = ticket;
@@ -148,8 +153,8 @@ export function useMailLoadMore({
         setTotalCount(page.totalCount);
         patchScopeState({
           nextCursor: page.nextCursor,
-          hasRemoteMore: res.hasRemoteMore,
-          remoteTotalCount: Math.max(res.remoteTotal, page.remoteTotalCount),
+          hasRemoteMore: page.hasRemoteMore,
+          remoteTotalCount: page.remoteTotalCount || res.remoteTotal,
           loadingRemoteOlder: false,
           loadMoreError: "",
         });
@@ -174,6 +179,7 @@ export function useMailLoadMore({
       loadMoreError,
       mailsRef,
       nextCursor,
+      onRetryLocalRefresh,
       pagingRef,
       patchScopeState,
       refreshCounts,

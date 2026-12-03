@@ -68,16 +68,18 @@ export function useMailStore(blockRemoteImages: boolean, listActive = true) {
     setLabelCounts,
     refreshCounts,
   );
-  const { reloadMessages } = pageFields;
+  const { reloadMessages, refreshHistoryWindow } = pageFields;
   const effects = useMailReloadEffects({
     buildQuery,
-    filterTab,
+    activeAccountId,
+    backfillCtx,
     mails,
     listActive,
     markListStale,
     deferMailDelta,
     refreshCounts,
     reloadMessages,
+    refreshHistoryWindow,
   });
   const { clearRememberedRead } = effects;
   const notification = useNotificationMailSelection({
