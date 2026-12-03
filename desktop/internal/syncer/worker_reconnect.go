@@ -21,10 +21,12 @@ import (
 type imapReconnectFunc func() (*imapclient.Client, error)
 
 type syncMailboxOptions struct {
-	Ctx        context.Context
-	ProfileDir string
-	Reconnect  imapReconnectFunc
-	Changes    *syncMessageChanges
+	Ctx                 context.Context
+	ProfileDir          string
+	Reconnect           imapReconnectFunc
+	Changes             *syncMessageChanges
+	ExpectedUIDValidity *uint32
+	OnMissingUID        func(imap.UID)
 }
 
 // isConnectionLevelError 判断错误是否属于底层连接断开、EOF、超时或协议状态损坏。
@@ -32,7 +34,7 @@ func isConnectionLevelError(err error) bool {
 	if err == nil {
 		return false
 	}
-	if errors.Is(err, context.DeadlineExceeded) || errors.Is(err, io.EOF) || errors.Is(err, io.ErrUnexpectedEOF) || errors.Is(err, net.ErrClosed) {
+	if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) || errors.Is(err, io.EOF) || errors.Is(err, io.ErrUnexpectedEOF) || errors.Is(err, net.ErrClosed) {
 		return true
 	}
 	var netErr net.Error

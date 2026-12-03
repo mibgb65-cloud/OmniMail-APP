@@ -42,12 +42,22 @@ func findExistingIngestedMessage(db *sql.DB, in IngestInput, rfcClean string) (s
 		var sentID string
 		if db.QueryRow(`SELECT id FROM messages WHERE account_id=? AND folder='sent' AND rfc_message_id=? AND remote_uid=0 LIMIT 1`,
 			in.AccountID, rfcClean).Scan(&sentID) == nil && sentID != "" {
-			res, err := db.Exec(`UPDATE messages SET remote_mailbox_id=?, remote_uid=? WHERE id=? AND remote_uid=0`,
-				in.RemoteMailboxID, in.RemoteUID, sentID)
-			if err == nil && in.onUpdated != nil {
-				if n, _ := res.RowsAffected(); n > 0 {
-					in.onUpdated(sentID)
-				}
+			query := `UPDATE messages SET remote_mailbox_id=?, remote_uid=? WHERE id=? AND remote_uid=0`
+			args := []any{in.RemoteMailboxID, in.RemoteUID, sentID}
+			if in.expectedUIDValidity != nil {
+				query += ` AND EXISTS(SELECT 1 FROM remote_mailboxes WHERE id=? AND uid_validity=?)`
+				args = append(args, in.RemoteMailboxID, *in.expectedUIDValidity)
+			}
+			res, err := db.Exec(query, args...)
+			if err != nil {
+				return "", false
+			}
+			n, err := res.RowsAffected()
+			if err != nil || n != 1 {
+				return "", false
+			}
+			if in.onUpdated != nil {
+				in.onUpdated(sentID)
 			}
 			return sentID, true
 		}

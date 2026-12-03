@@ -2,18 +2,18 @@ package syncer
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	"github.com/emersion/go-imap/v2/imapclient"
 
-	"omnimail/internal/accounts"
-	"omnimail/internal/mailproto"
 	"omnimail/internal/profilemgr"
 )
 
 const (
-	fullSyncMinFreeBytes  uint64 = 512 * 1024 * 1024
-	fullSyncDeltaInterval        = 2 * time.Second
+	fullSyncMinFreeBytes uint64 = 512 * 1024 * 1024
+	fullSyncBatchLimit          = 60
+	fullSyncBatchPause          = 350 * time.Millisecond
 )
 
 var fullSyncRetryDelays = []time.Duration{3 * time.Second, 10 * time.Second, 30 * time.Second}
@@ -35,144 +35,92 @@ func (m *Manager) checkFullSyncDiskSpace(dir string) bool {
 	return free == 0 || free >= fullSyncMinFreeBytes
 }
 
-func (m *Manager) runFullSyncLoop(
-	ctx context.Context, sess *profilemgr.Session, accountID string,
-	includeJunk bool, runner *fullSyncRunner,
-) {
-	defer close(runner.done)
-	defer func() {
-		m.mu.Lock()
-		if m.fullSyncJobs[accountID] == runner {
-			delete(m.fullSyncJobs, accountID)
-		}
-		m.mu.Unlock()
-	}()
-
+func (m *Manager) runFullSyncLoop(ctx context.Context, sess *profilemgr.Session, runner *fullSyncRunner,
+	st FullSyncStateDTO, delays []time.Duration) {
+	defer m.releaseFullSyncRunner(st.AccountID, runner)
 	select {
 	case m.fullSyncSem <- struct{}{}:
 		defer func() { <-m.fullSyncSem }()
 	case <-ctx.Done():
 		return
 	}
-
-	var imapCli *imapclient.Client
-	var reconnect imapReconnectFunc
-	defer func() {
-		if imapCli != nil {
-			closeIMAPQuietly(imapCli, false)
-		}
-	}()
-
-	lastDelta := time.Time{}
-	dirtyDelta, failures := false, 0
-
+	var cli *imapclient.Client
+	defer func() { closeIMAPQuietly(cli, ctx.Err() != nil) }()
+	publish := historyPublisher{m: m, sess: sess, accountID: st.AccountID}
+	defer publish.flush()
+	failures := 0
 	for ctx.Err() == nil {
 		if !m.checkFullSyncDiskSpace(sess.ProfileDir) {
-			m.finishFullSyncJob(sess, accountID, FullSyncPaused, "本地磁盘剩余空间低于 512 MB，已自动暂停全量拉取")
-			break
+			m.finishFullSyncRun(sess, &st, FullSyncPaused, "本地磁盘剩余空间低于 512 MB，已自动暂停全量拉取")
+			return
 		}
-		mb, ok := pickNextFullSyncMailbox(sess.DB, accountID, includeJunk)
-		if !ok {
-			m.finishFullSyncJob(sess, accountID, FullSyncCompleted, "")
-			break
+		mb, ok, err := pickNextFullSyncMailbox(ctx, sess.DB, st.AccountID, st.IncludeJunk)
+		if err == nil && !ok {
+			m.finishFullSyncRun(sess, &st, FullSyncCompleted, "")
+			return
 		}
-		if cur := loadAccountFullSyncState(sess.DB, accountID); cur.CurrentFolder != mb.LocalFolder {
-			cur.CurrentFolder, cur.UpdatedAt = mb.LocalFolder, time.Now().UnixMilli()
-			saveFullSyncJob(sess.DB, cur)
-			m.emitFullSyncState(sess, accountID)
+		var step backfillStep
+		var stateErr error
+		if err == nil {
+			if st.CurrentFolder != mb.LocalFolder {
+				st.CurrentFolder = mb.LocalFolder
+				stateErr = m.publishFullSyncState(sess, &st)
+				if stateErr != nil {
+					m.finishFullSyncRun(sess, &st, FullSyncError, "无法保存历史同步进度")
+					return
+				}
+			}
+			err = m.runFullSyncStep(ctx, sess, mb, &cli, func(part backfillStep) {
+				step.merge(part)
+				st.FetchedCount += part.created
+				publish.record(part)
+				if part.created > 0 || part.advanced {
+					st.Phase, st.LastError = "", ""
+					if stateErr == nil {
+						stateErr = m.publishFullSyncState(sess, &st)
+					}
+				}
+			})
 		}
-
-		n, err := m.runFullSyncStep(ctx, sess, mb, &imapCli, &reconnect)
 		if ctx.Err() != nil {
-			break
+			return
 		}
-		if err != nil {
-			failures++
-			if imapCli != nil {
-				closeIMAPQuietly(imapCli, true)
-				imapCli = nil
+		if stateErr != nil {
+			m.finishFullSyncRun(sess, &st, FullSyncError, "无法保存历史同步进度")
+			return
+		}
+		if step.created > 0 || step.advanced {
+			failures = 0
+			if err != nil {
+				closeIMAPQuietly(cli, true)
+				cli = nil
 			}
-			if failures >= len(fullSyncRetryDelays) {
-				m.finishFullSyncJob(sess, accountID, FullSyncError, err.Error())
-				break
-			}
-			if !sleepWithContext(ctx, fullSyncRetryDelays[failures-1]) {
-				break
+			if !sleepWithContext(ctx, fullSyncBatchPause) {
+				return
 			}
 			continue
 		}
-
-		failures = 0
-		st := loadAccountFullSyncState(sess.DB, accountID)
-		st.FetchedCount += n
-		st.CurrentFolder, st.LastError, st.UpdatedAt = mb.LocalFolder, "", time.Now().UnixMilli()
-		saveFullSyncJob(sess.DB, st)
-		m.emitFullSyncState(sess, accountID)
-
-		if n > 0 {
-			dirtyDelta = true
-			if time.Since(lastDelta) >= fullSyncDeltaInterval {
-				m.emitFullSyncDelta(sess, accountID)
-				lastDelta, dirtyDelta = time.Now(), false
-			}
+		if err == nil {
+			err = errors.New("历史同步未写入邮件且检查点未前进")
 		}
-		if !sleepWithContext(ctx, fullSyncBatchPause) {
-			break
+		closeIMAPQuietly(cli, true)
+		cli = nil
+		reason := shortFullSyncError(err.Error())
+		failures++
+		// 三次无进展后不再发起请求；最后一次退避结束即退出。
+		st.Phase, st.LastError = "retrying", reason
+		if saveErr := m.publishFullSyncState(sess, &st); saveErr != nil {
+			m.finishFullSyncRun(sess, &st, FullSyncError, "无法保存历史同步重试状态")
+			return
+		}
+		if len(delays) != 0 && !sleepWithContext(ctx, delays[min(failures, len(delays))-1]) {
+			return
+		}
+		if failures >= max(1, len(delays)) {
+			m.finishFullSyncRun(sess, &st, FullSyncError, reason)
+			return
 		}
 	}
-
-	if dirtyDelta {
-		m.emitFullSyncDelta(sess, accountID)
-		m.notifyTrayUnread()
-	}
-}
-
-func (m *Manager) finishFullSyncJob(sess *profilemgr.Session, accountID, state, lastErr string) {
-	now := time.Now().UnixMilli()
-	st := loadAccountFullSyncState(sess.DB, accountID)
-	st.State, st.CurrentFolder, st.LastError, st.UpdatedAt = state, "", lastErr, now
-	if state == FullSyncCompleted {
-		st.CompletedAt = now
-	}
-	saveFullSyncJob(sess.DB, st)
-	m.emitFullSyncState(sess, accountID)
-}
-
-func (m *Manager) runFullSyncStep(
-	ctx context.Context, sess *profilemgr.Session, mb backfillMailboxRow,
-	cli **imapclient.Client, reconnect *imapReconnectFunc,
-) (int, error) {
-	unlock := m.lockBackfill(mb.AccountID, mb.LocalFolder)
-	defer unlock()
-
-	m.mu.Lock()
-	hook, tm, hooks := m.fullSyncBatchHook, m.tm, m.hooks
-	m.mu.Unlock()
-	if hook != nil {
-		return hook(ctx, sess, mb, fullSyncBatchLimit, cli, reconnect)
-	}
-
-	stepCtx, cancel := context.WithTimeout(ctx, 60*time.Second)
-	defer cancel()
-	if mb.RemoteID != "" {
-		return backfillJMAPFolder(stepCtx, sess, hooks, mb, fullSyncBatchLimit)
-	}
-	epCfg, accDTO, err := accounts.ResolveEndpointConfig(stepCtx, sess.DB, sess.Vault, tm, mb.AccountID)
-	if err != nil {
-		return 0, err
-	}
-	stepReconnect := func() (*imapclient.Client, error) { return mailproto.ConnectIMAP(stepCtx, epCfg, nil) }
-	*reconnect = stepReconnect
-	if *cli == nil {
-		opened, dErr := stepReconnect()
-		if dErr != nil {
-			return 0, dErr
-		}
-		*cli = opened
-	}
-	n, nextCli, err := backfillMailboxIMAPWithClient(stepCtx, *cli, stepReconnect, sess, hooks, accDTO, mb, fullSyncBatchLimit)
-	*cli = nextCli
-	return n, err
 }
 
 func sleepWithContext(ctx context.Context, d time.Duration) bool {

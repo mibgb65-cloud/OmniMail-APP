@@ -21,8 +21,10 @@ type Manager struct {
 	bus               *events.Bus
 	hooks             PipelineHooks
 	workers           map[string]*SyncWorker
-	backfillLocks     map[string]*sync.Mutex
+	backfillLocks     map[string]*backfillLock
+	fullSyncControl   sync.Mutex
 	fullSyncJobs      map[string]*fullSyncRunner
+	fullSyncSnapshots map[string]FullSyncStateDTO
 	fullSyncSem       chan struct{}
 	fullSyncBatchHook fullSyncBatchFunc
 	diskFreeProbe     func(dir string) uint64
@@ -42,7 +44,7 @@ func NewManager(tm *oauth.TokenManager, bus *events.Bus) *Manager {
 		tm:            tm,
 		bus:           bus,
 		workers:       make(map[string]*SyncWorker),
-		backfillLocks: make(map[string]*sync.Mutex),
+		backfillLocks: make(map[string]*backfillLock),
 		fullSyncJobs:  make(map[string]*fullSyncRunner),
 		fullSyncSem:   make(chan struct{}, fullSyncMaxConcurrency),
 		syncSem:       make(chan struct{}, maxConcurrentAccountSyncs),
@@ -117,14 +119,17 @@ func (m *Manager) StopAccount(accountID string) {
 	r, hasFull := m.fullSyncJobs[accountID]
 	if hasFull {
 		r.cancel()
-		delete(m.fullSyncJobs, accountID)
 	}
+	delete(m.fullSyncSnapshots, accountID)
 	m.mu.Unlock()
 	if ok && w != nil {
 		w.Stop()
 	}
 	if hasFull && r != nil {
 		<-r.done
+		m.mu.Lock()
+		delete(m.fullSyncSnapshots, accountID)
+		m.mu.Unlock()
 	}
 }
 

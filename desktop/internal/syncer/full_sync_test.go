@@ -1,6 +1,7 @@
 package syncer
 
 import (
+	"context"
 	"testing"
 
 	"github.com/emersion/go-imap/v2"
@@ -47,13 +48,13 @@ func TestFullSyncJobLifecycleAndFolderPriority(t *testing.T) {
 	if initSt.State != FullSyncIdle || initSt.RemainingMailboxes != 3 || initSt.RemoteTotal != 440 {
 		t.Fatalf("默认全量状态统计异常: %+v", initSt)
 	}
-	nextMB, ok := pickNextFullSyncMailbox(db, "acc-1", false)
-	if !ok || nextMB.LocalFolder != "inbox" {
-		t.Fatalf("期望优先选中 inbox，实际 ok=%v folder=%s", ok, nextMB.LocalFolder)
+	nextMB, ok, err := pickNextFullSyncMailbox(context.Background(), db, "acc-1", false)
+	if err != nil || !ok || nextMB.LocalFolder != "inbox" {
+		t.Fatalf("期望优先选中 inbox，实际 ok=%v folder=%s err=%v", ok, nextMB.LocalFolder, err)
 	}
 
 	// 保存带敏感口令的错误状态，校验脱敏与 includeJunk 持久化
-	saveFullSyncJob(db, FullSyncStateDTO{
+	if err := saveFullSyncJob(db, FullSyncStateDTO{
 		AccountID:     "acc-1",
 		State:         FullSyncPaused,
 		IncludeJunk:   true,
@@ -61,7 +62,9 @@ func TestFullSyncJobLifecycleAndFolderPriority(t *testing.T) {
 		FetchedCount:  80,
 		LastError:     "LOGIN me@studio.example password=super-secret-pass failed",
 		StartedAt:     1000,
-	})
+	}); err != nil {
+		t.Fatal(err)
+	}
 	pausedSt := loadAccountFullSyncState(db, "acc-1")
 	if pausedSt.State != FullSyncPaused || !pausedSt.IncludeJunk || pausedSt.RemainingMailboxes != 4 || pausedSt.RemoteTotal != 480 {
 		t.Fatalf("开启 IncludeJunk 后状态异常: %+v", pausedSt)

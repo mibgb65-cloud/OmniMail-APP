@@ -2,6 +2,7 @@ package syncer
 
 import (
 	"database/sql"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -54,7 +55,9 @@ func updateMailboxSyncCursors(
 	prevLastUID, prevOldestUID, highestUID, lowestUID uint32,
 	fetchedCount int,
 	remoteTotal uint32,
-) {
+	validity uint32,
+	initialComplete bool,
+) error {
 	nowMs := time.Now().UnixMilli()
 	nextLast := prevLastUID
 	if highestUID > nextLast {
@@ -68,24 +71,19 @@ func updateMailboxSyncCursors(
 	exhausted := 0
 	if remoteTotal == 0 {
 		exhausted = 1
-	} else if prevLastUID == 0 && lowestUID > 0 {
+	} else if initialComplete && prevLastUID == 0 && lowestUID > 0 {
 		// 仅当首次同步已覆盖全部远端邮件或已抵达 UID 1 时才标记历史耗尽。
 		if lowestUID <= 1 || int(remoteTotal) <= fetchedCount {
 			exhausted = 1
 		}
 	}
 
-	if exhausted == 1 {
-		_, _ = db.Exec(
-			`UPDATE remote_mailboxes SET last_uid=?, oldest_uid=?, history_exhausted=1, total_count=?, updated_at=? WHERE id=?`,
-			nextLast, nextOldest, remoteTotal, nowMs, mbID,
-		)
-		return
-	}
-	_, _ = db.Exec(
-		`UPDATE remote_mailboxes SET last_uid=?, oldest_uid=?, total_count=?, updated_at=? WHERE id=?`,
-		nextLast, nextOldest, remoteTotal, nowMs, mbID,
-	)
+	// 增量不覆盖同一代际中已经由历史分片推进的低水位。
+	_, err := db.Exec(`UPDATE remote_mailboxes
+		SET last_uid=MAX(last_uid,?), oldest_uid=CASE WHEN oldest_uid=0 OR (? > 0 AND ? < oldest_uid) THEN ? ELSE oldest_uid END,
+		    history_exhausted=MAX(history_exhausted,?), total_count=?, updated_at=? WHERE id=? AND uid_validity=?`,
+		nextLast, nextOldest, nextOldest, nextOldest, exhausted, remoteTotal, nowMs, mbID, validity)
+	return err
 }
 
 func folderPriority(f string) int {
@@ -123,6 +121,7 @@ func pickOlderUIDBatch(candidates []imap.UID, oldestUID uint32, limit int) ([]im
 		return nil, true
 	}
 	sort.Slice(filtered, func(i, j int) bool { return filtered[i] > filtered[j] })
+	filtered = slices.Compact(filtered)
 	exhausted := len(filtered) <= limit
 	if len(filtered) > limit {
 		filtered = filtered[:limit]
@@ -131,16 +130,4 @@ func pickOlderUIDBatch(candidates []imap.UID, oldestUID uint32, limit int) ([]im
 		exhausted = true
 	}
 	return filtered, exhausted
-}
-
-func resolveCurrentOldestUID(db *sql.DB, mb backfillMailboxRow) uint32 {
-	if mb.OldestUID > 0 {
-		return mb.OldestUID
-	}
-	var minUID uint32
-	_ = db.QueryRow(
-		`SELECT COALESCE(MIN(remote_uid), 0) FROM messages WHERE remote_mailbox_id=? AND remote_uid > 0`,
-		mb.ID,
-	).Scan(&minUID)
-	return minUID
 }

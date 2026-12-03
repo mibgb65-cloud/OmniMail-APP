@@ -33,6 +33,7 @@ func (s *jmapSync) ingest(email jmap.Email, source IngestSource) error {
 		RemoteMailboxID: s.localMailboxID(mailbox), Folder: folder, ReceivedAt: email.ReceivedAt,
 		IsUnread: !email.Keywords["$seen"], IsStarred: email.Keywords["$flagged"], SizeBytes: email.Size,
 		Parsed:    parsed,
+		onCreated: s.onCreated,
 		onUpdated: func(id string) { s.delta.UpdatedIDs = append(s.delta.UpdatedIDs, id) },
 	})
 	if err == nil && created {

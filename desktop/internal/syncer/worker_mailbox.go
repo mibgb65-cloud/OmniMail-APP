@@ -3,6 +3,7 @@ package syncer
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"fmt"
 	"time"
 
@@ -53,6 +54,13 @@ func syncSingleMailboxWithOptions(
 		return added, conn, err
 	}
 	mbID := acc.ID + ":" + mb.RemoteName
+	var prevValidity, prevLastUID, prevOldestUID, prevTotal uint32
+	err := db.QueryRow(`SELECT uid_validity, last_uid, oldest_uid, total_count FROM remote_mailboxes WHERE id=?`, mbID).
+		Scan(&prevValidity, &prevLastUID, &prevOldestUID, &prevTotal)
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return nil, cli, err
+	}
+	exists := err == nil
 	sel, err := runIMAPWithTimeout(opts.Ctx, cli, imapControlCmdTimeout, "SELECT "+mb.RemoteName, func() (*imap.SelectData, error) {
 		return cli.Select(mb.RemoteName, &imap.SelectOptions{ReadOnly: true}).Wait()
 	})
@@ -60,35 +68,22 @@ func syncSingleMailboxWithOptions(
 		return nil, cli, fmt.Errorf("SELECT %s 失败: %w", mb.RemoteName, err)
 	}
 
-	var prevValidity, prevLastUID, prevOldestUID, prevTotal uint32
-	_ = db.QueryRow(`SELECT uid_validity, last_uid, oldest_uid, total_count FROM remote_mailboxes WHERE id=?`, mbID).
-		Scan(&prevValidity, &prevLastUID, &prevOldestUID, &prevTotal)
-	validityReset := prevValidity > 0 && sel.UIDValidity > 0 && prevValidity != sel.UIDValidity
-	if validityReset {
-		if err := resetMailboxMessages(db, acc.ID, mbID, mb.RemoteName, opts.Changes); err != nil {
-			return nil, cli, err
-		}
+	ctx := opts.Ctx
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	known := backfillMailboxRow{ID: mbID, AccountID: acc.ID, RemoteName: mb.RemoteName, UIDValidity: prevValidity}
+	reset, validity, err := storeSelectedIMAPMailbox(ctx, db, known, mb.LocalFolder, sel, exists, prevTotal, opts.Changes)
+	if err != nil {
+		return nil, cli, err
+	}
+	if reset {
 		prevLastUID, prevOldestUID = 0, 0
 	}
-	if sel.NumMessages == 0 && prevTotal > 0 && !validityReset {
-		if err := resetMailboxMessages(db, acc.ID, mbID, "", opts.Changes); err != nil {
-			return nil, cli, err
-		}
-	}
-
-	nowMs := time.Now().UnixMilli()
-	if validityReset {
-		_, _ = db.Exec(`UPDATE remote_mailboxes SET uid_validity=?, last_uid=0, oldest_uid=0, history_exhausted=0, total_count=?, updated_at=? WHERE id=?`, sel.UIDValidity, sel.NumMessages, nowMs, mbID)
-	}
-	_, _ = db.Exec(`
-		INSERT INTO remote_mailboxes(id, account_id, remote_name, local_folder, uid_validity, last_uid, oldest_uid, history_exhausted, total_count, updated_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?, ?)
-		ON CONFLICT(id) DO UPDATE SET local_folder=excluded.local_folder, uid_validity=excluded.uid_validity, total_count=excluded.total_count, updated_at=excluded.updated_at
-	`, mbID, acc.ID, mb.RemoteName, mb.LocalFolder, sel.UIDValidity, prevLastUID, prevOldestUID, sel.NumMessages, nowMs)
+	opts.ExpectedUIDValidity = &validity
 
 	if sel.NumMessages == 0 {
-		updateMailboxSyncCursors(db, mbID, prevLastUID, prevOldestUID, 0, 0, 0, 0)
-		return nil, cli, nil
+		return nil, cli, updateMailboxSyncCursors(db, mbID, prevLastUID, prevOldestUID, 0, 0, 0, 0, validity, false)
 	}
 
 	var targetUIDs []imap.UID
@@ -102,9 +97,9 @@ func syncSingleMailboxWithOptions(
 		if flagErr := syncExistingFlagsWithContext(opts.Ctx, cli, db, acc.ID, mbID, prevLastUID, opts.Changes); flagErr != nil {
 			AppendSyncLog(db, opts.ProfileDir, acc.ID, "IMAP", "warn", "flags-sync", 0, fmt.Sprintf("文件夹 %s 同步状态标志异常", mb.RemoteName), flagErr.Error())
 			if isConnectionLevelError(flagErr) {
-				nextCli, nextSel, rErr := reconnectAndSelectMailbox(opts.Ctx, cli, opts.Reconnect, mb.RemoteName)
+				nextCli, nextSel, rErr := opts.reconnectMailbox(cli, mb.RemoteName)
 				if rErr != nil {
-					return nil, cli, fmt.Errorf("同步标志断连后重连失败: %w", flagErr)
+					return nil, nextCli, fmt.Errorf("同步标志断连后重连失败: %w", rErr)
 				}
 				cli, sel = nextCli, nextSel
 			}
@@ -112,7 +107,7 @@ func syncSingleMailboxWithOptions(
 		if shouldSkipIncrementalDiscovery(prevLastUID, sel.UIDNext) {
 			return nil, cli, nil
 		}
-		targetUIDs, cli, err = discoverIncrementalUIDs(opts.Ctx, cli, mb.RemoteName, prevLastUID, opts.Reconnect)
+		targetUIDs, cli, err = discoverIncrementalUIDs(cli, mb.RemoteName, prevLastUID, opts)
 		if err != nil {
 			return nil, cli, err
 		}
@@ -135,12 +130,12 @@ func syncSingleMailboxWithOptions(
 	)
 	if !incremental {
 		if firstErr == nil && highestContiguous > 0 {
-			updateMailboxSyncCursors(db, mbID, prevLastUID, prevOldestUID, highestContiguous, lowestSucceeded, len(targetUIDs), sel.NumMessages)
+			firstErr = updateMailboxSyncCursors(db, mbID, prevLastUID, prevOldestUID, highestContiguous, lowestSucceeded, len(targetUIDs), sel.NumMessages, validity, true)
 		} else if lowestSucceeded > 0 {
-			updateMailboxSyncCursors(db, mbID, prevLastUID, prevOldestUID, 0, lowestSucceeded, len(addedIDs), sel.NumMessages)
+			firstErr = errors.Join(firstErr, updateMailboxSyncCursors(db, mbID, prevLastUID, prevOldestUID, 0, lowestSucceeded, 0, sel.NumMessages, validity, false))
 		}
 	} else if highestContiguous > prevLastUID {
-		updateMailboxSyncCursors(db, mbID, prevLastUID, prevOldestUID, highestContiguous, lowestSucceeded, len(addedIDs), sel.NumMessages)
+		firstErr = errors.Join(firstErr, updateMailboxSyncCursors(db, mbID, prevLastUID, prevOldestUID, highestContiguous, 0, 0, sel.NumMessages, validity, false))
 	}
 	return addedIDs, cli, firstErr
 }

@@ -1,7 +1,6 @@
 package syncer
 
 import (
-	"context"
 	"database/sql"
 	"fmt"
 	"slices"
@@ -17,50 +16,6 @@ import (
 	"omnimail/internal/storage"
 )
 
-const maxFetchBatchBytes int64 = 20 * 1024 * 1024
-
-func planMemoryBoundedBatches(ctx context.Context, cli *imapclient.Client, targetUIDs []imap.UID) [][]imap.UID {
-	if len(targetUIDs) <= 1 {
-		if len(targetUIDs) == 0 {
-			return nil
-		}
-		return [][]imap.UID{targetUIDs}
-	}
-	sizes := make(map[imap.UID]int64, len(targetUIDs))
-	if cli != nil && len(targetUIDs) > 4 {
-		meta, err := runIMAPWithTimeout(ctx, cli, imapControlCmdTimeout, "UID FETCH RFC822.SIZE", func() ([]*imapclient.FetchMessageBuffer, error) {
-			return cli.Fetch(buildCompactUIDSet(targetUIDs), &imap.FetchOptions{UID: true, RFC822Size: true}).Collect()
-		})
-		if err == nil {
-			for _, m := range meta {
-				if m.UID > 0 && m.RFC822Size > 0 {
-					sizes[m.UID] = m.RFC822Size
-				}
-			}
-		}
-	}
-	return splitUIDsByBatchAndBytes(targetUIDs, sizes)
-}
-
-func splitUIDsByBatchAndBytes(targetUIDs []imap.UID, sizes map[imap.UID]int64) [][]imap.UID {
-	var batches [][]imap.UID
-	var cur []imap.UID
-	var curBytes int64
-	for _, u := range targetUIDs {
-		sz := sizes[u]
-		if len(cur) > 0 && (len(cur) >= syncBatchSize || (sz > 0 && curBytes+sz > maxFetchBatchBytes)) {
-			batches = append(batches, cur)
-			cur, curBytes = nil, 0
-		}
-		cur = append(cur, u)
-		curBytes += sz
-	}
-	if len(cur) > 0 {
-		batches = append(batches, cur)
-	}
-	return batches
-}
-
 func sortUIDsForSync(uids []imap.UID, incremental bool) {
 	if incremental {
 		sort.Slice(uids, func(i, j int) bool { return uids[i] < uids[j] })
@@ -69,14 +24,18 @@ func sortUIDsForSync(uids []imap.UID, incremental bool) {
 	sort.Slice(uids, func(i, j int) bool { return uids[i] > uids[j] })
 }
 
-func advanceMailboxLastUID(db *sql.DB, mbID string, nextLastUID uint32) {
+func advanceMailboxLastUID(db *sql.DB, mbID string, nextLastUID uint32, validity *uint32) error {
 	if nextLastUID == 0 {
-		return
+		return nil
 	}
-	_, _ = db.Exec(
-		`UPDATE remote_mailboxes SET last_uid = CASE WHEN last_uid < ? THEN ? ELSE last_uid END, updated_at=? WHERE id=?`,
-		nextLastUID, nextLastUID, time.Now().UnixMilli(), mbID,
-	)
+	query := `UPDATE remote_mailboxes SET last_uid=MAX(last_uid,?), updated_at=? WHERE id=?`
+	args := []any{nextLastUID, time.Now().UnixMilli(), mbID}
+	if validity != nil {
+		query += ` AND uid_validity=?`
+		args = append(args, *validity)
+	}
+	_, err := db.Exec(query, args...)
+	return err
 }
 
 func fetchAndIngestTargetUIDs(
@@ -96,6 +55,7 @@ func fetchAndIngestTargetUIDs(
 	var firstErr error
 	var highestContiguous, lowestSucceeded uint32
 	canAdvance := true
+	initialPrefix := true
 	source := IngestSourceInitial
 	if incremental {
 		source = IngestSourceIncremental
@@ -111,7 +71,11 @@ func fetchAndIngestTargetUIDs(
 	}
 	reportInboxProgress()
 
-	for _, batchUIDs := range planMemoryBoundedBatches(opts.Ctx, cli, targetUIDs) {
+	batches, cli, err := planMemoryBoundedBatches(cli, mb, opts, targetUIDs)
+	if err != nil {
+		return nil, cli, 0, 0, err
+	}
+	for _, batchUIDs := range batches {
 		bodySec := &imap.FetchItemBodySection{Peek: true}
 		fetched, nextCli, failedInBatch, batchErr := fetchBatchWithFallback(cli, db, acc, mb, batchUIDs, bodySec, opts)
 		cli = nextCli
@@ -121,6 +85,13 @@ func fetchAndIngestTargetUIDs(
 		if failedInBatch > 0 {
 			canAdvance = false
 		}
+		short := len(fetched) != len(batchUIDs)
+		if short && batchErr == nil {
+			canAdvance = false
+			if firstErr == nil {
+				firstErr = fmt.Errorf("远端未返回完整的邮件分片")
+			}
+		}
 		sort.Slice(fetched, func(i, j int) bool {
 			if incremental {
 				return fetched[i].UID < fetched[j].UID
@@ -128,9 +99,14 @@ func fetchAndIngestTargetUIDs(
 			return fetched[i].UID > fetched[j].UID
 		})
 		batchIngestFailed := false
+		var batchOldest uint32
 		for i, fm := range fetched {
 			raw := fm.FindBodySection(bodySec)
 			if len(raw) == 0 {
+				batchIngestFailed = true
+				if firstErr == nil {
+					firstErr = fmt.Errorf("UID=%d 没有返回正文", fm.UID)
+				}
 				fetched[i] = nil
 				continue
 			}
@@ -141,6 +117,7 @@ func fetchAndIngestTargetUIDs(
 				IsUnread:   !slices.Contains(fm.Flags, imap.FlagSeen),
 				IsStarred:  slices.Contains(fm.Flags, imap.FlagFlagged),
 				ReceivedAt: fm.InternalDate, RawBytes: raw, SizeBytes: fm.RFC822Size,
+				expectedUIDValidity: opts.ExpectedUIDValidity,
 				onUpdated: func(id string) {
 					if opts.Changes != nil {
 						opts.Changes.updated = append(opts.Changes.updated, id)
@@ -159,8 +136,8 @@ func fetchAndIngestTargetUIDs(
 			}
 			processed++
 			u32 := uint32(fm.UID)
-			if lowestSucceeded == 0 || u32 < lowestSucceeded {
-				lowestSucceeded = u32
+			if batchOldest == 0 || u32 < batchOldest {
+				batchOldest = u32
 			}
 			if !incremental && u32 > highestContiguous {
 				highestContiguous = u32
@@ -172,17 +149,29 @@ func fetchAndIngestTargetUIDs(
 		if batchIngestFailed {
 			canAdvance = false
 		}
+		if !incremental && initialPrefix {
+			// 首轮只交接完整的连续分片；更低 UID 可以已入库，但不能跳过失败的中间分片。
+			initialPrefix = batchErr == nil && !short && !batchIngestFailed
+			if initialPrefix {
+				lowestSucceeded = batchOldest
+			}
+		}
 		if incremental && canAdvance && len(batchUIDs) > 0 {
 			batchMax := uint32(batchUIDs[len(batchUIDs)-1])
 			if batchMax > highestContiguous {
 				highestContiguous = batchMax
-				advanceMailboxLastUID(db, mbID, batchMax)
+				if err := advanceMailboxLastUID(db, mbID, batchMax, opts.ExpectedUIDValidity); err != nil {
+					canAdvance = false
+					if firstErr == nil {
+						firstErr = err
+					}
+				}
 			}
 		}
 		if bus != nil && mb.LocalFolder == "inbox" {
 			reportInboxProgress()
 		}
-		if batchErr != nil && isConnectionLevelError(batchErr) && opts.Reconnect == nil {
+		if cli == nil || batchErr != nil && isConnectionLevelError(batchErr) && opts.Reconnect == nil {
 			break
 		}
 	}
