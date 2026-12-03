@@ -13,11 +13,18 @@ export const fullSync = {
   resumeBtn: "继续",
   cancelBtn: "停止",
   startedToast: "已启动后台全量历史邮件拉取",
-  statusIdle: "未开启全量拉取 · 本地 {local} / {remote} 封",
-  statusRunning: "正在拉取 {folder} · {local} / {remote} 封",
+  statusIdle: "未开启全量拉取 · 全账户本地 {local} / {remote} 封",
+  statusRunning: "正在拉取 {folder} · 全账户已缓存 {local} / {remote} 封",
+  statusRunningFolder:
+    "正在拉取 {folder}（{folderLocal} / {folderRemote} 封）· 全账户 {local} / {remote} 封",
   statusRunningNoTotal: "正在拉取 {folder} · 本次已同步 {fetched} 封",
-  statusPaused: "已暂停 · 本地 {local} / {remote} 封",
-  statusCompleted: "全部历史已同步（共 {local} 封）",
+  statusRetrying:
+    "正在重试 {folder}（{error}）· 全账户已缓存 {local} / {remote} 封",
+  statusRetryingNoTotal:
+    "正在重试 {folder}（{error}）· 本次已同步 {fetched} 封",
+  retryingReasonFallback: "等待退避重试",
+  statusPaused: "已暂停 · 全账户本地 {local} / {remote} 封",
+  statusCompleted: "可拉取历史已同步（全账户共 {local} 封）",
   statusError: "已暂停：{error}",
   folderInbox: "收件箱",
   folderSent: "已发送",

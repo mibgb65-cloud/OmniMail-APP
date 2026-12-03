@@ -1,37 +1,77 @@
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
+import {
+  mergeHistoryFolders,
+  snapshotHistoryFolders,
+  type HistoryFoldersByAccount,
+  type RawMailDeltaInput,
+} from "./historyMailDelta.ts";
+
+export type MailDeltaPushInput =
+  readonly string[] | RawMailDeltaInput | undefined;
 
 export interface MailDeltaCoalescer {
-  push: (addedIds?: readonly string[]) => void;
+  push: (input?: MailDeltaPushInput) => void;
   flushNow: () => void;
+  reset: () => void;
   dispose: () => void;
+}
+
+function isStringArray(input: MailDeltaPushInput): input is readonly string[] {
+  return Array.isArray(input);
 }
 
 /**
  * 将短时间高频到达的 omnimail:mail:delta 事件合并为每窗口一次列表与账户刷新，
- * 避免 14+ 账户并发同步时每秒触发数十次 IPC 查询与 React 全树重渲染。
+ * 同时按账号聚合 historyFolders 与实时 addedIds，避免 14+ 账户并发同步时触发 IPC 风暴。
  */
 export function createMailDeltaCoalescer(
-  onFlush: (addedIds: string[]) => void,
+  onFlush: (
+    addedIds: string[],
+    historyByAccount: HistoryFoldersByAccount,
+  ) => void,
   windowMs = 250,
   schedule: typeof setTimeout = setTimeout,
   cancel: typeof clearTimeout = clearTimeout,
 ): MailDeltaCoalescer {
   const pendingIds = new Set<string>();
+  const pendingHistory = new Map<string, Set<string>>();
   let timer: ReturnType<typeof setTimeout> | null = null;
+
+  const clearPending = () => {
+    if (timer !== null) {
+      cancel(timer);
+      timer = null;
+    }
+    pendingIds.clear();
+    pendingHistory.clear();
+  };
 
   const runFlush = () => {
     timer = null;
     const merged = [...pendingIds];
+    const history = snapshotHistoryFolders(pendingHistory);
     pendingIds.clear();
-    onFlush(merged);
+    pendingHistory.clear();
+    onFlush(merged, history);
   };
 
   return {
-    push(addedIds?: readonly string[]) {
-      if (addedIds) {
-        for (const id of addedIds) {
+    push(input?: MailDeltaPushInput) {
+      if (isStringArray(input)) {
+        for (const id of input) {
           if (id) pendingIds.add(id);
         }
+      } else if (input && typeof input === "object") {
+        if (input.addedIds) {
+          for (const id of input.addedIds) {
+            if (id) pendingIds.add(id);
+          }
+        }
+        mergeHistoryFolders(
+          pendingHistory,
+          input.accountId,
+          input.historyFolders,
+        );
       }
       if (timer === null) {
         timer = schedule(runFlush, windowMs);
@@ -43,20 +83,21 @@ export function createMailDeltaCoalescer(
         runFlush();
       }
     },
-    dispose() {
-      if (timer !== null) {
-        cancel(timer);
-        timer = null;
-      }
-      pendingIds.clear();
-    },
+    reset: clearPending,
+    dispose: clearPending,
   };
 }
 
 export function useMailDeltaCoalescer(
-  onFlush: (addedIds: string[]) => void,
+  onFlush: (
+    addedIds: string[],
+    historyByAccount: HistoryFoldersByAccount,
+  ) => void,
   windowMs = 250,
-): (addedIds?: readonly string[]) => void {
+): {
+  push: (input?: MailDeltaPushInput) => void;
+  reset: () => void;
+} {
   const flushRef = useRef(onFlush);
   const coalescerRef = useRef<MailDeltaCoalescer | null>(null);
 
@@ -66,7 +107,7 @@ export function useMailDeltaCoalescer(
 
   useEffect(() => {
     const inst = createMailDeltaCoalescer(
-      (ids) => flushRef.current(ids),
+      (ids, history) => flushRef.current(ids, history),
       windowMs,
     );
     coalescerRef.current = inst;
@@ -76,7 +117,13 @@ export function useMailDeltaCoalescer(
     };
   }, [windowMs]);
 
-  return useCallback((addedIds?: readonly string[]) => {
-    coalescerRef.current?.push(addedIds);
+  const push = useCallback((input?: MailDeltaPushInput) => {
+    coalescerRef.current?.push(input);
   }, []);
+
+  const reset = useCallback(() => {
+    coalescerRef.current?.reset();
+  }, []);
+
+  return useMemo(() => ({ push, reset }), [push, reset]);
 }

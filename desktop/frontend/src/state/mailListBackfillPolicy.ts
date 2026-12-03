@@ -62,7 +62,13 @@ export function mergeOlderMailItems<T extends { id: string }>(
 }
 
 export type MailListFooterKind =
-  "none" | "local-loading" | "remote-loading" | "error" | "manual-more" | "end";
+  | "none"
+  | "local-loading"
+  | "remote-loading"
+  | "background-syncing"
+  | "error"
+  | "manual-more"
+  | "end";
 
 export function resolveMailListFooterKind(state: {
   loadingMore: boolean;
@@ -72,6 +78,7 @@ export function resolveMailListFooterKind(state: {
   hasRemoteMore: boolean;
   loadedCount: number;
   canManualBackfill: boolean;
+  backgroundHistorySyncing?: boolean;
 }): MailListFooterKind {
   if (state.loadingRemoteOlder) return "remote-loading";
   if (state.loadingMore) return "local-loading";
@@ -80,7 +87,7 @@ export function resolveMailListFooterKind(state: {
     return "manual-more";
   }
   if (!state.hasMore && !state.hasRemoteMore && state.loadedCount > 0) {
-    return "end";
+    return state.backgroundHistorySyncing ? "background-syncing" : "end";
   }
   return "none";
 }

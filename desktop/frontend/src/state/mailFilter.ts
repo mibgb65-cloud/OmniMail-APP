@@ -2,6 +2,8 @@ import type { MailSearchQuery } from "../services/backendClient";
 import type { FolderId, MailFilterTab, MailItem } from "../types/mail";
 import { keepUnreadListItem } from "./mailReadingPolicy";
 
+export const MAIL_LIST_PAGE_SIZE = 50;
+
 export interface AdvancedSearchCriteria {
   from: string;
   to: string;
@@ -121,6 +123,6 @@ export function buildBackendSearchQuery(
     labelIds: params.activeLabelId ? [params.activeLabelId] : undefined,
     dateFrom: dateFrom > 0 ? dateFrom : undefined,
     cursor: cursor || undefined,
-    limit: 50,
+    limit: MAIL_LIST_PAGE_SIZE,
   };
 }

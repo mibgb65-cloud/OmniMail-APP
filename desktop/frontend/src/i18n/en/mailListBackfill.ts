@@ -11,6 +11,8 @@ export const mailListBackfill = {
   loadOlderBtn: "Load earlier",
   loadMoreFailed: "Couldn't load earlier emails ({reason})",
   retryLoadMoreBtn: "Retry",
+  backgroundHistorySyncing:
+    "{count, plural, one {# local email shown} other {# local emails shown}} · Syncing earlier history in background…",
   allMailsLoaded:
     "{count, plural, one {All # email loaded} other {All # emails loaded}}",
   loadingEmailsSubtitle: "Loading emails…",

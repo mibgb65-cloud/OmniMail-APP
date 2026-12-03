@@ -41,6 +41,41 @@ test("mailDeltaCoalescer 将高频批次事件去重合并为单次刷新", () =
   assert.deepEqual(flushed, [["m-1", "m-2", "m-3"]]);
 });
 
+test("mailDeltaCoalescer 同时聚合实时 addedIds 与按账号归并的 historyFolders 且不互丢", () => {
+  const flushed = [];
+  let scheduledCb = null;
+  const coalescer = createMailDeltaCoalescer(
+    (ids, history) => flushed.push({ ids, history }),
+    250,
+    (cb) => {
+      scheduledCb = cb;
+      return 1;
+    },
+    () => {
+      scheduledCb = null;
+    },
+  );
+
+  coalescer.push({ accountId: "acc-1", historyFolders: ["inbox"] });
+  coalescer.push({
+    accountId: "acc-1",
+    addedIds: ["rt-1"],
+    historyFolders: ["sent", "inbox"],
+  });
+  coalescer.push({ accountId: "acc-2", historyFolders: ["archive"] });
+  scheduledCb();
+
+  assert.deepEqual(flushed, [
+    {
+      ids: ["rt-1"],
+      history: {
+        "acc-1": ["inbox", "sent"],
+        "acc-2": ["archive"],
+      },
+    },
+  ]);
+});
+
 test("mergeMailOtp 在列表轻量刷新时保留已加载正文 HTML 与原始邮件头", () => {
   const prev = [
     {
