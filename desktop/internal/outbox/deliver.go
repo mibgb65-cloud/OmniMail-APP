@@ -62,6 +62,12 @@ func (s *Scheduler) processDueJobs(ctx context.Context, sess *profilemgr.Session
 	if sess == nil || sess.DB == nil {
 		return
 	}
+	// 串行化单次扫描与投递，避免异步触发与定时/测试调用抢占同一任务后提前穿透返回。
+	s.deliverMu.Lock()
+	defer s.deliverMu.Unlock()
+	if ctx.Err() != nil {
+		return
+	}
 	nowMs := time.Now().UnixMilli()
 	rows, err := sess.DB.Query(`
 		SELECT id, account_id, draft_id, message_id, rfc_message_id, envelope_json, raw_mime_sha256, state, retry_count, max_retries

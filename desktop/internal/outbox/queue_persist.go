@@ -119,7 +119,7 @@ func (s *Scheduler) persistJob(
 	}
 	s.emitOutboxAndDelta(sess.DB, accountID, jobID, state, notBeforeMs, "")
 	if notBeforeMs <= nowMs {
-		go s.processDueJobs(sess.Ctx, sess)
+		s.spawnProcessDueJobs(sess)
 	}
 	return dto, nil
 }

@@ -139,6 +139,7 @@ func TestIdentityLockAndUndoSendRace(t *testing.T) {
 
 	var smtpCalls int32
 	sched := NewScheduler(oauth.NewTokenManager(), events.NewBus())
+	t.Cleanup(func() { sched.asyncWG.Wait() })
 	sched.SetTransportOverride(func(_ context.Context, _ mailproto.EndpointConfig, _ string, _ []string, _ []byte) error {
 		atomic.AddInt32(&smtpCalls, 1)
 		return nil
@@ -168,6 +169,7 @@ func TestIdentityLockAndUndoSendRace(t *testing.T) {
 		t.Fatalf("SendDraft immediate: %v", err)
 	}
 	sched.processDueJobs(sess.Ctx, sess)
+	sched.asyncWG.Wait()
 	if atomic.LoadInt32(&smtpCalls) != 1 {
 		t.Fatalf("expected 1 SMTP delivery, got %d", smtpCalls)
 	}
@@ -182,6 +184,7 @@ func TestIdentityLockAndUndoSendRace(t *testing.T) {
 	d3, _ := CreateDraft(sess.DB, settings, CreateDraftRequest{Mode: "new", PrefillTo: []string{"bad@corp.com"}, Subject: "Test 550", Body: "Hi"})
 	job3, _ := sched.SendDraft(sess, SendDraftRequest{DraftID: d3.ID, BypassUndoWindow: true})
 	sched.processDueJobs(sess.Ctx, sess)
+	sched.asyncWG.Wait()
 	jobs, _ := ListJobs(sess.DB, "outbox")
 	if len(jobs) == 0 || jobs[0].ID != job3.ID || jobs[0].State != "failed" {
 		t.Fatalf("expected permanent 550 job in failed outbox state, got %+v", jobs)
