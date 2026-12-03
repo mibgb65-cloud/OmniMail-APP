@@ -1,6 +1,6 @@
 # 多端文档体系下沉与任务按年月日三级归档规范重构
 
-- 状态：Completed（未提交，按用户未要求提交保持工作区修改状态）
+- 状态：Completed（实现提交 `7e9bccc`）
 - 原始需求：仓库后续将并行开发安卓端与 iOS 端，需在主目录下规范建立多端目录（`desktop/`、`android/`、`ios/`），将原主目录下的 `docs/` 文档系统按端下沉到各自模块内的 `docs/`，避免多端小任务混杂在根目录；同时将任务归档目录从原有的「年-月（`YYYY-MM`）」升级为「年/月/日（`YYYY/MM/DD`）」三级文件夹。
 - 范围：
   - 工作树清理：`Android/`（原 `feat/android` Git Worktree）迁至 `../OmniMail-APP-worktrees/feat-android`。
@@ -19,6 +19,6 @@
 
 - 全仓 Markdown 相对链接核验（覆盖根 `README.md`、`AGENTS.md` 及 `desktop/`、`android/`、`ios/` 下全部 190 份 `.md` 文件）：0 失效本地链接，且无 NUL/乱码编码异常。
 - 核对 `.github/workflows/ci.yml` 纯文档快通道正则对新旧文档路径的匹配行为及 `.github/workflows/release.yml` 发版说明路径引用。
-- **未验证事项**：本次改动仅涉及文档重构与 CI/Release 工作流路径配置，未改动桌面端前后端业务源码，未启动桌面应用，未打包发布安装程序，也未创建 Git 提交。
+- **未验证事项**：本次改动仅涉及文档重构与 CI/Release 工作流路径配置，未改动桌面端前后端业务源码，未启动桌面应用，也未打包发布安装程序。
 
 关联：[桌面端文档索引](../../../../../README.md) · [桌面端任务规范](../../../../README.md) · [Android 文档索引](../../../../../../../android/docs/README.md) · [iOS 文档索引](../../../../../../../ios/docs/README.md)
