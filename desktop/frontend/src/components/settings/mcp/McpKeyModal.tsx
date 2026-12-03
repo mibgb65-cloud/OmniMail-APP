@@ -63,6 +63,12 @@ export function McpKeyModal() {
     if (!mode.open) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
+        if (
+          document.querySelector(
+            '.mcp-key-editor [role="combobox"][aria-expanded="true"]',
+          )
+        )
+          return;
         e.preventDefault();
         e.stopPropagation();
         e.stopImmediatePropagation();

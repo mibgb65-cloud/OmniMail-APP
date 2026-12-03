@@ -2,32 +2,23 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { setCurrentLanguage } from "../../../i18n";
-import type { EmailAccount } from "../../../types/account";
-import type { McpAuditLog, McpCreateKeyResult } from "../../../types/mcp";
 import { McpAuditLogCard } from "./McpAuditLogCard";
 import { McpKeyModal } from "./McpKeyModal";
+import { accounts, auditLogs } from "./mcpKeyModalFixtures";
 const createKeyMock = vi.fn().mockResolvedValue(undefined);
 const updateKeyMock = vi.fn().mockResolvedValue(undefined);
 const setModeMock = vi.fn();
 const pushToastMock = vi.fn();
-let mockMode: { open: boolean; created?: McpCreateKeyResult } = { open: false };
-let mockAccounts: Array<
-  Pick<EmailAccount, "id" | "name" | "email" | "provider">
-> = [];
-let mockLogs: McpAuditLog[] = [];
-
 vi.mock("../../../state/AppContext", () => ({
   useApp: () => ({
     workspace: {
       get accounts() {
-        return mockAccounts;
+        return accounts;
       },
       setOverlay: vi.fn(),
     },
     mcpStore: {
-      get keyModalMode() {
-        return mockMode;
-      },
+      keyModalMode: { open: true },
       status: {
         activeProfileName: "个人空间",
         todayCallCount: 12,
@@ -37,7 +28,7 @@ vi.mock("../../../state/AppContext", () => ({
       },
       auditFilter: "all" as const,
       get auditLogs() {
-        return mockLogs;
+        return auditLogs;
       },
       approvals: [],
       setKeyModalMode: setModeMock,
@@ -65,24 +56,6 @@ beforeEach(() => {
   }
   vi.clearAllMocks();
   setCurrentLanguage("zh-CN");
-  mockMode = { open: true };
-  mockLogs = [
-    {
-      id: "log-1",
-      clientId: "c1",
-      clientName: "deepseek-harness",
-      toolName: "search_messages",
-      targetSummary: "检索邮件「验证码」· 返回 10 封",
-      status: "redacted",
-      createdAt: 1796026701000,
-    },
-  ];
-  mockAccounts = Array.from({ length: 14 }, (_, idx) => ({
-    id: `acc-${idx + 1}`,
-    name: idx === 0 ? "QQ 邮箱 · 1915992742" : `Gmail · user${idx + 1}`,
-    email: idx === 0 ? "1915992742@qq.com" : `user${idx + 1}@gmail.com`,
-    provider: idx === 0 ? "qq" : "gmail",
-  }));
   document.body.innerHTML =
     "<div id='settings-stage' style='transform: translateY(0)'></div>";
   root = createRoot(document.getElementById("settings-stage")!);
@@ -104,14 +77,16 @@ it("默认不授权任何邮箱，只有显式全选才覆盖新增邮箱；Port
     expect(backdrop.textContent).toContain("仅限当前工作空间：个人空间");
     const submit = getButton("生成独立密钥");
     expect(submit.disabled).toBe(true);
-    expect(backdrop.textContent).toContain("1915992742@qq.com");
+    expect(backdrop.textContent).toContain("请至少选择一个邮箱");
+    expect(backdrop.textContent).toContain("demo@example.test");
     const checkboxes = backdrop.querySelectorAll(
       '.mcp-accounts-grid button[role="checkbox"]',
     );
     expect(checkboxes.length).toBe(14);
     await act(async () => (checkboxes[0] as HTMLButtonElement).click());
     expect(submit.disabled).toBe(false);
-    const all = getCheckbox("授权整个工作空间的常规邮箱");
+    expect(backdrop.textContent).toContain("已选 1 个");
+    const all = getControl("switch", "授权整个工作空间的常规邮箱");
     await act(async () => all.click());
     expect(backdrop.textContent).toContain("包含此空间以后新增的常规邮箱");
     expect(backdrop.querySelector(".mcp-accounts-grid")).toBeNull();
@@ -126,11 +101,7 @@ it("默认不授权任何邮箱，只有显式全选才覆盖新增邮箱；Port
     await act(async () => all.click());
     expect(submit.disabled).toBe(true);
 
-    await act(async () => {
-      window.dispatchEvent(
-        new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
-      );
-    });
+    await act(pressEscape);
     expect(setModeMock).toHaveBeenCalledWith({ open: false });
     expect(outerEscSpy).not.toHaveBeenCalled();
   } finally {
@@ -155,9 +126,29 @@ it("MCP 可独立授权草稿与审批发信；API 单独签发且不显示写�
   expect(stage.textContent).toContain("deepseek-harness");
   expect(stage.textContent).toContain("已脱敏");
 
+  const preset = getControl("combobox", "客户端预设");
+  await act(async () => preset.click());
+  expect(preset.getAttribute("aria-expanded")).toBe("true");
+  await act(pressEscape);
+  expect(preset.getAttribute("aria-expanded")).toBe("false");
+  expect(setModeMock).not.toHaveBeenCalled();
+  await act(async () => preset.click());
   await act(async () => getButton("DeepSeek").click());
-  for (const label of ["1915992742@qq.com", "管理草稿", "发起发送请求"]) {
-    await act(async () => getCheckbox(label).click());
+  const search =
+    document.body.querySelector<HTMLInputElement>("input[type=search]")!;
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(
+      HTMLInputElement.prototype,
+      "value",
+    )!.set!.call(search, "demo");
+    search.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  expect(
+    document.querySelectorAll('.mcp-accounts-grid [role="checkbox"]'),
+  ).toHaveLength(1);
+  await act(async () => getControl("checkbox", "demo@example.test").click());
+  for (const label of ["管理草稿", "发起发送请求"]) {
+    await act(async () => getControl("switch", label).click());
   }
   expect(document.body.textContent).toContain("每次发信需要桌面审批");
   const submitBtn = getButton("生成独立密钥");
@@ -176,7 +167,8 @@ it("MCP 可独立授权草稿与审批发信；API 单独签发且不显示写�
 
   await act(async () => getButton("HTTP API").click());
   expect(document.body.textContent).not.toMatch(/发起发送请求|读取空间通讯录/);
-  await act(async () => getCheckbox("读取净化后的纯文本正文").click());
+  expect(document.body.textContent).toContain("HTTP API 仅提供本机只读访问");
+  await act(async () => getControl("switch", "读取净化后的纯文本正文").click());
   await act(async () => submitBtn.click());
   expect(createKeyMock).toHaveBeenLastCalledWith(
     expect.objectContaining({
@@ -192,8 +184,13 @@ function getButton(text: string): HTMLButtonElement {
     (button) => button.textContent === text,
   )!;
 }
-function getCheckbox(label: string): HTMLButtonElement {
+function getControl(role: string, label: string): HTMLButtonElement {
   return document.body.querySelector<HTMLButtonElement>(
-    `button[role="checkbox"][aria-label="${label}"]`,
+    `button[role="${role}"][aria-label="${label}"]`,
   )!;
+}
+async function pressEscape() {
+  window.dispatchEvent(
+    new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+  );
 }

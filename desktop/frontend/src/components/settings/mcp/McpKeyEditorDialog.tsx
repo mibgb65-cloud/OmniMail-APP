@@ -1,18 +1,17 @@
 import { useState } from "react";
 import { useI18n } from "../../../i18n";
 import { useApp } from "../../../state/AppContext";
-import type { EmailAccount } from "../../../types/account";
 import type { McpClientKey, McpTransport } from "../../../types/mcp";
 import { ModalShell } from "../../common/ModalShell";
+import { Icon } from "../../common/Icon";
+import { createInitialKeyForm, type McpKeyFormState } from "./McpKeyModal";
 import {
-  buildMcpPresets,
-  createInitialKeyForm,
-  type McpKeyFormState,
-} from "./McpKeyModal";
-import {
-  McpPermissionFields,
+  McpKeyAccountFields,
   isEligibleMcpAccount,
-} from "./McpPermissionFields";
+  type McpKeyAccount,
+} from "./McpKeyAccountFields";
+import { McpKeyConnectionFields } from "./McpKeyConnectionFields";
+import { McpPermissionFields } from "./McpPermissionFields";
 
 export function McpKeyEditorDialog({
   editing,
@@ -21,7 +20,7 @@ export function McpKeyEditorDialog({
   onError,
 }: {
   editing?: McpClientKey;
-  accounts: Array<Pick<EmailAccount, "id" | "name" | "email" | "provider">>;
+  accounts: McpKeyAccount[];
   onClose: () => void;
   onError: (err: unknown) => void;
 }) {
@@ -32,16 +31,18 @@ export function McpKeyEditorDialog({
 
   const patchForm = (patch: Partial<McpKeyFormState>) =>
     setForm((prev) => ({ ...prev, ...patch }));
-  const presets = buildMcpPresets(t);
   const eligible = accounts.filter(isEligibleMcpAccount);
   const selected = form.selectedAccounts.filter((id) =>
     eligible.some((account) => account.id === id),
   );
-  const canSubmit =
-    form.name.trim() &&
-    form.scopes.length > 0 &&
-    (form.allAccounts || selected.length > 0) &&
-    !submitting;
+  const missing = !form.name.trim()
+    ? "mcp.keyNameRequired"
+    : !form.allAccounts && selected.length === 0
+      ? "mcp.keyAccountRequired"
+      : form.scopes.length === 0
+        ? "mcp.keyPermissionRequired"
+        : null;
+  const canSubmit = !missing && !submitting;
   const profileName = mcpStore.status?.activeProfileName;
 
   const changeTransport = (transport: McpTransport) => {
@@ -88,25 +89,30 @@ export function McpKeyEditorDialog({
         editing ? t("mcp.modalEditHeading") : t("mcp.modalCreateHeading")
       }
       subtitle={t("mcp.modalCreateSub")}
-      maxWidth={640}
+      maxWidth={696}
+      cardClassName="mcp-key-editor"
       backdropClassName="mcp-key-modal-backdrop"
       onClose={onClose}
       footer={
-        <div className="mcp-snippet-footer">
-          <span className="mcp-footer-hint truncate">
-            {editing ? t("mcp.editFooterHint") : t("mcp.createFooterHint")}
+        <div className="mcp-snippet-footer mcp-editor-footer">
+          <span className="mcp-key-note text-xs text-muted" aria-live="polite">
+            <Icon name="shield" size={14} />
+            {t(
+              missing ??
+                (editing ? "mcp.editFooterHint" : "mcp.createFooterHint"),
+            )}
           </span>
-          <div className="row" style={{ gap: 8, flexShrink: 0 }}>
+          <div className="mcp-editor-actions">
             <button
               type="button"
-              className="btn btn-secondary btn-sm"
+              className="btn btn-secondary"
               onClick={onClose}
             >
               {t("mcp.cancelBtn")}
             </button>
             <button
               type="button"
-              className="btn btn-primary btn-sm"
+              className="btn btn-primary"
               disabled={!canSubmit}
               onClick={() => void handleSubmit()}
             >
@@ -119,78 +125,24 @@ export function McpKeyEditorDialog({
       }
     >
       <div className="mcp-key-form">
-        <div className="mcp-field">
-          <span className="mcp-field-label">{t("mcp.transportLabel")}</span>
-          <div
-            className="mcp-segmented"
-            role="group"
-            aria-label={t("mcp.transportLabel")}
-          >
-            {(["mcp", "api"] as const).map((transport) => (
-              <button
-                key={transport}
-                type="button"
-                className={`mcp-seg-btn ${form.transport === transport ? "is-active" : ""}`}
-                aria-pressed={form.transport === transport}
-                disabled={Boolean(editing)}
-                onClick={() => changeTransport(transport)}
-              >
-                {transport === "mcp"
-                  ? t("mcp.transportMcp")
-                  : t("mcp.transportApi")}
-              </button>
-            ))}
-          </div>
-          <span className="mcp-footer-hint">
-            {profileName
-              ? t("mcp.keyBoundProfile", { name: profileName })
-              : t("mcp.boundWorkspacePill")}
-          </span>
-        </div>
-        <div className="mcp-form-top-row">
-          {form.transport === "mcp" && (
-            <div className="mcp-field">
-              <span className="mcp-field-label">{t("mcp.presetLabel")}</span>
-              <div className="mcp-segmented">
-                {presets.map(([id, chipLabel, defaultName]) => (
-                  <button
-                    key={id}
-                    type="button"
-                    className={`mcp-seg-btn ${form.preset === id ? "is-active" : ""}`}
-                    aria-pressed={form.preset === id}
-                    onClick={() => {
-                      const cur = form.name.trim();
-                      const keep =
-                        editing &&
-                        !presets.some(([, c, d]) => c === cur || d === cur);
-                      patchForm({
-                        preset: id,
-                        name: keep ? form.name : defaultName,
-                      });
-                    }}
-                  >
-                    {chipLabel}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-          <label className="mcp-field mcp-name-field">
-            <span className="mcp-field-label">{t("mcp.clientNameLabel")}</span>
-            <input
-              type="text"
-              className="input-control"
-              value={form.name}
-              maxLength={64}
-              placeholder={t("mcp.clientNamePlaceholder")}
-              onChange={(e) => patchForm({ name: e.target.value })}
-            />
-          </label>
-        </div>
-
-        <McpPermissionFields
+        <McpKeyConnectionFields
+          form={form}
+          editing={Boolean(editing)}
+          submitting={submitting}
+          profileName={profileName}
+          onPatch={patchForm}
+          onTransport={changeTransport}
+        />
+        <McpKeyAccountFields
           form={form}
           accounts={eligible}
+          selected={selected}
+          submitting={submitting}
+          onPatch={patchForm}
+        />
+        <McpPermissionFields
+          form={form}
+          submitting={submitting}
           onPatch={patchForm}
         />
       </div>
