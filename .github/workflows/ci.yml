@@ -39,7 +39,7 @@ jobs:
           Write-Host "Changed files ($($changed.Count)):"
           $changed | ForEach-Object { Write-Host "  - $_" }
 
-          $docPattern = '^(README\.md|AGENTS\.md|LICENSE|\.gitignore|\.editorconfig|docs/.*\.md)$'
+          $docPattern = '^(README\.md|AGENTS\.md|LICENSE|\.gitignore|\.editorconfig|(desktop|android|ios)/(README|AGENTS)\.md|(docs|(desktop|android|ios)/docs)/.*\.(md|webp|png|svg|jpg|jpeg))$'
           $isDocsOnly = ($changed.Count -gt 0)
           foreach ($f in $changed) {
             if ($f -notmatch $docPattern) {

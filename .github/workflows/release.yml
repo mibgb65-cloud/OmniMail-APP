@@ -87,9 +87,12 @@ jobs:
           fi
 
           git checkout --detach "$TAG_SHA"
-          NOTES_FILE="docs/releases/$TAG.md"
+          NOTES_FILE="desktop/docs/releases/$TAG.md"
+          if [[ ! -f "$NOTES_FILE" && -f "docs/releases/$TAG.md" ]]; then
+            NOTES_FILE="docs/releases/$TAG.md"
+          fi
           if [[ ! -f "$NOTES_FILE" ]] || (( $(wc -c < "$NOTES_FILE") < 20 )); then
-            echo "缺少版本更新文档 '$NOTES_FILE'。必须先在 docs/releases/ 新增对应版本更新文档并合入目标分支，再推送标签发版。" >&2
+            echo "缺少版本更新文档 '$NOTES_FILE'。必须先在 desktop/docs/releases/ 新增对应版本更新文档并合入目标分支，再推送标签发版。" >&2
             exit 1
           fi
 
