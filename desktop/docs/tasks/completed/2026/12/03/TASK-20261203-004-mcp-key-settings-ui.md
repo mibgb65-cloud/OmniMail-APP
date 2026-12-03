@@ -14,4 +14,7 @@
 
 ## 本地 Alpha 交付
 
-- 提交实现后构建 Windows `v0.0.2-alpha.28`；不替换已有 Alpha 27 安装包，不创建线上发布。
+- 安装包对应 UI 提交 `d5356915e71f7bf5739e6f22cc36fbb49984dae6`。`task package:windows:alpha VERSION=v0.0.2-alpha.28` 通过。
+- 产物：`dist/release/v0.0.2-alpha.28/OmniMail-windows-Setup-v0.0.2.alpha.28.exe`（8,571,160 字节），PE 数字版本 `0.0.2.28`。
+- 独立计算的 SHA-256 与同目录 `SHA256SUMS.txt` 一致：`598b66118ea06cfdcec196b66e44ff44c2495dd13b1388a09f24ea9d72f47a31`。签名沿用 Alpha 27 的 `CN=OmniMail` 自签名证书；本机报告证书链根不受信任，未更改信任设置。
+- 未替换 Alpha 27 安装包、未运行安装器、未推送、未打标签或线上发布。本地更新后可在「设置 → MCP 与 API → 新建密钥」查看新版弹窗。
