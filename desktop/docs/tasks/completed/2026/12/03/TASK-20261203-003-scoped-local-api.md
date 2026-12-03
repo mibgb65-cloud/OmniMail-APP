@@ -18,4 +18,7 @@
 
 ## 本地 Alpha 交付
 
-- 计划在提交实现后构建 Windows `v0.0.2-alpha.27`，用于在本机更新 Alpha 安装；构建和产物校验结果另行回填，不创建线上发布。
+- 安装包对应代码提交 `be9b49631778ba21e1635f1c19390e2efe9d2a0f`。`task package:windows:alpha VERSION=v0.0.2-alpha.27` 通过。
+- 产物：`dist/release/v0.0.2-alpha.27/OmniMail-windows-Setup-v0.0.2.alpha.27.exe`（8,570,104 字节）。PE 数字版本 `0.0.2.27`，产品版本 `v0.0.2-alpha.27`。
+- 独立计算的 SHA-256 与同目录 `SHA256SUMS.txt` 一致：`ca025d37fed9c1ab4455102357988d71fb9648d1875268c3edf1d13201760baf`。签名复用 Alpha 26 的 `CN=OmniMail` 自签名证书；当前机器的校验报告证书根不受信任，未更改系统信任设置。
+- 未启动安装器、未推送、未创建版本标签或 GitHub Release。建议先退出包括托盘在内的旧版，再运行安装器；如需退回不识别 API 密钥类型的旧版本，先在新版吊销 HTTP API 密钥。
