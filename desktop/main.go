@@ -38,6 +38,7 @@ func main() {
 	desktopSvc := NewDesktopService(store, initialIntent)
 	app := newPrimaryDesktopApp(webviewDir, desktopSvc, profMgr)
 	// Wails 在 New 中转发第二实例并退出。此前不能创建数据目录、打开空间或启动后台服务。
+	allowCrossIntegritySingleInstanceMessages()
 	oauth.LoadLocalOAuthEnv()
 	_ = ensureDataLayout(store.getDataDir())
 	_ = os.MkdirAll(webviewDir, 0o700)

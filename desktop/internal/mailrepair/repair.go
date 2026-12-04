@@ -13,7 +13,7 @@ import (
 	"omnimail/internal/storage"
 )
 
-const MigrationVersion = 6
+const MigrationVersion = 7
 
 type msgRepairRow struct {
 	id, threadID, folder             string
@@ -45,6 +45,9 @@ func MigrateLegacyMailData(db *sql.DB, blobs *storage.BlobStore) error {
 		return err
 	}
 	if err := repairLegacyHTMLStyles(db, blobs); err != nil {
+		return err
+	}
+	if err := repairEmptyContentIDBodies(db, blobs); err != nil {
 		return err
 	}
 	_, err := db.Exec(`INSERT OR IGNORE INTO mail_repair_history(version, applied_at) VALUES (?, ?)`,
