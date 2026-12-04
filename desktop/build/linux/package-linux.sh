@@ -4,12 +4,14 @@ set -euo pipefail
 VERSION="v0.0.1"
 RELEASE_REPO="mibgb65-cloud/OmniMail-APP"
 TARGET_ARCH="all"
+TARGET_FORMAT="all"
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --version|-v) VERSION="${2:-}"; shift 2 ;;
     --repo|-r) RELEASE_REPO="${2:-}"; shift 2 ;;
     --arch|-a) TARGET_ARCH="${2:-}"; shift 2 ;;
+    --format|-f) TARGET_FORMAT="${2:-}"; shift 2 ;;
     *) echo "未知参数: $1" >&2; exit 1 ;;
   esac
 done
@@ -21,13 +23,16 @@ ALPHA_RE='^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)[.-]alpha\.([1-9][0
 
 if [[ "$VERSION" =~ $STABLE_RE ]]; then
   CHANNEL="stable"; MAJ="${BASH_REMATCH[1]}"; MIN="${BASH_REMATCH[2]}"; PAT="${BASH_REMATCH[3]}"; REV="0"
-  PKG_VER="v${MAJ}.${MIN}.${PAT}"; BASE_VER="${MAJ}.${MIN}.${PAT}"; PRERELEASE=""; DISPLAY_NAME="OmniMail"
+  PKG_VER="v${MAJ}.${MIN}.${PAT}"; BASE_VER="${MAJ}.${MIN}.${PAT}"; PRERELEASE=""; ARCH_PKGVER="${BASE_VER}"
+  DISPLAY_NAME="OmniMail"
 elif [[ "$VERSION" =~ $BETA_RE ]]; then
   CHANNEL="beta"; MAJ="${BASH_REMATCH[1]}"; MIN="${BASH_REMATCH[2]}"; PAT="${BASH_REMATCH[3]}"; REV="${BASH_REMATCH[4]}"
-  PKG_VER="v${MAJ}.${MIN}.${PAT}.beta.${REV}"; BASE_VER="${MAJ}.${MIN}.${PAT}"; PRERELEASE="beta.${REV}"; DISPLAY_NAME="OmniMail (Beta)"
+  PKG_VER="v${MAJ}.${MIN}.${PAT}.beta.${REV}"; BASE_VER="${MAJ}.${MIN}.${PAT}"; PRERELEASE="beta.${REV}"
+  ARCH_PKGVER="${BASE_VER}beta${REV}"; DISPLAY_NAME="OmniMail (Beta)"
 elif [[ "$VERSION" =~ $ALPHA_RE ]]; then
   CHANNEL="alpha"; MAJ="${BASH_REMATCH[1]}"; MIN="${BASH_REMATCH[2]}"; PAT="${BASH_REMATCH[3]}"; REV="${BASH_REMATCH[4]}"
-  PKG_VER="v${MAJ}.${MIN}.${PAT}.alpha.${REV}"; BASE_VER="${MAJ}.${MIN}.${PAT}"; PRERELEASE="alpha.${REV}"; DISPLAY_NAME="OmniMail (Alpha)"
+  PKG_VER="v${MAJ}.${MIN}.${PAT}.alpha.${REV}"; BASE_VER="${MAJ}.${MIN}.${PAT}"; PRERELEASE="alpha.${REV}"
+  ARCH_PKGVER="${BASE_VER}alpha${REV}"; DISPLAY_NAME="OmniMail (Alpha)"
 else
   echo "非法版本号格式 '$VERSION'。支持：vX.Y.Z、vX.Y.Z-beta.N 或 vX.Y.Z-alpha.N。" >&2
   exit 1
@@ -45,6 +50,19 @@ case "$TARGET_ARCH" in
   *) echo "不支持的目标架构 '$TARGET_ARCH'（支持：all、amd64、arm64）。" >&2; exit 1 ;;
 esac
 
+WANT_DEB=0; WANT_ARCH=0; WANT_APPIMAGE=0
+IFS=',' read -r -a RAW_FORMATS <<< "$TARGET_FORMAT"
+for fmt in "${RAW_FORMATS[@]}"; do
+  fmt_clean="$(printf '%s' "$fmt" | tr '[:upper:]' '[:lower:]' | xargs)"
+  case "$fmt_clean" in
+    all) WANT_DEB=1; WANT_ARCH=1; WANT_APPIMAGE=1 ;;
+    deb) WANT_DEB=1 ;;
+    arch|archlinux) WANT_ARCH=1 ;;
+    appimage) WANT_APPIMAGE=1 ;;
+    *) echo "不支持的打包格式 '$fmt_clean'（支持：all、deb、archlinux、appimage，可逗号分隔）。" >&2; exit 1 ;;
+  esac
+done
+
 to_host_path() {
   if command -v cygpath >/dev/null 2>&1; then cygpath -m "$1"; else printf '%s' "$1"; fi
 }
@@ -57,10 +75,13 @@ RELEASE_DIR="$REPO_ROOT/dist/release/$VERSION"
 WORK_DIR="$(mktemp -d "${TMPDIR:-/tmp}/omnimail-linuxpkg.XXXXXX")"
 trap 'rm -rf "$WORK_DIR"' EXIT
 
-echo "==> 发布构建元数据：Version=$VERSION | PackageVer=$PKG_VER | Channel=$CHANNEL | Arch=${ARCH_LIST[*]}"
+# shellcheck source=desktop/build/linux/build-linux-packages.sh
+source "$SCRIPT_DIR/build-linux-packages.sh"
+
+echo "==> 发布构建元数据：Version=$VERSION | PackageVer=$PKG_VER | Channel=$CHANNEL | Arch=${ARCH_LIST[*]} | Format=$TARGET_FORMAT"
 
 pushd "$DESKTOP_DIR" >/dev/null
-echo "==> [1/4] 生成 Wails TypeScript 绑定与前端生产构建..."
+echo "==> [1/3] 生成 Wails TypeScript 绑定与前端生产构建..."
 BIND_TAGS="bindings,purego,gtk3"
 if [[ "${OS:-}" == "Windows_NT" ]]; then BIND_TAGS="bindings"; elif [[ "$(uname -s)" == "Darwin" ]]; then BIND_TAGS="bindings,purego"; fi
 CGO_ENABLED=0 wails3 generate bindings -ts -i -f "-tags=${BIND_TAGS}" .
@@ -82,11 +103,11 @@ LDFLAGS="-s -w -X main.AppVersion=${VERSION} -X main.ReleaseChannel=${CHANNEL} -
 G_CID="${GOOGLE_OAUTH_CLIENT_ID:-${OMNIMAIL_GOOGLE_CLIENT_ID:-}}"
 G_SEC="${GOOGLE_OAUTH_CLIENT_SECRET:-${OMNIMAIL_GOOGLE_CLIENT_SECRET:-}}"
 O_CID="${OUTLOOK_OAUTH_CLIENT_ID:-${OMNIMAIL_OUTLOOK_CLIENT_ID:-}}"
-[[ -n "$G_CID" ]] && LDFLAGS="$LDFLAGS -X omnimail/internal/oauth.googleClientID=${G_CID}"
-[[ -n "$G_SEC" ]] && LDFLAGS="$LDFLAGS -X omnimail/internal/oauth.googleClientSecret=${G_SEC}"
-[[ -n "$O_CID" ]] && LDFLAGS="$LDFLAGS -X omnimail/internal/oauth.outlookClientID=${O_CID}"
+if [[ -n "$G_CID" ]]; then LDFLAGS="$LDFLAGS -X omnimail/internal/oauth.googleClientID=${G_CID}"; fi
+if [[ -n "$G_SEC" ]]; then LDFLAGS="$LDFLAGS -X omnimail/internal/oauth.googleClientSecret=${G_SEC}"; fi
+if [[ -n "$O_CID" ]]; then LDFLAGS="$LDFLAGS -X omnimail/internal/oauth.outlookClientID=${O_CID}"; fi
 
-echo "==> [2/4] 编译纯 Go Linux 二进制 (CGO_ENABLED=0, purego,gtk3)..."
+echo "==> [2/3] 编译纯 Go Linux 二进制 (CGO_ENABLED=0, purego,gtk3)..."
 for arch in "${ARCH_LIST[@]}"; do
   BIN_HOST="$(to_host_path "$WORK_DIR/omnimail-$arch")"
   CGO_ENABLED=0 GOOS=linux GOARCH="$arch" go build -tags "production,purego,gtk3" -trimpath -buildvcs=false -ldflags="$LDFLAGS" -o "$BIN_HOST" .
@@ -95,11 +116,15 @@ popd >/dev/null
 
 mkdir -p "$RELEASE_DIR"
 SUMS_FILE="$RELEASE_DIR/SHA256SUMS.txt"
-DESKTOP_ENTRY="$WORK_DIR/com.omnimail.desktop.client.desktop"
-sed "s/{{DISPLAY_NAME}}/${DISPLAY_NAME}/g" "$SCRIPT_DIR/com.omnimail.desktop.client.desktop.tmpl" > "$DESKTOP_ENTRY"
+SYS_DESKTOP_ENTRY="$WORK_DIR/com.omnimail.desktop.client.sys.desktop"
+APPIMAGE_DESKTOP_ENTRY="$WORK_DIR/com.omnimail.desktop.client.appimage.desktop"
+sed -e "s/{{DISPLAY_NAME}}/${DISPLAY_NAME}/g" -e "s|{{EXEC_CMD}}|/usr/bin/omnimail %U|g" \
+  "$SCRIPT_DIR/com.omnimail.desktop.client.desktop.tmpl" | tr -d '\r' > "$SYS_DESKTOP_ENTRY"
+sed -e "s/{{DISPLAY_NAME}}/${DISPLAY_NAME}/g" -e "s|{{EXEC_CMD}}|omnimail %U|g" \
+  "$SCRIPT_DIR/com.omnimail.desktop.client.desktop.tmpl" | tr -d '\r' > "$APPIMAGE_DESKTOP_ENTRY"
 
-HOOK_SCRIPT="$WORK_DIR/deb-desktop-hook.sh"
-cat > "$HOOK_SCRIPT" <<'EOF'
+HOOK_SCRIPT="$WORK_DIR/linux-desktop-hook.sh"
+tr -d '\r' > "$HOOK_SCRIPT" <<'EOF'
 #!/bin/sh
 set -e
 if command -v update-desktop-database >/dev/null 2>&1; then
@@ -113,77 +138,15 @@ EOF
 
 ICON_HOST="$(to_host_path "$DESKTOP_DIR/build/appicon.png")"
 LICENSE_HOST="$(to_host_path "$REPO_ROOT/LICENSE")"
-DESKTOP_HOST="$(to_host_path "$DESKTOP_ENTRY")"
+SYS_DESKTOP_HOST="$(to_host_path "$SYS_DESKTOP_ENTRY")"
 HOOK_HOST="$(to_host_path "$HOOK_SCRIPT")"
 OUT_DIR_HOST="$(to_host_path "$RELEASE_DIR")"
 
-echo "==> [3/4] 使用 Wails 内置 nFPM 组装标准 Debian/Ubuntu .deb 软件包..."
+echo "==> [3/3] 打包目标 Linux 发行格式..."
 for arch in "${ARCH_LIST[@]}"; do
-  BIN_HOST="$(to_host_path "$WORK_DIR/omnimail-$arch")"
-  NFPM_CFG="$WORK_DIR/nfpm-${arch}.yaml"
-  cat > "$NFPM_CFG" <<EOF
-name: "omnimail"
-arch: "${arch}"
-platform: "linux"
-version: "${BASE_VER}"
-version_schema: "none"
-prerelease: "${PRERELEASE}"
-section: "mail"
-priority: "optional"
-maintainer: "OmniMail Maintainers <https://github.com/${RELEASE_REPO}>"
-description: |
-  Local-first multi-account desktop email workspace
-  OmniMail is an open-source, zero-cloud, local-first multi-account desktop
-  email client built with pure Go and Wails v3.
-homepage: "https://github.com/${RELEASE_REPO}"
-license: "MIT"
-disable_globbing: true
-depends:
-  - "libgtk-3-0"
-  - "libwebkit2gtk-4.1-0 | libwebkit2gtk-4.0-37"
-recommends:
-  - "libayatana-appindicator3-1 | libappindicator3-1"
-  - "xdg-utils"
-  - "libnotify-bin"
-  - "gnome-keyring | kwalletmanager"
-scripts:
-  postinstall: "${HOOK_HOST}"
-  postremove: "${HOOK_HOST}"
-contents:
-  - src: "${BIN_HOST}"
-    dst: "/usr/bin/omnimail"
-    file_info:
-      mode: 0755
-  - src: "${DESKTOP_HOST}"
-    dst: "/usr/share/applications/com.omnimail.desktop.client.desktop"
-    file_info:
-      mode: 0644
-  - src: "${ICON_HOST}"
-    dst: "/usr/share/icons/hicolor/512x512/apps/com.omnimail.desktop.client.png"
-    file_info:
-      mode: 0644
-  - src: "${LICENSE_HOST}"
-    dst: "/usr/share/doc/omnimail/copyright"
-    file_info:
-      mode: 0644
-EOF
-
-  PKG_BASE="OmniMail-linux-${arch}-${PKG_VER}"
-  DEB_NAME="${PKG_BASE}.deb"
-  DEB_OUT="$RELEASE_DIR/$DEB_NAME"
-  rm -f "$DEB_OUT"
-  wails3 tool package -format deb -name "$PKG_BASE" -config "$(to_host_path "$NFPM_CFG")" -out "$OUT_DIR_HOST"
-  test -s "$DEB_OUT"
-
-  if command -v sha256sum >/dev/null 2>&1; then
-    DEB_SHA="$(sha256sum "$DEB_OUT" | awk '{print tolower($1)}')"
-  else
-    DEB_SHA="$(shasum -a 256 "$DEB_OUT" | awk '{print tolower($1)}')"
-  fi
-  if [[ -f "$SUMS_FILE" ]]; then
-    grep -v " ${DEB_NAME}\$" "$SUMS_FILE" > "${SUMS_FILE}.tmp" || true
-    mv "${SUMS_FILE}.tmp" "$SUMS_FILE"
-  fi
-  printf '%s  %s\n' "$DEB_SHA" "$DEB_NAME" >> "$SUMS_FILE"
-  echo "==> [4/4] Linux DEB 构建成功 [$VERSION | $CHANNEL | arch: $arch] -> $DEB_OUT"
+  BIN_PATH="$WORK_DIR/omnimail-$arch"
+  BIN_HOST="$(to_host_path "$BIN_PATH")"
+  if (( WANT_DEB == 1 )); then build_deb_package "$arch" "$BIN_HOST"; fi
+  if (( WANT_ARCH == 1 )); then build_archlinux_package "$arch" "$BIN_HOST"; fi
+  if (( WANT_APPIMAGE == 1 )); then build_appimage_package "$arch" "$BIN_PATH"; fi
 done

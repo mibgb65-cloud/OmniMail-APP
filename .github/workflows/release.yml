@@ -30,8 +30,7 @@ jobs:
       channel: ${{ steps.meta.outputs.channel }}
       win_pkg: ${{ steps.meta.outputs.win_pkg }}
       mac_pkg: ${{ steps.meta.outputs.mac_pkg }}
-      linux_amd64_pkg: ${{ steps.meta.outputs.linux_amd64_pkg }}
-      linux_arm64_pkg: ${{ steps.meta.outputs.linux_arm64_pkg }}
+      pkg_ver: ${{ steps.meta.outputs.pkg_ver }}
       notes_file: ${{ steps.meta.outputs.notes_file }}
     steps:
       - uses: actions/checkout@v4
@@ -98,17 +97,14 @@ jobs:
 
           WIN_PKG="OmniMail-windows-Setup-${PKG_VER}.exe"
           MAC_PKG="OmniMail-macos-universal-${PKG_VER}.dmg"
-          LINUX_AMD64_PKG="OmniMail-linux-amd64-${PKG_VER}.deb"
-          LINUX_ARM64_PKG="OmniMail-linux-arm64-${PKG_VER}.deb"
           {
             echo "skip=false"
             echo "tag=$TAG"
             echo "sha=$TAG_SHA"
             echo "channel=$CHANNEL"
+            echo "pkg_ver=$PKG_VER"
             echo "win_pkg=$WIN_PKG"
             echo "mac_pkg=$MAC_PKG"
-            echo "linux_amd64_pkg=$LINUX_AMD64_PKG"
-            echo "linux_arm64_pkg=$LINUX_ARM64_PKG"
             echo "notes_file=$NOTES_FILE"
           } >> "$GITHUB_OUTPUT"
 
@@ -244,14 +240,16 @@ jobs:
         with:
           node-version-file: .nvmrc
 
-      - name: 安装 pnpm、Task 与 Wails
+      - name: 安装 pnpm、Task、Wails 与 SquashFS 打包依赖
         run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends squashfs-tools
           npm install -g pnpm@12.6.0
           CGO_ENABLED=0 go install github.com/go-task/task/v3/cmd/task@v3.53.1
           CGO_ENABLED=0 go install -tags "purego,gtk3" github.com/wailsapp/wails/v3/cmd/wails3@v3.1.0
           task setup
 
-      - name: 执行 Go 单元测试与 Linux 双架构 DEB 打包
+      - name: 执行 Go 单元测试与 Linux 双架构三格式（DEB / Arch / AppImage）打包
         env:
           GOOGLE_OAUTH_CLIENT_ID: ${{ secrets.GOOGLE_OAUTH_CLIENT_ID }}
           GOOGLE_OAUTH_CLIENT_SECRET: ${{ secrets.GOOGLE_OAUTH_CLIENT_SECRET }}
@@ -264,18 +262,23 @@ jobs:
           bash ./desktop/build/linux/package-linux.sh \
             --version "${{ needs.prepare.outputs.tag }}" \
             --repo "${{ github.repository }}" \
-            --arch "all"
-          DEB_AMD64="dist/release/${{ needs.prepare.outputs.tag }}/${{ needs.prepare.outputs.linux_amd64_pkg }}"
-          DEB_ARM64="dist/release/${{ needs.prepare.outputs.tag }}/${{ needs.prepare.outputs.linux_arm64_pkg }}"
-          test -s "$DEB_AMD64"
-          test -s "$DEB_ARM64"
+            --arch "all" \
+            --format "all"
+          REL_DIR="dist/release/${{ needs.prepare.outputs.tag }}"
+          PV="${{ needs.prepare.outputs.pkg_ver }}"
+          for arch in amd64 arm64; do
+            for ext in deb pkg.tar.zst AppImage; do
+              test -s "$REL_DIR/OmniMail-linux-${arch}-${PV}.${ext}"
+            done
+          done
 
       - uses: actions/upload-artifact@v4
         with:
           name: release-linux
           path: |
-            dist/release/${{ needs.prepare.outputs.tag }}/${{ needs.prepare.outputs.linux_amd64_pkg }}
-            dist/release/${{ needs.prepare.outputs.tag }}/${{ needs.prepare.outputs.linux_arm64_pkg }}
+            dist/release/${{ needs.prepare.outputs.tag }}/OmniMail-linux-*-${{ needs.prepare.outputs.pkg_ver }}.deb
+            dist/release/${{ needs.prepare.outputs.tag }}/OmniMail-linux-*-${{ needs.prepare.outputs.pkg_ver }}.pkg.tar.zst
+            dist/release/${{ needs.prepare.outputs.tag }}/OmniMail-linux-*-${{ needs.prepare.outputs.pkg_ver }}.AppImage
           if-no-files-found: error
 
   publish-release:
@@ -310,29 +313,35 @@ jobs:
           CHANNEL: ${{ needs.prepare.outputs.channel }}
           WIN_PKG: ${{ needs.prepare.outputs.win_pkg }}
           MAC_PKG: ${{ needs.prepare.outputs.mac_pkg }}
-          LINUX_AMD64_PKG: ${{ needs.prepare.outputs.linux_amd64_pkg }}
-          LINUX_ARM64_PKG: ${{ needs.prepare.outputs.linux_arm64_pkg }}
+          PKG_VER: ${{ needs.prepare.outputs.pkg_ver }}
           NOTES_FILE: ${{ needs.prepare.outputs.notes_file }}
         run: |
           set -euo pipefail
-          test -s "dist/publish/$WIN_PKG"
-          test -s "dist/publish/$MAC_PKG"
-          test -s "dist/publish/$LINUX_AMD64_PKG"
-          test -s "dist/publish/$LINUX_ARM64_PKG"
+          PKGS=(
+            "$WIN_PKG"
+            "$MAC_PKG"
+            "OmniMail-linux-amd64-${PKG_VER}.deb"
+            "OmniMail-linux-arm64-${PKG_VER}.deb"
+            "OmniMail-linux-amd64-${PKG_VER}.pkg.tar.zst"
+            "OmniMail-linux-arm64-${PKG_VER}.pkg.tar.zst"
+            "OmniMail-linux-amd64-${PKG_VER}.AppImage"
+            "OmniMail-linux-arm64-${PKG_VER}.AppImage"
+          )
+          for p in "${PKGS[@]}"; do
+            test -s "dist/publish/$p"
+          done
           test -s "$NOTES_FILE"
 
           pushd dist/publish >/dev/null
-          sha256sum "$WIN_PKG" "$MAC_PKG" "$LINUX_AMD64_PKG" "$LINUX_ARM64_PKG" > SHA256SUMS.txt
+          sha256sum "${PKGS[@]}" > SHA256SUMS.txt
           cat SHA256SUMS.txt
           popd >/dev/null
 
-          ASSETS=(
-            "dist/publish/$WIN_PKG"
-            "dist/publish/$MAC_PKG"
-            "dist/publish/$LINUX_AMD64_PKG"
-            "dist/publish/$LINUX_ARM64_PKG"
-            "dist/publish/SHA256SUMS.txt"
-          )
+          ASSETS=()
+          for p in "${PKGS[@]}"; do
+            ASSETS+=("dist/publish/$p")
+          done
+          ASSETS+=("dist/publish/SHA256SUMS.txt")
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "${ASSETS[@]}" --clobber
             gh release edit "$TAG" --title "OmniMail $TAG" --notes-file "$NOTES_FILE"

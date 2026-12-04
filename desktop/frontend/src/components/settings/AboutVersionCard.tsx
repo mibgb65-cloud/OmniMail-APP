@@ -15,7 +15,11 @@ export function AboutVersionCard() {
   const { lang, t } = useI18n();
   const { buildInfo, prefs, checkResult, checking, flowState, progress } =
     updateStore;
-  const platformCopy = resolveUpdaterPlatformCopy(buildInfo.platform);
+  const platformCopy = resolveUpdaterPlatformCopy(
+    buildInfo.platform,
+    buildInfo.packageType,
+    progress?.filePath || checkResult?.assetName,
+  );
 
   const curVer = formatVersionTag(buildInfo.version);
   const ch = resolveBuildChannel(buildInfo.channel, buildInfo.version);

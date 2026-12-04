@@ -1,5 +1,7 @@
 # 当前状态
 
+- **Linux 多格式双架构分发与更新适配（#69）**：Linux 打包链路扩展为单次编译同步产出 `amd64` / `arm64` 双架构 `.deb`、Arch Linux `.pkg.tar.zst`（nFPM `archlinux` + `vercmp` 预发布版本映射）与轻量宿主机 WebKit Type 2 `.AppImage`（锁定 SHA-256 的 `type2-runtime` + `mksquashfs -comp zstd` + `AppRun` 依赖预检提示），见 [ADR-003](../decisions/ADR-003-linux-package-formats.md)；应用内更新器与前端升级引导同步识别 `$APPIMAGE`、Arch `pacman` 与 Debian `dpkg` 运行形态，按实际格式执行 `SHA256SUMS.txt` 强校验、自动赋权与差异化升级指引。
+
 - **带 `Content-ID` 空正文邮件修复与 Windows 通知提权隔离治理**：修复 MIME 正文段携带 `Content-ID`（阿里云、Mailjet 等常见）时被误归为内联附件导致正文空白的问题，并将 `mailrepair` 升级至 v7 自动从本地 `.eml.zst` 恢复存量空正文、摘要与 FTS 索引；修复 NSIS 安装完成页提权启动导致 `OmniMail.exe` 运行在管理员态并与 Windows 通知中心 COM 完整性级别隔离的问题（统一经 `explorer.exe` 降权启动），补齐进程 AUMID 绑定、`ChangeWindowMessageFilterEx(WM_COPYDATA)` 跨完整性级别放行与 `--toast-com-activator` 轻量 COM 中继，确保普通态与提权态点击右下角通知均可稳定唤醒并跳转对应邮件。
 
 - **外链图片转发兼容与 Windows 通知 COM 激活跳转**：受控外链图片网关升级为标准浏览器请求头、直连多 IP 优先 IPv4 回退拨号、二进制魔数嗅探（兼容 `octet-stream` 下 AVIF/PNG/WebP 等）、严格静态 SVG XML 审计放行（`sandbox` CSP 隔离并阻断脚本/外链/XXE）、修复双重实体反转义与含空格/圆括号图片 URL；Windows 桌面通知新增纯 Go COM `CustomActivator`（`IClassFactory` + `INotificationActivationCallback` + `LocalServer32`），点击右下角通知可直接进程内拉起置前主窗口并跳转至对应邮件（未运行时冷启动直达），并兼容 `omnimail://` 尾斜杠与安装/卸载注册表清理。

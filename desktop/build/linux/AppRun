@@ -1,0 +1,49 @@
+#!/bin/sh
+set -eu
+
+HERE="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
+BIN="${HERE}/usr/bin/omnimail"
+
+has_shared_lib() {
+  pattern="$1"
+  if command -v ldconfig >/dev/null 2>&1 && ldconfig -p 2>/dev/null | grep -Eq "$pattern"; then
+    return 0
+  fi
+  extra_dirs="$(printf '%s:%s' "${LD_LIBRARY_PATH:-}" "${NIX_LD_LIBRARY_PATH:-}" | tr ':' ' ')"
+  for dir in \
+    $extra_dirs \
+    /usr/lib /usr/lib64 /lib /lib64 \
+    /usr/lib/x86_64-linux-gnu /usr/lib/aarch64-linux-gnu \
+    /run/current-system/sw/lib
+  do
+    [ -n "$dir" ] && [ -d "$dir" ] || continue
+    for candidate in "$dir"/libgtk-3.so* "$dir"/libwebkit2gtk-4.1.so* "$dir"/libwebkit2gtk-4.0.so*; do
+      [ -e "$candidate" ] || continue
+      if printf '%s\n' "$candidate" | grep -Eq "$pattern"; then
+        return 0
+      fi
+    done
+  done
+  return 1
+}
+
+notify_missing_deps() {
+  msg="OmniMail 需要系统已安装 GTK 3 与 WebKit2GTK 运行库：
+• Arch / Manjaro: sudo pacman -S gtk3 webkit2gtk-4.1
+• Ubuntu / Debian: sudo apt install libgtk-3-0 libwebkit2gtk-4.1-0
+• Fedora / RHEL: sudo dnf install gtk3 webkit2gtk4.1
+• openSUSE: sudo zypper install libgtk-3-0 libwebkit2gtk-4_1-0"
+  printf '%s\n' "$msg" >&2
+  if command -v notify-send >/dev/null 2>&1; then
+    notify-send "OmniMail 缺少系统运行库" "请先安装 gtk3 与 webkit2gtk-4.1 后重新启动" 2>/dev/null || true
+  fi
+}
+
+if [ "${OMNIMAIL_SKIP_LIB_CHECK:-0}" != "1" ]; then
+  if ! has_shared_lib 'libgtk-3\.so' || ! has_shared_lib 'libwebkit2gtk-4\.(1|0)\.so'; then
+    notify_missing_deps
+  fi
+fi
+
+export XDG_DATA_DIRS="${XDG_DATA_DIRS:-/usr/local/share:/usr/share}:${HERE}/usr/share"
+exec "$BIN" "$@"

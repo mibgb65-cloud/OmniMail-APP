@@ -59,13 +59,18 @@ func InstallerAssetFileName(raw string) string {
 	return InstallerAssetFileNameForOS(raw, "windows")
 }
 
-// InstallerAssetFileNameForOS 按目标系统生成标准安装包文件名（windows -> .exe，darwin -> .dmg，linux -> .deb）。
+// InstallerAssetFileNameForOS 按目标系统生成标准安装包文件名（windows -> .exe，darwin -> .dmg，linux -> 当前运行时包格式）。
 func InstallerAssetFileNameForOS(raw string, goos string) string {
 	return InstallerAssetFileNameForTarget(raw, goos, runtime.GOARCH)
 }
 
 // InstallerAssetFileNameForTarget 按目标系统与架构生成标准安装包文件名。
 func InstallerAssetFileNameForTarget(raw string, goos string, goarch string) string {
+	return InstallerAssetFileNameForLinuxFormat(raw, goos, goarch, "")
+}
+
+// InstallerAssetFileNameForLinuxFormat 按目标系统、架构与可选 Linux 包格式（deb / archlinux / appimage）生成标准安装包文件名。
+func InstallerAssetFileNameForLinuxFormat(raw string, goos string, goarch string, linuxFormat string) string {
 	cleanOS := strings.ToLower(strings.TrimSpace(goos))
 	prefix := "OmniMail-windows-Setup-"
 	ext := ".exe"
@@ -79,7 +84,11 @@ func InstallerAssetFileNameForTarget(raw string, goos string, goarch string) str
 			arch = "arm64"
 		}
 		prefix = fmt.Sprintf("OmniMail-linux-%s-", arch)
-		ext = ".deb"
+		resolvedFmt := NormalizeLinuxPackageFormat(linuxFormat)
+		if resolvedFmt == "" {
+			resolvedFmt = DetectRuntimeLinuxPackageFormat()
+		}
+		ext = LinuxPackageExt(resolvedFmt)
 	}
 	p, ok := parseVersion(raw)
 	if !ok {

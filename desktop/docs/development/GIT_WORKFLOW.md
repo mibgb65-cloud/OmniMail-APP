@@ -6,11 +6,11 @@
 
 仓库常驻三条受 GitHub Ruleset 严格保护的环境分支（含管理员零绕过，**禁止直接 `git push`、禁止 `--force` 强推、禁止删除分支**，必须经 Pull Request 且 `CI / verify` 全绿后方可合入）：
 
-| 环境分支 | 版本标签格式 | 安装包输出文件名（Windows / macOS Universal / Linux DEB） | 触发与打包规则 |
+| 环境分支 | 版本标签格式 | 安装包输出文件名（Windows / macOS Universal / Linux DEB · Arch · AppImage） | 触发与打包规则 |
 | :--- | :--- | :--- | :--- |
-| **`dev`**（开发分支） | `v1.2.0-alpha.1` | `OmniMail-windows-Setup-v1.2.0.alpha.1.exe` / `OmniMail-macos-universal-v1.2.0.alpha.1.dmg` / `OmniMail-linux-{amd64,arm64}-v1.2.0.alpha.1.deb` | **仅用于本地开发测试打包**；线上 Actions 忽略 `alpha` 标签不打包（本地历史测试标签不上传远端） |
-| **`test`**（测试分支） | `v1.2.0-beta.1` | `OmniMail-windows-Setup-v1.2.0.beta.1.exe` / `OmniMail-macos-universal-v1.2.0.beta.1.dmg` / `OmniMail-linux-{amd64,arm64}-v1.2.0.beta.1.deb` | 常规 PR 合入不自动打包；须先入库 `desktop/docs/releases/vX.Y.Z-beta.N.md` 后推标签，由机器人并行构建发布 **Beta Pre-release** |
-| **`prod`**（生产分支） | `v1.2.0` | `OmniMail-windows-Setup-v1.2.0.exe` / `OmniMail-macos-universal-v1.2.0.dmg` / `OmniMail-linux-{amd64,arm64}-v1.2.0.deb` | 常规 PR 合入不自动打包；须先入库 `desktop/docs/releases/vX.Y.Z.md` 后推标签，由机器人并行构建发布 **Stable Release** |
+| **`dev`**（开发分支） | `v1.2.0-alpha.1` | `OmniMail-windows-Setup-v1.2.0.alpha.1.exe` / `OmniMail-macos-universal-v1.2.0.alpha.1.dmg` / `OmniMail-linux-{amd64,arm64}-v1.2.0.alpha.1.{deb,pkg.tar.zst,AppImage}` | **仅用于本地开发测试打包**；线上 Actions 忽略 `alpha` 标签不打包（本地历史测试标签不上传远端） |
+| **`test`**（测试分支） | `v1.2.0-beta.1` | `OmniMail-windows-Setup-v1.2.0.beta.1.exe` / `OmniMail-macos-universal-v1.2.0.beta.1.dmg` / `OmniMail-linux-{amd64,arm64}-v1.2.0.beta.1.{deb,pkg.tar.zst,AppImage}` | 常规 PR 合入不自动打包；须先入库 `desktop/docs/releases/vX.Y.Z-beta.N.md` 后推标签，由机器人并行构建发布 **Beta Pre-release** |
+| **`prod`**（生产分支） | `v1.2.0` | `OmniMail-windows-Setup-v1.2.0.exe` / `OmniMail-macos-universal-v1.2.0.dmg` / `OmniMail-linux-{amd64,arm64}-v1.2.0.{deb,pkg.tar.zst,AppImage}` | 常规 PR 合入不自动打包；须先入库 `desktop/docs/releases/vX.Y.Z.md` 后推标签，由机器人并行构建发布 **Stable Release** |
 
 标准研发与发版晋级路径：
 
@@ -43,7 +43,7 @@ git push origin v1.2.0
 ```
 
 3. **机器人全自动创建并发布 GitHub Release**：
-   - `.github/workflows/release.yml` 强制核验标签所属受保护分支及 `desktop/docs/releases/<tag>.md` 存在性，并行构建生成 `OmniMail-windows-Setup-*.exe`、`OmniMail-macos-universal-*.dmg`、`OmniMail-linux-{amd64,arm64}-*.deb` 与合并后的四行 `SHA256SUMS.txt`；
+   - `.github/workflows/release.yml` 强制核验标签所属受保护分支及 `desktop/docs/releases/<tag>.md` 存在性，并行构建生成 `OmniMail-windows-Setup-*.exe`、`OmniMail-macos-universal-*.dmg`、`OmniMail-linux-{amd64,arm64}-*.{deb,pkg.tar.zst,AppImage}` 与合并后的八行 `SHA256SUMS.txt`；
    - 由 `github-actions[bot]` 读取 `desktop/docs/releases/<tag>.md` 作为发布说明全自动创建并发布 GitHub Release（无需人工在网页端手动创建）。
 
 ## 三、本地开发与提交细则

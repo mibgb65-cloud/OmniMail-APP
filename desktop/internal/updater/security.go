@@ -70,9 +70,21 @@ func expectedInstallerExt(goos string) string {
 	case "darwin":
 		return ".dmg"
 	case "linux":
-		return ".deb"
+		return LinuxPackageExt(DetectRuntimeLinuxPackageFormat())
 	default:
 		return ".exe"
+	}
+}
+
+func isAllowedInstallerFileForOS(fileName string, goos string) (string, bool) {
+	switch resolveTargetOS(goos) {
+	case "darwin":
+		return ".dmg", strings.EqualFold(filepath.Ext(fileName), ".dmg") && len(fileName) > len(".dmg")
+	case "linux":
+		_, _, ok := HasValidLinuxInstallerExt(fileName)
+		return ".deb / .pkg.tar.zst / .AppImage", ok
+	default:
+		return ".exe", strings.EqualFold(filepath.Ext(fileName), ".exe") && len(fileName) > len(".exe")
 	}
 }
 
@@ -81,7 +93,7 @@ func SanitizeAssetFileName(name string) (string, error) {
 	return SanitizeAssetFileNameForOS(name, runtime.GOOS)
 }
 
-// SanitizeAssetFileNameForOS 按指定平台校验安装包后缀（windows -> .exe，darwin -> .dmg，linux -> .deb）。
+// SanitizeAssetFileNameForOS 按指定平台校验安装包后缀（windows -> .exe，darwin -> .dmg，linux -> .deb/.pkg.tar.zst/.AppImage）。
 func SanitizeAssetFileNameForOS(name string, goos string) (string, error) {
 	trimmed := strings.TrimSpace(name)
 	base := filepath.Base(trimmed)
@@ -91,9 +103,9 @@ func SanitizeAssetFileNameForOS(name string, goos string) (string, error) {
 	if strings.ContainsAny(base, `/\:*?"<>|`) {
 		return "", errors.New("更新安装包文件名包含非法字符")
 	}
-	wantExt := expectedInstallerExt(goos)
-	if !strings.EqualFold(filepath.Ext(base), wantExt) {
-		return "", fmt.Errorf("更新安装包必须为 %s 格式", wantExt)
+	wantDesc, ok := isAllowedInstallerFileForOS(base, goos)
+	if !ok {
+		return "", fmt.Errorf("更新安装包必须为 %s 格式", wantDesc)
 	}
 	return base, nil
 }
@@ -114,9 +126,9 @@ func ValidateInstallerInTempDirForOS(filePath string, goos string) (string, erro
 	if !strings.EqualFold(filepath.Dir(cleanPath), cleanBase) {
 		return "", errors.New("拒绝执行非受控更新目录外的安装程序")
 	}
-	wantExt := expectedInstallerExt(goos)
-	if !strings.EqualFold(filepath.Ext(cleanPath), wantExt) {
-		return "", fmt.Errorf("目标更新文件不是有效的 %s 安装包", wantExt)
+	wantDesc, ok := isAllowedInstallerFileForOS(filepath.Base(cleanPath), goos)
+	if !ok {
+		return "", fmt.Errorf("目标更新文件不是有效的 %s 安装包", wantDesc)
 	}
 	st, err := os.Stat(cleanPath)
 	if err != nil || st.IsDir() || st.Size() <= 0 {
