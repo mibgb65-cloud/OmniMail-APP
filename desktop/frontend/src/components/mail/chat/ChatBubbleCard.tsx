@@ -9,6 +9,8 @@ import { ProviderIcon } from "../../common/ProviderIcon";
 import { ChatBubbleAttachments } from "./ChatBubbleAttachments";
 import { ChatBubbleBodyContent } from "./ChatBubbleBodyContent";
 import { ChatBubbleFooter } from "./ChatBubbleFooter";
+import { MeetingInviteCard } from "../reader/MeetingInviteCard";
+import { AiScheduleSuggestionCard } from "../../calendar/AiScheduleSuggestionCard";
 import { inferProviderFromEmail } from "./chatVisualHelpers";
 
 export function ChatBubbleCard({
@@ -164,6 +166,18 @@ export function ChatBubbleCard({
           />
 
           <ChatBubbleAttachments bubble={bubble} />
+          {bubble.meetingInvite ? (
+            <MeetingInviteCard
+              key={bubble.id}
+              mailId={bubble.id}
+              invite={bubble.meetingInvite}
+            />
+          ) : (
+            !isOut &&
+            !["spam", "trash", "drafts"].includes(bubble.folder) && (
+              <AiScheduleSuggestionCard key={bubble.id} mailId={bubble.id} />
+            )
+          )}
 
           <ChatBubbleFooter
             bubble={bubble}

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import type { WorkspaceScreen } from "../../types/ui";
+import { CalendarWorkspace } from "../calendar/CalendarWorkspace";
 import {
   ContactsWorkspace,
   type useContactsNavState,
@@ -11,7 +12,8 @@ import { MuseMailView } from "../muse/MuseMailView";
 import { WorkBuddyMailView } from "../workbuddy/WorkBuddyMailView";
 import { useOptionalChatView } from "../../state/ChatViewContext";
 
-export type StageRoute = "mail" | "contacts" | "muse" | "workbuddy";
+export type StageRoute =
+  "mail" | "contacts" | "muse" | "workbuddy" | "calendar";
 
 /** 读不到 CSS 变量时的兜底退场时长，与 tokens.css 的 --dur-route-exit 保持一致 */
 const ROUTE_EXIT_FALLBACK_MS = 120;
@@ -33,6 +35,7 @@ export function resolveStageRoute(screen: WorkspaceScreen): StageRoute {
   if (screen === "contacts") return "contacts";
   if (screen === "muse") return "muse";
   if (screen === "workbuddy") return "workbuddy";
+  if (screen === "calendar") return "calendar";
   return "mail";
 }
 
@@ -51,6 +54,8 @@ function renderStageContent(
   if (route === "workbuddy") {
     return <WorkBuddyMailView readOnlyExit={readOnlyExit} />;
   }
+  if (route === "calendar")
+    return <CalendarWorkspace readOnly={readOnlyExit} />;
   if (chatMode) {
     return <ChatWorkspaceView readOnlyExit={readOnlyExit} />;
   }

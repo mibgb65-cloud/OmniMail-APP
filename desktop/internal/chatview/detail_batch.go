@@ -20,20 +20,21 @@ func loadPageBodies(db *sql.DB, msgs []rawChatMsg) error {
 	for i, m := range msgs {
 		ids[i], index[m.id] = m.id, i
 	}
-	rows, err := db.Query(`SELECT m.id,m.body_text,m.body_html_sanitized,m.security_json,m.has_remote_images,m.remote_images_allowed
+	rows, err := db.Query(`SELECT m.id,m.body_text,m.body_html_sanitized,m.security_json,m.has_remote_images,m.remote_images_allowed,m.meeting_invite_json
 		FROM json_each(?) j CROSS JOIN messages m ON m.id=j.value`, jsonValues(ids))
 	if err != nil {
 		return err
 	}
 	defer rows.Close()
 	for rows.Next() {
-		var id, text, html, sec string
+		var id, text, html, sec, invite string
 		var remImg, remAllow int
-		if err := rows.Scan(&id, &text, &html, &sec, &remImg, &remAllow); err != nil {
+		if err := rows.Scan(&id, &text, &html, &sec, &remImg, &remAllow, &invite); err != nil {
 			return err
 		}
 		m := &msgs[index[id]]
 		m.bodyText, m.bodyHTML, m.secJSON, m.remImg, m.remAllow = text, html, sec, remImg, remAllow
+		m.meetingJSON = invite
 	}
 	return rows.Err()
 }

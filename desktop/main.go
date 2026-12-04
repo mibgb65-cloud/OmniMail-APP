@@ -51,6 +51,7 @@ func main() {
 	outboxSched.SetSentHook(contacts.ExtractFromSent)
 
 	pipeline := services.NewMailPipelineCoordinator(profMgr, outboxSched)
+	pipeline.SetCalendarBus(bus)
 	syncMgr.SetPipelineHooks(pipeline)
 	calResponder := services.NewCalendarResponder(outboxSched)
 	aiGateway := ai.NewGateway(bus)
@@ -61,6 +62,7 @@ func main() {
 
 	profMgr.RegisterHook(syncMgr)
 	profMgr.RegisterHook(outboxSched)
+	profMgr.RegisterHook(&calendarReminderHook{})
 	profMgr.RegisterHook(museMgr)
 	profMgr.RegisterHook(wbMgr)
 	profMgr.RegisterHook(mcpMgr)

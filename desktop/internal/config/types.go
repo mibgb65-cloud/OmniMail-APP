@@ -46,6 +46,8 @@ type AppSettings struct {
 	SilentStartToTray          bool   `json:"silentStartToTray"`
 	CloseToTray                bool   `json:"closeToTray"`
 	ShowDesktopNotifications   bool   `json:"showDesktopNotifications"`
+	CalendarReminders          bool   `json:"calendarReminders"`
+	CalendarCountdown          bool   `json:"calendarCountdown"`
 	NotificationPermission     string `json:"notificationPermission"`
 	SyncIntervalMinutes        int    `json:"syncIntervalMinutes"`
 	OfflineRetentionDays       int    `json:"offlineRetentionDays"`
@@ -94,6 +96,8 @@ type AppSettingsPatch struct {
 	SilentStartToTray             *bool            `json:"silentStartToTray,omitempty"`
 	CloseToTray                   *bool            `json:"closeToTray,omitempty"`
 	ShowDesktopNotifications      *bool            `json:"showDesktopNotifications,omitempty"`
+	CalendarReminders             *bool            `json:"calendarReminders,omitempty"`
+	CalendarCountdown             *bool            `json:"calendarCountdown,omitempty"`
 	NotificationPermission        *string          `json:"notificationPermission,omitempty"`
 	SyncIntervalMinutes           *int             `json:"syncIntervalMinutes,omitempty"`
 	OfflineRetentionDays          *int             `json:"offlineRetentionDays,omitempty"`

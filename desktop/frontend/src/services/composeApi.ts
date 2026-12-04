@@ -49,6 +49,7 @@ function mapDraftDTO(raw: BackendDraftDTO): ComposeDraftState {
     scheduledAtUnixMs: raw.scheduledAtUnixMs,
     replyToMailId: raw.replyToMailId,
     inlineAiOpen: Boolean(raw.inlineAiOpen),
+    calendarInvite: raw.calendarInvite ?? undefined,
   };
 }
 

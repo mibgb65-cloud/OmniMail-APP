@@ -24,10 +24,15 @@ type MailPipelineCoordinator struct {
 	mu            sync.Mutex
 	onNotify      func(NotifyMailEvent)
 	lastHits      map[string][]string
+	calendarBus   *events.Bus
 	otpSlots      chan struct{}
 	otpLocalSlots chan struct{}
 	otpBus        *events.Bus
 	otpCopy       func(string) bool
+}
+
+func (p *MailPipelineCoordinator) SetCalendarBus(bus *events.Bus) {
+	p.calendarBus = bus
 }
 
 func NewMailPipelineCoordinator(mgr *profilemgr.Manager, sched *outbox.Scheduler) *MailPipelineCoordinator {
@@ -103,9 +108,9 @@ func (p *MailPipelineCoordinator) BeforeMessageInsert(
 	}
 
 	// 3. .ics 日程邀请解析与本地冲突检测
-	if parsed.RawICS != "" {
+	if parsed.RawICS != "" && !blocked && defaultFolder != "spam" && defaultFolder != "trash" && defaultFolder != "drafts" {
 		if inv, err := mailproto.ParseICSInvite(parsed.RawICS, parsed.ICSFilename, accountEmail, parsed.BodyText); err == nil && inv != nil {
-			mailproto.CheckAndUpsertCalendarConflict(tx, accountID, "", inv)
+			mailproto.CheckCalendarConflict(tx, accountID, inv)
 			b, _ := json.Marshal(inv)
 			dec.MeetingJSON = string(b)
 		}
@@ -143,6 +148,9 @@ func (p *MailPipelineCoordinator) AfterMessageCommit(
 ) {
 	if parsed == nil {
 		return
+	}
+	if isNew && parsed.RawICS != "" && finalFolder != "spam" && finalFolder != "trash" && finalFolder != "drafts" {
+		p.commitCalendarMessage(db, accountID, accountEmail, msgID, parsed.Sender.Email)
 	}
 	contacts.ExtractFromMessage(db, accountID, accountEmail, parsed)
 

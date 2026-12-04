@@ -139,6 +139,7 @@ function useAppController() {
   );
 
   useWorkspaceShortcuts({
+    setScreen: workspace.setScreen,
     screen: workspace.screen,
     overlay: workspace.overlay,
     leftNavOpen: workspace.leftNavOpen,

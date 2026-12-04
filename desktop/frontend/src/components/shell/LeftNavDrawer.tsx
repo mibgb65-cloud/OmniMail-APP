@@ -141,6 +141,19 @@ export function LeftNavDrawer({ closing = false }: { closing?: boolean }) {
               );
             })}
           </nav>
+          <button
+            type="button"
+            className={`nav-item nav-item-drawer ${workspace.screen === "calendar" ? "active" : ""}`}
+            onClick={() => {
+              close();
+              workspace.setScreen("calendar");
+            }}
+          >
+            <span className="nav-item-main">
+              <Icon name="calendar" size={13} />
+              {t("calendar.nav")}
+            </span>
+          </button>
 
           <div className="sidebar-divider" />
         </div>

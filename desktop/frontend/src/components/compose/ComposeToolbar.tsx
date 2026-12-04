@@ -1,6 +1,7 @@
 import { useRef } from "react";
 import { useI18n } from "../../i18n";
 import { useApp } from "../../state/AppContext";
+import { newInvite } from "../calendar/calendarDates";
 import { Icon } from "../common/Icon";
 import { Tooltip } from "../common/Tooltip";
 import { ComposeLinkPopover } from "./ComposeLinkPopover";
@@ -133,6 +134,20 @@ export function ComposeToolbar(props: ComposeToolbarProps) {
               <Icon name="paperclip" size={14} />
             </button>
           </Tooltip>
+          <button
+            type="button"
+            className="btn btn-secondary btn-sm cal-toolbar-invite"
+            aria-pressed={Boolean(draft.calendarInvite?.enabled)}
+            onClick={() =>
+              composeStore.updateDraft({
+                calendarInvite: draft.calendarInvite?.enabled
+                  ? undefined
+                  : newInvite(),
+              })
+            }
+          >
+            <Icon name="calendar" size={13} /> {t("calendar.invite")}
+          </button>
           <button
             type="button"
             className="btn btn-ghost btn-sm"

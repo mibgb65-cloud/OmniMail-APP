@@ -1,4 +1,4 @@
-import type { AttachmentItem, FolderId, MailItem } from "./mail";
+import type { AttachmentItem, FolderId, MailItem, MeetingInvite } from "./mail";
 
 export type ChatViewMode = "list" | "chat";
 
@@ -106,6 +106,7 @@ export interface ChatGroupSuggestion {
 }
 
 export interface ChatBubble {
+  meetingInvite?: MeetingInvite;
   id: string;
   threadId: string;
   topicKey: string;

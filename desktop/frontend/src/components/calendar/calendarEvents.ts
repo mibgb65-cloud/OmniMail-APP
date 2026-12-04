@@ -1,0 +1,119 @@
+import { Events } from "@wailsio/runtime";
+import { useEffect, useState } from "react";
+import * as MailService from "../../../bindings/omnimail/services/mailservice";
+import type { CalendarEvent } from "../../../bindings/omnimail/services/models";
+import { isWailsDesktop } from "../../state/storageHelpers";
+import { dayKey, shiftDay, weekStart } from "./calendarDates";
+
+export { type CalendarEvent };
+export type CalendarMode = "month" | "week" | "agenda";
+export const eventKey = (event: CalendarEvent) =>
+  `${event.accountId}/${event.uid}`;
+
+export function calendarDays(at: Date, mode: CalendarMode) {
+  const start =
+    mode === "month"
+      ? weekStart(new Date(at.getFullYear(), at.getMonth(), 1))
+      : weekStart(at);
+  return Array.from({ length: mode === "month" ? 42 : 7 }, (_, i) =>
+    shiftDay(start, i),
+  );
+}
+
+export function eventsOnDay(items: CalendarEvent[], day: Date) {
+  const localStart = shiftDay(day, 0).getTime();
+  const localEnd = shiftDay(day, 1).getTime();
+  const utc = Date.parse(dayKey(day));
+  return items.filter((item) =>
+    item.isAllDay
+      ? item.startAtMs < utc + 86400000 && item.endAtMs > utc
+      : item.startAtMs < localEnd && item.endAtMs > localStart,
+  );
+}
+
+export function eventStatus(event: CalendarEvent) {
+  if (event.method === "CANCEL") return "cancelled";
+  if (event.conflict) return "conflict";
+  if (event.source === "ai_extracted") return "ai";
+  return event.rsvp;
+}
+
+// 每组相互重叠的事件独立分列；不重叠的事件恢复整列宽度。
+export function layoutDay(
+  events: CalendarEvent[],
+  minute: (at: number) => number,
+) {
+  const result: {
+    event: CalendarEvent;
+    start: number;
+    end: number;
+    column: number;
+    columns: number;
+  }[] = [];
+  let columns: number[] = [];
+  let groupStart = 0;
+  let groupEnd = 0;
+  const finish = () => {
+    for (let i = groupStart; i < result.length; i++)
+      result[i].columns = columns.length;
+  };
+  for (const event of events) {
+    const start = minute(event.startAtMs);
+    const end = Math.max(start + 1, minute(event.endAtMs));
+    if (start >= groupEnd) {
+      finish();
+      columns = [];
+      groupEnd = end;
+      groupStart = result.length;
+    } else groupEnd = Math.max(groupEnd, end);
+    const free = columns.findIndex((until) => until <= start);
+    const column = free < 0 ? columns.length : free;
+    columns[column] = end;
+    result.push({ event, start, end, column, columns: 1 });
+  }
+  finish();
+  return result;
+}
+
+export function useCalendarEvents(
+  profile: string,
+  from: Date,
+  to: Date,
+  enabled = true,
+) {
+  const start = Math.min(from.getTime(), Date.parse(dayKey(from)));
+  const end = Math.max(to.getTime(), Date.parse(dayKey(to)));
+  const key = `${profile}/${start}/${end}`;
+  const [state, setState] = useState<{
+    key: string;
+    items: CalendarEvent[];
+    failed?: boolean;
+  }>();
+  useEffect(() => {
+    if (!enabled || !isWailsDesktop()) return;
+    let generation = 0;
+    const load = () => {
+      const id = ++generation;
+      void MailService.ListCalendarEvents(start, end)
+        .then((items) => {
+          if (id === generation) setState({ key, items: items ?? [] });
+        })
+        .catch(() => {
+          if (id === generation) setState({ key, items: [], failed: true });
+        });
+    };
+    load();
+    const off = Events.On("omnimail:calendar:changed", (event) => {
+      if (event.data?.profileId === profile) load();
+    });
+    return () => {
+      generation++;
+      off();
+    };
+  }, [key, start, end, profile, enabled]);
+  return {
+    items: state?.key === key ? state.items : [],
+    loading: enabled && isWailsDesktop() && state?.key !== key,
+    failed: state?.key === key && Boolean(state.failed),
+  };
+}

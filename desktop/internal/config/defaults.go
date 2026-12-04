@@ -16,6 +16,7 @@ func DefaultAppSettings() AppSettings {
 		SilentStartToTray:             false,
 		CloseToTray:                   true,
 		ShowDesktopNotifications:      true,
+		CalendarCountdown:             true,
 		NotificationPermission:        "granted",
 		SyncIntervalMinutes:           5,
 		OfflineRetentionDays:          90,
@@ -87,6 +88,12 @@ func ApplySettingsPatch(cur AppSettings, p AppSettingsPatch) AppSettings {
 	}
 	if p.ShowDesktopNotifications != nil {
 		out.ShowDesktopNotifications = *p.ShowDesktopNotifications
+	}
+	if p.CalendarReminders != nil {
+		out.CalendarReminders = *p.CalendarReminders
+	}
+	if p.CalendarCountdown != nil {
+		out.CalendarCountdown = *p.CalendarCountdown
 	}
 	if p.NotificationPermission != nil {
 		out.NotificationPermission = *p.NotificationPermission
@@ -187,14 +194,4 @@ func ApplySettingsPatch(cur AppSettings, p AppSettingsPatch) AppSettings {
 		out.OAuthOutlookClientID = *p.OAuthOutlookClientID
 	}
 	return out
-}
-
-// IsValidOfflineRetentionDays 校验离线历史同步窗口天数；0 表示全部历史邮件。
-func IsValidOfflineRetentionDays(days int) bool {
-	switch days {
-	case 0, 30, 90, 180, 365:
-		return true
-	default:
-		return false
-	}
 }

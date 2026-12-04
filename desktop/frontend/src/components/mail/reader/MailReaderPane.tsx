@@ -10,7 +10,7 @@ import {
 import { FadeScroll } from "../../common/scroll-fade/FadeScroll";
 import { useTranslation } from "../translation/TranslationContext";
 import { TranslationBanner } from "../translation/TranslationBanner";
-import { MeetingInviteCard } from "./MeetingInviteCard";
+import { ReaderCalendarCard } from "./ReaderCalendarCard";
 import { QuickReplyBox } from "./QuickReplyBox";
 import { ReaderAttachmentsSection } from "./ReaderAttachmentsSection";
 import { ReaderSecurityBanners } from "./ReaderSecurityBanners";
@@ -142,12 +142,7 @@ export function MailReaderPane() {
               targetLanguage={content?.target}
             />
             <ReaderSecurityBanners mail={selectedMail} />
-            {selectedMail.meetingInvite && (
-              <MeetingInviteCard
-                mailId={selectedMail.id}
-                invite={selectedMail.meetingInvite}
-              />
-            )}
+            <ReaderCalendarCard key={selectedMail.id} mail={selectedMail} />
             {selectedMail.messages.map((msg, idx) => {
               const isLatest = idx === selectedMail.messages.length - 1;
               const isExpanded =

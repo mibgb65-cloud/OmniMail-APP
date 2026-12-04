@@ -5,13 +5,7 @@ import { isWailsDesktop } from "./storageHelpers";
 import type { EmailAccount } from "../types/account";
 import type { MailItem } from "../types/mail";
 import type { ComposeDraftState } from "../types/settings";
-
-function draftContentFingerprint(d: ComposeDraftState): string {
-  const files = d.attachments
-    .map((a) => `${a.id}:${a.status}:${a.filePath ?? ""}`)
-    .join("|");
-  return `${d.id}|${d.accountId}|${d.unlockIdentity ?? ""}|${d.to.join(",")}|${d.cc.join(",")}|${d.bcc.join(",")}|${d.subject}|${d.scheduledAtUnixMs ?? 0}|${files}|${d.body}|${d.bodyHtml ?? ""}`;
-}
+import { draftContentFingerprint } from "./draftContentFingerprint";
 
 export function useComposeStore(
   accounts: EmailAccount[],
@@ -51,7 +45,11 @@ export function useComposeStore(
   }, [draft]);
 
   const openNewCompose = useCallback(
-    (prefillTo?: string[], prefillSubject?: string) => {
+    (
+      prefillTo?: string[],
+      prefillSubject?: string,
+      calendarInvite?: ComposeDraftState["calendarInvite"],
+    ) => {
       if (isWailsDesktop()) {
         void composeApi
           .createDraft({
@@ -62,7 +60,7 @@ export function useComposeStore(
           .then((created) => {
             if (created) {
               lastSavedFpRef.current = draftContentFingerprint(created);
-              setDraft(created);
+              setDraft({ ...created, calendarInvite });
             }
           })
           .catch(() => undefined);
@@ -83,6 +81,7 @@ export function useComposeStore(
         bcc: [],
         showCcBcc: false,
         subject: prefillSubject ?? "",
+        calendarInvite,
         body: "",
         attachments: [],
         savedAt: new Date().toTimeString().slice(0, 5),
