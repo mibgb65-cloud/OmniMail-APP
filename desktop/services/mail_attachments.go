@@ -55,7 +55,7 @@ func (s *MailService) DownloadAttachment(attachmentID string) (search.Attachment
 	}
 	cfg, _ := s.mgr.GetAppSettings()
 	limitBytes := int64(cfg.AttachmentCacheLimitGb * 1024 * 1024 * 1024)
-	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+	ctx, cancel := context.WithTimeout(sess.Ctx, 2*time.Minute)
 	defer cancel()
 	return syncer.DownloadAttachment(ctx, sess.DB, sess.Vault, sess.Blobs, s.tokenMgr, s.bus, strings.TrimSpace(attachmentID), limitBytes)
 }

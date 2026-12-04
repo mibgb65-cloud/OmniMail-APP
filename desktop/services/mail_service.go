@@ -106,7 +106,7 @@ func (s *MailService) AllowRemoteImages(mailID string) (string, error) {
 		return "", apperr.New(apperr.CodeInvalidInput, "高风险疑似钓鱼邮件已强制锁定外链图片拦截")
 	}
 	_, _ = sess.DB.Exec(`UPDATE messages SET remote_images_allowed=1 WHERE id=?`, id)
-	return security.RestoreRemoteImages(sanitized), nil
+	return security.RestoreRemoteImagesProxied(sanitized, id), nil
 }
 
 func (s *MailService) MarkRead(mailIDs []string, isRead bool) error {
@@ -193,8 +193,5 @@ func (s *MailService) EmptyTrash() error {
 		}
 	}
 	_ = rows.Close()
-	if len(ids) == 0 {
-		return nil
-	}
 	return s.DeletePermanently(ids)
 }

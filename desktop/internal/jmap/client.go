@@ -23,7 +23,7 @@ func Connect(ctx context.Context, cfg Config) (*Client, error) {
 	if err := ValidateConfig(cfg); err != nil {
 		return nil, err
 	}
-	return connectWithHTTP(ctx, cfg, newHTTP(cfg))
+	return connectWithHTTP(ctx, cfg, newHTTP(ctx, cfg))
 }
 
 func connectWithHTTP(ctx context.Context, cfg Config, client *http.Client) (*Client, error) {

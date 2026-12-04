@@ -60,6 +60,10 @@ func OpenJMAP(ctx context.Context, db *sql.DB, vault *security.Vault, dto EmailA
 	if req.Secret == "" {
 		return nil, apperr.New(apperr.CodeAuthExpired, "本地凭据盒未找到 JMAP 凭据，请重新填写")
 	}
+	ctx, err := ContextWithProxy(ctx, db, dto.ID)
+	if err != nil {
+		return nil, err
+	}
 	client, err := jmap.Connect(ctx, JMAPConfig(req))
 	if err != nil {
 		return nil, err
@@ -83,6 +87,10 @@ func CheckJMAPAccount(db *sql.DB, id, remoteID string) error {
 }
 
 func CreateJMAP(db *sql.DB, vault *security.Vault, req ConnectRequest, probe jmap.ProbeResult) (EmailAccountDTO, error) {
+	p, err := ResolveDraftProxy(db, vault, "", req.Proxy)
+	if err != nil {
+		return EmailAccountDTO{}, err
+	}
 	cfg := JMAPConfig(req)
 	if vault == nil || !probe.OK || probe.AccountID == "" {
 		return EmailAccountDTO{}, apperr.New(apperr.CodeInvalidInput, "请先完成 JMAP 连接校验")
@@ -125,7 +133,16 @@ func CreateJMAP(db *sql.DB, vault *security.Vault, req ConnectRequest, probe jma
 	if err != nil {
 		return EmailAccountDTO{}, err
 	}
+	if p.HasOverride() {
+		if err := SaveProxyRow(tx, id, p); err != nil {
+			return EmailAccountDTO{}, err
+		}
+		if err := SyncProxyVault(vault, id, p); err != nil {
+			return EmailAccountDTO{}, err
+		}
+	}
 	if err := vault.Set(VaultJMAPKey(id), cfg.Secret); err != nil {
+		_ = vault.DeletePrefix("account:" + id + ":")
 		return EmailAccountDTO{}, err
 	}
 	if err := tx.Commit(); err != nil {

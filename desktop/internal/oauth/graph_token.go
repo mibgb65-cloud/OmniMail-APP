@@ -42,7 +42,8 @@ func (tm *TokenManager) PrepareOutlookGraph(ctx context.Context, tok *StoredToke
 	if ep == "" {
 		ep = outlookTokenURL
 	}
-	client := sysproxy.NewHTTPClient(20 * time.Second)
+	client := sysproxy.NewHTTPClientForContext(ctx, 20*time.Second)
+	defer client.CloseIdleConnections()
 	client.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
 	return refreshGraphToken(ctx, client, ep, tok)
 }
@@ -72,6 +73,9 @@ func refreshOutlookResource(ctx context.Context, client *http.Client, endpoint, 
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	resp, err := client.Do(req)
 	if err != nil {
+		if apperr.CodeOf(err) == apperr.CodeProxyUnreachable {
+			return reply, apperr.New(apperr.CodeProxyUnreachable, "无法通过代理连接 Microsoft 授权服务")
+		}
 		return reply, apperr.New(apperr.CodeConnFailed, "无法连接 Microsoft 授权服务")
 	}
 	defer resp.Body.Close()

@@ -37,7 +37,17 @@ it("微软未能建立邮箱会话时，页脚按钮提交用户确认后的主�
   const root = createRoot(mount);
   try {
     await act(async () =>
-      root.render(<OAuthFlowModal provider="outlook" stage="incomplete" />),
+      root.render(
+        <OAuthFlowModal
+          provider="outlook"
+          stage="incomplete"
+          overlay={{
+            type: "oauth-flow",
+            provider: "outlook",
+            stage: "incomplete",
+          }}
+        />,
+      ),
     );
     const input = document.body.querySelector<HTMLInputElement>(
       'input[name="outlookEmail"]',
@@ -56,6 +66,10 @@ it("微软未能建立邮箱会话时，页脚按钮提交用户确认后的主�
     await act(async () => button.click());
     expect(triggerRetry).toHaveBeenCalledExactlyOnceWith(
       "primary@outlook.example",
+      {
+        proxy: { mode: "inherit", protocol: "", address: "" },
+        confirmMailbox: true,
+      },
     );
   } finally {
     await act(async () => root.unmount());

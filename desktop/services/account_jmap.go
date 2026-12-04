@@ -10,6 +10,7 @@ import (
 	"omnimail/internal/jmap"
 	"omnimail/internal/mailproto"
 	"omnimail/internal/profilemgr"
+	"omnimail/internal/sysproxy"
 )
 
 func invalidAccountProtocol() error {
@@ -36,7 +37,11 @@ func createJMAPAccount(sess *profilemgr.Session, req accounts.ConnectRequest) (a
 	ctx, cancel := context.WithTimeout(sess.Ctx, 35*time.Second)
 	defer cancel()
 	// 即使前端曾验证，也需要在可信边界验证真实账户 ID 与可用能力。
-	report := jmap.TestConnection(ctx, accounts.JMAPConfig(req))
+	p, err := accounts.ResolveDraftProxy(sess.DB, sess.Vault, "", req.Proxy)
+	if err != nil {
+		return accounts.EmailAccountDTO{}, err
+	}
+	report := jmap.TestConnection(sysproxy.WithAccountProxy(ctx, p), accounts.JMAPConfig(req))
 	if !report.OK {
 		return accounts.EmailAccountDTO{}, jmapProbeError(report)
 	}
@@ -74,7 +79,11 @@ func testJMAPConnection(sess *profilemgr.Session, req accounts.ConnectRequest) (
 	}
 	ctx, cancel := context.WithTimeout(sess.Ctx, 35*time.Second)
 	defer cancel()
-	report := jmap.TestConnection(ctx, cfg)
+	p, err := accounts.ResolveDraftProxy(sess.DB, sess.Vault, req.ID, req.Proxy)
+	if err != nil {
+		return mailproto.ConnectionTestReport{}, err
+	}
+	report := jmap.TestConnection(sysproxy.WithAccountProxy(ctx, p), cfg)
 	if report.OK && req.ID != "" {
 		if err := accounts.CheckJMAPAccount(sess.DB, req.ID, report.AccountID); err != nil {
 			return mailproto.ConnectionTestReport{}, err
@@ -115,8 +124,12 @@ func (s *AccountService) updateJMAPAccount(sess *profilemgr.Session, cur account
 		if err != nil {
 			return accounts.EmailAccountDTO{}, err
 		}
-		ctx, cancel := context.WithTimeout(sess.Ctx, 35*time.Second)
-		report = jmap.TestConnection(ctx, cfg)
+		routeCtx, routeErr := accounts.ContextWithProxy(sess.Ctx, sess.DB, cur.ID)
+		if routeErr != nil {
+			return accounts.EmailAccountDTO{}, routeErr
+		}
+		probeCtx, cancel := context.WithTimeout(routeCtx, 35*time.Second)
+		report = jmap.TestConnection(probeCtx, cfg)
 		cancel()
 		if !report.OK {
 			return accounts.EmailAccountDTO{}, jmapProbeError(report)
@@ -169,6 +182,9 @@ func (s *AccountService) ReconnectSync(accountID string) error {
 		if _, err := accounts.GetByID(sess.DB, sess.Vault, id); err != nil {
 			return err
 		}
+	}
+	if s.outbox != nil {
+		s.outbox.WakeAccount(sess.DB, id)
 	}
 	return s.syncer.ReconnectSync(id)
 }

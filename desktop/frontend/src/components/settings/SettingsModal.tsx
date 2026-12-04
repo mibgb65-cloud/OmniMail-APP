@@ -52,6 +52,7 @@ export function SettingsModal({
         return (
           <AccountsTab
             selectedAccountId={accountId}
+            focusProxy={focusProxy}
             onSelectAccount={(id) => setAccountId(id)}
           />
         );

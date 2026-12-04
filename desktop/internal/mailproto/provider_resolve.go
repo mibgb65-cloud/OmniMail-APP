@@ -66,6 +66,10 @@ func AlternateOutlookSMTPHost(currentHost string) string {
 
 // ResolveProviderByEmail 根据邮箱域名识别内置预设，未知自定义企业域名优先通过 DNS MX 自动识别服务商，再回退 SRV/常见主机探测。
 func ResolveProviderByEmail(email string) ProviderPreset {
+	return ResolveProviderForProxy(email, config.AccountProxy{})
+}
+
+func ResolveProviderForProxy(email string, p config.AccountProxy) ProviderPreset {
 	cleaned := strings.ToLower(strings.TrimSpace(email))
 	at := strings.LastIndexByte(cleaned, '@')
 	if at < 0 || at == len(cleaned)-1 {
@@ -127,7 +131,7 @@ func ResolveProviderByEmail(email string) ProviderPreset {
 		return PresetByID("outlook")
 	}
 
-	if sysproxy.GetActiveProxyPolicy().Mode == config.ProxyModeCustom {
+	if p.IsDedicated() || sysproxy.GetActiveProxyPolicy().Mode == config.ProxyModeCustom {
 		// 系统 DNS 发现不能走 CONNECT。严格模式只给出预填值，实际目标由代理解析。
 		custom := PresetByID("imap")
 		custom.DefaultImapHost, custom.DefaultSmtpHost = "imap."+domain, "smtp."+domain
@@ -180,21 +184,3 @@ func hostResolves(host string) bool {
 }
 
 // NormalizeAccountSecret 自动去除首尾空白；对 Gmail 16 位应用专用密码自动去除中间空格。
-func NormalizeAccountSecret(provider, email, secret string) string {
-	trimmed := strings.TrimSpace(secret)
-	lowerEmail := strings.ToLower(strings.TrimSpace(email))
-	if provider == "gmail" || strings.HasSuffix(lowerEmail, "@gmail.com") || strings.HasSuffix(lowerEmail, "@googlemail.com") {
-		if noSpaces := strings.Join(strings.Fields(trimmed), ""); len(noSpaces) == 16 {
-			return noSpaces
-		}
-	}
-	return trimmed
-}
-
-func ShouldSendIMAPID(provider, imapHost string) bool {
-	if provider == "netease" || provider == "netease_exmail" {
-		return true
-	}
-	h := strings.ToLower(strings.TrimSpace(imapHost))
-	return strings.HasSuffix(h, ".qiye.163.com") || strings.HasSuffix(h, ".163.com") || strings.HasSuffix(h, ".126.com") || strings.HasSuffix(h, ".yeah.net")
-}

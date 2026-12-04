@@ -5,6 +5,7 @@ import type {
   OAuthFailurePhase,
 } from "../services/backendClient.ts";
 import type { ProviderId } from "../types/account.ts";
+import type { AccountProxy } from "../services/accountProxyApi";
 import type { MuseLoginStage } from "../types/muse.ts";
 import type { WorkBuddyMailboxStatus } from "../types/workbuddy.ts";
 
@@ -27,6 +28,7 @@ export interface ProviderGuideDraftSnapshot {
   userEditedName: boolean;
   detectedMx: [string, string] | null;
   secret: string;
+  proxy?: AccountProxy;
   imapHost: string;
   imapPort: number;
   smtpHost: string;
@@ -47,6 +49,7 @@ export interface ManualImapDraftSnapshot {
   userEditedName: boolean;
   pinCert: boolean;
   detectedCert: string;
+  proxy?: AccountProxy;
 }
 
 export interface OAuthFailureSnapshot {
@@ -58,6 +61,8 @@ export interface OAuthFailureSnapshot {
   actionKind?: OAuthActionKind;
   errorCode?: string;
   errorMessage: string;
+  proxy?: AccountProxy;
+  accountId?: string;
   report?: ConnectionTestReport | null;
 }
 

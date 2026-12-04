@@ -8,6 +8,7 @@ import (
 	"sync"
 	"time"
 
+	"omnimail/internal/accounts"
 	"omnimail/internal/apperr"
 	"omnimail/internal/config"
 	"omnimail/internal/events"
@@ -99,6 +100,7 @@ func (m *Manager) openSessionUnlocked(rootDir string, meta config.ProfileMeta) e
 	_ = mailrepair.MigrateLegacyMailData(db, blobs)
 	migrateAiEndpointKey(vault, config.LoadProfileSettings(profDir))
 	ctx, cancel := context.WithCancel(context.Background())
+	accounts.RegisterProxyRoutes(db, vault)
 	sess := &Session{
 		Meta: meta, ProfileDir: profDir, DB: db, Vault: vault,
 		Blobs: blobs, Ctx: ctx, Cancel: cancel,
@@ -121,6 +123,7 @@ func (m *Manager) closeActiveUnlocked() {
 	sess := m.active
 	m.active = nil
 	sess.Cancel()
+	accounts.ReleaseProxyRoutes(sess.DB)
 	activateProxySettings(config.DefaultAppSettings())
 	for _, h := range m.hooks {
 		h.OnSessionClosing(sess)
@@ -133,9 +136,6 @@ func (m *Manager) Close() {
 	defer m.mu.Unlock()
 	m.closeActiveUnlocked()
 }
-
-func (m *Manager) PauseForMigration()          { m.Close() }
-func (m *Manager) ResumeAfterMigration() error { return m.InitStartup() }
 
 func (m *Manager) ActiveSession() (*Session, error) {
 	m.mu.Lock()

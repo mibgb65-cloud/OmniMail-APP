@@ -1,6 +1,11 @@
 import { useI18n } from "../../i18n";
 import type { EmailAccount } from "../../types/account";
+import type { OverlayModal } from "../../types/ui";
 import { ACCOUNT_NAME_MAX_LEN } from "../../utils/accountDisplay";
+import {
+  AsyncActionButton,
+  type AsyncActionStatus,
+} from "../common/AsyncActionButton";
 import { FadeTextarea } from "../common/scroll-fade/FadeTextarea";
 
 export function AccountIdentityFields({
@@ -10,10 +15,14 @@ export function AccountIdentityFields({
   senderName,
   replyTo,
   signature,
+  saveStatus,
   onDisplayNameChange,
   onSenderNameChange,
   onReplyToChange,
   onSignatureChange,
+  onResetSaveStatus,
+  onSave,
+  onOpenOverlay,
 }: {
   detail: EmailAccount;
   conciseFallback: string;
@@ -21,10 +30,14 @@ export function AccountIdentityFields({
   senderName: string;
   replyTo: string;
   signature: string;
+  saveStatus: AsyncActionStatus;
   onDisplayNameChange: (next: string) => void;
   onSenderNameChange: (next: string) => void;
   onReplyToChange: (next: string) => void;
   onSignatureChange: (next: string) => void;
+  onResetSaveStatus: () => void;
+  onSave: () => void;
+  onOpenOverlay: (overlay: OverlayModal) => void;
 }) {
   const { t } = useI18n();
   return (
@@ -84,6 +97,62 @@ export function AccountIdentityFields({
           onChange={(e) => onSignatureChange(e.target.value)}
         />
       </label>
+
+      <div className="row-between" style={{ flexWrap: "wrap", gap: 8 }}>
+        <div className="text-xs text-muted">{t("settings.renameQuickTip")}</div>
+        <div className="row" style={{ gap: 8 }}>
+          {detail.authMode === "oauth" ? (
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={() =>
+                onOpenOverlay({
+                  type: "oauth-flow",
+                  provider: detail.provider,
+                  stage: "waiting",
+                  accountId: detail.id,
+                })
+              }
+            >
+              {t("settings.reauthorizeOAuthBtn")}
+            </button>
+          ) : (
+            detail.protocol !== "jmap" && (
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={() =>
+                  onOpenOverlay({
+                    type: "account-server",
+                    accountId: detail.id,
+                  })
+                }
+              >
+                {t("settings.editServerParams")}
+              </button>
+            )
+          )}
+          <button
+            type="button"
+            className="btn btn-secondary btn-sm"
+            onClick={() =>
+              onOpenOverlay({ type: "diagnostics", accountId: detail.id })
+            }
+          >
+            {t("settings.connDiagnostics")}
+          </button>
+          <AsyncActionButton
+            size="sm"
+            status={saveStatus}
+            idleLabel={t("settings.saveIdentityIdle")}
+            loadingLabel={t("settings.saveIdentityLoading")}
+            successLabel={t("settings.saveIdentitySuccess")}
+            errorLabel={t("settings.saveIdentityError")}
+            onSuccessHoldEnd={onResetSaveStatus}
+            onClick={onSave}
+          />
+        </div>
+      </div>
     </>
   );
 }

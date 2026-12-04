@@ -84,3 +84,6 @@ type ProfileSwitchResult struct {
 	Profile  ProfileSummary     `json:"profile"`
 	Settings config.AppSettings `json:"settings"`
 }
+
+func (m *Manager) PauseForMigration()          { m.Close() }
+func (m *Manager) ResumeAfterMigration() error { return m.InitStartup() }

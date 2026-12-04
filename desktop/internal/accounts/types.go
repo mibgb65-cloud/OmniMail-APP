@@ -3,6 +3,8 @@ package accounts
 import (
 	"fmt"
 	"time"
+
+	"omnimail/internal/config"
 )
 
 type ServerEndpoint struct {
@@ -40,31 +42,35 @@ type EmailAccountDTO struct {
 	HasCredential     bool           `json:"hasCredential"`
 	SendMode          SendMode       `json:"sendMode"`
 	Protocol          string         `json:"protocol"`
+	ProxyMode         string         `json:"proxyMode"`
+	ProxyProtocol     string         `json:"proxyProtocol,omitempty"`
+	ProxyAddress      string         `json:"proxyAddress,omitempty"`
 	JmapSessionURL    string         `json:"jmapSessionUrl,omitempty"`
 	JmapPushState     string         `json:"jmapPushState,omitempty"`
 	JmapEmailState    string         `json:"jmapEmailState,omitempty"`
 }
 
 type ConnectRequest struct {
-	ID              string `json:"id,omitempty"`
-	Name            string `json:"name"`
-	ShortTag        string `json:"shortTag"`
-	Email           string `json:"email"`
-	Username        string `json:"username,omitempty"`
-	Provider        string `json:"provider"`
-	AuthMode        string `json:"authMode"`
-	Secret          string `json:"secret"`
-	SenderName      string `json:"senderName"`
-	ImapHost        string `json:"imapHost"`
-	ImapPort        int    `json:"imapPort"`
-	ImapSecurity    string `json:"imapSecurity"`
-	SmtpHost        string `json:"smtpHost"`
-	SmtpPort        int    `json:"smtpPort"`
-	SmtpSecurity    string `json:"smtpSecurity"`
-	CertFingerprint string `json:"certFingerprint,omitempty"`
-	SkipProbe       bool   `json:"skipProbe,omitempty"`
-	Protocol        string `json:"protocol,omitempty"`
-	JmapSessionURL  string `json:"jmapSessionUrl,omitempty"`
+	Proxy           *config.AccountProxy `json:"proxy,omitempty"`
+	ID              string               `json:"id,omitempty"`
+	Name            string               `json:"name"`
+	ShortTag        string               `json:"shortTag"`
+	Email           string               `json:"email"`
+	Username        string               `json:"username,omitempty"`
+	Provider        string               `json:"provider"`
+	AuthMode        string               `json:"authMode"`
+	Secret          string               `json:"secret"`
+	SenderName      string               `json:"senderName"`
+	ImapHost        string               `json:"imapHost"`
+	ImapPort        int                  `json:"imapPort"`
+	ImapSecurity    string               `json:"imapSecurity"`
+	SmtpHost        string               `json:"smtpHost"`
+	SmtpPort        int                  `json:"smtpPort"`
+	SmtpSecurity    string               `json:"smtpSecurity"`
+	CertFingerprint string               `json:"certFingerprint,omitempty"`
+	SkipProbe       bool                 `json:"skipProbe,omitempty"`
+	Protocol        string               `json:"protocol,omitempty"`
+	JmapSessionURL  string               `json:"jmapSessionUrl,omitempty"`
 }
 
 type UpdateRequest struct {
@@ -111,4 +117,8 @@ func VaultImapPassKey(accountID string) string {
 
 func VaultSmtpPassKey(accountID string) string {
 	return "account:" + accountID + ":smtp_pass"
+}
+
+func VaultProxyPassKey(accountID string) string {
+	return "account:" + accountID + ":proxy_pass"
 }

@@ -81,9 +81,10 @@ func (tm *TokenManager) RefreshRejectedGmailToken(ctx context.Context, vault *se
 func (tm *TokenManager) getMailAccessToken(
 	ctx context.Context, vault *security.Vault, accountID, provider, fallbackClientID, rejected string,
 ) (string, error) {
-	key := "mail:" + accountID
+	proxyTag := sysproxy.ContextProxyCacheKey(ctx)
+	key := "mail:" + accountID + ":" + proxyTag
 	if rejected != "" {
-		key = "mail-rejected:" + accountID
+		key = "mail-rejected:" + accountID + ":" + proxyTag
 	}
 	val, err, _ := tm.sf.Do(key, func() (any, error) {
 		unlock := tm.lockToken(accountID)
@@ -124,7 +125,8 @@ func (tm *TokenManager) getMailAccessToken(
 		}
 		tm.mu.RUnlock()
 
-		httpClient := sysproxy.NewHTTPClient(25 * time.Second)
+		httpClient := sysproxy.NewHTTPClientForContext(ctx, 25*time.Second)
+		defer httpClient.CloseIdleConnections()
 		httpClient.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
 		if effProvider == "outlook" {
 			if err := refreshExchangeToken(ctx, httpClient, oauthCfg.Endpoint.TokenURL, cid, &stored); err != nil {
@@ -143,6 +145,9 @@ func (tm *TokenManager) getMailAccessToken(
 		})
 		refreshed, err := src.Token()
 		if err != nil {
+			if apperr.CodeOf(err) == apperr.CodeProxyUnreachable {
+				return "", apperr.New(apperr.CodeProxyUnreachable, "无法通过代理连接邮箱授权服务")
+			}
 			if isOAuthReauthRequiredError(err) {
 				return "", apperr.New(apperr.CodeAuthExpired, "邮箱授权已失效或需要重新确认权限，请重新验证")
 			}

@@ -117,7 +117,7 @@ func buildConversationPage(db *sql.DB, c conversationRows, start, end int, atts 
 		r := rows[i]
 		b := buildChatBubble(c.bubbleHeader(start+i, atts), r, c.kind, blockRemoteImages, meta[r.id])
 		if inlineBudget > 0 && b.PreferRichHTML {
-			b.BodyHTML = renderChatBubbleHTML(r.bodyHTML, b.RemoteImagesAllowed)
+			b.BodyHTML = renderChatBubbleHTML(r.id, r.bodyHTML, b.RemoteImagesAllowed)
 			inlineBudget--
 		}
 		out.Messages[i] = b

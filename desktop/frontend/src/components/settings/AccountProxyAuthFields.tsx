@@ -1,0 +1,128 @@
+import { useState } from "react";
+import { useI18n } from "../../i18n";
+import type { AccountProxy } from "../../services/accountProxyApi";
+import { Icon } from "../common/Icon";
+import { PasswordInput } from "../common/PasswordInput";
+
+export function AccountProxyAuthFields({
+  value,
+  disabled,
+  onChange,
+}: {
+  value: AccountProxy;
+  disabled?: boolean;
+  onChange: (next: AccountProxy) => void;
+}) {
+  const { t } = useI18n();
+  const hasSavedPwd =
+    Boolean(value.hasPassword || value.copyFromAccountId) &&
+    !value.clearPassword;
+  const [open, setOpen] = useState(() =>
+    Boolean(value.username?.trim() || value.password || value.hasPassword),
+  );
+  const showFields =
+    open ||
+    Boolean(value.username?.trim() || value.password || value.hasPassword);
+  const missingUser = Boolean(value.password && !(value.username ?? "").trim());
+
+  return (
+    <div className="col gap-8">
+      <div className="account-proxy-auth-head">
+        <button
+          type="button"
+          className="btn btn-secondary btn-sm"
+          disabled={disabled}
+          aria-expanded={showFields}
+          onClick={() => setOpen((prev) => !prev)}
+        >
+          <Icon name="lock" size={13} />
+          <span>{t("networkProxy.accountAuthToggle")}</span>
+          <Icon name="chevronDown" size={12} />
+        </button>
+        {hasSavedPwd && (
+          <button
+            type="button"
+            className="btn btn-secondary btn-sm"
+            disabled={disabled}
+            onClick={() =>
+              onChange({
+                ...value,
+                password: "",
+                hasPassword: false,
+                clearPassword: true,
+                copyFromAccountId: "",
+              })
+            }
+          >
+            {t("networkProxy.accountClearPassword")}
+          </button>
+        )}
+      </div>
+
+      {showFields && (
+        <div className="network-proxy-fields">
+          <label className="pcm-field">
+            <span className="pcm-label">
+              {t("networkProxy.accountUsername")}
+            </span>
+            <input
+              className="input"
+              value={value.username ?? ""}
+              disabled={disabled}
+              autoComplete="off"
+              spellCheck={false}
+              maxLength={256}
+              placeholder={t("networkProxy.accountUsernamePlaceholder")}
+              onChange={(e) =>
+                onChange({
+                  ...value,
+                  username: e.target.value,
+                  copyFromAccountId: "",
+                })
+              }
+            />
+          </label>
+          <div className="pcm-field">
+            <label className="pcm-label">
+              {t("networkProxy.accountPassword")}
+            </label>
+            <PasswordInput
+              value={value.password ?? ""}
+              disabled={disabled}
+              ariaLabel={t("networkProxy.accountPassword")}
+              badgeText={
+                hasSavedPwd && !value.password
+                  ? t("networkProxy.accountPasswordSavedPill")
+                  : undefined
+              }
+              placeholder={t(
+                hasSavedPwd
+                  ? "networkProxy.accountPasswordSavedPlaceholder"
+                  : "networkProxy.accountPasswordPlaceholder",
+              )}
+              onChange={(password) =>
+                onChange({
+                  ...value,
+                  password,
+                  clearPassword: false,
+                  copyFromAccountId: "",
+                })
+              }
+            />
+          </div>
+        </div>
+      )}
+
+      {value.clearPassword && !value.password && (
+        <p className="text-xs text-muted">
+          {t("networkProxy.accountPasswordClearedHint")}
+        </p>
+      )}
+      {missingUser && (
+        <div role="alert" className="network-proxy-feedback" data-tone="error">
+          {t("networkProxy.accountUserRequiredForPass")}
+        </div>
+      )}
+    </div>
+  );
+}

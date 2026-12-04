@@ -38,6 +38,9 @@ func discoverWellKnown(ctx context.Context, client *http.Client, endpoint string
 	defer cancel()
 	res, err := request(ctx, &safeClient, http.MethodGet, endpoint, "", "application/json", nil, nil)
 	if err != nil {
+		if apperr.CodeOf(err) == apperr.CodeProxyUnreachable {
+			return "", err
+		}
 		return "", apperr.Wrap(apperr.CodeJMAPDiscoveryFailed, "无法自动发现 JMAP Session，请检查域名或手动填写端点", err)
 	}
 	defer res.Body.Close()

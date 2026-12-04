@@ -36,3 +36,29 @@ func listResumableFullSyncs(db *sql.DB) ([]FullSyncStateDTO, error) {
 	}
 	return pending, rows.Err()
 }
+
+func (m *Manager) restartFullSyncForAccounts(sess *profilemgr.Session, ids []string) {
+	if sess == nil || len(ids) == 0 {
+		return
+	}
+	for _, id := range ids {
+		m.mu.Lock()
+		r := m.fullSyncJobs[id]
+		if r != nil {
+			r.cancel()
+		}
+		m.mu.Unlock()
+		if r != nil {
+			<-r.done
+		}
+		var includeJunk bool
+		var state string
+		if err := sess.DB.QueryRow(`SELECT state, include_junk FROM full_sync_jobs WHERE account_id=?`, id).Scan(&state, &includeJunk); err == nil && state == string(FullSyncRunning) {
+			m.fullSyncControl.Lock()
+			if m.sess == sess && sess.Ctx.Err() == nil {
+				_ = m.launchFullSyncForAccount(sess, id, includeJunk)
+			}
+			m.fullSyncControl.Unlock()
+		}
+	}
+}

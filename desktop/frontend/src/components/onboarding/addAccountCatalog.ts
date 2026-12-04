@@ -136,7 +136,22 @@ export function resolveProviderTargetOverlay(
   return { type: "provider-guide", provider: item.id };
 }
 
-export function isConnectSuiteOverlay(ov: OverlayModal): boolean {
+export type ConnectSuiteOverlayModal = Extract<
+  OverlayModal,
+  {
+    type:
+      | "add-account"
+      | "provider-guide"
+      | "oauth-flow"
+      | "manual-imap"
+      | "muse-connect"
+      | "workbuddy-connect";
+  }
+>;
+
+export function isConnectSuiteOverlay(
+  ov: OverlayModal,
+): ov is ConnectSuiteOverlayModal {
   return (
     ov.type === "add-account" ||
     ov.type === "provider-guide" ||
@@ -148,7 +163,13 @@ export function isConnectSuiteOverlay(ov: OverlayModal): boolean {
 }
 
 export function resolveConnectSuiteStageKey(ov: OverlayModal): string {
-  if (ov.type === "provider-guide" || ov.type === "oauth-flow") {
+  if (ov.type === "oauth-flow") {
+    const suffix = ov.restoreTaskId ?? ov.accountId;
+    return suffix
+      ? `${ov.type}:${ov.provider}:${suffix}`
+      : `${ov.type}:${ov.provider}`;
+  }
+  if (ov.type === "provider-guide") {
     return ov.restoreTaskId
       ? `${ov.type}:${ov.provider}:${ov.restoreTaskId}`
       : `${ov.type}:${ov.provider}`;

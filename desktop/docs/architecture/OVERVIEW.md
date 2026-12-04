@@ -1,5 +1,12 @@
 # 架构概览
 
+### 账户网络与代理
+
+- SQLite v18 `account_proxies` 保存账户级 `custom`（专用代理）与 `off`（强制直连）覆盖项，代理密码独立加密存储于当前空间 `secrets.vault`（`account:<id>:proxy_pass`），无记录即继承工作空间，随账户删除级联清理。路由注册表采用无锁库外 I/O 与代际计数，修改账户策略时仅撤销并重连该账户（含全量历史同步与待发队列唤醒）；修改空间全局代理时仅重连继承策略的账户。
+- 邮件协议、后台全量与联系人历史回填、附件下载、OAuth 令牌刷新及 Gmail/Graph/JMAP 发件共用按账户的 TCP/HTTP 选路；专用模式严格阻断回退、忽略系统绕过列表且禁用本机 MX/SRV 邮箱域名发现。放行邮件外链图片时，`RestoreRemoteImagesProxied` 将 `<img data-omnimail-src>`、`data-omnimail-bg` 与 CSS `omnimail-css-url` 统一改写至 `/omnimail-remote-image/`，由后端校验邮件归属与公网目标（禁内网/回环 SSRF、禁 SVG、剥离敏感头）并经所属账户代理（明文 `http://` 走标准 HTTP 代理转发）流式返回。OAuth 本机回调、外部浏览器自身登录页、Muse Mail、WorkBuddy 与应用级 AI/更新器不属于账户邮件协议连接。
+- OAuth 唤起外部浏览器前对专用代理执行握手与鉴权预检（未就绪立即阻断打开浏览器）；`FlowOptions` 分离普通 `login_hint` 与 Outlook 主邮箱兼容模式以保留 OIDC 身份声明，Outlook 备用 SMTP 节点探测复用同一代理上下文。
+- 代理不可达或路由切换撤销连接且确认零字节送出时，`outbox_jobs` 保持退避重试且不消耗重试预算；已提交但未收到最终确认的邮件不自动重发。
+
 ### 未读状态与通知
 
 - SQLite v6 为未读作用域和 IMAP 待写回队列建立索引。全部已读在同一事务内选取实际未读 ID、更新邮件、重算会话并入队；撤销只针对返回的 ID。未确认的小批操作在事务内复核 50 封阈值，避免并发收信绕过确认。

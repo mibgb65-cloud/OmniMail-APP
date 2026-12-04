@@ -4,17 +4,20 @@ import { resolveSidebarAccountTitle } from "../../utils/accountDisplay";
 import { Icon } from "../common/Icon";
 import { ProviderIcon } from "../common/ProviderIcon";
 import { AccountDetailView } from "./AccountDetailView";
+import { MuseAccountsSection } from "./MuseAccountsSection";
 import { OAuthClientIdCard } from "./OAuthClientIdCard";
 import { WorkBuddyAccountsSection } from "./WorkBuddyAccountsSection";
 
 export function AccountsTab({
   selectedAccountId,
+  focusProxy,
   onSelectAccount,
 }: {
   selectedAccountId?: string;
+  focusProxy?: boolean;
   onSelectAccount: (id?: string) => void;
 }) {
-  const { workspace, museStore } = useApp();
+  const { workspace } = useApp();
   const { lang, t, formatTime } = useI18n();
 
   if (
@@ -24,6 +27,7 @@ export function AccountsTab({
     return (
       <AccountDetailView
         accountId={selectedAccountId}
+        focusProxy={focusProxy}
         onBack={() => onSelectAccount(undefined)}
       />
     );
@@ -84,6 +88,25 @@ export function AccountsTab({
                       {t("onboarding.oauthOutlookGraphBadge")}
                     </span>
                   )}
+                  {acc.proxyMode === "custom" && (
+                    <span className="pill pill-neutral">
+                      {t("networkProxy.accountCustom")}
+                    </span>
+                  )}
+                  {acc.proxyMode === "off" && (
+                    <span className="pill pill-neutral">
+                      {t("networkProxy.accountOff")}
+                    </span>
+                  )}
+                  {acc.status === "error" && (
+                    <span className="pill pill-danger">
+                      {t(
+                        acc.lastError?.includes("[ERR_PROXY_UNREACHABLE]")
+                          ? "networkProxy.accountPaused"
+                          : "sidebar.statusError",
+                      )}
+                    </span>
+                  )}
                 </div>
                 <div className="text-xs text-muted">
                   {t("settings.accountRowSub", {
@@ -108,6 +131,7 @@ export function AccountsTab({
                         type: "oauth-flow",
                         provider: acc.provider,
                         stage: "waiting",
+                        accountId: acc.id,
                       });
                     }}
                   >
@@ -137,51 +161,7 @@ export function AccountsTab({
       <OAuthClientIdCard
         key={`${workspace.settings.oauthOutlookClientId ?? ""}|${workspace.settings.oauthGoogleClientId ?? ""}`}
       />
-
-      {museStore.status.bound && museStore.status.verifiedEmail && (
-        <div className="settings-card">
-          <div className="row-between">
-            <div className="row" style={{ gap: 12 }}>
-              <ProviderIcon provider="muse" size={30} />
-              <div>
-                <div className="row" style={{ gap: 6 }}>
-                  <strong style={{ fontSize: 14 }}>
-                    {museStore.status.accountName ||
-                      t("muse.settingsCardTitle")}
-                  </strong>
-                  <span className="pill pill-accent">
-                    {t("muse.addModalCardBadge")}
-                  </span>
-                </div>
-                <div className="text-xs text-muted">
-                  {t("muse.settingsCardSub", {
-                    email: museStore.status.verifiedEmail,
-                  })}
-                </div>
-              </div>
-            </div>
-            <div className="row" style={{ gap: 8 }}>
-              <button
-                type="button"
-                className="btn btn-secondary btn-sm"
-                onClick={() => {
-                  workspace.setOverlay({ type: "none" });
-                  workspace.setScreen("muse");
-                }}
-              >
-                {t("muse.openViewBtn")}
-              </button>
-              <button
-                type="button"
-                className="btn btn-ghost btn-sm"
-                onClick={() => void museStore.disconnect()}
-              >
-                {t("muse.disconnectBtn")}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <MuseAccountsSection />
     </div>
   );
 }

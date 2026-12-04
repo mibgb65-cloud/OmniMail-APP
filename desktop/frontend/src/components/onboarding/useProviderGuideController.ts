@@ -6,25 +6,31 @@ import {
   type ConnectionTestReport,
 } from "../../services/backendClient";
 import { useApp } from "../../state/AppContext";
+import {
+  inheritedProxy,
+  validProxyDraft,
+  type AccountProxy,
+} from "../../services/accountProxyApi";
 import type { ProviderGuideDraftSnapshot } from "../../state/useAccountConnectStore";
 import type { ProviderId } from "../../types/account";
 import { resolveConciseProviderLabel } from "../../utils/accountDisplay";
 import type { AsyncActionStatus } from "../common/AsyncActionButton";
-import {
-  validJmapCredential,
-  type JmapConnection,
-} from "../common/jmap/jmapConnection";
+import type { JmapConnection } from "../common/jmap/jmapConnection";
 import { resolveAccountName } from "./ProviderConnectShell";
+import {
+  buildProviderConnectRequest,
+  isProviderGuideFormReady,
+} from "./providerConnectEndpoints";
 
 export function useProviderGuideController(
   provider: ProviderId,
   restoreTaskId?: string,
+  initialProxy?: AccountProxy,
 ) {
   const { workspace, connectStore } = useApp();
   const { lang } = useI18n();
   const rawMeta = findProviderCatalogItem(provider);
   const meta = localizeProviderPreset(rawMeta, lang);
-
   const restored = restoreTaskId
     ? connectStore.getTask(restoreTaskId)
     : undefined;
@@ -42,6 +48,9 @@ export function useProviderGuideController(
     () => restoredDraft?.detectedMx ?? null,
   );
   const [secret, setSecret] = useState(() => restoredDraft?.secret ?? "");
+  const [proxy, setProxy] = useState(
+    () => initialProxy ?? restoredDraft?.proxy ?? inheritedProxy,
+  );
   const [jmap, setJmap] = useState<JmapConnection>(
     () =>
       restoredDraft?.jmap ?? {
@@ -71,12 +80,14 @@ export function useProviderGuideController(
   );
 
   const isJmap = meta.protocol === "jmap";
-  const formReady = isJmap
-    ? /^[^\s@]+@[^\s@]+$/.test(email.trim()) &&
-      validJmapCredential(jmap, secret)
-    : email.trim().includes("@") &&
-      secret.trim().length >= 4 &&
-      Boolean(imapHost.trim() && smtpHost.trim());
+  const formReady = isProviderGuideFormReady(
+    isJmap,
+    email,
+    secret,
+    imapHost,
+    smtpHost,
+    jmap,
+  );
 
   const bindField =
     <T>(setter: (v: T) => void) =>
@@ -86,8 +97,10 @@ export function useProviderGuideController(
     };
 
   const autoResolveEmail = async (val: string) => {
-    if (isJmap || !val.includes("@")) return;
-    const p = await accountApi.resolveProviderByEmail(val).catch(() => null);
+    if (isJmap || !val.includes("@") || !validProxyDraft(proxy)) return;
+    const p = await accountApi
+      .resolveProviderByEmail(val, proxy)
+      .catch(() => null);
     if (!p?.defaultImapHost) return;
     setImapHost(p.defaultImapHost);
     setImapPort(p.defaultImapPort || 993);
@@ -107,7 +120,7 @@ export function useProviderGuideController(
   };
 
   const handleTestAndConnect = () => {
-    if (!formReady) return;
+    if (!formReady || !validProxyDraft(proxy)) return;
     const trimmedEmail = email.trim();
     const resolvedName = resolveAccountName(
       accountName,
@@ -123,40 +136,17 @@ export function useProviderGuideController(
       userEditedName,
       detectedMx,
       secret,
+      proxy,
       imapHost: imapHost.trim(),
       imapPort,
       smtpHost: smtpHost.trim(),
       smtpPort,
       jmap: isJmap ? jmap : undefined,
     };
-    const req = {
-      name: resolvedName,
-      shortTag: resolvedName.slice(0, 10),
-      email: trimmedEmail,
-      provider,
-      authMode: meta.authMode === "oauth" ? "app-password" : meta.authMode,
-      secret,
-      senderName: trimmedEmail.split("@")[0],
-      imapHost: imapHost.trim(),
-      imapPort,
-      imapSecurity: imapPort === 143 ? "STARTTLS" : "SSL/TLS",
-      smtpHost: smtpHost.trim(),
-      smtpPort,
-      smtpSecurity: smtpPort === 587 ? "STARTTLS" : "SSL/TLS",
-      ...(isJmap
-        ? {
-            protocol: "jmap",
-            jmapSessionUrl: jmap.sessionUrl.trim(),
-            certFingerprint: jmap.certFingerprint?.trim(),
-            authMode: jmap.authMode,
-            username: jmap.authMode === "basic" ? jmap.username.trim() : "",
-          }
-        : {}),
-    };
     connectStore.startCredentialConnect({
       replaceTaskId: restoreTaskId,
       draft,
-      req,
+      req: buildProviderConnectRequest(draft, resolvedName, meta.authMode),
       accountName: resolvedName,
     });
     setSecret("");
@@ -167,6 +157,8 @@ export function useProviderGuideController(
   };
 
   return {
+    proxy,
+    setProxy,
     workspace,
     meta,
     email,

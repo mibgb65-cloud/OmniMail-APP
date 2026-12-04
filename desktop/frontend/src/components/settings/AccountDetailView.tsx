@@ -7,23 +7,26 @@ import {
   resolveConciseProviderLabel,
   resolveSidebarAccountTitle,
 } from "../../utils/accountDisplay";
-import {
-  AsyncActionButton,
-  type AsyncActionStatus,
-} from "../common/AsyncActionButton";
+import type { AsyncActionStatus } from "../common/AsyncActionButton";
 import { Icon } from "../common/Icon";
 import { ProviderIcon } from "../common/ProviderIcon";
-import { AccountConnectionSummary } from "./AccountConnectionSummary";
+import {
+  AccountConnectionSummary,
+  AccountStatusPill,
+} from "./AccountConnectionSummary";
 import { AccountIdentityFields } from "./AccountIdentityFields";
+import { AccountProxyCard } from "./AccountProxyCard";
 import { FullHistorySyncCard } from "./FullHistorySyncCard";
 import { JmapAccountCard } from "./JmapAccountCard";
 import { RemoveAccountCard } from "./RemoveAccountCard";
 
 export function AccountDetailView({
   accountId,
+  focusProxy,
   onBack,
 }: {
   accountId: string;
+  focusProxy?: boolean;
   onBack: () => void;
 }) {
   const { workspace, toastStore } = useApp();
@@ -46,7 +49,7 @@ export function AccountDetailView({
   const pushErr = (err: unknown) =>
     toastStore.pushToast({
       tone: "danger",
-      title: parseBackendError(err).message,
+      title: parseBackendError(err, lang).message,
     });
 
   const saveMeta = async () => {
@@ -89,12 +92,6 @@ export function AccountDetailView({
     }
   };
 
-  const statusMeta =
-    detail.status === "connected"
-      ? { tone: "pill-success", text: t("settings.statusHealthy") }
-      : detail.status === "auth-expired"
-        ? { tone: "pill-danger", text: t("settings.statusExpired") }
-        : { tone: "pill-warning", text: t("settings.statusSyncing") };
   const openOverlay = workspace.setOverlay;
   const isDefault = workspace.settings.defaultSendAccountId === detail.id;
   const headerTitle = resolveSidebarAccountTitle(detail, lang);
@@ -125,7 +122,7 @@ export function AccountDetailView({
               <AccountConnectionSummary account={detail} />
             </div>
           </div>
-          <span className={`pill ${statusMeta.tone}`}>{statusMeta.text}</span>
+          <AccountStatusPill account={detail} />
         </div>
 
         <AccountIdentityFields
@@ -135,52 +132,19 @@ export function AccountDetailView({
           senderName={senderName}
           replyTo={replyTo}
           signature={signature}
+          saveStatus={saveStatus}
           onDisplayNameChange={setDisplayName}
           onSenderNameChange={setSenderName}
           onReplyToChange={setReplyTo}
           onSignatureChange={setSignature}
+          onResetSaveStatus={() => setSaveStatus("idle")}
+          onSave={() => void saveMeta()}
+          onOpenOverlay={openOverlay}
         />
-
-        <div className="row-between" style={{ flexWrap: "wrap", gap: 8 }}>
-          <div className="text-xs text-muted">
-            {t("settings.renameQuickTip")}
-          </div>
-          <div className="row" style={{ gap: 8 }}>
-            {detail.protocol !== "jmap" && (
-              <button
-                type="button"
-                className="btn btn-secondary btn-sm"
-                onClick={() =>
-                  openOverlay({ type: "account-server", accountId: detail.id })
-                }
-              >
-                {t("settings.editServerParams")}
-              </button>
-            )}
-            <button
-              type="button"
-              className="btn btn-secondary btn-sm"
-              onClick={() =>
-                openOverlay({ type: "diagnostics", accountId: detail.id })
-              }
-            >
-              {t("settings.connDiagnostics")}
-            </button>
-            <AsyncActionButton
-              size="sm"
-              status={saveStatus}
-              idleLabel={t("settings.saveIdentityIdle")}
-              loadingLabel={t("settings.saveIdentityLoading")}
-              successLabel={t("settings.saveIdentitySuccess")}
-              errorLabel={t("settings.saveIdentityError")}
-              onSuccessHoldEnd={() => setSaveStatus("idle")}
-              onClick={() => void saveMeta()}
-            />
-          </div>
-        </div>
       </div>
 
       {detail.protocol === "jmap" && <JmapAccountCard account={detail} />}
+      <AccountProxyCard key={detail.id} account={detail} focus={focusProxy} />
       <FullHistorySyncCard accountId={detail.id} />
       <RemoveAccountCard
         onRemove={() =>

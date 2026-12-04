@@ -6,8 +6,11 @@ import type { MailItem } from "../../../types/mail";
 import { Icon } from "../../common/Icon";
 
 export function ReaderOutboxBanners({ mail }: { mail: MailItem }) {
-  const { t, formatTime } = useI18n();
+  const { t, lang, formatTime } = useI18n();
   const { workspace, mailStore, composeStore, toastStore } = useApp();
+  const outboxProxyErr = Boolean(
+    mail.outboxError?.includes("ERR_PROXY_UNREACHABLE"),
+  );
 
   return (
     <>
@@ -99,7 +102,7 @@ export function ReaderOutboxBanners({ mail }: { mail: MailItem }) {
             <Icon name="alertCircle" size={16} />
             <span>
               <strong>{t("reader.outboxErrorPrefix")}</strong>
-              {mail.outboxError}
+              {parseBackendError(mail.outboxError, lang).message}
             </span>
           </div>
           <div style={{ display: "flex", gap: 6 }}>
@@ -138,13 +141,26 @@ export function ReaderOutboxBanners({ mail }: { mail: MailItem }) {
               type="button"
               className="btn btn-sm btn-secondary"
               onClick={() =>
-                workspace.setOverlay({
-                  type: "diagnostics",
-                  accountId: mail.accountId,
-                })
+                workspace.setOverlay(
+                  outboxProxyErr
+                    ? {
+                        type: "settings",
+                        tab: "accounts",
+                        accountId: mail.accountId,
+                        focusProxy: true,
+                      }
+                    : {
+                        type: "diagnostics",
+                        accountId: mail.accountId,
+                      },
+                )
               }
             >
-              {t("reader.connDiagnostics")}
+              {t(
+                outboxProxyErr
+                  ? "networkProxy.configureAccountProxy"
+                  : "reader.connDiagnostics",
+              )}
             </button>
           </div>
         </div>

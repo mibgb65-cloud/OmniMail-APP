@@ -10,6 +10,7 @@ import (
 
 	"omnimail/internal/apperr"
 	"omnimail/internal/security"
+	"omnimail/internal/sysproxy"
 )
 
 type ProbeStepResult struct {
@@ -40,6 +41,7 @@ func TestConnection(ctx context.Context, cfg EndpointConfig) ConnectionTestRepor
 }
 
 func TestConnectionWithSendProbe(ctx context.Context, cfg EndpointConfig, sendLabel string, sendProbe func(context.Context) error) ConnectionTestReport {
+	ctx = sysproxy.WithAccountProxy(sysproxy.WithRoute(ctx, cfg.Route), cfg.Proxy)
 	steps := []ProbeStepResult{
 		{Stage: "dns", Label: "DNS 解析与端口连通"},
 		{Stage: "tls", Label: "TLS 安全握手与证书"},
@@ -119,6 +121,9 @@ func TestConnectionWithSendProbe(ctx context.Context, cfg EndpointConfig, sendLa
 	steps[2].OK = true
 	steps[2].Detail = fmt.Sprintf("IMAP 认证成功，识别到 %d 个远端文件夹", len(mboxes))
 
+	if cfg.ReceiveOnly {
+		return ConnectionTestReport{OK: true, Summary: "收件通道验证通过（仅收件）", Steps: steps[:3], DiscoveredMailboxes: len(mboxes)}
+	}
 	if sendProbe != nil {
 		now := time.Now()
 		err := sendProbe(ctx)

@@ -126,7 +126,7 @@ func (w *SyncWorker) runSyncCycleWithMode(mode triggerMode, source string) error
 		return w.runJMAPSync(accDTO, start)
 	}
 	if err != nil {
-		w.reportStatus("auth-expired", formatStageLastError("读取邮箱凭据失败", err), 0)
+		w.reportStatus(classifyConnectStatus(err), formatStageLastError("读取邮箱凭据失败", err), 0)
 		w.emitSyncProgress("failed", "未能读取邮箱凭据")
 		AppendSyncLog(w.sess.DB, w.sess.ProfileDir, w.accountID, "IMAP", "error", "auth", time.Since(start).Milliseconds(), "读取邮箱凭据失败", err.Error())
 		return err

@@ -11,7 +11,6 @@ import (
 	"omnimail/internal/jmap"
 	"omnimail/internal/mailproto"
 	"omnimail/internal/oauth"
-	"omnimail/internal/outbox"
 	"omnimail/internal/profilemgr"
 	"omnimail/internal/security"
 	"omnimail/internal/sysproxy"
@@ -76,6 +75,13 @@ func RunAccountDiagnostics(ctx context.Context, sess *profilemgr.Session, tm *oa
 	ep, dto, err := accounts.ResolveEndpointConfig(ctx, sess.DB, sess.Vault, tm, accountID)
 	proxyHint := connectionProxyHint()
 	if dto.Protocol == "jmap" {
+		ctx, err = accounts.ContextWithProxy(ctx, sess.DB, dto.ID)
+		if err != nil {
+			return DiagnosticReport{}, err
+		}
+		if r := sysproxy.RouteFromContext(ctx); r != nil {
+			proxyHint = accountProxyHint(r.Proxy)
+		}
 		cfg := accounts.JMAPConnectRequest(dto)
 		if sess.Vault != nil {
 			cfg.Secret, _ = sess.Vault.Get(accounts.VaultJMAPKey(dto.ID))
@@ -89,16 +95,11 @@ func RunAccountDiagnostics(ctx context.Context, sess *profilemgr.Session, tm *oa
 	if err != nil {
 		return DiagnosticReport{}, err
 	}
+	ep.ReceiveOnly = dto.SendMode == accounts.SendReceiveOnly
+	proxyHint = accountProxyHint(ep.Proxy)
 	probeCtx, cancel := context.WithTimeout(ctx, 25*time.Second)
 	defer cancel()
-	var rep mailproto.ConnectionTestReport
-	if dto.SendMode == accounts.SendGmailAPI {
-		rep = mailproto.TestConnectionWithSendProbe(probeCtx, ep, "Gmail API · HTTPS 443", func(ctx context.Context) error {
-			return outbox.ProbeGmailAPI(ctx, ep.Secret)
-		})
-	} else {
-		rep = mailproto.TestConnection(probeCtx, ep)
-	}
+	rep := probeAccountEndpoint(probeCtx, sess, tm, dto, ep)
 	steps := append([]mailproto.ProbeStepResult{}, rep.Steps...)
 	overallOK := rep.OK
 	summary := security.RedactSensitive(rep.Summary)
@@ -129,24 +130,6 @@ func RunAccountDiagnostics(ctx context.Context, sess *profilemgr.Session, tm *oa
 		Summary:   summary,
 		Steps:     steps,
 	}, nil
-}
-
-func connectionProxyHint() string {
-	policy := sysproxy.GetActiveProxyPolicy()
-	switch policy.Mode {
-	case "off":
-		return "强制直连"
-	case "custom":
-		if policy.Address == "" {
-			return "自定义代理配置无效，外部连接已阻止"
-		}
-		return "自定义代理（严格模式）：" + security.RedactSensitive(policy.Address)
-	default:
-		if detected, enabled := sysproxy.InspectSystemProxy(); enabled {
-			return "跟随系统代理，检测到：" + detected
-		}
-		return "跟随系统代理，未检测到代理"
-	}
 }
 
 func ListSyncLogs(db *sql.DB, f SyncLogFilter) ([]SyncLogEntry, error) {
