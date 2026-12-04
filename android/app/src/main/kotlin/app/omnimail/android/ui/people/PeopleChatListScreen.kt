@@ -1,0 +1,178 @@
+package app.omnimail.android.ui.people
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.unit.dp
+import app.omnimail.core.contract.model.ChatConversationKind
+import app.omnimail.core.contract.repository.OmniMailRepositoryBundle
+import app.omnimail.core.designsystem.component.ElevatedSheetSurface
+import app.omnimail.core.designsystem.component.OmniSearchBar
+import app.omnimail.core.designsystem.component.SecondaryTopBar
+import app.omnimail.core.designsystem.theme.OmniTheme
+import app.omnimail.core.designsystem.theme.parseHexColor
+
+/**
+ * 画板 11.01/02：People Chat 对话收件箱主页（真人对话 / 多人群聊 / 通知订阅胶囊 + VIP 置顶栏 + 会话列表）。
+ */
+@Composable
+fun PeopleChatListScreen(
+    spaceId: String,
+    bundle: OmniMailRepositoryBundle,
+    onBackToUnifiedInbox: () -> Unit,
+    onOpenChatThread: (String) -> Unit,
+    onOpenContacts: () -> Unit
+) {
+    val colors = OmniTheme.colors
+    val threads by bundle.peopleContacts.observePeopleThreads(spaceId).collectAsState(initial = emptyList())
+    val contacts by bundle.peopleContacts.observeContacts(spaceId).collectAsState(initial = emptyList())
+    var search by remember { mutableStateOf("") }
+    var selectedKind by remember { mutableStateOf<ChatConversationKind?>(null) }
+
+    val filtered = threads.filter { t ->
+        (selectedKind == null || t.kind == selectedKind) &&
+            (search.isBlank() || t.title.contains(search, true) || t.lastMessagePreview.contains(search, true))
+    }
+
+    Column(Modifier.fillMaxSize().background(colors.bgCanvas).statusBarsPadding()) {
+        SecondaryTopBar(
+            title = "对话收件箱",
+            subtitle = "跨邮箱同人自动归并 · 已剥离冗余签名引用",
+            onBack = onBackToUnifiedInbox,
+            actions = {
+                Row(
+                    modifier = Modifier.clip(RoundedCornerShape(999.dp)).background(colors.bgSubtle).padding(3.dp)
+                ) {
+                    Text(
+                        text = "邮件",
+                        style = OmniTheme.typography.microTabular,
+                        color = colors.textSecondary,
+                        modifier = Modifier.clip(RoundedCornerShape(999.dp)).clickable(onClick = onBackToUnifiedInbox).padding(horizontal = 9.dp, vertical = 4.dp)
+                    )
+                    Text(
+                        text = "对话",
+                        style = OmniTheme.typography.microTabular,
+                        color = colors.brandPrimaryInk,
+                        modifier = Modifier.clip(RoundedCornerShape(999.dp)).background(colors.brandAccent).padding(horizontal = 9.dp, vertical = 4.dp)
+                    )
+                }
+            }
+        )
+
+        OmniSearchBar(query = search, onQueryChange = { search = it }, placeholder = "搜索联系人、聊天话题或 #标签...")
+
+        Row(
+            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            listOf(
+                null to "真人对话 ${threads.count { it.kind == ChatConversationKind.DIRECT }}",
+                ChatConversationKind.GROUP_DISCUSSION to "多人讨论 ${threads.count { it.kind == ChatConversationKind.GROUP_DISCUSSION }}",
+                ChatConversationKind.SUBSCRIPTION_DIGEST to "通知收纳 ${threads.count { it.kind == ChatConversationKind.SUBSCRIPTION_DIGEST }}"
+            ).forEach { (kind, label) ->
+                val active = selectedKind == kind
+                Box(
+                    modifier = Modifier.clip(RoundedCornerShape(OmniTheme.radius.pill))
+                        .background(if (active) colors.brandPrimary else colors.bgCard)
+                        .border(1.dp, if (active) colors.brandPrimary else colors.borderDefault, RoundedCornerShape(OmniTheme.radius.pill))
+                        .clickable { selectedKind = kind }.padding(horizontal = 12.dp, vertical = 6.dp)
+                ) {
+                    Text(label, style = OmniTheme.typography.microTabular, color = if (active) colors.brandPrimaryInk else colors.textInk)
+                }
+            }
+        }
+
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            ElevatedSheetSurface {
+                Column(Modifier.padding(14.dp)) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        Text("★ VIP 特别关注人", style = OmniTheme.typography.microTabular, color = colors.statusWarning)
+                        Text("管理通讯录 >", style = OmniTheme.typography.microTabular, color = colors.brandAccent, modifier = Modifier.clickable(onClick = onOpenContacts))
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                        contacts.filter { !it.isBlocked }.forEach { c ->
+                            val av = parseHexColor(c.avatarHex, colors.brandAccent, ensureReadableOnDark = colors.isDark)
+                            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.clickable(onClick = onOpenContacts)) {
+                                Box(
+                                    modifier = Modifier.size(44.dp).clip(CircleShape).background(av.copy(alpha = 0.16f))
+                                        .border(if (c.isVip) 2.dp else 1.dp, if (c.isVip) av else colors.borderDefault, CircleShape),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(c.avatarText, style = OmniTheme.typography.senderUnread, color = av)
+                                }
+                                Spacer(Modifier.height(4.dp))
+                                Text(c.displayName, style = OmniTheme.typography.microTabular, color = colors.textInk)
+                            }
+                        }
+                    }
+                }
+            }
+
+            ElevatedSheetSurface {
+                filtered.forEachIndexed { idx, item ->
+                    val av = parseHexColor(item.avatarHex, colors.brandAccent, ensureReadableOnDark = colors.isDark)
+                    Row(
+                        modifier = Modifier.fillMaxWidth().clickable { onOpenChatThread(item.id) }.padding(14.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(Modifier.size(42.dp).clip(CircleShape).background(av.copy(alpha = 0.16f)), contentAlignment = Alignment.Center) {
+                            Text(item.avatarText, style = OmniTheme.typography.senderUnread, color = av)
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(item.title, style = OmniTheme.typography.senderUnread, color = colors.textInk)
+                                if (item.mergedAliases.isNotEmpty()) {
+                                    Spacer(Modifier.width(6.dp))
+                                    Text("跨2邮箱聚合", style = OmniTheme.typography.microTabular, color = colors.statusDanger)
+                                }
+                                Spacer(Modifier.weight(1f))
+                                Text(item.timeLabel, style = OmniTheme.typography.microTabular, color = colors.textMuted)
+                            }
+                            Spacer(Modifier.height(3.dp))
+                            Text(item.lastMessagePreview, style = OmniTheme.typography.captionSummary, color = colors.textSecondary, maxLines = 2)
+                        }
+                        if (item.unreadCount > 0) {
+                            Spacer(Modifier.width(8.dp))
+                            Box(Modifier.size(20.dp).clip(CircleShape).background(colors.brandAccent), contentAlignment = Alignment.Center) {
+                                Text("${item.unreadCount}", style = OmniTheme.typography.microTabular, color = colors.bgCard)
+                            }
+                        }
+                    }
+                    if (idx < filtered.lastIndex) {
+                        HorizontalDivider(color = colors.borderDefault, modifier = Modifier.padding(start = 68.dp))
+                    }
+                }
+            }
+        }
+    }
+}
