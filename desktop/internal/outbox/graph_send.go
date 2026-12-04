@@ -17,12 +17,37 @@ import (
 const outlookGraphSendURL = "https://graph.microsoft.com/v1.0/me/sendMail"
 const maxGraphRequestBytes = 4 * 1024 * 1024
 
+func ProbeGraphAPI(ctx context.Context, token string) error {
+	client := sysproxy.NewHTTPClientForContext(ctx, 15*time.Second)
+	defer client.CloseIdleConnections()
+	client.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+	// 元数据端点可验证 Graph 实际网络路径，不需要读取邮件或发送测试邮件。
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, "https://graph.microsoft.com/v1.0/$metadata", nil)
+	if err != nil {
+		return err
+	}
+	req.Header.Set("Authorization", "Bearer "+token)
+	resp, err := client.Do(req)
+	if apperr.CodeOf(err) == apperr.CodeProxyUnreachable {
+		return apperr.New(apperr.CodeProxyUnreachable, "代理无法连接 Microsoft Graph")
+	}
+	if err != nil {
+		return apperr.New(apperr.CodeConnFailed, "无法连接 Microsoft Graph")
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return apperr.New(apperr.CodeConnFailed, "Microsoft Graph 未通过连通性校验")
+	}
+	return nil
+}
+
 func (s *Scheduler) deliverGraph(ctx context.Context, sess *profilemgr.Session, accountID string, raw []byte, bcc []mailproto.EmailAddress) error {
 	token, err := s.tm.GetOutlookGraphToken(ctx, sess.Vault, accountID, "")
 	if err != nil {
 		return err
 	}
-	client := sysproxy.NewHTTPClient(45 * time.Second)
+	client := sysproxy.NewHTTPClientForContext(ctx, 45*time.Second)
+	defer client.CloseIdleConnections()
 	client.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
 	err = submitGraphMail(ctx, client, outlookGraphSendURL, token, raw, bcc)
 	if apperr.CodeOf(err) != apperr.CodeAuthExpired {
@@ -75,14 +100,22 @@ func submitGraphMail(ctx context.Context, client *http.Client, endpoint, token s
 		return err
 	}
 	body := base64.StdEncoding.EncodeToString(append([]byte(header), raw...))
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint, strings.NewReader(body))
+	payload := &sizedGmailMIME{reader: strings.NewReader(body), size: int64(len(body))}
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint, payload)
 	if err != nil {
 		return apperr.New(apperr.CodeInternal, "无法创建 Outlook 发件请求")
 	}
+	req.ContentLength = payload.size
 	req.Header.Set("Content-Type", "text/plain")
 	req.Header.Set("Authorization", "Bearer "+token)
 	resp, err := client.Do(req)
 	if err != nil {
+		if !payload.started.Load() {
+			if apperr.CodeOf(err) == apperr.CodeProxyUnreachable {
+				return apperr.New(apperr.CodeProxyUnreachable, "代理无法连接 Microsoft Graph")
+			}
+			return apperr.New(apperr.CodeConnFailed, "无法连接 Microsoft Graph，将按发件箱策略重试")
+		}
 		return graphDeliveryUnconfirmed()
 	}
 	defer resp.Body.Close()

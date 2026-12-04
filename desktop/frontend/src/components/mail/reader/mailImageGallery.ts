@@ -58,7 +58,12 @@ export function inferImageNameFromSrc(
   const clean = src.trim().replace(/[?#].*$/, "");
   if (!clean.startsWith("data:") && !clean.startsWith("blob:")) {
     const seg = clean.split("/").pop() ?? "";
-    if (seg && !seg.startsWith("dimg-") && !seg.includes("-att-")) {
+    if (
+      seg &&
+      seg !== "image" &&
+      !seg.startsWith("dimg-") &&
+      !seg.includes("-att-")
+    ) {
       try {
         return decodeURIComponent(seg);
       } catch {

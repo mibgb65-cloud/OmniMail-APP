@@ -5,6 +5,11 @@ import {
   type ConnectionTestReport,
 } from "../../services/backendClient";
 import { useApp } from "../../state/AppContext";
+import {
+  inheritedProxy,
+  validProxyDraft,
+  type AccountProxy,
+} from "../../services/accountProxyApi";
 import type { ManualImapDraftSnapshot } from "../../state/useAccountConnectStore";
 import type { ProviderId } from "../../types/account";
 import { resolveConciseProviderLabel } from "../../utils/accountDisplay";
@@ -23,7 +28,10 @@ const DEFAULT_MANUAL_FORM: ManualImapFormState = {
   security: "SSL/TLS",
 };
 
-export function useManualImapController(restoreTaskId?: string) {
+export function useManualImapController(
+  restoreTaskId?: string,
+  initialProxy?: AccountProxy,
+) {
   const { workspace, connectStore } = useApp();
   const { lang } = useI18n();
 
@@ -35,6 +43,9 @@ export function useManualImapController(restoreTaskId?: string) {
 
   const [form, setForm] = useState<ManualImapFormState>(() =>
     restoredDraft ? { ...restoredDraft.form } : DEFAULT_MANUAL_FORM,
+  );
+  const [proxy, setProxy] = useState(
+    () => initialProxy ?? restoredDraft?.proxy ?? inheritedProxy,
   );
   const [detectedProvider, setDetectedProvider] = useState<ProviderId>(
     () => restoredDraft?.detectedProvider ?? "imap",
@@ -56,8 +67,10 @@ export function useManualImapController(restoreTaskId?: string) {
   );
 
   const autoPrefill = async (val: string) => {
-    if (!val.includes("@")) return;
-    const p = await accountApi.resolveProviderByEmail(val).catch(() => null);
+    if (!val.includes("@") || !validProxyDraft(proxy)) return;
+    const p = await accountApi
+      .resolveProviderByEmail(val, proxy)
+      .catch(() => null);
     if (!p) return;
     if (p.protocol === "jmap") {
       // 用户主动选择 IMAP 时，不将域名识别到的 JMAP 预设带入提交请求。
@@ -85,6 +98,7 @@ export function useManualImapController(restoreTaskId?: string) {
   };
 
   const handleSave = () => {
+    if (!validProxyDraft(proxy)) return;
     const email = form.email.trim();
     const name = resolveAccountName(
       form.displayName,
@@ -102,8 +116,10 @@ export function useManualImapController(restoreTaskId?: string) {
       userEditedName,
       pinCert,
       detectedCert,
+      proxy,
     };
     const req = {
+      proxy,
       name,
       shortTag: name.slice(0, 10),
       email,
@@ -133,6 +149,8 @@ export function useManualImapController(restoreTaskId?: string) {
   };
 
   return {
+    proxy,
+    setProxy,
     form,
     setForm,
     detectedProvider,

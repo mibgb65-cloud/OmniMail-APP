@@ -3,6 +3,7 @@ package syncer
 import (
 	"sort"
 
+	"omnimail/internal/accounts"
 	"omnimail/internal/config"
 	"omnimail/internal/profilemgr"
 	"omnimail/internal/search"
@@ -47,6 +48,7 @@ func (m *Manager) ReconnectSync(accountID string) error {
 		if w, ok := m.workers[id]; ok {
 			w.cancel()
 			delete(m.workers, id)
+			m.restarting[id] = true
 			stopped[id] = w
 		}
 	}
@@ -59,6 +61,7 @@ func (m *Manager) ReconnectSync(accountID string) error {
 			m.StartAccount(id)
 		}
 	}
+	go m.restartFullSyncForAccounts(sess, targets)
 	return nil
 }
 
@@ -68,14 +71,10 @@ func (m *Manager) OnSettingsChanged(sess *profilemgr.Session, next config.AppSet
 		m.mu.Unlock()
 		return
 	}
+	proxyChanged := false
 	if proxy := profileProxySettings(next); proxy != m.proxySettings {
 		m.proxySettings = proxy
-		// IMAP IDLE 和 JMAP Push 可能长期持有旧路由连接，变更代理后重新建立。
-		for id, worker := range m.workers {
-			worker.cancel()
-			delete(m.workers, id)
-			go m.restartWorkerAfterStop(sess, id, worker)
-		}
+		proxyChanged = true
 	}
 	if next.SyncIntervalMinutes > 0 && next.SyncIntervalMinutes != m.pollMinutes {
 		m.pollMinutes = next.SyncIntervalMinutes
@@ -87,6 +86,14 @@ func (m *Manager) OnSettingsChanged(sess *profilemgr.Session, next config.AppSet
 	}
 	m.mu.Unlock()
 
+	if proxyChanged {
+		accounts.RevokeInheritedProxies(sess.DB)
+		if ids, err := accounts.InheritedAccountIDs(sess.DB); err == nil {
+			for _, id := range ids {
+				_ = m.ReconnectSync(id)
+			}
+		}
+	}
 	if offlineChanged {
 		_, _ = sess.DB.Exec(`UPDATE accounts SET offline_window_days = ?`, next.OfflineRetentionDays)
 		if next.OfflineRetentionDays == 0 {
@@ -99,6 +106,10 @@ func (m *Manager) restartWorkerAfterStop(sess *profilemgr.Session, id string, wo
 	worker.Stop()
 	m.mu.Lock()
 	defer m.mu.Unlock()
+	if !m.restarting[id] {
+		return
+	}
+	delete(m.restarting, id)
 	if m.sess == sess && m.workers[id] == nil && sess.Ctx.Err() == nil {
 		var exists int
 		if sess.DB.QueryRow(`SELECT 1 FROM accounts WHERE id=?`, id).Scan(&exists) == nil {

@@ -12,13 +12,14 @@ import (
 
 // LoadOlderMessages 按需向远端 IMAP 服务器回溯拉取指定账号与文件夹下更早的历史邮件。
 func (s *MailService) LoadOlderMessages(accountID string, folder string, limit int) (syncer.LoadOlderResult, error) {
-	if _, err := s.mgr.ActiveSession(); err != nil {
+	sess, err := s.mgr.ActiveSession()
+	if err != nil {
 		return syncer.LoadOlderResult{}, err
 	}
 	if s.syncer == nil {
 		return syncer.LoadOlderResult{}, apperr.New(apperr.CodeInternal, "邮件同步服务尚未初始化")
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 45*time.Second)
+	ctx, cancel := context.WithTimeout(sess.Ctx, 45*time.Second)
 	defer cancel()
 	return s.syncer.LoadOlderMessages(ctx, strings.TrimSpace(accountID), strings.TrimSpace(folder), limit)
 }
@@ -39,7 +40,7 @@ func (s *MailService) BackfillChatContactHistory(peerKey string, accountIDs []st
 	if len(emails) == 0 {
 		return syncer.ContactBackfillResult{}, nil
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
+	ctx, cancel := context.WithTimeout(sess.Ctx, 60*time.Second)
 	defer cancel()
 	return s.syncer.BackfillContactHistory(ctx, emails, accountIDs)
 }

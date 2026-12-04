@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState } from "react";
+import { act, createContext, useContext, useEffect, useState } from "react";
 import { OAuthFlowModal } from "../src/components/onboarding/OAuthFlowModal";
 import type { ConnectionTestReport } from "../src/services/backendClient";
 import type { LiveSyncProgress } from "../src/state/syncProgress";
@@ -146,11 +146,19 @@ export function OAuthRegressionHarness({
         <OAuthFlowModal
           provider={overlay.provider}
           stage={overlay.stage}
-          restoreTaskId={overlay.restoreTaskId}
+          overlay={overlay}
         />
       ) : (
         <div data-testid="oauth-closed">closed</div>
       )}
     </TestOAuthAppCtx.Provider>
   );
+}
+
+export async function authorizeFromModal() {
+  const button = [...document.querySelectorAll("button")].find((node) =>
+    node.textContent?.includes("打开浏览器授权"),
+  );
+  if (!button) throw new Error("缺少打开浏览器授权按钮");
+  await act(async () => button.click());
 }

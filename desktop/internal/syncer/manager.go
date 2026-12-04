@@ -21,6 +21,7 @@ type Manager struct {
 	bus               *events.Bus
 	hooks             PipelineHooks
 	workers           map[string]*SyncWorker
+	restarting        map[string]bool
 	backfillLocks     map[string]*backfillLock
 	fullSyncControl   sync.Mutex
 	fullSyncJobs      map[string]*fullSyncRunner
@@ -44,6 +45,7 @@ func NewManager(tm *oauth.TokenManager, bus *events.Bus) *Manager {
 		tm:            tm,
 		bus:           bus,
 		workers:       make(map[string]*SyncWorker),
+		restarting:    make(map[string]bool),
 		backfillLocks: make(map[string]*backfillLock),
 		fullSyncJobs:  make(map[string]*fullSyncRunner),
 		fullSyncSem:   make(chan struct{}, fullSyncMaxConcurrency),
@@ -101,7 +103,7 @@ func (m *Manager) OnSessionClosing(sess *profilemgr.Session) {
 func (m *Manager) StartAccount(accountID string) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	if m.sess == nil || accountID == "" {
+	if m.sess == nil || accountID == "" || m.restarting[accountID] {
 		return
 	}
 	if _, exists := m.workers[accountID]; exists {
@@ -112,6 +114,7 @@ func (m *Manager) StartAccount(accountID string) {
 
 func (m *Manager) StopAccount(accountID string) {
 	m.mu.Lock()
+	delete(m.restarting, accountID)
 	w, ok := m.workers[accountID]
 	if ok {
 		delete(m.workers, accountID)
@@ -144,6 +147,9 @@ func (m *Manager) triggerSyncWithSource(accountID, source string) error {
 		return nil
 	}
 	if accountID != "" {
+		if m.restarting[accountID] {
+			return nil
+		}
 		if w, ok := m.workers[accountID]; ok {
 			w.TriggerWithSource(source)
 		} else {
@@ -162,6 +168,7 @@ func (m *Manager) stopAllUnlocked() {
 		m.pollCancel()
 		m.pollCancel = nil
 	}
+	clear(m.restarting)
 	m.stopAllFullSyncUnlocked()
 	for id, w := range m.workers {
 		delete(m.workers, id)

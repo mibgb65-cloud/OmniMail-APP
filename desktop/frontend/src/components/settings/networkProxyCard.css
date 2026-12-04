@@ -131,6 +131,32 @@
   background: var(--status-danger-bg);
 }
 
+.account-proxy-body,
+.network-proxy-probe {
+  display: grid;
+  gap: 10px;
+  width: 100%;
+}
+
+.network-proxy-chip[data-tone="accent"] {
+  color: var(--brand-accent);
+  background: color-mix(in srgb, var(--brand-accent) 12%, transparent);
+}
+
+.network-proxy-chip[data-tone="danger"] {
+  color: var(--status-danger);
+  background: var(--status-danger-bg);
+}
+
+.account-proxy-auth-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+}
+
 @keyframes network-proxy-in {
   from {
     opacity: 0;

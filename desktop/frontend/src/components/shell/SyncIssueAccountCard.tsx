@@ -1,6 +1,7 @@
 import { useI18n } from "../../i18n";
 import {
   formatAccountSyncReason,
+  isAccountProxyUnreachable,
   resolveAccountActionOverlay,
 } from "../../state/accountSyncState";
 import { useApp } from "../../state/AppContext";
@@ -19,6 +20,7 @@ export function SyncIssueAccountCard({
   const { workspace, triggerSyncAccount } = useApp();
   const { lang, t, formatTime } = useI18n();
   const isAuth = account.status === "auth-expired";
+  const proxyBlocked = isAccountProxyUnreachable(account);
 
   return (
     <div className="ssp-issue-card" data-status={account.status}>
@@ -43,7 +45,13 @@ export function SyncIssueAccountCard({
           </div>
         </div>
         <span className="ssp-status-tag" data-status={account.status}>
-          {t(isAuth ? "topbar.popTagAuthExpired" : "topbar.popTagError")}
+          {t(
+            proxyBlocked
+              ? "networkProxy.accountPaused"
+              : isAuth
+                ? "topbar.popTagAuthExpired"
+                : "topbar.popTagError",
+          )}
         </span>
       </div>
 
@@ -54,7 +62,13 @@ export function SyncIssueAccountCard({
 
       <div className="ssp-card-actions">
         <span className="ssp-card-hint" data-status={account.status}>
-          {t(isAuth ? "topbar.popAuthExpiredHint" : "topbar.popAutoRetryHint")}
+          {t(
+            proxyBlocked
+              ? "networkProxy.accountPaused"
+              : isAuth
+                ? "topbar.popAuthExpiredHint"
+                : "topbar.popAutoRetryHint",
+          )}
         </span>
         <div className="ssp-btn-group">
           <button
@@ -63,11 +77,22 @@ export function SyncIssueAccountCard({
             onClick={() => {
               onClosePopover();
               workspace.setOverlay(
-                resolveAccountActionOverlay(account, "diagnostics"),
+                proxyBlocked
+                  ? {
+                      type: "settings",
+                      tab: "accounts",
+                      accountId: account.id,
+                      focusProxy: true,
+                    }
+                  : resolveAccountActionOverlay(account, "diagnostics"),
               );
             }}
           >
-            {t("topbar.popRunDiagnostics")}
+            {t(
+              proxyBlocked
+                ? "networkProxy.configureAccountProxy"
+                : "topbar.popRunDiagnostics",
+            )}
           </button>
           <button
             type="button"

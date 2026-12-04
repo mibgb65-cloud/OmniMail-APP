@@ -4,11 +4,32 @@ import (
 	"context"
 	"crypto/subtle"
 	"fmt"
+	"net"
 	"net/http"
+	"net/url"
 	"strings"
 
 	"golang.org/x/oauth2"
 )
+
+type FlowOptions struct {
+	LoginHint        string
+	ConfirmedMailbox string
+}
+
+func tokenEndpointHostPort(rawURL string) string {
+	u, err := url.Parse(strings.TrimSpace(rawURL))
+	if err != nil || u.Hostname() == "" {
+		return ""
+	}
+	if p := u.Port(); p != "" {
+		return net.JoinHostPort(u.Hostname(), p)
+	}
+	if strings.EqualFold(u.Scheme, "http") {
+		return net.JoinHostPort(u.Hostname(), "80")
+	}
+	return net.JoinHostPort(u.Hostname(), "443")
+}
 
 const (
 	outlookAuthURL  = "https://login.microsoftonline.com/common/oauth2/v2.0/authorize"
@@ -52,12 +73,15 @@ func buildAuthCodeURL(cfg *oauth2.Config, provider, state, verifier, mailboxHint
 		}
 		return cfg.AuthCodeURL(state, opts...)
 	}
-	return cfg.AuthCodeURL(
-		state,
+	opts := []oauth2.AuthCodeOption{
 		oauth2.AccessTypeOffline,
 		oauth2.S256ChallengeOption(verifier),
 		oauth2.SetAuthURLParam("prompt", "consent"),
-	)
+	}
+	if mailboxHint != "" {
+		opts = append(opts, oauth2.SetAuthURLParam("login_hint", mailboxHint))
+	}
+	return cfg.AuthCodeURL(state, opts...)
 }
 
 func exchangeAuthCode(ctx context.Context, cfg *oauth2.Config, provider, code, verifier string) (*oauth2.Token, error) {

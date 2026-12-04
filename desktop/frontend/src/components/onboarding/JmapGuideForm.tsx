@@ -3,6 +3,7 @@ import { HandshakeSteps } from "../common/HandshakeSteps";
 import { JmapConnectionFields } from "../common/jmap/JmapConnectionFields";
 import type { JmapConnection } from "../common/jmap/jmapConnection";
 import { AccountDisplayNameField } from "./AccountNamingWidgets";
+import { AccountProxyCollapsible } from "./AccountProxyCollapsible";
 import type { ProviderGuideFormProps } from "./ProviderGuideForm";
 import { needsProxyAction, ProxyProbeActions } from "./ProxyProbeActions";
 
@@ -14,11 +15,14 @@ export function JmapGuideForm(
     | "email"
     | "accountName"
     | "secret"
+    | "proxy"
+    | "proxyOpenSignal"
     | "status"
     | "report"
     | "onEmailChange"
     | "onAccountNameChange"
     | "onSecretChange"
+    | "onProxyChange"
     | "onStepLabelChange"
     | "onConfigureProxy"
   > & {
@@ -53,6 +57,12 @@ export function JmapGuideForm(
         secret={p.secret}
         onChange={p.onConnectionChange}
         onSecretChange={p.onSecretChange}
+      />
+      <AccountProxyCollapsible
+        value={p.proxy}
+        openSignal={p.proxyOpenSignal}
+        disabled={p.status === "loading"}
+        onChange={p.onProxyChange}
       />
       <HandshakeSteps
         protocol="jmap"

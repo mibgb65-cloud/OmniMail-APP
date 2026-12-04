@@ -13,10 +13,12 @@ import (
 	"github.com/emersion/go-smtp"
 
 	"omnimail/internal/security"
+	"omnimail/internal/sysproxy"
 )
 
 // ConnectSMTP 建立经过 TLS 校验与 SASL 认证（自动协商 PLAIN / LOGIN / XOAUTH2）的 SMTP 客户端。
 func ConnectSMTP(ctx context.Context, cfg EndpointConfig) (*smtp.Client, error) {
+	ctx = sysproxy.WithAccountProxy(sysproxy.WithRoute(ctx, cfg.Route), cfg.Proxy)
 	rawConn, route, err := dialTCPWithRoute(ctx, cfg.SmtpHost, cfg.SmtpPort)
 	connectError := func(err error) error {
 		return fmt.Errorf("SMTP %s（%s）建立连接失败: %w", security.RedactSensitive(net.JoinHostPort(cfg.SmtpHost, strconv.Itoa(cfg.SmtpPort))), route, err)

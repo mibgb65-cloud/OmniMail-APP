@@ -68,6 +68,7 @@ export function isTrackingPixelMeta(meta: TrackingPixelMeta): boolean {
 
 export function isHiddenOrTrackingPixel(img: HTMLImageElement): boolean {
   const src =
+    img.getAttribute("data-omnimail-remote-src") ||
     img.dataset.omnimailOrigSrc ||
     img.getAttribute("src") ||
     img.getAttribute("data-omnimail-src") ||
@@ -91,19 +92,22 @@ const TAG_WIDTH_RE = /\bwidth\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s/>]+))/i;
 const TAG_HEIGHT_RE = /\bheight\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s/>]+))/i;
 const TAG_ALT_RE = /\balt\s*=\s*(?:"([^"]*)"|'([^']*)')/i;
 const TAG_CID_RE = /\bdata-omnimail-cid(?:-missing)?\b/i;
+const TAG_REMOTE_SRC_RE =
+  /\bdata-omnimail-remote-src\s*=\s*(?:"([^"]*)"|'([^']*)')/i;
 
 export function isTrackingPixelImgTag(rawImgTag: string, src: string): boolean {
   const styleMatch = TAG_STYLE_RE.exec(rawImgTag);
   const wMatch = TAG_WIDTH_RE.exec(rawImgTag);
   const hMatch = TAG_HEIGHT_RE.exec(rawImgTag);
   const altMatch = TAG_ALT_RE.exec(rawImgTag);
+  const remoteMatch = TAG_REMOTE_SRC_RE.exec(rawImgTag);
   return isTrackingPixelMeta({
     hasHiddenAttr: TAG_HIDDEN_ATTR_RE.test(rawImgTag),
     style: styleMatch?.[1] ?? styleMatch?.[2] ?? "",
     widthAttr: wMatch?.[1] ?? wMatch?.[2] ?? wMatch?.[3] ?? "",
     heightAttr: hMatch?.[1] ?? hMatch?.[2] ?? hMatch?.[3] ?? "",
     alt: altMatch?.[1] ?? altMatch?.[2] ?? "",
-    src,
+    src: remoteMatch?.[1] ?? remoteMatch?.[2] ?? src,
     hasCid: TAG_CID_RE.test(rawImgTag),
   });
 }
@@ -126,7 +130,13 @@ export function classifyFailedImageKind(
 
   if (hasInlineCid) return "inline";
   if (!origSrc) return "blocked-or-empty";
-  if (lowSrc.startsWith("http://") || lowSrc.startsWith("https://")) {
+  if (
+    lowSrc.startsWith("http://") ||
+    lowSrc.startsWith("https://") ||
+    lowSrc.startsWith("/omnimail-remote-image/") ||
+    lowSrc.includes("/omnimail-remote-image/") ||
+    img.hasAttribute("data-omnimail-remote-src")
+  ) {
     return "remote";
   }
   return "inline";

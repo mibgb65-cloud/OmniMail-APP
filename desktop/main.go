@@ -129,6 +129,7 @@ func main() {
 	desktopSvc.bindRuntime(app, mainWin)
 	services.AttachProfileRuntime(profileSvc, app, mainWin)
 	services.AttachAccountRuntime(accountSvc, app, syncMgr)
+	services.AttachAccountOutbox(accountSvc, outboxSched)
 	services.AttachMailRuntime(mailSvc, app, mainWin, syncMgr, calResponder)
 	services.AttachContactRuntime(contactSvc, app, mainWin)
 	services.AttachDiagnosticRuntime(diagSvc, app, mainWin)

@@ -25,7 +25,7 @@ var (
 	}
 )
 
-func (s *Scheduler) markJobFailed(db *sql.DB, job dueJobRow, permanent bool, errMsg string, durMs int64) {
+func (s *Scheduler) markJobFailed(db *sql.DB, job dueJobRow, permanent bool, errMsg string, durMs int64, waitForProxy bool) {
 	nowMs := time.Now().UnixMilli()
 	nextRetry := job.retryCount + 1
 	nextState := "failed_retry"
@@ -34,7 +34,11 @@ func (s *Scheduler) markJobFailed(db *sql.DB, job dueJobRow, permanent bool, err
 	if maxR <= 0 {
 		maxR = 5
 	}
-	if permanent || nextRetry >= maxR {
+	if waitForProxy {
+		// 代理故障发生在投递前，不消耗重试预算，也不阻塞其它账户的队列。
+		nextRetry = job.retryCount
+		notBefore = nowMs + (2 * time.Minute).Milliseconds()
+	} else if permanent || nextRetry >= maxR {
 		nextState = "failed"
 	} else {
 		idx := job.retryCount
@@ -63,10 +67,15 @@ func isPermanentSendError(err error) bool {
 		return false
 	}
 	switch apperr.CodeOf(err) {
+	case apperr.CodeProxyUnreachable:
+		return false
 	case apperr.CodeDeliveryUnconfirmed, apperr.CodeReceiveOnly, apperr.CodeInvalidInput, apperr.CodeNotFound, apperr.CodeAuthExpired, apperr.CodeJMAPCapabilityMissing:
 		return true
 	}
 	low := strings.ToLower(err.Error())
+	if strings.Contains(low, "err_proxy_unreachable") {
+		return false
+	}
 	if strings.Contains(low, "err_auth_expired") || strings.Contains(low, "authentication failed") || strings.Contains(low, "invalid credentials") {
 		return true
 	}
@@ -76,6 +85,8 @@ func isPermanentSendError(err error) bool {
 func humanizeSendError(raw string) string {
 	low := strings.ToLower(raw)
 	switch {
+	case strings.Contains(low, "err_proxy_unreachable") || strings.Contains(low, "http 407") || strings.Contains(low, "代理"):
+		return raw
 	case strings.Contains(low, "550"):
 		return "收件人地址被服务端拒绝 (550): " + raw
 	case strings.Contains(low, "552"):
@@ -88,6 +99,19 @@ func humanizeSendError(raw string) string {
 		return "当前网络不可达或连接超时，恢复联网后将自动重发: " + raw
 	default:
 		return raw
+	}
+}
+
+func (s *Scheduler) WakeAccount(db *sql.DB, accountID string) {
+	if s == nil || db == nil {
+		return
+	}
+	nowMs := time.Now().UnixMilli()
+	_, _ = db.Exec(`UPDATE outbox_jobs SET not_before_at=? WHERE state='failed_retry' AND (account_id=? OR ?='') AND not_before_at>?`,
+		nowMs, accountID, accountID, nowMs)
+	select {
+	case s.wakeCh <- struct{}{}:
+	default:
 	}
 }
 
@@ -125,4 +149,14 @@ func recordSendLog(db *sql.DB, accountID, level, stage, detail string, durMs int
 		INSERT INTO sync_logs(account_id, protocol, level, stage, duration_ms, message, detail, created_at)
 		VALUES (?, 'SMTP', ?, ?, ?, ?, ?, ?)
 	`, accountID, level, stage, durMs, stage, security.RedactSensitive(detail), time.Now().UnixMilli())
+}
+
+func sendViaSMTP(ctx context.Context, ep mailproto.EndpointConfig, from string, rcpts []string, raw []byte) error {
+	c, err := mailproto.ConnectSMTP(ctx, ep)
+	if err != nil {
+		return err
+	}
+	defer c.Close()
+	return submitSMTPMessage(c, from, rcpts, raw,
+		apperr.New(apperr.CodeDeliveryUnconfirmed, "SMTP 投递结果未知，请先检查已发送文件夹"))
 }

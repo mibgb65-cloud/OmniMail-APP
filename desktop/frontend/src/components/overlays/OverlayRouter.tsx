@@ -5,17 +5,12 @@ import { AiConsentModal } from "../ai/AiConsentModal";
 import { ScheduleSendModal } from "../compose/ScheduleSendModal";
 import { ContactEditModal } from "../contacts/ContactEditModal";
 import { DuplicateModal } from "../contacts/duplicates/DuplicateModal";
-import { AddAccountModal } from "../onboarding/AddAccountModal";
 import {
   isConnectSuiteOverlay,
   resolveConnectSuiteStageKey,
 } from "../onboarding/addAccountCatalog";
+import { ConnectSuiteOverlay } from "../onboarding/ConnectSuiteOverlay";
 import { LegalDocModal } from "../onboarding/LegalDocModal";
-import { ManualImapModal } from "../onboarding/ManualImapModal";
-import { MuseConnectModal } from "../onboarding/MuseConnectModal";
-import { OAuthFlowModal } from "../onboarding/OAuthFlowModal";
-import { ProviderGuideModal } from "../onboarding/ProviderGuideModal";
-import { WorkBuddyConnectModal } from "../onboarding/WorkBuddyConnectModal";
 import { SettingsModal } from "../settings/SettingsModal";
 import { AdvancedSearchModal } from "./AdvancedSearchModal";
 import {
@@ -42,11 +37,14 @@ function renderModal(
   ov: Exclude<OverlayModal, { type: "none" }>,
   closing: boolean,
 ) {
+  if (isConnectSuiteOverlay(ov)) {
+    return <ConnectSuiteOverlay overlay={ov} />;
+  }
   switch (ov.type) {
     case "settings":
       return (
         <SettingsModal
-          key={ov.focusProxy ? "proxy" : undefined}
+          key={`${ov.tab}:${ov.accountId ?? ""}:${ov.focusProxy ? "1" : "0"}`}
           initialTab={ov.tab}
           initialAccountId={ov.accountId}
           focusProxy={ov.focusProxy}
@@ -56,29 +54,6 @@ function renderModal(
       return <CommandPaletteModal />;
     case "advanced-search":
       return <AdvancedSearchModal />;
-    case "add-account":
-      return <AddAccountModal />;
-    case "provider-guide":
-      return (
-        <ProviderGuideModal
-          provider={ov.provider}
-          restoreTaskId={ov.restoreTaskId}
-        />
-      );
-    case "oauth-flow":
-      return (
-        <OAuthFlowModal
-          provider={ov.provider}
-          stage={ov.stage}
-          restoreTaskId={ov.restoreTaskId}
-        />
-      );
-    case "manual-imap":
-      return <ManualImapModal restoreTaskId={ov.restoreTaskId} />;
-    case "muse-connect":
-      return <MuseConnectModal restoreTaskId={ov.restoreTaskId} />;
-    case "workbuddy-connect":
-      return <WorkBuddyConnectModal restoreTaskId={ov.restoreTaskId} />;
     case "profile-manage":
       return (
         <ProfileManageModal

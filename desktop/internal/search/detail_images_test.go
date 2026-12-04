@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 
+	"omnimail/internal/security"
 	"omnimail/internal/storage"
 )
 
@@ -67,7 +68,8 @@ func TestRemoteImagesPolicyMatchesRenderedThread(t *testing.T) {
 					t.Fatalf("邮件条数为 %d，应为 %d", len(detail.Messages), expected)
 				}
 				for _, msg := range detail.Messages {
-					rendered := strings.Contains(msg.BodyHTML, "<img "+remoteSrc)
+					wantSrc := `src="` + security.BuildProxiedRemoteImageURL(msg.ID, "https://example.com/pixel.png") + `"`
+					rendered := strings.Contains(msg.BodyHTML, "<img "+wantSrc)
 					if msg.ID == tc.id {
 						found = true
 						if rendered != tc.allowed {

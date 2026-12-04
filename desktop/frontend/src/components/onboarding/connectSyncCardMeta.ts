@@ -105,3 +105,27 @@ export function resolveDockCardTexts(
 
   return { title, subline, testingPill, failedPill, stepHint };
 }
+
+export function resolveSyncBodyTexts(
+  t: (k: TranslationKey, p?: Record<string, string | number>) => string,
+  task: AccountConnectTask,
+) {
+  const soonHint =
+    task.source === "workbuddy"
+      ? t("onboarding.connectDockAgentSyncingHint")
+      : task.source === "muse"
+        ? t("onboarding.connectDockMuseSyncingHint")
+        : t("onboarding.connectDockSyncingSoonHint");
+  const encLabel =
+    task.source === "muse"
+      ? t("onboarding.connectDockMuseEncryptedHint")
+      : t("onboarding.connectDockEncryptedHint");
+  const isDiagSource = task.source === "oauth" || task.source === "muse";
+  const savedHint =
+    task.source === "oauth" && task.report
+      ? t("onboarding.connectDockOAuthFailedSavedHint")
+      : isDiagSource || task.source === "workbuddy"
+        ? t("onboarding.connectDockAgentFailedSavedHint")
+        : t("onboarding.connectDockFailedSavedHint");
+  return { soonHint, encLabel, isDiagSource, savedHint };
+}

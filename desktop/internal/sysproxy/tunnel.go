@@ -16,6 +16,8 @@ import (
 	"unicode"
 
 	"golang.org/x/net/proxy"
+
+	"omnimail/internal/apperr"
 )
 
 type bufferedConn struct {
@@ -35,9 +37,17 @@ const (
 	TCPRouteDirectFallback TCPRoute = "代理失败后直连"
 )
 
-// DialTCPContext 按工作空间策略拨号；只有系统模式允许代理失败后直连。
+// DialTCPContext 优先使用当前操作的账户策略，未指定时仍沿用工作空间策略。
 func DialTCPContext(ctx context.Context, dialer *net.Dialer, targetAddr string) (net.Conn, TCPRoute, error) {
-	return dialWithPolicy(ctx, dialer, targetAddr, GetActiveProxyPolicy())
+	active := RouteFromContext(ctx)
+	if err := active.check(); err != nil {
+		return nil, "", err
+	}
+	ctx, stop := active.dialContext(ctx)
+	defer stop()
+	conn, route, err := dialForContext(ctx, dialer, targetAddr)
+	conn, err = active.track(conn, err)
+	return conn, route, err
 }
 
 func dialTCPWithProxy(ctx context.Context, dialer *net.Dialer, targetAddr string, proxyURL *url.URL) (net.Conn, TCPRoute, error) {
@@ -45,9 +55,7 @@ func dialTCPWithProxy(ctx context.Context, dialer *net.Dialer, targetAddr string
 }
 
 func dialTunnel(ctx context.Context, dialer *net.Dialer, targetAddr string, proxyURL *url.URL, strict bool) (net.Conn, TCPRoute, error) {
-	if strings.ContainsAny(targetAddr, `/\@?#`) || strings.ContainsFunc(targetAddr, func(r rune) bool {
-		return unicode.IsSpace(r) || unicode.IsControl(r)
-	}) {
+	if strings.ContainsAny(targetAddr, `/\@?#`) || strings.ContainsFunc(targetAddr, func(r rune) bool { return unicode.IsSpace(r) || unicode.IsControl(r) }) {
 		return nil, "", errors.New("目标地址格式无效")
 	}
 	if dialer == nil {
@@ -61,7 +69,7 @@ func dialTunnel(ctx context.Context, dialer *net.Dialer, targetAddr string, prox
 		return dialDirect(TCPRouteDirect)
 	}
 
-	proxyCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	proxyCtx, cancel := context.WithTimeout(ctx, 15*time.Second)
 	defer cancel()
 	var tunConn net.Conn
 	var tunErr error
@@ -80,6 +88,9 @@ func dialTunnel(ctx context.Context, dialer *net.Dialer, targetAddr string, prox
 		return tunConn, TCPRouteProxy, nil
 	}
 	if strict {
+		if apperr.CodeOf(tunErr) != "" {
+			return nil, TCPRouteProxy, tunErr
+		}
 		return nil, TCPRouteProxy, proxyUnavailable(tunErr)
 	}
 	if directConn, route, dErr := dialDirect(TCPRouteDirectFallback); dErr == nil {
@@ -139,7 +150,7 @@ func dialHTTPConnect(ctx context.Context, dialer *net.Dialer, proxyURL *url.URL,
 	if resp.StatusCode != http.StatusOK {
 		_ = conn.Close()
 		_ = resp.Body.Close()
-		return nil, proxyConnectStatus(resp.StatusCode)
+		return nil, proxyStatusErr(resp.StatusCode)
 	}
 	if br.Buffered() > 0 {
 		return &bufferedConn{Conn: conn, br: br}, nil
@@ -153,15 +164,16 @@ func dialSOCKS5(ctx context.Context, dialer *net.Dialer, proxyURL *url.URL, targ
 		pwd, _ := proxyURL.User.Password()
 		auth = &proxy.Auth{User: proxyURL.User.Username(), Password: pwd}
 	}
-	proxyAddr := ensurePort(proxyURL.Host, "socks5")
-	sd, err := proxy.SOCKS5("tcp", proxyAddr, auth, dialer)
+	sd, err := proxy.SOCKS5("tcp", ensurePort(proxyURL.Host, "socks5"), auth, dialer)
 	if err != nil {
-		return nil, err
+		return nil, wrapSOCKS5Err(err)
 	}
 	if cd, ok := sd.(proxy.ContextDialer); ok {
-		return cd.DialContext(ctx, "tcp", targetAddr)
+		c, dErr := cd.DialContext(ctx, "tcp", targetAddr)
+		return c, wrapSOCKS5Err(dErr)
 	}
-	return sd.Dial("tcp", targetAddr)
+	c, dErr := sd.Dial("tcp", targetAddr)
+	return c, wrapSOCKS5Err(dErr)
 }
 
 func basicAuthHeader(u *url.Userinfo) string {

@@ -174,7 +174,12 @@ func RunMigrations(db *sql.DB) error {
 		}
 	}
 	if !hasMigrationVersion(db, mcpAccessMigrationVersion) {
-		return migrateMcpAccess(db)
+		if err := migrateMcpAccess(db); err != nil {
+			return err
+		}
+	}
+	if !hasMigrationVersion(db, accountProxyMigrationVersion) {
+		return migrateAccountProxy(db)
 	}
 	return nil
 }
