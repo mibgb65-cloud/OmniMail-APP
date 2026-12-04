@@ -67,3 +67,22 @@ func TestNotificationProtocolCannotInjectOtherLaunchCommands(t *testing.T) {
 		t.Fatal("协议激活的多余参数不能触发退出、隐藏或邮件跳转")
 	}
 }
+
+func TestToastActivationTrailingSlashAndCOMArgParsing(t *testing.T) {
+	target := events.OpenMailIntent{ProfileID: "personal", AccountID: "acc-7", MailID: "msg-42"}
+	withSlash := "omnimail://open-mail/?profile=personal&account=acc-7&mail=msg-42"
+	got := parseToastActivationArg(withSlash)
+	if got.OpenMail == nil || *got.OpenMail != target || got.WakeOnly {
+		t.Fatalf("带尾斜杠的跳转 URI 应正常解析: %+v", got)
+	}
+	if wake := parseToastActivationArg(wakeToastURI + "/"); !wake.WakeOnly || wake.OpenMail != nil {
+		t.Fatalf("带尾斜杠的唤醒 URI 应正常解析: %+v", wake)
+	}
+	if bad := parseToastActivationArg("omnimail://open-mail?profile=a&account=b&mail=c\n--quit"); bad.OpenMail != nil || bad.WakeOnly {
+		t.Fatalf("含控制字符的回调参数必须拒绝: %+v", bad)
+	}
+	comArgs := []string{"OmniMail.exe", "--toast-com-activator", "-Embedding"}
+	if isSilentAutostart(comArgs) || shouldHideMainWindowOnBoot(comArgs, DesktopPreferences{SilentStartToTray: true}) || isQuitExistingRequest(comArgs) {
+		t.Fatal("COM 激活冷启动参数不应触发静默隐藏或退出")
+	}
+}

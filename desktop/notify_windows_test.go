@@ -10,6 +10,10 @@ import (
 	"runtime"
 	"strings"
 	"testing"
+	"time"
+	"unsafe"
+
+	"golang.org/x/sys/windows"
 
 	"omnimail/internal/events"
 )
@@ -34,12 +38,12 @@ func TestWindowsToastXMLKeepsMailMetadataAsText(t *testing.T) {
 	if doc.Binding.Image == nil || doc.Binding.Image.Placement != "appLogoOverride" || doc.Binding.Image.Src != logoPath {
 		t.Fatalf("通知未附带预期品牌图标：%+v", doc.Binding.Image)
 	}
-	if doc.ActivationType != "protocol" || doc.Launch != toastURI(target) || !strings.Contains(string(payload), "&amp;") {
+	if doc.ActivationType != "foreground" || doc.Launch != toastURI(target) || !strings.Contains(string(payload), "&amp;") {
 		t.Fatalf("通知激活参数缺失或未按 XML 转义：%s", payload)
 	}
 	wakeOnly, err := windowsToastXML(toastMessage{title: "测试"}, "")
 	var wakeDoc windowsToastDocument
-	if err != nil || xml.Unmarshal(wakeOnly, &wakeDoc) != nil || wakeDoc.ActivationType != "protocol" || wakeDoc.Launch != "omnimail://open" || wakeDoc.Binding.Image != nil {
+	if err != nil || xml.Unmarshal(wakeOnly, &wakeDoc) != nil || wakeDoc.ActivationType != "foreground" || wakeDoc.Launch != "omnimail://open" || wakeDoc.Binding.Image != nil {
 		t.Fatalf("无邮件且无图标通知应仅唤醒且不含 image：%s", wakeOnly)
 	}
 }
@@ -129,4 +133,37 @@ func TestWinRTToastFactoriesAndXMLABI(t *testing.T) {
 		t.Fatal("WinRT ToastNotification 创建失败", err)
 	}
 	notification.release()
+}
+
+func TestWindowsToastCOMActivatorCallbackAndLifecycle(t *testing.T) {
+	gotCh := make(chan string, 1)
+	stop := startDesktopToastActivator(func(invokedArgs string) {
+		gotCh <- invokedArgs
+	})
+	defer stop()
+
+	var factoryPtr uintptr
+	if hr := toastFactoryQueryInterface(uintptr(unsafe.Pointer(toastClassFactoryObj)), &iidIClassFactory, &factoryPtr); hr != comSOK || factoryPtr == 0 {
+		t.Fatalf("IClassFactory QueryInterface 失败: 0x%x", hr)
+	}
+	var activatorPtr uintptr
+	if hr := toastFactoryCreateInstance(factoryPtr, 0, &iidNotificationActivationCallback, &activatorPtr); hr != comSOK || activatorPtr == 0 {
+		t.Fatalf("IClassFactory CreateInstance 失败: 0x%x", hr)
+	}
+	want := toastURI(events.OpenMailIntent{ProfileID: "personal", AccountID: "acc-1", MailID: "msg-9"})
+	rawPtr, err := windows.UTF16PtrFromString(want)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if hr := toastActivatorActivate(activatorPtr, nil, rawPtr, 0, 0); hr != comSOK {
+		t.Fatalf("INotificationActivationCallback Activate 返回异常: 0x%x", hr)
+	}
+	select {
+	case got := <-gotCh:
+		if got != want {
+			t.Fatalf("回调参数不匹配: got=%q want=%q", got, want)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("等待 COM 激活回调超时")
+	}
 }

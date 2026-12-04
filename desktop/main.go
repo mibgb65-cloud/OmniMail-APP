@@ -42,6 +42,12 @@ func main() {
 	_ = ensureDataLayout(store.getDataDir())
 	_ = os.MkdirAll(webviewDir, 0o700)
 	registerDesktopActivation()
+	stopToastActivator := startDesktopToastActivator(func(invokedArgs string) {
+		desktopSvc.wakeForActivation()
+		if intent := parseToastActivationArg(invokedArgs); intent.OpenMail != nil || intent.WakeOnly {
+			desktopSvc.forwardLaunchIntent(app, intent)
+		}
+	})
 	syncMgr := syncer.NewManager(tokenMgr, bus)
 	syncMgr.SetDiskFreeProbe(func(dir string) uint64 {
 		free, _ := queryVolumeSpace(dir)
@@ -71,6 +77,7 @@ func main() {
 	var closeOnce sync.Once
 	closeAllRuntime := func() {
 		closeOnce.Do(func() {
+			stopToastActivator()
 			mcpMgr.Close()
 			museMgr.Close()
 			wbMgr.Close()

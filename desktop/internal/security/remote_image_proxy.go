@@ -17,6 +17,13 @@ func BuildProxiedRemoteImageURL(mailID, rawURL string) string {
 	if !ok || strings.TrimSpace(mailID) == "" {
 		return ""
 	}
+	return buildProxiedRemoteImageURLFromClean(mailID, cleanURL)
+}
+
+func buildProxiedRemoteImageURLFromClean(mailID, cleanURL string) string {
+	if cleanURL == "" || strings.TrimSpace(mailID) == "" {
+		return ""
+	}
 	enc := base64.RawURLEncoding.EncodeToString([]byte(cleanURL))
 	return RemoteImageProxyPrefix + url.PathEscape(strings.TrimSpace(mailID)) + "/" + enc + "/" + safeRemoteImageFilename(cleanURL)
 }
@@ -34,14 +41,14 @@ func ParseProxiedRemoteImagePath(rawPath string) (string, string, bool) {
 	if err != nil || mailID == "" || len(mailID) > 512 || strings.ContainsAny(mailID, "/\\\x00") {
 		return "", "", false
 	}
-	if len(parts[1]) == 0 || len(parts[1]) > 4096 {
+	if len(parts[1]) == 0 || len(parts[1]) > 8192 {
 		return "", "", false
 	}
 	decoded, err := base64.RawURLEncoding.DecodeString(parts[1])
 	if err != nil {
 		return "", "", false
 	}
-	cleanURL, ok := sanitizeRemoteImageURL(string(decoded))
+	cleanURL, ok := normalizeDecodedRemoteImageURL(string(decoded))
 	if !ok {
 		return "", "", false
 	}
@@ -89,7 +96,7 @@ func RestoreRemoteImagesProxied(sanitizedHTML, mailID string) string {
 			if !ok {
 				return ""
 			}
-			proxied := BuildProxiedRemoteImageURL(mailID, cleanURL)
+			proxied := buildProxiedRemoteImageURLFromClean(mailID, cleanURL)
 			if proxied == "" {
 				return ""
 			}
@@ -97,12 +104,12 @@ func RestoreRemoteImagesProxied(sanitizedHTML, mailID string) string {
 		})
 	}
 	return restoreStashedBackgroundsWithMapper(out, func(cleanURL string) string {
-		return BuildProxiedRemoteImageURL(mailID, cleanURL)
+		return buildProxiedRemoteImageURLFromClean(mailID, cleanURL)
 	})
 }
 
 func ContainsSanitizedRemoteImage(sanitizedHTML, targetURL string) bool {
-	cleanTarget, ok := sanitizeRemoteImageURL(targetURL)
+	cleanTarget, ok := normalizeDecodedRemoteImageURL(targetURL)
 	if !ok || sanitizedHTML == "" {
 		return false
 	}
@@ -119,7 +126,7 @@ func ContainsSanitizedRemoteImage(sanitizedHTML, targetURL string) bool {
 	for _, m := range reDataOmniBgAttr.FindAllStringSubmatch(sanitizedHTML, -1) {
 		if len(m) >= 3 {
 			for _, part := range strings.Split(html.UnescapeString(firstNonEmpty(m[1], m[2])), "\n") {
-				if c, valid := sanitizeRemoteImageURL(part); valid && c == cleanTarget {
+				if c, valid := normalizeDecodedRemoteImageURL(part); valid && c == cleanTarget {
 					return true
 				}
 			}

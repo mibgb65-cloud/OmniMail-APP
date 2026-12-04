@@ -72,7 +72,13 @@ func (t *remoteImageTransport) RoundTrip(req *http.Request) (*http.Response, err
 		}
 		rCtx, stop := t.route.dialContext(dCtx)
 		defer stop()
-		conn, _, dErr := dialTunnel(rCtx, nil, addr, proxyURL, strict)
+		// 统一先经严格代理拨号；仅在非严格系统代理失败时回退至受 IP 校验保护的直连，防止绕过 SSRF 检查。
+		conn, _, dErr := dialTunnel(rCtx, nil, addr, proxyURL, true)
+		if dErr != nil && !strict {
+			if directConn, directErr := t.dialCheckedDirect(dCtx, addr); directErr == nil {
+				return directConn, nil
+			}
+		}
 		return t.route.track(conn, dErr)
 	}
 	return base.RoundTrip(req)
@@ -142,6 +148,36 @@ func (t *remoteImageTransport) dialCheckedDirect(ctx context.Context, addr strin
 			}
 		}
 	}
-	conn, dErr := (&net.Dialer{Timeout: 10 * time.Second}).DialContext(rCtx, "tcp", net.JoinHostPort(ips[0].IP.String(), port))
-	return t.route.track(conn, dErr)
+	ordered := orderDialIPs(ips)
+	dialer := &net.Dialer{Timeout: 8 * time.Second}
+	var lastErr error
+	for _, ip := range ordered {
+		conn, dErr := dialer.DialContext(rCtx, "tcp", net.JoinHostPort(ip.IP.String(), port))
+		if dErr == nil {
+			return t.route.track(conn, nil)
+		}
+		lastErr = dErr
+		if rCtx.Err() != nil {
+			break
+		}
+	}
+	return t.route.track(nil, lastErr)
+}
+
+func orderDialIPs(ips []net.IPAddr) []net.IPAddr {
+	if len(ips) <= 1 {
+		return ips
+	}
+	out := make([]net.IPAddr, 0, len(ips))
+	for _, ip := range ips {
+		if ip.IP.To4() != nil {
+			out = append(out, ip)
+		}
+	}
+	for _, ip := range ips {
+		if ip.IP.To4() == nil {
+			out = append(out, ip)
+		}
+	}
+	return out
 }

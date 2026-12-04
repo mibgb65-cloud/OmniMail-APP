@@ -1,5 +1,7 @@
 # 当前状态
 
+- **外链图片转发兼容与 Windows 通知 COM 激活跳转**：受控外链图片网关升级为标准浏览器请求头、直连多 IP 优先 IPv4 回退拨号、二进制魔数嗅探（兼容 `octet-stream` 下 AVIF/PNG/WebP 等）、严格静态 SVG XML 审计放行（`sandbox` CSP 隔离并阻断脚本/外链/XXE）、修复双重实体反转义与含空格/圆括号图片 URL；Windows 桌面通知新增纯 Go COM `CustomActivator`（`IClassFactory` + `INotificationActivationCallback` + `LocalServer32`），点击右下角通知可直接进程内拉起置前主窗口并跳转至对应邮件（未运行时冷启动直达），并兼容 `omnimail://` 尾斜杠与安装/卸载注册表清理。
+
 - **账户专用代理与外链图片受控转发（#64）**：常规邮箱账户支持独立配置「跟随工作空间 / 专用代理（HTTP、HTTPS、SOCKS5，含加密账密鉴权）/ 强制直连」三态路由（SQLite v18 + `secrets.vault`）；专用代理不可达时严格阻断直连并在 OAuth 唤起浏览器前预检拦截，邮件与对话阅读器的外链图片及 CSS 背景图统一经 `/omnimail-remote-image/` 按所属账户代理策略受控转发。
 
 - **本地 MCP / HTTP API 授权（#56）**：新增按入口、空间、邮箱和操作签发的独立密钥；HTTP API v1 只读，不开放远程连接。见[本地集成与 HTTP API](../development/LOCAL_INTEGRATIONS.md)。
