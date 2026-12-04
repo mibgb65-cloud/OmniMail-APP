@@ -1,10 +1,10 @@
 # TASK-20261204-002：外链图片代理加载兼容优化与 Windows 通知点击唤醒跳转
 
-- 状态：Completed（未提交、未打安装包）
+- 状态：Completed（代码已提交至 `fix/remote-images-and-toast-activation`，本地 Alpha 31 安装包已构建；未推送或线上发版）
 - 原始需求：
   1. 邮件正文部分远程图片仍显示「远程图片加载失败」，排查并优化远程图片受控转发链路。
   2. 点击 Windows 右下角系统通知弹窗后未能自动拉起 OmniMail 主窗口并跳转到对应邮件。
-- 范围：桌面端（`desktop/`）受控外链图片转发网关、URL 规范化与嗅探校验、Windows 原生 Toast COM 激活回调与主窗口置前唤醒及 NSIS 注册表清理；不放松外链隐私/SSRF 防护，未启动 GUI、未做发布包、未创建 Git 提交。
+- 范围：桌面端（`desktop/`）受控外链图片转发网关、URL 规范化与嗅探校验、Windows 原生 Toast COM 激活回调与主窗口置前唤醒及 NSIS 注册表清理；不放松外链隐私/SSRF 防护。
 
 ## 根因总结
 
@@ -39,8 +39,15 @@
 
 ## 未验证事项
 
-- 未启动 GUI 界面；真实 Windows 11 通知中心点击（前台、最小化、关闭驻留托盘、冷启动未运行）及真实多封含外链图片邮件渲染需由用户在真机安装或运行后复核。
-- 代码未创建 Git 提交、未构建安装发布包。
+- 未启动 GUI 界面；真实 Windows 11 通知中心点击（前台、最小化、关闭驻留托盘、冷启动未运行）及真实多封含外链图片邮件渲染需由用户安装本次 Alpha 31 后实机复核。
+
+## 本地 Alpha 交付
+
+- 实现分支与提交：`fix/remote-images-and-toast-activation`（`c71db7dbab5132480c995e452677bfc29653e761`，`fix(desktop): 优化外链图片代理兼容性并补齐 Windows 通知 COM 唤醒跳转`）。
+- 打包命令：`task package:windows:alpha VERSION=v0.0.2-alpha.31` 构建通过。
+- 产物：`dist/release/v0.0.2-alpha.31/OmniMail-windows-Setup-v0.0.2.alpha.31.exe`（8,633,320 字节 / 8.23 MB），产品版本 `v0.0.2-alpha.31`，PE 数字版本 `0.0.2.31`。
+- 校验摘要：独立计算 SHA-256 与同目录 `SHA256SUMS.txt` 一致：`047e9b21a88d0b80b25225105003ff62f1957e09dfca2b73cf074170e32c045f`。
+- 签名：沿用本机 `CN=OmniMail` 自签名证书（指纹 `9A7EA83575F5CDCA6D3B63EA697E199298E8789D`），未运行安装程序、未推送远端或打标签。
 
 ## 关联文档
 
