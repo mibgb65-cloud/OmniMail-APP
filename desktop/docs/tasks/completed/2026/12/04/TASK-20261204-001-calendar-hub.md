@@ -14,3 +14,11 @@
 - `task verify` 通过：前端 172 项 Node 测试、74 项 Vitest 测试，Go 单测、`go vet` 和 Windows 开发构建；保留基线中 MCP 设置页的 Hook 依赖警告。
 - 使用合成邮件、模拟模型和 SQLite 实库测试；未启动桌面应用、未使用真实邮箱或云端模型，未做跨平台系统通知和像素级实机验收。
 - 发布范围：仅构建 Windows x64 本地 Alpha `v0.0.2-alpha.31`，不推送分支或标签，不发布 GitHub Release。
+- 实现提交：`8fafc9fb02db0eec876e71b4ca6c222277e7bb5f`（`codex/issue-55-calendar-hub`）。
+
+## 本地 Alpha 构建
+
+- 命令：`task package:windows:alpha VERSION=v0.0.2-alpha.31`；从上述实现提交构建，Wails 绑定生成、前端生产构建、Go 编译及 NSIS `/WX` 均通过。
+- 产物：`dist/release/v0.0.2-alpha.31/OmniMail-windows-Setup-v0.0.2.alpha.31.exe`（8,674,536 字节）；产品版本 `v0.0.2-alpha.31`，PE 固定文件版本 `0.0.2.31`。
+- 产物 SHA-256：`31cb6037283cd9362b36391a234aee044f2b68335923c64474f53ba01485c0b4`，与同目录 `SHA256SUMS.txt` 一致。
+- 安装包带 `CN=OmniMail` 本地自签名；Windows 验证报告根证书不受信任，没有修改系统信任设置。未执行安装或启动应用。
