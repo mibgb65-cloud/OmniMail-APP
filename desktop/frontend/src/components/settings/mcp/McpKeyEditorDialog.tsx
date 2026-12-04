@@ -2,15 +2,19 @@ import { useState } from "react";
 import { useI18n } from "../../../i18n";
 import { useApp } from "../../../state/AppContext";
 import type { McpClientKey, McpTransport } from "../../../types/mcp";
-import { ModalShell } from "../../common/ModalShell";
 import { Icon } from "../../common/Icon";
-import { createInitialKeyForm, type McpKeyFormState } from "./McpKeyModal";
+import { ModalShell } from "../../common/ModalShell";
+import { FadeScroll } from "../../common/scroll-fade/FadeScroll";
 import {
   McpKeyAccountFields,
   isEligibleMcpAccount,
   type McpKeyAccount,
 } from "./McpKeyAccountFields";
-import { McpKeyConnectionFields } from "./McpKeyConnectionFields";
+import {
+  McpKeyConnectionFields,
+  McpTransportSegmented,
+} from "./McpKeyConnectionFields";
+import { createInitialKeyForm, type McpKeyFormState } from "./McpKeyModal";
 import { McpPermissionFields } from "./McpPermissionFields";
 
 export function McpKeyEditorDialog({
@@ -88,19 +92,43 @@ export function McpKeyEditorDialog({
       heading={
         editing ? t("mcp.modalEditHeading") : t("mcp.modalCreateHeading")
       }
+      badge={
+        <span className="mcp-workspace-pill">
+          <Icon name="lock" size={11} />
+          <span>
+            {profileName
+              ? t("mcp.keyBoundProfile", { name: profileName })
+              : t("mcp.boundWorkspacePill")}
+          </span>
+        </span>
+      }
       subtitle={t("mcp.modalCreateSub")}
-      maxWidth={696}
+      headerRight={
+        <McpTransportSegmented
+          transport={form.transport}
+          editing={Boolean(editing)}
+          submitting={submitting}
+          onChange={changeTransport}
+        />
+      }
+      maxWidth={788}
+      noPadding
       cardClassName="mcp-key-editor"
       backdropClassName="mcp-key-modal-backdrop"
       onClose={onClose}
       footer={
         <div className="mcp-snippet-footer mcp-editor-footer">
-          <span className="mcp-key-note text-xs text-muted" aria-live="polite">
-            <Icon name="shield" size={14} />
-            {t(
-              missing ??
-                (editing ? "mcp.editFooterHint" : "mcp.createFooterHint"),
-            )}
+          <span
+            className={`mcp-editor-status text-xs${missing ? " is-missing" : ""}`}
+            aria-live="polite"
+          >
+            <Icon name={missing ? "info" : "shield"} size={14} />
+            <span>
+              {t(
+                missing ??
+                  (editing ? "mcp.editFooterHint" : "mcp.createFooterHint"),
+              )}
+            </span>
           </span>
           <div className="mcp-editor-actions">
             <button
@@ -124,24 +152,30 @@ export function McpKeyEditorDialog({
         </div>
       }
     >
-      <div className="mcp-key-form">
-        <McpKeyConnectionFields
-          form={form}
-          editing={Boolean(editing)}
-          submitting={submitting}
-          profileName={profileName}
-          onPatch={patchForm}
-          onTransport={changeTransport}
-        />
+      <div className="mcp-key-workbench">
+        <FadeScroll
+          className="mcp-key-pane-left"
+          surface="--bg-card"
+          label={t("mcp.authModeLabel")}
+        >
+          <div className="mcp-key-left-stack">
+            <McpKeyConnectionFields
+              form={form}
+              editing={Boolean(editing)}
+              submitting={submitting}
+              onPatch={patchForm}
+            />
+            <McpPermissionFields
+              form={form}
+              submitting={submitting}
+              onPatch={patchForm}
+            />
+          </div>
+        </FadeScroll>
         <McpKeyAccountFields
           form={form}
           accounts={eligible}
           selected={selected}
-          submitting={submitting}
-          onPatch={patchForm}
-        />
-        <McpPermissionFields
-          form={form}
           submitting={submitting}
           onPatch={patchForm}
         />

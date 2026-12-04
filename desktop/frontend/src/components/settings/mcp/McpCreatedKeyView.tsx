@@ -7,6 +7,7 @@ import {
 import { buildKeySetupExample } from "../../../services/mcpSnippets";
 import { useApp } from "../../../state/AppContext";
 import type { McpCreateKeyResult } from "../../../types/mcp";
+import { Icon } from "../../common/Icon";
 import { ModalShell } from "../../common/ModalShell";
 
 export function McpCreatedKeyView({
@@ -59,6 +60,7 @@ export function McpCreatedKeyView({
       heading={t("mcp.modalCreatedHeading")}
       subtitle={t("mcp.modalCreatedSub")}
       maxWidth={600}
+      cardClassName="mcp-created-dialog"
       backdropClassName="mcp-key-modal-backdrop"
       onClose={onClose}
       badge={
@@ -66,24 +68,26 @@ export function McpCreatedKeyView({
           {t("mcp.boundWorkspacePill")}
         </span>
       }
+      headerRight={
+        <span className="mcp-tag is-neutral">
+          {t(isAPI ? "mcp.transportApi" : "mcp.transportMcp")}
+        </span>
+      }
       footer={
         <div className="mcp-snippet-footer">
-          <span className="mcp-snippet-warn truncate">
-            {t("mcp.tokenOnceWarn")}
+          <span className="mcp-editor-status is-warn text-xs truncate">
+            <Icon name="shield" size={14} />
+            <span className="truncate">{t("mcp.tokenOnceWarn")}</span>
           </span>
-          <div className="row" style={{ gap: 8, flexShrink: 0 }}>
+          <div className="mcp-editor-actions">
             <button
               type="button"
-              className="btn btn-secondary btn-sm"
+              className="btn btn-secondary"
               onClick={() => void copyJson()}
             >
               {t(isAPI ? "mcp.copyApiExample" : "mcp.copyJsonBtn")}
             </button>
-            <button
-              type="button"
-              className="btn btn-primary btn-sm"
-              onClick={onClose}
-            >
+            <button type="button" className="btn btn-primary" onClick={onClose}>
               {t("mcp.doneBtn")}
             </button>
           </div>

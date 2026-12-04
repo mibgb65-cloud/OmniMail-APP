@@ -4,6 +4,7 @@ import { Icon } from "../../common/Icon";
 import { SwitchRow } from "../SwitchRow";
 import type { McpKeyFormState } from "./McpKeyModal";
 import { McpKeySection } from "./McpKeySection";
+import "./mcpPermissionFields.css";
 
 export function McpPermissionFields({
   form,
@@ -39,53 +40,70 @@ export function McpPermissionFields({
   const sendEnabled = isMcp && form.scopes.includes("send_mail");
   const keepDirect = sendEnabled && form.policy === "direct_controlled";
   const otpOption = isMcp && form.scopes.includes("read_body");
+
   return (
     <McpKeySection
-      icon="shield"
       title={t("mcp.authModeLabel")}
       description={t("mcp.permissionHelp")}
       detail={
-        <span className="mcp-tag is-neutral" aria-live="polite">
+        <span
+          className={`mcp-tag ${form.scopes.length ? "is-accent" : "is-neutral"}`}
+          aria-live="polite"
+        >
           {t("mcp.permissionCount", { count: form.scopes.length })}
         </span>
       }
     >
-      <div className="mcp-key-permissions">
-        {scopes.map(([scope, title]) => (
-          <SwitchRow
-            key={scope}
-            heading={title}
-            checked={form.scopes.includes(scope)}
-            disabled={submitting}
-            onChange={(checked) => toggleScope(scope, checked)}
-          />
-        ))}
+      <div className="mcp-perm-list">
+        {scopes.map(([scope, title]) => {
+          const enabled = form.scopes.includes(scope);
+          return (
+            <div
+              key={scope}
+              className={`mcp-perm-item${enabled ? " is-enabled" : ""}`}
+            >
+              <SwitchRow
+                heading={title}
+                checked={enabled}
+                disabled={submitting}
+                onChange={(checked) => toggleScope(scope, checked)}
+              />
+            </div>
+          );
+        })}
       </div>
+
       {(sendEnabled || otpOption) && (
-        <div className="mcp-key-extra-permissions">
+        <div className="mcp-perm-extras">
           {keepDirect ? (
-            <SwitchRow
-              heading={t("mcp.keepLegacyDirect")}
-              checked
-              disabled={submitting}
-              onChange={() => onPatch({ policy: "approval" })}
-            />
+            <div className="mcp-perm-extra-card">
+              <SwitchRow
+                heading={t("mcp.keepLegacyDirect")}
+                checked
+                disabled={submitting}
+                onChange={() => onPatch({ policy: "approval" })}
+              />
+            </div>
           ) : (
             sendEnabled && (
-              <p className="mcp-key-note text-xs text-muted">
+              <p className="mcp-perm-callout is-warn text-xs">
                 <Icon name="shield" size={14} />
-                {t("mcp.sendRequiresApproval")}
+                <span>{t("mcp.sendRequiresApproval")}</span>
               </p>
             )
           )}
           {otpOption && (
-            <SwitchRow
-              heading={t("mcp.otpPlaintextTitle")}
-              desc={t("mcp.otpPlaintextWarn")}
-              checked={form.allowOtp}
-              disabled={submitting}
-              onChange={(allowOtp) => onPatch({ allowOtp })}
-            />
+            <div
+              className={`mcp-perm-extra-card${form.allowOtp ? " is-caution" : ""}`}
+            >
+              <SwitchRow
+                heading={t("mcp.otpPlaintextTitle")}
+                desc={t("mcp.otpPlaintextWarn")}
+                checked={form.allowOtp}
+                disabled={submitting}
+                onChange={(allowOtp) => onPatch({ allowOtp })}
+              />
+            </div>
           )}
         </div>
       )}
