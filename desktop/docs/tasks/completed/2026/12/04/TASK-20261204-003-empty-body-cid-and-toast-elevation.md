@@ -1,10 +1,10 @@
 # TASK-20261204-003：修复带 Content-ID 的邮件空正文解析与 Windows 提权态通知跳转失效
 
-- 状态：Completed（未提交、未打安装包）
+- 状态：Completed（代码已提交至 `fix/empty-body-cid-and-toast-elevation`，本地 Alpha 32 安装包已构建；未推送或线上发版）
 - 原始需求：
   1. 部分邮件（如阿里云、Mailjet 等）在列表中无摘要、正文区显示「（此邮件无正文内容）」。
   2. 安装 Alpha 31 后点击 Windows 右下角系统通知仍未能自动唤起 OmniMail 并跳转到对应邮件。
-- 范围：桌面端（`desktop/`）MIME 正文解析与存量空正文自动修复、Windows NSIS 安装完成降权启动、进程 AppUserModelID 绑定、UIPI 跨权限 `WM_COPYDATA` 放行与 COM `--toast-com-activator` 轻量中继；未启动 GUI、未做发布包、未创建 Git 提交。
+- 范围：桌面端（`desktop/`）MIME 正文解析与存量空正文自动修复、Windows NSIS 安装完成降权启动、进程 AppUserModelID 绑定、UIPI 跨权限 `WM_COPYDATA` 放行与 COM `--toast-com-activator` 轻量中继。
 
 ## 实测根因
 
@@ -42,7 +42,15 @@
 
 ## 未验证事项
 
-- 未启动 GUI、未构建新 Alpha 安装包、未创建 Git 提交；实机安装覆盖后的降权启动、通知中心点击跳转以及存量空正文邮件首次打开自动恢复需用户实机复核。
+- 未启动 GUI；安装覆盖后的普通权限启动、右下角通知点击唤醒跳转及存量 350 封空正文邮件首次打开自动恢复需由用户安装 Alpha 32 实机复核。
+
+## 本地 Alpha 交付
+
+- 实现分支与提交：`fix/empty-body-cid-and-toast-elevation`（`a190417a1e2f192fe383597a9993833248706124`，`fix(desktop): 修复带 Content-ID 邮件空正文解析与 Windows 提权态通知跳转失效`）。
+- 打包命令：`task package:windows:alpha VERSION=v0.0.2-alpha.32` 构建通过（基于 `dev` 最新基线，含日历中心）。
+- 产物：`dist/release/v0.0.2-alpha.32/OmniMail-windows-Setup-v0.0.2.alpha.32.exe`（8,738,560 字节 / 8.33 MB），产品版本 `v0.0.2-alpha.32`，PE 数字版本 `0.0.2.32`。
+- 校验摘要：独立计算 SHA-256 与同目录 `SHA256SUMS.txt` 一致：`9e52702948cc6b9f2bfd57d4c34cd477b0b83a4b4aff61d227bce87b9df8f5df`。
+- 签名：沿用本机 `CN=OmniMail` 自签名证书（指纹 `9A7EA83575F5CDCA6D3B63EA697E199298E8789D`），未运行安装程序、未推送远端或打标签。
 
 ## 关联文档
 
