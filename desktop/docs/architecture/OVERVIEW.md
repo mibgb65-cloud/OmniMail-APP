@@ -20,7 +20,7 @@
 React 19 工作台 (src/services/backendClient.ts)
   → Wails v3 TypeScript 强类型绑定 & 16 类异步事件总线 (omnimail:*)
   → desktop/main.go 注册的 12 个 Go Services + 受控本地媒体流 (/omnimail-cid/, /omnimail-attachment/)
-  → internal/{profilemgr, accounts, oauth, mailproto, syncer, search, outbox, contacts, rules, ai, security, diagnostics, storage, musemail, workbuddymail, mcpserver}
+  → internal/{profilemgr, accounts, oauth, mailproto, syncer, search, outbox, contacts, rules, ai, security, diagnostics, storage, musemail, workbuddymail, mcpserver, updater}
   → %APPDATA%\OmniMail\bootstrap.json → getDataDir()\profiles\<profileId>\{mail.db, secrets.vault, settings.json, blobs/}
 ```
 

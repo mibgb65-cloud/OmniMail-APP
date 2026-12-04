@@ -20,9 +20,10 @@ func ParseSHA256Sums(content string, assetName string) (string, error) {
 // ParseSHA256SumsForOS 按指定平台从多行 SHA256SUMS.txt 中提取对应安装包校验值。
 func ParseSHA256SumsForOS(content string, assetName string, goos string) (string, error) {
 	target := strings.TrimSpace(assetName)
-	wantExt := expectedInstallerExt(goos)
-	if target != "" && !strings.EqualFold(filepath.Ext(target), wantExt) {
-		return "", fmt.Errorf("目标安装包扩展名与当前平台 (%s) 不匹配", wantExt)
+	if target != "" {
+		if wantDesc, ok := isAllowedInstallerFileForOS(target, goos); !ok {
+			return "", fmt.Errorf("目标安装包扩展名与当前平台 (%s) 不匹配", wantDesc)
+		}
 	}
 	type entry struct {
 		hash string
@@ -53,9 +54,10 @@ func ParseSHA256SumsForOS(content string, assetName string, goos string) (string
 		}
 	}
 	if target == "" {
+		wantExt := expectedInstallerExt(goos)
 		var matched []entry
 		for _, e := range entries {
-			if strings.EqualFold(filepath.Ext(e.file), wantExt) {
+			if strings.HasSuffix(strings.ToLower(e.file), strings.ToLower(wantExt)) {
 				matched = append(matched, e)
 			}
 		}
@@ -66,6 +68,12 @@ func ParseSHA256SumsForOS(content string, assetName string, goos string) (string
 			archToken := "linux-" + resolveTargetArch("")
 			for _, e := range matched {
 				if strings.Contains(strings.ToLower(e.file), archToken) {
+					return e.hash, nil
+				}
+			}
+			for _, e := range entries {
+				if _, ok := isAllowedInstallerFileForOS(e.file, "linux"); ok &&
+					strings.Contains(strings.ToLower(e.file), archToken) {
 					return e.hash, nil
 				}
 			}

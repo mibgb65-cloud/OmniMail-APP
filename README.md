@@ -14,7 +14,7 @@
 
 [![CI Verify](https://github.com/mibgb65-cloud/OmniMail-APP/actions/workflows/ci.yml/badge.svg)](https://github.com/mibgb65-cloud/OmniMail-APP/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/mibgb65-cloud/OmniMail-APP?include_prereleases&label=Release&color=2563eb)](https://github.com/mibgb65-cloud/OmniMail-APP/releases)
-[![Platform](https://img.shields.io/badge/Platform-Windows%20x64%20%C2%B7%20macOS%20Universal%20%C2%B7%20Linux%20DEB-0078D4?logo=windows)](https://github.com/mibgb65-cloud/OmniMail-APP/releases)
+[![Platform](https://img.shields.io/badge/Platform-Windows%20x64%20%C2%B7%20macOS%20Universal%20%C2%B7%20Linux%20AppImage%20%2F%20Arch%20%2F%20DEB-0078D4?logo=windows)](https://github.com/mibgb65-cloud/OmniMail-APP/releases)
 [![Stack](https://img.shields.io/badge/Wails%20v3.1-Go%201.27%20%C2%B7%20React%2019-00ADD8?logo=go)](desktop/docs/architecture/TECH_STACK.md)
 [![Installer](https://img.shields.io/badge/Installer-~7.4%20MB%20%C2%B7%20CGO%20Free-16a34a)](desktop/docs/development/BUILD.md)
 [![License](https://img.shields.io/badge/License-MIT-f59e0b)](LICENSE)
@@ -189,14 +189,16 @@ OmniMail-APP/
 
 <a id="quick-start"></a>
 
-## 快速下载与安装（Windows · macOS Universal · Linux DEB）
+## 快速下载与安装（Windows · macOS Universal · Linux AppImage / Arch / DEB）
 
 ### 方式一：下载官方安装包（推荐普通用户）
 
 1. 前往 [**GitHub Releases**](https://github.com/mibgb65-cloud/OmniMail-APP/releases) 下载对应平台最新版本安装包：
    - **Windows 10 / 11 x64**：`OmniMail-windows-Setup-vX.Y.Z.exe`（Beta 为 `.beta.N.exe`）
    - **macOS 12+ Universal（Apple Silicon + Intel 通用）**：`OmniMail-macos-universal-vX.Y.Z.dmg`（Beta 为 `.beta.N.dmg`）
-   - **Linux Debian / Ubuntu（`amd64` / `arm64`）**：`OmniMail-linux-amd64-vX.Y.Z.deb` / `OmniMail-linux-arm64-vX.Y.Z.deb`（Beta 为 `.beta.N.deb`）
+   - **Linux 通用 AppImage（`amd64` / `arm64`，兼容 Fedora / openSUSE / Arch / Ubuntu 等）**：`OmniMail-linux-{amd64,arm64}-vX.Y.Z.AppImage`
+   - **Arch Linux / Manjaro / CachyOS（`amd64` / `arm64`）**：`OmniMail-linux-{amd64,arm64}-vX.Y.Z.pkg.tar.zst`
+   - **Debian / Ubuntu / Deepin / Mint（`amd64` / `arm64`）**：`OmniMail-linux-{amd64,arm64}-vX.Y.Z.deb`
 2. （可选）核对同版本发布页附带的 `SHA256SUMS.txt` 校验值。
 3. **Windows 安装说明**（需系统内置 Microsoft Edge WebView2 Runtime）：
    - 支持选择**程序安装目录**与独立的**本地邮件数据存储目录**（如将海量邮件数据放在 `D:\OmniMailData`）；
@@ -208,8 +210,17 @@ OmniMail-APP/
      ```bash
      xattr -cr /Applications/OmniMail.app
      ```
-5. **Linux 安装说明**（Debian / Ubuntu / Deepin / Linux Mint 等）：
-   - 在下载目录执行以下命令自动补齐 GTK3 / WebKit2GTK 运行时依赖并完成安装：
+5. **Linux 安装说明**：
+   - **通用 AppImage**（需宿主机已安装 `gtk3` 与 `webkit2gtk-4.1`；无 FUSE 环境可追加 `--appimage-extract-and-run`）：
+     ```bash
+     chmod +x ./OmniMail-linux-amd64-vX.Y.Z.AppImage
+     ./OmniMail-linux-amd64-vX.Y.Z.AppImage
+     ```
+   - **Arch Linux 系**：
+     ```bash
+     sudo pacman -U ./OmniMail-linux-amd64-vX.Y.Z.pkg.tar.zst
+     ```
+   - **Debian / Ubuntu 系**：
      ```bash
      sudo apt install ./OmniMail-linux-amd64-vX.Y.Z.deb
      ```

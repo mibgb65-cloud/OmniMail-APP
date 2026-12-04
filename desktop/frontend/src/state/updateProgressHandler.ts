@@ -2,12 +2,13 @@ import { t as translateNow } from "../i18n";
 import type { UpdaterProgressEvent } from "../services/backendClient";
 import type { ToastNotice } from "../types/ui";
 import { formatVersionTag, type UpdateFlowState } from "../utils/updateFormat";
+import { resolveUpdaterPlatformCopy } from "../utils/updaterPlatformKeys";
 
 export function dispatchReadyAutoInstall({
   ev,
   latestVersion,
-  isMac = false,
-  isLinux = false,
+  buildPlatform,
+  packageType,
   draftOpen,
   clearAutoRestart,
   scheduleRestart,
@@ -15,8 +16,8 @@ export function dispatchReadyAutoInstall({
 }: {
   ev: UpdaterProgressEvent;
   latestVersion?: string;
-  isMac?: boolean;
-  isLinux?: boolean;
+  buildPlatform?: string;
+  packageType?: string;
   draftOpen: boolean;
   clearAutoRestart: () => void;
   scheduleRestart: (filePath: string) => void;
@@ -24,22 +25,18 @@ export function dispatchReadyAutoInstall({
 }) {
   if (!ev.filePath) return;
   const ver = formatVersionTag(ev.version || latestVersion);
-  if (isMac || isLinux) {
+  const copy = resolveUpdaterPlatformCopy(
+    buildPlatform,
+    packageType,
+    ev.filePath,
+  );
+  if (copy.toastReadyTitleKey && copy.toastReadyDetailKey) {
     clearAutoRestart();
     pushToast(
       {
         tone: "success",
-        title: translateNow(
-          isLinux
-            ? "updater.linuxToastReadyTitle"
-            : "updater.macToastReadyTitle",
-          { version: ver },
-        ),
-        detail: translateNow(
-          isLinux
-            ? "updater.linuxToastReadyDetail"
-            : "updater.macToastReadyDetail",
-        ),
+        title: translateNow(copy.toastReadyTitleKey, { version: ver }),
+        detail: translateNow(copy.toastReadyDetailKey),
       },
       5200,
     );

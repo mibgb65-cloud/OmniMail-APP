@@ -77,24 +77,24 @@ tasks:
       - bash ./desktop/build/darwin/package-darwin.sh --version "{{.VERSION | default "v0.0.1-alpha.1"}}"
 
   package:linux:
-    desc: 构建 Linux 双架构安装包 (.deb)，输出至 dist/release/<VERSION>/
+    desc: 构建 Linux 双架构安装包 (.deb / .pkg.tar.zst / .AppImage)，输出至 dist/release/<VERSION>/
     cmds:
-      - bash ./desktop/build/linux/package-linux.sh --version "{{.VERSION | default "v0.0.1"}}" --arch "{{.ARCH | default "all"}}"
+      - bash ./desktop/build/linux/package-linux.sh --version "{{.VERSION | default "v0.0.1"}}" --arch "{{.ARCH | default "all"}}" --format "{{.FORMAT | default "all"}}"
 
   package:linux:stable:
-    desc: 构建 Linux 正式生产版安装包（默认 VERSION=v0.0.1，对应 prod 分支）
+    desc: 构建 Linux 正式生产版安装包（默认 VERSION=v0.0.1，支持 ARCH=all|amd64|arm64 与 FORMAT=all|deb|archlinux|appimage）
     cmds:
-      - bash ./desktop/build/linux/package-linux.sh --version "{{.VERSION | default "v0.0.1"}}" --arch "{{.ARCH | default "all"}}"
+      - bash ./desktop/build/linux/package-linux.sh --version "{{.VERSION | default "v0.0.1"}}" --arch "{{.ARCH | default "all"}}" --format "{{.FORMAT | default "all"}}"
 
   package:linux:beta:
     desc: 构建 Linux Beta 测试版安装包（默认 VERSION=v0.0.1-beta.1，对应 test 分支）
     cmds:
-      - bash ./desktop/build/linux/package-linux.sh --version "{{.VERSION | default "v0.0.1-beta.1"}}" --arch "{{.ARCH | default "all"}}"
+      - bash ./desktop/build/linux/package-linux.sh --version "{{.VERSION | default "v0.0.1-beta.1"}}" --arch "{{.ARCH | default "all"}}" --format "{{.FORMAT | default "all"}}"
 
   package:linux:alpha:
     desc: 构建 Linux Alpha 本地开发版安装包（默认 VERSION=v0.0.1-alpha.1，仅本地 dev 使用）
     cmds:
-      - bash ./desktop/build/linux/package-linux.sh --version "{{.VERSION | default "v0.0.1-alpha.1"}}" --arch "{{.ARCH | default "all"}}"
+      - bash ./desktop/build/linux/package-linux.sh --version "{{.VERSION | default "v0.0.1-alpha.1"}}" --arch "{{.ARCH | default "all"}}" --format "{{.FORMAT | default "all"}}"
 
   run:
     desc: 运行已经构建的开发版程序

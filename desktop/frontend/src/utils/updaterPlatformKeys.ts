@@ -1,16 +1,26 @@
 import type { TranslationKey } from "../i18n";
-import { detectClientPlatform } from "./platform";
+import { detectClientPlatform } from "./platform.ts";
+import {
+  buildLinuxUpdaterCopy,
+  resolveLinuxPackageKind,
+  type LinuxPackageKind,
+} from "./updaterLinuxCopy.ts";
+
+export { resolveLinuxPackageKind, type LinuxPackageKind };
 
 export interface UpdaterPlatformCopy {
   isMac: boolean;
   isLinux: boolean;
   supportsSilentInstall: boolean;
+  hideSecondaryFolderBtn?: boolean;
   readyBtnKey: TranslationKey;
   readyStageKey: TranslationKey;
   popSilentHintKey: TranslationKey | null;
   chipReadyWideKey: TranslationKey;
   chipReadyLaptopKey: TranslationKey;
   chipTooltipReadyKey: TranslationKey;
+  toastReadyTitleKey: TranslationKey | null;
+  toastReadyDetailKey: TranslationKey | null;
   aboutStatusReadyKey: TranslationKey;
   aboutCardBannerReadyKey: TranslationKey;
   aboutSecurityDescKey: TranslationKey;
@@ -25,6 +35,8 @@ export interface UpdaterPlatformCopy {
 
 export function resolveUpdaterPlatformCopy(
   buildPlatform?: string,
+  packageType?: string,
+  assetOrFilePath?: string,
 ): UpdaterPlatformCopy {
   const platform = detectClientPlatform(buildPlatform);
   if (platform === "darwin") {
@@ -38,6 +50,8 @@ export function resolveUpdaterPlatformCopy(
       chipReadyWideKey: "updater.macChipReadyWide",
       chipReadyLaptopKey: "updater.macChipReadyLaptop",
       chipTooltipReadyKey: "updater.macChipTooltipReady",
+      toastReadyTitleKey: "updater.macToastReadyTitle",
+      toastReadyDetailKey: "updater.macToastReadyDetail",
       aboutStatusReadyKey: "updater.macAboutStatusReady",
       aboutCardBannerReadyKey: "updater.macAboutCardBannerReady",
       aboutSecurityDescKey: "updater.macAboutSecurityDesc",
@@ -51,27 +65,9 @@ export function resolveUpdaterPlatformCopy(
     };
   }
   if (platform === "linux") {
-    return {
-      isMac: false,
-      isLinux: true,
-      supportsSilentInstall: false,
-      readyBtnKey: "updater.linuxOpenDebBtn",
-      readyStageKey: "updater.linuxReadyStage",
-      popSilentHintKey: "updater.linuxPopSilentHint",
-      chipReadyWideKey: "updater.linuxChipReadyWide",
-      chipReadyLaptopKey: "updater.linuxChipReadyLaptop",
-      chipTooltipReadyKey: "updater.linuxChipTooltipReady",
-      aboutStatusReadyKey: "updater.linuxAboutStatusReady",
-      aboutCardBannerReadyKey: "updater.linuxAboutCardBannerReady",
-      aboutSecurityDescKey: "updater.linuxAboutSecurityDesc",
-      openDownloadDirBtnKey: "updater.modalOpenDownloadDirBtn",
-      upgradeSteps: {
-        titleKey: "updater.linuxUpgradeStepsTitle",
-        step1Key: "updater.linuxUpgradeStep1",
-        step2Key: "updater.linuxUpgradeStep2",
-        step3Key: "updater.linuxUpgradeStep3",
-      },
-    };
+    return buildLinuxUpdaterCopy(
+      resolveLinuxPackageKind(packageType, assetOrFilePath),
+    );
   }
   return {
     isMac: false,
@@ -83,6 +79,8 @@ export function resolveUpdaterPlatformCopy(
     chipReadyWideKey: "updater.chipReadyWide",
     chipReadyLaptopKey: "updater.chipReadyLaptop",
     chipTooltipReadyKey: "updater.chipTooltipReady",
+    toastReadyTitleKey: null,
+    toastReadyDetailKey: null,
     aboutStatusReadyKey: "updater.aboutStatusReady",
     aboutCardBannerReadyKey: "updater.aboutCardBannerReady",
     aboutSecurityDescKey: "updater.aboutSecurityDesc",
@@ -95,6 +93,7 @@ export function buildFallbackInstallerAssetName(
   fallbackVer: string,
   buildPlatform?: string,
   buildArch?: string,
+  packageType?: string,
 ): string {
   const platform = detectClientPlatform(buildPlatform);
   if (platform === "darwin") {
@@ -103,7 +102,14 @@ export function buildFallbackInstallerAssetName(
   if (platform === "linux") {
     const arch =
       (buildArch ?? "").trim().toLowerCase() === "arm64" ? "arm64" : "amd64";
-    return `OmniMail-linux-${arch}-${fallbackVer}.deb`;
+    const kind = resolveLinuxPackageKind(packageType);
+    const ext =
+      kind === "archlinux"
+        ? ".pkg.tar.zst"
+        : kind === "deb"
+          ? ".deb"
+          : ".AppImage";
+    return `OmniMail-linux-${arch}-${fallbackVer}${ext}`;
   }
   return `OmniMail-windows-Setup-${fallbackVer}.exe`;
 }

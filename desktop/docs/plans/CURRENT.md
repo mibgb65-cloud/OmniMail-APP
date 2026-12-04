@@ -1,5 +1,7 @@
 # 当前状态
 
+- **Linux 多格式双架构分发与更新适配（#69）**：Linux 打包链路扩展为单次编译同步产出 `amd64` / `arm64` 双架构 `.deb`、Arch Linux `.pkg.tar.zst`（nFPM `archlinux` + `vercmp` 预发布版本映射）与轻量宿主机 WebKit Type 2 `.AppImage`（锁定 SHA-256 的 `type2-runtime` + `mksquashfs -comp zstd` + `AppRun` 依赖预检提示），见 [ADR-003](../decisions/ADR-003-linux-package-formats.md)；应用内更新器与前端升级引导同步识别 `$APPIMAGE`、Arch `pacman` 与 Debian `dpkg` 运行形态，按实际格式执行 `SHA256SUMS.txt` 强校验、自动赋权与差异化升级指引。
+
 - **账户专用代理与外链图片受控转发（#64）**：常规邮箱账户支持独立配置「跟随工作空间 / 专用代理（HTTP、HTTPS、SOCKS5，含加密账密鉴权）/ 强制直连」三态路由（SQLite v18 + `secrets.vault`）；专用代理不可达时严格阻断直连并在 OAuth 唤起浏览器前预检拦截，邮件与对话阅读器的外链图片及 CSS 背景图统一经 `/omnimail-remote-image/` 按所属账户代理策略受控转发。
 
 - **本地 MCP / HTTP API 授权（#56）**：新增按入口、空间、邮箱和操作签发的独立密钥；HTTP API v1 只读，不开放远程连接。见[本地集成与 HTTP API](../development/LOCAL_INTEGRATIONS.md)。
