@@ -8,6 +8,7 @@ import (
 )
 
 type rawChatMsg struct {
+	meetingJSON string
 	id          string
 	accountID   string
 	threadID    string

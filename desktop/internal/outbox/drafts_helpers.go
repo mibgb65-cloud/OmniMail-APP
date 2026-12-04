@@ -19,16 +19,16 @@ func GetDraft(db *sql.DB, draftID string) (ComposeDraftState, error) {
 	cleanID := strings.TrimPrefix(strings.TrimSpace(draftID), "draftmsg-")
 	var d ComposeDraftState
 	var lockedInt int
-	var toJ, ccJ, bccJ, attJ string
+	var toJ, ccJ, bccJ, attJ, calJ string
 	err := db.QueryRow(`
 		SELECT id, account_id, mode, reply_to_mail_id, locked_account,
 		       to_json, cc_json, bcc_json, subject, body_text, body_html,
-		       attachments_json, scheduled_at, updated_at
+		       attachments_json, scheduled_at, updated_at, calendar_invite_json
 		FROM drafts WHERE id = ?
 	`, cleanID).Scan(
 		&d.ID, &d.AccountID, &d.Mode, &d.ReplyToMailID, &lockedInt,
 		&toJ, &ccJ, &bccJ, &d.Subject, &d.Body, &d.BodyHTML,
-		&attJ, &d.ScheduledAtUnixMs, &d.UpdatedAtUnixMs,
+		&attJ, &d.ScheduledAtUnixMs, &d.UpdatedAtUnixMs, &calJ,
 	)
 	if err == sql.ErrNoRows {
 		return ComposeDraftState{}, apperr.New(apperr.CodeNotFound, "草稿不存在或已发出")
@@ -41,6 +41,11 @@ func GetDraft(db *sql.DB, draftID string) (ComposeDraftState, error) {
 	_ = json.Unmarshal([]byte(ccJ), &d.Cc)
 	_ = json.Unmarshal([]byte(bccJ), &d.Bcc)
 	_ = json.Unmarshal([]byte(attJ), &d.Attachments)
+	if calJ != "" {
+		if err := json.Unmarshal([]byte(calJ), &d.CalendarInvite); err != nil {
+			return ComposeDraftState{}, apperr.New(apperr.CodeInternal, "草稿的会议邀请数据无效")
+		}
+	}
 	d.To = nonNilStrings(d.To)
 	d.Cc = nonNilStrings(d.Cc)
 	d.Bcc = nonNilStrings(d.Bcc)

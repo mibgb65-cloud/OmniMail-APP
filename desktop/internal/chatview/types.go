@@ -98,6 +98,7 @@ type ChatGroupSuggestionDTO struct {
 }
 
 type ChatBubbleDTO struct {
+	MeetingInvite       *search.MeetingInviteDTO   `json:"meetingInvite,omitempty"`
 	ID                  string                     `json:"id"`
 	ThreadID            string                     `json:"threadId"`
 	TopicKey            string                     `json:"topicKey"`

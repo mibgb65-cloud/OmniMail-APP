@@ -24,6 +24,7 @@ func (s *Scheduler) UndoSend(sess *profilemgr.Session, jobID string) (ComposeDra
 	var accID, draftID, msgID string
 	_ = sess.DB.QueryRow(`SELECT account_id, draft_id, message_id FROM outbox_jobs WHERE id=?`, jobID).Scan(&accID, &draftID, &msgID)
 	deleteJobMirrorMessage(sess.DB, msgID)
+	s.removeQueuedCalendar(sess, accID, msgID)
 	s.emitOutboxAndDelta(sess.DB, accID, jobID, "canceled", nowMs, "")
 	if draftID == "" {
 		return ComposeDraftState{}, nil
@@ -82,6 +83,7 @@ func (s *Scheduler) CancelJob(sess *profilemgr.Session, jobIDOrMsgID string) err
 		return apperr.New(apperr.CodeNotFound, "无法取消该任务（可能已成功投递）")
 	}
 	deleteJobMirrorMessage(sess.DB, msgID)
+	s.removeQueuedCalendar(sess, accID, msgID)
 	if draftID != "" {
 		if d, dErr := GetDraft(sess.DB, draftID); dErr == nil {
 			upsertDraftPreviewMessage(sess.DB, d, nowMs)

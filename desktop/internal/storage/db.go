@@ -179,7 +179,12 @@ func RunMigrations(db *sql.DB) error {
 		}
 	}
 	if !hasMigrationVersion(db, accountProxyMigrationVersion) {
-		return migrateAccountProxy(db)
+		if err := migrateAccountProxy(db); err != nil {
+			return err
+		}
+	}
+	if !hasMigrationVersion(db, calendarHubMigrationVersion) {
+		return migrateCalendarHubAfterProxy(db)
 	}
 	return nil
 }

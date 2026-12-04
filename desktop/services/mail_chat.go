@@ -1,10 +1,19 @@
 package services
 
 import (
+	"context"
 	"strings"
 
 	"omnimail/internal/chatview"
 )
+
+func (s *MailService) ResolveMailConversation(ctx context.Context, mailID string) (chatview.MailConversationAnchor, error) {
+	sess, err := s.mgr.ActiveSession()
+	if err != nil {
+		return chatview.MailConversationAnchor{}, err
+	}
+	return chatview.ResolveMailConversation(ctx, sess.DB, mailID)
+}
 
 func (s *MailService) ListChatConversations(query chatview.ChatConversationQuery) (chatview.ChatConversationListDTO, error) {
 	sess, err := s.mgr.ActiveSession()

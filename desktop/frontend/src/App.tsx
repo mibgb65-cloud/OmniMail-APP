@@ -52,6 +52,7 @@ function OmniMailShell() {
   const showLeftDrawer =
     (isMailScreen ||
       workspace.screen === "muse" ||
+      workspace.screen === "calendar" ||
       workspace.screen === "workbuddy") &&
     viewport === "compact" &&
     workspace.leftNavOpen;

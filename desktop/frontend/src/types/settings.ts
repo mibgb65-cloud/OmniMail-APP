@@ -1,3 +1,5 @@
+import type { ComposeCalendarInput } from "../../bindings/omnimail/internal/mailproto/models";
+
 export type ThemeMode = "light" | "dark";
 export type ThemePreference = ThemeMode | "system";
 export type DarkHtmlMode = "adaptive" | "paper";
@@ -65,6 +67,8 @@ export interface AppSettings extends ProxySettings, OtpSettings {
   silentStartToTray?: boolean;
   closeToTray: boolean;
   showDesktopNotifications: boolean;
+  calendarReminders?: boolean;
+  calendarCountdown?: boolean;
   notificationPermission: "granted" | "prompt" | "denied";
   syncIntervalMinutes: number;
   offlineRetentionDays: OfflineRetentionDays;
@@ -127,4 +131,5 @@ export interface ComposeDraftState {
   scheduledAtUnixMs?: number;
   replyToMailId?: string;
   inlineAiOpen?: boolean;
+  calendarInvite?: ComposeCalendarInput;
 }

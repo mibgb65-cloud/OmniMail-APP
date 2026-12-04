@@ -153,8 +153,8 @@ func (c *Client) emailArgs(key string, value any, full bool) map[string]any {
 		args["properties"] = []string{"id", "mailboxIds", "keywords"}
 		return args
 	}
-	args["properties"] = strings.Fields("id blobId threadId mailboxIds keywords size receivedAt sentAt messageId inReplyTo references from to cc bcc replyTo subject preview textBody htmlBody bodyValues attachments")
-	args["bodyProperties"] = strings.Fields("partId blobId cid disposition name type size")
+	args["properties"] = strings.Fields("id blobId threadId mailboxIds keywords size receivedAt sentAt messageId inReplyTo references from to cc bcc replyTo subject preview textBody htmlBody bodyValues attachments bodyStructure")
+	args["bodyProperties"] = strings.Fields("partId blobId cid disposition name type size subParts")
 	args["fetchTextBodyValues"] = true
 	args["fetchHTMLBodyValues"] = true
 	args["maxBodyValueBytes"] = 256 << 10

@@ -61,6 +61,12 @@ export interface ThreadMessage {
 }
 
 export interface MeetingInvite {
+  method?: string;
+  organizerName?: string;
+  description?: string;
+  timezone?: string;
+  isAllDay?: boolean;
+  prevDateTimeText?: string;
   title: string;
   monthLabel: string;
   dayNumber: string;
@@ -72,10 +78,11 @@ export interface MeetingInvite {
   icsFileName: string;
   attendees: Array<{
     name: string;
+    email?: string;
     role: string;
-    status: "organizer" | "accepted" | "pending" | "declined";
+    status: "organizer" | "accepted" | "tentative" | "pending" | "declined";
   }>;
-  rsvp: "pending" | "accepted" | "tentative" | "declined";
+  rsvp: "organizer" | "pending" | "accepted" | "tentative" | "declined";
 }
 
 export interface MailItem {

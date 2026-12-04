@@ -1,4 +1,8 @@
 import { useCallback, useRef, useState } from "react";
+import {
+  composeRecipientOrCalendarIssue,
+  ComposeCalendarCard,
+} from "./ComposeCalendarCard";
 import { useI18n } from "../../i18n";
 import { useApp } from "../../state/AppContext";
 import { useValuePresence } from "../../state/usePresence";
@@ -36,13 +40,11 @@ export function ComposeModal() {
     toastStore.pushToast,
   );
   const aiBusy = inlineAi.busy;
-
   const handleInsertInlineImage = useCallback(
     (url: string, cid: string, name: string) =>
       editorHandleRef.current?.insertInlineImage(url, cid, name),
     [],
   );
-
   const { dragging, shiftInline, uploadInlineImageFile, dragHandlers } =
     useComposeDropZone({
       draft,
@@ -64,7 +66,6 @@ export function ComposeModal() {
   }, []);
 
   if (!draft) return null;
-
   const receiveOnly =
     workspace.accounts.find((a) => a.id === draft.accountId)?.sendMode ===
     "receive-only";
@@ -76,11 +77,9 @@ export function ComposeModal() {
 
   const handleSend = () => {
     if (aiBusy || receiveOnly) return;
-    if (draft.to.length + draft.cc.length + draft.bcc.length === 0) {
-      toastStore.pushToast({
-        tone: "warning",
-        title: t("toasts.addRecipientFirst"),
-      });
+    const issue = composeRecipientOrCalendarIssue(draft);
+    if (issue) {
+      toastStore.pushToast({ tone: "warning", title: t(issue) });
       return;
     }
     if (!draft.subject.trim()) {
@@ -154,6 +153,7 @@ export function ComposeModal() {
 
           <FadeScroll label={t("compose.bodyScrollLabel")}>
             <ComposeInlineAiBar ai={inlineAi} />
+            <ComposeCalendarCard />
             <ComposeRichEditor
               draftId={draft.id}
               body={draft.body}
@@ -172,6 +172,7 @@ export function ComposeModal() {
           </FadeScroll>
 
           <ComposeFooterBar
+            calendarInvite={Boolean(draft.calendarInvite?.enabled)}
             scheduledAt={draft.scheduledAt}
             isCompact={isCompact}
             aiBusy={aiBusy}

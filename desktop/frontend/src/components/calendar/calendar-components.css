@@ -1,0 +1,151 @@
+.cal-source {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 0;
+  font-size: 12px;
+}
+.cal-source > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  flex: 1;
+}
+.cal-source small,
+.cal-pending small,
+.cal-detail-card p {
+  color: var(--text-muted);
+}
+.cal-source input,
+.cal-fields input[type="checkbox"] {
+  accent-color: var(--brand-primary);
+}
+.cal-pending,
+.cal-detail-card,
+.cal-attendees {
+  display: block;
+  border: 1px solid var(--border-default);
+  border-radius: 10px;
+  padding: 9px;
+  margin: 8px 0;
+  background: var(--cal-grid-canvas);
+  overflow-wrap: anywhere;
+}
+.cal-pending[data-status="conflict"] {
+  background: var(--cal-event-conflict);
+  border-color: var(--cal-event-conflict-border);
+}
+.cal-event-link {
+  display: block;
+  text-align: left;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font-weight: 700;
+}
+.cal-details h3 {
+  font-size: 13px;
+  margin: 0 0 5px;
+}
+.cal-detail-card p {
+  margin: 4px 0;
+  font-size: 12px;
+}
+.cal-attendees > div {
+  padding: 3px 0;
+  font-size: 12px;
+}
+.cal-description {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.cal-empty {
+  padding: 16px;
+  color: var(--text-muted);
+}
+.cal-compose-card,
+.cal-suggestion {
+  display: grid;
+  gap: 8px;
+  background: var(--cal-compose-card);
+  border: 1px solid var(--cal-compose-card-border);
+  border-radius: 12px;
+  padding: 10px;
+  margin: 8px 12px;
+}
+.cal-suggestion {
+  margin-inline: 0;
+  background: var(--cal-event-ai);
+  border-color: var(--cal-event-ai-border);
+}
+.ics-card[data-status="cancelled"] {
+  background: var(--cal-event-cancelled);
+  border-color: var(--cal-event-cancelled-border);
+}
+.cal-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.cal-fields label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  font-size: 12px;
+}
+.cal-fields .cal-check {
+  flex-direction: row;
+  align-items: center;
+}
+.cal-field-wide {
+  grid-column: 1 / -1;
+}
+.cal-fields input:not([type="checkbox"]),
+.cal-fields textarea,
+.cal-zone {
+  color: var(--text-ink);
+  border: 1px solid var(--border-default);
+  background: var(--bg-card);
+  border-radius: 6px;
+  padding: 5px 8px;
+  width: 100%;
+  min-width: 0;
+}
+.cal-inline-status {
+  display: inline-block;
+  border: 1px solid var(--border-default);
+  border-radius: 8px;
+  padding: 3px 7px;
+  font-size: 11px;
+}
+.cal-inline-status[data-status="conflict"],
+.cal-inline-status[data-status="tentative"] {
+  background: var(--cal-event-conflict);
+  border-color: var(--cal-event-conflict-border);
+}
+.cal-inline-status[data-status="accepted"],
+.cal-inline-status[data-status="organizer"] {
+  background: var(--cal-event-accepted);
+  border-color: var(--cal-event-accepted-border);
+}
+.cal-inline-status[data-status="cancelled"],
+.cal-inline-status[data-status="declined"] {
+  background: var(--cal-event-cancelled);
+  border-color: var(--cal-event-cancelled-border);
+}
+.cal-toolbar-invite[aria-pressed="true"] {
+  border-color: var(--cal-event-accepted-border);
+  color: var(--cal-event-accepted-border);
+}
+.cal-preferences {
+  border-top: 1px solid var(--border-default);
+  padding-top: 8px;
+  margin-top: 12px;
+  font-size: 12px;
+}
+
+.cal-preferences input {
+  accent-color: var(--brand-primary);
+}

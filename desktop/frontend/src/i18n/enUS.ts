@@ -34,7 +34,10 @@ import { updater } from "./en/updater.ts";
 import { workbuddy, workbuddyErrors } from "./en/workBuddy.ts";
 import type { zhCN } from "./zhCN.ts";
 
+import { calendarEN } from "./calendar.ts";
+
 export const enUS = {
+  calendar: calendarEN,
   common,
   topbar: {
     ...topbar,

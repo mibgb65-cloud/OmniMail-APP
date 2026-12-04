@@ -15,6 +15,7 @@ const (
 	AccountStatus        = "omnimail:account:status"
 	SyncProgress         = "omnimail:sync:progress"
 	MailDelta            = "omnimail:mail:delta"
+	CalendarChanged      = "omnimail:calendar:changed"
 	MailOtpDetected      = "omnimail:mail:otp-detected"
 	OutboxUpdated        = "omnimail:outbox:updated"
 	AttachmentProgress   = "omnimail:attachment:progress"
@@ -28,6 +29,12 @@ const (
 	McpAuditAppended     = "omnimail:mcp:audit-appended"
 	McpOpenDraft         = "omnimail:mcp:open-draft"
 )
+
+type CalendarChangedPayload struct {
+	ProfileID string `json:"profileId"`
+	AccountID string `json:"accountId"`
+	MessageID string `json:"messageId"`
+}
 
 type ProfileSwitchedPayload struct {
 	ProfileID       string `json:"profileId"`

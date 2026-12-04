@@ -83,13 +83,14 @@ type Address struct {
 }
 
 type BodyPart struct {
-	PartID      string `json:"partId"`
-	BlobID      string `json:"blobId"`
-	CID         string `json:"cid"`
-	Disposition string `json:"disposition"`
-	Name        string `json:"name"`
-	Type        string `json:"type"`
-	Size        int64  `json:"size"`
+	PartID      string     `json:"partId"`
+	BlobID      string     `json:"blobId"`
+	CID         string     `json:"cid"`
+	Disposition string     `json:"disposition"`
+	Name        string     `json:"name"`
+	Type        string     `json:"type"`
+	Size        int64      `json:"size"`
+	SubParts    []BodyPart `json:"subParts,omitempty"`
 }
 
 type BodyValue struct {
@@ -98,28 +99,29 @@ type BodyValue struct {
 }
 
 type Email struct {
-	ID          string               `json:"id"`
-	BlobID      string               `json:"blobId"`
-	ThreadID    string               `json:"threadId"`
-	MailboxIDs  map[string]bool      `json:"mailboxIds"`
-	Keywords    map[string]bool      `json:"keywords"`
-	Size        int64                `json:"size"`
-	ReceivedAt  time.Time            `json:"receivedAt"`
-	SentAt      time.Time            `json:"sentAt"`
-	MessageID   []string             `json:"messageId"`
-	InReplyTo   []string             `json:"inReplyTo"`
-	References  []string             `json:"references"`
-	From        []Address            `json:"from"`
-	To          []Address            `json:"to"`
-	CC          []Address            `json:"cc"`
-	BCC         []Address            `json:"bcc"`
-	ReplyTo     []Address            `json:"replyTo"`
-	Subject     string               `json:"subject"`
-	Preview     string               `json:"preview"`
-	TextBody    []BodyPart           `json:"textBody"`
-	HTMLBody    []BodyPart           `json:"htmlBody"`
-	BodyValues  map[string]BodyValue `json:"bodyValues"`
-	Attachments []BodyPart           `json:"attachments"`
+	ID            string               `json:"id"`
+	BlobID        string               `json:"blobId"`
+	ThreadID      string               `json:"threadId"`
+	MailboxIDs    map[string]bool      `json:"mailboxIds"`
+	Keywords      map[string]bool      `json:"keywords"`
+	Size          int64                `json:"size"`
+	ReceivedAt    time.Time            `json:"receivedAt"`
+	SentAt        time.Time            `json:"sentAt"`
+	MessageID     []string             `json:"messageId"`
+	InReplyTo     []string             `json:"inReplyTo"`
+	References    []string             `json:"references"`
+	From          []Address            `json:"from"`
+	To            []Address            `json:"to"`
+	CC            []Address            `json:"cc"`
+	BCC           []Address            `json:"bcc"`
+	ReplyTo       []Address            `json:"replyTo"`
+	Subject       string               `json:"subject"`
+	Preview       string               `json:"preview"`
+	TextBody      []BodyPart           `json:"textBody"`
+	HTMLBody      []BodyPart           `json:"htmlBody"`
+	BodyValues    map[string]BodyValue `json:"bodyValues"`
+	Attachments   []BodyPart           `json:"attachments"`
+	BodyStructure *BodyPart            `json:"bodyStructure,omitempty"`
 }
 
 type Identity struct {

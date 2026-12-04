@@ -90,6 +90,8 @@ export function mapChatBubble(b: ChatBubbleDTO): ChatBubble {
   );
   return {
     id: b.id,
+    meetingInvite: (b.meetingInvite ??
+      undefined) as ChatBubble["meetingInvite"],
     threadId: b.threadId,
     topicKey: b.topicKey,
     accountId: b.accountId,

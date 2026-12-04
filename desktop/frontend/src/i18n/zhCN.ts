@@ -33,7 +33,10 @@ import { ai, translation } from "./zh/translationAndAi.ts";
 import { updater } from "./zh/updater.ts";
 import { workbuddy, workbuddyErrors } from "./zh/workBuddy.ts";
 
+import { calendarZH } from "./calendar.ts";
+
 export const zhCN = {
+  calendar: calendarZH,
   common,
   topbar: {
     ...topbar,

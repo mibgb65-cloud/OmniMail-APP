@@ -2,34 +2,22 @@ import { useI18n } from "../../i18n";
 import { useApp } from "../../state/AppContext";
 import { isMacClient, usesNativeWindowFrame } from "../../utils/platform";
 import { BrandLogo } from "../common/BrandLogo";
+import { CalendarCountdown } from "../calendar/CalendarCountdown";
 import { Icon } from "../common/Icon";
 import { Tooltip } from "../common/Tooltip";
 import { TopBarSyncChip } from "./TopBarSyncChip";
 import { TopBarUpdateChip } from "./TopBarUpdateChip";
+import { TopBarSearch } from "./TopBarSearch";
 import { WindowControls, handleDragRegionDoubleClick } from "./WindowControls";
 
 export function TopBar() {
-  const { viewport, workspace, mailStore, workBuddyStore, updateStore } =
-    useApp();
+  const { viewport, workspace, updateStore } = useApp();
   const { t } = useI18n();
-  const { settings, screen } = workspace;
+  const { settings } = workspace;
   const isCompact = viewport === "compact";
   const isLaptop = viewport === "laptop";
-  const isWorkBuddy = screen === "workbuddy";
   const isMac = isMacClient(updateStore.buildInfo.platform);
   const nativeFrame = usesNativeWindowFrame(updateStore.buildInfo.platform);
-
-  const searchPlaceholder =
-    screen === "contacts"
-      ? t("topbar.searchContactsPlaceholder")
-      : isWorkBuddy
-        ? t("topbar.searchWorkBuddyPlaceholder")
-        : screen === "muse"
-          ? t("topbar.searchMusePlaceholder")
-          : t("topbar.searchMailPlaceholder");
-  const activeQuery = isWorkBuddy
-    ? workBuddyStore.searchQuery
-    : mailStore.searchQuery;
 
   const updateDotTone =
     updateStore.flowState === "ready" || updateStore.flowState === "installing"
@@ -53,56 +41,10 @@ export function TopBar() {
         </button>
 
         <TopBarSyncChip />
+        {!isCompact && <CalendarCountdown />}
       </div>
 
-      <div className="topbar-search-wrap">
-        <Icon name="search" size={14} />
-        <input
-          className="topbar-search-input"
-          value={activeQuery}
-          onChange={(e) => {
-            if (isWorkBuddy) {
-              workBuddyStore.setSearchQuery(e.target.value);
-              return;
-            }
-            if (screen !== "mail") workspace.setScreen("mail");
-            mailStore.setSearchQuery(e.target.value);
-          }}
-          placeholder={searchPlaceholder}
-        />
-        {activeQuery && (
-          <button
-            type="button"
-            className="icon-btn topbar-mini-icon"
-            onClick={() => {
-              if (isWorkBuddy) workBuddyStore.setSearchQuery("");
-              else mailStore.setSearchQuery("");
-            }}
-            aria-label={t("topbar.clearSearch")}
-          >
-            <Icon name="x" size={12} />
-          </button>
-        )}
-        <Tooltip label={t("topbar.advancedSearch")}>
-          <button
-            type="button"
-            className="icon-btn topbar-mini-icon"
-            onClick={() => workspace.setOverlay({ type: "advanced-search" })}
-            aria-label={t("topbar.advancedSearch")}
-          >
-            <Icon name="filter" size={13} />
-          </button>
-        </Tooltip>
-        <Tooltip label={t("topbar.commandPalette")} shortcut="Ctrl+K">
-          <button
-            type="button"
-            className="kbd topbar-kbd"
-            onClick={() => workspace.setOverlay({ type: "command-palette" })}
-          >
-            {isMac ? "⌘K" : "Ctrl K"}
-          </button>
-        </Tooltip>
-      </div>
+      <TopBarSearch isMac={isMac} />
 
       <div className="topbar-right">
         <TopBarUpdateChip />

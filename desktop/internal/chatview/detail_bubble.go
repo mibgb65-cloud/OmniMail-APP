@@ -1,6 +1,7 @@
 package chatview
 
 import (
+	"encoding/json"
 	"slices"
 	"strings"
 
@@ -35,6 +36,12 @@ func buildChatBubble(
 	base.TrimmedQuoteLines, base.HasTrimmedQuote = trimmedLines, hasTrimmed
 	base.Recipients, base.Cc = formatSimpleAddrs(r.toJSON), formatSimpleAddrs(r.ccJSON)
 	base.SecurityWarning = parseBubbleWarning(r.secJSON)
+	if r.meetingJSON != "" {
+		var invite search.MeetingInviteDTO
+		if json.Unmarshal([]byte(r.meetingJSON), &invite) == nil && invite.Title != "" {
+			base.MeetingInvite = &invite
+		}
+	}
 	base.HasRemoteImages = r.remImg != 0
 	base.RemoteImagesAllowed = chatAllowsRemote(blockRemoteImages, r.remAllow != 0, base.SecurityWarning)
 	base.HasBodyHTML = strings.TrimSpace(r.bodyHTML) != ""
