@@ -166,4 +166,8 @@ func TestWindowsToastCOMActivatorCallbackAndLifecycle(t *testing.T) {
 	case <-time.After(2 * time.Second):
 		t.Fatal("等待 COM 激活回调超时")
 	}
+
+	if !isToastCOMActivatorLaunch([]string{toastCOMActivatorFlag, "-Embedding"}) || isToastCOMActivatorLaunch([]string{"--autostart"}) {
+		t.Fatal("COM 激活进程启动标志判定异常")
+	}
 }

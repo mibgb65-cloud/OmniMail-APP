@@ -30,9 +30,10 @@ var (
 	wakeAttachThreadInput = wakeUser32.NewProc("AttachThreadInput")
 	wakeGetWindowLong     = wakeUser32.NewProc("GetWindowLongW")
 	wakeSetWindowPos      = wakeUser32.NewProc("SetWindowPos")
+	wakeChangeMsgFilterEx = wakeUser32.NewProc("ChangeWindowMessageFilterEx")
 )
 
-func transferForegroundPermission(args []string) bool {
+func findPrimaryInstanceWindow() (uintptr, uint32, bool) {
 	class, _ := windows.UTF16PtrFromString("wails-app-" + desktopInstanceID + "-sic")
 	name, _ := windows.UTF16PtrFromString("wails-app-" + desktopInstanceID + "-siw")
 	hwnd, _, _ := wakeFindWindow.Call(uintptr(unsafe.Pointer(class)), uintptr(unsafe.Pointer(name)))
@@ -42,11 +43,31 @@ func transferForegroundPermission(args []string) bool {
 		hwnd, _, _ = wakeFindMessageWindow.Call(^uintptr(2), 0, uintptr(unsafe.Pointer(class)), uintptr(unsafe.Pointer(name)))
 	}
 	if hwnd == 0 {
-		return false
+		return 0, 0, false
 	}
 	var pid uint32
 	wakeGetWindowPID.Call(hwnd, uintptr(unsafe.Pointer(&pid)))
-	if pid == 0 || pid == uint32(os.Getpid()) {
+	return hwnd, pid, messageOnly
+}
+
+func allowCrossIntegritySingleInstanceMessages() {
+	hwnd, pid, _ := findPrimaryInstanceWindow()
+	if hwnd == 0 || pid != uint32(os.Getpid()) {
+		return
+	}
+	// 允许普通权限的 COM 通知激活中继进程向提权态主实例转发 WM_COPYDATA（MSGFLT_ALLOW = 1）。
+	_, _, _ = wakeChangeMsgFilterEx.Call(hwnd, 0x004A, 1, 0)
+}
+
+func transferForegroundPermission(args []string) bool {
+	if isToastCOMActivatorLaunch(args) {
+		if runToastCOMRelayIfRunning() {
+			return true
+		}
+		return false
+	}
+	hwnd, pid, messageOnly := findPrimaryInstanceWindow()
+	if hwnd == 0 || pid == 0 || pid == uint32(os.Getpid()) {
 		return false
 	}
 	wakeAllowForeground.Call(uintptr(pid))

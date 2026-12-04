@@ -9,15 +9,26 @@ import (
 	"os"
 	"strings"
 	"sync"
+	"unsafe"
 
+	"golang.org/x/sys/windows"
 	"golang.org/x/sys/windows/registry"
 )
 
 const windowsToastAppID = "OmniMail"
 
-var registerToastOnce = sync.OnceValue(registerWindowsToastApp)
+var (
+	toastShell32         = windows.NewLazySystemDLL("shell32.dll")
+	toastSetProcessAUMID = toastShell32.NewProc("SetCurrentProcessExplicitAppUserModelID")
+	registerToastOnce    = sync.OnceValue(registerWindowsToastApp)
+)
 
-func registerDesktopActivation() { _ = registerToastOnce() }
+func registerDesktopActivation() {
+	if p, err := windows.UTF16PtrFromString(windowsToastAppID); err == nil {
+		_, _, _ = toastSetProcessAUMID.Call(uintptr(unsafe.Pointer(p)))
+	}
+	_ = registerToastOnce()
+}
 
 func showSystemToast(ctx context.Context, msg toastMessage) error {
 	if err := ctx.Err(); err != nil {

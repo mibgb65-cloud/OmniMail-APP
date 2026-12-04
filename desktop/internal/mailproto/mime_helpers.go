@@ -143,15 +143,27 @@ func ExtractRawBodyHTML(raw []byte) string {
 		if p == nil {
 			continue
 		}
-		if _, ok := p.Header.(*mail.InlineHeader); !ok {
+		hdr, ok := p.Header.(*mail.InlineHeader)
+		if !ok {
 			continue
 		}
-		ct, _, _ := mime.ParseMediaType(p.Header.Get("Content-Type"))
+		ct, ctParams, _ := mime.ParseMediaType(p.Header.Get("Content-Type"))
 		cid := strings.Trim(strings.TrimSpace(p.Header.Get("Content-ID")), "<>")
-		if strings.EqualFold(strings.TrimSpace(ct), "text/html") && cid == "" {
+		_, cdParams, _ := hdr.ContentDisposition()
+		inlineName := firstNonEmptyInlineName(cdParams["filename"], ctParams["name"])
+		if strings.EqualFold(strings.TrimSpace(ct), "text/html") && (cid == "" || inlineName == "") {
 			data, _ := io.ReadAll(io.LimitReader(p.Body, 16*1024*1024))
 			out.Write(data)
 		}
 	}
 	return out.String()
+}
+
+func firstNonEmptyInlineName(vals ...string) string {
+	for _, v := range vals {
+		if s := strings.TrimSpace(v); s != "" {
+			return s
+		}
+	}
+	return ""
 }
