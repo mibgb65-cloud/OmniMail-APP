@@ -1,6 +1,6 @@
 # TASK-20261203-005：重构本地接入密钥弹窗为左右双栏工作台
 
-- 状态：Completed（本地 Alpha 交付，待回填构建结果）
+- 状态：Completed（本地 Alpha 29 交付并推送 PR 合入 `dev`）
 - 需求：基于 Alpha 28 截图反馈，对照 OmniMail 现有双栏弹窗与设置页设计语言，重构 PR #67（Issue #56）的新建/编辑本地接入密钥弹窗，并核对生成后密钥弹窗的视觉衔接。
 - 范围：
   - `McpKeyEditorDialog`、`McpKeySection`、`McpKeyConnectionFields`、`McpKeyAccountFields`、`McpPermissionFields`、`McpCreatedKeyView`；
@@ -30,4 +30,7 @@
 
 ## 本地 Alpha 交付
 
-- 提交实现后构建 Windows `v0.0.2-alpha.29`；不替换已有 Alpha 28 安装包，不创建线上发布。
+- 安装包对应 UI 重构提交 `f5e8b0635e719be3153620c1f1fa12bd996e7d5e`。`task package:windows:alpha VERSION=v0.0.2-alpha.29` 通过。
+- 产物：`dist/release/v0.0.2-alpha.29/OmniMail-windows-Setup-v0.0.2.alpha.29.exe`（8,574,624 字节），PE 数字版本 `0.0.2.29`。
+- 独立计算的 SHA-256 与同目录 `SHA256SUMS.txt` 一致：`a849b9bd2f3d26df7da292ff69d6a5f378d968b298a6435621d3fe193f431f62`。签名沿用本机 `CN=OmniMail` 自签名证书（证书链根不受信任，未更改系统信任设置）。
+- 未替换 Alpha 28 安装包、未打标签或线上发布；已按要求推送分支并通过 PR 合入 `dev`。本地更新后可在「设置 → MCP 与 API → + 新建密钥」查看新版双栏弹窗。
