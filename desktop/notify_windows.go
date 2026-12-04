@@ -50,7 +50,27 @@ func registerWindowsToastApp() error {
 		_ = app.SetStringValue("IconUri", iconPath)
 		_ = app.SetStringValue("IconBackgroundColor", windowsToastIconBGColor)
 	}
+	if err := app.SetStringValue("CustomActivator", windowsToastActivatorCLSID); err != nil {
+		return err
+	}
+	if err := registerWindowsToastActivatorCOM(); err != nil {
+		return err
+	}
 	return registerWindowsToastProtocol()
+}
+
+func registerWindowsToastActivatorCOM() error {
+	exe, err := os.Executable()
+	if err != nil || strings.ContainsAny(exe, "\"\r\n") {
+		return errors.New("无法解析 OmniMail 可执行文件")
+	}
+	keyPath := `Software\Classes\CLSID\` + windowsToastActivatorCLSID + `\LocalServer32`
+	key, _, err := registry.CreateKey(registry.CURRENT_USER, keyPath, registry.SET_VALUE)
+	if err != nil {
+		return err
+	}
+	defer key.Close()
+	return key.SetStringValue("", `"`+exe+`" `+toastCOMActivatorFlag)
 }
 
 func registerWindowsToastProtocol() error {
@@ -110,7 +130,7 @@ type windowsToastDocument struct {
 }
 
 func windowsToastXML(msg toastMessage, logoPath string) ([]byte, error) {
-	doc := windowsToastDocument{ActivationType: "protocol", Launch: toastURI(msg.target)}
+	doc := windowsToastDocument{ActivationType: "foreground", Launch: toastURI(msg.target)}
 	doc.Binding.Template = "ToastGeneric"
 	if strings.TrimSpace(logoPath) != "" {
 		doc.Binding.Image = &windowsToastImage{Placement: "appLogoOverride", Src: logoPath}

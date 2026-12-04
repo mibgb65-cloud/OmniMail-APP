@@ -71,7 +71,7 @@ func sanitizeElementRemoteBackgrounds(input string) (string, bool) {
 						return "none"
 					}
 					if strings.HasPrefix(lu, "http://") || strings.HasPrefix(lu, "https://") || strings.HasPrefix(lu, "//") {
-						if cleanURL, valid := sanitizeRemoteImageURL(u); valid {
+						if cleanURL, valid := normalizeDecodedRemoteImageURL(u); valid {
 							hasRemote = true
 							savedURLs = append(savedURLs, cleanURL)
 						}
@@ -143,7 +143,7 @@ func restoreStashedBackgroundsWithMapper(sanitizedHTML string, mapURL func(strin
 			if err != nil {
 				return "none"
 			}
-			if cleanURL, ok := sanitizeRemoteImageURL(string(raw)); ok {
+			if cleanURL, ok := normalizeDecodedRemoteImageURL(string(raw)); ok {
 				if mapped := mapURL(cleanURL); mapped != "" {
 					return `url("` + mapped + `")`
 				}
@@ -161,7 +161,7 @@ func restoreStashedBackgroundsWithMapper(sanitizedHTML string, mapURL func(strin
 		}
 		var validURLs []string
 		for _, part := range strings.Split(html.UnescapeString(firstNonEmpty(m[1], m[2])), "\n") {
-			if cleanURL, ok := sanitizeRemoteImageURL(part); ok {
+			if cleanURL, ok := normalizeDecodedRemoteImageURL(part); ok {
 				if mapped := mapURL(cleanURL); mapped != "" {
 					validURLs = append(validURLs, mapped)
 				}

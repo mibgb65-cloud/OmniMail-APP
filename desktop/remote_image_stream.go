@@ -1,13 +1,12 @@
 package main
 
 import (
+	"context"
 	"database/sql"
 	"errors"
 	"io"
-	"mime"
 	"net/http"
 	"net/url"
-	"strings"
 	"time"
 
 	"omnimail/internal/accounts"
@@ -17,7 +16,10 @@ import (
 	"omnimail/internal/sysproxy"
 )
 
-const maxRemoteImageStreamBytes = 25 << 20
+const (
+	maxRemoteImageStreamBytes = 25 << 20
+	remoteImageBrowserUA      = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.0.0 Safari/537.36"
+)
 
 func serveControlledRemoteImage(w http.ResponseWriter, r *http.Request, mgr *profilemgr.Manager) {
 	if r.Method != http.MethodGet && r.Method != http.MethodHead {
@@ -73,30 +75,7 @@ func serveControlledRemoteImage(w http.ResponseWriter, r *http.Request, mgr *pro
 		reqCtx = sysproxy.WithAccountProxy(reqCtx, p)
 	}
 
-	client := sysproxy.NewRemoteImageHTTPClient(reqCtx, 20*time.Second, security.CheckPublicRemoteImageIP)
-	client.CheckRedirect = func(next *http.Request, via []*http.Request) error {
-		if len(via) >= 5 {
-			return errors.New("too many redirects")
-		}
-		if err := security.ValidateRemoteImageTarget(next.URL); err != nil {
-			return err
-		}
-		next.Header.Del("Referer")
-		next.Header.Del("Cookie")
-		next.Header.Del("Authorization")
-		next.Header.Del("Origin")
-		return nil
-	}
-
-	upReq, err := http.NewRequestWithContext(reqCtx, http.MethodGet, parsedTarget.String(), nil)
-	if err != nil {
-		http.Error(w, "invalid upstream request", http.StatusBadRequest)
-		return
-	}
-	upReq.Header.Set("Accept", "image/avif,image/webp,image/apng,image/png,image/jpeg,image/gif,*/*;q=0.5")
-	upReq.Header.Set("User-Agent", "Mozilla/5.0 OmniMailImageProxy/1.0")
-
-	resp, err := client.Do(upReq)
+	resp, err := fetchControlledRemoteImage(reqCtx, parsedTarget.String())
 	if err != nil {
 		if apperr.CodeOf(err) == apperr.CodeProxyUnreachable {
 			http.Error(w, "account proxy unreachable", http.StatusBadGateway)
@@ -119,49 +98,96 @@ func serveControlledRemoteImage(w http.ResponseWriter, r *http.Request, mgr *pro
 		return
 	}
 	head = head[:n]
-	safeType, ok := resolveSafeRasterImageContentType(resp.Header.Get("Content-Type"), head)
-	if !ok {
+	declaredCT := resp.Header.Get("Content-Type")
+	if safeType, ok := resolveSafeRasterImageContentType(declaredCT, head); ok {
+		writeControlledImageHeaders(w, safeType, "default-src 'none'")
+		if r.Method == http.MethodHead {
+			w.WriteHeader(http.StatusOK)
+			return
+		}
+		if len(head) > 0 {
+			_, _ = w.Write(head)
+		}
+		_, _ = io.Copy(w, limited)
+		return
+	}
+	if isLikelySVGPayload(declaredCT, head) {
+		serveSanitizedRemoteSVG(w, r, head, limited)
+		return
+	}
+	http.Error(w, "unsupported or unsafe image content type", http.StatusUnsupportedMediaType)
+}
+
+func fetchControlledRemoteImage(reqCtx context.Context, rawURL string) (*http.Response, error) {
+	client := sysproxy.NewRemoteImageHTTPClient(reqCtx, 25*time.Second, security.CheckPublicRemoteImageIP)
+	client.CheckRedirect = func(next *http.Request, via []*http.Request) error {
+		if len(via) >= 10 {
+			return errors.New("too many redirects")
+		}
+		if err := security.ValidateRemoteImageTarget(next.URL); err != nil {
+			return err
+		}
+		next.Header.Del("Referer")
+		next.Header.Del("Cookie")
+		next.Header.Del("Authorization")
+		next.Header.Del("Origin")
+		return nil
+	}
+	var lastErr error
+	for attempt := 0; attempt < 2; attempt++ {
+		upReq, err := http.NewRequestWithContext(reqCtx, http.MethodGet, rawURL, nil)
+		if err != nil {
+			return nil, err
+		}
+		upReq.Header.Set("Accept", "image/avif,image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8")
+		upReq.Header.Set("Accept-Language", "zh-CN,zh;q=0.9,en;q=0.8")
+		upReq.Header.Set("User-Agent", remoteImageBrowserUA)
+		upReq.Header.Set("Sec-Fetch-Dest", "image")
+		upReq.Header.Set("Sec-Fetch-Mode", "no-cors")
+		upReq.Header.Set("Sec-Fetch-Site", "cross-site")
+
+		resp, err := client.Do(upReq)
+		if err == nil {
+			return resp, nil
+		}
+		lastErr = err
+		if reqCtx.Err() != nil || apperr.CodeOf(err) == apperr.CodeProxyUnreachable {
+			break
+		}
+	}
+	return nil, lastErr
+}
+
+func serveSanitizedRemoteSVG(w http.ResponseWriter, r *http.Request, head []byte, rest io.Reader) {
+	remLimit := maxSafeRemoteSVGBytes - len(head) + 1
+	if remLimit < 1 {
 		http.Error(w, "unsupported or unsafe image content type", http.StatusUnsupportedMediaType)
 		return
 	}
-
-	w.Header().Set("X-Content-Type-Options", "nosniff")
-	w.Header().Set("Content-Security-Policy", "default-src 'none'")
-	w.Header().Set("Referrer-Policy", "no-referrer")
-	w.Header().Set("Cache-Control", "private, max-age=300")
-	w.Header().Set("Content-Type", safeType)
+	tail, err := io.ReadAll(io.LimitReader(rest, int64(remLimit)))
+	if err != nil {
+		http.Error(w, "upstream read failed", http.StatusBadGateway)
+		return
+	}
+	full := make([]byte, 0, len(head)+len(tail))
+	full = append(full, head...)
+	full = append(full, tail...)
+	if !validateStaticSVG(full) {
+		http.Error(w, "unsupported or unsafe image content type", http.StatusUnsupportedMediaType)
+		return
+	}
+	writeControlledImageHeaders(w, "image/svg+xml; charset=utf-8", "default-src 'none'; style-src 'unsafe-inline'; sandbox")
 	if r.Method == http.MethodHead {
 		w.WriteHeader(http.StatusOK)
 		return
 	}
-	if len(head) > 0 {
-		_, _ = w.Write(head)
-	}
-	_, _ = io.Copy(w, limited)
+	_, _ = w.Write(full)
 }
 
-func resolveSafeRasterImageContentType(declared string, sample []byte) (string, bool) {
-	sniffed := strings.ToLower(strings.TrimSpace(http.DetectContentType(sample)))
-	if strings.Contains(sniffed, "html") || strings.Contains(sniffed, "xml") || strings.Contains(sniffed, "script") {
-		return "", false
-	}
-	sampleTrim := strings.ToLower(strings.TrimSpace(string(sample)))
-	if strings.HasPrefix(sampleTrim, "<svg") || strings.HasPrefix(sampleTrim, "<?xml") || strings.Contains(sampleTrim, "<svg") {
-		return "", false
-	}
-	mediaType, _, _ := mime.ParseMediaType(strings.TrimSpace(declared))
-	mediaType = strings.ToLower(mediaType)
-	if strings.Contains(mediaType, "svg") || strings.Contains(mediaType, "html") || strings.Contains(mediaType, "xml") {
-		return "", false
-	}
-	switch mediaType {
-	case "image/png", "image/jpeg", "image/gif", "image/webp", "image/avif", "image/bmp", "image/x-icon", "image/vnd.microsoft.icon":
-		return mediaType, true
-	case "image/jpg":
-		return "image/jpeg", true
-	}
-	if strings.HasPrefix(sniffed, "image/") && !strings.Contains(sniffed, "svg") {
-		return sniffed, true
-	}
-	return "", false
+func writeControlledImageHeaders(w http.ResponseWriter, contentType, csp string) {
+	w.Header().Set("X-Content-Type-Options", "nosniff")
+	w.Header().Set("Content-Security-Policy", csp)
+	w.Header().Set("Referrer-Policy", "no-referrer")
+	w.Header().Set("Cache-Control", "private, max-age=300")
+	w.Header().Set("Content-Type", contentType)
 }
