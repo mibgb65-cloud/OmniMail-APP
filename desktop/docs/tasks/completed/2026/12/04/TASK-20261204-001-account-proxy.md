@@ -1,6 +1,6 @@
 # TASK-20261204-001：账户专用代理、账密鉴权与外链图片受控转发（#64）
 
-- 状态：Completed（本地 Alpha 交付，待回填构建结果）
+- 状态：Completed（本地 Alpha 30 交付并推送 PR 合入 `dev`）
 - 需求：[GitHub Issue #64](https://github.com/mibgb65-cloud/OmniMail-APP/issues/64)
 - 范围：桌面端（`desktop/`）IMAP/SMTP、OAuth2、JMAP 邮箱账户代理路由、加密代理鉴权、OAuth 唤起预检、邮件与对话外链图片受控转发、以及账户添加与设置交互修复；不含外部浏览器自身网络栈、Muse Mail、WorkBuddy 及应用级 AI/更新器路由。
 
@@ -29,7 +29,10 @@
 
 ## 本地 Alpha 交付
 
-- 提交实现后构建 Windows `v0.0.2-alpha.30` 供本地覆盖更新验证；不替换既有 Alpha 安装包，不创建线上标签或发布。
+- 安装包对应功能实现提交 `477050558ef83ab4ad23b6854148b3184ce7386f`（`feat(network): 支持账户专用代理、账密鉴权与受控外链图片转发（#64）`）。`task package:windows:alpha VERSION=v0.0.2-alpha.30` 构建通过。
+- 产物：`dist/release/v0.0.2-alpha.30/OmniMail-windows-Setup-v0.0.2.alpha.30.exe`（8,623,440 字节 / 8.22 MB），PE 数字版本 `0.0.2.30`。
+- 独立计算的 SHA-256 与同目录 `SHA256SUMS.txt` 一致：`d97cf4976fa59f981d60fe8896d25cff4728b130b47016c60bbee9c58f249700`；签名沿用本机 `CN=OmniMail` 自签名证书（未修改系统信任存储）。
+- 未替换既有 Alpha 安装包、未打标签或创建线上发布；已按要求推送分支并通过 PR 合入 `dev`。运行该安装包即可完成本地覆盖更新并实机验证添加向导代理折叠区、账户详情三态代理/账密鉴权及受控外链图片网关。
 
 ## 关联文档
 
