@@ -90,6 +90,7 @@ it("默认不授权任何邮箱，只有显式全选才覆盖新增邮箱；Port
     await act(async () => all.click());
     expect(backdrop.textContent).toContain("包含此空间以后新增的常规邮箱");
     expect(backdrop.querySelector(".mcp-accounts-grid")).toBeNull();
+    expect(backdrop.querySelector(".mcp-scope-all-state")).not.toBeNull();
     await act(async () => submit.click());
     expect(createKeyMock).toHaveBeenLastCalledWith(
       expect.objectContaining({
@@ -166,6 +167,7 @@ it("MCP 可独立授权草稿与审批发信；API 单独签发且不显示写�
   );
 
   await act(async () => getButton("HTTP API").click());
+  expect(getButton("HTTP API").getAttribute("aria-pressed")).toBe("true");
   expect(document.body.textContent).not.toMatch(/发起发送请求|读取空间通讯录/);
   expect(document.body.textContent).toContain("HTTP API 仅提供本机只读访问");
   await act(async () => getControl("switch", "读取净化后的纯文本正文").click());
