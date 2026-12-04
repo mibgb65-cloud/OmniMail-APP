@@ -38,10 +38,17 @@ func main() {
 	desktopSvc := NewDesktopService(store, initialIntent)
 	app := newPrimaryDesktopApp(webviewDir, desktopSvc, profMgr)
 	// Wails 在 New 中转发第二实例并退出。此前不能创建数据目录、打开空间或启动后台服务。
+	allowCrossIntegritySingleInstanceMessages()
 	oauth.LoadLocalOAuthEnv()
 	_ = ensureDataLayout(store.getDataDir())
 	_ = os.MkdirAll(webviewDir, 0o700)
 	registerDesktopActivation()
+	stopToastActivator := startDesktopToastActivator(func(invokedArgs string) {
+		desktopSvc.wakeForActivation()
+		if intent := parseToastActivationArg(invokedArgs); intent.OpenMail != nil || intent.WakeOnly {
+			desktopSvc.forwardLaunchIntent(app, intent)
+		}
+	})
 	syncMgr := syncer.NewManager(tokenMgr, bus)
 	syncMgr.SetDiskFreeProbe(func(dir string) uint64 {
 		free, _ := queryVolumeSpace(dir)
@@ -71,6 +78,7 @@ func main() {
 	var closeOnce sync.Once
 	closeAllRuntime := func() {
 		closeOnce.Do(func() {
+			stopToastActivator()
 			mcpMgr.Close()
 			museMgr.Close()
 			wbMgr.Close()

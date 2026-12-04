@@ -136,7 +136,7 @@ func SanitizeMailHTML(rawHTML string, cidMap map[string]string) (sanitized strin
 			return replaceAttrSpan(tag, mStart, mEnd, "")
 		}
 		if strings.HasPrefix(lower, "http://") || strings.HasPrefix(lower, "https://") || strings.HasPrefix(lower, "//") {
-			if cleanURL, valid := sanitizeRemoteImageURL(src); valid {
+			if cleanURL, valid := normalizeDecodedRemoteImageURL(src); valid {
 				remoteFound = true
 				return replaceAttrSpan(tag, mStart, mEnd, `data-omnimail-src="`+html.EscapeString(cleanURL)+`"`)
 			}

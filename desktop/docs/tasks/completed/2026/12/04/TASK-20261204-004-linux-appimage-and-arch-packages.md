@@ -1,6 +1,6 @@
 # 新增 Linux AppImage 与 Arch Linux 打包及更新闭环（#69）
 
-- 状态：Completed（未提交；位于隔离工作树 `.task/issue-69-linux-packages` 分支 `feat/issue-69-linux-packages`）
+- 状态：Completed（实现提交 `64586e1`，已合并最新 `origin/dev` 并通过全量门禁验证，发起 PR 合入 `dev`）
 - 原始需求：[Issue #69](https://github.com/mibgb65-cloud/OmniMail-APP/issues/69)（能否添加 Linux AppImage 和 arch 包；现在 deb 包不太通用）
 - 范围：
   - Linux 多格式打包与启动入口：[package-linux.sh](../../../../../../build/linux/package-linux.sh)、[build-linux-packages.sh](../../../../../../build/linux/build-linux-packages.sh)、[AppRun](../../../../../../build/linux/AppRun)、[com.omnimail.desktop.client.desktop.tmpl](../../../../../../build/linux/com.omnimail.desktop.client.desktop.tmpl)、[Taskfile.yml](../../../../../../../Taskfile.yml)。

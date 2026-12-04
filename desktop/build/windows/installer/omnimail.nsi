@@ -98,7 +98,8 @@ Page custom DataDirPageCreate DataDirPageLeave
 !insertmacro MUI_PAGE_INSTFILES
 !define MUI_FINISHPAGE_NOAUTOCLOSE
 !define MUI_FINISHPAGE_TEXT "$(FINISH_SUMMARY_TEXT)"
-!define MUI_FINISHPAGE_RUN "$INSTDIR\${APP_EXE}"
+!define MUI_FINISHPAGE_RUN
+!define MUI_FINISHPAGE_RUN_FUNCTION LaunchOmniMailAsUser
 !define MUI_FINISHPAGE_RUN_TEXT "$(FINISH_RUN_TEXT)"
 !insertmacro MUI_PAGE_FINISH
 
@@ -179,16 +180,21 @@ Function .onInit
   !insertmacro OMNIMAIL_ENSURE_CLOSED
 FunctionEnd
 
-Function .onInstSuccess
-  ${If} ${Silent}
-  ${AndIf} $RelaunchAfterInstall == 1
-  ${AndIf} ${FileExists} "$INSTDIR\${APP_EXE}"
-    ${If} $MultiUser.InstallMode == "AllUsers"
-    ${AndIf} ${FileExists} "$WINDIR\explorer.exe"
+; 通过 explorer.exe 降权拉起 OmniMail，避免安装器处于管理员提权态时导致主进程与 Windows 通知中心 COM 完整性级别隔离。
+Function LaunchOmniMailAsUser
+  ${If} ${FileExists} "$INSTDIR\${APP_EXE}"
+    ${If} ${FileExists} "$WINDIR\explorer.exe"
       Exec '"$WINDIR\explorer.exe" "$INSTDIR\${APP_EXE}"'
     ${Else}
       Exec '"$INSTDIR\${APP_EXE}"'
     ${EndIf}
+  ${EndIf}
+FunctionEnd
+
+Function .onInstSuccess
+  ${If} ${Silent}
+  ${AndIf} $RelaunchAfterInstall == 1
+    Call LaunchOmniMailAsUser
   ${EndIf}
 FunctionEnd
 

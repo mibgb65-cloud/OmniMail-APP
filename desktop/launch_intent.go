@@ -28,8 +28,7 @@ func extractLaunchIntent(args []string) LaunchIntent {
 		if len(args) != at+2 {
 			return intent
 		}
-		arg := args[at+1]
-		return LaunchIntent{OpenMail: parseToastURI(arg), WakeOnly: arg == wakeToastURI}
+		return parseToastActivationArg(args[at+1])
 	}
 	for _, raw := range args {
 		arg := strings.Trim(strings.TrimSpace(raw), `"`)
@@ -38,7 +37,7 @@ func extractLaunchIntent(args []string) LaunchIntent {
 		case arg == "" || strings.HasPrefix(arg, "-"):
 			continue
 		case strings.HasPrefix(lower, "omnimail:"):
-			if arg == wakeToastURI && !strings.ContainsFunc(raw, unicode.IsControl) {
+			if isWakeToastURI(arg) && !strings.ContainsFunc(raw, unicode.IsControl) {
 				intent.WakeOnly = true
 			} else if target := parseToastURI(arg); target != nil && !strings.ContainsFunc(raw, unicode.IsControl) {
 				intent.OpenMail = target
@@ -71,12 +70,25 @@ func desktopLaunchFlags(args []string) []string {
 	return args
 }
 
+func parseToastActivationArg(raw string) LaunchIntent {
+	if strings.ContainsFunc(raw, unicode.IsControl) {
+		return LaunchIntent{}
+	}
+	arg := strings.TrimSpace(raw)
+	return LaunchIntent{OpenMail: parseToastURI(arg), WakeOnly: isWakeToastURI(arg)}
+}
+
+func isWakeToastURI(raw string) bool {
+	s := strings.TrimSpace(raw)
+	return s == wakeToastURI || s == wakeToastURI+"/"
+}
+
 func parseToastURI(raw string) *events.OpenMailIntent {
 	if len(raw) > 1024 || strings.Contains(raw, "#") || strings.ContainsFunc(raw, unicode.IsControl) {
 		return nil
 	}
 	u, err := url.Parse(raw)
-	if err != nil || u.Scheme != "omnimail" || u.Host != "open-mail" || u.User != nil || u.Path != "" || u.Opaque != "" {
+	if err != nil || u.Scheme != "omnimail" || u.Host != "open-mail" || u.User != nil || (u.Path != "" && u.Path != "/") || u.Opaque != "" {
 		return nil
 	}
 	values, err := url.ParseQuery(u.RawQuery)
