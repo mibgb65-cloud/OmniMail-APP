@@ -15,6 +15,10 @@ func Create(db *sql.DB, vault *security.Vault, req ConnectRequest) (EmailAccount
 }
 
 func createAccount(db *sql.DB, vault *security.Vault, req ConnectRequest, sendMode SendMode) (EmailAccountDTO, error) {
+	p, err := ResolveDraftProxy(db, vault, "", req.Proxy)
+	if err != nil {
+		return EmailAccountDTO{}, err
+	}
 	email := strings.ToLower(strings.TrimSpace(req.Email))
 	if !strings.Contains(email, "@") || len(email) > 160 {
 		return EmailAccountDTO{}, apperr.New(apperr.CodeInvalidInput, "请输入有效的完整邮箱地址")
@@ -25,7 +29,7 @@ func createAccount(db *sql.DB, vault *security.Vault, req ConnectRequest, sendMo
 	}
 	preset := mailproto.PresetByID(req.Provider)
 	if req.Provider == "" {
-		preset = mailproto.ResolveProviderByEmail(email)
+		preset = mailproto.ResolveProviderForProxy(email, p)
 	}
 	preset = legacyIMAPPreset(preset)
 	defaultSmtpHost := preset.DefaultSmtpHost
@@ -53,25 +57,40 @@ func createAccount(db *sql.DB, vault *security.Vault, req ConnectRequest, sendMo
 		isDef = 1
 	}
 
-	_, err := db.Exec(`
-		INSERT INTO accounts (
-			id, name, short_tag, email, username, provider, provider_label, auth_mode,
-			status, sender_name, imap_host, imap_port, imap_security, smtp_host, smtp_port,
-			smtp_security, cert_fingerprint, imap_idle, offline_window_days, is_default, created_at, send_mode
-		) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'connected', ?, ?, ?, ?, ?, ?, ?, ?, 1, 90, ?, ?, ?)
-	`,
-		id, name, shortTag, email, strings.TrimSpace(req.Username),
-		preset.ID, preset.Name, authMode, senderName,
-		imapHost, imapPort, imapSec, smtpHost, smtpPort, smtpSec,
-		strings.TrimSpace(req.CertFingerprint), isDef, time.Now().UnixMilli(), sendMode,
-	)
+	tx, err := db.Begin()
 	if err != nil {
+		return EmailAccountDTO{}, err
+	}
+	defer tx.Rollback()
+	_, err = tx.Exec(`INSERT INTO accounts (
+		id, name, short_tag, email, username, provider, provider_label, auth_mode,
+		status, sender_name, imap_host, imap_port, imap_security, smtp_host, smtp_port,
+		smtp_security, cert_fingerprint, imap_idle, offline_window_days, is_default, created_at, send_mode
+	) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'connected', ?, ?, ?, ?, ?, ?, ?, ?, 1, 90, ?, ?, ?)`,
+		id, name, shortTag, email, strings.TrimSpace(req.Username), preset.ID, preset.Name, authMode, senderName,
+		imapHost, imapPort, imapSec, smtpHost, smtpPort, smtpSec, strings.TrimSpace(req.CertFingerprint), isDef, time.Now().UnixMilli(), sendMode)
+	if err != nil {
+		return EmailAccountDTO{}, err
+	}
+	if p.HasOverride() {
+		if err := SaveProxyRow(tx, id, p); err != nil {
+			return EmailAccountDTO{}, err
+		}
+		if err := SyncProxyVault(vault, id, p); err != nil {
+			return EmailAccountDTO{}, err
+		}
+	}
+	if err := tx.Commit(); err != nil {
+		if vault != nil {
+			_ = vault.DeletePrefix("account:" + id + ":")
+		}
 		return EmailAccountDTO{}, err
 	}
 
 	if authMode != "oauth" && strings.TrimSpace(req.Secret) != "" && vault != nil {
 		normSecret := mailproto.NormalizeAccountSecret(preset.ID, email, req.Secret)
 		if err := vault.Set(VaultImapPassKey(id), normSecret); err != nil {
+			_ = vault.DeletePrefix("account:" + id + ":")
 			_, _ = db.Exec(`DELETE FROM accounts WHERE id = ?`, id)
 			return EmailAccountDTO{}, err
 		}
@@ -123,17 +142,12 @@ func Update(db *sql.DB, vault *security.Vault, req UpdateRequest) (EmailAccountD
 	if cur.ImapIdle {
 		idleInt = 1
 	}
-	_, err = db.Exec(`
-		UPDATE accounts SET name=?, short_tag=?, sender_name=?, reply_to=?, signature=?,
-			imap_host=?, imap_port=?, imap_security=?, smtp_host=?, smtp_port=?, smtp_security=?,
-			cert_fingerprint=?, imap_idle=?, offline_window_days=?
-		WHERE id=?
-	`,
+	_, err = db.Exec(`UPDATE accounts SET name=?, short_tag=?, sender_name=?, reply_to=?, signature=?,
+		imap_host=?, imap_port=?, imap_security=?, smtp_host=?, smtp_port=?, smtp_security=?,
+		cert_fingerprint=?, imap_idle=?, offline_window_days=? WHERE id=?`,
 		cur.Name, cur.ShortTag, cur.SenderName, cur.ReplyTo, cur.Signature,
-		cur.Imap.Host, cur.Imap.Port, cur.Imap.Security,
-		cur.Smtp.Host, cur.Smtp.Port, cur.Smtp.Security,
-		cur.CertFingerprint, idleInt, cur.OfflineWindowDays, cur.ID,
-	)
+		cur.Imap.Host, cur.Imap.Port, cur.Imap.Security, cur.Smtp.Host, cur.Smtp.Port, cur.Smtp.Security,
+		cur.CertFingerprint, idleInt, cur.OfflineWindowDays, cur.ID)
 	if err != nil {
 		return EmailAccountDTO{}, err
 	}
@@ -177,22 +191,4 @@ func Remove(db *sql.DB, vault *security.Vault, accountID string) error {
 	_, _ = db.Exec(`DELETE FROM messages_fts WHERE message_id IN (SELECT id FROM messages WHERE account_id = ?)`, accountID)
 	_, err := db.Exec(`DELETE FROM accounts WHERE id = ?`, accountID)
 	return err
-}
-
-func UpdateStatus(db *sql.DB, accountID, status, lastErr string, syncedUnixMs int64) {
-	cleanErr := strings.TrimSpace(security.RedactSensitive(lastErr))
-	if status == "connected" {
-		cleanErr = ""
-	}
-	if syncedUnixMs > 0 {
-		_, _ = db.Exec(`UPDATE accounts SET status=?, last_error=?, last_synced_at=? WHERE id=?`,
-			status, cleanErr, syncedUnixMs, accountID)
-		return
-	}
-	if status == "syncing" {
-		_, _ = db.Exec(`UPDATE accounts SET status=? WHERE id=?`, status, accountID)
-		return
-	}
-	_, _ = db.Exec(`UPDATE accounts SET status=?, last_error=? WHERE id=?`,
-		status, cleanErr, accountID)
 }

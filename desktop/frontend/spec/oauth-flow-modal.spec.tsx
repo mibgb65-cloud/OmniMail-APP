@@ -3,6 +3,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { setCurrentLanguage } from "../src/i18n";
 import {
+  authorizeFromModal,
   buildLiveSyncMap,
   oauthHarnessControl,
   OAuthRegressionHarness,
@@ -83,6 +84,8 @@ it("收到 oauth-progress 立即自动关闭弹窗缩小至 testing 浮卡，成
   await act(async () =>
     root.render(<OAuthRegressionHarness initialProvider="gmail" />),
   );
+  expect(startOAuthMock).not.toHaveBeenCalled();
+  await authorizeFromModal();
   expect(startOAuthMock).toHaveBeenCalledTimes(1);
 
   await act(async () => {
@@ -138,6 +141,7 @@ it("协议探测失败原位转为 connect-failed，展开排查保持步骤 2 �
   await act(async () =>
     root.render(<OAuthRegressionHarness initialProvider="outlook" />),
   );
+  await authorizeFromModal();
   await act(async () => {
     emitEvent("omnimail:account:oauth-progress", {
       flowId: "flow-outlook-2",
@@ -184,6 +188,7 @@ it("当 startOAuthFlow 直接缺少 Client ID 报错（failurePhase: config）�
   await act(async () =>
     root.render(<OAuthRegressionHarness initialProvider="outlook" />),
   );
+  await authorizeFromModal();
   await act(async () => {
     await Promise.resolve();
   });

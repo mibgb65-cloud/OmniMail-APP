@@ -32,7 +32,35 @@ export function ConnectSyncDock() {
           task={task}
           onDismiss={connectStore.dismissTask}
           onExpandFailed={connectStore.expandFailedTask}
-          onConfigureProxy={() => workspace.setOverlay(proxySettingsOverlay)}
+          onConfigureProxy={() => {
+            if (task.accountId) {
+              workspace.setOverlay({
+                type: "settings",
+                tab: "accounts",
+                accountId: task.accountId,
+                focusProxy: true,
+              });
+              return;
+            }
+            if (task.draft?.kind === "oauth" && task.draft.accountId) {
+              workspace.setOverlay({
+                type: "settings",
+                tab: "accounts",
+                accountId: task.draft.accountId,
+                focusProxy: true,
+              });
+              return;
+            }
+            if (
+              task.draft &&
+              "proxy" in task.draft &&
+              task.draft.proxy?.mode === "custom"
+            ) {
+              connectStore.expandFailedTask(task.id);
+              return;
+            }
+            workspace.setOverlay(proxySettingsOverlay);
+          }}
           onRetrySync={connectStore.retrySyncIssue}
           onViewDetails={(accountId) =>
             workspace.setOverlay({ type: "diagnostics", accountId })

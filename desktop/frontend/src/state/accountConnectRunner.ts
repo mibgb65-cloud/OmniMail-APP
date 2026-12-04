@@ -4,6 +4,7 @@ import type {
   FlowStartResult,
 } from "../services/backendClient.ts";
 import { parseBackendError } from "../services/errorParser.ts";
+import type { OAuthProxyOptions } from "../services/accountProxyApi.ts";
 import type { EmailAccount, ProviderId } from "../types/account.ts";
 import type { MuseStatus } from "../types/muse.ts";
 import type { OverlayModal, WorkspaceScreen } from "../types/ui.ts";
@@ -31,6 +32,7 @@ export interface ConnectControllerDeps {
   startOAuthFlow?: (
     provider: ProviderId,
     mailboxHint?: string,
+    options?: OAuthProxyOptions,
   ) => Promise<FlowStartResult>;
   cancelOAuthFlow?: (flowId: string) => Promise<void>;
   connectWorkBuddy?: (

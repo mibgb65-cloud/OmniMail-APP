@@ -10,9 +10,11 @@ import (
 	"time"
 
 	"omnimail/internal/apperr"
+	"omnimail/internal/config"
 	"omnimail/internal/mailproto"
 	"omnimail/internal/oauth"
 	"omnimail/internal/security"
+	"omnimail/internal/sysproxy"
 )
 
 var accountIDSeq atomic.Uint64
@@ -27,12 +29,14 @@ func List(db *sql.DB, vault *security.Vault) ([]EmailAccountDTO, error) {
 		       a.auth_mode, a.status, a.last_error, a.last_synced_at, a.sender_name, a.reply_to,
 		       a.signature, a.imap_host, a.imap_port, a.imap_security, a.smtp_host, a.smtp_port,
 		       a.smtp_security, a.cert_fingerprint, a.imap_idle, a.offline_window_days, a.is_default, a.send_mode,
-		       a.protocol, a.jmap_session_url, a.jmap_push_state, a.jmap_email_state,
+		       a.protocol, COALESCE(p.mode, 'inherit'), COALESCE(p.protocol, ''), COALESCE(p.address, ''),
+		       a.jmap_session_url, a.jmap_push_state, a.jmap_email_state,
 		       (SELECT COUNT(1) FROM messages m WHERE m.account_id = a.id AND m.folder = 'inbox' AND m.is_unread = 1),
 		       (SELECT COUNT(1) FROM messages m WHERE m.account_id = a.id),
 		       (SELECT COALESCE(SUM(m.size_bytes), 0) FROM messages m WHERE m.account_id = a.id),
 		       (SELECT COALESCE(SUM(att.size_bytes), 0) FROM attachments att JOIN messages m ON m.id = att.message_id WHERE m.account_id = a.id AND att.status = 'ready')
 		FROM accounts a
+		LEFT JOIN account_proxies p ON p.account_id = a.id
 		ORDER BY a.is_default DESC, a.created_at ASC, a.rowid ASC
 	`)
 	if err != nil {
@@ -52,7 +56,8 @@ func List(db *sql.DB, vault *security.Vault) ([]EmailAccountDTO, error) {
 			&item.Imap.Host, &item.Imap.Port, &item.Imap.Security,
 			&item.Smtp.Host, &item.Smtp.Port, &item.Smtp.Security,
 			&item.CertFingerprint, &idleInt, &item.OfflineWindowDays, &defInt, &item.SendMode,
-			&item.Protocol, &item.JmapSessionURL, &item.JmapPushState, &item.JmapEmailState,
+			&item.Protocol, &item.ProxyMode, &item.ProxyProtocol, &item.ProxyAddress,
+			&item.JmapSessionURL, &item.JmapPushState, &item.JmapEmailState,
 			&item.UnreadCount, &item.IndexedEmails, &msgBytes, &attBytes,
 		); err != nil {
 			return nil, err
@@ -100,6 +105,13 @@ func ResolveEndpointConfig(
 	tm *oauth.TokenManager,
 	accountID string,
 ) (mailproto.EndpointConfig, EmailAccountDTO, error) {
+	return ResolveEndpointForProxy(ctx, db, vault, tm, accountID, nil)
+}
+
+func ResolveEndpointForProxy(
+	ctx context.Context, db *sql.DB, vault *security.Vault, tm *oauth.TokenManager,
+	accountID string, draft *config.AccountProxy,
+) (mailproto.EndpointConfig, EmailAccountDTO, error) {
 	dto, err := GetByID(db, vault, accountID)
 	if err != nil {
 		return mailproto.EndpointConfig{}, EmailAccountDTO{}, err
@@ -107,7 +119,28 @@ func ResolveEndpointConfig(
 	if dto.Protocol == "jmap" {
 		return mailproto.EndpointConfig{}, dto, apperr.New(apperr.CodeInvalidInput, "此邮箱使用 JMAP，不支持 IMAP 或 SMTP 直连")
 	}
+	var route *sysproxy.Route
+	var p config.AccountProxy
+	if draft == nil {
+		route, err = routeForContext(ctx, db, dto.ID)
+		if err == nil {
+			p = route.Proxy
+			if p.Mode == config.ProxyModeCustom && p.Username != "" && p.Password == "" && vault != nil {
+				if pwd, ok := vault.Get(VaultProxyPassKey(dto.ID)); ok && pwd != "" {
+					p.Password = pwd
+					p.HasPassword = true
+				}
+			}
+		}
+	} else {
+		p, err = ResolveDraftProxy(db, vault, dto.ID, draft)
+	}
+	if err != nil {
+		return mailproto.EndpointConfig{}, dto, err
+	}
 	cfg := mailproto.EndpointConfig{
+		Proxy:           p,
+		Route:           route,
 		Provider:        dto.Provider,
 		Email:           dto.Email,
 		Username:        dto.Username,
@@ -121,7 +154,8 @@ func ResolveEndpointConfig(
 		CertFingerprint: dto.CertFingerprint,
 	}
 	if dto.AuthMode == "oauth" {
-		tok, err := tm.GetValidAccessToken(ctx, vault, dto.ID, dto.Provider, "")
+		probeCtx := sysproxy.WithAccountProxy(sysproxy.WithRoute(ctx, route), p)
+		tok, err := tm.GetValidAccessToken(probeCtx, vault, dto.ID, dto.Provider, "")
 		if err != nil {
 			return mailproto.EndpointConfig{}, dto, err
 		}

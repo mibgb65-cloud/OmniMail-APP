@@ -6,12 +6,27 @@ import (
 	"time"
 )
 
-const calendarHubMigrationVersion = 18
+const calendarHubMigrationVersion = 19
 
 const (
 	calendarRangeIndex   = `CREATE INDEX IF NOT EXISTS idx_calendar_events_range ON calendar_events(start_at, end_at)`
 	calendarMessageIndex = `CREATE INDEX IF NOT EXISTS idx_calendar_events_msg ON calendar_events(message_id)`
 )
+
+func migrateCalendarHubAfterProxy(db *sql.DB) error {
+	var proxyReady bool
+	if err := db.QueryRow(`SELECT count(*)=2 FROM pragma_table_info('account_proxies') WHERE name IN ('mode','username')`).
+		Scan(&proxyReady); err != nil {
+		return err
+	}
+	// 本地 Alpha 31 的 v18 标记可能对应日历而非代理；通过表结构判断，不能只读版本号。
+	if !proxyReady {
+		if err := migrateAccountProxy(db); err != nil {
+			return err
+		}
+	}
+	return migrateCalendarHub(db)
+}
 
 func migrateCalendarHub(db *sql.DB) error {
 	tx, err := db.Begin()

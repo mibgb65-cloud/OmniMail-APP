@@ -14,8 +14,8 @@ import {
   resolveExternalFixAction,
 } from "./oauthStatusDerived";
 import { ProbeReportList } from "./ProbeReportList";
-import { needsProxyAction, ProxyProbeActions } from "./ProxyProbeActions";
 import { ProviderConnectInfoBanner } from "./ProviderConnectShell";
+import { needsProxyAction, ProxyProbeActions } from "./ProxyProbeActions";
 import type { OAuthUiStage } from "./useOAuthFlowSession";
 
 export function OAuthStatusColumn({
@@ -27,6 +27,7 @@ export function OAuthStatusColumn({
   failurePhase,
   actionKind,
   report,
+  preLaunchSlot,
   mailboxForm,
   onCopyLink,
   onSwitchAppPassword,
@@ -41,6 +42,7 @@ export function OAuthStatusColumn({
   failurePhase?: OAuthFailurePhase;
   actionKind?: OAuthActionKind;
   report?: ConnectionTestReport | null;
+  preLaunchSlot?: ReactNode;
   mailboxForm?: ReactNode;
   onCopyLink: () => void;
   onSwitchAppPassword: () => void;
@@ -49,6 +51,7 @@ export function OAuthStatusColumn({
 }) {
   const { t, localizeText } = useI18n();
   const waiting = stage === "waiting";
+  const preLaunch = waiting && !authUrl;
   const verifying = stage === "verifying";
   const isOutlook = provider === "outlook";
   const isProbeOrVault =
@@ -56,15 +59,24 @@ export function OAuthStatusColumn({
     (failurePhase === "probe" || failurePhase === "vault");
   const isConfigErr = stage === "incomplete" && failurePhase === "config";
 
-  const { titleText, badgeText, topPillTone } = deriveOAuthHeaderTexts(t, {
+  const derived = deriveOAuthHeaderTexts(t, {
     provider,
     stage,
     failurePhase,
     report,
   });
-  const defaultHint = isOutlook
-    ? t("onboarding.oauthOutlookDefaultHint")
-    : t("onboarding.oauthDefaultHint");
+  const titleText = preLaunch
+    ? t("networkProxy.accountOAuthReadyTitle")
+    : derived.titleText;
+  const badgeText = preLaunch
+    ? t("networkProxy.accountOAuthReadyBadge")
+    : derived.badgeText;
+  const topPillTone = preLaunch ? "pill-neutral" : derived.topPillTone;
+  const defaultHint = preLaunch
+    ? t("networkProxy.accountOAuthReadyHint")
+    : isOutlook
+      ? t("onboarding.oauthOutlookDefaultHint")
+      : t("onboarding.oauthDefaultHint");
   const fallbackBannerDesc = isOutlook
     ? t("onboarding.oauthOutlookFallbackHint")
     : t("onboarding.oauthFallbackHint");
@@ -82,13 +94,14 @@ export function OAuthStatusColumn({
       isConfigErr ||
       actionKind === "gmail_enable_imap" ||
       stage === "incomplete");
-  const showClientIdBtn = isConfigErr;
   const showCopyBtn =
     Boolean(authUrl) &&
     (waiting || (stage === "incomplete" && failurePhase === "browser_auth"));
 
   return (
     <div className="pcm-form-col">
+      {preLaunchSlot}
+
       <div className="pcm-oauth-box" role="status" aria-live="polite">
         <div className="row-between" style={{ gap: 10 }}>
           <div
@@ -111,11 +124,13 @@ export function OAuthStatusColumn({
           {bodyHint}
         </div>
 
-        <OAuthStepRows
-          stage={stage}
-          isProbeOrVault={isProbeOrVault}
-          isConfigErr={isConfigErr}
-        />
+        {!preLaunch && (
+          <OAuthStepRows
+            stage={stage}
+            isProbeOrVault={isProbeOrVault}
+            isConfigErr={isConfigErr}
+          />
+        )}
 
         {isProbeOrVault && report && <ProbeReportList report={report} />}
         {mailboxForm}
@@ -123,57 +138,58 @@ export function OAuthStatusColumn({
           <ProxyProbeActions onConfigure={onConfigureProxy} />
         )}
 
-        {!verifying &&
-          (extFix || showAppPwd || showClientIdBtn || showCopyBtn) && (
-            <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
-              {extFix && (
-                <button
-                  type="button"
-                  className="btn pcm-btn-back pcm-btn-ext-fix"
-                  onClick={() => void openSafeExternalUrl(extFix.url)}
-                >
-                  <Icon name="external" size={14} />
-                  <span>{`${t(extFix.labelKey)} ↗`}</span>
-                </button>
-              )}
-              {showAppPwd && (
-                <button
-                  type="button"
-                  className="btn pcm-btn-back"
-                  onClick={onSwitchAppPassword}
-                >
-                  <Icon name="lock" size={14} />
-                  <span>{t("onboarding.use16CharAppPwd")}</span>
-                </button>
-              )}
-              {showClientIdBtn && (
-                <button
-                  type="button"
-                  className="btn pcm-btn-back"
-                  onClick={onOpenOAuthSettings}
-                >
-                  <Icon name="settings" size={14} />
-                  <span>{t("onboarding.oauthConfigureClientIdBtn")}</span>
-                </button>
-              )}
-              {showCopyBtn && (
-                <button
-                  type="button"
-                  className="btn pcm-btn-back"
-                  onClick={onCopyLink}
-                >
-                  <Icon name="copy" size={13} />
-                  <span>{t("onboarding.copyAuthLinkBtn")}</span>
-                </button>
-              )}
-            </div>
-          )}
+        {!verifying && (extFix || showAppPwd || isConfigErr || showCopyBtn) && (
+          <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
+            {extFix && (
+              <button
+                type="button"
+                className="btn pcm-btn-back pcm-btn-ext-fix"
+                onClick={() => void openSafeExternalUrl(extFix.url)}
+              >
+                <Icon name="external" size={14} />
+                <span>{`${t(extFix.labelKey)} ↗`}</span>
+              </button>
+            )}
+            {showAppPwd && (
+              <button
+                type="button"
+                className="btn pcm-btn-back"
+                onClick={onSwitchAppPassword}
+              >
+                <Icon name="lock" size={14} />
+                <span>{t("onboarding.use16CharAppPwd")}</span>
+              </button>
+            )}
+            {isConfigErr && (
+              <button
+                type="button"
+                className="btn pcm-btn-back"
+                onClick={onOpenOAuthSettings}
+              >
+                <Icon name="settings" size={14} />
+                <span>{t("onboarding.oauthConfigureClientIdBtn")}</span>
+              </button>
+            )}
+            {showCopyBtn && (
+              <button
+                type="button"
+                className="btn pcm-btn-back"
+                onClick={onCopyLink}
+              >
+                <Icon name="copy" size={13} />
+                <span>{t("onboarding.copyAuthLinkBtn")}</span>
+              </button>
+            )}
+          </div>
+        )}
       </div>
 
-      <ProviderConnectInfoBanner
-        title={t("onboarding.oauthBrowserCardTitle")}
-        description={fallbackBannerDesc}
-      />
+      {!preLaunch && (
+        <ProviderConnectInfoBanner
+          title={t("onboarding.oauthBrowserCardTitle")}
+          description={fallbackBannerDesc}
+        />
+      )}
     </div>
   );
 }

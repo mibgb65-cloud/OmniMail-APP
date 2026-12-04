@@ -1,4 +1,4 @@
-# TASK-20261204-001 · Issue #55 日历邀请
+# TASK-20261204-002 · Issue #55 日历邀请
 
 - 状态：Completed
 - 基线：远端 `dev`（`97902d1`），独立 worktree。
@@ -22,3 +22,9 @@
 - 产物：`dist/release/v0.0.2-alpha.31/OmniMail-windows-Setup-v0.0.2.alpha.31.exe`（8,674,536 字节）；产品版本 `v0.0.2-alpha.31`，PE 固定文件版本 `0.0.2.31`。
 - 产物 SHA-256：`31cb6037283cd9362b36391a234aee044f2b68335923c64474f53ba01485c0b4`，与同目录 `SHA256SUMS.txt` 一致。
 - 安装包带 `CN=OmniMail` 本地自签名；Windows 验证报告根证书不受信任，没有修改系统信任设置。未执行安装或启动应用。
+
+## 合入 dev 的兼容处理
+
+- 合入前同步的 `origin/dev` 已由 Issue #64 使用 SQLite v18 存储账户代理。日历迁移顺延为 v19，并按代理表结构识别本地 Alpha 31 写入的早期日历 v18；两条升级路径都保留原数据。
+- 新增两种 v18 升级及重复运行的回归测试；`go test ./internal/storage ./internal/outbox ./services` 通过。
+- Alpha 31 产物对应早期实现提交，不包含合入时调整的 v19。任务编号调整为当天的 `002`，避免与已合入的账户代理任务 `001` 冲突。

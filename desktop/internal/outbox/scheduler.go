@@ -89,7 +89,11 @@ func (s *Scheduler) OnSessionClosing(sess *profilemgr.Session) {
 	s.asyncWG.Wait()
 }
 
-func (s *Scheduler) OnSettingsChanged(_ *profilemgr.Session, _ config.AppSettings) {}
+func (s *Scheduler) OnSettingsChanged(sess *profilemgr.Session, _ config.AppSettings) {
+	if sess != nil {
+		s.WakeAccount(sess.DB, "")
+	}
+}
 
 // SendDraft 校验身份锁、构建 RFC5322 MIME 落盘 CAS，并进入 undo_pending 或 scheduled 状态。
 func (s *Scheduler) SendDraft(sess *profilemgr.Session, req SendDraftRequest) (OutboxJobDTO, error) {

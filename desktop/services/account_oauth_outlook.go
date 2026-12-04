@@ -14,10 +14,14 @@ import (
 )
 
 func (s *AccountService) resolveOutlookSendMode(smtpDisabled bool, tok *oauth.StoredToken) accounts.SendMode {
+	return s.resolveOutlookSendModeForContext(context.Background(), smtpDisabled, tok)
+}
+
+func (s *AccountService) resolveOutlookSendModeForContext(parent context.Context, smtpDisabled bool, tok *oauth.StoredToken) accounts.SendMode {
 	if !smtpDisabled {
 		return accounts.SendSMTP
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	ctx, cancel := context.WithTimeout(parent, 20*time.Second)
 	defer cancel()
 	if err := s.tokenMgr.PrepareOutlookGraph(ctx, tok); err != nil {
 		return accounts.SendReceiveOnly
@@ -93,11 +97,18 @@ func probeOAuthMailConnection(
 	if done.Provider == "gmail" {
 		return resolveGmailOAuthProbe(ctx, probe, done.Token.AccessToken, outbox.ProbeGmailAPI), smtpHost, false
 	}
-	return resolveOutlookOAuthProbe(done, baseCfg, probe, tryAlternateOutlookSMTP)
+	return resolveOutlookOAuthProbeWithContext(ctx, done, baseCfg, probe, tryAlternateOutlookSMTP)
 }
 
 func resolveOutlookOAuthProbe(
 	done oauth.CompletedOAuth, baseCfg mailproto.EndpointConfig, probe mailproto.ConnectionTestReport,
+	tryAlternate func(context.Context, mailproto.EndpointConfig) error,
+) (mailproto.ConnectionTestReport, string, bool) {
+	return resolveOutlookOAuthProbeWithContext(context.Background(), done, baseCfg, probe, tryAlternate)
+}
+
+func resolveOutlookOAuthProbeWithContext(
+	ctx context.Context, done oauth.CompletedOAuth, baseCfg mailproto.EndpointConfig, probe mailproto.ConnectionTestReport,
 	tryAlternate func(context.Context, mailproto.EndpointConfig) error,
 ) (mailproto.ConnectionTestReport, string, bool) {
 	smtpHost := baseCfg.SmtpHost
@@ -105,12 +116,12 @@ func resolveOutlookOAuthProbe(
 		return probe, smtpHost, false
 	}
 
-	// 若 Outlook 收件 IMAP 已握手成功而首选 SMTP 失败，自动回退尝试另一组微软官方 SMTP 节点。
+	// 若 Outlook 收件 IMAP 已握手成功而首选 SMTP 失败，自动回退尝试另一组微软官方 SMTP 节点（严格复用同一代理上下文）。
 	if done.Provider == "outlook" && len(probe.Steps) >= 4 && probe.Steps[2].OK && !probe.Steps[3].OK {
 		altHost := mailproto.AlternateOutlookSMTPHost(smtpHost)
 		altCfg := baseCfg
 		altCfg.SmtpHost = altHost
-		altCtx, altCancel := context.WithTimeout(context.Background(), 18*time.Second)
+		altCtx, altCancel := context.WithTimeout(ctx, 18*time.Second)
 		altErr := tryAlternate(altCtx, altCfg)
 		altCancel()
 		if altErr == nil {

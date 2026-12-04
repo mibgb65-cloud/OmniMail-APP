@@ -50,10 +50,14 @@ func (s *Scheduler) deliverGmailSMTP(ctx context.Context, sess *profilemgr.Sessi
 }
 
 func submitGmailSMTP(client *smtp.Client, env EnvelopeMeta, raw []byte) error {
-	if err := client.Mail(env.FromEmail, nil); err != nil {
+	return submitSMTPMessage(client, env.FromEmail, env.EnvelopeRecipients, raw, gmailDeliveryUnconfirmed())
+}
+
+func submitSMTPMessage(client *smtp.Client, from string, recipients []string, raw []byte, unconfirmed error) error {
+	if err := client.Mail(from, nil); err != nil {
 		return err
 	}
-	for _, recipient := range env.EnvelopeRecipients {
+	for _, recipient := range recipients {
 		if err := client.Rcpt(recipient, nil); err != nil {
 			return err
 		}
@@ -64,12 +68,12 @@ func submitGmailSMTP(client *smtp.Client, env EnvelopeMeta, raw []byte) error {
 	}
 	// DATA 已开始；失去最终响应时不能让出站队列再由另一通道投递。
 	if _, err := io.Copy(body, bytes.NewReader(raw)); err != nil {
-		return gmailDeliveryUnconfirmed()
+		return unconfirmed
 	}
 	if err := body.Close(); err != nil {
 		var reply *smtp.SMTPError
 		if !errors.As(err, &reply) {
-			return gmailDeliveryUnconfirmed()
+			return unconfirmed
 		}
 		return err
 	}
@@ -80,14 +84,14 @@ func gmailDeliveryUnconfirmed() error {
 	return apperr.New(apperr.CodeDeliveryUnconfirmed, "无法确认 Gmail 是否已受理邮件。请先查看 Gmail「已发送」，再决定是否重试。")
 }
 
-func gmailHTTPClient() *http.Client {
-	client := sysproxy.NewHTTPClient(20 * time.Second)
+func gmailHTTPClient(ctx context.Context) *http.Client {
+	client := sysproxy.NewHTTPClientForContext(ctx, 20*time.Second)
 	client.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
 	return client
 }
 
 func ProbeGmailAPI(ctx context.Context, accessToken string) error {
-	client := gmailHTTPClient()
+	client := gmailHTTPClient(ctx)
 	defer client.CloseIdleConnections()
 	err := gmailAPIRequest(ctx, client, http.MethodGet, gmailProfileURL, accessToken, nil)
 	if apperr.CodeOf(err) == errGmailTokenRejected {
@@ -101,7 +105,7 @@ func (s *Scheduler) deliverGmailAPI(ctx context.Context, sess *profilemgr.Sessio
 	if err != nil {
 		return err
 	}
-	client := gmailHTTPClient()
+	client := gmailHTTPClient(ctx)
 	defer client.CloseIdleConnections()
 	return deliverGmailWithClient(ctx, client, gmailSendURL, token, raw, bcc, func(rejected string) (string, error) {
 		return s.tm.RefreshRejectedGmailToken(ctx, sess.Vault, accountID, rejected)

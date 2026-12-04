@@ -14,6 +14,7 @@ import { getCurrentLanguage } from "../i18n";
 import { isWailsDesktop } from "../state/storageHelpers";
 import { accountFullSyncApi } from "./accountFullSyncApi";
 import { accountOAuthApi } from "./accountOAuthApi";
+import { inheritedProxy, type AccountProxy } from "./accountProxyApi";
 import { mapAccountDTO, mapPresetToCatalog } from "./accountPresetMapper";
 import type {
   AuthMode,
@@ -40,9 +41,12 @@ export const accountApi = {
     return (list ?? []).filter((p) => p.id !== "imap").map(mapPresetToCatalog);
   },
 
-  async resolveProviderByEmail(email: string): Promise<ProviderPreset | null> {
+  async resolveProviderByEmail(
+    email: string,
+    proxy?: AccountProxy,
+  ): Promise<ProviderPreset | null> {
     return isWailsDesktop()
-      ? AccountService.ResolveProviderByEmail(email)
+      ? AccountService.ResolveProviderWithProxy(email, proxy ?? inheritedProxy)
       : null;
   },
 

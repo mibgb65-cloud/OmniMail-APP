@@ -54,6 +54,9 @@ export interface EmailAccount {
   status: "connected" | "syncing" | "auth-expired" | "error";
   sendMode?: "smtp" | "graph" | "jmap" | "gmail_api" | "receive-only";
   protocol?: "imap" | "jmap";
+  proxyMode?: "inherit" | "custom" | "off";
+  proxyProtocol?: "http" | "https" | "socks5";
+  proxyAddress?: string;
   username?: string;
   certFingerprint?: string;
   jmapSessionUrl?: string;

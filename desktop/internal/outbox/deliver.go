@@ -1,7 +1,6 @@
 package outbox
 
 import (
-	"bytes"
 	"context"
 	"database/sql"
 	"encoding/json"
@@ -9,6 +8,7 @@ import (
 	"time"
 
 	"omnimail/internal/accounts"
+	"omnimail/internal/apperr"
 	"omnimail/internal/mailproto"
 	"omnimail/internal/profilemgr"
 	"omnimail/internal/security"
@@ -108,16 +108,16 @@ func (s *Scheduler) deliverSingleJob(ctx context.Context, sess *profilemgr.Sessi
 	start := time.Now()
 	accDTO, err := accounts.GetByID(sess.DB, nil, job.accountID)
 	if err != nil {
-		s.markJobFailed(sess.DB, job, isPermanentSendError(err), security.RedactSensitive(err.Error()), 0)
+		s.markJobFailed(sess.DB, job, isPermanentSendError(err), security.RedactSensitive(err.Error()), 0, false)
 		return
 	}
 	if accDTO.SendMode == accounts.SendReceiveOnly {
-		s.markJobFailed(sess.DB, job, true, accounts.ReceiveOnlyError().Error(), 0)
+		s.markJobFailed(sess.DB, job, true, accounts.ReceiveOnlyError().Error(), 0, false)
 		return
 	}
 	rawBytes, err := sess.Blobs.GetRawEML(job.rawSHA)
 	if err != nil {
-		s.markJobFailed(sess.DB, job, true, "读取本地归档邮件失败: "+err.Error(), 0)
+		s.markJobFailed(sess.DB, job, true, "读取本地归档邮件失败: "+err.Error(), 0, false)
 		return
 	}
 	var env EnvelopeMeta
@@ -129,6 +129,12 @@ func (s *Scheduler) deliverSingleJob(ctx context.Context, sess *profilemgr.Sessi
 	s.mu.Unlock()
 
 	sendCtx, cancel := context.WithTimeout(ctx, 60*time.Second)
+	defer cancel()
+	sendCtx, err = accounts.ContextWithProxy(sendCtx, sess.DB, job.accountID)
+	if err != nil {
+		s.markJobFailed(sess.DB, job, false, security.RedactSensitive(err.Error()), 0, apperr.CodeOf(err) == apperr.CodeProxyUnreachable)
+		return
+	}
 	var ep mailproto.EndpointConfig
 	var sendErr error
 	var jmapSentID string
@@ -154,12 +160,12 @@ func (s *Scheduler) deliverSingleJob(ctx context.Context, sess *profilemgr.Sessi
 			}
 		}
 	}
-	cancel()
 
 	durMs := time.Since(start).Milliseconds()
 	if sendErr != nil {
 		redacted := humanizeSendError(security.RedactSensitive(sendErr.Error()))
-		s.markJobFailed(sess.DB, job, isPermanentSendError(sendErr), redacted, durMs)
+		waitForProxy := apperr.CodeOf(sendErr) == apperr.CodeProxyUnreachable
+		s.markJobFailed(sess.DB, job, isPermanentSendError(sendErr), redacted, durMs, waitForProxy)
 		return
 	}
 
@@ -185,13 +191,4 @@ func (s *Scheduler) deliverSingleJob(ctx context.Context, sess *profilemgr.Sessi
 	if accDTO.SendMode == accounts.SendSMTP && override == nil && !preset.AutoAppendsSent {
 		go appendToRemoteSent(sess.Ctx, sess.DB, ep, rawBytes)
 	}
-}
-
-func sendViaSMTP(ctx context.Context, ep mailproto.EndpointConfig, from string, rcpts []string, raw []byte) error {
-	c, err := mailproto.ConnectSMTP(ctx, ep)
-	if err != nil {
-		return err
-	}
-	defer func() { _ = c.Quit() }()
-	return c.SendMail(from, rcpts, bytes.NewReader(raw))
 }

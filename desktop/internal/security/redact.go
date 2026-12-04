@@ -6,7 +6,8 @@ import (
 )
 
 var (
-	reAuthHeader  = regexp.MustCompile(`(?i)(Authorization\s*:\s*)(?:Bearer|Basic)\s+[^\s"'\r\n]+`)
+	reAuthHeader  = regexp.MustCompile(`(?i)((?:Proxy-)?Authorization\s*:\s*)(?:Bearer|Basic)\s+[^\s"'\r\n]+`)
+	reURLUserPass = regexp.MustCompile(`([A-Za-z][A-Za-z0-9+.-]*://[^/\s:@"'<>]+:)[^/\s@"'<>]+(@)`)
 	reBearerToken = regexp.MustCompile(`(?i)\b(Bearer\s+)[^\s"',})\x01\r\n]+`)
 	reImapLogin   = regexp.MustCompile(`(?i)\b(LOGIN\s+)("[^"]*"|\S+)(\s+)("[^"]*"|\S+)`)
 	reSaslPlain   = regexp.MustCompile(`(?i)\b(AUTH\s+(?:PLAIN|LOGIN|XOAUTH2)\s+)[A-Za-z0-9+/=._-]+`)
@@ -21,6 +22,7 @@ func RedactSensitive(raw string) string {
 		return ""
 	}
 	s := reAuthHeader.ReplaceAllString(raw, "${1}[REDACTED]")
+	s = reURLUserPass.ReplaceAllString(s, "${1}[REDACTED]${2}")
 	s = reBearerToken.ReplaceAllStringFunc(s, func(m string) string {
 		if strings.HasSuffix(m, "[REDACTED]") {
 			return m

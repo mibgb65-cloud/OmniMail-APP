@@ -1,5 +1,7 @@
 # 当前状态
 
+- **账户专用代理与外链图片受控转发（#64）**：常规邮箱账户支持独立配置「跟随工作空间 / 专用代理（HTTP、HTTPS、SOCKS5，含加密账密鉴权）/ 强制直连」三态路由（SQLite v18 + `secrets.vault`）；专用代理不可达时严格阻断直连并在 OAuth 唤起浏览器前预检拦截，邮件与对话阅读器的外链图片及 CSS 背景图统一经 `/omnimail-remote-image/` 按所属账户代理策略受控转发。
+
 - **本地 MCP / HTTP API 授权（#56）**：新增按入口、空间、邮箱和操作签发的独立密钥；HTTP API v1 只读，不开放远程连接。见[本地集成与 HTTP API](../development/LOCAL_INTEGRATIONS.md)。
 
 - **多端文档下沉与按年月日三级任务归档**：原根目录 `docs/` 已完整下沉至 `desktop/docs/`（140 份历史任务全部重排至 `desktop/docs/tasks/completed/YYYY/MM/DD/` 三级目录），同步初始化 [`android/docs/`](../../../android/docs/README.md) 与 [`ios/docs/`](../../../ios/docs/README.md) 独立文档体系，并对齐根 `AGENTS.md`、`README.md`、CI 纯文档快通道与 Release 发版说明路径。

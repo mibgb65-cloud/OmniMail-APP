@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"omnimail/internal/security"
 	"omnimail/internal/storage"
 )
 
@@ -128,7 +129,8 @@ func TestOnDemandBubbleHTMLRespectsDangerAndRemoteSettings(t *testing.T) {
 	}
 	execPagingSQL(t, db, `UPDATE messages SET security_json='' WHERE id='mail'`)
 	got, err := GetBubbleHTML(db, "mail", true)
-	if err != nil || !got.RemoteImagesAllowed || !strings.Contains(got.BodyHTML, `<img src="https://img.example.test/p.png"`) {
+	wantSrc := `<img src="` + security.BuildProxiedRemoteImageURL("mail", "https://img.example.test/p.png") + `"`
+	if err != nil || !got.RemoteImagesAllowed || !strings.Contains(got.BodyHTML, wantSrc) {
 		t.Fatalf("单封邮件放行未正确还原：%+v，%v", got, err)
 	}
 	if _, err := GetBubbleHTML(db, " ", true); err == nil {

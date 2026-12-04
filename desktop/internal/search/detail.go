@@ -136,7 +136,7 @@ func decodeSecurityWarning(raw string) *SecurityWarningDTO {
 func buildSingleThreadMsg(db *sql.DB, id, sName, sEmail, to, cc, timeTxt, bodyTxt, bodyHTML string, allowRemote, collapsed bool) ThreadMessageDTO {
 	renderedHTML := security.RewriteLegacyColorSchemeHTML(repairLegacyInlineCIDHTML(db, id, bodyHTML))
 	if allowRemote && renderedHTML != "" {
-		renderedHTML = security.RestoreRemoteImages(renderedHTML)
+		renderedHTML = security.RestoreRemoteImagesProxied(renderedHTML, id)
 	}
 	paras := splitParagraphs(bodyTxt)
 	if len(paras) == 0 && renderedHTML != "" {

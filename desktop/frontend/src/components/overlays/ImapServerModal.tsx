@@ -13,7 +13,11 @@ import {
 } from "../common/AsyncActionButton";
 import { HandshakeSteps } from "../common/HandshakeSteps";
 import { ModalShell } from "../common/ModalShell";
-import { PasswordInput } from "../common/PasswordInput";
+import { ImapServerFields } from "./ImapServerFields";
+import {
+  needsProxyAction,
+  ProxyProbeActions,
+} from "../onboarding/ProxyProbeActions";
 export function ImapServerModal({ accountId }: { accountId: string }) {
   const { workspace, toastStore } = useApp();
   const { t } = useI18n();
@@ -133,66 +137,30 @@ export function ImapServerModal({ accountId }: { accountId: string }) {
         endpointHint={`${imapHost.trim()}:${imapPort || "993"}`}
         onStepLabelChange={setStepLabel}
       />
-      <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr", gap: 10 }}>
-        <div>
-          <label className="text-xs text-muted">
-            {t("overlays.serverImapHostLabel")}
-          </label>
-          <input
-            className="input"
-            style={{ marginTop: 4 }}
-            value={imapHost}
-            onChange={(e) => bind(setImapHost)(e.target.value)}
-          />
-        </div>
-        <div>
-          <label className="text-xs text-muted">
-            {t("overlays.serverImapPortLabel")}
-          </label>
-          <input
-            className="input"
-            style={{ marginTop: 4 }}
-            value={imapPort}
-            onChange={(e) => bind(setImapPort)(e.target.value)}
-          />
-        </div>
-      </div>
-      <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr", gap: 10 }}>
-        <div>
-          <label className="text-xs text-muted">
-            {t("overlays.serverSmtpHostLabel")}
-          </label>
-          <input
-            className="input"
-            style={{ marginTop: 4 }}
-            value={smtpHost}
-            onChange={(e) => bind(setSmtpHost)(e.target.value)}
-          />
-        </div>
-        <div>
-          <label className="text-xs text-muted">
-            {t("overlays.serverSmtpPortLabel")}
-          </label>
-          <input
-            className="input"
-            style={{ marginTop: 4 }}
-            value={smtpPort}
-            onChange={(e) => bind(setSmtpPort)(e.target.value)}
-          />
-        </div>
-      </div>
-      <div>
-        <label className="text-xs text-muted">
-          {t("overlays.serverUpdatePwdLabel")}
-        </label>
-        <PasswordInput
-          style={{ marginTop: 4 }}
-          value={newSecret}
-          onChange={bind(setNewSecret)}
-          placeholder={t("overlays.serverKeepPwdPlaceholder")}
-          ariaLabel={t("overlays.serverUpdatePwdAria")}
+      {status !== "loading" && needsProxyAction(report) && (
+        <ProxyProbeActions
+          onConfigure={() =>
+            workspace.setOverlay({
+              type: "settings",
+              tab: "accounts",
+              accountId,
+              focusProxy: true,
+            })
+          }
         />
-      </div>
+      )}
+      <ImapServerFields
+        imapHost={imapHost}
+        imapPort={imapPort}
+        smtpHost={smtpHost}
+        smtpPort={smtpPort}
+        newSecret={newSecret}
+        onImapHostChange={bind(setImapHost)}
+        onImapPortChange={bind(setImapPort)}
+        onSmtpHostChange={bind(setSmtpHost)}
+        onSmtpPortChange={bind(setSmtpPort)}
+        onSecretChange={bind(setNewSecret)}
+      />
     </ModalShell>
   );
 }

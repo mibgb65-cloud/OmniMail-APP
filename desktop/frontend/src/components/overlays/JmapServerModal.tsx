@@ -18,6 +18,11 @@ import {
   validJmapCredential,
   type JmapConnection,
 } from "../common/jmap/jmapConnection";
+import {
+  needsProxyAction,
+  ProxyProbeActions,
+} from "../onboarding/ProxyProbeActions";
+import "../settings/networkProxyCard.css";
 
 export function JmapServerModal({ account }: { account: EmailAccount }) {
   const { workspace } = useApp();
@@ -134,12 +139,28 @@ export function JmapServerModal({ account }: { account: EmailAccount }) {
           }}
         />
       </fieldset>
-      {error && <p role="alert">{error}</p>}
+      {error && (
+        <div role="alert" className="network-proxy-feedback" data-tone="error">
+          {error}
+        </div>
+      )}
       <HandshakeSteps
         protocol="jmap"
         running={status === "loading"}
         report={report}
       />
+      {status !== "loading" && needsProxyAction(report) && (
+        <ProxyProbeActions
+          onConfigure={() =>
+            workspace.setOverlay({
+              type: "settings",
+              tab: "accounts",
+              accountId: account.id,
+              focusProxy: true,
+            })
+          }
+        />
+      )}
     </ModalShell>
   );
 }
