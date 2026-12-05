@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useI18n } from "../../i18n";
 import { useApp } from "../../state/AppContext";
 import { CalendarDetails } from "./CalendarDetails";
@@ -11,7 +11,11 @@ import {
   useCalendarEvents,
   type CalendarMode,
 } from "./calendarEvents";
-import { useCalendarSearch, useCalendarTarget } from "./calendarNavigation";
+import {
+  setSelectedCalendarDate,
+  useCalendarSearch,
+  useCalendarTarget,
+} from "./calendarNavigation";
 import "./calendar.css";
 import "./calendar-timeline.css";
 import "./calendar-components.css";
@@ -29,6 +33,7 @@ export function CalendarWorkspace({
       readOnly={readOnly}
       initialDay={target?.date}
       initialSelection={target?.uid}
+      initialMode={target?.view}
     />
   );
 }
@@ -37,19 +42,25 @@ function CalendarSpace({
   readOnly,
   initialDay,
   initialSelection,
+  initialMode,
 }: {
   readOnly: boolean;
   initialDay?: Date;
   initialSelection?: string;
+  initialMode?: CalendarMode;
 }) {
   const { workspace } = useApp();
   const { t, lang } = useI18n();
   const [selectedDay, setSelectedDay] = useState(
     () => initialDay ?? new Date(),
   );
-  const [mode, setMode] = useState<CalendarMode>("week");
+  const [mode, setMode] = useState<CalendarMode>(() => initialMode ?? "week");
   const [selected, setSelected] = useState("");
   const [hidden, setHidden] = useState<string[]>([]);
+  useEffect(() => {
+    if (!readOnly)
+      setSelectedCalendarDate(workspace.activeProfileId, selectedDay);
+  }, [readOnly, selectedDay, workspace.activeProfileId]);
   const query = useCalendarSearch(workspace.activeProfileId)
     .trim()
     .toLocaleLowerCase(lang);

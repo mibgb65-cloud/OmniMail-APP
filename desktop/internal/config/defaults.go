@@ -56,6 +56,9 @@ func DefaultAppSettings() AppSettings {
 		McpEnabled:             false,
 		McpPort:                DefaultMcpPort,
 		McpPaused:              false,
+		AgentActiveEngine:      AgentEngineOmni,
+		AgentCredentialMode:    AgentCredentialReuseLocal,
+		AgentKnowledgeDir:      "",
 	}
 }
 
@@ -187,6 +190,7 @@ func ApplySettingsPatch(cur AppSettings, p AppSettingsPatch) AppSettings {
 	if p.McpPaused != nil {
 		out.McpPaused = *p.McpPaused
 	}
+	applyAgentSettingsPatch(&out, p)
 	if p.OAuthGoogleClientID != nil {
 		out.OAuthGoogleClientID = *p.OAuthGoogleClientID
 	}

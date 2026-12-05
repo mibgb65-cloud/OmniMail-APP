@@ -4,6 +4,7 @@ import { useApp } from "../../state/AppContext";
 import { isFolderHistorySyncRunning } from "../../state/historyMailDelta";
 import { hasActiveSearchCriteria } from "../../state/mailListBackfillPolicy";
 import type { MailFilterTab, MailItem } from "../../types/mail";
+import { AgentInboxFocusBanner } from "./AgentInboxFocusBanner";
 import { MailContextMenu } from "./MailContextMenu";
 import { MailListBatchBar } from "./MailListExtras";
 import { MailListBody } from "./MailListBody";
@@ -153,6 +154,7 @@ export function MailListPane({
       </div>
 
       <MailListBatchBar />
+      <AgentInboxFocusBanner />
 
       <MailListBody
         compact={isCompact}

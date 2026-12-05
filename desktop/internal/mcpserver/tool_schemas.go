@@ -23,7 +23,7 @@ func strArrProp(desc string) map[string]any {
 }
 
 func buildToolCatalog() []mcpToolSchema {
-	return []mcpToolSchema{
+	return append([]mcpToolSchema{
 		{
 			Name:        "list_accounts",
 			Description: "列出当前空间允许该密钥访问的常规邮箱账号及发件能力（不含 MuseMail 会话）",
@@ -123,5 +123,5 @@ func buildToolCatalog() []mcpToolSchema {
 				"outboxJobId": strProp("发件队列任务 ID"),
 			}),
 		},
-	}
+	}, buildExtendedToolCatalog()...)
 }

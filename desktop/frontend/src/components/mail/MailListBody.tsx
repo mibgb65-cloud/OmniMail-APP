@@ -30,7 +30,7 @@ export function MailListBody({
   readOnlyExit: boolean;
 }) {
   const { t } = useI18n();
-  const { workspace, mailStore, aiStore } = useApp();
+  const { workspace, mailStore, aiStore, agentBridge } = useApp();
   const {
     filteredMails,
     selectedMail,
@@ -141,6 +141,9 @@ export function MailListBody({
               summarized={aiStore.hasMailSummary(mail)}
               compact={compact}
               selected={selectedMail?.id === mail.id}
+              agentHighlighted={Boolean(
+                agentBridge?.highlightedIdSet.has(mail.id),
+              )}
               checked={checkedIds.includes(mail.id)}
               selectionMode={checkedIds.length > 0}
               onSelect={() => mailStore.openMail(mail.id)}

@@ -4,6 +4,7 @@ import { profileApi } from "../../services/backendClient";
 import { useApp } from "../../state/AppContext";
 import type { AppSettings } from "../../types/settings";
 import { AiProviderCard } from "./ai/AiProviderCard";
+import { LocalAgentEnginesCard } from "./ai/LocalAgentEnginesCard";
 import { OtpExtractCard } from "./ai/OtpExtractCard";
 import { SwitchRow } from "./SwitchRow";
 
@@ -87,6 +88,7 @@ export function AiSettingsTab() {
         />
       </div>
 
+      <LocalAgentEnginesCard key={`agent-${workspace.activeProfileId}`} />
       <AiProviderCard key={workspace.activeProfileId} />
       <OtpExtractCard key={`otp-${workspace.activeProfileId}`} />
     </div>

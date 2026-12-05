@@ -63,7 +63,7 @@ func allowedKeyScope(req *CreateClientKeyRequest, scope string) bool {
 		return true
 	case ScopeReadContacts:
 		return req.Transport == TransportMCP && req.AllAccounts
-	case ScopeWriteDraft, ScopeSendMail, ScopeReadFolders:
+	case ScopeWriteDraft, ScopeSendMail, ScopeReadFolders, ScopeUIControl, ScopeReadCalendar, ScopeWriteCalendar:
 		return req.Transport == TransportMCP
 	default:
 		return false

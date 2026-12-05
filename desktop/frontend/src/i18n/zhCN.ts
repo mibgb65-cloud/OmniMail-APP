@@ -1,4 +1,5 @@
 import { addAccountPicker } from "./zh/addAccountPicker.ts";
+import { agentCopilot } from "./zh/agentCopilot.ts";
 import { chat } from "./zh/chat.ts";
 import { common, sidebar, topbar } from "./zh/commonAndShell.ts";
 import { compose } from "./zh/compose.ts";
@@ -64,6 +65,7 @@ export const zhCN = {
     ...ai,
     ...aiSensitiveGuard,
   },
+  agentCopilot,
   compose: {
     ...compose,
     ...composeInlineAi,

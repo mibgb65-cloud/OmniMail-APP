@@ -1,4 +1,5 @@
 import { addAccountPicker } from "./en/addAccountPicker.ts";
+import { agentCopilot } from "./en/agentCopilot.ts";
 import { chat } from "./en/chat.ts";
 import { common, sidebar, topbar } from "./en/commonAndShell.ts";
 import { compose } from "./en/compose.ts";
@@ -65,6 +66,7 @@ export const enUS = {
     ...ai,
     ...aiSensitiveGuard,
   },
+  agentCopilot,
   compose: {
     ...compose,
     ...composeInlineAi,

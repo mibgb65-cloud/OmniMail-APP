@@ -147,7 +147,7 @@ func (m *Manager) dispatchRPC(w http.ResponseWriter, gctx *GuardContext, req jso
 		peer := SanitizeClientPeerName(p.ClientInfo.Name)
 		sid := newSessionID()
 		m.rememberPeer(sid, gctx.Client.ID, peer)
-		if peer != "" {
+		if peer != "" && gctx.InternalLease == nil {
 			UpdateClientDetectedPeer(gctx.Session.DB, gctx.Client.ID, peer)
 			gctx.Client.DetectedClient = peer
 			gctx.EffectiveClientName = ResolveEffectiveClientName(gctx.Client, peer)

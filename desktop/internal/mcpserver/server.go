@@ -17,21 +17,24 @@ import (
 )
 
 type Manager struct {
-	mu           sync.Mutex
-	profMgr      *profilemgr.Manager
-	scheduler    *outbox.Scheduler
-	bus          *events.Bus
-	sessions     sync.Map
-	clientPeers  sync.Map
-	srv          *http.Server
-	listener     net.Listener
-	boundPort    int
-	running      bool
-	lastErr      string
-	lastErrCode  string
-	expiryCancel context.CancelFunc
-	wakeWindowFn func()
-	notifyFn     func(title, subtitle string)
+	mu            sync.Mutex
+	profMgr       *profilemgr.Manager
+	scheduler     *outbox.Scheduler
+	bus           *events.Bus
+	sessions      sync.Map
+	clientPeers   sync.Map
+	ephemeralKeys sync.Map
+	workspaceCtx  sync.Map
+	srv           *http.Server
+	listener      net.Listener
+	boundPort     int
+	internalOnly  bool
+	running       bool
+	lastErr       string
+	lastErrCode   string
+	expiryCancel  context.CancelFunc
+	wakeWindowFn  func()
+	notifyFn      func(title, subtitle string)
 }
 
 func NewManager(profMgr *profilemgr.Manager, scheduler *outbox.Scheduler, bus *events.Bus) *Manager {
@@ -63,8 +66,12 @@ func (m *Manager) OnSessionOpened(sess *profilemgr.Session) {
 	}
 }
 
-func (m *Manager) OnSessionClosing(_ *profilemgr.Session) {
+func (m *Manager) OnSessionClosing(sess *profilemgr.Session) {
 	// 注意：OnSessionClosing 在 profilemgr.Manager 持有互斥锁时同步调用，切勿同步回查 InspectActiveState。
+	m.clearEphemeralLeases()
+	if sess != nil {
+		m.workspaceCtx.Delete(sess.Meta.ID)
+	}
 	m.stopListener()
 	if m.bus != nil {
 		m.bus.Emit(events.McpStatusChanged, events.McpStatusChangedPayload{
@@ -77,11 +84,36 @@ func (m *Manager) OnSettingsChanged(sess *profilemgr.Session, next config.AppSet
 	_ = m.Reconcile(sess, next)
 }
 
-func (m *Manager) Close() { m.stopListener() }
+func (m *Manager) Close() {
+	m.clearEphemeralLeases()
+	m.stopListener()
+}
 
 func (m *Manager) Reconcile(sess *profilemgr.Session, settings config.AppSettings) error {
 	m.mu.Lock()
-	if sess == nil || !settings.McpEnabled {
+	if sess == nil {
+		m.clearEphemeralLeases()
+		m.stopListenerLocked()
+		m.lastErr, m.lastErrCode = "", ""
+		m.mu.Unlock()
+		m.emitStatusChanged()
+		return nil
+	}
+	if !settings.McpEnabled {
+		if m.hasActiveEphemeralLeases() {
+			if m.running && m.listener != nil && m.boundPort > 0 {
+				m.internalOnly = true
+				m.ensureExpiryLoopLocked(sess)
+				m.lastErr, m.lastErrCode = "", ""
+				m.mu.Unlock()
+				m.emitStatusChanged()
+				return nil
+			}
+			_, err := m.bindListenerLocked(sess, "127.0.0.1:0", 0, true)
+			m.mu.Unlock()
+			m.emitStatusChanged()
+			return err
+		}
 		m.stopListenerLocked()
 		m.lastErr, m.lastErrCode = "", ""
 		m.mu.Unlock()
@@ -92,7 +124,7 @@ func (m *Manager) Reconcile(sess *profilemgr.Session, settings config.AppSetting
 	if config.ValidateMcpPort(port) != nil {
 		port = config.DefaultMcpPort
 	}
-	if m.running && m.boundPort == port && m.listener != nil {
+	if m.running && m.boundPort == port && !m.internalOnly && m.listener != nil {
 		m.ensureExpiryLoopLocked(sess)
 		m.mu.Unlock()
 		m.emitStatusChanged()
@@ -106,15 +138,35 @@ func (m *Manager) Reconcile(sess *profilemgr.Session, settings config.AppSetting
 		m.emitStatusChanged()
 		return err
 	}
+	_, bErr := m.bindListenerLocked(sess, addr, port, false)
+	m.mu.Unlock()
+	m.emitStatusChanged()
+	return bErr
+}
+
+func (m *Manager) ensureInternalListener(sess *profilemgr.Session) (int, error) {
+	settings := config.LoadProfileSettings(sess.ProfileDir)
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if settings.McpEnabled && !settings.McpPaused && m.running && m.listener != nil && m.boundPort > 0 {
+		m.ensureExpiryLoopLocked(sess)
+		return m.boundPort, nil
+	}
+	if m.running && m.listener != nil && m.boundPort > 0 {
+		m.ensureExpiryLoopLocked(sess)
+		return m.boundPort, nil
+	}
+	return m.bindListenerLocked(sess, "127.0.0.1:0", 0, true)
+}
+
+func (m *Manager) bindListenerLocked(sess *profilemgr.Session, addr string, requestedPort int, internalOnly bool) (int, error) {
 	ln, err := net.Listen("tcp4", addr)
 	if err != nil {
-		appErr := apperr.Wrap(apperr.CodeMcpPortInUse, fmt.Sprintf("本地端口 %d 已被占用，请更换其他空闲端口", port), err)
+		appErr := apperr.Wrap(apperr.CodeMcpPortInUse, fmt.Sprintf("本地端口 %d 已被占用，请更换其他空闲端口", requestedPort), err)
 		m.lastErr, m.lastErrCode = appErr.Error(), apperr.CodeMcpPortInUse
-		m.mu.Unlock()
-		m.emitStatusChanged()
-		return appErr
+		return 0, appErr
 	}
-	actualPort := port
+	actualPort := requestedPort
 	if tcpAddr, ok := ln.Addr().(*net.TCPAddr); ok && tcpAddr.Port > 0 {
 		actualPort = tcpAddr.Port
 	}
@@ -123,11 +175,9 @@ func (m *Manager) Reconcile(sess *profilemgr.Session, settings config.AppSetting
 		ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 15 * time.Second,
 		WriteTimeout: 30 * time.Second, IdleTimeout: 60 * time.Second,
 	}
-	m.listener, m.srv, m.boundPort, m.running = ln, srv, actualPort, true
+	m.listener, m.srv, m.boundPort, m.internalOnly, m.running = ln, srv, actualPort, internalOnly, true
 	m.lastErr, m.lastErrCode = "", ""
 	m.ensureExpiryLoopLocked(sess)
-	m.mu.Unlock()
-
 	go func(s *http.Server, l net.Listener) {
 		if sErr := s.Serve(l); sErr != nil && !errors.Is(sErr, http.ErrServerClosed) {
 			m.mu.Lock()
@@ -138,61 +188,5 @@ func (m *Manager) Reconcile(sess *profilemgr.Session, settings config.AppSetting
 			m.emitStatusChanged()
 		}
 	}(srv, ln)
-	m.emitStatusChanged()
-	return nil
-}
-
-func (m *Manager) ensureExpiryLoopLocked(sess *profilemgr.Session) {
-	if m.expiryCancel != nil {
-		m.expiryCancel()
-		m.expiryCancel = nil
-	}
-	if sess == nil || sess.DB == nil {
-		return
-	}
-	ctx, cancel := context.WithCancel(sess.Ctx)
-	m.expiryCancel = cancel
-	go m.runApprovalExpiryLoop(ctx, sess)
-}
-
-func (m *Manager) runApprovalExpiryLoop(ctx context.Context, sess *profilemgr.Session) {
-	tk := time.NewTicker(5 * time.Second)
-	defer tk.Stop()
-	for {
-		select {
-		case <-ctx.Done():
-			return
-		case <-tk.C:
-			if ids, _ := ExpireOverdueApprovals(sess.DB, time.Now().UnixMilli()); len(ids) > 0 {
-				for _, id := range ids {
-					m.emitApprovalUpdated(id, "", ApprovalExpired, "")
-				}
-				m.emitStatusChanged()
-			}
-		}
-	}
-}
-
-func (m *Manager) stopListener() {
-	m.mu.Lock()
-	m.stopListenerLocked()
-	m.mu.Unlock()
-}
-
-func (m *Manager) stopListenerLocked() {
-	if m.expiryCancel != nil {
-		m.expiryCancel()
-		m.expiryCancel = nil
-	}
-	m.sessions.Range(func(k, _ any) bool { m.sessions.Delete(k); return true })
-	m.clientPeers.Range(func(k, _ any) bool { m.clientPeers.Delete(k); return true })
-	srv, ln := m.srv, m.listener
-	m.srv, m.listener, m.running, m.boundPort = nil, nil, false, 0
-	if srv != nil {
-		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
-		_ = srv.Shutdown(ctx)
-		cancel()
-	} else if ln != nil {
-		_ = ln.Close()
-	}
+	return actualPort, nil
 }

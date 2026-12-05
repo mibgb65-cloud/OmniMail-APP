@@ -109,6 +109,7 @@ func LoadProfileSettings(profileDir string) AppSettings {
 	normalizeStoredOtpSettings(&loaded)
 	normalizeStoredTranslationSettings(&loaded)
 	normalizeStoredMcpSettings(&loaded)
+	normalizeStoredAgentSettings(&loaded)
 	normalizeStoredProxySettings(&loaded)
 	if loaded.SyncIntervalMinutes <= 0 {
 		loaded.SyncIntervalMinutes = def.SyncIntervalMinutes

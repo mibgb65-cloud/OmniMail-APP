@@ -5,6 +5,7 @@ import { BrandLogo } from "../common/BrandLogo";
 import { CalendarCountdown } from "../calendar/CalendarCountdown";
 import { Icon } from "../common/Icon";
 import { Tooltip } from "../common/Tooltip";
+import { TopBarAgentToggle, TopBarMcpLiveChip } from "./TopBarAgentControls";
 import { TopBarSyncChip } from "./TopBarSyncChip";
 import { TopBarUpdateChip } from "./TopBarUpdateChip";
 import { TopBarSearch } from "./TopBarSearch";
@@ -41,6 +42,7 @@ export function TopBar() {
         </button>
 
         <TopBarSyncChip />
+        <TopBarMcpLiveChip />
         {!isCompact && <CalendarCountdown />}
       </div>
 
@@ -48,6 +50,7 @@ export function TopBar() {
 
       <div className="topbar-right">
         <TopBarUpdateChip />
+        <TopBarAgentToggle isMac={isMac} />
 
         {!isCompact && (
           <Tooltip label={t("topbar.switchLanguage")}>

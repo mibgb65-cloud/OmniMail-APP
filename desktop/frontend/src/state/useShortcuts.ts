@@ -69,6 +69,16 @@ export function useGlobalShortcuts(handlers: ShortcutHandlers) {
         handlers.onSyncAll();
         return;
       }
+      if (
+        (e.ctrlKey || e.metaKey) &&
+        !e.shiftKey &&
+        !e.altKey &&
+        lower === "j"
+      ) {
+        e.preventDefault();
+        handlers.onToggleAi();
+        return;
+      }
       if (e.altKey && lower === "a") {
         e.preventDefault();
         handlers.onToggleAi();
@@ -144,7 +154,7 @@ export function useWorkspaceShortcuts(params: {
       params.setOverlay({ type: "settings", tab: "general" }),
     onToggleTheme: params.toggleTheme,
     onToggleAi: () => {
-      if (params.screen !== "mail") return;
+      if (params.screen === "onboarding") return;
       params.setLeftNavOpen(false);
       params.setAiOpen((v) => !v);
     },

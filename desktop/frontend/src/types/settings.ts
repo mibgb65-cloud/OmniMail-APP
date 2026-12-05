@@ -55,6 +55,8 @@ export type OtpSettings = {
 };
 
 export type OfflineRetentionDays = 0 | 30 | 90 | 180 | 365;
+export type AgentEngineId = "omni" | "codex" | "claude" | "agy";
+export type AgentCredentialMode = "reuse_local" | "isolated";
 
 export interface AppSettings extends ProxySettings, OtpSettings {
   theme: ThemeMode;
@@ -98,6 +100,9 @@ export interface AppSettings extends ProxySettings, OtpSettings {
   mcpEnabled: boolean;
   mcpPort: number;
   mcpPaused: boolean;
+  agentActiveEngine: AgentEngineId;
+  agentCredentialMode: AgentCredentialMode;
+  agentKnowledgeDir: string;
   oauthGoogleClientId?: string;
   oauthOutlookClientId?: string;
 }
