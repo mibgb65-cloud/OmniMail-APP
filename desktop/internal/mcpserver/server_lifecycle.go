@@ -12,12 +12,16 @@ func (m *Manager) ensureExpiryLoopLocked(sess *profilemgr.Session) {
 		m.expiryCancel()
 		m.expiryCancel = nil
 	}
-	if sess == nil || sess.DB == nil {
+	if sess == nil || sess.DB == nil || sess.Ctx == nil || sess.Ctx.Err() != nil {
 		return
 	}
 	ctx, cancel := context.WithCancel(sess.Ctx)
 	m.expiryCancel = cancel
-	go m.runApprovalExpiryLoop(ctx, sess)
+	m.bgWG.Add(1)
+	go func() {
+		defer m.bgWG.Done()
+		m.runApprovalExpiryLoop(ctx, sess)
+	}()
 }
 
 func (m *Manager) runApprovalExpiryLoop(ctx context.Context, sess *profilemgr.Session) {

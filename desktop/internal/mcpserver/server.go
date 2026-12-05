@@ -18,6 +18,7 @@ import (
 
 type Manager struct {
 	mu            sync.Mutex
+	bgWG          sync.WaitGroup
 	profMgr       *profilemgr.Manager
 	scheduler     *outbox.Scheduler
 	bus           *events.Bus
@@ -61,9 +62,13 @@ func (m *Manager) EndpointURL(port int) string {
 }
 
 func (m *Manager) OnSessionOpened(sess *profilemgr.Session) {
-	if sess != nil {
-		_ = m.Reconcile(sess, config.LoadProfileSettings(sess.ProfileDir))
+	if sess == nil || sess.Ctx == nil || sess.Ctx.Err() != nil {
+		return
 	}
+	if active, _, locked := m.profMgr.InspectActiveState(); locked || active != sess {
+		return
+	}
+	_ = m.Reconcile(sess, config.LoadProfileSettings(sess.ProfileDir))
 }
 
 func (m *Manager) OnSessionClosing(sess *profilemgr.Session) {
@@ -87,6 +92,7 @@ func (m *Manager) OnSettingsChanged(sess *profilemgr.Session, next config.AppSet
 func (m *Manager) Close() {
 	m.clearEphemeralLeases()
 	m.stopListener()
+	m.bgWG.Wait()
 }
 
 func (m *Manager) Reconcile(sess *profilemgr.Session, settings config.AppSettings) error {

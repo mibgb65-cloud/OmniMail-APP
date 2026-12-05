@@ -74,8 +74,8 @@ func newTestEnv(t *testing.T) (*profilemgr.Manager, *outbox.Scheduler, *Manager,
 		t.Fatalf("开启 MCP 配置失败: %v", err)
 	}
 	t.Cleanup(func() {
-		mgr.Close()
 		prof.Close()
+		mgr.Close()
 	})
 	return prof, sched, mgr, bus, port
 }
