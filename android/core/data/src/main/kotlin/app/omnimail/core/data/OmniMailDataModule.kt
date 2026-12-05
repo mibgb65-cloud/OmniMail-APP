@@ -1,7 +1,9 @@
 package app.omnimail.core.data
 
 import android.content.Context
+import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.emptyPreferences
 import app.omnimail.core.contract.repository.OmniMailRepositoryBundle
 import app.omnimail.core.data.db.OmniMailDatabase
 import app.omnimail.core.data.db.PrivateSearchIndex
@@ -16,8 +18,11 @@ import app.omnimail.core.data.repository.*
 import app.omnimail.core.data.security.AndroidKeystoreCredentialVault
 import app.omnimail.core.data.security.CredentialVault
 import app.omnimail.core.data.security.RowCipher
-import app.omnimail.core.data.security.androidKey
+import app.omnimail.core.data.security.envelopeKey
+import app.omnimail.core.data.security.legacyKeystoreDecrypt
 import app.omnimail.core.data.service.OutboxDispatcher
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -34,29 +39,37 @@ object OmniMailDataModule {
     fun createRepositoryBundle(context: Context, seedDemoDataIfEmpty: Boolean = true): OmniMailRepositoryBundle {
         bundle?.let { return it }
         val app = context.applicationContext
-        val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        val errorGuard = CoroutineExceptionHandler { _, _ -> }
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO + errorGuard)
         val engine = RoomDataEngine { OmniMailDatabase.open(app, it) }
-        val key by lazy { androidKey("omnimail.cache.v1") }
-        val ftsKey by lazy { searchKey() }
-        val store = RecordStore(engine, RowCipher { key }, PrivateSearchIndex { ftsKey }, seedDemoDataIfEmpty)
+        val dek by lazy { envelopeKey(app, "omnimail.cache.dek.v1", "AES") }
+        val ftsKey by lazy { runCatching { searchKey() }.getOrElse { envelopeKey(app, "omnimail.search.dek.v1", "HmacSHA256") } }
+        val rowCipher = RowCipher({ dek }, { scopeStr, raw -> legacyKeystoreDecrypt("omnimail.cache.v1", scopeStr, raw) })
+        val store = RecordStore(engine, rowCipher, PrivateSearchIndex { ftsKey }, seedDemoDataIfEmpty, ioContext = Dispatchers.IO)
         val vault = AndroidKeystoreCredentialVault(app)
-        val prefs = PreferenceDataStoreFactory.create(scope = scope) {
-            File(app.noBackupFilesDir, "omnimail.preferences_pb")
-        }
+        val prefs = PreferenceDataStoreFactory.create(
+            corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
+            scope = scope
+        ) { File(app.noBackupFilesDir, "omnimail.preferences_pb") }
         val backend = DataRepositories(store, PreferencesSettings(prefs), vault, ConnectionProbeService())
         scope.launch {
             val recovered = mutableSetOf<String>()
             while (isActive) {
-                val active = store.active()
-                if (store.known(active)) {
-                    if (active !in recovered) {
-                        backend.dispatcher.recover(active)
-                        recovered += active
+                try {
+                    val active = store.active()
+                    if (store.known(active)) {
+                        if (active !in recovered) {
+                            backend.dispatcher.recover(active)
+                            recovered += active
+                        }
+                        backend.dispatcher.dispatchDue(active, offline = backend.settingsSecurity.snapshot().offlineModeSimulated)
                     }
-                    backend.dispatcher.dispatchDue(active, offline = backend.settingsSecurity.snapshot().offlineModeSimulated)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Throwable) {
+                    // 隔离后台派发瞬态异常，防止单次 I/O 或硬件密钥抖动导致宿主闪退
                 }
-                // 进程关闭后任务仍保留，下次启动恢复；不承诺后台定时精度。
-                delay(1_000)
+                delay(1_500)
             }
         }
         return backend.also { bundle = it }

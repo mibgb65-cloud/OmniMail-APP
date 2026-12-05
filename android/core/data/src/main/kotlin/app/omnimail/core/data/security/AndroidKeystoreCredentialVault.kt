@@ -5,29 +5,30 @@ import android.content.pm.ApplicationInfo
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyInfo
 import android.security.keystore.KeyProperties
-import android.security.keystore.StrongBoxUnavailableException
 import android.util.AtomicFile
 import java.io.File
 import java.security.GeneralSecurityException
 import java.security.KeyStore
 import java.security.MessageDigest
+import java.security.SecureRandom
 import java.util.Base64
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.SecretKeyFactory
+import javax.crypto.spec.SecretKeySpec
 
 class AndroidKeystoreCredentialVault(context: Context) : CredentialVault {
     private val root = File(context.noBackupFilesDir, "omni-vault")
     private val debuggable = context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
-    private val credentialKey by lazy { androidKeyStatus(androidKey("omnimail.credentials.v1")) }
+    private val credentialKey by lazy { androidKeyStatus(androidKey("omnimail.credentials.v1", preferStrongBox = true)) }
     val isHardwareBacked: Boolean get() = credentialKey.hardwareBacked
 
-    private val cipher = RowCipher {
+    private val cipher = RowCipher({
         val key = credentialKey
         if (!credentialKeyAllowed(key.hardwareBacked, debuggable))
             throw GeneralSecurityException("此发布版本要求硬件凭据保护")
         key.secretKey
-    }
+    })
 
     @Synchronized
     override fun put(spaceId: String, key: String, value: String) {
@@ -81,11 +82,55 @@ internal fun diskId(text: String): String = Base64.getUrlEncoder().withoutPaddin
 
 private val keyLock = Any()
 
-internal fun androidKey(alias: String): SecretKey = synchronized(keyLock) {
+/**
+ * 标准信封加密（Envelope Encryption）：
+ * 用 AndroidKeyStore TEE 主密钥加密包裹 256-bit 本地随机数据密钥（DEK），进程内仅访问一次硬件 Keystore，
+ * 避免高频数据库行加解密打满真机 StrongBox/Keystore2 并发槽（上限 4）引发 ProviderException 或主线程 ANR。
+ */
+internal fun envelopeKey(context: Context, keySlot: String, algorithm: String = "AES"): SecretKey = synchronized(keyLock) {
+    val kekCipher = RowCipher({ androidKey("omnimail.kek.v1", preferStrongBox = false) })
+    val scope = "omnimail.dek.v1\u0000$keySlot\u0000$algorithm"
+    val dir = File(context.noBackupFilesDir, "omni-keys").apply { mkdirs() }
+    val dekFile = AtomicFile(File(dir, diskId(scope)))
+    val rawBytes = try {
+        Base64.getDecoder().decode(kekCipher.open(scope, dekFile.readFully()))
+    } catch (_: Exception) {
+        ByteArray(32).also { generated ->
+            SecureRandom().nextBytes(generated)
+            val sealed = kekCipher.seal(scope, Base64.getEncoder().encodeToString(generated))
+            val stream = dekFile.startWrite()
+            try {
+                stream.write(sealed)
+                dekFile.finishWrite(stream)
+            } catch (e: Exception) {
+                dekFile.failWrite(stream)
+                throw e
+            }
+        }
+    }
+    SecretKeySpec(rawBytes, algorithm)
+}
+
+internal fun existingAndroidKey(alias: String): SecretKey? = synchronized(keyLock) {
     val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
-    (store.getKey(alias, null) as? SecretKey) ?: try {
-        newAndroidKey(alias, strongBox = true)
-    } catch (_: StrongBoxUnavailableException) {
+    store.getKey(alias, null) as? SecretKey
+}
+
+internal fun legacyKeystoreDecrypt(alias: String, scope: String, bytes: ByteArray): String? = synchronized(keyLock) {
+    val legacy = existingAndroidKey(alias) ?: return null
+    RowCipher({ legacy }).open(scope, bytes)
+}
+
+internal fun androidKey(alias: String, preferStrongBox: Boolean = false): SecretKey = synchronized(keyLock) {
+    val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+    (store.getKey(alias, null) as? SecretKey) ?: if (preferStrongBox) {
+        try {
+            newAndroidKey(alias, strongBox = true)
+        } catch (_: Exception) {
+            // 兼容部分国产/OEM ROM 在不支持 StrongBox 时抛出 ProviderException 而非 StrongBoxUnavailableException
+            newAndroidKey(alias, strongBox = false)
+        }
+    } else {
         newAndroidKey(alias, strongBox = false)
     }
 }

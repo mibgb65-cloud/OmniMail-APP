@@ -2,10 +2,15 @@ package app.omnimail.core.data
 
 import app.omnimail.core.contract.model.HandshakeStage
 import app.omnimail.core.contract.model.MailProviderType
+import app.omnimail.core.contract.seed.OmniDemoSeed
 import app.omnimail.core.data.protocol.*
 import app.omnimail.core.data.security.*
 import java.net.InetAddress
 import javax.crypto.AEADBadTagException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.*
 import org.junit.Test
@@ -46,6 +51,30 @@ class SecurityAndProbeTest {
         vault.clearSpace("one")
         assertNull(vault.get("one", "same"))
         assertEquals("other-secret", vault.get("two", "same"))
+
+        val dek = aesKey()
+        val legacyCipher = RowCipher { key }
+        val migratedCipher = RowCipher({ dek }, { sc, b -> legacyCipher.open(sc, b) })
+        val legacyBlob = legacyCipher.seal("s/migrated", "legacy-row")
+        assertEquals("legacy-row", migratedCipher.open("s/migrated", legacyBlob))
+        assertThrows(AEADBadTagException::class.java) { migratedCipher.open("s/wrong", legacyBlob) }
+    }
+
+    @Test fun handlesHighConcurrencyStoreAndSearchWithoutContentionFailure() = runTest {
+        val store = memoryStore(seed = true)
+        val repo = DataRepositories(store, MemorySettings(), InMemoryEncryptedVault(), ConnectionProbeService(fakeProbe()))
+        val space = OmniDemoSeed.DEFAULT_SPACE_ID
+        val count = coroutineScope {
+            (1..16).map { idx ->
+                async(Dispatchers.Default) {
+                    repo.mail.toggleStar("msg-101")
+                    repo.mail.searchMessages(app.omnimail.core.contract.model.MailSearchQuery("Figma", space))
+                    repo.dispatcher.dispatchDue(space)
+                    idx
+                }
+            }.awaitAll().count { it > 0 }
+        }
+        assertEquals(16, count)
     }
 
     @Test fun recognizesProviderAndNormalizesGmailAppPassword() {

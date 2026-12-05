@@ -6,12 +6,15 @@ import app.omnimail.core.contract.model.MailMessage
 import java.security.KeyStore
 import java.text.Normalizer
 import java.util.Locale
+import java.util.concurrent.ConcurrentHashMap
 import javax.crypto.KeyGenerator
 import javax.crypto.Mac
 import javax.crypto.SecretKey
 import javax.crypto.spec.SecretKeySpec
 
 internal class PrivateSearchIndex(private val key: () -> SecretKey) {
+    private val derivedSpaceKeys = ConcurrentHashMap<String, SecretKeySpec>()
+
     fun index(space: String, message: MailMessage): String =
         searchFields(message).asSequence().flatMap { field ->
             val text = normalize(field)
@@ -34,11 +37,17 @@ internal class PrivateSearchIndex(private val key: () -> SecretKey) {
         return terms.all { term -> fields.any { it.contains(term) } }
     }
 
-    private fun tokens(space: String, terms: Sequence<String>): String {
-        val mac = Mac.getInstance("HmacSHA256").apply {
-            init(key())
-            init(SecretKeySpec(doFinal("omnimail.fts.v1\u0000$space".toByteArray()), "HmacSHA256"))
+    private fun spaceMacKey(space: String): SecretKeySpec = derivedSpaceKeys.getOrPut(space) {
+        val kdf = synchronized(searchLock) {
+            Mac.getInstance("HmacSHA256").apply { init(key()) }
+                .doFinal("omnimail.fts.v1\u0000$space".toByteArray())
         }
+        SecretKeySpec(kdf, "HmacSHA256")
+    }
+
+    private fun tokens(space: String, terms: Sequence<String>): String {
+        // 使用独立纯软件 Mac 实例处理派生 SecretKeySpec，避免复用已绑定 AndroidKeyStore Provider 的 Mac 实例触发 InvalidKeyException
+        val mac = Mac.getInstance("HmacSHA256").apply { init(spaceMacKey(space)) }
         return terms.joinToString(" ") { term ->
             val digest = mac.doFinal(term.toByteArray(Charsets.UTF_16LE))
             // FTS 分词器只接收 ASCII 字母与数字；索引不保留原文。
@@ -59,7 +68,10 @@ internal class PrivateSearchIndex(private val key: () -> SecretKey) {
     private fun normalize(text: String): String =
         Normalizer.normalize(text, Normalizer.Form.NFKC).lowercase(Locale.ROOT).trim()
 
-    private companion object { const val hex = "0123456789abcdef" }
+    private companion object {
+        const val hex = "0123456789abcdef"
+        val searchLock = Any()
+    }
 }
 
 @Synchronized

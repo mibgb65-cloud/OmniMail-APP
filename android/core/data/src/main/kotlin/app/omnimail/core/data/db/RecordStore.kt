@@ -5,13 +5,17 @@ import app.omnimail.core.contract.model.MailSearchQuery
 import app.omnimail.core.data.db.entity.MailAttachmentEntity
 import app.omnimail.core.data.db.entity.MailMessageEntity
 import app.omnimail.core.data.security.RowCipher
+import kotlin.coroutines.CoroutineContext
+import kotlin.coroutines.EmptyCoroutineContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 
 internal class RecordStore(
@@ -19,20 +23,23 @@ internal class RecordStore(
     private val cipher: RowCipher,
     private val index: PrivateSearchIndex,
     private val seed: Boolean,
-    private val now: () -> Long = System::currentTimeMillis
+    private val now: () -> Long = System::currentTimeMillis,
+    private val ioContext: CoroutineContext = EmptyCoroutineContext
 ) {
     private val gate = Mutex()
     private val revision = MutableStateFlow(0L)
-    private var initialized = false
+    @Volatile private var initialized = false
 
-    suspend fun <T> read(space: String, block: suspend Records.() -> T): T =
-        ready().let { raw(space, block) }
+    suspend fun <T> read(space: String, block: suspend Records.() -> T): T = withContext(ioContext) {
+        ready()
+        raw(space, block)
+    }
 
     suspend fun <T> write(space: String, block: suspend Records.() -> T): T =
         read(space, block).also { revision.update { it + 1 } }
 
     fun <T> observe(block: suspend () -> T): Flow<T> =
-        revision.map { block() }.distinctUntilChanged()
+        revision.map { block() }.distinctUntilChanged().flowOn(ioContext)
 
     suspend fun active(): String = read(CATALOG) { get<String>(RecordKind.META, "active").orEmpty() }
 
@@ -47,10 +54,13 @@ internal class RecordStore(
         return write(space, block)
     }
 
-    private suspend fun ready() = gate.withLock {
-        if (!initialized) {
-            DatabaseSeeder.initialize(seed, now, ::raw)
-            initialized = true
+    private suspend fun ready() {
+        if (initialized) return
+        gate.withLock {
+            if (!initialized) {
+                DatabaseSeeder.initialize(seed, now, ::raw)
+                initialized = true
+            }
         }
     }
 

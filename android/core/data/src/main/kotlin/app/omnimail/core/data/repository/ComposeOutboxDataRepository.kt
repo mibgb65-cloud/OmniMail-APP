@@ -26,7 +26,7 @@ internal class ComposeOutboxDataRepository(
                 val jobs = pending.map { it.display(now()) }
                 emit(jobs)
                 if (jobs.none { it.undoRemainingSeconds > 0 }) break
-                delay(250)
+                delay(1_000)
             } while (true)
         }
     }.distinctUntilChanged()

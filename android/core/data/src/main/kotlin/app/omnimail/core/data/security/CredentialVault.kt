@@ -2,6 +2,7 @@ package app.omnimail.core.data.security
 
 import java.nio.ByteBuffer
 import java.security.SecureRandom
+import javax.crypto.AEADBadTagException
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
@@ -14,7 +15,12 @@ interface CredentialVault {
     fun clearSpace(spaceId: String)
 }
 
-internal class RowCipher(private val key: () -> SecretKey) {
+internal class RowCipher(
+    private val key: () -> SecretKey,
+    private val legacyFallbackDecrypt: ((String, ByteArray) -> String?)?
+) {
+    constructor(key: () -> SecretKey) : this(key, null)
+
     fun seal(scope: String, text: String): ByteArray {
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
         cipher.init(Cipher.ENCRYPT_MODE, key())
@@ -25,8 +31,16 @@ internal class RowCipher(private val key: () -> SecretKey) {
 
     fun open(scope: String, bytes: ByteArray): String {
         require(bytes.size >= 29 && bytes[0].toInt() == 12) { "密文格式无效" }
+        return try {
+            decryptWith(key(), scope, bytes)
+        } catch (mismatch: AEADBadTagException) {
+            legacyFallbackDecrypt?.invoke(scope, bytes) ?: throw mismatch
+        }
+    }
+
+    private fun decryptWith(secret: SecretKey, scope: String, bytes: ByteArray): String {
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-        cipher.init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(128, bytes, 1, 12))
+        cipher.init(Cipher.DECRYPT_MODE, secret, GCMParameterSpec(128, bytes, 1, 12))
         cipher.updateAAD(scope.toByteArray())
         return cipher.doFinal(bytes, 13, bytes.size - 13).toString(Charsets.UTF_8)
     }
@@ -44,7 +58,7 @@ internal fun vaultScope(spaceId: String, key: String): String {
 
 class InMemoryEncryptedVault : CredentialVault {
     private val key = aesKey()
-    private val cipher = RowCipher { key }
+    private val cipher = RowCipher({ key })
     private val entries = mutableMapOf<String, ByteArray>()
 
     @Synchronized

@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -59,7 +58,7 @@ fun OmniMailAppRoot(
     var showHomeFilterSheet by remember { mutableStateOf(false) }
 
     val protectWindow = state.isVaultLocked || (state.activeWorkspace?.isPrivateVault == true)
-    SideEffect {
+    LaunchedEffect(protectWindow) {
         context.findFragmentActivity()?.window?.let { win ->
             if (protectWindow) win.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
             else win.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)

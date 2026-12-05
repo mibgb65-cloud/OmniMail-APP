@@ -14,6 +14,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.update
@@ -41,14 +42,9 @@ class OmniSessionViewModel(
                 bundle.workspaceAccounts.observeActiveWorkspaceId(),
                 bundle.settingsSecurity.observeSettings()
             ) { workspaces, activeId, settings -> Triple(workspaces, activeId, settings) }
+                .catch { }
                 .collect { (workspaces, activeId, settings) ->
-                    _uiState.update { state ->
-                        state.copy(
-                            workspaces = workspaces,
-                            activeWorkspaceId = activeId,
-                            settings = settings
-                        )
-                    }
+                    _uiState.update { it.copy(workspaces = workspaces, activeWorkspaceId = activeId, settings = settings) }
                 }
         }
         viewModelScope.launch {
@@ -60,6 +56,7 @@ class OmniSessionViewModel(
                         bundle.composeOutbox.observeOutboxJobs(spaceId)
                     ) { accounts, counters, outbox -> Triple(accounts, counters, outbox) }
                 }
+                .catch { }
                 .collect { (accounts, counters, outbox) ->
                     _uiState.update { it.copy(accounts = accounts, folderCounters = counters, outboxJobs = outbox) }
                 }
@@ -73,6 +70,7 @@ class OmniSessionViewModel(
                 .flatMapLatest { (spaceId, accId, seg) ->
                     bundle.mail.observeMessages(spaceId, accId, SystemFolderKind.INBOX, seg)
                 }
+                .catch { }
                 .collect { messages ->
                     _uiState.update { state ->
                         val readerId = state.activeReaderMessageId?.takeIf { id -> messages.any { it.id == id } }

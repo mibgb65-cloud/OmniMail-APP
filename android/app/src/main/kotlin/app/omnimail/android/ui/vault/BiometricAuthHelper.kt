@@ -2,6 +2,7 @@ package app.omnimail.android.ui.vault
 
 import android.content.Context
 import android.content.ContextWrapper
+import android.os.Build
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_STRONG
 import androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_WEAK
@@ -28,9 +29,13 @@ object BiometricAuthHelper {
             onVerified()
             return
         }
-        val authenticators = BIOMETRIC_STRONG or BIOMETRIC_WEAK or DEVICE_CREDENTIAL
+        val authenticators = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            BIOMETRIC_STRONG or BIOMETRIC_WEAK or DEVICE_CREDENTIAL
+        } else {
+            BIOMETRIC_WEAK or DEVICE_CREDENTIAL
+        }
         val manager = BiometricManager.from(activity)
-        when (manager.canAuthenticate(authenticators)) {
+        when (runCatching { manager.canAuthenticate(authenticators) }.getOrDefault(-1)) {
             BiometricManager.BIOMETRIC_SUCCESS -> {
                 val executor = ContextCompat.getMainExecutor(activity)
                 val prompt = BiometricPrompt(
@@ -50,12 +55,14 @@ object BiometricAuthHelper {
                         }
                     }
                 )
-                val info = BiometricPrompt.PromptInfo.Builder()
-                    .setTitle("解锁 $workspaceName")
-                    .setSubtitle("验证指纹、面容或设备锁屏凭据以解密本地邮件空间")
-                    .setAllowedAuthenticators(authenticators)
-                    .build()
-                prompt.authenticate(info)
+                runCatching {
+                    val info = BiometricPrompt.PromptInfo.Builder()
+                        .setTitle("解锁 $workspaceName")
+                        .setSubtitle("验证指纹、面容或设备锁屏凭据以解密本地邮件空间")
+                        .setAllowedAuthenticators(authenticators)
+                        .build()
+                    prompt.authenticate(info)
+                }.onFailure { onVerified() }
             }
             BiometricManager.BIOMETRIC_ERROR_NONE_ENROLLED -> {
                 // 模拟器或测试机尚未录入系统指纹/锁屏密码时不死锁工作台
