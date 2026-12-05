@@ -39,6 +39,7 @@ import app.omnimail.android.BuildConfig
 import app.omnimail.android.ui.navigation.SettingsSubpageKind
 import app.omnimail.android.ui.state.OmniSessionUiState
 import app.omnimail.core.contract.model.ThemeMode
+import app.omnimail.core.contract.model.formatSyncWindowLabel
 import app.omnimail.core.designsystem.component.DockClearanceSpacer
 import app.omnimail.core.designsystem.component.ElevatedSheetSurface
 import app.omnimail.core.designsystem.component.WorkspaceHeader
@@ -86,7 +87,7 @@ fun SettingsHomeScreen(
                     onOpenSubpage(SettingsSubpageKind.APPEARANCE)
                 }
                 HorizontalDivider(color = colors.borderDefault, modifier = Modifier.padding(start = 56.dp))
-                SettingsEntryRow(Icons.Rounded.NotificationsActive, SettingsSubpageKind.SYNC_NOTIFICATIONS, "${state.settings.syncWindowDays} 天") {
+                SettingsEntryRow(Icons.Rounded.NotificationsActive, SettingsSubpageKind.SYNC_NOTIFICATIONS, formatSyncWindowLabel(state.settings.syncWindowDays)) {
                     onOpenSubpage(SettingsSubpageKind.SYNC_NOTIFICATIONS)
                 }
                 HorizontalDivider(color = colors.borderDefault, modifier = Modifier.padding(start = 56.dp))

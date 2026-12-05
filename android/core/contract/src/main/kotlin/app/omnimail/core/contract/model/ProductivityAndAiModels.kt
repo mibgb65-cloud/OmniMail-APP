@@ -96,6 +96,7 @@ data class AppSettingsSnapshot(
     val maskNotificationPreview: Boolean = true,
     val offlineModeSimulated: Boolean = false,
     val syncWindowDays: Int = 90,
+    val backfillIncludeSpamTrash: Boolean = false,
     val swipeRightActionLabel: String = "归档",
     val swipeLeftActionLabel: String = "稍后处理",
     val undoSendWindowSeconds: Int = 10,

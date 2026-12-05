@@ -4,25 +4,11 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -43,12 +29,10 @@ import app.omnimail.core.designsystem.component.DockClearanceSpacer
 import app.omnimail.core.designsystem.component.ElevatedSheetSurface
 import app.omnimail.core.designsystem.component.EmptyInboxZeroCard
 import app.omnimail.core.designsystem.component.MailRowItem
-import app.omnimail.core.designsystem.component.OfflineLocalFirstBanner
 import app.omnimail.core.designsystem.component.OmniSearchBar
 import app.omnimail.core.designsystem.component.SegmentedFilterBar
 import app.omnimail.core.designsystem.component.WorkspaceHeader
 import app.omnimail.core.designsystem.component.omniSegmentedSheetItem
-import app.omnimail.core.designsystem.icon.SyncProblem
 import app.omnimail.core.designsystem.theme.OmniTheme
 
 /**
@@ -79,6 +63,7 @@ fun UnifiedInboxScreen(
     onOpenOnboarding: () -> Unit,
     onRepairAccount: (MailAccount) -> Unit,
     onDisableOfflineSimulation: () -> Unit,
+    onToggleBackfillPause: () -> Unit = {},
     onNotifyToast: (String) -> Unit
 ) {
     val colors = OmniTheme.colors
@@ -110,20 +95,15 @@ fun UnifiedInboxScreen(
                     compactMode = isDualPane,
                     onWorkspaceClick = onOpenWorkspaceSheet
                 )
-                if (state.settings.offlineModeSimulated) OfflineLocalFirstBanner(state.outboxJobs.size, onDisableOfflineSimulation)
-                if (degradedAccount != null) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)
-                            .clip(RoundedCornerShape(12.dp)).background(colors.statusWarningBg)
-                            .border(1.dp, colors.statusWarning.copy(alpha = 0.4f), RoundedCornerShape(12.dp))
-                            .clickable { onRepairAccount(degradedAccount) }.padding(horizontal = 12.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(Icons.Rounded.SyncProblem, null, tint = colors.statusWarning, modifier = Modifier.size(16.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Text("${degradedAccount.displayName}（${degradedAccount.statusNote}）· 点击一键修复凭据", style = OmniTheme.typography.microTabular, color = colors.statusWarning)
-                    }
-                }
+                InboxTopStatusBanners(
+                    offlineModeSimulated = state.settings.offlineModeSimulated,
+                    outboxCount = state.outboxJobs.size,
+                    degradedAccount = degradedAccount,
+                    backfill = state.backfillProgress,
+                    onDisableOfflineSimulation = onDisableOfflineSimulation,
+                    onRepairAccount = onRepairAccount,
+                    onToggleBackfillPause = onToggleBackfillPause
+                )
                 Spacer(Modifier.height(4.dp))
                 OmniSearchBar("", {}, readOnlyTrigger = true, onSearchBarClick = onOpenSearch, onFilterClick = onOpenFilterSheet)
                 AccountBrandPillsRow(state.accounts, state.selectedAccountId, onSelectAccount)

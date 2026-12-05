@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import app.omnimail.android.ui.navigation.OmniScreenRoute
 import app.omnimail.core.contract.model.DefaultInboxView
+import app.omnimail.core.contract.model.HistoryBackfillRunState
 import app.omnimail.core.contract.model.MailAccount
 import app.omnimail.core.contract.model.MailFilterSegment
 import app.omnimail.core.contract.model.SystemFolderKind
@@ -51,13 +52,16 @@ class OmniSessionViewModel(val bundle: OmniMailRepositoryBundle) : ViewModel() {
                     combine(
                         bundle.workspaceAccounts.observeAccounts(spaceId),
                         bundle.mail.observeFolderCounters(spaceId),
-                        bundle.composeOutbox.observeOutboxJobs(spaceId)
-                    ) { accounts, counters, outbox -> Triple(accounts, counters, outbox) }
+                        bundle.composeOutbox.observeOutboxJobs(spaceId),
+                        bundle.mail.observeBackfillProgress(spaceId)
+                    ) { accounts, counters, outbox, backfill ->
+                        _uiState.update {
+                            it.copy(accounts = accounts, folderCounters = counters, outboxJobs = outbox, backfillProgress = backfill)
+                        }
+                    }
                 }
                 .catch { }
-                .collect { (accounts, counters, outbox) ->
-                    _uiState.update { it.copy(accounts = accounts, folderCounters = counters, outboxJobs = outbox) }
-                }
+                .collect { }
         }
         viewModelScope.launch {
             combine(bundle.workspaceAccounts.observeActiveWorkspaceId(), selectedAccountFlow, selectedSegmentFlow) { s, a, seg -> Triple(s, a, seg) }
@@ -145,6 +149,13 @@ class OmniSessionViewModel(val bundle: OmniMailRepositoryBundle) : ViewModel() {
 
     fun postUndoBanner(text: String, undoIds: List<String> = emptyList()) =
         _uiState.update { it.copy(undoBanner = UndoBannerState(text, undoIds), batchSelectedIds = emptySet()) }
+
+    fun toggleBackfillPause() {
+        val cur = _uiState.value
+        val spaceId = cur.activeWorkspaceId.takeIf { it.isNotBlank() } ?: return
+        val shouldPause = cur.backfillProgress.state == HistoryBackfillRunState.RUNNING
+        viewModelScope.launch { bundle.mail.setHistoryBackfillPaused(spaceId, shouldPause) }
+    }
 
     fun dismissUndoBanner() = _uiState.update { it.copy(undoBanner = null) }
 

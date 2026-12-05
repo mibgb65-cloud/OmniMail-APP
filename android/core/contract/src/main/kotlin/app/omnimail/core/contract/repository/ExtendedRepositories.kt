@@ -6,6 +6,7 @@ import app.omnimail.core.contract.model.AiPrivacyAuditResult
 import app.omnimail.core.contract.model.AutomationRule
 import app.omnimail.core.contract.model.CalendarAgendaEvent
 import app.omnimail.core.contract.model.ChatBubbleMessage
+import app.omnimail.core.contract.model.ChatBubblePage
 import app.omnimail.core.contract.model.ContactProfile
 import app.omnimail.core.contract.model.DraftTonePreset
 import app.omnimail.core.contract.model.DuplicateContactCandidate
@@ -19,6 +20,12 @@ import kotlinx.coroutines.flow.Flow
 interface PeopleContactsRepository {
     fun observePeopleThreads(spaceId: String): Flow<List<PeopleChatThread>>
     fun observeChatBubbles(chatThreadId: String): Flow<List<ChatBubbleMessage>>
+    suspend fun loadChatBubblesPage(
+        chatThreadId: String,
+        beforeCursor: String? = null,
+        limit: Int? = null
+    ): ChatBubblePage = ChatBubblePage()
+    suspend fun backfillContactHistory(spaceId: String, chatThreadId: String): Int = 0
     fun observeContacts(spaceId: String): Flow<List<ContactProfile>>
     fun observeDuplicateCandidates(spaceId: String): Flow<List<DuplicateContactCandidate>>
     suspend fun sendChatReply(chatThreadId: String, fromAccountId: String, text: String): ChatBubbleMessage

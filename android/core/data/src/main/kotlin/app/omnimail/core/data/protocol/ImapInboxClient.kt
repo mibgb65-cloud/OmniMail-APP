@@ -2,6 +2,7 @@ package app.omnimail.core.data.protocol
 
 import app.omnimail.core.contract.model.MailAccount
 import app.omnimail.core.contract.model.MailMessage
+import app.omnimail.core.contract.model.SystemFolderKind
 import java.io.IOException
 import java.time.Instant
 import java.time.ZoneOffset
@@ -20,18 +21,15 @@ internal class ImapInboxClient {
         wire: MailWire, account: MailAccount, secret: String, days: Int, imapHost: String = ""
     ): List<MailMessage> {
         authenticateImap(wire, account.email, secret, account.provider, imapHost)
-        wire.write("a03 EXAMINE INBOX")
-        var generation: String? = null
-        if (!wire.imapStatus("a03") { line ->
-            uidValidity.find(line)?.let { generation = it.groupValues[1] }
-        }) throw IOException()
-        val validity = generation ?: "1"
-        val since = day.format(Instant.now().minusSeconds(days * 86_400L))
-        wire.write("a04 UID SEARCH SINCE $since")
-        var ids = readSearch(wire, "a04")
+        val validity = examineMailbox(wire, "INBOX")
+        var ids = if (days > 0) {
+            val since = day.format(Instant.now().minusSeconds(days * 86_400L))
+            wire.write("a04 UID SEARCH SINCE $since")
+            readSearch(wire, "a04")
+        } else emptyList()
         if (ids.isEmpty()) {
             wire.write("a04b UID SEARCH ALL")
-            ids = readSearch(wire, "a04b").takeLast(20)
+            ids = readSearch(wire, "a04b").takeLast(if (days <= 0) 30 else 20)
         }
         return ids.takeLast(30).mapNotNull { id -> fetchMail(wire, id, validity, account) }
     }
@@ -82,7 +80,17 @@ internal class ImapInboxClient {
         }
     }
 
-    private fun readSearch(wire: MailWire, tag: String): List<String> {
+    internal fun examineMailbox(wire: MailWire, mailboxName: String, tag: String = "a03"): String {
+        val safeBox = if (mailboxName == "INBOX") "INBOX" else "\"" + mailboxName.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
+        wire.write("$tag EXAMINE $safeBox")
+        var generation: String? = null
+        if (!wire.imapStatus(tag) { line ->
+            uidValidity.find(line)?.let { generation = it.groupValues[1] }
+        }) throw IOException()
+        return generation ?: "1"
+    }
+
+    internal fun readSearch(wire: MailWire, tag: String): List<String> {
         val ids = mutableListOf<String>()
         repeat(160) {
             val line = wire.read(65_536)
@@ -97,7 +105,13 @@ internal class ImapInboxClient {
         throw IOException()
     }
 
-    private fun fetchMail(wire: MailWire, id: String, validity: String, account: MailAccount): MailMessage? {
+    internal fun fetchMail(
+        wire: MailWire,
+        id: String,
+        validity: String,
+        account: MailAccount,
+        folder: SystemFolderKind = SystemFolderKind.INBOX
+    ): MailMessage? {
         wire.write("a05 UID FETCH $id (UID FLAGS INTERNALDATE BODY.PEEK[]<0.131072>)")
         var result: MailMessage? = null
         repeat(200) {
@@ -120,7 +134,7 @@ internal class ImapInboxClient {
                         ?.let { runCatching { Instant.from(mailDate.parse(it.trim())) }.getOrNull() }
                     result = runCatching {
                         ImapCachedMessage.parse(raw, account, "$validity:$id", time, attributes.contains("\\Seen", true),
-                            attributes.contains("\\Flagged", true))
+                            attributes.contains("\\Flagged", true))?.copy(folder = folder)
                     }.getOrNull()
                 }
             }
@@ -128,7 +142,7 @@ internal class ImapInboxClient {
         throw IOException()
     }
 
-    private companion object {
+    internal companion object {
         val largeLiteral = Regex("""\{(\d{1,8})\}$""")
         val uid = Regex("[1-9][0-9]{0,19}")
         val uidValidity = Regex("""\[UIDVALIDITY\s+([0-9]{1,20})]""", RegexOption.IGNORE_CASE)

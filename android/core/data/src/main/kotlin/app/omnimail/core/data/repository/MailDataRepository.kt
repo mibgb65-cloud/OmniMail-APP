@@ -6,7 +6,10 @@ import app.omnimail.core.contract.repository.MailRepository
 import app.omnimail.core.data.db.RecordKind.*
 import app.omnimail.core.data.db.RecordStore
 import app.omnimail.core.data.privacy.OtpExtractor
+import app.omnimail.core.data.service.HistoryBackfillCoordinator
 import app.omnimail.core.data.service.InboundAttachmentService
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -17,6 +20,7 @@ internal class MailDataRepository(
     private val settings: SettingsDataRepository,
     private val identity: ReplyIdentity,
     private val inboundAttachments: InboundAttachmentService? = null,
+    private val backfill: HistoryBackfillCoordinator? = null,
     private val refresh: suspend (String, String?) -> Int
 ) : MailRepository {
     override fun observeMessages(
@@ -106,6 +110,17 @@ internal class MailDataRepository(
         return inboundAttachments?.loadDecrypted(space, messageId, attachmentId).also {
             if (snap.offlineModeSimulated && it == null) return null
         }
+    }
+
+    override fun observeBackfillProgress(spaceId: String): Flow<HistoryBackfillProgress> =
+        backfill?.observeProgress(spaceId) ?: flowOf(HistoryBackfillProgress(spaceId))
+
+    override suspend fun startHistoryBackfill(spaceId: String, accountId: String?) {
+        backfill?.startOrResume(spaceId, accountId)
+    }
+
+    override suspend fun setHistoryBackfillPaused(spaceId: String, paused: Boolean) {
+        backfill?.setPaused(spaceId, paused)
     }
 
     private suspend fun mutate(messageIds: List<String>, transform: (MailMessage) -> MailMessage) = store.activeWrite {

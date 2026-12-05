@@ -4,6 +4,7 @@ import app.omnimail.core.contract.model.AppSettingsSnapshot
 import app.omnimail.core.contract.model.ComposeDraft
 import app.omnimail.core.contract.model.ConnectionProbeReport
 import app.omnimail.core.contract.model.DecryptedAttachmentPayload
+import app.omnimail.core.contract.model.HistoryBackfillProgress
 import app.omnimail.core.contract.model.MailAccount
 import app.omnimail.core.contract.model.MailAttachment
 import app.omnimail.core.contract.model.MailFilterSegment
@@ -70,6 +71,10 @@ interface MailRepository {
     suspend fun refreshSync(spaceId: String, accountId: String? = null): Int
     suspend fun ensureAttachmentCached(messageId: String, attachmentId: String): MailAttachment? = null
     suspend fun loadCachedAttachment(messageId: String, attachmentId: String): DecryptedAttachmentPayload? = null
+    fun observeBackfillProgress(spaceId: String): Flow<HistoryBackfillProgress> =
+        kotlinx.coroutines.flow.flowOf(HistoryBackfillProgress(spaceId = spaceId))
+    suspend fun startHistoryBackfill(spaceId: String, accountId: String? = null) = Unit
+    suspend fun setHistoryBackfillPaused(spaceId: String, paused: Boolean) = Unit
 }
 
 interface ComposeOutboxRepository {

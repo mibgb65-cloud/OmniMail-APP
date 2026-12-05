@@ -5,6 +5,7 @@ import app.omnimail.core.contract.model.AutomationRule
 import app.omnimail.core.contract.model.CalendarAgendaEvent
 import app.omnimail.core.contract.model.CalendarSourceKind
 import app.omnimail.core.contract.model.ChatBubbleMessage
+import app.omnimail.core.contract.model.ChatBubblePage
 import app.omnimail.core.contract.model.ContactProfile
 import app.omnimail.core.contract.model.DuplicateContactCandidate
 import app.omnimail.core.contract.model.MailMessage
@@ -26,6 +27,30 @@ internal class MockPeopleContactsRepository(
 
     override fun observeChatBubbles(chatThreadId: String): Flow<List<ChatBubbleMessage>> =
         store.chatBubbles.map { list -> list.filter { it.chatThreadId == chatThreadId } }
+
+    override suspend fun loadChatBubblesPage(
+        chatThreadId: String,
+        beforeCursor: String?,
+        limit: Int?
+    ): ChatBubblePage {
+        val full = store.chatBubbles.value.filter { it.chatThreadId == chatThreadId }
+            .mapIndexed { idx, b -> if (b.sortEpochMs == 0L) b.copy(sortEpochMs = (idx + 1).toLong()) else b }
+        val pageSize = (limit ?: 50).coerceIn(1, 200)
+        val candidates = if (beforeCursor.isNullOrBlank()) full else {
+            val cid = beforeCursor.substringAfter(':', beforeCursor)
+            val pos = full.indexOfFirst { it.id == cid }
+            if (pos >= 0) full.subList(0, pos) else full
+        }
+        val slice = candidates.takeLast(pageSize)
+        val more = candidates.size > slice.size
+        return ChatBubblePage(
+            items = slice,
+            nextCursor = if (more && slice.isNotEmpty()) "${slice.first().sortEpochMs}:${slice.first().id}" else null,
+            hasMoreLocal = more,
+            totalLocalCount = full.size,
+            canBackfillRemote = false
+        )
+    }
 
     override fun observeContacts(spaceId: String): Flow<List<ContactProfile>> =
         store.contacts.map { list -> list.filter { it.spaceId == spaceId } }

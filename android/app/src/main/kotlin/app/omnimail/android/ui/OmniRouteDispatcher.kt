@@ -92,6 +92,7 @@ internal fun OmniActiveTabPane(
                     onOpenOnboarding = { vm.navigateTo(OmniScreenRoute.Onboarding) },
                     onRepairAccount = vm::openRepairAccount,
                     onDisableOfflineSimulation = { scope.launch { vm.bundle.settingsSecurity.updateSettings { it.copy(offlineModeSimulated = false) } } },
+                    onToggleBackfillPause = vm::toggleBackfillPause,
                     onNotifyToast = { vm.postUndoBanner(it) }
                 )
                 OmniRootTab.FOLDERS -> FoldersHubScreen(state, isDualPane, { vm.setWorkspaceSheetVisible(true) }, vm::navigateTo)

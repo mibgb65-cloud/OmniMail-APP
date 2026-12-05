@@ -27,9 +27,12 @@ import app.omnimail.core.data.security.RowCipher
 import app.omnimail.core.data.security.envelopeKey
 import app.omnimail.core.data.security.legacyKeystoreDecrypt
 import app.omnimail.core.data.service.AttachmentBlobStorage
+import app.omnimail.core.data.service.BackfillTransport
 import app.omnimail.core.data.service.EncryptedFileAttachmentStore
+import app.omnimail.core.data.service.HistoryBackfillCoordinator
 import app.omnimail.core.data.service.InMemoryAttachmentStore
 import app.omnimail.core.data.service.InboundAttachmentService
+import app.omnimail.core.data.service.LiveBackfillTransport
 import app.omnimail.core.data.service.OmniMailSyncWorker
 import app.omnimail.core.data.service.OutboxDispatcher
 import java.io.File
@@ -100,6 +103,17 @@ object OmniMailDataModule {
                 .collect { minutes -> OmniMailSyncWorker.applySchedule(app, minutes) }
         }
         scope.launch {
+            var firstEmit = true
+            backend.settingsSecurity.observeSettings()
+                .map { it.syncWindowDays to it.backfillIncludeSpamTrash }
+                .distinctUntilChanged()
+                .collect {
+                    if (firstEmit) { firstEmit = false; return@collect }
+                    val active = store.active()
+                    if (store.known(active)) backend.mail.startHistoryBackfill(active, null)
+                }
+        }
+        scope.launch {
             val recovered = mutableSetOf<String>()
             var lastSyncTick = 0L
             while (isActive) {
@@ -136,7 +150,8 @@ internal class DataRepositories(
     probe: ConnectionProbeService,
     now: () -> Long = System::currentTimeMillis,
     attachmentStore: AttachmentBlobStorage = InMemoryAttachmentStore(),
-    bgScope: CoroutineScope? = null
+    bgScope: CoroutineScope? = null,
+    backfillTransport: BackfillTransport = LiveBackfillTransport()
 ) : OmniMailRepositoryBundle {
     constructor(
         store: RecordStore,
@@ -154,16 +169,19 @@ internal class DataRepositories(
         OmniMailDataModule.notifyIngested(space, ws, settingsSecurity.snapshot(), newMessages)
     }
     private val inboundAttachments = InboundAttachmentService(store, attachmentStore, channels::resolveActiveSecret)
+    internal val backfillCoordinator = HistoryBackfillCoordinator(
+        store, settingsSecurity, channels::resolveActiveSecret, backfillTransport, bgScope
+    )
     override val workspaceAccounts = WorkspaceRepository(store, vault, probe, identity, settingsSecurity, oauth) { space, accountId ->
         val syncDays = settingsSecurity.snapshot().syncWindowDays
         if (bgScope != null) bgScope.launch { channels.refresh(space, accountId, syncDays) }
         else channels.refresh(space, accountId, syncDays)
     }
-    override val mail = MailDataRepository(store, settingsSecurity, identity, inboundAttachments) { space, account ->
+    override val mail = MailDataRepository(store, settingsSecurity, identity, inboundAttachments, backfillCoordinator) { space, account ->
         channels.refresh(space, account, settingsSecurity.snapshot().syncWindowDays)
     }
     override val composeOutbox = ComposeOutboxDataRepository(store, settingsSecurity, identity, now, attachmentStore)
-    override val peopleContacts = PeopleDataRepository(store, composeOutbox, settingsSecurity)
+    override val peopleContacts = PeopleDataRepository(store, composeOutbox, settingsSecurity, backfillCoordinator::backfillContact)
     override val calendarRules = CalendarDataRepository(store)
     override val aiAssistant = AiDataRepository(store, vault, settingsSecurity,
         OpenAiGatewayClient(network), KeylessTranslationClient(network))

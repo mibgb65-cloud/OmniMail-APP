@@ -3,21 +3,7 @@ package app.omnimail.android.ui.people
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -26,27 +12,21 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
+import app.omnimail.core.contract.model.ChatBubbleMessage
+import app.omnimail.core.contract.model.ChatBubblePage
 import app.omnimail.core.contract.repository.OmniMailRepositoryBundle
 import app.omnimail.core.designsystem.component.SecondaryTopBar
-import app.omnimail.core.designsystem.icon.Description
 import app.omnimail.core.designsystem.icon.FolderShared
 import app.omnimail.core.designsystem.theme.OmniTheme
 import kotlinx.coroutines.launch
 
 /**
- * 画板 11.03 & 11.04：联系人沉浸对话气泡流（LazyColumn 自动滚底 + 软键盘 imePadding + 往来档案抽屉）。
+ * 画板 11.03 & 11.04：联系人沉浸对话气泡流（游标分页 + 锚点保持上拉加载 + 按联系人定向历史补齐）。
  */
 @Composable
 fun PeopleChatDetailScreen(
@@ -61,15 +41,35 @@ fun PeopleChatDetailScreen(
     val listState = rememberLazyListState()
     val threads by bundle.peopleContacts.observePeopleThreads(spaceId).collectAsState(initial = emptyList())
     val thread = threads.firstOrNull { it.id == chatThreadId } ?: threads.firstOrNull()
-    val bubbles by bundle.peopleContacts.observeChatBubbles(chatThreadId).collectAsState(initial = emptyList())
+    val liveStream by bundle.peopleContacts.observeChatBubbles(chatThreadId).collectAsState(initial = emptyList())
     val accounts by bundle.workspaceAccounts.observeAccounts(spaceId).collectAsState(initial = emptyList())
+
+    var olderBubbles by remember(chatThreadId) { mutableStateOf<List<ChatBubbleMessage>>(emptyList()) }
+    var headPage by remember(chatThreadId) { mutableStateOf(ChatBubblePage()) }
+    var nextCursor by remember(chatThreadId) { mutableStateOf<String?>(null) }
+    var hasMoreLocal by remember(chatThreadId) { mutableStateOf(false) }
+    var isBackfillingRemote by remember(chatThreadId) { mutableStateOf(false) }
+    var initialScrolled by remember(chatThreadId) { mutableStateOf(false) }
     var replyText by remember { mutableStateOf("") }
     var showDossierSheet by remember { mutableStateOf(false) }
 
-    LaunchedEffect(bubbles.size) {
-        if (bubbles.isNotEmpty()) {
-            listState.animateScrollToItem(bubbles.lastIndex)
-            val ids = bubbles.map { it.id }.filter { it.startsWith("msg-") || it.startsWith("imap-") }
+    val displayed = remember(olderBubbles, headPage.items) {
+        (olderBubbles + headPage.items).distinctBy { it.id }
+    }
+
+    LaunchedEffect(chatThreadId, liveStream.size) {
+        val latest = bundle.peopleContacts.loadChatBubblesPage(chatThreadId, beforeCursor = null)
+        headPage = latest
+        if (olderBubbles.isEmpty()) {
+            nextCursor = latest.nextCursor
+            hasMoreLocal = latest.hasMoreLocal
+        }
+        if (latest.items.isNotEmpty()) {
+            if (!initialScrolled) {
+                initialScrolled = true
+                listState.scrollToItem((olderBubbles.size + latest.items.size - 1).coerceAtLeast(0))
+            }
+            val ids = latest.items.map { it.id }.filter { it.startsWith("msg-") || it.startsWith("imap-") }
             if (ids.isNotEmpty()) runCatching { bundle.mail.toggleRead(ids, markUnread = false) }
         }
     }
@@ -77,7 +77,7 @@ fun PeopleChatDetailScreen(
     Column(Modifier.fillMaxSize().background(colors.bgCanvas).statusBarsPadding().imePadding()) {
         SecondaryTopBar(
             title = thread?.title ?: "对话详情",
-            subtitle = "已聚合 ${1 + (thread?.mergedAliases?.size ?: 0)} 个邮箱身份 · 引用已剥离",
+            subtitle = "已聚合 ${1 + (thread?.mergedAliases?.size ?: 0)} 个邮箱身份 · 游标分页已启用",
             onBack = onBack,
             actions = {
                 Row(
@@ -86,7 +86,7 @@ fun PeopleChatDetailScreen(
                         .clickable { showDossierSheet = true }.padding(horizontal = 12.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(Icons.Rounded.FolderShared, contentDescription = null, tint = colors.brandAccent, modifier = Modifier.size(15.dp))
+                    Icon(Icons.Rounded.FolderShared, null, tint = colors.brandAccent, modifier = Modifier.size(15.dp))
                     Spacer(Modifier.width(4.dp))
                     Text("档案", style = OmniTheme.typography.microTabular, color = colors.brandAccent)
                 }
@@ -99,39 +99,43 @@ fun PeopleChatDetailScreen(
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            items(bubbles, key = { it.id }) { bub ->
-                val outgoing = bub.isOutgoing
-                Row(
-                    modifier = Modifier.animateItem().fillMaxWidth(),
-                    horizontalArrangement = if (outgoing) Arrangement.End else Arrangement.Start
-                ) {
-                    Column(
-                        modifier = Modifier.fillMaxWidth(0.84f).clip(RoundedCornerShape(16.dp))
-                            .background(if (outgoing) colors.bgSelected else colors.bgCard)
-                            .border(1.dp, if (outgoing) colors.borderSelected else colors.borderDefault, RoundedCornerShape(16.dp))
-                            .padding(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(5.dp)
-                    ) {
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text(bub.senderName, style = OmniTheme.typography.microTabular, color = if (outgoing) colors.brandAccent else colors.textMuted)
-                            Text(bub.timeLabel, style = OmniTheme.typography.microTabular, color = colors.textMuted)
+            item(key = "chat-history-header") {
+                ChatHistoryActionHeader(
+                    hasMoreLocal = hasMoreLocal,
+                    totalLocalCount = headPage.totalLocalCount,
+                    loadedCount = displayed.size,
+                    canBackfillRemote = headPage.canBackfillRemote,
+                    isBackfillingRemote = isBackfillingRemote,
+                    onLoadOlderLocal = {
+                        val cursor = nextCursor ?: return@ChatHistoryActionHeader
+                        scope.launch {
+                            val prevIdx = listState.firstVisibleItemIndex
+                            val prevOffset = listState.firstVisibleItemScrollOffset
+                            val older = bundle.peopleContacts.loadChatBubblesPage(chatThreadId, beforeCursor = cursor)
+                            val added = older.items.filter { n -> olderBubbles.none { it.id == n.id } && headPage.items.none { it.id == n.id } }
+                            olderBubbles = added + olderBubbles
+                            nextCursor = older.nextCursor
+                            hasMoreLocal = older.hasMoreLocal
+                            if (added.isNotEmpty()) listState.scrollToItem(prevIdx + added.size, prevOffset)
                         }
-                        Text(bub.strippedText, style = OmniTheme.typography.bodyReading, color = colors.textInk)
-                        bub.attachmentNames.forEach { file ->
-                            Row(
-                                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(colors.bgSurface).padding(8.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Icon(Icons.Rounded.Description, contentDescription = null, tint = colors.brandAccent, modifier = Modifier.size(16.dp))
-                                Spacer(Modifier.width(6.dp))
-                                Text(file, style = OmniTheme.typography.microTabular, color = colors.textInk)
-                            }
-                        }
-                        if (bub.subjectTag.isNotBlank()) {
-                            Text("原主题：${bub.subjectTag}", style = OmniTheme.typography.microTabular, color = colors.textMuted)
+                    },
+                    onBackfillRemote = {
+                        if (isBackfillingRemote) return@ChatHistoryActionHeader
+                        isBackfillingRemote = true
+                        scope.launch {
+                            val count = runCatching { bundle.peopleContacts.backfillContactHistory(spaceId, chatThreadId) }.getOrDefault(0)
+                            val refreshed = bundle.peopleContacts.loadChatBubblesPage(chatThreadId, beforeCursor = null)
+                            headPage = refreshed; olderBubbles = emptyList()
+                            nextCursor = refreshed.nextCursor; hasMoreLocal = refreshed.hasMoreLocal
+                            isBackfillingRemote = false
+                            onNotify(if (count > 0) "已从服务器静默补齐 $count 封更早往来邮件" else "服务器暂无该联系人更早往来邮件")
                         }
                     }
-                }
+                )
+            }
+
+            items(displayed, key = { it.id }) { bub ->
+                ChatBubbleItemRow(bub)
             }
         }
 
@@ -139,22 +143,22 @@ fun PeopleChatDetailScreen(
             modifier = Modifier.fillMaxWidth().background(colors.bgCard)
                 .border(1.dp, colors.borderDefault).navigationBarsPadding().padding(horizontal = 14.dp, vertical = 8.dp)
         ) {
-            Text("自动匹配 ${accounts.firstOrNull()?.email ?: "Gmail"} 发信身份", style = OmniTheme.typography.microTabular, color = colors.textMuted)
+            Text("自动匹配 ${accounts.firstOrNull()?.email ?: "默认邮箱"} 发信身份", style = OmniTheme.typography.microTabular, color = colors.textMuted)
             Spacer(Modifier.height(4.dp))
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(value = replyText, onValueChange = { replyText = it }, placeholder = { Text("像聊天一样直接回复邮件...") }, singleLine = true, modifier = Modifier.weight(1f))
                 Box(
-                    modifier = Modifier.height(46.dp).clip(RoundedCornerShape(OmniTheme.radius.pill)).background(colors.brandPrimary)
+                    modifier = Modifier.height(48.dp).clip(RoundedCornerShape(OmniTheme.radius.pill)).background(colors.brandPrimary)
                         .clickable {
                             if (replyText.isNotBlank()) {
                                 val textToSend = replyText; replyText = ""
                                 scope.launch {
                                     runCatching { bundle.peopleContacts.sendChatReply(chatThreadId, accounts.firstOrNull()?.id ?: "acc-gmail", textToSend) }
-                                        .onSuccess { onNotify("气泡回复已发送") }
+                                        .onSuccess { listState.animateScrollToItem(displayed.size); onNotify("气泡回复已发送") }
                                         .onFailure { onNotify(it.message ?: "回复发送未通过校验") }
                                 }
                             }
-                        }.padding(horizontal = 16.dp),
+                        }.padding(horizontal = 18.dp),
                     contentAlignment = Alignment.Center
                 ) { Text("发送", style = OmniTheme.typography.subjectEmphasis, color = colors.brandPrimaryInk) }
             }

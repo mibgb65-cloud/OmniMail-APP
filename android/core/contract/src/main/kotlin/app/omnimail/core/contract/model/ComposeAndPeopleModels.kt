@@ -82,7 +82,8 @@ data class ChatBubbleMessage(
     val subjectTag: String = "",
     val timeLabel: String,
     val hasQuotedOriginal: Boolean = false,
-    val attachmentNames: List<String> = emptyList()
+    val attachmentNames: List<String> = emptyList(),
+    val sortEpochMs: Long = 0L
 )
 
 @Serializable

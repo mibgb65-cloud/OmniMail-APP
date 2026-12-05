@@ -91,7 +91,8 @@ object PeopleChatAggregator {
             val bubbles = items.sortedBy { it.first.timestampEpochMs }.map { (mail, _) ->
                 val clean = QuoteStripper.strip(mail.bodyPlain)
                 ChatBubbleMessage(mail.id, id, mail.senderName, mail.folder == SystemFolderKind.SENT,
-                    clean.text, mail.subject, mail.timeLabel, clean.removedHistory, mail.attachments.map { it.fileName })
+                    clean.text, mail.subject, mail.timeLabel, clean.removedHistory,
+                    mail.attachments.map { it.fileName }, sortEpochMs = mail.timestampEpochMs)
             }
             val contact = byAddress[address]
             val inferredKind = inferConversationKind(address, items.map { it.first })

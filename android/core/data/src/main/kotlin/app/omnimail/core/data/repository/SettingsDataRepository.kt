@@ -53,7 +53,7 @@ internal class SettingsDataRepository(
     override suspend fun updateSettings(transform: (AppSettingsSnapshot) -> AppSettingsSnapshot) {
         storage.update { old ->
             transform(old).also { next ->
-                require(next.undoSendWindowSeconds in 0..120 && next.syncWindowDays in 1..3660 &&
+                require(next.undoSendWindowSeconds in 0..120 && next.syncWindowDays in 0..3660 &&
                     next.backgroundSyncMinutes in setOf(0, 15, 30, 60) &&
                     next.mailSignature.length <= 240 &&
                     next.mailSignature.none { it.code < 32 && it != '\n' && it != '\r' && it != '\t' } &&
@@ -108,6 +108,7 @@ internal class SettingsDataRepository(
                 delete(META, "snooze:${it.id}")
             }
             listOf(THREAD, BUBBLE).forEach { kind -> access.records(kind, null).forEach { delete(kind, it.id) } }
+            access.records(META, null).filter { it.id.startsWith("backfill:") }.forEach { delete(META, it.id) }
             // 仅清理可重新同步的邮件缓存，草稿、凭据与待发任务不是缓存。
             access.clearMail()
         }

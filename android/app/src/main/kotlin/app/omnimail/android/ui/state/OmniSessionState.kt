@@ -2,6 +2,7 @@ package app.omnimail.android.ui.state
 
 import app.omnimail.android.ui.navigation.OmniScreenRoute
 import app.omnimail.core.contract.model.AppSettingsSnapshot
+import app.omnimail.core.contract.model.HistoryBackfillProgress
 import app.omnimail.core.contract.model.MailAccount
 import app.omnimail.core.contract.model.MailFilterSegment
 import app.omnimail.core.contract.model.MailFolderCounter
@@ -34,6 +35,7 @@ data class OmniSessionUiState(
     val showWorkspaceSheet: Boolean = false,
     val repairAccountTarget: MailAccount? = null,
     val displayRateSummary: String = "LTPO 自适应高帧率",
+    val backfillProgress: HistoryBackfillProgress = HistoryBackfillProgress(spaceId = ""),
     val undoBanner: UndoBannerState? = null
 ) {
     val activeWorkspace: WorkspaceProfile?

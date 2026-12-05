@@ -10,7 +10,8 @@ import java.util.UUID
 
 internal class PeopleDataRepository(
     private val store: RecordStore, private val compose: ComposeOutboxDataRepository,
-    private val settings: SettingsDataRepository
+    private val settings: SettingsDataRepository,
+    private val contactBackfiller: suspend (String, List<String>) -> Int = { _, _ -> 0 }
 ) : PeopleContactsRepository {
     override fun observePeopleThreads(spaceId: String) = store.observe {
         if (!store.known(spaceId)) emptyList() else store.read(spaceId) {
@@ -24,11 +25,51 @@ internal class PeopleDataRepository(
 
     override fun observeChatBubbles(chatThreadId: String) = store.observe {
         val space = store.active()
-        if (!store.known(space)) emptyList() else store.read(space) {
-            val mailBubbles = chats().firstOrNull { it.first.id == chatThreadId }?.second.orEmpty()
-            (all<ChatBubbleMessage>(BUBBLE).filter { it.chatThreadId == chatThreadId } + mailBubbles)
-                .distinctBy { it.id }
+        if (!store.known(space)) emptyList() else store.read(space) { orderedBubbles(chatThreadId).second }
+    }
+
+    override suspend fun loadChatBubblesPage(
+        chatThreadId: String,
+        beforeCursor: String?,
+        limit: Int?
+    ): ChatBubblePage {
+        val space = store.active()
+        if (!store.known(space)) return ChatBubblePage()
+        return store.read(space) {
+            val (thread, full) = orderedBubbles(chatThreadId)
+            val defaultLimit = if (thread?.kind == ChatConversationKind.SUBSCRIPTION_DIGEST) 20 else 50
+            val pageSize = (limit ?: defaultLimit).coerceIn(1, 200)
+            val candidates = if (beforeCursor.isNullOrBlank()) full else {
+                val cursorId = beforeCursor.substringAfter(':', beforeCursor)
+                val idx = full.indexOfFirst { it.id == cursorId }
+                if (idx >= 0) full.subList(0, idx) else {
+                    val cursorTs = beforeCursor.substringBefore(':').toLongOrNull() ?: Long.MAX_VALUE
+                    full.filter { it.sortEpochMs < cursorTs || (it.sortEpochMs == cursorTs && it.id < cursorId) }
+                }
+            }
+            val items = candidates.takeLast(pageSize)
+            val hasMore = candidates.size > items.size
+            val liveAvailable = all<MailAccount>(ACCOUNT).any { acc ->
+                val cfg = get<EndpointConfig>(META, endpointKey(acc.id)) ?: EndpointConfig(null, null)
+                !cfg.blocksLiveTransport(acc.email)
+            }
+            ChatBubblePage(
+                items = items,
+                nextCursor = if (hasMore && items.isNotEmpty()) "${items.first().sortEpochMs}:${items.first().id}" else null,
+                hasMoreLocal = hasMore,
+                totalLocalCount = full.size,
+                canBackfillRemote = liveAvailable && thread != null
+            )
         }
+    }
+
+    override suspend fun backfillContactHistory(spaceId: String, chatThreadId: String): Int {
+        if (!store.known(spaceId)) return 0
+        val addresses = store.read(spaceId) {
+            val thread = chats().firstOrNull { it.first.id == chatThreadId }?.first ?: return@read emptyList()
+            (listOf(thread.primaryEmail) + thread.mergedAliases).distinct()
+        }
+        return if (addresses.isEmpty()) 0 else contactBackfiller(spaceId, addresses)
     }
 
     override fun observeContacts(spaceId: String) = store.observe {
@@ -54,7 +95,10 @@ internal class PeopleDataRepository(
                 subject = original?.subject?.let { if (it.startsWith("Re:", true)) it else "Re: $it" }.orEmpty(),
                 body = text, replyToMessageId = original?.id)
             val job = with(compose) { enqueue(draft, undo) }
-            ChatBubbleMessage(job.id, thread.id, account.displayName, true, text, queuedTag, "待发送").also {
+            ChatBubbleMessage(
+                job.id, thread.id, account.displayName, true, text, queuedTag, "待发送",
+                sortEpochMs = System.currentTimeMillis()
+            ).also {
                 put(CHAT_SEND, job.id, PendingChat(job.id, thread.id, it))
             }
         }
@@ -106,6 +150,16 @@ internal class PeopleDataRepository(
                     else -> "待发送"
                 }) })
         }
+    }
+
+    private suspend fun Records.orderedBubbles(chatThreadId: String): Pair<PeopleChatThread?, List<ChatBubbleMessage>> {
+        val pair = chats().firstOrNull { it.first.id == chatThreadId }
+        val mailBubbles = pair?.second.orEmpty()
+        val presetBubbles = all<ChatBubbleMessage>(BUBBLE).filter { it.chatThreadId == chatThreadId }
+            .mapIndexed { idx, b -> if (b.sortEpochMs == 0L) b.copy(sortEpochMs = (idx + 1).toLong()) else b }
+        val combined = (presetBubbles + mailBubbles).distinctBy { it.id }
+            .sortedWith(compareBy<ChatBubbleMessage> { it.sortEpochMs }.thenBy { it.id })
+        return pair?.first to combined
     }
 
     private companion object { const val queuedTag = "对话回复" }

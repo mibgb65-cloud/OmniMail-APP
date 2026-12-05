@@ -1,40 +1,24 @@
 package app.omnimail.android.ui.settings
 
-import android.Manifest
-import android.os.Build
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import app.omnimail.android.notification.OmniMailNotificationNotifier
 import app.omnimail.android.ui.state.OmniSessionUiState
 import app.omnimail.core.contract.model.DefaultInboxView
 import app.omnimail.core.contract.model.MailAccount
 import app.omnimail.core.contract.model.RefreshRatePolicy
 import app.omnimail.core.contract.model.ThemeMode
 import app.omnimail.core.contract.repository.OmniMailRepositoryBundle
-import app.omnimail.core.contract.seed.OmniDemoSeed
 import app.omnimail.core.designsystem.component.ProviderBrandBadge
 import app.omnimail.core.designsystem.theme.OmniTheme
 import kotlinx.coroutines.launch
@@ -134,59 +118,5 @@ internal fun AppearanceSubpage(state: OmniSessionUiState, bundle: OmniMailReposi
                 }
             }
         }
-    }
-}
-
-@Composable
-internal fun SyncAndNotificationSubpage(
-    state: OmniSessionUiState,
-    bundle: OmniMailRepositoryBundle,
-    onNotify: (String) -> Unit = {}
-) {
-    val c = OmniTheme.colors
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val masked = state.activeWorkspace?.isPrivateVault == true || state.settings.maskNotificationPreview
-    val sampleMail = state.inboxMessages.firstOrNull { it.otpSignal != null } ?: state.inboxMessages.firstOrNull() ?: OmniDemoSeed.messages.first()
-    val permLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) { OmniMailNotificationNotifier.notifyNewMessages(context, state.activeWorkspace, state.settings, listOf(sampleMail)); onNotify("已推送系统级隐私通知实测") }
-        else onNotify("未授予系统通知权限，无法在状态栏弹出提醒")
-    }
-    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("WorkManager 后台增量同步周期", style = OmniTheme.typography.sectionTitle, color = c.textInk)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf(15 to "15分钟", 30 to "30分钟", 60 to "60分钟", 0 to "仅手动").forEach { (mins, label) ->
-                val active = state.settings.backgroundSyncMinutes == mins
-                Box(Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).background(if (active) c.brandPrimary else c.bgSurface).clickable { scope.launch { bundle.settingsSecurity.updateSettings { it.copy(backgroundSyncMinutes = mins) } } }.padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
-                    Text(label, style = OmniTheme.typography.microTabular, color = if (active) c.brandPrimaryInk else c.textInk)
-                }
-            }
-        }
-        Text("本地同步时间窗：最近 ${state.settings.syncWindowDays} 天", style = OmniTheme.typography.sectionTitle, color = c.textInk)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf(30, 90, 365).forEach { days ->
-                val active = state.settings.syncWindowDays == days
-                Box(Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).background(if (active) c.brandPrimary else c.bgSurface).clickable { scope.launch { bundle.settingsSecurity.updateSettings { it.copy(syncWindowDays = days) } } }.padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
-                    Text("$days 天", style = OmniTheme.typography.microTabular, color = if (active) c.brandPrimaryInk else c.textInk)
-                }
-            }
-        }
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-            Text("模拟离线 Local-First 弱网横幅", style = OmniTheme.typography.subjectEmphasis, color = c.textInk)
-            Switch(checked = state.settings.offlineModeSimulated, onCheckedChange = { v -> scope.launch { bundle.settingsSecurity.updateSettings { it.copy(offlineModeSimulated = v) } } })
-        }
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-            Text("私密空间锁屏通知正文脱敏", style = OmniTheme.typography.subjectEmphasis, color = c.textInk)
-            Switch(checked = state.settings.maskNotificationPreview, onCheckedChange = { v -> scope.launch { bundle.settingsSecurity.updateSettings { it.copy(maskNotificationPreview = v) } } })
-        }
-        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(c.bgSurface).border(1.dp, c.borderDefault, RoundedCornerShape(14.dp)).padding(14.dp)) {
-            Text("系统锁屏通知实时预览（画板 10.02）", style = OmniTheme.typography.microTabular, color = c.brandAccent); Spacer(Modifier.height(4.dp))
-            Text(if (masked) "OmniMail 私密空间 · 收到 1 封新加密邮件" else "${sampleMail.senderName}：${sampleMail.subject}", style = OmniTheme.typography.subjectEmphasis, color = c.textInk)
-            Text(if (masked) "已隐藏发件人与邮件摘要，解锁应用后可查看" else sampleMail.snippet, style = OmniTheme.typography.captionSummary, color = c.textSecondary, maxLines = 2)
-        }
-        Box(Modifier.fillMaxWidth().height(44.dp).clip(RoundedCornerShape(OmniTheme.radius.pill)).background(c.brandPrimary).clickable {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !OmniMailNotificationNotifier.canPostNotifications(context)) permLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-            else { OmniMailNotificationNotifier.notifyNewMessages(context, state.activeWorkspace, state.settings, listOf(sampleMail)); onNotify("已向系统状态栏推送实测通知") }
-        }, contentAlignment = Alignment.Center) { Text("发送系统状态栏通知实测", style = OmniTheme.typography.subjectEmphasis, color = c.brandPrimaryInk) }
     }
 }
