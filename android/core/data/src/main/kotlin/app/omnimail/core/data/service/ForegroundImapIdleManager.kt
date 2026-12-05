@@ -126,7 +126,7 @@ internal class ForegroundImapIdleManager(
         var failures = 0
         while (isActive && foregroundFlow.value) {
             val cfg = store.read(account.spaceId) { get<EndpointConfig>(META, endpointKey(account.id)) ?: EndpointConfig(null, null) }
-            val secret = resolveSecret(account) ?: break
+            val secret = runCatching { resolveSecret(account) }.getOrNull() ?: break
             val ep = runCatching { endpoints(account.email, account.provider, cfg.imapOverride, cfg.smtpOverride) }.getOrNull() ?: break
             try {
                 val route = resolveRoute(account.spaceId, account.id)

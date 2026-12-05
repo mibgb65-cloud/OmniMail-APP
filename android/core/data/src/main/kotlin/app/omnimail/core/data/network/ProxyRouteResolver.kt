@@ -46,7 +46,7 @@ internal class ProxyRouteResolver(
             AccountProxyRouteMode.FORCE_DIRECT -> ResolvedNetworkRoute.ForceDirect
             AccountProxyRouteMode.FOLLOW_WORKSPACE -> resolveWorkspaceDefault(spaceId)
             AccountProxyRouteMode.DEDICATED -> buildDedicated(
-                cfg.proxyAddress, cfg.proxyUsername, vault.get(spaceId, accountProxyPasswordKey(accountId)).orEmpty()
+                cfg.proxyAddress, cfg.proxyUsername, vaultReadOrFailClosed(spaceId, accountProxyPasswordKey(accountId))
             )
         }
     }
@@ -62,13 +62,18 @@ internal class ProxyRouteResolver(
             ProxyMode.DIRECT -> ResolvedNetworkRoute.ForceDirect
             ProxyMode.SYSTEM -> ResolvedNetworkRoute.SystemDefault
             ProxyMode.CUSTOM -> {
-                val addr = if (store.known(spaceId)) vault.get(spaceId, userSlot("proxy.address")).orEmpty() else ""
-                val user = if (store.known(spaceId)) vault.get(spaceId, userSlot("proxy.user")).orEmpty() else ""
-                val pass = if (store.known(spaceId)) vault.get(spaceId, userSlot("proxy.pass")).orEmpty() else ""
+                val addr = if (store.known(spaceId)) vaultReadOrFailClosed(spaceId, userSlot("proxy.address")) else ""
+                val user = if (store.known(spaceId)) vaultReadOrFailClosed(spaceId, userSlot("proxy.user")) else ""
+                val pass = if (store.known(spaceId)) vaultReadOrFailClosed(spaceId, userSlot("proxy.pass")) else ""
                 buildDedicated(addr, user, pass)
             }
         }
     }
+
+    private fun vaultReadOrFailClosed(spaceId: String, key: String): String =
+        runCatching { vault.get(spaceId, key).orEmpty() }.getOrElse {
+            throw ProxyUnreachableException("当前环境无法解密代理凭据，已严格阻断直连", it)
+        }
 
     private fun buildDedicated(rawAddress: String, rawUser: String, rawPass: String): ResolvedNetworkRoute.DedicatedProxy {
         val ep = runCatching { InputBoundaryValidator.proxyAddress(rawAddress.trim()) }.getOrElse {

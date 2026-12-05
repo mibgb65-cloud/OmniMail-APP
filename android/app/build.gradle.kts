@@ -13,8 +13,8 @@ android {
         applicationId = "app.omnimail.android"
         minSdk = 28
         targetSdk = 35
-        versionCode = 8
-        versionName = "0.1.0-alpha.8"
+        versionCode = 9
+        versionName = "0.1.0-alpha.9"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 

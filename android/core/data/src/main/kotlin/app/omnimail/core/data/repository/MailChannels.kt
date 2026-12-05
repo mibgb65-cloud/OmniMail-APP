@@ -151,24 +151,26 @@ internal class MailChannels(
         account: MailAccount,
         route: ResolvedNetworkRoute = ResolvedNetworkRoute.ForceDirect
     ): String? {
-        val rawBundle = vault.get(account.spaceId, oauthBundleKey(account.id))
+        val rawBundle = runCatching { vault.get(account.spaceId, oauthBundleKey(account.id)) }.getOrNull()
         if (rawBundle != null) {
             val bundle = runCatching { Json.decodeFromString(StoredOAuthBundle.serializer(), rawBundle) }.getOrNull()
             if (bundle != null) {
                 val refreshed = if (bundle.expiryEpochMs in 1..(System.currentTimeMillis() + 90_000L)) {
                     runCatching { oauthClient.refreshAccessToken(bundle, forOutlookGraph = false, route = route) }.getOrDefault(bundle).also {
-                        vault.put(account.spaceId, oauthBundleKey(account.id), Json.encodeToString(StoredOAuthBundle.serializer(), it))
-                        vault.put(account.spaceId, accountKey(account.id), it.accessToken)
+                        runCatching {
+                            vault.put(account.spaceId, oauthBundleKey(account.id), Json.encodeToString(StoredOAuthBundle.serializer(), it))
+                            vault.put(account.spaceId, accountKey(account.id), it.accessToken)
+                        }
                     }
                 } else bundle
                 return refreshed.accessToken
             }
         }
-        return vault.get(account.spaceId, accountKey(account.id))
+        return runCatching { vault.get(account.spaceId, accountKey(account.id)) }.getOrNull()
     }
 
     private suspend fun resolveHttpsFallbackToken(account: MailAccount, route: ResolvedNetworkRoute): String? {
-        val rawBundle = vault.get(account.spaceId, oauthBundleKey(account.id)) ?: return null
+        val rawBundle = runCatching { vault.get(account.spaceId, oauthBundleKey(account.id)) }.getOrNull() ?: return null
         val bundle = runCatching { Json.decodeFromString(StoredOAuthBundle.serializer(), rawBundle) }.getOrNull() ?: return null
         return if (account.provider == MailProviderType.GMAIL) {
             resolveActiveSecret(account, route)
