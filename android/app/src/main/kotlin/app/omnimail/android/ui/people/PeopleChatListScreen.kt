@@ -4,19 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
@@ -24,12 +12,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -37,6 +20,7 @@ import androidx.compose.ui.unit.dp
 import app.omnimail.core.contract.model.ChatConversationKind
 import app.omnimail.core.contract.repository.OmniMailRepositoryBundle
 import app.omnimail.core.designsystem.component.ElevatedSheetSurface
+import app.omnimail.core.designsystem.component.EmptyInboxZeroCard
 import app.omnimail.core.designsystem.component.OmniSearchBar
 import app.omnimail.core.designsystem.component.SecondaryTopBar
 import app.omnimail.core.designsystem.component.omniSegmentedSheetItem
@@ -151,7 +135,18 @@ fun PeopleChatListScreen(
                 Spacer(Modifier.height(10.dp))
             }
 
-            itemsIndexed(filtered, key = { _, item -> item.id }) { idx, item ->
+            if (filtered.isEmpty()) {
+                item(key = "people-empty") {
+                    ElevatedSheetSurface {
+                        EmptyInboxZeroCard(
+                            title = if (search.isNotBlank()) "未找到匹配的对话" else "当前分类暂无对话",
+                            subtitle = "切换至「全部」分类可浏览跨邮箱自动归并的全部往来会话。",
+                            primaryActionLabel = if (selectedKind != null || search.isNotBlank()) "查看全部对话" else null,
+                            onPrimaryAction = { selectedKind = null; search = "" }
+                        )
+                    }
+                }
+            } else itemsIndexed(filtered, key = { _, item -> item.id }) { idx, item ->
                 val av = parseHexColor(item.avatarHex, colors.brandAccent, ensureReadableOnDark = colors.isDark)
                 Column(
                     modifier = Modifier.animateItem().fillMaxWidth().padding(horizontal = OmniTheme.spacing.sm)
@@ -166,13 +161,15 @@ fun PeopleChatListScreen(
                         }
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(item.title, style = OmniTheme.typography.senderUnread, color = colors.textInk)
-                                if (item.mergedAliases.isNotEmpty()) {
-                                    Spacer(Modifier.width(6.dp))
-                                    Text("跨2邮箱聚合", style = OmniTheme.typography.microTabular, color = colors.statusDanger)
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                                    Text(item.title, style = OmniTheme.typography.senderUnread, color = colors.textInk, maxLines = 1, modifier = Modifier.weight(1f, fill = false))
+                                    if (item.mergedAliases.isNotEmpty()) {
+                                        Spacer(Modifier.width(6.dp))
+                                        Text("跨2邮箱聚合", style = OmniTheme.typography.microTabular, color = colors.statusDanger)
+                                    }
                                 }
-                                Spacer(Modifier.weight(1f))
+                                Spacer(Modifier.width(8.dp))
                                 Text(item.timeLabel, style = OmniTheme.typography.microTabular, color = colors.textMuted)
                             }
                             Spacer(Modifier.height(3.dp))

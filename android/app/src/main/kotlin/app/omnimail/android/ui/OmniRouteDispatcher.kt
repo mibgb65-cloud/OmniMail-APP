@@ -99,6 +99,7 @@ internal fun OmniActiveTabPane(
                 OmniRootTab.OMNI_AI -> OmniAiHubScreen(
                     state = state,
                     bundle = vm.bundle,
+                    isDualPane = isDualPane,
                     onOpenWorkspaceSheet = { vm.setWorkspaceSheetVisible(true) },
                     onNotify = { vm.postUndoBanner(it) }
                 ) { draft ->

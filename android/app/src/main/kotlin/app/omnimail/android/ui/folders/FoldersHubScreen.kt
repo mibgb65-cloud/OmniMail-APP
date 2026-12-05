@@ -148,7 +148,7 @@ fun FoldersHubScreen(
                 }
             }
         }
-        DockClearanceSpacer()
+        DockClearanceSpacer(showDockClearance = !isDualPane)
     }
 }
 

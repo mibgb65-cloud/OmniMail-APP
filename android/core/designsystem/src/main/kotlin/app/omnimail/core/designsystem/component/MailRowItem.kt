@@ -126,35 +126,45 @@ fun MailRowItem(
             }
             Spacer(Modifier.width(11.dp))
             Column(modifier = Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (message.isUnread) {
-                        Box(Modifier.size(7.dp).clip(CircleShape).background(colors.brandAccent))
-                        Spacer(Modifier.width(5.dp))
-                    }
-                    Text(
-                        text = message.senderName,
-                        style = if (message.isUnread) OmniTheme.typography.senderUnread else OmniTheme.typography.senderRead,
-                        color = if (message.isUnread) colors.textInk else colors.textBody,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f, fill = false)
-                    )
-                    if (message.isVip) {
-                        Spacer(Modifier.width(5.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(
+                        modifier = Modifier.weight(1f),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        if (message.isUnread) {
+                            Box(Modifier.size(7.dp).clip(CircleShape).background(colors.brandAccent))
+                            Spacer(Modifier.width(5.dp))
+                        }
                         Text(
-                            text = "VIP",
-                            style = OmniTheme.typography.microTabular,
-                            color = colors.statusWarning,
-                            modifier = Modifier.clip(RoundedCornerShape(5.dp)).background(colors.statusWarningBg).padding(horizontal = 5.dp, vertical = 1.dp)
+                            text = message.senderName,
+                            style = if (message.isUnread) OmniTheme.typography.senderUnread else OmniTheme.typography.senderRead,
+                            color = if (message.isUnread) colors.textInk else colors.textBody,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false)
                         )
+                        if (message.isVip) {
+                            Spacer(Modifier.width(5.dp))
+                            Text(
+                                text = "VIP",
+                                style = OmniTheme.typography.microTabular,
+                                color = colors.statusWarning,
+                                modifier = Modifier.clip(RoundedCornerShape(5.dp)).background(colors.statusWarningBg).padding(horizontal = 5.dp, vertical = 1.dp)
+                            )
+                        }
                     }
-                    Spacer(Modifier.weight(1f))
+                    Spacer(Modifier.width(8.dp))
                     Text(message.timeLabel, style = OmniTheme.typography.microTabular, color = colors.textMuted)
                 }
                 Spacer(Modifier.height(2.dp))
                 Text(message.subject, style = OmniTheme.typography.subjectEmphasis, color = if (message.isUnread) colors.textInk else colors.textBody, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Spacer(Modifier.height(2.dp))
-                Text(message.snippet, style = OmniTheme.typography.captionSummary, color = colors.textSecondary, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                if (message.otpSignal != null || message.attachments.isNotEmpty() || message.labels.isNotEmpty()) {
+                    Spacer(Modifier.height(2.dp))
+                    Text(message.snippet, style = OmniTheme.typography.captionSummary, color = colors.textSecondary, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                }
                 MailRowChips(message = message, onCopyOtp = onCopyOtp, onStarToggle = onStarToggle)
             }
         }

@@ -8,45 +8,23 @@ import app.omnimail.core.contract.model.AppSettingsSnapshot
 import app.omnimail.core.contract.model.MailMessage
 import app.omnimail.core.contract.model.WorkspaceProfile
 import app.omnimail.core.contract.repository.OmniMailRepositoryBundle
-import app.omnimail.core.data.db.CATALOG
 import app.omnimail.core.data.db.OmniMailDatabase
 import app.omnimail.core.data.db.PrivateSearchIndex
-import app.omnimail.core.data.db.RecordKind.WORKSPACE
 import app.omnimail.core.data.db.RecordStore
 import app.omnimail.core.data.db.RoomDataEngine
 import app.omnimail.core.data.db.searchKey
-import app.omnimail.core.data.network.HttpClientFactory
-import app.omnimail.core.data.network.KeylessTranslationClient
-import app.omnimail.core.data.network.OAuthPkceAndHttpsClient
-import app.omnimail.core.data.network.OpenAiGatewayClient
-import app.omnimail.core.data.network.ProxyRouteResolver
 import app.omnimail.core.data.protocol.ConnectionProbeService
-import app.omnimail.core.data.repository.*
+import app.omnimail.core.data.repository.PreferencesSettings
 import app.omnimail.core.data.security.AndroidKeystoreCredentialVault
-import app.omnimail.core.data.security.CredentialVault
 import app.omnimail.core.data.security.RowCipher
 import app.omnimail.core.data.security.envelopeKey
 import app.omnimail.core.data.security.legacyKeystoreDecrypt
-import app.omnimail.core.data.service.AttachmentBlobStorage
-import app.omnimail.core.data.service.BackfillTransport
 import app.omnimail.core.data.service.EncryptedFileAttachmentStore
-import app.omnimail.core.data.service.HistoryBackfillCoordinator
-import app.omnimail.core.data.service.InMemoryAttachmentStore
-import app.omnimail.core.data.service.InboundAttachmentService
-import app.omnimail.core.data.service.LiveBackfillTransport
 import app.omnimail.core.data.service.OmniMailSyncWorker
-import app.omnimail.core.data.service.OutboxDispatcher
 import java.io.File
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CoroutineExceptionHandler
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.isActive
-import kotlinx.coroutines.launch
 
 fun interface SyncIngestionListener {
     suspend fun onNewInboxMessages(
@@ -58,11 +36,17 @@ fun interface SyncIngestionListener {
 }
 
 object OmniMailDataModule {
-    private var bundle: OmniMailRepositoryBundle? = null
+    private var bundle: DataRepositories? = null
+    @Volatile private var foregroundDesired: Boolean = false
     @Volatile private var ingestionListener: SyncIngestionListener? = null
 
     fun setSyncIngestionListener(listener: SyncIngestionListener?) {
         ingestionListener = listener
+    }
+
+    fun setForegroundActive(active: Boolean) {
+        foregroundDesired = active
+        bundle?.mail?.setForegroundPushActive(active)
     }
 
     internal suspend fun notifyIngested(
@@ -96,6 +80,7 @@ object OmniMailDataModule {
             store, PreferencesSettings(prefs), vault, ConnectionProbeService(),
             attachmentStore = attachmentStore, bgScope = scope
         )
+        backend.mail.setForegroundPushActive(foregroundDesired)
 
         scope.launch {
             backend.settingsSecurity.observeSettings()
@@ -128,7 +113,7 @@ object OmniMailDataModule {
                         }
                         backend.dispatcher.dispatchDue(active, offline = snap.offlineModeSimulated)
                         val nowMs = System.currentTimeMillis()
-                        if (!snap.offlineModeSimulated && nowMs - lastSyncTick >= 180_000L) {
+                        if (foregroundDesired && !snap.offlineModeSimulated && nowMs - lastSyncTick >= 180_000L) {
                             lastSyncTick = nowMs
                             backend.mail.refreshSync(active, null)
                         }
@@ -137,60 +122,9 @@ object OmniMailDataModule {
                     throw cancelled
                 } catch (_: Throwable) {
                 }
-                delay(1_500)
+                delay(if (foregroundDesired) 1_500L else 10_000L)
             }
         }
         return backend.also { bundle = it }
     }
-}
-
-internal class DataRepositories(
-    store: RecordStore,
-    settings: SettingsStorage,
-    vault: CredentialVault,
-    probe: ConnectionProbeService,
-    now: () -> Long = System::currentTimeMillis,
-    attachmentStore: AttachmentBlobStorage = InMemoryAttachmentStore(),
-    bgScope: CoroutineScope? = null,
-    backfillTransport: BackfillTransport = LiveBackfillTransport()
-) : OmniMailRepositoryBundle {
-    constructor(
-        store: RecordStore,
-        settings: SettingsStorage,
-        vault: CredentialVault,
-        probe: ConnectionProbeService,
-        now: () -> Long
-    ) : this(store, settings, vault, probe, now, InMemoryAttachmentStore())
-    private val identity = ReplyIdentity()
-    private val network = HttpClientFactory.publicGateway()
-    private val oauth = OAuthPkceAndHttpsClient(network)
-    override val settingsSecurity = SettingsDataRepository(store, settings, vault, identity, attachmentStore)
-    internal val routeResolver = ProxyRouteResolver(store, vault, settingsSecurity)
-    private val channels = MailChannels(store, vault, attachmentStore, oauth, routeResolver::resolveForAccount) { space, newMessages ->
-        val ws = store.read(CATALOG) { get<WorkspaceProfile>(WORKSPACE, space) }
-        OmniMailDataModule.notifyIngested(space, ws, settingsSecurity.snapshot(), newMessages)
-    }
-    private val inboundAttachments = InboundAttachmentService(
-        store, attachmentStore, channels::resolveActiveSecret, resolveRoute = routeResolver::resolveForAccount
-    )
-    internal val backfillCoordinator = HistoryBackfillCoordinator(
-        store, settingsSecurity, channels::resolveActiveSecret, backfillTransport, bgScope,
-        resolveRoute = routeResolver::resolveForAccount
-    )
-    override val workspaceAccounts = WorkspaceRepository(store, vault, probe, identity, settingsSecurity, oauth, routeResolver) { space, accountId ->
-        val syncDays = settingsSecurity.snapshot().syncWindowDays
-        if (bgScope != null) bgScope.launch { channels.refresh(space, accountId, syncDays) }
-        else channels.refresh(space, accountId, syncDays)
-    }
-    override val mail = MailDataRepository(
-        store, settingsSecurity, identity, inboundAttachments, backfillCoordinator, routeResolver::resolveForAccount
-    ) { space, account ->
-        channels.refresh(space, account, settingsSecurity.snapshot().syncWindowDays)
-    }
-    override val composeOutbox = ComposeOutboxDataRepository(store, settingsSecurity, identity, now, attachmentStore)
-    override val peopleContacts = PeopleDataRepository(store, composeOutbox, settingsSecurity, backfillCoordinator::backfillContact)
-    override val calendarRules = CalendarDataRepository(store)
-    override val aiAssistant = AiDataRepository(store, vault, settingsSecurity,
-        OpenAiGatewayClient(network), KeylessTranslationClient(network))
-    val dispatcher = OutboxDispatcher(store, channels, now)
 }

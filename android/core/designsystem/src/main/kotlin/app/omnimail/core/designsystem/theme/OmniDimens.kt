@@ -35,7 +35,7 @@ data class OmniTouchTokens(
     val minTouchTarget: Dp = 48.dp,
     val settingsRowHeight: Dp = 52.dp,
     val composePillHeight: Dp = 54.dp,
-    val searchBarHeight: Dp = 42.dp,
+    val searchBarHeight: Dp = 48.dp,
     val avatarSize: Dp = 38.dp,
     val dualPaneBreakpoint: Dp = 600.dp,
     val dualPaneMasterWidth: Dp = 356.dp

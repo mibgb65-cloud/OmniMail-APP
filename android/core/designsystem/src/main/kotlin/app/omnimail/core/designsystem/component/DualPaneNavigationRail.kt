@@ -8,9 +8,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -48,9 +50,10 @@ fun DualPaneNavigationRail(
     val haptics = LocalHapticFeedback.current
     Column(
         modifier = modifier
-            .width(78.dp)
+            .width(80.dp)
             .fillMaxHeight()
             .background(colors.bgCard)
+            .navigationBarsPadding()
             .padding(vertical = 14.dp, horizontal = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -58,7 +61,7 @@ fun DualPaneNavigationRail(
         OmniLogoTile(size = 38.dp)
         Box(
             modifier = Modifier
-                .size(46.dp)
+                .size(48.dp)
                 .clip(RoundedCornerShape(14.dp))
                 .background(colors.brandPrimary)
                 .omniClickableScale(pressedScale = 0.93f) {
@@ -95,6 +98,7 @@ fun DualPaneNavigationRail(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .defaultMinSize(minHeight = 48.dp)
                     .clip(RoundedCornerShape(12.dp))
                     .background(itemBg)
                     .omniClickableScale(pressedScale = 0.94f) {
@@ -102,7 +106,8 @@ fun DualPaneNavigationRail(
                         onSelectTab(tab)
                     }
                     .padding(vertical = 8.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
             ) {
                 Icon(
                     imageVector = if (active) tab.selectedIcon else tab.unselectedIcon,

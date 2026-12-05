@@ -102,6 +102,7 @@ interface MailRepository {
     suspend fun startHistoryBackfill(spaceId: String, accountId: String? = null) = Unit
     suspend fun setHistoryBackfillPaused(spaceId: String, paused: Boolean) = Unit
     suspend fun fetchSanitizedRemoteImage(messageId: String, imageUrl: String): SanitizedRemoteImageBlob? = null
+    fun setForegroundPushActive(active: Boolean) = Unit
 }
 
 interface ComposeOutboxRepository {

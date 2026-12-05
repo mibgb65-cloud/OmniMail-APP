@@ -8,6 +8,7 @@ import app.omnimail.core.data.db.RecordStore
 import app.omnimail.core.data.network.ProxyRouteResolver
 import app.omnimail.core.data.network.ResolvedNetworkRoute
 import app.omnimail.core.data.privacy.OtpExtractor
+import app.omnimail.core.data.service.ForegroundImapIdleManager
 import app.omnimail.core.data.service.HistoryBackfillCoordinator
 import app.omnimail.core.data.service.InboundAttachmentService
 import kotlinx.coroutines.flow.Flow
@@ -24,6 +25,7 @@ internal class MailDataRepository(
     private val inboundAttachments: InboundAttachmentService? = null,
     private val backfill: HistoryBackfillCoordinator? = null,
     private val resolveRoute: suspend (String, String) -> ResolvedNetworkRoute = { _, _ -> ResolvedNetworkRoute.ForceDirect },
+    private val idleManager: ForegroundImapIdleManager? = null,
     private val refresh: suspend (String, String?) -> Int
 ) : MailRepository {
     override fun observeMessages(
@@ -133,6 +135,10 @@ internal class MailDataRepository(
         if (msg.securityLevel == SecurityBannerLevel.PHISHING_RISK) return null
         val route = runCatching { resolveRoute(space, msg.accountId) }.getOrElse { return null }
         return runCatching { ProxyRouteResolver.fetchSanitizedImage(imageUrl, route) }.getOrNull()
+    }
+
+    override fun setForegroundPushActive(active: Boolean) {
+        idleManager?.setForegroundActive(active)
     }
 
     private suspend fun mutate(messageIds: List<String>, transform: (MailMessage) -> MailMessage) = store.activeWrite {

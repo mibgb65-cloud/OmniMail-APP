@@ -8,17 +8,7 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -28,14 +18,7 @@ import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -112,20 +95,23 @@ fun MailDetailScreen(
                 TopIconBtn(Icons.Rounded.Archive, "归档") { scope.launch { bundle.mail.archiveMessages(listOf(msg.id)); onNotify("邮件已归档"); onBack() } }
                 TopIconBtn(Icons.Rounded.DeleteOutline, "删除") { scope.launch { bundle.mail.moveToTrash(listOf(msg.id)); onNotify("已移至废纸篓"); onBack() } }
             }
+        } else {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(msg.labels.joinToString(" · ").ifBlank { "双栏实时解密阅读" }, style = OmniTheme.typography.captionSummary, color = colors.textSecondary, modifier = Modifier.weight(1f))
+                TopIconBtn(Icons.Rounded.Translate, "翻译", bilingualMode) { bilingualMode = !bilingualMode }
+                TopIconBtn(Icons.Rounded.AutoAwesome, "AI伴读", showAiCompanion) { showAiCompanion = true }
+                TopIconBtn(Icons.Rounded.Archive, "归档") { scope.launch { bundle.mail.archiveMessages(listOf(msg.id)); onNotify("邮件已归档") } }
+                TopIconBtn(Icons.Rounded.DeleteOutline, "删除") { scope.launch { bundle.mail.moveToTrash(listOf(msg.id)); onNotify("已移至废纸篓") } }
+            }
         }
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(top = if (isEmbeddedPane) 8.dp else 0.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             ElevatedSheetSurface(horizontalMargin = if (isEmbeddedPane) 6.dp else OmniTheme.spacing.sheetHorizontalMargin) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    Row(verticalAlignment = Alignment.Top) {
                         Text(msg.subject, style = OmniTheme.typography.pageTitle, color = colors.textInk, modifier = Modifier.weight(1f))
-                        if (isEmbeddedPane) {
-                            TopIconBtn(Icons.Rounded.Translate, "翻译", bilingualMode) { bilingualMode = !bilingualMode }
-                            Spacer(Modifier.width(6.dp)); TopIconBtn(Icons.Rounded.AutoAwesome, "AI伴读") { showAiCompanion = true }
+                        Box(Modifier.size(40.dp, 44.dp).clip(CircleShape).clickable { scope.launch { bundle.mail.toggleStar(msg.id) } }, contentAlignment = Alignment.Center) {
+                            Icon(if (msg.isStarred) Icons.Rounded.Star else Icons.Outlined.StarBorder, "星标", tint = if (msg.isStarred) colors.statusWarning else colors.textMuted, modifier = Modifier.size(22.dp))
                         }
-                        Spacer(Modifier.width(6.dp))
-                        Icon(if (msg.isStarred) Icons.Rounded.Star else Icons.Outlined.StarBorder, "星标",
-                            tint = if (msg.isStarred) colors.statusWarning else colors.textMuted,
-                            modifier = Modifier.size(22.dp).clickable { scope.launch { bundle.mail.toggleStar(msg.id) } })
                     }
                     val avColor = parseHexColor(msg.senderAvatarHex, colors.brandAccent, ensureReadableOnDark = colors.isDark)
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -190,7 +176,9 @@ fun MailDetailScreen(
 @Composable
 private fun TopIconBtn(icon: ImageVector, desc: String, active: Boolean = false, onClick: () -> Unit) {
     val c = OmniTheme.colors
-    Box(Modifier.size(36.dp).clip(CircleShape).background(if (active) c.bgSelected else c.bgCard).border(1.dp, if (active) c.borderSelected else c.borderDefault, CircleShape).omniClickableScale(0.90f, onClick = onClick), contentAlignment = Alignment.Center) {
-        Icon(icon, desc, tint = if (active) c.brandAccent else c.textInk, modifier = Modifier.size(17.dp))
+    Box(Modifier.size(44.dp, 48.dp).omniClickableScale(0.90f, onClick = onClick), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(36.dp).clip(CircleShape).background(if (active) c.bgSelected else c.bgCard).border(1.dp, if (active) c.borderSelected else c.borderDefault, CircleShape), contentAlignment = Alignment.Center) {
+            Icon(icon, desc, tint = if (active) c.brandAccent else c.textInk, modifier = Modifier.size(17.dp))
+        }
     }
 }

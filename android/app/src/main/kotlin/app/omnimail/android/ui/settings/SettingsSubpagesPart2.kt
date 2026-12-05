@@ -97,7 +97,7 @@ internal fun StorageAndWidgetSubpage(state: OmniSessionUiState, bundle: OmniMail
     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("${ws?.name ?: "当前空间"} 本地缓存占用：${ws?.localCacheMegabytes ?: 0} MB", style = OmniTheme.typography.sectionTitle, color = colors.textInk)
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(colors.bgSurface).border(1.dp, colors.borderDefault, RoundedCornerShape(16.dp)).padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("Android 桌面主屏小组件（画板 10.01 · 4×2 实时宿主）", style = OmniTheme.typography.microTabular, color = colors.brandAccent)
+            Text("Android 桌面主屏小组件（4×2 实时宿主）", style = OmniTheme.typography.microTabular, color = colors.brandAccent)
             Text("OmniMail · ${state.inboxMessages.count { it.isUnread }} 封未读", style = OmniTheme.typography.sectionTitle, color = colors.textInk)
             if (masked && state.inboxMessages.isNotEmpty()) {
                 Text("• 私密空间内容已受保护，解锁后展示信件摘要", style = OmniTheme.typography.captionSummary, color = colors.textSecondary)

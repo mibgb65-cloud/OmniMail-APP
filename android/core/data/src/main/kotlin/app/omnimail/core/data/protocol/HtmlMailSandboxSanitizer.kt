@@ -95,9 +95,10 @@ blockquote{margin-left:0;padding:8px 12px;border-left:3px solid $accent;backgrou
 pre,code{font-family:"JetBrains Mono",monospace;font-size:13px;background:$surface;border-radius:6px;}
 code{padding:1px 5px;}
 pre{padding:10px;overflow-x:auto;border:1px solid $border;}
-table{width:100%;border-collapse:collapse;font-size:13.5px;}
-th,td{border:1px solid $border;padding:6px 8px;text-align:left;}
-th{background:$surface;}
+table{max-width:100%;border-collapse:collapse;font-size:14px;}
+td,th{padding:2px 4px;vertical-align:top;}
+table[border]:not([border="0"]) th,table[border]:not([border="0"]) td{border:1px solid $border;padding:6px 8px;text-align:left;}
+table[border]:not([border="0"]) th{background:$surface;}
 img{max-width:100%;height:auto;border-radius:10px;}
 img[data-omnimail-src]{display:none;}
 hr{border:none;border-top:1px solid $border;margin:12px 0;}

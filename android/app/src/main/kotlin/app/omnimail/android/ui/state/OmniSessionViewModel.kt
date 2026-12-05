@@ -1,5 +1,6 @@
 package app.omnimail.android.ui.state
 
+import androidx.compose.runtime.Stable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -21,6 +22,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+@Stable
 @OptIn(ExperimentalCoroutinesApi::class)
 class OmniSessionViewModel(val bundle: OmniMailRepositoryBundle) : ViewModel() {
 

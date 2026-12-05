@@ -28,6 +28,10 @@ kotlin {
     }
 }
 
+composeCompiler {
+    stabilityConfigurationFiles.add(rootProject.layout.projectDirectory.file("compose_stability.conf"))
+}
+
 dependencies {
     api(project(":core:contract"))
     implementation(libs.androidx.core.ktx)

@@ -188,6 +188,7 @@ fun FloatingBottomDock(
 }
 
 @Composable
-fun DockClearanceSpacer() {
-    Spacer(Modifier.navigationBarsPadding().height(OmniTheme.spacing.dockBottomClearance))
+fun DockClearanceSpacer(showDockClearance: Boolean = true) {
+    val bottomHeight = if (showDockClearance) OmniTheme.spacing.dockBottomClearance else 16.dp
+    Spacer(Modifier.navigationBarsPadding().height(bottomHeight))
 }

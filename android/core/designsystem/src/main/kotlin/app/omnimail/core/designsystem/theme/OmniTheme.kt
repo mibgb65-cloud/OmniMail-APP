@@ -102,7 +102,11 @@ private fun OmniColorTokens.toMaterialColorScheme(): ColorScheme {
             onSurface = textInk,
             surfaceVariant = bgSurface,
             onSurfaceVariant = textSecondary,
-            outline = borderDefault,
+            surfaceContainer = bgSurface,
+            surfaceContainerHigh = bgSubtle,
+            surfaceContainerHighest = bgSubtle,
+            outline = borderStrong,
+            outlineVariant = borderDefault,
             error = statusDanger,
             onError = bgCard
         )
@@ -117,7 +121,11 @@ private fun OmniColorTokens.toMaterialColorScheme(): ColorScheme {
             onSurface = textInk,
             surfaceVariant = bgSurface,
             onSurfaceVariant = textSecondary,
-            outline = borderDefault,
+            surfaceContainer = bgSurface,
+            surfaceContainerHigh = bgSubtle,
+            surfaceContainerHighest = bgSubtle,
+            outline = borderStrong,
+            outlineVariant = borderDefault,
             error = statusDanger,
             onError = bgCard
         )

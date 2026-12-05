@@ -11,6 +11,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -69,8 +70,14 @@ fun UnifiedInboxScreen(
     val colors = OmniTheme.colors
     val clipboard = LocalClipboardManager.current
     val haptics = LocalHapticFeedback.current
-    val degradedAccount = state.accounts.firstOrNull {
-        it.syncState == SyncHealthState.DEGRADED || it.syncState == SyncHealthState.AUTH_EXPIRED
+    val degradedAccount = remember(state.accounts) {
+        state.accounts.firstOrNull { it.syncState == SyncHealthState.DEGRADED || it.syncState == SyncHealthState.AUTH_EXPIRED }
+    }
+    val unreadCount = remember(state.inboxMessages) { state.inboxMessages.count { it.isUnread } }
+    val digestSummary = remember(state.inboxMessages) {
+        val unread = state.inboxMessages.filter { it.isUnread }
+        if (unread.isEmpty()) "当前视图无待处理未读信件 · 点击进入跨邮箱溯源问答"
+        else unread.take(2).joinToString(" · ") { "${it.senderName.substringBefore(" ").trim()}：${it.subject.take(18)}" }
     }
     val workspace = state.activeWorkspace
     val sheetRadius = OmniTheme.radius.elevatedSheet
@@ -88,7 +95,7 @@ fun UnifiedInboxScreen(
                 WorkspaceHeader(
                     title = workspace?.name ?: "统一收件箱",
                     subtitle = workspace?.subtitle ?: "${state.accounts.size} 个邮箱实时同步 · 本地加密",
-                    unreadBadgeCount = state.inboxMessages.count { it.isUnread },
+                    unreadBadgeCount = unreadCount,
                     workspaceAvatarText = workspace?.name?.take(1) ?: "工",
                     workspaceAccentHex = workspace?.accentHex ?: "#2563EB",
                     hasSyncIssue = degradedAccount != null || state.settings.offlineModeSimulated,
@@ -111,9 +118,6 @@ fun UnifiedInboxScreen(
                     if (inBatchMode) {
                         BatchSelectionActionBar(state.batchSelectedIds.size, onClearBatch, onMarkAllRead, onBatchArchive, onBatchDelete, onOpenAiHub)
                     } else {
-                        val unread = state.inboxMessages.filter { it.isUnread }
-                        val digestSummary = if (unread.isEmpty()) "当前视图无待处理未读信件 · 点击进入跨邮箱溯源问答"
-                        else unread.take(2).joinToString(" · ") { "${it.senderName.substringBefore(" ").trim()}：${it.subject.take(18)}" }
                         AiDigestBanner(title = "Omni AI 今日待办提炼", summary = digestSummary, onClick = onOpenAiHub)
                     }
                 }
@@ -173,7 +177,7 @@ fun UnifiedInboxScreen(
             }
 
             item(key = "dock-clearance") {
-                DockClearanceSpacer()
+                DockClearanceSpacer(showDockClearance = !isDualPane)
             }
         }
     }

@@ -137,7 +137,7 @@ private fun PrivacyVaultSubpage(state: OmniSessionUiState, bundle: OmniMailRepos
             Switch(checked = state.settings.biometricLockEnabled, onCheckedChange = { v -> scope.launch { bundle.settingsSecurity.updateSettings { it.copy(biometricLockEnabled = v) } } })
         }
         Box(Modifier.fillMaxWidth().height(48.dp).clip(RoundedCornerShape(OmniTheme.radius.pill)).background(colors.brandPrimary).clickable(onClick = onLockNow), contentAlignment = Alignment.Center) {
-            Text("立即锁定当前工作空间（体验画板 01.03）", style = OmniTheme.typography.subjectEmphasis, color = colors.brandPrimaryInk)
+            Text("立即锁定当前工作空间", style = OmniTheme.typography.subjectEmphasis, color = colors.brandPrimaryInk)
         }
     }
 }

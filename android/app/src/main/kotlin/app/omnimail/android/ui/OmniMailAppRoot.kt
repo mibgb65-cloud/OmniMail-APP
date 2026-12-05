@@ -76,10 +76,11 @@ fun OmniMailAppRoot(
             if (protectWindow) win.addFlags(WindowManager.LayoutParams.FLAG_SECURE) else win.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
         }
     }
+    val unreadInboxCount = remember(state.inboxMessages) { state.inboxMessages.count { it.isUnread } }
     LaunchedEffect(externalComposeRoute) { externalComposeRoute?.let { vm.navigateTo(it); onConsumeExternalCompose() } }
     LaunchedEffect(externalOAuthCallback) { if (!externalOAuthCallback.isNullOrBlank()) { vm.completeExternalOAuthCallback(externalOAuthCallback); onConsumeOAuthCallback() } }
     LaunchedEffect(externalOpenMessageId) { if (!externalOpenMessageId.isNullOrBlank()) { vm.openMessage(externalOpenMessageId, false); onConsumeOpenMessage() } }
-    LaunchedEffect(state.activeWorkspaceId, state.inboxMessages.size, state.inboxMessages.count { it.isUnread }, state.settings.maskNotificationPreview) {
+    LaunchedEffect(state.activeWorkspaceId, state.inboxMessages.size, unreadInboxCount, state.settings.maskNotificationPreview) {
         OmniMailInboxWidgetProvider.requestRefresh(context)
     }
     LaunchedEffect(state.undoBanner) { if (state.undoBanner != null) { delay(5000); vm.dismissUndoBanner() } }
@@ -108,42 +109,48 @@ fun OmniMailAppRoot(
                         Row(Modifier.fillMaxSize().statusBarsPadding()) {
                             DualPaneNavigationRail(
                                 selectedTab = state.selectedTab,
-                                unreadInboxCount = state.inboxMessages.count { it.isUnread },
+                                unreadInboxCount = unreadInboxCount,
                                 onSelectTab = vm::selectTab,
                                 onComposeClick = { vm.navigateTo(OmniScreenRoute.Compose()) }
                             )
                             VerticalDivider(color = colors.borderDefault)
-                            OmniRouteTransitionHost(state.routeStack, Modifier.weight(1f).fillMaxHeight()) { frame ->
-                                if (frame.route == OmniScreenRoute.RootTabs && state.selectedTab == OmniRootTab.INBOX) {
-                                    Row(Modifier.fillMaxSize()) {
-                                        Box(Modifier.width(OmniTheme.touch.dualPaneMasterWidth).fillMaxHeight()) {
-                                            OmniActiveTabPane(state, vm, isDualPane = true) { showHomeFilterSheet = true }
+                            Box(Modifier.weight(1f).fillMaxHeight()) {
+                                OmniRouteTransitionHost(state.routeStack, Modifier.fillMaxSize()) { frame ->
+                                    if (frame.route == OmniScreenRoute.RootTabs && state.selectedTab == OmniRootTab.INBOX) {
+                                        Row(Modifier.fillMaxSize()) {
+                                            Box(Modifier.width(OmniTheme.touch.dualPaneMasterWidth).fillMaxHeight()) {
+                                                OmniActiveTabPane(state, vm, isDualPane = true) { showHomeFilterSheet = true }
+                                            }
+                                            VerticalDivider(color = colors.borderDefault)
+                                            AnimatedContent(
+                                                targetState = state.activeReaderMessageId,
+                                                modifier = Modifier.weight(1f).fillMaxHeight(),
+                                                transitionSpec = { OmniMotion.readerMessageSwitchTransform() },
+                                                label = "dualPaneReaderSwitch"
+                                            ) { readerId ->
+                                                MailDetailScreen(
+                                                    messageId = readerId, bundle = vm.bundle,
+                                                    seedMessage = state.inboxMessages.firstOrNull { it.id == readerId },
+                                                    isEmbeddedPane = true, onBack = {},
+                                                    onOpenFullCompose = { to, sub, body, replyId, accId ->
+                                                        vm.navigateTo(OmniScreenRoute.Compose(to, sub, body, replyId, accId))
+                                                    },
+                                                    onNotify = { vm.postUndoBanner(it) }
+                                                )
+                                            }
                                         }
-                                        VerticalDivider(color = colors.borderDefault)
-                                        AnimatedContent(
-                                            targetState = state.activeReaderMessageId,
-                                            modifier = Modifier.weight(1f).fillMaxHeight(),
-                                            transitionSpec = { OmniMotion.readerMessageSwitchTransform() },
-                                            label = "dualPaneReaderSwitch"
-                                        ) { readerId ->
-                                            MailDetailScreen(
-                                                messageId = readerId,
-                                                bundle = vm.bundle,
-                                                seedMessage = state.inboxMessages.firstOrNull { it.id == readerId },
-                                                isEmbeddedPane = true,
-                                                onBack = {},
-                                                onOpenFullCompose = { to, sub, body, replyId, accId ->
-                                                    vm.navigateTo(OmniScreenRoute.Compose(to, sub, body, replyId, accId))
-                                                },
-                                                onNotify = { vm.postUndoBanner(it) }
-                                            )
-                                        }
+                                    } else if (frame.route == OmniScreenRoute.RootTabs) {
+                                        OmniActiveTabPane(state, vm, isDualPane = true) { showHomeFilterSheet = true }
+                                    } else {
+                                        OmniSubRoutePane(frame.route, state, vm, isDualPane = true)
                                     }
-                                } else if (frame.route == OmniScreenRoute.RootTabs) {
-                                    OmniActiveTabPane(state, vm, isDualPane = true) { showHomeFilterSheet = true }
-                                } else {
-                                    OmniSubRoutePane(frame.route, state, vm, isDualPane = true)
                                 }
+                                AnimatedUndoBannerSlot(
+                                    banner = state.undoBanner, isSubRoute = true,
+                                    onUndoIds = { ids -> scope.launch { vm.bundle.mail.undoLastMailAction(ids) } },
+                                    onDismiss = vm::dismissUndoBanner,
+                                    modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 20.dp)
+                                )
                             }
                         }
                     } else {
@@ -152,24 +159,19 @@ fun OmniMailAppRoot(
                                 OmniActiveTabPane(state, vm, isDualPane = false) { showHomeFilterSheet = true }
                                 Column(Modifier.align(Alignment.BottomCenter)) {
                                     AnimatedUndoBannerSlot(
-                                        banner = state.undoBanner,
-                                        isSubRoute = false,
+                                        banner = state.undoBanner, isSubRoute = false,
                                         onUndoIds = { ids -> scope.launch { vm.bundle.mail.undoLastMailAction(ids) } },
                                         onDismiss = vm::dismissUndoBanner
                                     )
                                     FloatingBottomDock(
-                                        selectedTab = state.selectedTab,
-                                        unreadInboxCount = state.inboxMessages.count { it.isUnread },
-                                        onSelectTab = vm::selectTab,
-                                        onComposeClick = { vm.navigateTo(OmniScreenRoute.Compose()) }
+                                        selectedTab = state.selectedTab, unreadInboxCount = unreadInboxCount,
+                                        onSelectTab = vm::selectTab, onComposeClick = { vm.navigateTo(OmniScreenRoute.Compose()) }
                                     )
                                 }
                             } else {
                                 OmniSubRoutePane(frame.route, state, vm, isDualPane = false)
                                 AnimatedUndoBannerSlot(
-                                    banner = state.undoBanner,
-                                    isSubRoute = true,
-                                    onUndoIds = {},
+                                    banner = state.undoBanner, isSubRoute = true, onUndoIds = {},
                                     onDismiss = vm::dismissUndoBanner,
                                     modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 24.dp)
                                 )

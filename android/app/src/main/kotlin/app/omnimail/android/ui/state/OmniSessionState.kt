@@ -1,5 +1,6 @@
 package app.omnimail.android.ui.state
 
+import androidx.compose.runtime.Immutable
 import app.omnimail.android.ui.navigation.OmniScreenRoute
 import app.omnimail.core.contract.model.AppSettingsSnapshot
 import app.omnimail.core.contract.model.HistoryBackfillProgress
@@ -11,11 +12,13 @@ import app.omnimail.core.contract.model.OutboxJob
 import app.omnimail.core.contract.model.WorkspaceProfile
 import app.omnimail.core.designsystem.component.OmniRootTab
 
+@Immutable
 data class UndoBannerState(
     val text: String,
     val undoMessageIds: List<String> = emptyList()
 )
 
+@Immutable
 data class OmniSessionUiState(
     val workspaces: List<WorkspaceProfile> = emptyList(),
     val activeWorkspaceId: String = "",

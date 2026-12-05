@@ -59,7 +59,7 @@ fun OmniSearchBar(
                     Modifier
                 }
             )
-            .padding(horizontal = 12.dp),
+            .padding(start = 12.dp, end = 6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(
@@ -91,28 +91,38 @@ fun OmniSearchBar(
             }
         }
         if (query.isNotEmpty() && !readOnlyTrigger) {
-            Icon(
-                imageVector = Icons.Rounded.Close,
-                contentDescription = "清除关键词",
-                tint = colors.textMuted,
+            Box(
                 modifier = Modifier
-                    .size(22.dp)
+                    .size(width = 40.dp, height = 46.dp)
                     .clip(CircleShape)
-                    .clickable { onQueryChange("") }
-                    .padding(3.dp)
-            )
-            Spacer(Modifier.width(4.dp))
+                    .clickable { onQueryChange("") },
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Close,
+                    contentDescription = "清除关键词",
+                    tint = colors.textMuted,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
         }
         if (onFilterClick != null) {
             Box(
                 modifier = Modifier
-                    .size(30.dp)
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(colors.bgSurface)
+                    .size(width = 44.dp, height = 46.dp)
+                    .clip(RoundedCornerShape(10.dp))
                     .clickable(onClick = onFilterClick),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(Icons.Rounded.Tune, contentDescription = "高级组合筛选", tint = colors.textSecondary, modifier = Modifier.size(16.dp))
+                Box(
+                    modifier = Modifier
+                        .size(32.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(colors.bgSurface),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(Icons.Rounded.Tune, contentDescription = "高级组合筛选", tint = colors.textSecondary, modifier = Modifier.size(16.dp))
+                }
             }
         }
     }

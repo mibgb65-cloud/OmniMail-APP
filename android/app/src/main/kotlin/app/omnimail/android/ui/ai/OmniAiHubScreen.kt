@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -53,6 +54,7 @@ import kotlinx.coroutines.launch
 fun OmniAiHubScreen(
     state: OmniSessionUiState,
     bundle: OmniMailRepositoryBundle,
+    isDualPane: Boolean = false,
     onOpenWorkspaceSheet: () -> Unit,
     onNotify: (String) -> Unit = {},
     onComposeWithBody: (String) -> Unit
@@ -74,13 +76,14 @@ fun OmniAiHubScreen(
 
     Column(
         modifier = Modifier.fillMaxSize().background(colors.bgCanvas)
-            .statusBarsPadding().verticalScroll(rememberScrollState())
+            .statusBarsPadding().imePadding().verticalScroll(rememberScrollState())
     ) {
         WorkspaceHeader(
             title = "Omni AI 隐私工作台",
             subtitle = "${state.settings.aiGatewayProvider} · 5步端侧脱敏",
             workspaceAvatarText = ws?.name?.take(1) ?: "工",
             workspaceAccentHex = ws?.accentHex ?: "#4F46E5",
+            compactMode = isDualPane,
             onWorkspaceClick = onOpenWorkspaceSheet
         )
 
@@ -184,6 +187,6 @@ fun OmniAiHubScreen(
                 }
             }
         }
-        DockClearanceSpacer()
+        DockClearanceSpacer(showDockClearance = !isDualPane)
     }
 }

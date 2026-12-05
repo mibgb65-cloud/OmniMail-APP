@@ -122,7 +122,7 @@ fun SettingsHomeScreen(
                 }
             }
         }
-        DockClearanceSpacer()
+        DockClearanceSpacer(showDockClearance = !isDualPane)
     }
 }
 

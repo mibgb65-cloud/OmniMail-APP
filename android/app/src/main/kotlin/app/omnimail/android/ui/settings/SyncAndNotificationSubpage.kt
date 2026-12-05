@@ -59,8 +59,11 @@ internal fun SyncAndNotificationSubpage(
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf(15 to "15分钟", 30 to "30分钟", 60 to "60分钟", 0 to "仅手动").forEach { (mins, label) ->
                 val active = state.settings.backgroundSyncMinutes == mins
+                val chipShape = RoundedCornerShape(10.dp)
                 Box(
-                    Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).background(if (active) c.brandPrimary else c.bgSurface)
+                    Modifier.weight(1f).defaultMinSize(minHeight = 40.dp).clip(chipShape)
+                        .background(if (active) c.brandPrimary else c.bgSurface)
+                        .border(1.dp, if (active) c.brandPrimary else c.borderDefault, chipShape)
                         .clickable { scope.launch { bundle.settingsSecurity.updateSettings { it.copy(backgroundSyncMinutes = mins) } } }
                         .padding(vertical = 8.dp),
                     contentAlignment = Alignment.Center
@@ -73,8 +76,11 @@ internal fun SyncAndNotificationSubpage(
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             listOf(30 to "30天", 90 to "90天", 180 to "180天", 365 to "1年", 0 to "全部历史").forEach { (days, label) ->
                 val active = state.settings.syncWindowDays == days
+                val chipShape = RoundedCornerShape(10.dp)
                 Box(
-                    Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).background(if (active) c.brandPrimary else c.bgSurface)
+                    Modifier.weight(1f).defaultMinSize(minHeight = 40.dp).clip(chipShape)
+                        .background(if (active) c.brandPrimary else c.bgSurface)
+                        .border(1.dp, if (active) c.brandPrimary else c.borderDefault, chipShape)
                         .clickable { scope.launch { bundle.settingsSecurity.updateSettings { it.copy(syncWindowDays = days) } } }
                         .padding(vertical = 8.dp),
                     contentAlignment = Alignment.Center
@@ -137,7 +143,7 @@ internal fun SyncAndNotificationSubpage(
             Switch(checked = state.settings.maskNotificationPreview, onCheckedChange = { v -> scope.launch { bundle.settingsSecurity.updateSettings { it.copy(maskNotificationPreview = v) } } })
         }
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(c.bgSurface).border(1.dp, c.borderDefault, RoundedCornerShape(14.dp)).padding(14.dp)) {
-            Text("系统锁屏通知实时预览（画板 10.02）", style = OmniTheme.typography.microTabular, color = c.brandAccent); Spacer(Modifier.height(4.dp))
+            Text("系统锁屏通知实时预览", style = OmniTheme.typography.microTabular, color = c.brandAccent); Spacer(Modifier.height(4.dp))
             Text(if (masked) "OmniMail 私密空间 · 收到 1 封新加密邮件" else "${sampleMail.senderName}：${sampleMail.subject}", style = OmniTheme.typography.subjectEmphasis, color = c.textInk)
             Text(if (masked) "已隐藏发件人与邮件摘要，解锁应用后可查看" else sampleMail.snippet, style = OmniTheme.typography.captionSummary, color = c.textSecondary, maxLines = 2)
         }

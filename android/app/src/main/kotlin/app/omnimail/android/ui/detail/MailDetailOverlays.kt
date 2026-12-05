@@ -21,6 +21,7 @@ import app.omnimail.core.designsystem.icon.AutoAwesome
 import app.omnimail.core.designsystem.icon.CalendarMonth
 import app.omnimail.core.designsystem.icon.Shield
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
@@ -121,24 +122,22 @@ internal fun InlineQuickReplyBar(
 ) {
     val colors = OmniTheme.colors
     var text by remember(initialText) { mutableStateOf(initialText) }
-    val bottomSafeMod = if (isEmbeddedPane) Modifier else Modifier.navigationBarsPadding()
-    Column(
-        modifier = Modifier.fillMaxWidth().background(colors.bgCard)
-            .border(1.dp, colors.borderDefault).then(bottomSafeMod).imePadding()
-            .padding(horizontal = 14.dp, vertical = if (isEmbeddedPane) 6.dp else 8.dp)
-    ) {
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text("身份锁定回复：$fromEmail", style = OmniTheme.typography.microTabular, color = colors.textMuted)
-            Text("展开完整写信", style = OmniTheme.typography.microTabular, color = colors.brandAccent, modifier = Modifier.clickable { onExpandFullCompose(text) })
-        }
-        Spacer(Modifier.height(4.dp))
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedTextField(value = text, onValueChange = { text = it }, placeholder = { Text("输入内联快捷回复...") }, singleLine = true, modifier = Modifier.weight(1f))
-            Box(
-                modifier = Modifier.height(46.dp).clip(RoundedCornerShape(OmniTheme.radius.pill)).background(colors.brandPrimary)
-                    .clickable { if (text.isNotBlank()) { onSendQuickReply(text); text = "" } }.padding(horizontal = 16.dp),
-                contentAlignment = Alignment.Center
-            ) { Text("发送", style = OmniTheme.typography.subjectEmphasis, color = colors.brandPrimaryInk) }
+    Column(modifier = Modifier.fillMaxWidth().background(colors.bgCard).navigationBarsPadding().imePadding()) {
+        HorizontalDivider(color = colors.borderDefault)
+        Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = if (isEmbeddedPane) 6.dp else 8.dp)) {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text("身份锁定回复：$fromEmail", style = OmniTheme.typography.microTabular, color = colors.textMuted)
+                Text("展开完整写信", style = OmniTheme.typography.microTabular, color = colors.brandAccent, modifier = Modifier.clickable { onExpandFullCompose(text) })
+            }
+            Spacer(Modifier.height(4.dp))
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(value = text, onValueChange = { text = it }, placeholder = { Text("输入内联快捷回复...") }, singleLine = true, modifier = Modifier.weight(1f))
+                Box(
+                    modifier = Modifier.height(48.dp).clip(RoundedCornerShape(OmniTheme.radius.pill)).background(colors.brandPrimary)
+                        .clickable { if (text.isNotBlank()) { onSendQuickReply(text); text = "" } }.padding(horizontal = 16.dp),
+                    contentAlignment = Alignment.Center
+                ) { Text("发送", style = OmniTheme.typography.subjectEmphasis, color = colors.brandPrimaryInk) }
+            }
         }
     }
 }
