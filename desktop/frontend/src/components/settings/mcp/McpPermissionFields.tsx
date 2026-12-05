@@ -26,6 +26,9 @@ export function McpPermissionFields({
       ["read_folders", t("mcp.permFolders")],
       ["write_draft", t("mcp.permDraft")],
       ["send_mail", t("mcp.permSend")],
+      ["ui_control", t("mcp.permUiControl")],
+      ["read_calendar", t("mcp.permReadCalendar")],
+      ["write_calendar", t("mcp.permWriteCalendar")],
     );
     if (form.allAccounts) scopes.push(["read_contacts", t("mcp.permContacts")]);
   }

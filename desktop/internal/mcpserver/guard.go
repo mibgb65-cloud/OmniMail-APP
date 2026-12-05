@@ -22,6 +22,7 @@ type GuardContext struct {
 	Client              ClientKeyDTO
 	SessionID           string
 	EffectiveClientName string
+	InternalLease       *ephemeralLease
 }
 
 func FormatLoopbackListenAddr(port int) (string, error) {
@@ -112,6 +113,9 @@ func (m *Manager) authorizeHTTPRequest(w http.ResponseWriter, r *http.Request, b
 		w.Header().Set("WWW-Authenticate", `Bearer realm="OmniMail"`)
 		writeHTTPError(w, http.StatusUnauthorized, apperr.CodeMcpUnauthorized, "缺少 Authorization: Bearer 访问密钥")
 		return nil, false
+	}
+	if IsEphemeralToken(token) {
+		return m.authorizeEphemeralHTTPRequest(w, r, token, transport)
 	}
 	tokenProfID, validFmt := ParseTokenProfileID(token)
 	if !validFmt || len(token) > 256 {

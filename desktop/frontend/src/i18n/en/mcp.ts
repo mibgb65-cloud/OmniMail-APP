@@ -100,6 +100,10 @@ export const mcp = {
   permDraft: "Manage drafts",
   permSend: "Request to send mail",
   permContacts: "Read workspace contacts",
+  permUiControl:
+    "Control UI navigation, inbox focus highlight & compose prefill",
+  permReadCalendar: "Read local calendar events & conflicts",
+  permWriteCalendar: "Create or update local calendar events",
   keepLegacyDirect: "Keep this key's existing controlled direct send",
   sendRequiresApproval: "Each send requires desktop approval.",
   copyApiExample: "Copy API example",

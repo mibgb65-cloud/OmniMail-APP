@@ -56,6 +56,9 @@ func (s *Scheduler) SetSentHook(fn func(db *sql.DB, accountID string, to, cc []m
 }
 
 func (s *Scheduler) OnSessionOpened(sess *profilemgr.Session) {
+	if sess == nil || sess.Ctx == nil || sess.Ctx.Err() != nil {
+		return
+	}
 	s.mu.Lock()
 	prevCancel, prevDone := s.loopCancel, s.loopDone
 	s.sess = sess

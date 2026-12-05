@@ -102,6 +102,8 @@ func main() {
 	museMailSvc := services.NewMuseMailService(profMgr, museMgr)
 	wbMailSvc := services.NewWorkBuddyMailService(profMgr, wbMgr)
 	mcpSvc := services.NewMcpService(profMgr, mcpMgr, bus)
+	agentSvc := services.NewAgentService(profMgr, mcpMgr, bus)
+	services.RegisterAgentLifecycleHook(profMgr, agentSvc)
 
 	for _, service := range []application.Service{
 		application.NewService(desktopSvc),
@@ -117,6 +119,7 @@ func main() {
 		application.NewService(museMailSvc),
 		application.NewService(wbMailSvc),
 		application.NewService(mcpSvc),
+		application.NewService(agentSvc),
 	} {
 		app.RegisterService(service)
 	}
@@ -145,6 +148,7 @@ func main() {
 	services.AttachDiagnosticRuntime(diagSvc, app, mainWin)
 	services.AttachDiagnosticSnapshots(diagSvc, syncMgr)
 	services.AttachWorkBuddyRuntime(wbMailSvc, app, mainWin)
+	services.AttachAgentRuntime(agentSvc, app, mainWin)
 	attachWindowLifecycle(app, mainWin, desktopSvc, geom, hideBoot)
 	desktopSvc.attachPendingWake(mainWin)
 

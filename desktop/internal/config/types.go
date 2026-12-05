@@ -78,6 +78,9 @@ type AppSettings struct {
 	McpEnabled                    bool            `json:"mcpEnabled"`
 	McpPort                       int             `json:"mcpPort"`
 	McpPaused                     bool            `json:"mcpPaused"`
+	AgentActiveEngine             string          `json:"agentActiveEngine"`
+	AgentCredentialMode           string          `json:"agentCredentialMode"`
+	AgentKnowledgeDir             string          `json:"agentKnowledgeDir"`
 	OAuthGoogleClientID           string          `json:"oauthGoogleClientId,omitempty"`
 	OAuthOutlookClientID          string          `json:"oauthOutlookClientId,omitempty"`
 }
@@ -126,6 +129,9 @@ type AppSettingsPatch struct {
 	McpEnabled                    *bool            `json:"mcpEnabled,omitempty"`
 	McpPort                       *int             `json:"mcpPort,omitempty"`
 	McpPaused                     *bool            `json:"mcpPaused,omitempty"`
+	AgentActiveEngine             *string          `json:"agentActiveEngine,omitempty"`
+	AgentCredentialMode           *string          `json:"agentCredentialMode,omitempty"`
+	AgentKnowledgeDir             *string          `json:"agentKnowledgeDir,omitempty"`
 	OAuthGoogleClientID           *string          `json:"oauthGoogleClientId,omitempty"`
 	OAuthOutlookClientID          *string          `json:"oauthOutlookClientId,omitempty"`
 }

@@ -7,6 +7,7 @@ import {
   type ReactNode,
 } from "react";
 import { useAccountConnectStore } from "./useAccountConnectStore";
+import { useAgentRuntime } from "./useAgentRuntime";
 import { useAiStore } from "./useAiStore";
 import { useAppActions } from "./useAppActions";
 import { useAppSwitchLifecycle } from "./useAppSwitchLifecycle";
@@ -17,7 +18,6 @@ import { useFullSyncStore } from "./useFullSyncStore";
 import { useMailStore } from "./useMailStore";
 import { useNotificationMailBridge } from "./useNotificationMailBridge";
 import { useMarkAllRead } from "./useMarkAllRead";
-import { useMcpStore } from "./useMcpStore";
 import { useMuseMailStore } from "./useMuseMailStore";
 import { useSendMailAction } from "./useSendMailAction";
 import { useWorkspaceShortcuts } from "./useShortcuts";
@@ -67,11 +67,14 @@ function useAppController() {
     workspace.settings.defaultSendAccountId,
     `${workspace.activeProfileId}:${mailStore.selectedMail?.id ?? ""}`,
   );
-  const mcpStore = useMcpStore({
-    activeProfileId: workspace.activeProfileId,
-    applySettingsFromBackend: workspace.applySettingsFromBackend,
-    openSavedDraft: composeStore.openSavedDraft,
-    pushToast: toastStore.pushToast,
+  const { mcpStore, agentStore, agentBridge } = useAgentRuntime({
+    workspace,
+    mailStore,
+    composeStore,
+    aiStore,
+    toastStore,
+    mailViewMode,
+    setMailViewMode,
   });
   const updateCore = useUpdateStore({
     hasActiveComposeDraft: Boolean(composeStore.draft),
@@ -174,6 +177,8 @@ function useAppController() {
     workBuddyStore,
     composeStore,
     mcpStore,
+    agentStore,
+    agentBridge,
     updateStore,
     aiStore,
     toastStore,
@@ -184,7 +189,6 @@ function useAppController() {
     requestAiAction,
   };
 }
-
 export function AppProvider({ children }: { children: ReactNode }) {
   return (
     <AppContext.Provider value={useAppController()}>
@@ -192,7 +196,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
     </AppContext.Provider>
   );
 }
-
 export function useApp() {
   const ctx = useContext(AppContext);
   if (!ctx) throw new Error("useApp 必须在 AppProvider 内调用");
