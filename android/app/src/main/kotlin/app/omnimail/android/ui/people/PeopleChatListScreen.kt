@@ -7,6 +7,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -16,10 +17,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -41,7 +43,7 @@ import app.omnimail.core.designsystem.theme.OmniTheme
 import app.omnimail.core.designsystem.theme.parseHexColor
 
 /**
- * 画板 11.01/02：People Chat 对话收件箱主页（真人对话 / 多人群聊 / 通知订阅胶囊 + VIP 置顶栏 + 会话列表）。
+ * 画板 11.01/02：People Chat 对话收件箱主页（虚拟化 LazyColumn 会话列表 + VIP 置顶栏）。
  */
 @Composable
 fun PeopleChatListScreen(
@@ -68,9 +70,7 @@ fun PeopleChatListScreen(
             subtitle = "跨邮箱同人自动归并 · 已剥离冗余签名引用",
             onBack = onBackToUnifiedInbox,
             actions = {
-                Row(
-                    modifier = Modifier.clip(RoundedCornerShape(999.dp)).background(colors.bgSubtle).padding(3.dp)
-                ) {
+                Row(modifier = Modifier.clip(RoundedCornerShape(999.dp)).background(colors.bgSubtle).padding(3.dp)) {
                     Text(
                         text = "邮件",
                         style = OmniTheme.typography.microTabular,
@@ -110,36 +110,51 @@ fun PeopleChatListScreen(
             }
         }
 
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            ElevatedSheetSurface {
-                Column(Modifier.padding(14.dp)) {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                        Text("★ VIP 特别关注人", style = OmniTheme.typography.microTabular, color = colors.statusWarning)
-                        Text("管理通讯录 >", style = OmniTheme.typography.microTabular, color = colors.brandAccent, modifier = Modifier.clickable(onClick = onOpenContacts))
-                    }
-                    Spacer(Modifier.height(10.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                        contacts.filter { !it.isBlocked }.forEach { c ->
-                            val av = parseHexColor(c.avatarHex, colors.brandAccent, ensureReadableOnDark = colors.isDark)
-                            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.clickable(onClick = onOpenContacts)) {
-                                Box(
-                                    modifier = Modifier.size(44.dp).clip(CircleShape).background(av.copy(alpha = 0.16f))
-                                        .border(if (c.isVip) 2.dp else 1.dp, if (c.isVip) av else colors.borderDefault, CircleShape),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Text(c.avatarText, style = OmniTheme.typography.senderUnread, color = av)
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            item(key = "vip-row") {
+                ElevatedSheetSurface {
+                    Column(Modifier.padding(14.dp)) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                            Text("★ VIP 特别关注人", style = OmniTheme.typography.microTabular, color = colors.statusWarning)
+                            Text("管理通讯录 >", style = OmniTheme.typography.microTabular, color = colors.brandAccent, modifier = Modifier.clickable(onClick = onOpenContacts))
+                        }
+                        Spacer(Modifier.height(10.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                            contacts.filter { !it.isBlocked }.forEach { c ->
+                                val av = parseHexColor(c.avatarHex, colors.brandAccent, ensureReadableOnDark = colors.isDark)
+                                Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.clickable(onClick = onOpenContacts)) {
+                                    Box(
+                                        modifier = Modifier.size(44.dp).clip(CircleShape).background(av.copy(alpha = 0.16f))
+                                            .border(if (c.isVip) 2.dp else 1.dp, if (c.isVip) av else colors.borderDefault, CircleShape),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text(c.avatarText, style = OmniTheme.typography.senderUnread, color = av)
+                                    }
+                                    Spacer(Modifier.height(4.dp))
+                                    Text(c.displayName, style = OmniTheme.typography.microTabular, color = colors.textInk)
                                 }
-                                Spacer(Modifier.height(4.dp))
-                                Text(c.displayName, style = OmniTheme.typography.microTabular, color = colors.textInk)
                             }
                         }
                     }
                 }
             }
 
-            ElevatedSheetSurface {
-                filtered.forEachIndexed { idx, item ->
-                    val av = parseHexColor(item.avatarHex, colors.brandAccent, ensureReadableOnDark = colors.isDark)
+            itemsIndexed(filtered, key = { _, item -> item.id }) { idx, item ->
+                val shape = when {
+                    filtered.size == 1 -> RoundedCornerShape(OmniTheme.radius.elevatedSheet)
+                    idx == 0 -> RoundedCornerShape(topStart = OmniTheme.radius.elevatedSheet, topEnd = OmniTheme.radius.elevatedSheet)
+                    idx == filtered.lastIndex -> RoundedCornerShape(bottomStart = OmniTheme.radius.elevatedSheet, bottomEnd = OmniTheme.radius.elevatedSheet)
+                    else -> RoundedCornerShape(0.dp)
+                }
+                val av = parseHexColor(item.avatarHex, colors.brandAccent, ensureReadableOnDark = colors.isDark)
+                Column(
+                    modifier = Modifier.animateItem().fillMaxWidth().padding(horizontal = OmniTheme.spacing.sm)
+                        .clip(shape).background(colors.bgCard).border(1.dp, colors.borderDefault, shape)
+                ) {
                     Row(
                         modifier = Modifier.fillMaxWidth().clickable { onOpenChatThread(item.id) }.padding(14.dp),
                         verticalAlignment = Alignment.CenterVertically

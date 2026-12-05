@@ -10,16 +10,17 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material.icons.rounded.CalendarMonth
-import androidx.compose.material.icons.rounded.Shield
-import androidx.compose.material.icons.rounded.VerifiedUser
+import app.omnimail.core.designsystem.icon.AutoAwesome
+import app.omnimail.core.designsystem.icon.CalendarMonth
+import app.omnimail.core.designsystem.icon.Shield
+import app.omnimail.core.designsystem.icon.VerifiedUser
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
@@ -174,7 +175,7 @@ internal fun InlineQuickReplyBar(
     var text by remember(initialText) { mutableStateOf(initialText) }
     Column(
         modifier = Modifier.fillMaxWidth().background(colors.bgCard)
-            .border(1.dp, colors.borderDefault).navigationBarsPadding().padding(horizontal = 14.dp, vertical = 8.dp)
+            .border(1.dp, colors.borderDefault).navigationBarsPadding().imePadding().padding(horizontal = 14.dp, vertical = 8.dp)
     ) {
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text("身份锁定回复：$fromEmail", style = OmniTheme.typography.microTabular, color = colors.textMuted)

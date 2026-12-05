@@ -6,30 +6,28 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material.icons.rounded.Description
-import androidx.compose.material.icons.rounded.FolderShared
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -40,15 +38,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
-import app.omnimail.core.contract.model.PeopleChatThread
 import app.omnimail.core.contract.repository.OmniMailRepositoryBundle
 import app.omnimail.core.designsystem.component.SecondaryTopBar
+import app.omnimail.core.designsystem.icon.Description
+import app.omnimail.core.designsystem.icon.FolderShared
 import app.omnimail.core.designsystem.theme.OmniTheme
-import app.omnimail.core.designsystem.theme.parseHexColor
 import kotlinx.coroutines.launch
 
 /**
- * 画板 11.03 & 11.04：联系人沉浸对话气泡流（自动剥离历史引用 + 底部气泡回复条 + 右上「档案」往来抽屉）。
+ * 画板 11.03 & 11.04：联系人沉浸对话气泡流（LazyColumn 自动滚底 + 软键盘 imePadding + 往来档案抽屉）。
  */
 @Composable
 fun PeopleChatDetailScreen(
@@ -60,6 +58,7 @@ fun PeopleChatDetailScreen(
 ) {
     val colors = OmniTheme.colors
     val scope = rememberCoroutineScope()
+    val listState = rememberLazyListState()
     val threads by bundle.peopleContacts.observePeopleThreads(spaceId).collectAsState(initial = emptyList())
     val thread = threads.firstOrNull { it.id == chatThreadId } ?: threads.firstOrNull()
     val bubbles by bundle.peopleContacts.observeChatBubbles(chatThreadId).collectAsState(initial = emptyList())
@@ -67,7 +66,13 @@ fun PeopleChatDetailScreen(
     var replyText by remember { mutableStateOf("") }
     var showDossierSheet by remember { mutableStateOf(false) }
 
-    Column(Modifier.fillMaxSize().background(colors.bgCanvas).statusBarsPadding()) {
+    LaunchedEffect(bubbles.size) {
+        if (bubbles.isNotEmpty()) {
+            listState.animateScrollToItem(bubbles.lastIndex)
+        }
+    }
+
+    Column(Modifier.fillMaxSize().background(colors.bgCanvas).statusBarsPadding().imePadding()) {
         SecondaryTopBar(
             title = thread?.title ?: "对话详情",
             subtitle = "已聚合 ${1 + (thread?.mergedAliases?.size ?: 0)} 个邮箱身份 · 引用已剥离",
@@ -86,14 +91,16 @@ fun PeopleChatDetailScreen(
             }
         )
 
-        Column(
-            modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
+        LazyColumn(
+            state = listState,
+            modifier = Modifier.weight(1f),
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            bubbles.forEach { bub ->
+            items(bubbles, key = { it.id }) { bub ->
                 val outgoing = bub.isOutgoing
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.animateItem().fillMaxWidth(),
                     horizontalArrangement = if (outgoing) Arrangement.End else Arrangement.Start
                 ) {
                     Column(

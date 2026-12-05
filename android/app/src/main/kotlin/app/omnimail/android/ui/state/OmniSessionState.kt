@@ -29,6 +29,7 @@ data class OmniSessionUiState(
     val routeStack: List<OmniScreenRoute> = listOf(OmniScreenRoute.RootTabs),
     val activeReaderMessageId: String? = null,
     val batchSelectedIds: Set<String> = emptySet(),
+    val isRefreshing: Boolean = false,
     val isVaultLocked: Boolean = false,
     val showWorkspaceSheet: Boolean = false,
     val repairAccountTarget: MailAccount? = null,

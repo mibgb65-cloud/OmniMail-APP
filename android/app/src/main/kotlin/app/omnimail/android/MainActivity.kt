@@ -3,13 +3,13 @@ package app.omnimail.android
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
-import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.fragment.app.FragmentActivity
 import app.omnimail.android.di.LocalOmniContainer
 import app.omnimail.android.di.OmniAppContainer
 import app.omnimail.android.ui.OmniMailAppRoot
@@ -17,11 +17,11 @@ import app.omnimail.android.ui.navigation.OmniScreenRoute
 
 /**
  * OmniMail Android 宿主 Activity：
- * 1. 启用 Android 15 Edge-to-Edge 状态栏与手势导航栏沉浸避让；
- * 2. 解析系统 `Intent.ACTION_SEND` 与 `mailto:` 外部唤起直达写信页（画板 10.03）；
- * 3. 提供 [OmniAppContainer] 注入点。
+ * 1. 继承 [FragmentActivity] 以承载原生 `BiometricPrompt` 硬件级生物识别；
+ * 2. 启用 Android 15 Edge-to-Edge 状态栏与手势导航栏沉浸避让；
+ * 3. 解析系统 `Intent.ACTION_SEND` 与 `mailto:` 外部唤起直达写信页（画板 10.03）。
  */
-class MainActivity : ComponentActivity() {
+class MainActivity : FragmentActivity() {
 
     private val appContainer by lazy { OmniAppContainer.fromContext(applicationContext) }
     private var pendingComposeRoute by mutableStateOf<OmniScreenRoute.Compose?>(null)

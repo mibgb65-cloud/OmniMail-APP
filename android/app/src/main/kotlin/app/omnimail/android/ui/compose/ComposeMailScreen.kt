@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -20,10 +21,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ScheduleSend
+import app.omnimail.core.designsystem.icon.ScheduleSend
 import androidx.compose.material.icons.automirrored.rounded.Send
-import androidx.compose.material.icons.rounded.AttachFile
-import androidx.compose.material.icons.rounded.AutoAwesome
+import app.omnimail.core.designsystem.icon.AttachFile
+import app.omnimail.core.designsystem.icon.AutoAwesome
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
@@ -101,7 +102,7 @@ fun ComposeMailScreen(
         }
     }
 
-    Column(Modifier.fillMaxSize().background(colors.bgCanvas).statusBarsPadding()) {
+    Column(Modifier.fillMaxSize().background(colors.bgCanvas).statusBarsPadding().imePadding()) {
         SecondaryTopBar(
             title = if (route.replyToMessageId != null) "回复邮件" else "撰写新邮件",
             subtitle = if (scheduledTomorrow) "已设定明早 09:00 定时投递" else "发送进入本地 Outbox 缓冲队列",

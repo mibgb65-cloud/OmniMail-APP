@@ -38,6 +38,7 @@ internal fun OmniActiveTabPane(
         OmniRootTab.INBOX -> UnifiedInboxScreen(
             state = state,
             isDualPane = isDualPane,
+            onRefresh = vm::refreshInbox,
             onOpenWorkspaceSheet = { vm.setWorkspaceSheetVisible(true) },
             onOpenSearch = { vm.navigateTo(OmniScreenRoute.GlobalSearch) },
             onOpenFilterSheet = onOpenQuickFilter,

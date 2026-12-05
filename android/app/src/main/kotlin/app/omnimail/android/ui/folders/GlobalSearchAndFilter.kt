@@ -6,17 +6,19 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ModalBottomSheet
@@ -43,7 +45,7 @@ import app.omnimail.core.designsystem.component.SecondaryTopBar
 import app.omnimail.core.designsystem.theme.OmniTheme
 
 /**
- * 画板 06.05 & 06.06：全局离线毫秒级全文搜索页与多维组合筛选底部浮层。
+ * 画板 06.05 & 06.06：全局离线毫秒级全文搜索页（LazyColumn 虚拟化列表）与多维组合筛选底部浮层。
  */
 @Composable
 fun GlobalSearchScreen(
@@ -62,21 +64,14 @@ fun GlobalSearchScreen(
     var results by remember { mutableStateOf<List<MailMessage>>(emptyList()) }
 
     LaunchedEffect(keyword, unreadOnly, starredOnly, hasAttachmentOnly, vipOnly, spaceId) {
-        runCatching {
-            bundle.mail.searchMessages(
-                MailSearchQuery(
-                    keyword = keyword.take(120),
-                    spaceId = spaceId,
-                    unreadOnly = unreadOnly,
-                    starredOnly = starredOnly,
-                    hasAttachmentOnly = hasAttachmentOnly,
-                    vipOnly = vipOnly
-                )
-            )
-        }.onSuccess { results = it }
+        val q = MailSearchQuery(
+            keyword = keyword.take(120), spaceId = spaceId,
+            unreadOnly = unreadOnly, starredOnly = starredOnly, hasAttachmentOnly = hasAttachmentOnly, vipOnly = vipOnly
+        )
+        runCatching { bundle.mail.searchMessages(q) }.onSuccess { results = it }
     }
 
-    Column(Modifier.fillMaxSize().background(colors.bgCanvas).statusBarsPadding()) {
+    Column(Modifier.fillMaxSize().background(colors.bgCanvas).statusBarsPadding().imePadding()) {
         SecondaryTopBar(
             title = "SQLite FTS 毫秒级检索",
             subtitle = "本地全文索引 · 命中 ${results.size} 封邮件",
@@ -103,17 +98,28 @@ fun GlobalSearchScreen(
                 )
             }
         }
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
+        if (results.isEmpty()) {
             ElevatedSheetSurface {
-                if (results.isEmpty()) {
-                    EmptyInboxZeroCard(
-                        title = "未命中匹配邮件",
-                        subtitle = "尝试放宽多维组合筛选条件或更换检索词。",
-                        primaryActionLabel = "重置筛选",
-                        onPrimaryAction = { keyword = ""; unreadOnly = false; starredOnly = false; hasAttachmentOnly = false; vipOnly = false }
-                    )
-                } else {
-                    results.forEachIndexed { idx, msg ->
+                EmptyInboxZeroCard(
+                    title = "未命中匹配邮件",
+                    subtitle = "尝试放宽多维组合筛选条件或更换检索词。",
+                    primaryActionLabel = "重置筛选",
+                    onPrimaryAction = { keyword = ""; unreadOnly = false; starredOnly = false; hasAttachmentOnly = false; vipOnly = false }
+                )
+            }
+        } else {
+            LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
+                itemsIndexed(results, key = { _, msg -> msg.id }) { idx, msg ->
+                    val shape = when {
+                        results.size == 1 -> RoundedCornerShape(OmniTheme.radius.elevatedSheet)
+                        idx == 0 -> RoundedCornerShape(topStart = OmniTheme.radius.elevatedSheet, topEnd = OmniTheme.radius.elevatedSheet)
+                        idx == results.lastIndex -> RoundedCornerShape(bottomStart = OmniTheme.radius.elevatedSheet, bottomEnd = OmniTheme.radius.elevatedSheet)
+                        else -> RoundedCornerShape(0.dp)
+                    }
+                    Column(
+                        modifier = Modifier.animateItem().fillMaxWidth().padding(horizontal = OmniTheme.spacing.sm)
+                            .clip(shape).background(colors.bgCard).border(1.dp, colors.borderDefault, shape)
+                    ) {
                         MailRowItem(
                             message = msg,
                             onClick = { onOpenMessage(msg.id) },
@@ -180,9 +186,9 @@ internal fun AdvancedFilterBottomSheet(
 }
 
 @Composable
-private fun FilterToggleRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+private fun FilterToggleRow(label: String, checked: Boolean, onChecked: (Boolean) -> Unit) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
         Text(label, style = OmniTheme.typography.bodyReading, color = OmniTheme.colors.textInk)
-        Switch(checked = checked, onCheckedChange = onChange)
+        Switch(checked = checked, onCheckedChange = onChecked)
     }
 }

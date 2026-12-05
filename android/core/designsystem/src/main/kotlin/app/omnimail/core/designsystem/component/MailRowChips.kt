@@ -12,9 +12,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.StarBorder
-import androidx.compose.material.icons.rounded.AttachFile
-import androidx.compose.material.icons.rounded.ContentCopy
+import app.omnimail.core.designsystem.icon.StarBorder
+import app.omnimail.core.designsystem.icon.AttachFile
+import app.omnimail.core.designsystem.icon.ContentCopy
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text

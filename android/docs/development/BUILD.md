@@ -18,9 +18,12 @@ Set-Location android
 # 1. 运行全模块单元测试（契约、数据层与宿主 ViewModel）
 .\gradlew.bat :core:contract:test :core:data:testDebugUnitTest :app:testDebugUnitTest --no-daemon
 
-# 2. 构建 Debug 开发安装包（输出至 android/app/build/outputs/apk/debug/app-debug.apk）
+# 2. 构建 Debug 开发安装包（输出至 android/app/build/outputs/apk/debug/app-debug.apk，约 32 MB）
 .\gradlew.bat :app:assembleDebug --no-daemon
 
-# 3. 执行 Android Lint 静态检查
+# 3. 构建开启 R8 代码压缩与资源收缩的 Release 包（输出约 4.2 MB）
+.\gradlew.bat :app:assembleRelease --no-daemon
+
+# 4. 执行 Android Lint 静态检查
 .\gradlew.bat :app:lintDebug --no-daemon
 ```

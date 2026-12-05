@@ -18,14 +18,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.AutoAwesome
-import androidx.compose.material.icons.outlined.Folder
-import androidx.compose.material.icons.outlined.Inbox
+import app.omnimail.core.designsystem.icon.AutoAwesome
+import app.omnimail.core.designsystem.icon.Folder
+import app.omnimail.core.designsystem.icon.Inbox
 import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material.icons.rounded.Folder
-import androidx.compose.material.icons.rounded.Inbox
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -37,6 +34,8 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
 import app.omnimail.core.designsystem.theme.OmniTheme
 
@@ -63,6 +62,7 @@ fun FloatingBottomDock(
     modifier: Modifier = Modifier
 ) {
     val colors = OmniTheme.colors
+    val haptics = LocalHapticFeedback.current
     val pillShape = RoundedCornerShape(OmniTheme.radius.pill)
     Box(
         modifier = modifier
@@ -99,7 +99,10 @@ fun FloatingBottomDock(
                             .fillMaxHeight()
                             .clip(pillShape)
                             .background(if (active) colors.bgSubtle else Color.Transparent)
-                            .clickable { onSelectTab(tab) },
+                            .clickable {
+                                if (!active) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                onSelectTab(tab)
+                            },
                         contentAlignment = Alignment.Center
                     ) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -130,7 +133,10 @@ fun FloatingBottomDock(
                     .shadow(10.dp, pillShape, ambientColor = Color.Black.copy(alpha = 0.16f))
                     .clip(pillShape)
                     .background(colors.brandPrimary)
-                    .clickable(onClick = onComposeClick)
+                    .clickable {
+                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        onComposeClick()
+                    }
                     .padding(horizontal = 16.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {

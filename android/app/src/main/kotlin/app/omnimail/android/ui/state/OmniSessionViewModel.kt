@@ -170,6 +170,24 @@ class OmniSessionViewModel(
 
     fun dismissUndoBanner() = _uiState.update { it.copy(undoBanner = null) }
 
+    fun refreshInbox() {
+        val state = _uiState.value
+        if (state.isRefreshing || state.activeWorkspaceId.isBlank()) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isRefreshing = true) }
+            val result = runCatching {
+                bundle.mail.refreshSync(state.activeWorkspaceId, state.selectedAccountId)
+            }
+            _uiState.update {
+                val msg = result.fold(
+                    onSuccess = { count -> if (count > 0) "已增量同步 $count 封新邮件" else "已是最新状态 · 本地加密库已同步" },
+                    onFailure = { err -> err.message ?: "同步连接受阻，已保留离线缓存" }
+                )
+                it.copy(isRefreshing = false, undoBanner = UndoBannerState(msg))
+            }
+        }
+    }
+
     companion object {
         fun factory(bundle: OmniMailRepositoryBundle): ViewModelProvider.Factory =
             object : ViewModelProvider.Factory {

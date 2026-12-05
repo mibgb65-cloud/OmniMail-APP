@@ -19,12 +19,12 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.StarBorder
-import androidx.compose.material.icons.rounded.Archive
-import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material.icons.rounded.DeleteOutline
+import app.omnimail.core.designsystem.icon.StarBorder
+import app.omnimail.core.designsystem.icon.Archive
+import app.omnimail.core.designsystem.icon.AutoAwesome
+import app.omnimail.core.designsystem.icon.DeleteOutline
 import androidx.compose.material.icons.rounded.Star
-import androidx.compose.material.icons.rounded.Translate
+import app.omnimail.core.designsystem.icon.Translate
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text

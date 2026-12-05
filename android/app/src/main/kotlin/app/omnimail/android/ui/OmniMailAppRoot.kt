@@ -1,5 +1,6 @@
 package app.omnimail.android.ui
 
+import android.view.WindowManager
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -22,12 +24,14 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.omnimail.android.di.OmniAppContainer
 import app.omnimail.android.ui.detail.MailDetailScreen
 import app.omnimail.android.ui.navigation.OmniScreenRoute
 import app.omnimail.android.ui.state.OmniSessionViewModel
+import app.omnimail.android.ui.vault.BiometricAuthHelper.findFragmentActivity
 import app.omnimail.android.ui.vault.BiometricVaultOverlay
 import app.omnimail.core.contract.seed.OmniDemoSeed
 import app.omnimail.core.designsystem.component.DualPaneNavigationRail
@@ -51,7 +55,16 @@ fun OmniMailAppRoot(
     val vm: OmniSessionViewModel = viewModel(factory = OmniSessionViewModel.factory(container.repositories))
     val state by vm.uiState.collectAsState()
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
     var showHomeFilterSheet by remember { mutableStateOf(false) }
+
+    val protectWindow = state.isVaultLocked || (state.activeWorkspace?.isPrivateVault == true)
+    SideEffect {
+        context.findFragmentActivity()?.window?.let { win ->
+            if (protectWindow) win.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+            else win.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        }
+    }
 
     LaunchedEffect(externalComposeRoute) {
         if (externalComposeRoute != null) {
