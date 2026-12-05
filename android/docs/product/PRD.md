@@ -18,4 +18,4 @@ OmniMail Android 端延续「开源、无云端登录、本地优先（Local-Fir
 
 ## 待后续迭代完善能力
 
-- 推进 `feature/android-client` 接入仓库根 `Taskfile.yml` 与 CI 自动构建门禁，后续按需扩展账号级独立代理（SOCKS5 / HTTP CONNECT）与超大历史归档分页回填。
+- 推进全量历史邮件分段回填与长会话游标分页、账号级独立网络代理（HTTP CONNECT / SOCKS5）与外链图片防泄漏、前台 IMAP IDLE 实时推送，并合流 `dev` 主干。
