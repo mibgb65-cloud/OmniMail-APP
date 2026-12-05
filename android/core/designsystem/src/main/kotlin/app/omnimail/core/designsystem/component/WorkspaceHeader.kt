@@ -40,6 +40,7 @@ fun WorkspaceHeader(
     workspaceAvatarText: String = "工",
     workspaceAccentHex: String = "#2563EB",
     hasSyncIssue: Boolean = false,
+    compactMode: Boolean = false,
     onWorkspaceClick: () -> Unit,
     modifier: Modifier = Modifier,
     trailingExtra: (@Composable RowScope.() -> Unit)? = null
@@ -51,11 +52,13 @@ fun WorkspaceHeader(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 10.dp),
+            .padding(horizontal = if (compactMode) 12.dp else 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        OmniLogoTile(size = 38.dp, modifier = Modifier.clickable(onClick = onWorkspaceClick))
-        Spacer(Modifier.width(10.dp))
+        if (!compactMode) {
+            OmniLogoTile(size = 38.dp, modifier = Modifier.clickable(onClick = onWorkspaceClick))
+            Spacer(Modifier.width(10.dp))
+        }
         Column(
             modifier = Modifier
                 .weight(1f)
@@ -117,7 +120,7 @@ fun WorkspaceHeader(
         if (trailingExtra != null) {
             trailingExtra()
             Spacer(Modifier.width(6.dp))
-        } else {
+        } else if (!compactMode) {
             val pillShape = RoundedCornerShape(999.dp)
             Row(
                 verticalAlignment = Alignment.CenterVertically,

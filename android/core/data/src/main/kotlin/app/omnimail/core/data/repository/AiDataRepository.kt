@@ -27,13 +27,15 @@ internal class AiDataRepository(
         val audit = auditMailPrivacy(mail, allowSoftOtpRedaction)
         if (audit.sanitizedText.isBlank()) return listOf(audit.reason)
         val answer = configured(mail.spaceId) {
-            val endpoint = value(mail.spaceId, "ai.baseUrl") ?: return@configured null
-            val key = value(mail.spaceId, "ai.apiKey") ?: return@configured null
-            val model = value(mail.spaceId, "ai.model") ?: return@configured null
+            val endpoint = value(mail.spaceId, "ai.baseUrl") ?: "https://api.deepseek.com"
+            val key = value(mail.spaceId, "ai.apiKey") ?: value(mail.spaceId, "ai.byok.key") ?: return@configured null
+            val model = value(mail.spaceId, "ai.model") ?: "deepseek-chat"
             gateway.complete(InputBoundaryValidator.httpsEndpoint(endpoint), key, model,
                 "请用要点归纳以下邮件：\n${audit.sanitizedText.take(30_000)}")
         }
-        return if (answer != null) points(answer) else points(audit.sanitizedText)
+        if (answer != null) return points(answer)
+        if (mail.aiSummaryBullets.isNotEmpty()) return mail.aiSummaryBullets
+        return points(QuoteStripper.strip(mail.bodyPlain).text).take(3)
     }
 
     override suspend fun translateMessage(message: MailMessage, targetLanguage: String): List<String> {
@@ -54,10 +56,21 @@ internal class AiDataRepository(
         val matches = if (store.active() == spaceId && store.known(spaceId)) store.read(spaceId) {
             findAuditedCitations(question.trim())
         } else emptyList()
-        val answer = matches.flatMap { (_, audit) -> points(audit.sanitizedText).take(2) }
-            .joinToString("\n") { "- $it" }.ifBlank { "没有找到允许用于回答的本地邮件，请尝试更短的关键词。" }
-        val reason = if (matches.isEmpty()) "未找到可引用的邮件；未向外部服务发送内容"
-            else "引用邮件已通过本地安全审计；未向外部服务发送内容"
+        val localSummary = matches.flatMap { (_, audit) -> points(audit.sanitizedText).take(2) }
+            .joinToString("\n") { "- $it" }
+        val remoteAnswer = if (matches.isNotEmpty()) configured(spaceId) {
+            val endpoint = value(spaceId, "ai.baseUrl") ?: "https://api.deepseek.com"
+            val key = value(spaceId, "ai.apiKey") ?: value(spaceId, "ai.byok.key") ?: return@configured null
+            val model = value(spaceId, "ai.model") ?: "deepseek-chat"
+            gateway.complete(InputBoundaryValidator.httpsEndpoint(endpoint), key, model,
+                "基于以下通过隐私脱敏的邮件摘要回答「$question」：\n$localSummary")
+        } else null
+        val answer = (remoteAnswer ?: localSummary).ifBlank { "没有找到允许用于回答的本地邮件，请尝试更短的关键词。" }
+        val reason = when {
+            matches.isEmpty() -> "未找到可引用的邮件；未向外部服务发送内容"
+            remoteAnswer != null -> "引用邮件已通过 5 步安全脱敏并由自配 BYOK 网关生成回答"
+            else -> "引用邮件已通过本地安全审计；未向外部服务发送内容"
+        }
         return AiCitationAnswer(question, answer, matches.map { (mail, _) -> mail.subject },
             AiPrivacyAuditResult(PrivacyGuardDecision.ALLOWED, "", reason))
     }
@@ -116,7 +129,8 @@ internal class AiDataRepository(
 
     private fun points(text: String) = QuoteStripper.strip(text).text
         .split(Regex("\n+|(?<=[。！？!?])\\s*")).map { it.trim().removePrefix("- ").take(300) }
-        .filter { it.isNotBlank() }.distinct().take(5)
+        .filter { it.isNotBlank() && !(it.length <= 12 && (it.endsWith("：") || it.endsWith(":"))) }
+        .distinct().take(5)
 
     private fun offlineTranslation(mail: MailMessage, sanitized: String, target: String): List<String> {
         if (!target.startsWith("zh", true)) return listOf("目标语言未配置离线翻译服务，以下为原文。") + points(sanitized)

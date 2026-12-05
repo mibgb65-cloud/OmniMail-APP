@@ -1,5 +1,6 @@
 package app.omnimail.android.mock
 
+import app.omnimail.core.contract.model.DecryptedAttachmentPayload
 import app.omnimail.core.contract.model.MailAttachment
 import app.omnimail.core.contract.model.MailFilterSegment
 import app.omnimail.core.contract.model.MailFolderCounter
@@ -146,6 +147,27 @@ internal class MockMailRepository(
         delay(260)
         store.syncWorkspaceUnreadCounters()
         return store.messages.value.count { it.spaceId == spaceId && it.isUnread }
+    }
+
+    override suspend fun ensureAttachmentCached(messageId: String, attachmentId: String): MailAttachment? {
+        var updated: MailAttachment? = null
+        store.messages.value = store.messages.value.map { msg ->
+            if (msg.id != messageId) msg else msg.copy(
+                attachments = msg.attachments.map { att ->
+                    if (att.id != attachmentId) att else att.copy(
+                        isCachedLocally = true,
+                        safePreviewSummary = att.safePreviewSummary.takeUnless { it.startsWith("点击") } ?: "AES-256-GCM 模拟已缓存"
+                    ).also { updated = it }
+                }
+            )
+        }
+        return updated
+    }
+
+    override suspend fun loadCachedAttachment(messageId: String, attachmentId: String): DecryptedAttachmentPayload? {
+        val cached = ensureAttachmentCached(messageId, attachmentId) ?: return null
+        val bytes = "OmniMail Mock Preview: ${cached.fileName}\n${cached.safePreviewSummary}".encodeToByteArray()
+        return DecryptedAttachmentPayload(cached.id, cached.fileName, cached.mimeType, bytes)
     }
 
     private fun moveMessagesToFolder(messageIds: List<String>, target: SystemFolderKind) {

@@ -20,7 +20,6 @@ import androidx.compose.material.icons.Icons
 import app.omnimail.core.designsystem.icon.AutoAwesome
 import app.omnimail.core.designsystem.icon.CalendarMonth
 import app.omnimail.core.designsystem.icon.Shield
-import app.omnimail.core.designsystem.icon.VerifiedUser
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
@@ -36,61 +35,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import app.omnimail.core.contract.model.AiPrivacyAuditResult
-import app.omnimail.core.contract.model.MailAttachment
 import app.omnimail.core.contract.model.MailMessage
 import app.omnimail.core.contract.model.PrivacyGuardDecision
 import app.omnimail.core.designsystem.theme.OmniTheme
-
-/**
- * 画板 04.03：本地附件只读安全沙箱预览浮层。
- */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-internal fun AttachmentSafePreviewSheet(
-    attachment: MailAttachment,
-    onDismiss: () -> Unit
-) {
-    val colors = OmniTheme.colors
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        containerColor = colors.bgCard,
-        shape = RoundedCornerShape(topStart = OmniTheme.radius.sheet, topEnd = OmniTheme.radius.sheet)
-    ) {
-        Column(
-            modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 20.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Rounded.VerifiedUser, contentDescription = null, tint = colors.statusSuccess)
-                Spacer(Modifier.width(8.dp))
-                Column {
-                    Text(attachment.fileName, style = OmniTheme.typography.sectionTitle, color = colors.textInk)
-                    Text("${attachment.mimeType} · ${attachment.sizeLabel} · 端侧零外联只读沙箱", style = OmniTheme.typography.captionSummary, color = colors.textSecondary)
-                }
-            }
-            Column(
-                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(colors.bgSurface)
-                    .border(1.dp, colors.borderDefault, RoundedCornerShape(14.dp)).padding(16.dp)
-            ) {
-                Text("本地缓存内容摘要", style = OmniTheme.typography.subjectEmphasis, color = colors.textInk)
-                Spacer(Modifier.height(6.dp))
-                Text(
-                    text = attachment.safePreviewSummary.ifBlank { "文件已解密于当前空间独立沙箱目录，未检测到宏脚本或外链可执行载荷。" },
-                    style = OmniTheme.typography.bodyReading,
-                    color = colors.textBody
-                )
-            }
-            Box(
-                modifier = Modifier.fillMaxWidth().height(46.dp).clip(RoundedCornerShape(OmniTheme.radius.pill))
-                    .background(colors.brandPrimary).clickable(onClick = onDismiss),
-                contentAlignment = Alignment.Center
-            ) {
-                Text("关闭安全预览", style = OmniTheme.typography.subjectEmphasis, color = colors.brandPrimaryInk)
-            }
-            Spacer(Modifier.height(8.dp))
-        }
-    }
-}
 
 /**
  * 画板 07.05：读信内联 AI 伴读浮层（展示 5 步隐私审计状态 + 一键提取入历 + 追问）。
@@ -168,14 +115,17 @@ internal fun ReaderInlineAiCompanionSheet(
 internal fun InlineQuickReplyBar(
     fromEmail: String,
     initialText: String,
+    isEmbeddedPane: Boolean = false,
     onSendQuickReply: (String) -> Unit,
     onExpandFullCompose: (String) -> Unit
 ) {
     val colors = OmniTheme.colors
     var text by remember(initialText) { mutableStateOf(initialText) }
+    val bottomSafeMod = if (isEmbeddedPane) Modifier else Modifier.navigationBarsPadding()
     Column(
         modifier = Modifier.fillMaxWidth().background(colors.bgCard)
-            .border(1.dp, colors.borderDefault).navigationBarsPadding().imePadding().padding(horizontal = 14.dp, vertical = 8.dp)
+            .border(1.dp, colors.borderDefault).then(bottomSafeMod).imePadding()
+            .padding(horizontal = 14.dp, vertical = if (isEmbeddedPane) 6.dp else 8.dp)
     ) {
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text("身份锁定回复：$fromEmail", style = OmniTheme.typography.microTabular, color = colors.textMuted)

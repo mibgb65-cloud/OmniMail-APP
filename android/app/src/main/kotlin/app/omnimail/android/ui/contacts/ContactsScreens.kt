@@ -125,7 +125,12 @@ fun ContactDetailScreen(
     val colors = OmniTheme.colors
     val scope = rememberCoroutineScope()
     val contacts by bundle.peopleContacts.observeContacts(spaceId).collectAsState(initial = emptyList())
-    val contact = contacts.firstOrNull { it.id == contactId } ?: return
+    val contact = contacts.firstOrNull { it.id == contactId } ?: run {
+        Column(Modifier.fillMaxSize().background(colors.bgCanvas).statusBarsPadding()) {
+            SecondaryTopBar("联系人档案详情", "正在读取本地加密通讯录…", onBack)
+        }
+        return
+    }
     val av = parseHexColor(contact.avatarHex, colors.brandAccent, ensureReadableOnDark = colors.isDark)
 
     Column(Modifier.fillMaxSize().background(colors.bgCanvas).statusBarsPadding()) {

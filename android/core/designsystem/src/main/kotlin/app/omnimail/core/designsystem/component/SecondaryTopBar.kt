@@ -2,7 +2,6 @@ package app.omnimail.core.designsystem.component
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,9 +21,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.omnimail.core.designsystem.theme.OmniTheme
+import app.omnimail.core.designsystem.theme.omniClickableScale
 
 /**
  * 二级页面通用返回顶栏胶囊。
@@ -38,6 +40,7 @@ fun SecondaryTopBar(
     actions: @Composable RowScope.() -> Unit = {}
 ) {
     val colors = OmniTheme.colors
+    val haptics = LocalHapticFeedback.current
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -50,7 +53,10 @@ fun SecondaryTopBar(
                 .clip(CircleShape)
                 .background(colors.bgCard)
                 .border(1.dp, colors.borderDefault, CircleShape)
-                .clickable(onClick = onBack),
+                .omniClickableScale(pressedScale = 0.90f) {
+                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onBack()
+                },
             contentAlignment = Alignment.Center
         ) {
             Icon(

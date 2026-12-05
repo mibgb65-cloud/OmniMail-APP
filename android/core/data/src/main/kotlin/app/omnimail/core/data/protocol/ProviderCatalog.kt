@@ -25,8 +25,9 @@ object ProviderCatalog {
             ICLOUD -> base.copy(imapHost = "imap.mail.me.com", smtpHost = "smtp.mail.me.com", smtpPort = 587)
             YAHOO -> base.copy(imapHost = "imap.mail.yahoo.com", smtpHost = "smtp.mail.yahoo.com")
             YANDEX -> base.copy(imapHost = "imap.yandex.com", smtpHost = "smtp.yandex.com")
-            NAVER -> base.copy(imapHost = "imap.naver.com", smtpHost = "smtp.naver.com")
-            LINUX_DO -> base.copy(imapHost = "mail.linux.do", smtpHost = "smtp.linux.do")
+            NAVER -> base.copy(imapHost = "imap.naver.com", smtpHost = "smtp.naver.com", smtpPort = 465)
+            LINUX_DO -> base.copy(imapHost = "mail.linux.do", smtpHost = "smtp.linux.do", smtpPort = 465,
+                note = "Linux.do 社区标准 IMAP / SMTP")
             FASTMAIL_JMAP -> base.copy(imapHost = "api.fastmail.com", imapPort = 443, smtpHost = "",
                 authKind = AccountAuthKind.JMAP_TOKEN, supportsJmap = true, note = "Fastmail / 自定义 JMAP Session")
             CUSTOM_IMAP -> base.copy(imapHost = "", smtpHost = "", note = "需确认企业 IMAP / SMTP 主机")
@@ -34,6 +35,9 @@ object ProviderCatalog {
                 authKind = AccountAuthKind.AGENT_SESSION, note = "独立智能体邮箱接口")
         }
     }
+
+    val connectablePresets: List<MailProviderPreset> =
+        presets.filterNot { it.type in setOf(WORKBUDDY_AGENT, MUSE_MAIL) }
 
     fun detect(email: String): MailProviderType {
         require(InputBoundaryValidator.email(email)) { "邮箱地址格式无效" }
@@ -60,10 +64,14 @@ object ProviderCatalog {
     }
 
     fun normalizeSecret(type: MailProviderType, secret: String): String {
-        val normalized = if (type == GMAIL) secret.replace(" ", "") else secret
+        val trimmed = secret.trim()
+        val stripSpaces = type in setOf(GMAIL, YAHOO, YANDEX, QQ, NETEASE_163) && !isOAuthBearerLike(trimmed)
+        val normalized = if (stripSpaces) trimmed.replace(" ", "") else trimmed
         InputBoundaryValidator.requireSecret(normalized)
-        if (type == GMAIL) require(normalized.matches(Regex("[A-Za-z0-9]{16}"))) {
-            "Gmail 应用专用密码应为 16 位"
+        if (type == GMAIL && !isOAuthBearerLike(normalized)) {
+            require(normalized.matches(Regex("[A-Za-z0-9]{16}"))) {
+                "Gmail 应用专用密码应为 16 位（或使用有效 OAuth2 访问令牌）"
+            }
         }
         return normalized
     }

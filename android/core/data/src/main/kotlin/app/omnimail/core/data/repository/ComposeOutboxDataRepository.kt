@@ -15,7 +15,8 @@ import java.util.UUID
 
 internal class ComposeOutboxDataRepository(
     private val store: RecordStore, private val settings: SettingsDataRepository, private val identity: ReplyIdentity,
-    private val now: () -> Long
+    private val now: () -> Long,
+    private val attachmentStore: AttachmentBlobStorage = InMemoryAttachmentStore()
 ) : ComposeOutboxRepository {
     @OptIn(ExperimentalCoroutinesApi::class)
     override fun observeOutboxJobs(spaceId: String) = store.observe {
@@ -66,6 +67,13 @@ internal class ComposeOutboxDataRepository(
         val retry = existing.retry(now())
         put(OUTBOX, jobId, retry)
         retry.display(now())
+    }
+
+    override suspend fun stageAttachment(
+        spaceId: String, fileName: String, mimeType: String, bytes: ByteArray
+    ): StagedAttachmentRef = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+        require(store.known(spaceId) && store.active() == spaceId) { "请先选择有效的工作空间" }
+        attachmentStore.stage(spaceId, fileName, mimeType, bytes)
     }
 
     suspend fun Records.enqueue(draft: ComposeDraft, undoWindow: Int): OutboxJob {

@@ -6,13 +6,17 @@ import app.omnimail.core.contract.repository.MailRepository
 import app.omnimail.core.data.db.RecordKind.*
 import app.omnimail.core.data.db.RecordStore
 import app.omnimail.core.data.privacy.OtpExtractor
+import app.omnimail.core.data.service.InboundAttachmentService
 import kotlinx.serialization.Serializable
 
 @Serializable
 private data class UndoMail(val before: SystemFolderKind, val after: SystemFolderKind)
 
 internal class MailDataRepository(
-    private val store: RecordStore, private val settings: SettingsDataRepository, private val identity: ReplyIdentity,
+    private val store: RecordStore,
+    private val settings: SettingsDataRepository,
+    private val identity: ReplyIdentity,
+    private val inboundAttachments: InboundAttachmentService? = null,
     private val refresh: suspend (String, String?) -> Int
 ) : MailRepository {
     override fun observeMessages(
@@ -38,12 +42,21 @@ internal class MailDataRepository(
     override fun observeFolderCounters(spaceId: String, accountId: String?) = store.observe {
         if (!store.known(spaceId)) emptyList() else store.read(spaceId) {
             val rows = access.search(MailSearchQuery(spaceId = space, accountId = accountId), null)
+            val outboxRows = all<app.omnimail.core.data.service.PendingSend>(app.omnimail.core.data.db.RecordKind.OUTBOX)
+            val pendingOutbox = outboxRows.count { it.job.state != OutboxJobState.SENT }
+            val draftCount = access.records(app.omnimail.core.data.db.RecordKind.DRAFT, null).size
             SystemFolderKind.entries.map { folder ->
-                val matching = rows.filter {
-                    if (folder == STARRED) it.isStarred && it.folder !in setOf(SPAM.name, TRASH.name)
-                    else it.folder == folder.name
+                when (folder) {
+                    SystemFolderKind.OUTBOX -> MailFolderCounter(folder, folderTitles.getValue(folder), pendingOutbox, outboxRows.size)
+                    DRAFTS -> MailFolderCounter(folder, folderTitles.getValue(folder), 0, draftCount)
+                    else -> {
+                        val matching = rows.filter {
+                            if (folder == STARRED) it.isStarred && it.folder !in setOf(SPAM.name, TRASH.name)
+                            else it.folder == folder.name
+                        }
+                        MailFolderCounter(folder, folderTitles.getValue(folder), matching.count { it.isUnread }, matching.size)
+                    }
                 }
-                MailFolderCounter(folder, folderTitles.getValue(folder), matching.count { it.isUnread }, matching.size)
             }
         }
     }
@@ -79,6 +92,21 @@ internal class MailDataRepository(
 
     override suspend fun refreshSync(spaceId: String, accountId: String?): Int =
         if (!store.known(spaceId) || settings.snapshot().offlineModeSimulated) 0 else refresh(spaceId, accountId)
+
+    override suspend fun ensureAttachmentCached(messageId: String, attachmentId: String): MailAttachment? {
+        val space = store.active()
+        if (!store.known(space)) return null
+        return inboundAttachments?.ensureCached(space, messageId, attachmentId)
+    }
+
+    override suspend fun loadCachedAttachment(messageId: String, attachmentId: String): DecryptedAttachmentPayload? {
+        val space = store.active()
+        if (!store.known(space)) return null
+        val snap = settings.snapshot()
+        return inboundAttachments?.loadDecrypted(space, messageId, attachmentId).also {
+            if (snap.offlineModeSimulated && it == null) return null
+        }
+    }
 
     private suspend fun mutate(messageIds: List<String>, transform: (MailMessage) -> MailMessage) = store.activeWrite {
         ids(messageIds).forEach { id ->

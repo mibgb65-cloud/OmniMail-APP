@@ -6,6 +6,9 @@ import kotlinx.serialization.Serializable
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
 
 @Serializable
+enum class RefreshRatePolicy { ADAPTIVE_LTPO, HIGH_MAX, STANDARD_60 }
+
+@Serializable
 enum class DefaultInboxView { UNIFIED, PEOPLE_CHAT }
 
 @Serializable
@@ -98,4 +101,12 @@ data class ConnectionProbeReport(
     val allPassed: Boolean,
     val steps: List<HandshakeStepResult>,
     val failureActionHint: String = ""
+)
+
+@Serializable
+data class OAuthAuthSession(
+    val state: String,
+    val authorizeUrl: String,
+    val redirectUri: String,
+    val provider: MailProviderType
 )

@@ -1,17 +1,25 @@
 package app.omnimail.android
 
 import app.omnimail.android.mock.MockOmniMailRepositoryBundle
+import app.omnimail.android.notification.OmniMailNotificationNotifier
+import app.omnimail.android.ui.OmniRouteFrame
+import app.omnimail.android.ui.display.DisplayModeSpec
+import app.omnimail.android.ui.display.selectTargetDisplayMode
 import app.omnimail.android.ui.navigation.OmniScreenRoute
+import app.omnimail.android.ui.resolveRouteTransition
 import app.omnimail.android.ui.state.OmniSessionViewModel
+import app.omnimail.core.contract.model.AppSettingsSnapshot
 import app.omnimail.core.contract.model.ComposeDraft
 import app.omnimail.core.contract.model.MailFilterSegment
 import app.omnimail.core.contract.model.MailSearchQuery
 import app.omnimail.core.contract.model.PrivacyGuardDecision
+import app.omnimail.core.contract.model.RefreshRatePolicy
 import app.omnimail.core.contract.model.RsvpStatus
 import app.omnimail.core.contract.model.SystemFolderKind
 import app.omnimail.core.contract.model.ThemeMode
 import app.omnimail.core.contract.seed.OmniDemoSeed
 import app.omnimail.core.designsystem.component.OmniRootTab
+import app.omnimail.core.designsystem.theme.parseHexColor
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -23,6 +31,8 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -114,7 +124,74 @@ class MockBundleAndViewModelTest {
         assertTrue(vm.navigateBack())
         assertEquals(OmniScreenRoute.RootTabs, vm.uiState.value.currentRoute)
 
+        val gmailDark = parseHexColor("#EA4335", ensureReadableOnDark = true)
+        assertTrue(gmailDark.red > gmailDark.blue + 0.15f)
+        val outlookDark = parseHexColor("#0078D4", ensureReadableOnDark = true)
+        assertTrue(outlookDark.blue > outlookDark.red + 0.15f)
+
         assertFalse(bundle.workspaceAccounts.repairAccountCredential("acc-corp", "123"))
         assertTrue(bundle.workspaceAccounts.repairAccountCredential("acc-corp", "valid-secret-6"))
+    }
+
+    @Test
+    fun routeFrameKeysAndTransitionZIndexMaintainSpatialOrder() = runTest {
+        val root = OmniRouteFrame(depth = 1, route = OmniScreenRoute.RootTabs)
+        val detail = OmniRouteFrame(depth = 2, route = OmniScreenRoute.MailDetail("msg-101"))
+        val compose = OmniRouteFrame(depth = 3, route = OmniScreenRoute.Compose(initialTo = "a@b.com"))
+
+        val pushDetail = resolveRouteTransition(root, detail, detail.depth.toFloat())
+        val pushCompose = resolveRouteTransition(detail, compose, compose.depth.toFloat())
+        val popCompose = resolveRouteTransition(compose, detail, detail.depth.toFloat())
+        val popDetail = resolveRouteTransition(detail, root, root.depth.toFloat())
+
+        assertTrue(pushDetail.targetContentZIndex > root.depth.toFloat())
+        assertTrue(pushCompose.targetContentZIndex > pushDetail.targetContentZIndex)
+        assertEquals(2f, popCompose.targetContentZIndex)
+        assertEquals(1f, popDetail.targetContentZIndex)
+        assertTrue(detail.stateKey != compose.stateKey)
+    }
+
+    @Test
+    fun displayModeNegotiatorPicksSameResolutionPeakForLtpoAnd60HzForStandard() {
+        val active = DisplayModeSpec(modeId = 1, width = 1440, height = 3200, refreshRate = 60f)
+        val modes = listOf(
+            active,
+            DisplayModeSpec(modeId = 2, width = 1440, height = 3200, refreshRate = 90f),
+            DisplayModeSpec(modeId = 3, width = 1440, height = 3200, refreshRate = 120f),
+            DisplayModeSpec(modeId = 4, width = 1080, height = 2400, refreshRate = 144f)
+        )
+        assertEquals(3, selectTargetDisplayMode(active, modes, RefreshRatePolicy.ADAPTIVE_LTPO).modeId)
+        assertEquals(3, selectTargetDisplayMode(active, modes, RefreshRatePolicy.HIGH_MAX).modeId)
+        assertEquals(1, selectTargetDisplayMode(active, modes, RefreshRatePolicy.STANDARD_60).modeId)
+    }
+
+    @Test
+    fun externalOAuthCallbackConnectsAccountAndResetsToRoot() = runTest {
+        val bundle = MockOmniMailRepositoryBundle()
+        val vm = OmniSessionViewModel(bundle)
+        advanceUntilIdle()
+        vm.navigateTo(OmniScreenRoute.Onboarding)
+        vm.completeExternalOAuthCallback("app.omnimail.android:/oauth2redirect?code=mock_code_123&state=mock-state")
+        advanceUntilIdle()
+        assertEquals(OmniScreenRoute.RootTabs, vm.uiState.value.currentRoute)
+        assertTrue(vm.uiState.value.accounts.any { it.email == "oauth.mock@gmail.com" })
+    }
+
+    @Test
+    fun notificationSpecMasksPrivateVaultAndExposesOtpOnlyWhenUnmasked() = runTest {
+        val otpMail = OmniDemoSeed.messages.first { it.otpSignal != null }
+        val publicWs = OmniDemoSeed.workspaces.first { !it.isPrivateVault }
+        val privateWs = OmniDemoSeed.workspaces.first { it.isPrivateVault }
+
+        val normalSpec = OmniMailNotificationNotifier.buildPreviewSpec(publicWs, AppSettingsSnapshot(maskNotificationPreview = false), otpMail)
+        assertEquals("482916", normalSpec.otpActionCode)
+        assertTrue(normalSpec.title.contains(otpMail.senderName))
+
+        val maskedSpec = OmniMailNotificationNotifier.buildPreviewSpec(privateWs, AppSettingsSnapshot(maskNotificationPreview = false), otpMail)
+        assertNull(maskedSpec.otpActionCode)
+        assertFalse(maskedSpec.title.contains(otpMail.senderName))
+
+        val bundle = MockOmniMailRepositoryBundle()
+        assertNotNull(bundle.mail.loadCachedAttachment("msg-102", "att-4"))
     }
 }

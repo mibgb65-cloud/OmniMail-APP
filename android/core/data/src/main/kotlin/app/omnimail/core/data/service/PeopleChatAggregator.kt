@@ -94,13 +94,24 @@ object PeopleChatAggregator {
                     clean.text, mail.subject, mail.timeLabel, clean.removedHistory, mail.attachments.map { it.fileName })
             }
             val contact = byAddress[address]
+            val inferredKind = inferConversationKind(address, items.map { it.first })
             val thread = byPreset[address] ?: PeopleChatThread(id, recent.spaceId,
                 contact?.displayName ?: if (recent.folder == SystemFolderKind.SENT) address else recent.senderName,
                 contact?.primaryEmail ?: address, contact?.avatarText ?: recent.senderAvatarText,
-                contact?.avatarHex ?: recent.senderAvatarHex, lastMessagePreview = "", timeLabel = "")
+                contact?.avatarHex ?: recent.senderAvatarHex, kind = inferredKind, lastMessagePreview = "", timeLabel = "")
             thread.copy(lastMessagePreview = bubbles.last().strippedText.take(100), timeLabel = recent.timeLabel,
                 unreadCount = items.count { it.first.isUnread }, isVip = contact?.isVip ?: recent.isVip,
                 mergedAliases = (thread.mergedAliases + contact?.aliases.orEmpty()).distinct()) to bubbles
         }
+    }
+
+    private fun inferConversationKind(canonicalAddr: String, mails: List<MailMessage>): ChatConversationKind {
+        val local = canonicalAddr.substringBefore('@')
+        if (local in setOf("noreply", "no-reply", "notifications", "notify", "donotreply", "mailer-daemon") ||
+            mails.all { it.folder == SystemFolderKind.NOTIFICATIONS_BOX }
+        ) return ChatConversationKind.SUBSCRIPTION_DIGEST
+        val participantCount = mails.flatMap { listOf(it.senderEmail) + it.recipients + it.cc }
+            .map(::canonical).filter { '@' in it }.distinct().size
+        return if (participantCount >= 3) ChatConversationKind.GROUP_DISCUSSION else ChatConversationKind.DIRECT
     }
 }

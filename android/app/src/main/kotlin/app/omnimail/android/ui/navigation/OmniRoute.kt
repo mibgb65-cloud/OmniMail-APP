@@ -17,7 +17,7 @@ sealed interface OmniScreenRoute {
         val lockedAccountId: String? = null
     ) : OmniScreenRoute
     data object Outbox : OmniScreenRoute
-    data object GlobalSearch : OmniScreenRoute
+    data class GlobalSearch(val initialKeyword: String = "") : OmniScreenRoute
     data class FolderMessages(val folder: SystemFolderKind, val title: String) : OmniScreenRoute
     data object AttachmentVault : OmniScreenRoute
     data object PeopleChatList : OmniScreenRoute

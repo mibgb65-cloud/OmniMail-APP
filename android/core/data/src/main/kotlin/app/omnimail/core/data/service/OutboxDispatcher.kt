@@ -14,7 +14,8 @@ object PreSendInspector {
     private val attachment = Regex("附件|附上|见附表|\\battach(?:ed|ment|ments)\\b|\\benclosed\\b", RegexOption.IGNORE_CASE)
 
     fun inspect(draft: ComposeDraft, replyAccountId: String?): PreSendGuardResult = PreSendGuardResult(
-        attachment.containsMatchIn(QuoteStripper.strip(draft.body).text) && draft.attachmentNames.isEmpty(),
+        attachment.containsMatchIn(QuoteStripper.strip(draft.body).text) &&
+            draft.attachmentNames.isEmpty() && draft.attachmentRefs.isEmpty(),
         draft.subject.isBlank(),
         if ((draft.identityLocked || draft.replyToMessageId != null) && draft.fromAccountId != replyAccountId)
             "回复必须使用接收原邮件的账号" else ""
@@ -22,11 +23,12 @@ object PreSendInspector {
 
     internal fun validate(draft: ComposeDraft, sending: Boolean) {
         val recipients = draft.to + draft.cc + draft.bcc
+        val allNames = draft.attachmentNames + draft.attachmentRefs.map { it.fileName }
         require(draft.id.length in 1..128 && draft.spaceId.length in 1..128 &&
             draft.fromAccountId.length in 1..128 && draft.subject.length <= 500 &&
             draft.subject.none { it.isISOControl() } && draft.body.length <= 250_000 &&
             recipients.size <= 100 && recipients.all(InputBoundaryValidator::email) &&
-            draft.attachmentNames.size <= 100 && draft.attachmentNames.all {
+            allNames.size <= 100 && allNames.all {
                 it.length in 1..255 && it.none { char -> char.isISOControl() || char in "/\\" }
             }) { "草稿字段或收件人无效" }
         require(!sending || recipients.isNotEmpty()) { "请添加收件人" }
@@ -102,8 +104,37 @@ internal class OutboxDispatcher(
                 val latest = get<PendingSend>(RecordKind.OUTBOX, id) ?: return@write
                 if (latest.job.state != SENDING) return@write
                 when (result) {
-                    Delivery.Sent -> put(RecordKind.OUTBOX, id, latest.copy(
-                        job = latest.job.copy(state = SENT, diagnosticMessage = ""), draft = null))
+                    Delivery.Sent -> {
+                        put(RecordKind.OUTBOX, id, latest.copy(
+                            job = latest.job.copy(state = SENT, diagnosticMessage = ""), draft = null))
+                        claimed.draft?.let { sentDraft ->
+                            val acc = get<MailAccount>(RecordKind.ACCOUNT, sentDraft.fromAccountId)
+                            val msgId = "sent-$id"
+                            val attModels = sentDraft.attachmentRefs.mapIndexed { idx, ref ->
+                                MailAttachment("$msgId-$idx", msgId, ref.fileName, ref.mimeType, ref.sizeLabel, isCachedLocally = true)
+                            }
+                            putMessage(MailMessage(
+                                id = msgId,
+                                threadId = sentDraft.replyToMessageId ?: "thr-$id",
+                                accountId = sentDraft.fromAccountId,
+                                spaceId = space,
+                                folder = SystemFolderKind.SENT,
+                                senderName = acc?.displayName ?: "我",
+                                senderEmail = acc?.email.orEmpty(),
+                                senderAvatarText = "我",
+                                senderAvatarHex = acc?.brandColorHex ?: "#2563EB",
+                                recipients = sentDraft.to,
+                                cc = sentDraft.cc,
+                                subject = sentDraft.subject.ifBlank { "（无主题）" },
+                                snippet = sentDraft.body.lineSequence().firstOrNull { it.isNotBlank() }.orEmpty().take(240),
+                                bodyPlain = sentDraft.body,
+                                timestampEpochMs = now(),
+                                timeLabel = app.omnimail.core.data.protocol.HtmlMailPlainConverter.formatHumanTime(Instant.ofEpochMilli(now())),
+                                isUnread = false,
+                                attachments = attModels
+                            ))
+                        }
+                    }
                     is Delivery.Failed -> put(RecordKind.OUTBOX, id, latest.copy(
                         job = latest.job.copy(state = FAILED_RETRYABLE, diagnosticMessage = result.note),
                         deliveryUncertain = result.uncertain))
@@ -126,9 +157,13 @@ internal fun makePending(draft: ComposeDraft, now: Long, undoSeconds: Int, id: S
     val scheduled = draft.scheduledEpochMs
     require(scheduled == null || scheduled in (now + 1)..(now + 366L * 86_400_000)) { "定时时间无效" }
     val state = if (scheduled == null) QUEUED_UNDOABLE else SCHEDULED
+    val createdLabel = app.omnimail.core.data.protocol.HtmlMailPlainConverter.formatHumanTime(Instant.ofEpochMilli(now))
+    val schedLabel = scheduled?.let {
+        "定时投递 · " + app.omnimail.core.data.protocol.HtmlMailPlainConverter.formatHumanTime(Instant.ofEpochMilli(it))
+    }.orEmpty()
     return PendingSend(OutboxJob(id, draft.spaceId, draft.fromAccountId,
         (draft.to + draft.cc + draft.bcc).joinToString(", ").take(200), draft.subject, state,
-        Instant.ofEpochMilli(now).toString(), scheduled?.let { Instant.ofEpochMilli(it).toString() }.orEmpty(),
+        createdLabel, schedLabel,
         undoRemainingSeconds = if (scheduled == null) undoSeconds else 0),
         draft, scheduled ?: (now + undoSeconds * 1000L))
 }

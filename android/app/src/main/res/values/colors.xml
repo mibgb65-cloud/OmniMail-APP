@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="omni_widget_bg">#FFFFFF</color>
+    <color name="omni_widget_surface">#F7F9FC</color>
+    <color name="omni_widget_border">#E2E7F0</color>
+    <color name="omni_widget_ink">#0F172A</color>
+    <color name="omni_widget_secondary">#526075</color>
+    <color name="omni_widget_accent">#2563EB</color>
+    <color name="omni_widget_primary">#141E2E</color>
+    <color name="omni_widget_primary_ink">#FFFFFF</color>
+</resources>

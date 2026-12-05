@@ -1,20 +1,10 @@
 package app.omnimail.android.ui.onboarding
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -43,6 +33,7 @@ import app.omnimail.core.designsystem.component.ElevatedSheetSurface
 import app.omnimail.core.designsystem.component.OmniLogoTile
 import app.omnimail.core.designsystem.component.ProviderBrandBadge
 import app.omnimail.core.designsystem.component.SecondaryTopBar
+import app.omnimail.core.designsystem.theme.OmniMotion
 import app.omnimail.core.designsystem.theme.OmniTheme
 import kotlinx.coroutines.launch
 
@@ -63,12 +54,14 @@ fun OnboardingWizardScreen(
 
     var step by remember { mutableIntStateOf(0) }
     var selectedPreset by remember { mutableStateOf(presets.first()) }
-    var displayName by remember { mutableStateOf("工作主邮箱") }
-    var email by remember { mutableStateOf("alex.chen@omnimail.dev") }
-    var secret by remember { mutableStateOf("app-pass-9842-demo") }
+    var displayName by remember { mutableStateOf("个人主邮箱") }
+    var email by remember { mutableStateOf("") }
+    var secret by remember { mutableStateOf("") }
+    var oauthClientId by remember { mutableStateOf("") }
     var imapHost by remember { mutableStateOf(presets.first().imapHost) }
     var smtpHost by remember { mutableStateOf(presets.first().smtpHost) }
     var isProbing by remember { mutableStateOf(false) }
+    var isConnecting by remember { mutableStateOf(false) }
     var probeReport by remember { mutableStateOf<ConnectionProbeReport?>(null) }
 
     Column(Modifier.fillMaxSize().background(colors.bgCanvas).statusBarsPadding()) {
@@ -77,19 +70,13 @@ fun OnboardingWizardScreen(
             subtitle = "直连邮件服务商 · 零云端服务器中转",
             onBack = { if (step > 0) step -= 1 else onClose() }
         )
-        Column(
-            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 28.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            when (step) {
+        AnimatedContent(targetState = step, modifier = Modifier.fillMaxSize(), transitionSpec = { OmniMotion.stepWizardTransform(targetState > initialState) }, label = "onboardingStepSwitch") { activeStep ->
+            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                when (activeStep) {
                 0 -> WelcomeZeroCloudCard(onNext = { step = 1 })
                 1 -> ProviderPickerCard(presets) { picked ->
                     selectedPreset = picked
                     displayName = picked.displayName.substringBefore(" ")
-                    val slug = picked.type.name.lowercase().substringBefore("_")
-                    if (email.endsWith("@omnimail.dev", ignoreCase = true) || email.isBlank()) {
-                        email = "alex.$slug@omnimail.dev"
-                    }
                     imapHost = picked.imapHost
                     smtpHost = picked.smtpHost
                     step = 2
@@ -99,11 +86,33 @@ fun OnboardingWizardScreen(
                     displayName = displayName,
                     email = email,
                     secret = secret,
+                    oauthClientId = oauthClientId,
                     imapHost = imapHost,
                     smtpHost = smtpHost,
                     onDisplayNameChange = { displayName = it },
-                    onEmailChange = { email = it },
+                    onEmailChange = { next ->
+                        email = next
+                        autoDetectPreset(next, presets)?.let { (matched, inHost, outHost) ->
+                            if (selectedPreset.type != matched.type || imapHost != inHost) {
+                                selectedPreset = matched; displayName = matched.displayName.substringBefore(" ")
+                                imapHost = inHost; smtpHost = outHost
+                            }
+                        }
+                    },
                     onSecretChange = { secret = it },
+                    onOAuthClientIdChange = { oauthClientId = it },
+                    onFillSandboxSample = {
+                        val slug = selectedPreset.type.name.lowercase().substringBefore("_")
+                        email = "demo.$slug@omnimail.dev"
+                        secret = "sandbox-good-token"
+                    },
+                    onLaunchOAuth = { authUrlFetcher ->
+                        scope.launch {
+                            runCatching { repository.startOAuthSession(selectedPreset.type, oauthClientId, email) }
+                                .onSuccess { sess -> authUrlFetcher(sess.authorizeUrl) }
+                                .onFailure { onNotify(it.message ?: "无法发起 OAuth2 授权") }
+                        }
+                    },
                     onImapHostChange = { imapHost = it },
                     onSmtpHostChange = { smtpHost = it },
                         onStartProbe = {
@@ -117,16 +126,19 @@ fun OnboardingWizardScreen(
                 )
                 else -> OnboardingHandshakeStep(
                     isProbing = isProbing,
+                    isConnecting = isConnecting,
                     report = probeReport,
                     onRetryEdit = { step = 2 },
                     onFinishConnect = {
+                        isConnecting = true
                         scope.launch {
                             runCatching { repository.connectAccount(spaceId, displayName.trim(), email.trim(), secret.trim(), selectedPreset.type) }
-                                .onSuccess { onConnected() }
-                                .onFailure { onNotify(it.message ?: "账户接入未通过安全校验") }
+                                .onSuccess { isConnecting = false; onConnected() }
+                                .onFailure { isConnecting = false; onNotify(it.message ?: "账户接入未通过安全校验") }
                         }
                     }
                 )
+                }
             }
         }
     }
@@ -146,7 +158,7 @@ private fun WelcomeZeroCloudCard(onNext: () -> Unit) {
                 Triple(Icons.Rounded.Storage, "多空间 SQLite 物理隔离", "工作与私密个人邮箱完全独立存储")
             ).forEach { (icon, title, desc) ->
                 Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(colors.bgSurface).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(icon, contentDescription = null, tint = colors.brandAccent, modifier = Modifier.size(22.dp))
+                    Icon(icon, null, tint = colors.brandAccent, modifier = Modifier.size(22.dp))
                     Spacer(Modifier.width(10.dp))
                     Column {
                         Text(title, style = OmniTheme.typography.subjectEmphasis, color = colors.textInk)
@@ -163,23 +175,19 @@ private fun WelcomeZeroCloudCard(onNext: () -> Unit) {
 
 @Composable
 private fun ProviderPickerCard(presets: List<MailProviderPreset>, onPick: (MailProviderPreset) -> Unit) {
-    val colors = OmniTheme.colors
+    val c = OmniTheme.colors
     ElevatedSheetSurface {
-        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("选择邮箱服务商（10 大预设智能填充）", style = OmniTheme.typography.sectionTitle, color = colors.textInk, modifier = Modifier.padding(4.dp))
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("选择邮箱服务商（${presets.size} 大预设智能填充）", style = OmniTheme.typography.sectionTitle, color = c.textInk, modifier = Modifier.padding(4.dp))
             presets.forEach { preset ->
-                Row(
-                    modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(colors.bgSurface)
-                        .border(1.dp, colors.borderDefault, RoundedCornerShape(14.dp)).clickable { onPick(preset) }.padding(horizontal = 12.dp, vertical = 11.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    ProviderBrandBadge(preset.type, size = 30.dp)
-                    Spacer(Modifier.width(10.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(preset.displayName, style = OmniTheme.typography.subjectEmphasis, color = colors.textInk)
-                        Text("${preset.imapHost}:${preset.imapPort} · ${preset.note.ifBlank { "SSL/TLS 加密连接" }}", style = OmniTheme.typography.captionSummary, color = colors.textSecondary)
+                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(c.bgSurface).border(1.dp, c.borderDefault, RoundedCornerShape(14.dp)).clickable { onPick(preset) }.padding(horizontal = 12.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
+                    ProviderBrandBadge(preset.type, size = 30.dp); Spacer(Modifier.width(10.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(preset.displayName, style = OmniTheme.typography.subjectEmphasis, color = c.textInk)
+                        val hostHint = preset.imapHost.ifBlank { "自定义主机" }
+                        Text("$hostHint:${preset.imapPort} · ${preset.note.ifBlank { "SSL/TLS 加密连接" }}", style = OmniTheme.typography.captionSummary, color = c.textSecondary)
                     }
-                    Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = colors.textMuted)
+                    Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = c.textMuted)
                 }
             }
         }

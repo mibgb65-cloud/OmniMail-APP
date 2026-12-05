@@ -69,6 +69,8 @@ fun PeopleChatDetailScreen(
     LaunchedEffect(bubbles.size) {
         if (bubbles.isNotEmpty()) {
             listState.animateScrollToItem(bubbles.lastIndex)
+            val ids = bubbles.map { it.id }.filter { it.startsWith("msg-") || it.startsWith("imap-") }
+            if (ids.isNotEmpty()) runCatching { bundle.mail.toggleRead(ids, markUnread = false) }
         }
     }
 

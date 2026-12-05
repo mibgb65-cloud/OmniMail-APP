@@ -33,6 +33,7 @@ data class OmniSessionUiState(
     val isVaultLocked: Boolean = false,
     val showWorkspaceSheet: Boolean = false,
     val repairAccountTarget: MailAccount? = null,
+    val displayRateSummary: String = "LTPO 自适应高帧率",
     val undoBanner: UndoBannerState? = null
 ) {
     val activeWorkspace: WorkspaceProfile?

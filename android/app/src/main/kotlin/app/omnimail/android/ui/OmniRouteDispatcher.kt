@@ -1,7 +1,11 @@
 package app.omnimail.android.ui
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.ui.Modifier
 import app.omnimail.android.ui.ai.OmniAiHubScreen
 import app.omnimail.android.ui.automation.AutomationHubScreen
 import app.omnimail.android.ui.calendar.CalendarAgendaScreen
@@ -24,6 +28,7 @@ import app.omnimail.android.ui.settings.SettingsSubpageScreen
 import app.omnimail.android.ui.state.OmniSessionUiState
 import app.omnimail.android.ui.state.OmniSessionViewModel
 import app.omnimail.core.designsystem.component.OmniRootTab
+import app.omnimail.core.designsystem.theme.OmniMotion
 import kotlinx.coroutines.launch
 
 @Composable
@@ -34,52 +39,74 @@ internal fun OmniActiveTabPane(
     onOpenQuickFilter: () -> Unit
 ) {
     val scope = rememberCoroutineScope()
-    when (state.selectedTab) {
-        OmniRootTab.INBOX -> UnifiedInboxScreen(
-            state = state,
-            isDualPane = isDualPane,
-            onRefresh = vm::refreshInbox,
-            onOpenWorkspaceSheet = { vm.setWorkspaceSheetVisible(true) },
-            onOpenSearch = { vm.navigateTo(OmniScreenRoute.GlobalSearch) },
-            onOpenFilterSheet = onOpenQuickFilter,
-            onSelectAccount = vm::selectAccountFilter,
-            onSelectSegment = vm::selectSegment,
-            onOpenPeopleChat = { vm.navigateTo(OmniScreenRoute.PeopleChatList) },
-            onMarkAllRead = {
-                val ids = state.batchSelectedIds.ifEmpty { state.inboxMessages.map { it.id }.toSet() }.toList()
-                scope.launch { vm.bundle.mail.toggleRead(ids, markUnread = false); vm.postUndoBanner("已将 ${ids.size} 封邮件标为已读") }
-            },
-            onOpenMessage = { vm.openMessage(it, isDualPane) },
-            onToggleBatch = vm::toggleBatchSelect,
-            onClearBatch = vm::clearBatchSelection,
-            onBatchArchive = {
-                val ids = state.batchSelectedIds.toList()
-                scope.launch { vm.bundle.mail.archiveMessages(ids); vm.postUndoBanner("已批量归档 ${ids.size} 封邮件", ids) }
-            },
-            onBatchDelete = {
-                val ids = state.batchSelectedIds.toList()
-                scope.launch { vm.bundle.mail.moveToTrash(ids); vm.postUndoBanner("已移至废纸篓", ids) }
-            },
-            onStarToggle = { id -> scope.launch { vm.bundle.mail.toggleStar(id) } },
-            onSwipeArchive = { id -> scope.launch { vm.bundle.mail.archiveMessages(listOf(id)); vm.postUndoBanner("邮件已归档", listOf(id)) } },
-            onSwipeSnooze = { id -> scope.launch { vm.bundle.mail.snoozeMessages(listOf(id), "明早 09:00"); vm.postUndoBanner("已设稍后处理（明早 09:00）", listOf(id)) } },
-            onOpenAiHub = { vm.selectTab(OmniRootTab.OMNI_AI) },
-            onOpenOnboarding = { vm.navigateTo(OmniScreenRoute.Onboarding) },
-            onRepairAccount = vm::openRepairAccount,
-            onDisableOfflineSimulation = { scope.launch { vm.bundle.settingsSecurity.updateSettings { it.copy(offlineModeSimulated = false) } } },
-            onNotifyToast = { vm.postUndoBanner(it) }
-        )
-        OmniRootTab.FOLDERS -> FoldersHubScreen(state, { vm.setWorkspaceSheetVisible(true) }, vm::navigateTo)
-        OmniRootTab.OMNI_AI -> OmniAiHubScreen(
-            state = state,
-            bundle = vm.bundle,
-            onOpenWorkspaceSheet = { vm.setWorkspaceSheetVisible(true) },
-            onNotify = { vm.postUndoBanner(it) }
-        ) { draft ->
-            vm.navigateTo(OmniScreenRoute.Compose(initialBody = draft))
-        }
-        OmniRootTab.SETTINGS -> SettingsHomeScreen(state, { vm.setWorkspaceSheetVisible(true) }) { kind ->
-            vm.navigateTo(OmniScreenRoute.SettingsSubpage(kind))
+    val tabStateHolder = rememberSaveableStateHolder()
+    AnimatedContent(
+        targetState = state.selectedTab,
+        modifier = Modifier.fillMaxSize(),
+        transitionSpec = { OmniMotion.tabSwitchTransform(targetState.ordinal >= initialState.ordinal) },
+        contentKey = { it.name },
+        label = "omniRootTabSwitch"
+    ) { tab ->
+        tabStateHolder.SaveableStateProvider(tab.name) {
+            when (tab) {
+                OmniRootTab.INBOX -> UnifiedInboxScreen(
+                    state = state,
+                    isDualPane = isDualPane,
+                    onRefresh = vm::refreshInbox,
+                    onOpenWorkspaceSheet = { vm.setWorkspaceSheetVisible(true) },
+                    onOpenSearch = { vm.navigateTo(OmniScreenRoute.GlobalSearch()) },
+                    onOpenFilterSheet = onOpenQuickFilter,
+                    onSelectAccount = vm::selectAccountFilter,
+                    onSelectSegment = vm::selectSegment,
+                    onOpenPeopleChat = { vm.navigateTo(OmniScreenRoute.PeopleChatList) },
+                    onMarkAllRead = {
+                        val unreadTargets = if (state.batchSelectedIds.isNotEmpty()) {
+                            state.inboxMessages.filter { it.id in state.batchSelectedIds && it.isUnread }.map { it.id }
+                        } else {
+                            state.inboxMessages.filter { it.isUnread }.map { it.id }
+                        }
+                        if (unreadTargets.isEmpty()) {
+                            vm.postUndoBanner("当前视图已全部是已读状态")
+                        } else {
+                            scope.launch {
+                                vm.bundle.mail.toggleRead(unreadTargets, markUnread = false)
+                                vm.postUndoBanner("已将 ${unreadTargets.size} 封未读邮件标为已读")
+                            }
+                        }
+                    },
+                    onOpenMessage = { vm.openMessage(it, isDualPane) },
+                    onToggleBatch = vm::toggleBatchSelect,
+                    onClearBatch = vm::clearBatchSelection,
+                    onBatchArchive = {
+                        val ids = state.batchSelectedIds.toList()
+                        scope.launch { vm.bundle.mail.archiveMessages(ids); vm.postUndoBanner("已批量归档 ${ids.size} 封邮件", ids) }
+                    },
+                    onBatchDelete = {
+                        val ids = state.batchSelectedIds.toList()
+                        scope.launch { vm.bundle.mail.moveToTrash(ids); vm.postUndoBanner("已移至废纸篓", ids) }
+                    },
+                    onStarToggle = { id -> scope.launch { vm.bundle.mail.toggleStar(id) } },
+                    onSwipeArchive = { id -> scope.launch { vm.bundle.mail.archiveMessages(listOf(id)); vm.postUndoBanner("邮件已归档", listOf(id)) } },
+                    onSwipeSnooze = { id -> scope.launch { vm.bundle.mail.snoozeMessages(listOf(id), "明早 09:00"); vm.postUndoBanner("已设稍后处理（明早 09:00）", listOf(id)) } },
+                    onOpenAiHub = { vm.selectTab(OmniRootTab.OMNI_AI) },
+                    onOpenOnboarding = { vm.navigateTo(OmniScreenRoute.Onboarding) },
+                    onRepairAccount = vm::openRepairAccount,
+                    onDisableOfflineSimulation = { scope.launch { vm.bundle.settingsSecurity.updateSettings { it.copy(offlineModeSimulated = false) } } },
+                    onNotifyToast = { vm.postUndoBanner(it) }
+                )
+                OmniRootTab.FOLDERS -> FoldersHubScreen(state, isDualPane, { vm.setWorkspaceSheetVisible(true) }, vm::navigateTo)
+                OmniRootTab.OMNI_AI -> OmniAiHubScreen(
+                    state = state,
+                    bundle = vm.bundle,
+                    onOpenWorkspaceSheet = { vm.setWorkspaceSheetVisible(true) },
+                    onNotify = { vm.postUndoBanner(it) }
+                ) { draft ->
+                    vm.navigateTo(OmniScreenRoute.Compose(initialBody = draft))
+                }
+                OmniRootTab.SETTINGS -> SettingsHomeScreen(state, isDualPane, { vm.setWorkspaceSheetVisible(true) }) { kind ->
+                    vm.navigateTo(OmniScreenRoute.SettingsSubpage(kind))
+                }
+            }
         }
     }
 }
@@ -106,7 +133,10 @@ internal fun OmniSubRoutePane(
             }
         )
         is OmniScreenRoute.MailDetail -> MailDetailScreen(
-            messageId = route.messageId, bundle = vm.bundle, onBack = back,
+            messageId = route.messageId,
+            bundle = vm.bundle,
+            seedMessage = state.inboxMessages.firstOrNull { it.id == route.messageId },
+            onBack = back,
             onOpenFullCompose = { to, sub, body, replyId, accId ->
                 vm.navigateTo(OmniScreenRoute.Compose(to, sub, body, replyId, accId))
             },
@@ -116,9 +146,9 @@ internal fun OmniSubRoutePane(
             vm.navigateBack(); vm.navigateTo(OmniScreenRoute.Outbox)
         }) { vm.postUndoBanner(it) }
         OmniScreenRoute.Outbox -> OutboxQueueScreen(spaceId, vm.bundle, back) { vm.postUndoBanner(it) }
-        OmniScreenRoute.GlobalSearch -> GlobalSearchScreen(spaceId, vm.bundle, back) { vm.openMessage(it, isDualPane) }
+        is OmniScreenRoute.GlobalSearch -> GlobalSearchScreen(spaceId, vm.bundle, back, initialKeyword = route.initialKeyword) { vm.openMessage(it, isDualPane) }
         is OmniScreenRoute.FolderMessages -> FolderMessagesScreen(spaceId, route.folder, route.title, vm.bundle, back) { vm.openMessage(it, isDualPane) }
-        OmniScreenRoute.AttachmentVault -> AttachmentVaultScreen(spaceId, vm.bundle, back) { vm.openMessage(it, false) }
+        OmniScreenRoute.AttachmentVault -> AttachmentVaultScreen(spaceId, vm.bundle, back, { vm.postUndoBanner(it) }) { vm.openMessage(it, false) }
         OmniScreenRoute.PeopleChatList -> PeopleChatListScreen(spaceId, vm.bundle, back, { vm.navigateTo(OmniScreenRoute.PeopleChatDetail(it)) }) {
             vm.navigateTo(OmniScreenRoute.ContactsDirectory)
         }

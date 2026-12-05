@@ -42,6 +42,7 @@ import app.omnimail.core.designsystem.component.EmptyInboxZeroCard
 import app.omnimail.core.designsystem.component.MailRowItem
 import app.omnimail.core.designsystem.component.OmniSearchBar
 import app.omnimail.core.designsystem.component.SecondaryTopBar
+import app.omnimail.core.designsystem.component.omniSegmentedSheetItem
 import app.omnimail.core.designsystem.theme.OmniTheme
 
 /**
@@ -52,10 +53,11 @@ fun GlobalSearchScreen(
     spaceId: String,
     bundle: OmniMailRepositoryBundle,
     onBack: () -> Unit,
+    initialKeyword: String = "",
     onOpenMessage: (String) -> Unit
 ) {
     val colors = OmniTheme.colors
-    var keyword by remember { mutableStateOf("") }
+    var keyword by remember(initialKeyword) { mutableStateOf(initialKeyword) }
     var unreadOnly by remember { mutableStateOf(false) }
     var starredOnly by remember { mutableStateOf(false) }
     var hasAttachmentOnly by remember { mutableStateOf(false) }
@@ -87,7 +89,7 @@ fun GlobalSearchScreen(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            listOf("设计评审", "482916", "PR #418", "PDF").forEach { tag ->
+            listOf("#设计评审", "#研发", "#财务归档", "482916", "PR #418").forEach { tag ->
                 Text(
                     text = tag,
                     style = OmniTheme.typography.microTabular,
@@ -110,15 +112,9 @@ fun GlobalSearchScreen(
         } else {
             LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
                 itemsIndexed(results, key = { _, msg -> msg.id }) { idx, msg ->
-                    val shape = when {
-                        results.size == 1 -> RoundedCornerShape(OmniTheme.radius.elevatedSheet)
-                        idx == 0 -> RoundedCornerShape(topStart = OmniTheme.radius.elevatedSheet, topEnd = OmniTheme.radius.elevatedSheet)
-                        idx == results.lastIndex -> RoundedCornerShape(bottomStart = OmniTheme.radius.elevatedSheet, bottomEnd = OmniTheme.radius.elevatedSheet)
-                        else -> RoundedCornerShape(0.dp)
-                    }
                     Column(
                         modifier = Modifier.animateItem().fillMaxWidth().padding(horizontal = OmniTheme.spacing.sm)
-                            .clip(shape).background(colors.bgCard).border(1.dp, colors.borderDefault, shape)
+                            .omniSegmentedSheetItem(idx == 0, idx == results.lastIndex, colors.bgCard, colors.borderDefault, OmniTheme.radius.elevatedSheet)
                     ) {
                         MailRowItem(
                             message = msg,

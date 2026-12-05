@@ -51,7 +51,8 @@ object OmniDemoSeed {
         MailProviderPreset(MailProviderType.FASTMAIL_JMAP, "Fastmail / 通用 JMAP", "#4F46E5", AccountAuthKind.JMAP_TOKEN, "api.fastmail.com", 443, "api.fastmail.com", 443, supportsJmap = true, note = "JMAP Session + SSE 实时推送"),
         MailProviderPreset(MailProviderType.YAHOO, "Yahoo Mail", "#7C3AED", AccountAuthKind.APP_PASSWORD, "imap.mail.yahoo.com", 993, "smtp.mail.yahoo.com", 465),
         MailProviderPreset(MailProviderType.YANDEX, "Yandex Mail", "#EF4444", AccountAuthKind.APP_PASSWORD, "imap.yandex.com", 993, "smtp.yandex.com", 465),
-        MailProviderPreset(MailProviderType.NAVER, "Naver Mail", "#16A34A", AccountAuthKind.APP_PASSWORD, "imap.naver.com", 993, "smtp.naver.com", 587),
+        MailProviderPreset(MailProviderType.NAVER, "Naver Mail", "#16A34A", AccountAuthKind.APP_PASSWORD, "imap.naver.com", 993, "smtp.naver.com", 465, note = "支持 465 SSL/TLS 与 587 STARTTLS"),
+        MailProviderPreset(MailProviderType.LINUX_DO, "Linux.do 社区邮箱", "#0F766E", AccountAuthKind.APP_PASSWORD, "mail.linux.do", 993, "smtp.linux.do", 465, note = "社区专属邮局 (@linux.do)"),
         MailProviderPreset(MailProviderType.CUSTOM_IMAP, "自建邮局 / 企业 IMAP", "#141E2E", AccountAuthKind.APP_PASSWORD, "mail.example.org", 993, "mail.example.org", 465, note = "智能端口探测与 TLS 指纹校验")
     )
 
@@ -76,6 +77,7 @@ object OmniDemoSeed {
             subject = "OmniMail 2.0 移动端统一首页走查与组件定稿",
             snippet = "新版跨端统一收件箱的阴影层级与品牌图标已对齐桌面端，请中午前确认 24dp 毛玻璃底栏交互参数。",
             bodyPlain = "知夏同步：\n1. 移动端画板 00-14 已冻结 44 个 W3C DTCG 双模语义令牌，浅色与深色模式 100% 映射。\n2. 请重点走查统一收件箱顶栏空间切换器、底部 24dp 毛玻璃悬浮胶囊坞以及折叠屏 >=600dp 双栏分屏边界。\n3. 附件已附上最新设计规范校对清单 PDF，确认无误后今日即可锁定评审。",
+            bodyHtml = """<div><p><strong>知夏同步（OmniMail 2.0 移动端走查清单）：</strong></p><ul><li><strong>双模语义令牌</strong>：画板 <code>00-14</code> 已冻结 44 个 W3C DTCG 令牌，浅色与深色模式 100% 映射。</li><li><strong>空间材质与双栏</strong>：请重点走查顶栏空间切换器、底部 <code>24dp</code> 悬浮胶囊导航坞及折叠屏 <code>&gt;=600dp</code> 双栏主从边界。</li><li><strong>评审交付物</strong>：下方已附最新设计规范清单与 DTCG JSON 源文件。</li></ul><blockquote>本地沙盒阅读器已自动适配当前主题排印，并静默拦截邮件内嵌追踪信标。</blockquote><img src="https://track.design.studio/pixel-1.gif" alt="" /><img src="https://track.design.studio/pixel-2.gif" alt="" /></div>""",
             translatedParagraphs = listOf(
                 "Zhixia Update: Mobile boards 00-14 have frozen 44 W3C DTCG dual-mode semantic tokens.",
                 "Please verify the workspace header switcher, 24dp frosted bottom dock, and >=600dp dual-pane split layout."
@@ -114,6 +116,9 @@ object OmniDemoSeed {
             isUnread = true,
             isStarred = false,
             labels = listOf("研发", "待审批"),
+            attachments = listOf(
+                MailAttachment("att-4", "msg-102", "PR-418-PrivacyGuard-Benchmark.txt", "text/plain", "12 KB", false, "点击按需拉取并加密缓存至本地空间", "sandbox:418:0")
+            ),
             aiSummaryBullets = listOf("PR #418 单测全部通过，FTS 检索与 5 步隐私守卫验证就绪", "等待主程审批合并窗口"),
             aiQuickReplies = listOf("LGTM，验证通过可合入开发分支", "稍后复核一下加密凭据盒边界单测")
         ),

@@ -40,6 +40,7 @@ import app.omnimail.core.contract.model.AiCitationAnswer
 import app.omnimail.core.contract.model.DraftTonePreset
 import app.omnimail.core.contract.model.PrivacyGuardDecision
 import app.omnimail.core.contract.repository.OmniMailRepositoryBundle
+import app.omnimail.core.designsystem.component.DockClearanceSpacer
 import app.omnimail.core.designsystem.component.ElevatedSheetSurface
 import app.omnimail.core.designsystem.component.WorkspaceHeader
 import app.omnimail.core.designsystem.theme.OmniTheme
@@ -183,6 +184,6 @@ fun OmniAiHubScreen(
                 }
             }
         }
-        Spacer(Modifier.height(OmniTheme.spacing.dockBottomClearance))
+        DockClearanceSpacer()
     }
 }

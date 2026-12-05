@@ -89,6 +89,8 @@ enum class DraftTonePreset { CONCISE, POLITE, FORMAL, BILINGUAL }
 @Serializable
 data class AppSettingsSnapshot(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
+    val refreshRatePolicy: RefreshRatePolicy = RefreshRatePolicy.ADAPTIVE_LTPO,
+    val backgroundSyncMinutes: Int = 15,
     val defaultInboxView: DefaultInboxView = DefaultInboxView.UNIFIED,
     val biometricLockEnabled: Boolean = false,
     val maskNotificationPreview: Boolean = true,
@@ -97,6 +99,7 @@ data class AppSettingsSnapshot(
     val swipeRightActionLabel: String = "归档",
     val swipeLeftActionLabel: String = "稍后处理",
     val undoSendWindowSeconds: Int = 10,
+    val mailSignature: String = "发自 OmniMail Android · 本地加密优先",
     val aiGatewayProvider: String = "DeepSeek / BYOK 本地网关",
     val aiAutoSummaryEnabled: Boolean = false,
     val otpAutoExtractEnabled: Boolean = true,

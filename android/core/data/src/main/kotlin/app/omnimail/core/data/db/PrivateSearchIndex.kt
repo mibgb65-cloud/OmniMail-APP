@@ -63,7 +63,8 @@ internal class PrivateSearchIndex(private val key: () -> SecretKey) {
 
     private fun searchFields(message: MailMessage) = sequenceOf(
         message.subject, message.senderName, message.senderEmail, message.bodyPlain
-    ) + message.attachments.asSequence().map { it.fileName }
+    ) + message.attachments.asSequence().map { it.fileName } +
+        message.labels.asSequence() + message.labels.asSequence().map { "#$it" }
 
     private fun normalize(text: String): String =
         Normalizer.normalize(text, Normalizer.Form.NFKC).lowercase(Locale.ROOT).trim()

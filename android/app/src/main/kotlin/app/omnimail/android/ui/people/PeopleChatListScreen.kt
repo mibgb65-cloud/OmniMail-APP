@@ -39,6 +39,7 @@ import app.omnimail.core.contract.repository.OmniMailRepositoryBundle
 import app.omnimail.core.designsystem.component.ElevatedSheetSurface
 import app.omnimail.core.designsystem.component.OmniSearchBar
 import app.omnimail.core.designsystem.component.SecondaryTopBar
+import app.omnimail.core.designsystem.component.omniSegmentedSheetItem
 import app.omnimail.core.designsystem.theme.OmniTheme
 import app.omnimail.core.designsystem.theme.parseHexColor
 
@@ -94,7 +95,8 @@ fun PeopleChatListScreen(
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             listOf(
-                null to "真人对话 ${threads.count { it.kind == ChatConversationKind.DIRECT }}",
+                null to "全部 ${threads.size}",
+                ChatConversationKind.DIRECT to "真人对话 ${threads.count { it.kind == ChatConversationKind.DIRECT }}",
                 ChatConversationKind.GROUP_DISCUSSION to "多人讨论 ${threads.count { it.kind == ChatConversationKind.GROUP_DISCUSSION }}",
                 ChatConversationKind.SUBSCRIPTION_DIGEST to "通知收纳 ${threads.count { it.kind == ChatConversationKind.SUBSCRIPTION_DIGEST }}"
             ).forEach { (kind, label) ->
@@ -112,8 +114,7 @@ fun PeopleChatListScreen(
 
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            contentPadding = PaddingValues(bottom = 24.dp)
         ) {
             item(key = "vip-row") {
                 ElevatedSheetSurface {
@@ -126,7 +127,13 @@ fun PeopleChatListScreen(
                         Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                             contacts.filter { !it.isBlocked }.forEach { c ->
                                 val av = parseHexColor(c.avatarHex, colors.brandAccent, ensureReadableOnDark = colors.isDark)
-                                Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.clickable(onClick = onOpenContacts)) {
+                                val matchedThread = threads.firstOrNull { it.primaryEmail.equals(c.primaryEmail, true) }
+                                Column(
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    modifier = Modifier.clickable {
+                                        if (matchedThread != null) onOpenChatThread(matchedThread.id) else onOpenContacts()
+                                    }
+                                ) {
                                     Box(
                                         modifier = Modifier.size(44.dp).clip(CircleShape).background(av.copy(alpha = 0.16f))
                                             .border(if (c.isVip) 2.dp else 1.dp, if (c.isVip) av else colors.borderDefault, CircleShape),
@@ -141,19 +148,14 @@ fun PeopleChatListScreen(
                         }
                     }
                 }
+                Spacer(Modifier.height(10.dp))
             }
 
             itemsIndexed(filtered, key = { _, item -> item.id }) { idx, item ->
-                val shape = when {
-                    filtered.size == 1 -> RoundedCornerShape(OmniTheme.radius.elevatedSheet)
-                    idx == 0 -> RoundedCornerShape(topStart = OmniTheme.radius.elevatedSheet, topEnd = OmniTheme.radius.elevatedSheet)
-                    idx == filtered.lastIndex -> RoundedCornerShape(bottomStart = OmniTheme.radius.elevatedSheet, bottomEnd = OmniTheme.radius.elevatedSheet)
-                    else -> RoundedCornerShape(0.dp)
-                }
                 val av = parseHexColor(item.avatarHex, colors.brandAccent, ensureReadableOnDark = colors.isDark)
                 Column(
                     modifier = Modifier.animateItem().fillMaxWidth().padding(horizontal = OmniTheme.spacing.sm)
-                        .clip(shape).background(colors.bgCard).border(1.dp, colors.borderDefault, shape)
+                        .omniSegmentedSheetItem(idx == 0, idx == filtered.lastIndex, colors.bgCard, colors.borderDefault, OmniTheme.radius.elevatedSheet)
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth().clickable { onOpenChatThread(item.id) }.padding(14.dp),

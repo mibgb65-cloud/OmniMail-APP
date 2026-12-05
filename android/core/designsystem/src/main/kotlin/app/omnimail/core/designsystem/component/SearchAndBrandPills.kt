@@ -1,8 +1,9 @@
 package app.omnimail.core.designsystem.component
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,14 +16,19 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
 import app.omnimail.core.contract.model.MailAccount
 import app.omnimail.core.contract.model.SyncHealthState
+import app.omnimail.core.designsystem.theme.OmniMotion
 import app.omnimail.core.designsystem.theme.OmniTheme
+import app.omnimail.core.designsystem.theme.omniClickableScale
 import app.omnimail.core.designsystem.theme.parseHexColor
 
 /**
@@ -79,21 +85,37 @@ private fun BrandPillChip(
     onClick: () -> Unit
 ) {
     val colors = OmniTheme.colors
+    val haptics = LocalHapticFeedback.current
     val shape = RoundedCornerShape(OmniTheme.radius.pill)
-    val bg = if (selected) colors.brandPrimary else colors.bgCard
-    val fg = if (selected) colors.brandPrimaryInk else colors.textInk
-    val border = when {
-        selected -> colors.brandPrimary
-        degraded -> colors.statusWarning
-        else -> colors.borderDefault
-    }
+    val bg by animateColorAsState(
+        targetValue = if (selected) colors.brandPrimary else colors.bgCard,
+        animationSpec = tween(190, easing = OmniMotion.EmphasizedEasing),
+        label = "brandPillBg"
+    )
+    val fg by animateColorAsState(
+        targetValue = if (selected) colors.brandPrimaryInk else colors.textInk,
+        animationSpec = tween(190, easing = OmniMotion.EmphasizedEasing),
+        label = "brandPillFg"
+    )
+    val border by animateColorAsState(
+        targetValue = when {
+            selected -> colors.brandPrimary
+            degraded -> colors.statusWarning
+            else -> colors.borderDefault
+        },
+        animationSpec = tween(190, easing = OmniMotion.EmphasizedEasing),
+        label = "brandPillBorder"
+    )
 
     Row(
         modifier = Modifier
             .clip(shape)
             .background(bg)
             .border(1.dp, border, shape)
-            .clickable(onClick = onClick)
+            .omniClickableScale(pressedScale = 0.94f) {
+                if (!selected) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                onClick()
+            }
             .padding(horizontal = 12.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp)

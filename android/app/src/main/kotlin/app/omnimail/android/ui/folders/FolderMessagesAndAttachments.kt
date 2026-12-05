@@ -41,6 +41,7 @@ import app.omnimail.core.designsystem.component.ElevatedSheetSurface
 import app.omnimail.core.designsystem.component.EmptyInboxZeroCard
 import app.omnimail.core.designsystem.component.MailRowItem
 import app.omnimail.core.designsystem.component.SecondaryTopBar
+import app.omnimail.core.designsystem.component.omniSegmentedSheetItem
 import app.omnimail.core.designsystem.icon.Description
 import app.omnimail.core.designsystem.icon.VerifiedUser
 import app.omnimail.core.designsystem.theme.OmniTheme
@@ -82,15 +83,9 @@ fun FolderMessagesScreen(
                 contentPadding = PaddingValues(bottom = 24.dp)
             ) {
                 itemsIndexed(messages, key = { _, msg -> msg.id }) { idx, msg ->
-                    val shape = when {
-                        messages.size == 1 -> RoundedCornerShape(OmniTheme.radius.elevatedSheet)
-                        idx == 0 -> RoundedCornerShape(topStart = OmniTheme.radius.elevatedSheet, topEnd = OmniTheme.radius.elevatedSheet)
-                        idx == messages.lastIndex -> RoundedCornerShape(bottomStart = OmniTheme.radius.elevatedSheet, bottomEnd = OmniTheme.radius.elevatedSheet)
-                        else -> RoundedCornerShape(0.dp)
-                    }
                     Column(
                         modifier = Modifier.animateItem().fillMaxWidth().padding(horizontal = OmniTheme.spacing.sm)
-                            .clip(shape).background(colors.bgCard).border(1.dp, colors.borderDefault, shape)
+                            .omniSegmentedSheetItem(idx == 0, idx == messages.lastIndex, colors.bgCard, colors.borderDefault, OmniTheme.radius.elevatedSheet)
                     ) {
                         MailRowItem(
                             message = msg,
@@ -119,6 +114,7 @@ fun AttachmentVaultScreen(
     spaceId: String,
     bundle: OmniMailRepositoryBundle,
     onBack: () -> Unit,
+    onNotify: (String) -> Unit = {},
     onOpenSourceMail: (String) -> Unit
 ) {
     val colors = OmniTheme.colors
@@ -155,10 +151,11 @@ fun AttachmentVaultScreen(
                             Text("${att.sizeLabel} · ${att.safePreviewSummary}", style = OmniTheme.typography.captionSummary, color = colors.textSecondary)
                         }
                         Column(horizontalAlignment = Alignment.End) {
+                            val cached = att.isCachedLocally
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Icons.Rounded.VerifiedUser, contentDescription = null, tint = colors.statusSuccess, modifier = Modifier.size(13.dp))
+                                Icon(Icons.Rounded.VerifiedUser, contentDescription = null, tint = if (cached) colors.statusSuccess else colors.brandAccent, modifier = Modifier.size(13.dp))
                                 Spacer(Modifier.width(2.dp))
-                                Text("已缓存", style = OmniTheme.typography.microTabular, color = colors.statusSuccess)
+                                Text(if (cached) "已缓存" else "待拉取", style = OmniTheme.typography.microTabular, color = if (cached) colors.statusSuccess else colors.brandAccent)
                             }
                             Text(
                                 text = "溯源原信 >",
@@ -173,5 +170,6 @@ fun AttachmentVaultScreen(
         }
     }
 
-    previewTarget?.let { AttachmentSafePreviewSheet(it) { previewTarget = null } }
+    val latestTarget = previewTarget?.let { t -> attachments.firstOrNull { it.id == t.id } ?: t }
+    latestTarget?.let { AttachmentSafePreviewSheet(it, bundle, onNotify) { previewTarget = null } }
 }

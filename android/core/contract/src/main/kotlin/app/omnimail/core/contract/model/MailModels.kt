@@ -30,7 +30,15 @@ data class MailAttachment(
     val mimeType: String,
     val sizeLabel: String,
     val isCachedLocally: Boolean = true,
-    val safePreviewSummary: String = ""
+    val safePreviewSummary: String = "",
+    val remoteFetchLocator: String = ""
+)
+
+class DecryptedAttachmentPayload(
+    val attachmentId: String,
+    val fileName: String,
+    val mimeType: String,
+    val bytes: ByteArray
 )
 
 @Serializable
@@ -71,6 +79,7 @@ data class MailMessage(
     val subject: String,
     val snippet: String,
     val bodyPlain: String,
+    val bodyHtml: String = "",
     val translatedParagraphs: List<String> = emptyList(),
     val timestampEpochMs: Long,
     val timeLabel: String,

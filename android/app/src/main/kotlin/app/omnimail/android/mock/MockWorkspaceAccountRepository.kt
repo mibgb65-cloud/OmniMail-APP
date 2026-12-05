@@ -1,11 +1,13 @@
 package app.omnimail.android.mock
 
+import app.omnimail.core.contract.model.AccountAuthKind
 import app.omnimail.core.contract.model.ConnectionProbeReport
 import app.omnimail.core.contract.model.HandshakeStage
 import app.omnimail.core.contract.model.HandshakeStepResult
 import app.omnimail.core.contract.model.MailAccount
 import app.omnimail.core.contract.model.MailProviderPreset
 import app.omnimail.core.contract.model.MailProviderType
+import app.omnimail.core.contract.model.OAuthAuthSession
 import app.omnimail.core.contract.model.SyncHealthState
 import app.omnimail.core.contract.model.WorkspaceProfile
 import app.omnimail.core.contract.repository.WorkspaceAccountRepository
@@ -134,5 +136,41 @@ internal class MockWorkspaceAccountRepository(
         store.accounts.value = store.accounts.value.filterNot { it.id == accountId }
         store.messages.value = store.messages.value.filterNot { it.accountId == accountId }
         store.syncWorkspaceUnreadCounters()
+    }
+
+    override suspend fun startOAuthSession(
+        provider: MailProviderType,
+        clientId: String,
+        loginHint: String
+    ): OAuthAuthSession {
+        require(clientId.trim().length >= 8) { "请填写有效 OAuth Client ID" }
+        return OAuthAuthSession(
+            state = "mock-state",
+            authorizeUrl = "https://accounts.example.com/oauth2/auth?state=mock-state",
+            redirectUri = "app.omnimail.android:/oauth2redirect",
+            provider = provider
+        )
+    }
+
+    override suspend fun completeOAuthSession(
+        spaceId: String,
+        displayName: String,
+        callbackUri: String
+    ): MailAccount {
+        require("code=" in callbackUri) { "未获取到 OAuth 授权码" }
+        val account = MailAccount(
+            id = "acc-oauth-${System.currentTimeMillis()}",
+            spaceId = spaceId,
+            displayName = displayName.ifBlank { "OAuth2 邮箱" },
+            email = "oauth.mock@gmail.com",
+            provider = MailProviderType.GMAIL,
+            authKind = AccountAuthKind.OAUTH2_PKCE,
+            brandColorHex = "#EA4335",
+            unreadCount = 0,
+            syncState = SyncHealthState.HEALTHY,
+            statusNote = "OAuth2 PKCE 授权就绪"
+        )
+        store.accounts.value = store.accounts.value + account
+        return account
     }
 }

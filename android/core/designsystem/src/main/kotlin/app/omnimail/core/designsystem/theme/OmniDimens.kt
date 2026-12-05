@@ -17,7 +17,7 @@ data class OmniSpacingTokens(
     val xl: Dp = 20.dp,
     val xxl: Dp = 24.dp,
     val sheetHorizontalMargin: Dp = 8.dp,
-    val dockBottomClearance: Dp = 88.dp
+    val dockBottomClearance: Dp = 104.dp
 )
 
 @Immutable

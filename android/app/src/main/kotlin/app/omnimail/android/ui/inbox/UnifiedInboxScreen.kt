@@ -1,5 +1,6 @@
 package app.omnimail.android.ui.inbox
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -38,6 +39,7 @@ import app.omnimail.core.contract.model.MailFilterSegment
 import app.omnimail.core.contract.model.SyncHealthState
 import app.omnimail.core.designsystem.component.AccountBrandPillsRow
 import app.omnimail.core.designsystem.component.AiDigestBanner
+import app.omnimail.core.designsystem.component.DockClearanceSpacer
 import app.omnimail.core.designsystem.component.ElevatedSheetSurface
 import app.omnimail.core.designsystem.component.EmptyInboxZeroCard
 import app.omnimail.core.designsystem.component.MailRowItem
@@ -45,6 +47,7 @@ import app.omnimail.core.designsystem.component.OfflineLocalFirstBanner
 import app.omnimail.core.designsystem.component.OmniSearchBar
 import app.omnimail.core.designsystem.component.SegmentedFilterBar
 import app.omnimail.core.designsystem.component.WorkspaceHeader
+import app.omnimail.core.designsystem.component.omniSegmentedSheetItem
 import app.omnimail.core.designsystem.icon.SyncProblem
 import app.omnimail.core.designsystem.theme.OmniTheme
 
@@ -85,8 +88,7 @@ fun UnifiedInboxScreen(
         it.syncState == SyncHealthState.DEGRADED || it.syncState == SyncHealthState.AUTH_EXPIRED
     }
     val workspace = state.activeWorkspace
-    val topSheetShape = RoundedCornerShape(topStart = OmniTheme.radius.elevatedSheet, topEnd = OmniTheme.radius.elevatedSheet)
-    val bottomSheetShape = RoundedCornerShape(bottomStart = OmniTheme.radius.elevatedSheet, bottomEnd = OmniTheme.radius.elevatedSheet)
+    val sheetRadius = OmniTheme.radius.elevatedSheet
 
     PullToRefreshBox(
         isRefreshing = state.isRefreshing,
@@ -105,11 +107,10 @@ fun UnifiedInboxScreen(
                     workspaceAvatarText = workspace?.name?.take(1) ?: "工",
                     workspaceAccentHex = workspace?.accentHex ?: "#2563EB",
                     hasSyncIssue = degradedAccount != null || state.settings.offlineModeSimulated,
+                    compactMode = isDualPane,
                     onWorkspaceClick = onOpenWorkspaceSheet
                 )
-                if (state.settings.offlineModeSimulated) {
-                    OfflineLocalFirstBanner(state.outboxJobs.size, onDisableOfflineSimulation)
-                }
+                if (state.settings.offlineModeSimulated) OfflineLocalFirstBanner(state.outboxJobs.size, onDisableOfflineSimulation)
                 if (degradedAccount != null) {
                     Row(
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)
@@ -126,14 +127,15 @@ fun UnifiedInboxScreen(
                 Spacer(Modifier.height(4.dp))
                 OmniSearchBar("", {}, readOnlyTrigger = true, onSearchBarClick = onOpenSearch, onFilterClick = onOpenFilterSheet)
                 AccountBrandPillsRow(state.accounts, state.selectedAccountId, onSelectAccount)
-                if (state.batchSelectedIds.isNotEmpty()) {
-                    BatchSelectionActionBar(state.batchSelectedIds.size, onClearBatch, onMarkAllRead, onBatchArchive, onBatchDelete, onOpenAiHub)
-                } else {
-                    AiDigestBanner(
-                        title = "Omni AI 今日待办提炼",
-                        summary = "林知夏待中午前确认 24dp 底栏定稿 · PR #418 等待合并审批",
-                        onClick = onOpenAiHub
-                    )
+                AnimatedContent(targetState = state.batchSelectedIds.isNotEmpty(), label = "inboxTopBanner") { inBatchMode ->
+                    if (inBatchMode) {
+                        BatchSelectionActionBar(state.batchSelectedIds.size, onClearBatch, onMarkAllRead, onBatchArchive, onBatchDelete, onOpenAiHub)
+                    } else {
+                        val unread = state.inboxMessages.filter { it.isUnread }
+                        val digestSummary = if (unread.isEmpty()) "当前视图无待处理未读信件 · 点击进入跨邮箱溯源问答"
+                        else unread.take(2).joinToString(" · ") { "${it.senderName.substringBefore(" ").trim()}：${it.subject.take(18)}" }
+                        AiDigestBanner(title = "Omni AI 今日待办提炼", summary = digestSummary, onClick = onOpenAiHub)
+                    }
                 }
                 Spacer(Modifier.height(4.dp))
             }
@@ -156,7 +158,7 @@ fun UnifiedInboxScreen(
                 item(key = "sheet-filter-bar") {
                     Column(
                         modifier = Modifier.fillMaxWidth().padding(horizontal = OmniTheme.spacing.sm)
-                            .clip(topSheetShape).background(colors.bgCard).border(1.dp, colors.borderDefault, topSheetShape)
+                            .omniSegmentedSheetItem(true, false, colors.bgCard, colors.borderDefault, sheetRadius)
                     ) {
                         SegmentedFilterBar(state.selectedSegment, onSelectSegment, onOpenPeopleChat, onMarkAllRead)
                         HorizontalDivider(color = colors.borderDefault)
@@ -164,10 +166,9 @@ fun UnifiedInboxScreen(
                 }
                 itemsIndexed(state.inboxMessages, key = { _, msg -> msg.id }) { idx, msg ->
                     val isLast = idx == state.inboxMessages.lastIndex
-                    val rowShape = if (isLast) bottomSheetShape else RoundedCornerShape(0.dp)
                     Column(
                         modifier = Modifier.animateItem().fillMaxWidth().padding(horizontal = OmniTheme.spacing.sm)
-                            .clip(rowShape).background(colors.bgCard).border(1.dp, colors.borderDefault, rowShape)
+                            .omniSegmentedSheetItem(false, isLast, colors.bgCard, colors.borderDefault, sheetRadius)
                     ) {
                         MailRowItem(
                             message = msg,
@@ -192,7 +193,7 @@ fun UnifiedInboxScreen(
             }
 
             item(key = "dock-clearance") {
-                Box(Modifier.height(OmniTheme.spacing.dockBottomClearance))
+                DockClearanceSpacer()
             }
         }
     }

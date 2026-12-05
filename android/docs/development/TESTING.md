@@ -5,11 +5,12 @@
 
 ## 当前自动化单测矩阵
 
-- **`:core:data:testDebugUnitTest`**（33 项单元测试）：
+- **`:core:data:testDebugUnitTest`**（44 项单元测试）：
   - `PrivacyAndBusinessTest`：验证 5 步 `PrivacyGuard` 私钥/钓鱼永久硬拦截、验证码 `[REDACTED_CODE]` 打码、动态码提取、中英文邮件历史引用剥离、重复联系人 `+alias` 识别合并与 RFC3834 防循环判定。
-  - `SecurityAndProbeTest`：验证输入边界校验、Gmail 16 位应用专用密码去空格规范化、公网主机 SSRF 拦截与 4 阶段连接握手探测报告。
+  - `SecurityAndProbeTest`：验证输入边界校验、应用专用密码去空格规范化、公网主机 SSRF 拦截与 4 阶段连接握手探测报告。
   - `HttpAdaptersTest`：通过 `MockWebServer` 验证 JMAP Session / Submission、OpenAI 兼容 BYOK 网关与免密翻译客户端。
-  - `ImapMessageTest`：验证 IMAP 报文头、MIME 解码与 `.ics` 日历邀请解析。
-  - `RepositoryIntegrationTest` & `SandboxCompatibilityTest`：验证多空间切换、HMAC 私有分词全文搜索与组合过滤、邮件归档/稍后处理/撤销、Outbox 撤回与异常修复重试、离线沙盒握手及跨词 AI 溯源问答。
-- **`:app:testDebugUnitTest`**：
-  - `MockBundleAndViewModelTest`：验证 `MockOmniMailRepositoryBundle`、`OmniSessionViewModel` 导航栈、空间锁屏切换、防呆守卫与外部 `mailto:` / `ACTION_SEND` Intent 解析。
+  - `ImapMessageTest` & `HtmlSandboxAndAttachmentTest`：验证 IMAP 报文头、相邻 RFC 2047 编码块合并与 `GB2312/GBK` 中文正文解码、网易登录前后 RFC2971 `ID` 与多行 `* SEARCH` / `UID SEARCH ALL` 老邮件回退、SMTP `AUTH PLAIN → LOGIN` 协商回退、`.ics` 日历邀请解析、SPF/DKIM/DMARC 仿冒预警、`HtmlMailSandboxSanitizer` 脚本剥离与追踪器拦截/放行、内联 `cid:` Data URI 映射、附件按需加密缓存及零敏感信息诊断报告审计。
+  - `LiveBackendReadinessTest`：验证纯 HTML 邮件正文脱敏转纯文本、加密附件仓落盘与 RFC 5322 `multipart/mixed` 封装、已发送归档、Gmail 465→587 自动回退、清空内置演示数据以及 OAuth2 PKCE 令牌交换与 Gmail REST / Microsoft Graph HTTPS 发信回退。
+  - `RepositoryIntegrationTest`、`SandboxCompatibilityTest` & `CacheAndCitationTest`：验证多空间切换、HMAC 私有分词全文搜索与组合过滤、邮件归档/稍后处理/撤销、Outbox 撤回与异常修复重试、离线沙盒握手及跨词 AI 溯源问答。
+- **`:app:testDebugUnitTest`**（8 项单元测试）：
+  - `MockBundleAndViewModelTest`：验证 `MockOmniMailRepositoryBundle`、`OmniSessionViewModel` 导航栈与共享轴 `targetContentZIndex`、120Hz/LTPO 同分辨率刷新率档位协商、外部 OAuth2 PKCE `oauth2redirect` 回调接入、私密空间系统通知脱敏与验证码快捷动作裁决、空间锁屏切换与防呆守卫。

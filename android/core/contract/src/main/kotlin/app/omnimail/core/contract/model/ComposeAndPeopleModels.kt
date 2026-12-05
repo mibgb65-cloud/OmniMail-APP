@@ -6,6 +6,15 @@ import kotlinx.serialization.Serializable
 enum class OutboxJobState { QUEUED_UNDOABLE, SCHEDULED, SENDING, FAILED_RETRYABLE, SENT }
 
 @Serializable
+data class StagedAttachmentRef(
+    val id: String,
+    val fileName: String,
+    val mimeType: String,
+    val sizeBytes: Long,
+    val sizeLabel: String
+)
+
+@Serializable
 data class ComposeDraft(
     val id: String,
     val spaceId: String,
@@ -17,6 +26,7 @@ data class ComposeDraft(
     val subject: String = "",
     val body: String = "",
     val attachmentNames: List<String> = emptyList(),
+    val attachmentRefs: List<StagedAttachmentRef> = emptyList(),
     val scheduledEpochMs: Long? = null,
     val replyToMessageId: String? = null
 )

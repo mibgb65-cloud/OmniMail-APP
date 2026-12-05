@@ -3,18 +3,7 @@ package app.omnimail.android.ui.compose
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -92,10 +81,14 @@ fun OutboxQueueScreen(
                                 },
                                 onRetry = {
                                     scope.launch {
-                                        runCatching {
-                                            bundle.workspaceAccounts.repairAccountCredential(job.accountId, "repaired-smtp-token")
-                                            bundle.composeOutbox.retryFailedOutboxJob(job.id)
-                                        }.onSuccess { onNotify("SMTP 凭据已修复，邮件重新投递成功") }
+                                        runCatching { bundle.composeOutbox.retryFailedOutboxJob(job.id) }
+                                            .onSuccess { retried ->
+                                                when {
+                                                    retried == null -> onNotify("当前任务需先核对服务端状态，暂不可直接重投")
+                                                    retried.state == OutboxJobState.FAILED_RETRYABLE -> onNotify("请先在顶部横幅或设置中更新账户授权码后再重发")
+                                                    else -> onNotify("已重新加入待发送队列")
+                                                }
+                                            }
                                             .onFailure { onNotify(it.message ?: "重发未通过校验") }
                                     }
                                 }
@@ -150,11 +143,17 @@ private fun OutboxJobCard(
         if (job.scheduledLabel.isNotBlank()) {
             Text(job.scheduledLabel, style = OmniTheme.typography.microTabular, color = colors.brandAccent)
         }
-        if (job.diagnosticMessage.isNotBlank()) {
-            Text(job.diagnosticMessage, style = OmniTheme.typography.captionSummary, color = if (isFailed) colors.statusDanger else colors.statusSuccess)
+        val sendingNow = job.state == OutboxJobState.SENDING || (isUndoable && job.undoRemainingSeconds <= 0)
+        val statusHint = when {
+            sendingNow -> "正在通过加密通道投递至发件服务器..."
+            job.state == OutboxJobState.SENT && job.diagnosticMessage.isBlank() -> "已安全投递至邮件服务器 · 已归档至已发送"
+            else -> job.diagnosticMessage
+        }
+        if (statusHint.isNotBlank()) {
+            Text(statusHint, style = OmniTheme.typography.captionSummary, color = if (isFailed) colors.statusDanger else if (sendingNow) colors.brandAccent else colors.statusSuccess)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (isUndoable || isScheduled) {
+            if ((isUndoable && job.undoRemainingSeconds > 0) || isScheduled) {
                 Row(
                     modifier = Modifier.clip(RoundedCornerShape(OmniTheme.radius.pill)).background(colors.brandPrimary)
                         .clickable(onClick = onCancelUndo).padding(horizontal = 12.dp, vertical = 6.dp),
@@ -173,7 +172,7 @@ private fun OutboxJobCard(
                 ) {
                     Icon(Icons.Rounded.Refresh, contentDescription = null, tint = colors.bgCard, modifier = Modifier.size(14.dp))
                     Spacer(Modifier.width(4.dp))
-                    Text("修复授权码并重发", style = OmniTheme.typography.microTabular, color = colors.bgCard)
+                    Text("重新发送", style = OmniTheme.typography.microTabular, color = colors.bgCard)
                 }
             }
         }
@@ -193,7 +192,7 @@ internal fun MissingAttachmentGuardDialog(
         onDismissRequest = onDismiss,
         title = { Text("漏添附件防呆守卫提醒") },
         text = { Text("检测到邮件正文提及了「附件」，但当前尚未挂载任何本地文件。是否先补充附件再发送？") },
-        confirmButton = { TextButton(onClick = onAddAttachment) { Text("补充模拟附件") } },
+        confirmButton = { TextButton(onClick = onAddAttachment) { Text("选择本地附件") } },
         dismissButton = { TextButton(onClick = onSendAnyway) { Text("仍直接发送") } }
     )
 }

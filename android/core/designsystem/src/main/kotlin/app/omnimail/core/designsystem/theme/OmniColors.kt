@@ -3,6 +3,7 @@ package app.omnimail.core.designsystem.theme
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 
 /**
@@ -124,7 +125,16 @@ fun parseHexColor(
         else -> null
     }
     val raw = parsed?.let { Color(it) } ?: fallback
-    return if (ensureReadableOnDark && raw.luminance() < 0.22f) Color(0xFF94A3B8) else raw
+    if (!ensureReadableOnDark) return raw
+    val maxCh = maxOf(raw.red, raw.green, raw.blue)
+    val minCh = minOf(raw.red, raw.green, raw.blue)
+    val chroma = maxCh - minCh
+    if (chroma < 0.08f && raw.luminance() < 0.25f) return Color(0xFF94A3B8)
+    val lum = raw.luminance()
+    return if (lum < 0.26f) {
+        val boost = ((0.30f - lum) * 1.45f).coerceIn(0.22f, 0.44f)
+        lerp(raw, Color.White, boost)
+    } else raw
 }
 
 val LocalOmniColors = staticCompositionLocalOf { LightOmniColorTokens }

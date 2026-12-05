@@ -35,9 +35,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
+import app.omnimail.android.BuildConfig
 import app.omnimail.android.ui.navigation.SettingsSubpageKind
 import app.omnimail.android.ui.state.OmniSessionUiState
 import app.omnimail.core.contract.model.ThemeMode
+import app.omnimail.core.designsystem.component.DockClearanceSpacer
 import app.omnimail.core.designsystem.component.ElevatedSheetSurface
 import app.omnimail.core.designsystem.component.WorkspaceHeader
 import app.omnimail.core.designsystem.theme.OmniTheme
@@ -48,6 +50,7 @@ import app.omnimail.core.designsystem.theme.OmniTheme
 @Composable
 fun SettingsHomeScreen(
     state: OmniSessionUiState,
+    isDualPane: Boolean = false,
     onOpenWorkspaceSheet: () -> Unit,
     onOpenSubpage: (SettingsSubpageKind) -> Unit
 ) {
@@ -68,6 +71,7 @@ fun SettingsHomeScreen(
             subtitle = "${ws?.name ?: "工作空间"} · ${state.accounts.size} 个账号 · $themeName",
             workspaceAvatarText = ws?.name?.take(1) ?: "工",
             workspaceAccentHex = ws?.accentHex ?: "#2563EB",
+            compactMode = isDualPane,
             onWorkspaceClick = onOpenWorkspaceSheet
         )
 
@@ -112,12 +116,12 @@ fun SettingsHomeScreen(
                     onOpenSubpage(SettingsSubpageKind.STORAGE_WIDGET)
                 }
                 HorizontalDivider(color = colors.borderDefault, modifier = Modifier.padding(start = 56.dp))
-                SettingsEntryRow(Icons.Rounded.Info, SettingsSubpageKind.ABOUT_DIAGNOSTICS, "v0.1.0") {
+                SettingsEntryRow(Icons.Rounded.Info, SettingsSubpageKind.ABOUT_DIAGNOSTICS, "v${BuildConfig.VERSION_NAME}") {
                     onOpenSubpage(SettingsSubpageKind.ABOUT_DIAGNOSTICS)
                 }
             }
         }
-        Spacer(Modifier.height(OmniTheme.spacing.dockBottomClearance))
+        DockClearanceSpacer()
     }
 }
 

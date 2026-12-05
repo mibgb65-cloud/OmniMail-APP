@@ -3,6 +3,7 @@ package app.omnimail.core.contract.repository
 import app.omnimail.core.contract.model.AppSettingsSnapshot
 import app.omnimail.core.contract.model.ComposeDraft
 import app.omnimail.core.contract.model.ConnectionProbeReport
+import app.omnimail.core.contract.model.DecryptedAttachmentPayload
 import app.omnimail.core.contract.model.MailAccount
 import app.omnimail.core.contract.model.MailAttachment
 import app.omnimail.core.contract.model.MailFilterSegment
@@ -11,8 +12,10 @@ import app.omnimail.core.contract.model.MailMessage
 import app.omnimail.core.contract.model.MailProviderPreset
 import app.omnimail.core.contract.model.MailProviderType
 import app.omnimail.core.contract.model.MailSearchQuery
+import app.omnimail.core.contract.model.OAuthAuthSession
 import app.omnimail.core.contract.model.OutboxJob
 import app.omnimail.core.contract.model.PreSendGuardResult
+import app.omnimail.core.contract.model.StagedAttachmentRef
 import app.omnimail.core.contract.model.SystemFolderKind
 import app.omnimail.core.contract.model.ThemeMode
 import app.omnimail.core.contract.model.WorkspaceProfile
@@ -41,6 +44,10 @@ interface WorkspaceAccountRepository {
     ): MailAccount
     suspend fun repairAccountCredential(accountId: String, newSecret: String): Boolean
     suspend fun removeAccount(accountId: String)
+    suspend fun startOAuthSession(provider: MailProviderType, clientId: String, loginHint: String = ""): OAuthAuthSession =
+        throw UnsupportedOperationException("当前环境未启用 OAuth2 会话")
+    suspend fun completeOAuthSession(spaceId: String, displayName: String, callbackUri: String): MailAccount =
+        throw UnsupportedOperationException("当前环境未启用 OAuth2 回调")
 }
 
 interface MailRepository {
@@ -61,6 +68,8 @@ interface MailRepository {
     suspend fun moveToTrash(messageIds: List<String>)
     suspend fun undoLastMailAction(messageIds: List<String>)
     suspend fun refreshSync(spaceId: String, accountId: String? = null): Int
+    suspend fun ensureAttachmentCached(messageId: String, attachmentId: String): MailAttachment? = null
+    suspend fun loadCachedAttachment(messageId: String, attachmentId: String): DecryptedAttachmentPayload? = null
 }
 
 interface ComposeOutboxRepository {
@@ -70,6 +79,8 @@ interface ComposeOutboxRepository {
     suspend fun enqueueSend(draft: ComposeDraft): OutboxJob
     suspend fun cancelUndoableOutboxJob(jobId: String): Boolean
     suspend fun retryFailedOutboxJob(jobId: String): OutboxJob?
+    suspend fun stageAttachment(spaceId: String, fileName: String, mimeType: String, bytes: ByteArray): StagedAttachmentRef =
+        StagedAttachmentRef("att-${fileName.hashCode()}", fileName, mimeType, bytes.size.toLong(), "${(bytes.size / 1024).coerceAtLeast(1)} KB")
 }
 
 interface SettingsSecurityRepository {
@@ -78,5 +89,8 @@ interface SettingsSecurityRepository {
     suspend fun updateSettings(transform: (AppSettingsSnapshot) -> AppSettingsSnapshot)
     suspend fun putEncryptedSecret(key: String, plainValue: String)
     suspend fun hasEncryptedSecret(key: String): Boolean
+    suspend fun readConfigValue(key: String): String = ""
     suspend fun clearWorkspaceLocalCache(spaceId: String)
+    suspend fun clearDemoSeedData(): Int = 0
+    suspend fun buildSanitizedDiagnosticReport(versionName: String): String = "OmniMail Android v$versionName (0 PII)"
 }
