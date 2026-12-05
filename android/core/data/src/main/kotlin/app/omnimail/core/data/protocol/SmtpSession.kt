@@ -2,6 +2,8 @@ package app.omnimail.core.data.protocol
 
 import app.omnimail.core.contract.model.ComposeDraft
 import app.omnimail.core.contract.model.MailProviderType
+import app.omnimail.core.data.network.ProxyUnreachableException
+import app.omnimail.core.data.network.ResolvedNetworkRoute
 import java.io.EOFException
 import java.io.IOException
 import java.net.SocketException
@@ -14,11 +16,13 @@ import javax.net.ssl.SSLException
 internal fun openSmtpWithFallback(
     endpoints: MailEndpoints,
     provider: MailProviderType? = null,
-    connector: (MailEndpoints) -> SmtpSession = ::smtpSession
+    route: ResolvedNetworkRoute = ResolvedNetworkRoute.ForceDirect,
+    connector: (MailEndpoints) -> SmtpSession = { smtpSession(it, route) }
 ): SmtpSession {
     return try {
         connector(endpoints)
     } catch (firstError: IOException) {
+        if (firstError is ProxyUnreachableException) throw firstError
         val canFallback = endpoints.smtpPort == 465 && firstError !is SSLException &&
             provider != MailProviderType.FASTMAIL_JMAP &&
             (firstError is SocketTimeoutException || firstError is EOFException || firstError is SocketException)
@@ -27,10 +31,13 @@ internal fun openSmtpWithFallback(
     }
 }
 
-internal fun smtpSession(endpoints: MailEndpoints): SmtpSession {
+internal fun smtpSession(
+    endpoints: MailEndpoints,
+    route: ResolvedNetworkRoute = ResolvedNetworkRoute.ForceDirect
+): SmtpSession {
     val startTls = endpoints.smtpPort in setOf(25, 587)
-    val socket = if (startTls) plainSocket(endpoints.smtp, endpoints.smtpPort)
-    else secureSocket(endpoints.smtp, endpoints.smtpPort)
+    val socket = if (startTls) plainSocket(endpoints.smtp, endpoints.smtpPort, route)
+    else secureSocket(endpoints.smtp, endpoints.smtpPort, route)
     try {
         socket.soTimeout = 15_000
         var session = SmtpSession(MailWire(socket, timeoutSeconds = 45L))

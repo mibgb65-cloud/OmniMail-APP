@@ -21,11 +21,9 @@ internal class MailChannels(
     private val vault: CredentialVault,
     private val attachmentStore: AttachmentBlobStorage = InMemoryAttachmentStore(),
     private val oauthClient: OAuthPkceAndHttpsClient = OAuthPkceAndHttpsClient(HttpClientFactory.publicGateway()),
+    private val resolveRoute: suspend (String, String) -> ResolvedNetworkRoute = { _, _ -> ResolvedNetworkRoute.ForceDirect },
     private val onNewInboxMessages: suspend (String, List<MailMessage>) -> Unit = { _, _ -> }
 ) : OutboxTransport {
-    private val publicHttp = HttpClientFactory.publicGateway()
-    private val jmap = JmapInboxClient(publicHttp)
-    private val jmapSubmission = JmapSubmissionClient(publicHttp)
     private val imap = ImapInboxClient()
 
     override suspend fun send(draft: ComposeDraft): Delivery = withContext(Dispatchers.IO) {
@@ -45,30 +43,37 @@ internal class MailChannels(
         val (account, config) = details
         if (config.blocksLiveTransport(account.email)) return@withContext Delivery.Failed("本地沙盒账号不进行真实投递")
 
-        val key = resolveActiveSecret(account) ?: return@withContext Delivery.Failed("没有已验证的发信凭据")
         try {
+            val route = resolveRoute(account.spaceId, account.id)
+            val key = resolveActiveSecret(account, route) ?: return@withContext Delivery.Failed("没有已验证的发信凭据")
             PreSendInspector.validate(draft, sending = true)
             val endpoint = endpoints(account.email, account.provider, config.imapOverride, config.smtpOverride)
             endpoint.jmapUrl?.let {
                 if (payloads.isNotEmpty()) return@withContext Delivery.Failed("JMAP 通道暂仅支持无附件投递")
-                return@withContext jmapSubmission.send(InputBoundaryValidator.httpsEndpoint(it), account.email, key, draft)
+                return@withContext JmapSubmissionClient(ProxyRouteResolver.httpClientFor(route))
+                    .send(InputBoundaryValidator.httpsEndpoint(it), account.email, key, draft)
             }
             return@withContext try {
-                openSmtpWithFallback(endpoint, account.provider).use {
+                openSmtpWithFallback(endpoint, account.provider, route).use {
                     it.authenticate(account.email, key, account.provider)
                     it.send(account.email, draft, payloads)
                 }
                 Delivery.Sent
             } catch (smtpConnectErr: IOException) {
-                if (smtpConnectErr is SmtpDeliveryUncertain || smtpConnectErr is ProbeAuthRejected) throw smtpConnectErr
-                // 尚未进入 DATA 阶段，OAuth 账号可安全回退 HTTPS 发信 API（Gmail REST / Microsoft Graph）
-                val httpsToken = resolveHttpsFallbackToken(account)
+                if (smtpConnectErr is SmtpDeliveryUncertain || smtpConnectErr is ProbeAuthRejected ||
+                    smtpConnectErr is ProxyUnreachableException
+                ) throw smtpConnectErr
+                val httpsToken = resolveHttpsFallbackToken(account, route)
                 if (httpsToken != null) {
-                    oauthClient.sendViaHttpsApi(account.provider, httpsToken, account.email, draft, payloads)
+                    oauthClient.sendViaHttpsApi(account.provider, httpsToken, account.email, draft, payloads, route)
                 } else throw smtpConnectErr
             }
         } catch (failure: IOException) {
             when {
+                failure is ProxyUnreachableException -> {
+                    setHealth(account, SyncHealthState.OFFLINE_CACHED, "专用代理不可达，已阻断直连")
+                    Delivery.Failed("专用代理不可达，已阻断直连并保留待发任务")
+                }
                 failure is ProbeAuthRejected || failure is RemoteServiceException && failure.failure == RemoteFailure.AUTH -> {
                     setHealth(account, SyncHealthState.AUTH_EXPIRED, "发信凭据被拒绝")
                     Delivery.Failed("发信凭据被拒绝，请修复账号凭据")
@@ -91,11 +96,16 @@ internal class MailChannels(
             get<EndpointConfig>(META, endpointKey(account.id)) ?: EndpointConfig(null, null)
         }
         if (config.blocksLiveTransport(account.email)) return 0
-        val key = resolveActiveSecret(account) ?: return 0
         val messages = try {
+            val route = resolveRoute(account.spaceId, account.id)
+            val key = resolveActiveSecret(account, route) ?: return 0
             val endpoint = endpoints(account.email, account.provider, config.imapOverride, config.smtpOverride)
-            if (endpoint.jmapUrl == null) imap.fetch(endpoint, account, key, days)
-            else jmap.fetch(InputBoundaryValidator.httpsEndpoint(endpoint.jmapUrl), account, key, days)
+            if (endpoint.jmapUrl == null) imap.fetch(endpoint, account, key, days, route)
+            else JmapInboxClient(ProxyRouteResolver.httpClientFor(route))
+                .fetch(InputBoundaryValidator.httpsEndpoint(endpoint.jmapUrl), account, key, days)
+        } catch (_: ProxyUnreachableException) {
+            setHealth(account, SyncHealthState.OFFLINE_CACHED, "专用代理不可达，已阻断直连并保持离线缓存")
+            return 0
         } catch (failure: RemoteServiceException) {
             val state = if (failure.failure == RemoteFailure.AUTH) SyncHealthState.AUTH_EXPIRED else SyncHealthState.DEGRADED
             setHealth(account, state, failure.message.orEmpty())
@@ -137,13 +147,16 @@ internal class MailChannels(
         return inserted.size
     }
 
-    internal suspend fun resolveActiveSecret(account: MailAccount): String? {
+    internal suspend fun resolveActiveSecret(
+        account: MailAccount,
+        route: ResolvedNetworkRoute = ResolvedNetworkRoute.ForceDirect
+    ): String? {
         val rawBundle = vault.get(account.spaceId, oauthBundleKey(account.id))
         if (rawBundle != null) {
             val bundle = runCatching { Json.decodeFromString(StoredOAuthBundle.serializer(), rawBundle) }.getOrNull()
             if (bundle != null) {
                 val refreshed = if (bundle.expiryEpochMs in 1..(System.currentTimeMillis() + 90_000L)) {
-                    runCatching { oauthClient.refreshAccessToken(bundle, forOutlookGraph = false) }.getOrDefault(bundle).also {
+                    runCatching { oauthClient.refreshAccessToken(bundle, forOutlookGraph = false, route = route) }.getOrDefault(bundle).also {
                         vault.put(account.spaceId, oauthBundleKey(account.id), Json.encodeToString(StoredOAuthBundle.serializer(), it))
                         vault.put(account.spaceId, accountKey(account.id), it.accessToken)
                     }
@@ -154,14 +167,14 @@ internal class MailChannels(
         return vault.get(account.spaceId, accountKey(account.id))
     }
 
-    private suspend fun resolveHttpsFallbackToken(account: MailAccount): String? {
+    private suspend fun resolveHttpsFallbackToken(account: MailAccount, route: ResolvedNetworkRoute): String? {
         val rawBundle = vault.get(account.spaceId, oauthBundleKey(account.id)) ?: return null
         val bundle = runCatching { Json.decodeFromString(StoredOAuthBundle.serializer(), rawBundle) }.getOrNull() ?: return null
         return if (account.provider == MailProviderType.GMAIL) {
-            resolveActiveSecret(account)
+            resolveActiveSecret(account, route)
         } else if (account.provider == MailProviderType.OUTLOOK) {
             val updated = if (bundle.graphAccessToken.isBlank() || bundle.graphExpiryEpochMs <= System.currentTimeMillis() + 90_000L) {
-                runCatching { oauthClient.refreshAccessToken(bundle, forOutlookGraph = true) }.getOrDefault(bundle).also {
+                runCatching { oauthClient.refreshAccessToken(bundle, forOutlookGraph = true, route = route) }.getOrDefault(bundle).also {
                     vault.put(account.spaceId, oauthBundleKey(account.id), Json.encodeToString(StoredOAuthBundle.serializer(), it))
                 }
             } else bundle

@@ -151,7 +151,10 @@ fun MailDetailScreen(
                         }
                     }
                     if (msg.bodyHtml.isNotBlank() && !plainSourceMode) {
-                        MailHtmlSandboxWebView(msg.id, msg.bodyHtml, msg.bodyPlain, allowRemoteImages, msg.securityLevel) { onNotify("高危钓鱼邮件已拦截外部跳转") }
+                        MailHtmlSandboxWebView(
+                            msg.id, msg.bodyHtml, msg.bodyPlain, allowRemoteImages, msg.securityLevel,
+                            fetchProxiedImage = { url -> bundle.mail.fetchSanitizedRemoteImage(msg.id, url) }
+                        ) { onNotify("高危钓鱼邮件已拦截外部跳转") }
                     } else {
                         Text(msg.bodyPlain, style = OmniTheme.typography.bodyReading, color = colors.textInk)
                     }

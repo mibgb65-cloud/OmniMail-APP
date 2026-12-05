@@ -3,6 +3,7 @@ package app.omnimail.core.data
 import app.omnimail.core.contract.model.*
 import app.omnimail.core.contract.seed.OmniDemoSeed
 import app.omnimail.core.data.db.RecordKind.META
+import app.omnimail.core.data.network.ResolvedNetworkRoute
 import app.omnimail.core.data.protocol.*
 import app.omnimail.core.data.security.InMemoryEncryptedVault
 import app.omnimail.core.data.service.BackfillTransport
@@ -80,7 +81,8 @@ class HistoryBackfillAndPaginationTest {
             val fakeTransport = object : BackfillTransport {
                 override suspend fun fetchFolderChunk(
                     account: MailAccount, endpoint: MailEndpoints, secret: String,
-                    checkpoint: BackfillCheckpoint, windowDays: Int, mailboxName: String, folderKind: SystemFolderKind
+                    checkpoint: BackfillCheckpoint, windowDays: Int, mailboxName: String, folderKind: SystemFolderKind,
+                    route: ResolvedNetworkRoute
                 ): BackfillChunkResult {
                     if (checkpoint.fetchedSoFar == 0) {
                         val m1 = syntheticMail(account, "bf-40", "first@peer.org", 4_000L, folderKind)
@@ -94,11 +96,13 @@ class HistoryBackfillAndPaginationTest {
                     return BackfillChunkResult(listOf(m2), BackfillCheckpoint("v1", 20L, 2, 2, completed = true, windowDays = windowDays))
                 }
 
-                override suspend fun listSpamTrashFolders(account: MailAccount, endpoint: MailEndpoints, secret: String) =
-                    listOf("Junk" to SystemFolderKind.SPAM)
+                override suspend fun listSpamTrashFolders(
+                    account: MailAccount, endpoint: MailEndpoints, secret: String, route: ResolvedNetworkRoute
+                ) = listOf("Junk" to SystemFolderKind.SPAM)
 
                 override suspend fun fetchContactMessages(
-                    account: MailAccount, endpoint: MailEndpoints, secret: String, addresses: List<String>, existingIds: Set<String>
+                    account: MailAccount, endpoint: MailEndpoints, secret: String, addresses: List<String>, existingIds: Set<String>,
+                    route: ResolvedNetworkRoute
                 ) = listOf(syntheticMail(account, "contact-older-1", addresses.first(), 1_000L, SystemFolderKind.INBOX))
             }
 

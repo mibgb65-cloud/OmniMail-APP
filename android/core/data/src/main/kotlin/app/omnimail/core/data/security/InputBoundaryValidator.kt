@@ -43,17 +43,30 @@ object InputBoundaryValidator {
         return url
     }
 
+    fun publicHttpsResourceUrl(value: String): HttpUrl {
+        require(value.length in 1..2048 && value.none { it.isWhitespace() || it.isISOControl() }) {
+            "外链图片地址格式无效"
+        }
+        val uri = runCatching { URI(value) }.getOrNull()
+        val url = value.toHttpUrlOrNull()
+        require(uri?.host != null && uri.rawUserInfo == null && url != null && url.isHttps &&
+            url.fragment == null && host(url.host) && publicHost(url.host)) {
+            "仅允许公网 HTTPS 图片资源"
+        }
+        return url
+    }
+
     fun proxyAddress(value: String): InetSocketEndpoint {
         require(value.length in 1..300 && value.none { it.isWhitespace() || it.isISOControl() }) {
             "代理地址格式无效"
         }
         val uri = runCatching { URI(value) }.getOrNull()
-        require(uri != null && uri.scheme in setOf("http", "socks") && uri.rawUserInfo == null &&
+        require(uri != null && uri.scheme in setOf("http", "https", "socks", "socks5") && uri.rawUserInfo == null &&
             uri.host?.let(::host) == true && port(uri.port) &&
             uri.rawPath.isNullOrEmpty() && uri.rawQuery == null && uri.rawFragment == null) {
-            "代理地址须为 http://主机:端口 或 socks://主机:端口"
+            "代理地址须为 http://主机:端口 或 socks5://主机:端口"
         }
-        return InetSocketEndpoint(uri.host, uri.port, uri.scheme == "socks")
+        return InetSocketEndpoint(uri.host, uri.port, uri.scheme.startsWith("socks"), uri.scheme == "https")
     }
 
     internal fun publicHost(host: String): Boolean {
@@ -84,4 +97,4 @@ object InputBoundaryValidator {
     }
 }
 
-data class InetSocketEndpoint(val host: String, val port: Int, val socks: Boolean)
+data class InetSocketEndpoint(val host: String, val port: Int, val socks: Boolean, val tlsProxy: Boolean = false)

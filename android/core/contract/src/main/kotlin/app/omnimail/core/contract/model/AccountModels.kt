@@ -78,6 +78,7 @@ data class MailAccount(
     val syncState: SyncHealthState = SyncHealthState.HEALTHY,
     val statusNote: String = "实时同步",
     val proxyMode: ProxyMode = ProxyMode.SYSTEM,
+    val proxyRouteMode: AccountProxyRouteMode = AccountProxyRouteMode.FOLLOW_WORKSPACE,
     val signature: String = "发自 OmniMail Android · 本地加密工作空间"
 )
 

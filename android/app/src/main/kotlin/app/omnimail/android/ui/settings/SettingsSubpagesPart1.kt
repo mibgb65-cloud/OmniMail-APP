@@ -7,17 +7,19 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
+import app.omnimail.android.ui.onboarding.AccountProxyConfigSheet
+import app.omnimail.android.ui.onboarding.WorkspaceDefaultProxyCard
 import app.omnimail.android.ui.state.OmniSessionUiState
 import app.omnimail.core.contract.model.DefaultInboxView
 import app.omnimail.core.contract.model.MailAccount
 import app.omnimail.core.contract.model.RefreshRatePolicy
 import app.omnimail.core.contract.model.ThemeMode
+import app.omnimail.core.contract.model.displayLabel
 import app.omnimail.core.contract.repository.OmniMailRepositoryBundle
 import app.omnimail.core.designsystem.component.ProviderBrandBadge
 import app.omnimail.core.designsystem.theme.OmniTheme
@@ -38,6 +40,7 @@ internal fun AccountsAndSpacesSubpage(
     val colors = OmniTheme.colors
     val scope = rememberCoroutineScope()
     val hasDemoAccounts = state.accounts.any { it.email.endsWith("@omnimail.dev", true) || it.id.startsWith("acc-") }
+    var proxyTarget by remember { mutableStateOf<MailAccount?>(null) }
     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text("本地物理隔离工作空间", style = OmniTheme.typography.sectionTitle, color = colors.textInk)
         state.workspaces.forEach { ws ->
@@ -66,17 +69,28 @@ internal fun AccountsAndSpacesSubpage(
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
                     Text("${acc.displayName} · ${acc.email}", style = OmniTheme.typography.subjectEmphasis, color = colors.textInk)
-                    Text(acc.statusNote, style = OmniTheme.typography.captionSummary, color = colors.textSecondary)
+                    Text("${acc.statusNote} · ${acc.proxyRouteMode.displayLabel()}", style = OmniTheme.typography.captionSummary, color = colors.textSecondary)
                 }
+                Text("代理", style = OmniTheme.typography.microTabular, color = colors.brandAi, modifier = Modifier.clickable { proxyTarget = acc }.padding(6.dp))
                 Text("修复", style = OmniTheme.typography.microTabular, color = colors.brandAccent, modifier = Modifier.clickable { onRepairAccount(acc) }.padding(6.dp))
                 Text("移除", style = OmniTheme.typography.microTabular, color = colors.statusDanger, modifier = Modifier.clickable {
                     scope.launch { runCatching { bundle.workspaceAccounts.removeAccount(acc.id) }.onSuccess { onNotify("已移除账户") }.onFailure { onNotify(it.message ?: "移除失败") } }
                 }.padding(6.dp))
             }
         }
-        Box(Modifier.fillMaxWidth().height(46.dp).clip(RoundedCornerShape(OmniTheme.radius.pill)).background(colors.brandPrimary).clickable(onClick = onOpenOnboarding), contentAlignment = Alignment.Center) {
+        Box(Modifier.fillMaxWidth().height(48.dp).clip(RoundedCornerShape(OmniTheme.radius.pill)).background(colors.brandPrimary).clickable(onClick = onOpenOnboarding), contentAlignment = Alignment.Center) {
             Text("＋ 接入新邮箱账户", style = OmniTheme.typography.subjectEmphasis, color = colors.brandPrimaryInk)
         }
+        HorizontalDivider(color = colors.borderDefault)
+        WorkspaceDefaultProxyCard(state.settings.workspaceProxyMode, bundle, onNotify)
+    }
+    proxyTarget?.let { target ->
+        AccountProxyConfigSheet(
+            account = target,
+            repository = bundle.workspaceAccounts,
+            onDismiss = { proxyTarget = null },
+            onSaved = onNotify
+        )
     }
 }
 

@@ -15,6 +15,7 @@ import app.omnimail.core.contract.repository.SettingsSecurityRepository
 import app.omnimail.core.data.db.CATALOG
 import app.omnimail.core.data.db.RecordKind.*
 import app.omnimail.core.data.db.RecordStore
+import app.omnimail.core.data.network.accountProxyPasswordKey
 import app.omnimail.core.data.security.CredentialVault
 import app.omnimail.core.data.security.InputBoundaryValidator
 import kotlinx.coroutines.Dispatchers
@@ -94,7 +95,11 @@ internal class SettingsDataRepository(
     }
 
     override suspend fun readConfigValue(key: String): String = withContext(Dispatchers.IO) {
-        val allowedNonSecretKeys = setOf("ai.baseUrl", "ai.model", "translation.url", "oauth.google.clientId", "oauth.outlook.clientId")
+        val allowedNonSecretKeys = setOf(
+            "ai.baseUrl", "ai.model", "translation.url",
+            "oauth.google.clientId", "oauth.outlook.clientId",
+            "proxy.address", "proxy.user"
+        )
         if (key !in allowedNonSecretKeys) return@withContext ""
         val space = store.active()
         if (!store.known(space)) "" else vault.get(space, userSlot(key)).orEmpty()
@@ -127,6 +132,7 @@ internal class SettingsDataRepository(
                 .forEach { acc ->
                     vault.remove(space, accountKey(acc.id))
                     vault.remove(space, sandboxAccountKey(acc.id))
+                    vault.remove(space, accountProxyPasswordKey(acc.id))
                     delete(ACCOUNT, acc.id)
                     delete(META, endpointKey(acc.id))
                     access.search(app.omnimail.core.contract.model.MailSearchQuery(spaceId = space, accountId = acc.id), null)

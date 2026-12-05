@@ -97,6 +97,7 @@ data class AppSettingsSnapshot(
     val offlineModeSimulated: Boolean = false,
     val syncWindowDays: Int = 90,
     val backfillIncludeSpamTrash: Boolean = false,
+    val workspaceProxyMode: ProxyMode = ProxyMode.SYSTEM,
     val swipeRightActionLabel: String = "归档",
     val swipeLeftActionLabel: String = "稍后处理",
     val undoSendWindowSeconds: Int = 10,

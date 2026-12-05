@@ -3,6 +3,7 @@ package app.omnimail.core.data.service
 import app.omnimail.core.contract.model.*
 import app.omnimail.core.data.db.RecordKind.*
 import app.omnimail.core.data.db.RecordStore
+import app.omnimail.core.data.network.ResolvedNetworkRoute
 import app.omnimail.core.data.privacy.OtpExtractor
 import app.omnimail.core.data.protocol.BackfillCheckpoint
 import app.omnimail.core.data.protocol.endpoints
@@ -30,7 +31,8 @@ internal class HistoryBackfillCoordinator(
     private val resolveSecret: suspend (MailAccount) -> String?,
     private val transport: BackfillTransport = LiveBackfillTransport(),
     private val bgScope: CoroutineScope? = null,
-    private val interChunkDelayMs: Long = 120L
+    private val interChunkDelayMs: Long = 120L,
+    private val resolveRoute: suspend (String, String) -> ResolvedNetworkRoute = { _, _ -> ResolvedNetworkRoute.ForceDirect }
 ) {
     private val activeJobs = ConcurrentHashMap<String, Job>()
 
@@ -77,11 +79,12 @@ internal class HistoryBackfillCoordinator(
             if (isPaused(spaceId)) return@withContext
             val secret = resolveSecret(acc) ?: continue
             val endpoint = runCatching { endpoints(acc.email, acc.provider, cfg.imapOverride, cfg.smtpOverride) }.getOrNull() ?: continue
-            val folders = buildList {
-                add("INBOX" to SystemFolderKind.INBOX)
-                if (snap.backfillIncludeSpamTrash) addAll(transport.listSpamTrashFolders(acc, endpoint, secret))
-            }
             try {
+                val route = resolveRoute(spaceId, acc.id)
+                val folders = buildList {
+                    add("INBOX" to SystemFolderKind.INBOX)
+                    if (snap.backfillIncludeSpamTrash) addAll(transport.listSpamTrashFolders(acc, endpoint, secret, route))
+                }
                 for ((boxName, folderKind) in folders) {
                     val ckptKey = checkpointKey(acc.id, folderKind)
                     var ckpt = store.read(spaceId) { get<BackfillCheckpoint>(META, ckptKey) } ?: BackfillCheckpoint(windowDays = snap.syncWindowDays)
@@ -89,7 +92,7 @@ internal class HistoryBackfillCoordinator(
                         totalFetched += ckpt.fetchedSoFar; totalDiscovered += ckpt.totalEstimated; continue
                     }
                     while (!isPaused(spaceId)) {
-                        val res = transport.fetchFolderChunk(acc, endpoint, secret, ckpt, snap.syncWindowDays, boxName, folderKind)
+                        val res = transport.fetchFolderChunk(acc, endpoint, secret, ckpt, snap.syncWindowDays, boxName, folderKind, route)
                         ingestSilently(spaceId, acc.id, res.messages)
                         val sameRun = ckpt.uidValidity == res.nextCheckpoint.uidValidity && ckpt.windowDays == snap.syncWindowDays
                         val prevFetched = if (sameRun) ckpt.fetchedSoFar else 0
@@ -133,7 +136,10 @@ internal class HistoryBackfillCoordinator(
             if (cfg.blocksLiveTransport(acc.email)) continue
             val secret = resolveSecret(acc) ?: continue
             val endpoint = runCatching { endpoints(acc.email, acc.provider, cfg.imapOverride, cfg.smtpOverride) }.getOrNull() ?: continue
-            val pulled = runCatching { transport.fetchContactMessages(acc, endpoint, secret, addresses, existingIds) }.getOrDefault(emptyList())
+            val pulled = runCatching {
+                val route = resolveRoute(spaceId, acc.id)
+                transport.fetchContactMessages(acc, endpoint, secret, addresses, existingIds, route)
+            }.getOrDefault(emptyList())
             added += ingestSilently(spaceId, acc.id, pulled)
         }
         added

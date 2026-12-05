@@ -3,6 +3,7 @@ package app.omnimail.core.data.protocol
 import app.omnimail.core.contract.model.MailAccount
 import app.omnimail.core.contract.model.MailMessage
 import app.omnimail.core.contract.model.SystemFolderKind
+import app.omnimail.core.data.network.ResolvedNetworkRoute
 import app.omnimail.core.data.security.InputBoundaryValidator
 import app.omnimail.core.data.security.diskId
 import java.time.Instant
@@ -38,9 +39,10 @@ internal class ImapHistoryBackfillClient(
         windowDays: Int,
         mailboxName: String = "INBOX",
         folderKind: SystemFolderKind = SystemFolderKind.INBOX,
-        chunkSize: Int = 20
+        chunkSize: Int = 20,
+        route: ResolvedNetworkRoute = ResolvedNetworkRoute.ForceDirect
     ): BackfillChunkResult {
-        secureSocket(endpoint.imap, endpoint.imapPort).use { socket ->
+        secureSocket(endpoint.imap, endpoint.imapPort, route).use { socket ->
             socket.soTimeout = 20_000
             val wire = MailWire(socket, timeoutSeconds = 75L)
             return fetchChunkSession(wire, account, secret, checkpoint, windowDays, mailboxName, folderKind, chunkSize, endpoint.imap)
@@ -104,11 +106,12 @@ internal class ImapHistoryBackfillClient(
         secret: String,
         addresses: List<String>,
         existingIds: Set<String>,
-        maxCount: Int = 25
+        maxCount: Int = 25,
+        route: ResolvedNetworkRoute = ResolvedNetworkRoute.ForceDirect
     ): List<MailMessage> {
         val cleanAddrs = addresses.map { it.trim().lowercase() }.filter(InputBoundaryValidator::email).distinct().take(6)
         if (cleanAddrs.isEmpty()) return emptyList()
-        secureSocket(endpoint.imap, endpoint.imapPort).use { socket ->
+        secureSocket(endpoint.imap, endpoint.imapPort, route).use { socket ->
             socket.soTimeout = 20_000
             val wire = MailWire(socket, timeoutSeconds = 60L)
             return fetchByContactSession(wire, account, secret, cleanAddrs, existingIds, maxCount, endpoint.imap)
@@ -139,8 +142,13 @@ internal class ImapHistoryBackfillClient(
         return unseenUids.mapNotNull { uid -> inboxClient.fetchMail(wire, uid, validity, account) }
     }
 
-    fun discoverSpamTrashMailboxes(endpoint: MailEndpoints, account: MailAccount, secret: String): List<Pair<String, SystemFolderKind>> {
-        secureSocket(endpoint.imap, endpoint.imapPort).use { socket ->
+    fun discoverSpamTrashMailboxes(
+        endpoint: MailEndpoints,
+        account: MailAccount,
+        secret: String,
+        route: ResolvedNetworkRoute = ResolvedNetworkRoute.ForceDirect
+    ): List<Pair<String, SystemFolderKind>> {
+        secureSocket(endpoint.imap, endpoint.imapPort, route).use { socket ->
             socket.soTimeout = 15_000
             val wire = MailWire(socket, timeoutSeconds = 25L)
             authenticateImap(wire, account.email, secret, account.provider, endpoint.imap)

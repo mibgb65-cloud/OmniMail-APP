@@ -3,6 +3,7 @@ package app.omnimail.core.data.protocol
 import app.omnimail.core.contract.model.MailAccount
 import app.omnimail.core.contract.model.MailMessage
 import app.omnimail.core.contract.model.SystemFolderKind
+import app.omnimail.core.data.network.ResolvedNetworkRoute
 import java.io.IOException
 import java.time.Instant
 import java.time.ZoneOffset
@@ -10,8 +11,11 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 internal class ImapInboxClient {
-    fun fetch(endpoint: MailEndpoints, account: MailAccount, secret: String, days: Int): List<MailMessage> {
-        secureSocket(endpoint.imap, endpoint.imapPort).use { socket ->
+    fun fetch(
+        endpoint: MailEndpoints, account: MailAccount, secret: String, days: Int,
+        route: ResolvedNetworkRoute = ResolvedNetworkRoute.ForceDirect
+    ): List<MailMessage> {
+        secureSocket(endpoint.imap, endpoint.imapPort, route).use { socket ->
             socket.soTimeout = 15_000
             return fetchSession(MailWire(socket, timeoutSeconds = 60L), account, secret, days, endpoint.imap)
         }
@@ -38,14 +42,15 @@ internal class ImapInboxClient {
         endpoint: MailEndpoints,
         account: MailAccount,
         secret: String,
-        locator: String
+        locator: String,
+        route: ResolvedNetworkRoute = ResolvedNetworkRoute.ForceDirect
     ): OutboundAttachmentPayload? {
         val parts = locator.split(':')
         if (parts.size != 3) return null
         val (expectedValidity, targetUid, ordinalStr) = parts
         val ordinal = ordinalStr.toIntOrNull() ?: return null
         if (!uid.matches(targetUid) || ordinal !in 0..29) return null
-        secureSocket(endpoint.imap, endpoint.imapPort).use { socket ->
+        secureSocket(endpoint.imap, endpoint.imapPort, route).use { socket ->
             socket.soTimeout = 20_000
             val wire = MailWire(socket, timeoutSeconds = 45L)
             authenticateImap(wire, account.email, secret, account.provider, endpoint.imap)

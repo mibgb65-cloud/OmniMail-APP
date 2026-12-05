@@ -1,16 +1,10 @@
 package app.omnimail.core.data.protocol
 
 import app.omnimail.core.contract.model.MailProviderType
-import app.omnimail.core.data.network.HttpClientFactory
-import app.omnimail.core.data.network.JmapSessionClient
-import app.omnimail.core.data.network.applyingPublicPolicy
+import app.omnimail.core.data.network.*
 import app.omnimail.core.data.security.InputBoundaryValidator
-import java.io.EOFException
-import java.io.IOException
-import java.io.InputStream
-import java.io.OutputStream
+import java.io.*
 import java.net.InetAddress
-import java.net.InetSocketAddress
 import java.net.Socket
 import java.net.SocketTimeoutException
 import java.util.Base64
@@ -18,25 +12,28 @@ import javax.net.ssl.SSLSocket
 import javax.net.ssl.SSLSocketFactory
 
 internal class SocketProbeTransport : ProbeTransport {
-    private val jmap = JmapSessionClient(HttpClientFactory.publicGateway())
-
-    override suspend fun dns(endpoints: MailEndpoints) {
-        resolve(endpoints.imap)
-        if (endpoints.smtp.isNotEmpty()) resolve(endpoints.smtp)
+    override suspend fun dns(endpoints: MailEndpoints, route: ResolvedNetworkRoute) {
+        if (route is ResolvedNetworkRoute.DedicatedProxy) {
+            ProxySocketDialer.preflight(route)
+        } else {
+            resolve(endpoints.imap)
+            if (endpoints.smtp.isNotEmpty()) resolve(endpoints.smtp)
+        }
     }
 
-    override suspend fun tls(endpoints: MailEndpoints) {
-        secureSocket(endpoints.imap, endpoints.imapPort).use { }
-        if (endpoints.smtp.isNotEmpty()) openSmtpWithFallback(endpoints).close()
+    override suspend fun tls(endpoints: MailEndpoints, route: ResolvedNetworkRoute) {
+        secureSocket(endpoints.imap, endpoints.imapPort, route).use { }
+        if (endpoints.smtp.isNotEmpty()) openSmtpWithFallback(endpoints, route = route).close()
     }
 
     override suspend fun inbound(
-        endpoints: MailEndpoints, email: String, secret: String, provider: MailProviderType
+        endpoints: MailEndpoints, email: String, secret: String, provider: MailProviderType, route: ResolvedNetworkRoute
     ): Boolean {
         endpoints.jmapUrl?.let {
-            return jmap.discover(InputBoundaryValidator.httpsEndpoint(it), secret).canSubmit
+            return JmapSessionClient(ProxyRouteResolver.httpClientFor(route))
+                .discover(InputBoundaryValidator.httpsEndpoint(it), secret).canSubmit
         }
-        secureSocket(endpoints.imap, endpoints.imapPort).use { socket ->
+        secureSocket(endpoints.imap, endpoints.imapPort, route).use { socket ->
             val wire = MailWire(socket, timeoutSeconds = 20L)
             authenticateImap(wire, email, secret, provider, endpoints.imap)
             wire.write("a03 EXAMINE INBOX")
@@ -46,9 +43,9 @@ internal class SocketProbeTransport : ProbeTransport {
     }
 
     override suspend fun outbound(
-        endpoints: MailEndpoints, email: String, secret: String, provider: MailProviderType
+        endpoints: MailEndpoints, email: String, secret: String, provider: MailProviderType, route: ResolvedNetworkRoute
     ) {
-        openSmtpWithFallback(endpoints, provider).use { it.authenticate(email, secret, provider) }
+        openSmtpWithFallback(endpoints, provider, route).use { it.authenticate(email, secret, provider) }
     }
 }
 
@@ -93,17 +90,13 @@ internal fun authenticateImap(
 internal fun resolve(host: String): List<InetAddress> =
     InetAddress.getAllByName(host).toList().applyingPublicPolicy()
 
-internal fun plainSocket(host: String, port: Int): Socket = Socket(java.net.Proxy.NO_PROXY).also {
-    try {
-        it.soTimeout = 10_000
-        it.connect(InetSocketAddress(resolve(host).first(), port), 10_000)
-    } catch (failure: Exception) {
-        it.close()
-        throw failure
-    }
-}
+internal fun plainSocket(
+    host: String, port: Int, route: ResolvedNetworkRoute = ResolvedNetworkRoute.ForceDirect
+): Socket = ProxySocketDialer.dial(host, port, route, timeoutMs = 10_000)
 
-internal fun secureSocket(host: String, port: Int): SSLSocket = wrapTls(plainSocket(host, port), host, port)
+internal fun secureSocket(
+    host: String, port: Int, route: ResolvedNetworkRoute = ResolvedNetworkRoute.ForceDirect
+): SSLSocket = wrapTls(plainSocket(host, port, route), host, port)
 
 internal fun wrapTls(socket: Socket, host: String, port: Int): SSLSocket {
     try {

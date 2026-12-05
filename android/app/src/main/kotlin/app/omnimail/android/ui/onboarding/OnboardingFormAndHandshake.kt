@@ -21,6 +21,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import app.omnimail.core.contract.model.AccountProxySettings
 import app.omnimail.core.contract.model.ConnectionProbeReport
 import app.omnimail.core.contract.model.MailProviderPreset
 import app.omnimail.core.contract.model.MailProviderType
@@ -41,6 +42,8 @@ internal fun OnboardingConfigFormStep(
     oauthClientId: String,
     imapHost: String,
     smtpHost: String,
+    proxySettings: AccountProxySettings = AccountProxySettings(),
+    onProxyChange: (AccountProxySettings) -> Unit = {},
     onDisplayNameChange: (String) -> Unit,
     onEmailChange: (String) -> Unit,
     onSecretChange: (String) -> Unit,
@@ -87,6 +90,7 @@ internal fun OnboardingConfigFormStep(
                     OutlinedTextField(value = smtpHost, onValueChange = onSmtpHostChange, label = { Text("发信主机 (${preset.smtpPort})") }, singleLine = true, modifier = Modifier.weight(1f))
                 }
             }
+            AccountProxySelectorCard(proxy = proxySettings, onChange = onProxyChange)
             Box(
                 modifier = Modifier.fillMaxWidth().height(48.dp).clip(RoundedCornerShape(OmniTheme.radius.pill))
                     .background(colors.brandPrimary).clickable(onClick = onStartProbe),

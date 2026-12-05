@@ -8,6 +8,7 @@ import app.omnimail.core.data.db.RecordKind.ACCOUNT
 import app.omnimail.core.data.db.RecordKind.MESSAGE
 import app.omnimail.core.data.db.RecordKind.META
 import app.omnimail.core.data.db.RecordStore
+import app.omnimail.core.data.network.ResolvedNetworkRoute
 import app.omnimail.core.data.protocol.ImapInboxClient
 import app.omnimail.core.data.protocol.endpoints
 import app.omnimail.core.data.repository.EndpointConfig
@@ -24,7 +25,8 @@ internal class InboundAttachmentService(
     private val store: RecordStore,
     private val attachmentStore: AttachmentBlobStorage,
     private val resolveSecret: suspend (MailAccount) -> String?,
-    private val imapClient: ImapInboxClient = ImapInboxClient()
+    private val imapClient: ImapInboxClient = ImapInboxClient(),
+    private val resolveRoute: suspend (String, String) -> ResolvedNetworkRoute = { _, _ -> ResolvedNetworkRoute.ForceDirect }
 ) {
     suspend fun ensureCached(spaceId: String, messageId: String, attachmentId: String): MailAttachment? =
         withContext(Dispatchers.IO) {
@@ -51,7 +53,8 @@ internal class InboundAttachmentService(
                 account != null && att.remoteFetchLocator.isNotBlank() -> {
                     val secret = resolveSecret(account) ?: throw IllegalStateException("缺少有效账户授权凭据")
                     val ep = endpoints(account.email, account.provider, config.imapOverride, config.smtpOverride)
-                    imapClient.fetchAttachment(ep, account, secret, att.remoteFetchLocator)?.bytes
+                    val route = resolveRoute(spaceId, account.id)
+                    imapClient.fetchAttachment(ep, account, secret, att.remoteFetchLocator, route)?.bytes
                         ?: throw IllegalStateException("远端未找到附件实体或超过 15 MB 上限")
                 }
                 else -> null

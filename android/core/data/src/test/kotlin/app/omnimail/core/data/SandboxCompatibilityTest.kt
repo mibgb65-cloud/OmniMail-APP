@@ -4,6 +4,7 @@ import app.omnimail.core.contract.model.MailProviderType
 import app.omnimail.core.contract.model.OutboxJobState
 import app.omnimail.core.contract.model.SyncHealthState
 import app.omnimail.core.data.db.RecordKind.OUTBOX
+import app.omnimail.core.data.network.ResolvedNetworkRoute
 import app.omnimail.core.data.protocol.ConnectionProbeService
 import app.omnimail.core.data.protocol.MailEndpoints
 import app.omnimail.core.data.protocol.ProbeTransport
@@ -23,12 +24,14 @@ import org.junit.Test
 
 class SandboxCompatibilityTest {
     private val noNetwork = object : ProbeTransport {
-        override suspend fun dns(endpoints: MailEndpoints) = error("不应解析 DNS")
-        override suspend fun tls(endpoints: MailEndpoints) = error("不应建立 TLS 连接")
-        override suspend fun inbound(endpoints: MailEndpoints, email: String, secret: String,
-            provider: MailProviderType): Boolean = error("不应请求入站服务器")
-        override suspend fun outbound(endpoints: MailEndpoints, email: String, secret: String,
-            provider: MailProviderType) = error("不应请求出站服务器")
+        override suspend fun dns(endpoints: MailEndpoints, route: ResolvedNetworkRoute) = error("不应解析 DNS")
+        override suspend fun tls(endpoints: MailEndpoints, route: ResolvedNetworkRoute) = error("不应建立 TLS 连接")
+        override suspend fun inbound(
+            endpoints: MailEndpoints, email: String, secret: String, provider: MailProviderType, route: ResolvedNetworkRoute
+        ): Boolean = error("不应请求入站服务器")
+        override suspend fun outbound(
+            endpoints: MailEndpoints, email: String, secret: String, provider: MailProviderType, route: ResolvedNetworkRoute
+        ) = error("不应请求出站服务器")
     }
     private val probe = ConnectionProbeService(noNetwork)
 

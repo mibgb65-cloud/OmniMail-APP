@@ -5,6 +5,8 @@ import app.omnimail.core.contract.model.SystemFolderKind.*
 import app.omnimail.core.contract.repository.MailRepository
 import app.omnimail.core.data.db.RecordKind.*
 import app.omnimail.core.data.db.RecordStore
+import app.omnimail.core.data.network.ProxyRouteResolver
+import app.omnimail.core.data.network.ResolvedNetworkRoute
 import app.omnimail.core.data.privacy.OtpExtractor
 import app.omnimail.core.data.service.HistoryBackfillCoordinator
 import app.omnimail.core.data.service.InboundAttachmentService
@@ -21,6 +23,7 @@ internal class MailDataRepository(
     private val identity: ReplyIdentity,
     private val inboundAttachments: InboundAttachmentService? = null,
     private val backfill: HistoryBackfillCoordinator? = null,
+    private val resolveRoute: suspend (String, String) -> ResolvedNetworkRoute = { _, _ -> ResolvedNetworkRoute.ForceDirect },
     private val refresh: suspend (String, String?) -> Int
 ) : MailRepository {
     override fun observeMessages(
@@ -121,6 +124,15 @@ internal class MailDataRepository(
 
     override suspend fun setHistoryBackfillPaused(spaceId: String, paused: Boolean) {
         backfill?.setPaused(spaceId, paused)
+    }
+
+    override suspend fun fetchSanitizedRemoteImage(messageId: String, imageUrl: String): SanitizedRemoteImageBlob? {
+        val space = store.active()
+        if (!store.known(space) || settings.snapshot().offlineModeSimulated) return null
+        val msg = store.read(space) { get<MailMessage>(MESSAGE, messageId) } ?: return null
+        if (msg.securityLevel == SecurityBannerLevel.PHISHING_RISK) return null
+        val route = runCatching { resolveRoute(space, msg.accountId) }.getOrElse { return null }
+        return runCatching { ProxyRouteResolver.fetchSanitizedImage(imageUrl, route) }.getOrNull()
     }
 
     private suspend fun mutate(messageIds: List<String>, transform: (MailMessage) -> MailMessage) = store.activeWrite {

@@ -19,6 +19,7 @@ import app.omnimail.core.data.network.HttpClientFactory
 import app.omnimail.core.data.network.KeylessTranslationClient
 import app.omnimail.core.data.network.OAuthPkceAndHttpsClient
 import app.omnimail.core.data.network.OpenAiGatewayClient
+import app.omnimail.core.data.network.ProxyRouteResolver
 import app.omnimail.core.data.protocol.ConnectionProbeService
 import app.omnimail.core.data.repository.*
 import app.omnimail.core.data.security.AndroidKeystoreCredentialVault
@@ -164,20 +165,26 @@ internal class DataRepositories(
     private val network = HttpClientFactory.publicGateway()
     private val oauth = OAuthPkceAndHttpsClient(network)
     override val settingsSecurity = SettingsDataRepository(store, settings, vault, identity, attachmentStore)
-    private val channels = MailChannels(store, vault, attachmentStore, oauth) { space, newMessages ->
+    internal val routeResolver = ProxyRouteResolver(store, vault, settingsSecurity)
+    private val channels = MailChannels(store, vault, attachmentStore, oauth, routeResolver::resolveForAccount) { space, newMessages ->
         val ws = store.read(CATALOG) { get<WorkspaceProfile>(WORKSPACE, space) }
         OmniMailDataModule.notifyIngested(space, ws, settingsSecurity.snapshot(), newMessages)
     }
-    private val inboundAttachments = InboundAttachmentService(store, attachmentStore, channels::resolveActiveSecret)
-    internal val backfillCoordinator = HistoryBackfillCoordinator(
-        store, settingsSecurity, channels::resolveActiveSecret, backfillTransport, bgScope
+    private val inboundAttachments = InboundAttachmentService(
+        store, attachmentStore, channels::resolveActiveSecret, resolveRoute = routeResolver::resolveForAccount
     )
-    override val workspaceAccounts = WorkspaceRepository(store, vault, probe, identity, settingsSecurity, oauth) { space, accountId ->
+    internal val backfillCoordinator = HistoryBackfillCoordinator(
+        store, settingsSecurity, channels::resolveActiveSecret, backfillTransport, bgScope,
+        resolveRoute = routeResolver::resolveForAccount
+    )
+    override val workspaceAccounts = WorkspaceRepository(store, vault, probe, identity, settingsSecurity, oauth, routeResolver) { space, accountId ->
         val syncDays = settingsSecurity.snapshot().syncWindowDays
         if (bgScope != null) bgScope.launch { channels.refresh(space, accountId, syncDays) }
         else channels.refresh(space, accountId, syncDays)
     }
-    override val mail = MailDataRepository(store, settingsSecurity, identity, inboundAttachments, backfillCoordinator) { space, account ->
+    override val mail = MailDataRepository(
+        store, settingsSecurity, identity, inboundAttachments, backfillCoordinator, routeResolver::resolveForAccount
+    ) { space, account ->
         channels.refresh(space, account, settingsSecurity.snapshot().syncWindowDays)
     }
     override val composeOutbox = ComposeOutboxDataRepository(store, settingsSecurity, identity, now, attachmentStore)

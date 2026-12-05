@@ -15,10 +15,10 @@ internal data class MailEndpoints(val imap: String, val imapPort: Int, val smtp:
 internal data class ProbeAssessment(val report: ConnectionProbeReport, val sandbox: Boolean)
 
 internal interface ProbeTransport {
-    suspend fun dns(endpoints: MailEndpoints)
-    suspend fun tls(endpoints: MailEndpoints)
-    suspend fun inbound(endpoints: MailEndpoints, email: String, secret: String, provider: MailProviderType): Boolean
-    suspend fun outbound(endpoints: MailEndpoints, email: String, secret: String, provider: MailProviderType)
+    suspend fun dns(endpoints: MailEndpoints, route: ResolvedNetworkRoute = ResolvedNetworkRoute.ForceDirect)
+    suspend fun tls(endpoints: MailEndpoints, route: ResolvedNetworkRoute = ResolvedNetworkRoute.ForceDirect)
+    suspend fun inbound(endpoints: MailEndpoints, email: String, secret: String, provider: MailProviderType, route: ResolvedNetworkRoute = ResolvedNetworkRoute.ForceDirect): Boolean
+    suspend fun outbound(endpoints: MailEndpoints, email: String, secret: String, provider: MailProviderType, route: ResolvedNetworkRoute = ResolvedNetworkRoute.ForceDirect)
 }
 
 class ConnectionProbeService internal constructor(private val transport: ProbeTransport) {
@@ -29,11 +29,11 @@ class ConnectionProbeService internal constructor(private val transport: ProbeTr
         imapHostOverride: String? = null, smtpHostOverride: String? = null,
         offlineModeSimulated: Boolean = false
     ): ConnectionProbeReport = assess(email, credential, provider, imapHostOverride,
-        smtpHostOverride, offlineModeSimulated).report
+        smtpHostOverride, offlineModeSimulated, ResolvedNetworkRoute.ForceDirect).report
 
     internal suspend fun assess(
         email: String, credential: String, provider: MailProviderType, imap: String?, smtp: String?,
-        offline: Boolean
+        offline: Boolean, route: ResolvedNetworkRoute = ResolvedNetworkRoute.ForceDirect
     ): ProbeAssessment = withContext(Dispatchers.IO) {
         val sandbox = offline || demoAddress(email) || demoHostOverride(imap) || demoHostOverride(smtp)
         val resolved = runCatching {
@@ -57,18 +57,19 @@ class ConnectionProbeService internal constructor(private val transport: ProbeTr
                     // 沙盒从不访问 DNS、Socket 或 HTTP；只核验表单与测试凭据。
                     if (stage == HandshakeStage.INBOUND_AUTH && secret == null) throw ProbeAuthRejected()
                 } else when (stage) {
-                    HandshakeStage.DNS -> transport.dns(resolved)
-                    HandshakeStage.TLS -> transport.tls(resolved)
+                    HandshakeStage.DNS -> transport.dns(resolved, route)
+                    HandshakeStage.TLS -> transport.tls(resolved, route)
                     HandshakeStage.INBOUND_AUTH ->
-                        jmapSubmit = transport.inbound(resolved, email, checkNotNull(secret), provider)
+                        jmapSubmit = transport.inbound(resolved, email, checkNotNull(secret), provider, route)
                     HandshakeStage.OUTBOUND_SUBMISSION ->
-                        if (resolved.jmapUrl == null) transport.outbound(resolved, email, checkNotNull(secret), provider)
+                        if (resolved.jmapUrl == null) transport.outbound(resolved, email, checkNotNull(secret), provider, route)
                         else if (!jmapSubmit) throw ProbeSubmissionUnavailable()
                 }
                 steps += HandshakeStepResult(stage, title(stage), true, if (sandbox) 0 else elapsed(start),
                     if (sandbox) "本地沙盒离线核验通过" else "通过")
             } catch (failure: java.io.IOException) {
                 val hint = when (failure) {
+                    is ProxyUnreachableException -> failure.message ?: "专用代理不可达；已严格阻断直连"
                     is ProbeAuthRejected -> if (sandbox) "本地沙盒凭据被拒绝；请使用至少 6 位有效测试值"
                         else "凭据被拒绝；请更新授权码或令牌"
                     is ProbeSubmissionUnavailable -> "JMAP 未授予邮件投递能力"

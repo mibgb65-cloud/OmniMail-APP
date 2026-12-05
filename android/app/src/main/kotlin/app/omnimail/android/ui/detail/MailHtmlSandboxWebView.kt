@@ -6,28 +6,27 @@ import android.graphics.Color as AndroidColor
 import android.net.Uri
 import android.view.ViewGroup
 import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.browser.customtabs.CustomTabsIntent
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import app.omnimail.core.contract.model.SanitizedRemoteImageBlob
 import app.omnimail.core.contract.model.SecurityBannerLevel
 import app.omnimail.core.data.protocol.HtmlMailSandboxSanitizer
 import app.omnimail.core.designsystem.theme.OmniTheme
+import java.io.ByteArrayInputStream
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runBlocking
 
 /**
- * 画板 04.01：零脚本、零文件权限、CSP 强约束的富排版 HTML 邮件沙盒阅读组件。
+ * 画板 04.01：零脚本、CSP 强约束且外链图片强制走账户代理防 IP 泄漏的 HTML 邮件沙盒阅读器。
  */
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
@@ -37,11 +36,14 @@ internal fun MailHtmlSandboxWebView(
     fallbackPlainText: String = "",
     allowRemoteImages: Boolean,
     securityLevel: SecurityBannerLevel,
+    fetchProxiedImage: suspend (String) -> SanitizedRemoteImageBlob? = { null },
     onBlockedPhishingLink: () -> Unit
 ) {
     val context = LocalContext.current
     val isDark = OmniTheme.colors.isDark
     val effectiveAllowRemote = allowRemoteImages && securityLevel != SecurityBannerLevel.PHISHING_RISK
+    val currentAllowRemote by rememberUpdatedState(effectiveAllowRemote)
+    val currentImageFetcher by rememberUpdatedState(fetchProxiedImage)
     val initialEstimate = remember(messageKey, sanitizedHtml) {
         val visibleChars = sanitizedHtml.replace(Regex("<[^>]+>"), "").length
         val blocks = Regex("(?i)<(?:p|li|blockquote|tr|div|h[1-6])\\b").findAll(sanitizedHtml).count()
@@ -72,11 +74,7 @@ internal fun MailHtmlSandboxWebView(
     }
 
     if (!isContentPainted && fallbackPlainText.isNotBlank()) {
-        androidx.compose.material3.Text(
-            text = fallbackPlainText,
-            style = OmniTheme.typography.bodyReading,
-            color = OmniTheme.colors.textInk
-        )
+        androidx.compose.material3.Text(fallbackPlainText, style = OmniTheme.typography.bodyReading, color = OmniTheme.colors.textInk)
     }
 
     AndroidView(
@@ -95,14 +93,9 @@ internal fun MailHtmlSandboxWebView(
                 setBackgroundColor(AndroidColor.TRANSPARENT)
                 isVerticalScrollBarEnabled = false
                 isHorizontalScrollBarEnabled = false
-                viewTreeObserver.addOnPreDrawListener {
-                    syncContentHeight(this)
-                    true
-                }
+                viewTreeObserver.addOnPreDrawListener { syncContentHeight(this); true }
                 settings.apply {
-                    javaScriptEnabled = false
-                    allowFileAccess = false
-                    allowContentAccess = false
+                    javaScriptEnabled = false; allowFileAccess = false; allowContentAccess = false
                     @Suppress("DEPRECATION")
                     databaseEnabled = false
                     domStorageEnabled = false
@@ -113,14 +106,27 @@ internal fun MailHtmlSandboxWebView(
                     blockNetworkImage = !effectiveAllowRemote
                 }
                 webViewClient = object : WebViewClient() {
+                    override fun shouldInterceptRequest(view: WebView?, request: WebResourceRequest?): WebResourceResponse? {
+                        val uri = request?.url ?: return blockedResponse()
+                        val scheme = uri.scheme?.lowercase().orEmpty()
+                        if (scheme == "about" || scheme == "data") return null
+                        if (!currentAllowRemote || scheme != "https" || request.isForMainFrame) return blockedResponse()
+                        val blob = runCatching {
+                            runBlocking(Dispatchers.IO) { currentImageFetcher(uri.toString()) }
+                        }.getOrNull() ?: return blockedResponse()
+                        return WebResourceResponse(
+                            blob.mimeType, null, 200, "OK",
+                            mapOf("Cache-Control" to "no-store", "X-Content-Type-Options" to "nosniff"),
+                            ByteArrayInputStream(blob.bytes)
+                        )
+                    }
+
                     override fun onPageCommitVisible(view: WebView?, url: String?) {
-                        isContentPainted = true
-                        syncContentHeight(view)
+                        isContentPainted = true; syncContentHeight(view)
                     }
 
                     override fun onPageFinished(view: WebView?, url: String?) {
-                        isContentPainted = true
-                        syncContentHeight(view)
+                        isContentPainted = true; syncContentHeight(view)
                         view?.postDelayed({ syncContentHeight(view) }, 80L)
                         view?.postDelayed({ syncContentHeight(view) }, 240L)
                     }
@@ -130,8 +136,7 @@ internal fun MailHtmlSandboxWebView(
                         val scheme = uri.scheme?.lowercase().orEmpty()
                         if (scheme != "https" && scheme != "http") return true
                         if (securityLevel == SecurityBannerLevel.PHISHING_RISK) {
-                            onBlockedPhishingLink()
-                            return true
+                            onBlockedPhishingLink(); return true
                         }
                         runCatching { CustomTabsIntent.Builder().setShowTitle(true).build().launchUrl(context, uri) }
                             .onFailure { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } }
@@ -151,3 +156,6 @@ internal fun MailHtmlSandboxWebView(
         }
     )
 }
+
+private fun blockedResponse(): WebResourceResponse =
+    WebResourceResponse("text/plain", "utf-8", 403, "Blocked", mapOf("Cache-Control" to "no-store"), ByteArrayInputStream(ByteArray(0)))

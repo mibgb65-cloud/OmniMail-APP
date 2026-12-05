@@ -3,6 +3,8 @@ package app.omnimail.core.data
 import app.omnimail.core.contract.model.HandshakeStage
 import app.omnimail.core.contract.model.MailProviderType
 import app.omnimail.core.contract.seed.OmniDemoSeed
+import app.omnimail.core.data.network.ProxySocketDialer
+import app.omnimail.core.data.network.ResolvedNetworkRoute
 import app.omnimail.core.data.protocol.*
 import app.omnimail.core.data.security.*
 import java.net.InetAddress
@@ -98,13 +100,17 @@ class SecurityAndProbeTest {
 }
 
 internal fun fakeProbe(rejectAuth: Boolean = false) = object : ProbeTransport {
-    override suspend fun dns(endpoints: MailEndpoints) = Unit
-    override suspend fun tls(endpoints: MailEndpoints) = Unit
+    override suspend fun dns(endpoints: MailEndpoints, route: ResolvedNetworkRoute) {
+        if (route is ResolvedNetworkRoute.DedicatedProxy) ProxySocketDialer.preflight(route)
+    }
+    override suspend fun tls(endpoints: MailEndpoints, route: ResolvedNetworkRoute) = Unit
     override suspend fun inbound(
-        endpoints: MailEndpoints, email: String, secret: String, provider: MailProviderType
+        endpoints: MailEndpoints, email: String, secret: String, provider: MailProviderType, route: ResolvedNetworkRoute
     ): Boolean {
         if (rejectAuth) throw ProbeAuthRejected()
         return true
     }
-    override suspend fun outbound(endpoints: MailEndpoints, email: String, secret: String, provider: MailProviderType) = Unit
+    override suspend fun outbound(
+        endpoints: MailEndpoints, email: String, secret: String, provider: MailProviderType, route: ResolvedNetworkRoute
+    ) = Unit
 }

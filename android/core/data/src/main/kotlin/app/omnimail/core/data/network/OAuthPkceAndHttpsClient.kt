@@ -1,5 +1,6 @@
 package app.omnimail.core.data.network
 
+import app.omnimail.core.contract.model.AccountProxySettings
 import app.omnimail.core.contract.model.ComposeDraft
 import app.omnimail.core.contract.model.MailProviderType
 import app.omnimail.core.contract.model.OAuthAuthSession
@@ -49,14 +50,26 @@ internal class OAuthPkceAndHttpsClient(
 ) {
     data class PendingPkceFlow(
         val state: String, val verifier: String, val redirectUri: String,
-        val clientId: String, val provider: MailProviderType, val loginHint: String = ""
+        val clientId: String, val provider: MailProviderType, val loginHint: String = "",
+        val proxySettings: AccountProxySettings = AccountProxySettings()
     )
-    data class ExchangedOAuthAccount(val emailHint: String, val bundle: StoredOAuthBundle)
+    data class ExchangedOAuthAccount(
+        val emailHint: String,
+        val bundle: StoredOAuthBundle,
+        val proxySettings: AccountProxySettings = AccountProxySettings()
+    )
 
     private val pendingFlow = java.util.concurrent.atomic.AtomicReference<PendingPkceFlow?>()
     private val rng = SecureRandom()
 
-    fun createSession(provider: MailProviderType, clientId: String, loginHint: String = ""): OAuthAuthSession {
+    fun peekPendingProxy(): AccountProxySettings = pendingFlow.get()?.proxySettings ?: AccountProxySettings()
+
+    fun createSession(
+        provider: MailProviderType,
+        clientId: String,
+        loginHint: String = "",
+        proxySettings: AccountProxySettings = AccountProxySettings()
+    ): OAuthAuthSession {
         val cid = clientId.trim()
         require(cid.length in 8..256 && cid.none(Char::isWhitespace)) { "请先填写有效的 OAuth Client ID" }
         require(provider == MailProviderType.GMAIL || provider == MailProviderType.OUTLOOK) { "仅 Gmail / Outlook 支持 OAuth2 PKCE" }
@@ -79,11 +92,14 @@ internal class OAuthPkceAndHttpsClient(
             if (provider == MailProviderType.GMAIL) append("&access_type=offline&prompt=consent")
             if (validHint.isNotBlank()) append("&login_hint=").append(enc(validHint))
         }
-        pendingFlow.set(PendingPkceFlow(state, verifier, redirectUri, cid, provider, validHint))
+        pendingFlow.set(PendingPkceFlow(state, verifier, redirectUri, cid, provider, validHint, proxySettings))
         return OAuthAuthSession(state = state, authorizeUrl = "$authEndpoint?$query", redirectUri = redirectUri, provider = provider)
     }
 
-    suspend fun exchangeCallback(callbackUri: String): ExchangedOAuthAccount {
+    suspend fun exchangeCallback(
+        callbackUri: String,
+        route: ResolvedNetworkRoute = ResolvedNetworkRoute.ForceDirect
+    ): ExchangedOAuthAccount {
         val flow = pendingFlow.getAndSet(null) ?: throw IllegalArgumentException("OAuth 会话已过期，请重新发起授权")
         val params = URI(callbackUri.trim()).rawQuery.orEmpty().split('&').filter { '=' in it }.associate {
             URLDecoder.decode(it.substringBefore('='), "UTF-8") to URLDecoder.decode(it.substringAfter('='), "UTF-8")
@@ -95,7 +111,7 @@ internal class OAuthPkceAndHttpsClient(
         val tokenUrl = if (flow.provider == MailProviderType.GMAIL) googleTokenUrl else outlookTokenUrl
         val form = FormBody.Builder().add("grant_type", "authorization_code").add("client_id", flow.clientId)
             .add("code", code).add("redirect_uri", flow.redirectUri).add("code_verifier", flow.verifier).build()
-        val raw = client.exchange(Request.Builder().url(tokenUrl).post(form).build())
+        val raw = selectClient(route).exchange(Request.Builder().url(tokenUrl).post(form).build())
         val obj = parseResponse { Json.parseToJsonElement(raw).jsonObject }
         val access = obj["access_token"]?.jsonPrimitive?.content.orEmpty()
         val refresh = obj["refresh_token"]?.jsonPrimitive?.content.orEmpty()
@@ -104,11 +120,17 @@ internal class OAuthPkceAndHttpsClient(
         val emailHint = extractEmailFromIdToken(obj["id_token"]?.jsonPrimitive?.content.orEmpty())
             .ifBlank { flow.loginHint }
         return ExchangedOAuthAccount(
-            emailHint, StoredOAuthBundle(flow.provider, flow.clientId, access, refresh, System.currentTimeMillis() + expiresIn * 1000L)
+            emailHint,
+            StoredOAuthBundle(flow.provider, flow.clientId, access, refresh, System.currentTimeMillis() + expiresIn * 1000L),
+            flow.proxySettings
         )
     }
 
-    suspend fun refreshAccessToken(bundle: StoredOAuthBundle, forOutlookGraph: Boolean = false): StoredOAuthBundle {
+    suspend fun refreshAccessToken(
+        bundle: StoredOAuthBundle,
+        forOutlookGraph: Boolean = false,
+        route: ResolvedNetworkRoute = ResolvedNetworkRoute.ForceDirect
+    ): StoredOAuthBundle {
         if (bundle.refreshToken.isBlank() || bundle.clientId.isBlank()) return bundle
         val url = if (bundle.provider == MailProviderType.GMAIL) googleTokenUrl else outlookTokenUrl
         val builder = FormBody.Builder().add("grant_type", "refresh_token").add("client_id", bundle.clientId).add("refresh_token", bundle.refreshToken)
@@ -117,7 +139,7 @@ internal class OAuthPkceAndHttpsClient(
             else "offline_access https://outlook.office.com/IMAP.AccessAsUser.All https://outlook.office.com/SMTP.Send"
             builder.add("scope", scope)
         }
-        val raw = client.exchange(Request.Builder().url(url).post(builder.build()).build())
+        val raw = selectClient(route).exchange(Request.Builder().url(url).post(builder.build()).build())
         val obj = parseResponse { Json.parseToJsonElement(raw).jsonObject }
         val token = obj["access_token"]?.jsonPrimitive?.content.orEmpty()
         if (token.isBlank()) return bundle
@@ -128,7 +150,9 @@ internal class OAuthPkceAndHttpsClient(
     }
 
     suspend fun sendViaHttpsApi(
-        provider: MailProviderType, bearerToken: String, fromEmail: String, draft: ComposeDraft, attachments: List<OutboundAttachmentPayload>
+        provider: MailProviderType, bearerToken: String, fromEmail: String, draft: ComposeDraft,
+        attachments: List<OutboundAttachmentPayload>,
+        route: ResolvedNetworkRoute = ResolvedNetworkRoute.ForceDirect
     ): Delivery {
         val rawMime = MimeMessageComposer.composeRawRfc822(fromEmail, draft, attachments, includeBccHeader = true)
         val request = when (provider) {
@@ -139,7 +163,7 @@ internal class OAuthPkceAndHttpsClient(
             else -> return Delivery.Failed("当前邮箱服务商不支持 HTTPS 发信回退")
         }
         return try {
-            client.exchange(request)
+            selectClient(route).exchange(request)
             Delivery.Sent
         } catch (err: RemoteServiceException) {
             when (err.failure) {
@@ -159,6 +183,9 @@ internal class OAuthPkceAndHttpsClient(
             listOf("email", "preferred_username", "upn").firstNotNullOfOrNull { k -> json[k]?.jsonPrimitive?.content?.takeIf(InputBoundaryValidator::email) }.orEmpty()
         }.getOrDefault("")
     }
+
+    private fun selectClient(route: ResolvedNetworkRoute): OkHttpClient =
+        if (route == ResolvedNetworkRoute.ForceDirect) client else ProxyRouteResolver.httpClientFor(route)
 
     private fun urlB64(bytes: ByteArray): String = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes)
     private fun enc(value: String): String = URLEncoder.encode(value, "UTF-8")

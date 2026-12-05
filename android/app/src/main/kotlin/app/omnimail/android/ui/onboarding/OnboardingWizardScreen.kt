@@ -15,17 +15,12 @@ import app.omnimail.core.designsystem.icon.Storage
 import app.omnimail.core.designsystem.icon.VpnKey
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
+import app.omnimail.core.contract.model.AccountProxySettings
 import app.omnimail.core.contract.model.ConnectionProbeReport
 import app.omnimail.core.contract.model.MailProviderPreset
 import app.omnimail.core.contract.repository.WorkspaceAccountRepository
@@ -60,6 +55,7 @@ fun OnboardingWizardScreen(
     var oauthClientId by remember { mutableStateOf("") }
     var imapHost by remember { mutableStateOf(presets.first().imapHost) }
     var smtpHost by remember { mutableStateOf(presets.first().smtpHost) }
+    var proxySettings by remember { mutableStateOf(AccountProxySettings()) }
     var isProbing by remember { mutableStateOf(false) }
     var isConnecting by remember { mutableStateOf(false) }
     var probeReport by remember { mutableStateOf<ConnectionProbeReport?>(null) }
@@ -89,6 +85,8 @@ fun OnboardingWizardScreen(
                     oauthClientId = oauthClientId,
                     imapHost = imapHost,
                     smtpHost = smtpHost,
+                    proxySettings = proxySettings,
+                    onProxyChange = { proxySettings = it },
                     onDisplayNameChange = { displayName = it },
                     onEmailChange = { next ->
                         email = next
@@ -108,21 +106,21 @@ fun OnboardingWizardScreen(
                     },
                     onLaunchOAuth = { authUrlFetcher ->
                         scope.launch {
-                            runCatching { repository.startOAuthSession(selectedPreset.type, oauthClientId, email) }
+                            runCatching { repository.startOAuthSessionWithProxy(selectedPreset.type, oauthClientId, email, proxySettings) }
                                 .onSuccess { sess -> authUrlFetcher(sess.authorizeUrl) }
                                 .onFailure { onNotify(it.message ?: "无法发起 OAuth2 授权") }
                         }
                     },
                     onImapHostChange = { imapHost = it },
                     onSmtpHostChange = { smtpHost = it },
-                        onStartProbe = {
-                            isProbing = true; probeReport = null; step = 3
-                            scope.launch {
-                                runCatching { repository.probeConnection(email.trim(), secret.trim(), selectedPreset.type, imapHost, smtpHost) }
-                                    .onSuccess { probeReport = it; isProbing = false }
-                                    .onFailure { isProbing = false; step = 2; onNotify(it.message ?: "连接探测未通过输入校验") }
-                            }
+                    onStartProbe = {
+                        isProbing = true; probeReport = null; step = 3
+                        scope.launch {
+                            runCatching { repository.probeConnectionWithProxy(email.trim(), secret.trim(), selectedPreset.type, imapHost, smtpHost, proxySettings) }
+                                .onSuccess { probeReport = it; isProbing = false }
+                                .onFailure { isProbing = false; step = 2; onNotify(it.message ?: "连接探测未通过输入校验") }
                         }
+                    }
                 )
                 else -> OnboardingHandshakeStep(
                     isProbing = isProbing,
@@ -132,7 +130,7 @@ fun OnboardingWizardScreen(
                     onFinishConnect = {
                         isConnecting = true
                         scope.launch {
-                            runCatching { repository.connectAccount(spaceId, displayName.trim(), email.trim(), secret.trim(), selectedPreset.type) }
+                            runCatching { repository.connectAccountWithProxy(spaceId, displayName.trim(), email.trim(), secret.trim(), selectedPreset.type, proxySettings) }
                                 .onSuccess { isConnecting = false; onConnected() }
                                 .onFailure { isConnecting = false; onNotify(it.message ?: "账户接入未通过安全校验") }
                         }

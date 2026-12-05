@@ -5,9 +5,9 @@ OmniMail Android 端延续「开源、无云端登录、本地优先（Local-Fir
 ## 当前已实现验收范围
 
 - **跨端同源 Design System、空间转场与 120Hz/LTPO 引擎（画板 `00` ~ `01`）**：44 项 W3C DTCG 浅/深双模语义令牌、三层空间材质（Level 0 冷灰蓝呼吸底板 / Level 1 `22.dp` 悬浮主白板 / Level 2 `54.dp` 悬浮胶囊导航坞 + 弹簧滑块 + 写信主按钮）、`OmniMotion` 共享轴视差路由转场与栈级滚动保持、90/120/144Hz 同分辨率峰值解锁与 LTPO 静止降频自适应调度、Edge-to-Edge 状态栏与手势导航栏沉浸避让、`< 600.dp` 手机单栏与 `>= 600.dp` 折叠屏/平板三栏自适应主从视图，以及私密工作空间生物识别安全锁。
-- **零云端首次启动、11 大邮箱服务商预设与 OAuth2 PKCE 接入（画板 `02`）**：4 步接入向导（零云端承诺 → Gmail / Outlook / QQ / 网易 163 / iCloud / Yahoo / Yandex / Naver / Linux.do / Fastmail JMAP / 企业 IMAP 共 11 大预设智能填充与邮箱域名自动识别切换 → IMAP/JMAP 智能配置与 Chrome Custom Tabs OAuth2 PKCE S256 免密授权 → DNS/TLS/入站 `EXAMINE INBOX`/出站 4 阶段实时握手诊断，支持离线沙盒核验、一键清空内置演示数据及接入后非阻塞后台增量拉信）。
+- **零云端首次启动、11 大邮箱服务商预设、独立代理与 OAuth2 PKCE 接入（画板 `02` & `08.03`）**：4 步接入向导（零云端承诺 → 11 大预设智能填充与邮箱域名自动识别 → IMAP/JMAP 配置、账户级「跟随空间 / 专用代理（HTTP CONNECT、SOCKS5）/ 强制直连」三态路由与 Chrome Custom Tabs OAuth2 PKCE 免密授权 → DNS/代理预检/TLS/入站 `EXAMINE INBOX`/出站 4 阶段实时握手诊断；专用代理不可达时严格阻断直连并在 OAuth2 唤起浏览器前预检拦截）。
 - **多空间统一收件箱与手势效率流（画板 `03` & `09`）**：物理隔离工作空间切换与新建、多邮箱彩色品牌胶囊筛选、全部/未读/星标/附件分段过滤、左滑稍后处理/右滑归档与底部撤销条、长按批量多选操作栏、动态验证码一键复制胶囊、局部账号异常修复浮层、离线 Local-First 模式横幅与 Inbox Zero 清零空态。
-- **安全会话阅读器、零脚本富排版沙盒、双语翻译与会议 RSVP（画板 `04`）**：真实邮件头 SPF/DKIM/DMARC 与显示名仿冒钓鱼预警横幅、`HtmlMailSandboxSanitizer` 零脚本富文本 HTML 安全沙盒 `WebView`（内联 `cid:` 图片转 Data URI、默认拦截远程追踪像素并支持单封按需放行、「富排版 / 纯文本」一键切换）、端侧 AI 要点提炼与快捷回复芯片、原文/双语对照翻译切换、`.ics` 会议邀请自动解析与参会回执、IMAP 远端附件按需流式下载 + AES-256-GCM 密封缓存 + 图文沙箱预览 + `FileProvider` 系统打开/分享与 SAF 另存，以及底部身份锁定内联回复栏。
+- **安全会话阅读器、零脚本富排版沙盒、受控代理外链图、双语翻译与会议 RSVP（画板 `04`）**：真实邮件头 SPF/DKIM/DMARC 与显示名仿冒钓鱼预警横幅、`HtmlMailSandboxSanitizer` 零脚本富文本 HTML 安全沙盒 `WebView`（内联 `cid:` 图片转 Data URI、默认拦截远程追踪像素，单封放行外链图时由 `shouldInterceptRequest` 拦截并经所属账户代理通道受控拉取非 SVG 位图以防本机 IP 泄漏、「富排版 / 纯文本」一键切换）、端侧 AI 要点提炼与快捷回复芯片、原文/双语对照翻译切换、`.ics` 会议邀请自动解析与参会回执、IMAP 远端附件按需流式下载 + AES-256-GCM 密封缓存 + 图文沙箱预览 + `FileProvider` 系统打开/分享与 SAF 另存，以及底部身份锁定内联回复栏。
 - **身份锁定写信、自定义邮件签名、真实加密附件流与多通道 Outbox（画板 `05` & `10.03`）**：支持回复原收件账号锁定、可编辑写信小尾巴签名自动带入、系统 `OpenMultipleDocuments` 文件选择器真实附件挂载（15 MB 上限 + AES-256-GCM 密封缓存 + RFC 5322 `multipart/mixed` 编码）、AI 语气精简、定时排程、正文提「附件」未挂文件防呆弹窗、系统 `ACTION_SEND` / `mailto:` 外部直达写信，以及支持秒级可撤回倒计时、通用 SMTP 465→587 STARTTLS 与 PLAIN→LOGIN 容灾回退、OAuth2 HTTPS 发信回退（Gmail REST / Microsoft Graph）与已发送本地归档的 Outbox 队列。
 - **文件夹中枢、#标签盲索引检索与生产力闭环（画板 `06` & `11` ~ `14`）**：
   - 语义化系统文件夹计数（同步 `OUTBOX`/`DRAFTS` 真实队列数）、自定义 `#标签` 快捷芯片与基于 HMAC-SHA256 词元的 SQLite FTS4 离线毫秒级检索、多维组合筛选浮层、本地附件中心；
@@ -18,4 +18,4 @@ OmniMail Android 端延续「开源、无云端登录、本地优先（Local-Fir
 
 ## 待后续迭代完善能力
 
-- 推进账户级独立网络代理（HTTP CONNECT / SOCKS5）与外链图片防泄漏、前台 IMAP IDLE 实时推送及多态模拟器视觉精修。
+- 推进前台活跃邮箱轻量 IMAP IDLE 实时推送与多态（浅深双模、软键盘、折叠屏双栏）模拟器视觉精修。

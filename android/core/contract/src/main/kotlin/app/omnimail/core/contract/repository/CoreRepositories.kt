@@ -1,5 +1,6 @@
 package app.omnimail.core.contract.repository
 
+import app.omnimail.core.contract.model.AccountProxySettings
 import app.omnimail.core.contract.model.AppSettingsSnapshot
 import app.omnimail.core.contract.model.ComposeDraft
 import app.omnimail.core.contract.model.ConnectionProbeReport
@@ -16,6 +17,7 @@ import app.omnimail.core.contract.model.MailSearchQuery
 import app.omnimail.core.contract.model.OAuthAuthSession
 import app.omnimail.core.contract.model.OutboxJob
 import app.omnimail.core.contract.model.PreSendGuardResult
+import app.omnimail.core.contract.model.SanitizedRemoteImageBlob
 import app.omnimail.core.contract.model.StagedAttachmentRef
 import app.omnimail.core.contract.model.SystemFolderKind
 import app.omnimail.core.contract.model.ThemeMode
@@ -49,6 +51,30 @@ interface WorkspaceAccountRepository {
         throw UnsupportedOperationException("当前环境未启用 OAuth2 会话")
     suspend fun completeOAuthSession(spaceId: String, displayName: String, callbackUri: String): MailAccount =
         throw UnsupportedOperationException("当前环境未启用 OAuth2 回调")
+    suspend fun getAccountProxySettings(accountId: String): AccountProxySettings = AccountProxySettings()
+    suspend fun updateAccountProxySettings(accountId: String, settings: AccountProxySettings) = Unit
+    suspend fun probeConnectionWithProxy(
+        email: String,
+        secretOrToken: String,
+        provider: MailProviderType,
+        imapHostOverride: String? = null,
+        smtpHostOverride: String? = null,
+        proxySettings: AccountProxySettings = AccountProxySettings()
+    ): ConnectionProbeReport = probeConnection(email, secretOrToken, provider, imapHostOverride, smtpHostOverride)
+    suspend fun connectAccountWithProxy(
+        spaceId: String,
+        displayName: String,
+        email: String,
+        secretOrToken: String,
+        provider: MailProviderType,
+        proxySettings: AccountProxySettings = AccountProxySettings()
+    ): MailAccount = connectAccount(spaceId, displayName, email, secretOrToken, provider)
+    suspend fun startOAuthSessionWithProxy(
+        provider: MailProviderType,
+        clientId: String,
+        loginHint: String = "",
+        proxySettings: AccountProxySettings = AccountProxySettings()
+    ): OAuthAuthSession = startOAuthSession(provider, clientId, loginHint)
 }
 
 interface MailRepository {
@@ -75,6 +101,7 @@ interface MailRepository {
         kotlinx.coroutines.flow.flowOf(HistoryBackfillProgress(spaceId = spaceId))
     suspend fun startHistoryBackfill(spaceId: String, accountId: String? = null) = Unit
     suspend fun setHistoryBackfillPaused(spaceId: String, paused: Boolean) = Unit
+    suspend fun fetchSanitizedRemoteImage(messageId: String, imageUrl: String): SanitizedRemoteImageBlob? = null
 }
 
 interface ComposeOutboxRepository {
