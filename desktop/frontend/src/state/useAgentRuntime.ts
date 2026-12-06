@@ -24,13 +24,6 @@ export function useAgentRuntime(params: {
     openSavedDraft: composeStore.openSavedDraft,
     pushToast: toastStore.pushToast,
   });
-  const agentStore = useAgentStore({
-    activeProfileId: workspace.activeProfileId,
-    settings: workspace.settings,
-    aiOpen: aiStore.aiOpen,
-    applySettingsFromBackend: workspace.applySettingsFromBackend,
-    pushToast: toastStore.pushToast,
-  });
   const agentBridge = useAgentUiBridge({
     activeProfileId: workspace.activeProfileId,
     screen: workspace.screen,
@@ -43,6 +36,14 @@ export function useAgentRuntime(params: {
     setSearchQuery: mailStore.setSearchQuery,
     openMail: mailStore.openMail,
     openSavedDraft: composeStore.openSavedDraft,
+  });
+  const agentStore = useAgentStore({
+    activeProfileId: workspace.activeProfileId,
+    settings: workspace.settings,
+    aiOpen: aiStore.aiOpen,
+    applySettingsFromBackend: workspace.applySettingsFromBackend,
+    pushToast: toastStore.pushToast,
+    getWorkspaceSnapshot: agentBridge.getWorkspaceSnapshot,
   });
   return { mcpStore, agentStore, agentBridge };
 }

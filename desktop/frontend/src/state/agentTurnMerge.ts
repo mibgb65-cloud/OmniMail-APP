@@ -87,3 +87,38 @@ export function applyToolTraceToTurns(
     return { ...turn, toolTraces: traces };
   });
 }
+
+// mergeSubmittedTurnPair 解决后端异步流式事件先于 sendTurn RPC 返回到达前端时的顺序与去重竞态，
+// 防止同一轮 assistantTurn 被重复插入两次并收敛遗留 running 状态。
+export function mergeSubmittedTurnPair(
+  turns: AgentTurn[],
+  userTurn: AgentTurn,
+  assistantTurn: AgentTurn,
+): { nextTurns: AgentTurn[]; effectiveAssistant: AgentTurn } {
+  const early = turns.find((t) => t.id === assistantTurn.id);
+  const effectiveAssistant: AgentTurn = early
+    ? {
+        ...assistantTurn,
+        content: early.content || assistantTurn.content,
+        reasoningText: early.reasoningText || assistantTurn.reasoningText,
+        toolTraces: early.toolTraces.length
+          ? early.toolTraces
+          : assistantTurn.toolTraces,
+        status:
+          early.status !== "running" ? early.status : assistantTurn.status,
+        durationMs: early.durationMs ?? assistantTurn.durationMs,
+        errorMessage: early.errorMessage || assistantTurn.errorMessage,
+      }
+    : assistantTurn;
+
+  const cleaned = turns
+    .filter((t) => t.id !== userTurn.id && t.id !== assistantTurn.id)
+    .map((t) =>
+      t.status === "running" ? { ...t, status: "interrupted" as const } : t,
+    );
+
+  return {
+    nextTurns: [...cleaned, userTurn, effectiveAssistant],
+    effectiveAssistant,
+  };
+}

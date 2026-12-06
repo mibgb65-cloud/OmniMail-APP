@@ -72,14 +72,22 @@ func buildEngineEnv(credMode, profileDir, engine string) ([]string, string, erro
 	for _, key := range []string{
 		"PATH", "USER", "LOGNAME", "USERNAME", "SystemRoot", "WINDIR",
 		"PROGRAMDATA", "TEMP", "TMP", "TMPDIR", "LANG", "LC_ALL",
-		"DBUS_SESSION_BUS_ADDRESS", "SSL_CERT_FILE", "SSL_CERT_DIR", "HTTPS_PROXY", "HTTP_PROXY", "NO_PROXY",
+		"DBUS_SESSION_BUS_ADDRESS", "SSL_CERT_FILE", "SSL_CERT_DIR", "HTTPS_PROXY", "HTTP_PROXY",
 		"GO_AGENTHARNESS_MOCK_MODE", "MOCK_CODEX_SLOW",
 	} {
 		if v, ok := os.LookupEnv(key); ok {
 			base = append(base, key+"="+v)
 		}
 	}
+	noProxy := strings.TrimSpace(os.Getenv("NO_PROXY"))
+	if noProxy == "" {
+		noProxy = "127.0.0.1,localhost,::1"
+	} else if !strings.Contains(noProxy, "127.0.0.1") {
+		noProxy = noProxy + ",127.0.0.1,localhost,::1"
+	}
 	base = append(base,
+		"NO_PROXY="+noProxy,
+		"no_proxy="+noProxy,
 		"HOME="+isoHome,
 		"USERPROFILE="+isoHome,
 		"XDG_CONFIG_HOME="+xdgCfg,

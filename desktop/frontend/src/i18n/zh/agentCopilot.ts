@@ -54,8 +54,8 @@ export const agentCopilot = {
   quickReplyKbDesc: "检索挂载文档拟写回复并弹出写信窗",
   quickReplyKbPrompt:
     "结合当前邮件与本地知识库文档，起草一封得体的回复草稿并打开写信窗",
-  reasoningDone: "> 已完成推理思考",
-  reasoningRunning: "> 正在推理思考…",
+  reasoningDone: "推理思考摘要",
+  reasoningRunning: "正在推理思考…",
   toolTraceHeader: "MCP 工具协同与界面遥控轨迹 ({count} 步)",
   toolTraceAudited: "已审计记录",
   toolTraceOpenDraft: "已展开草稿",

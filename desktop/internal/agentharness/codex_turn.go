@@ -13,7 +13,7 @@ func (d *CodexDriver) RunTurn(ctx context.Context, req TurnRequest, sink EventSi
 	if err != nil {
 		return TurnOutcome{}, err
 	}
-	env, _, err := buildEngineEnv(req.CredentialMode, req.ProfileDir, "codex")
+	env, isoHome, err := buildEngineEnv(req.CredentialMode, req.ProfileDir, "codex")
 	if err != nil {
 		return TurnOutcome{}, err
 	}
@@ -22,10 +22,11 @@ func (d *CodexDriver) RunTurn(ctx context.Context, req TurnRequest, sink EventSi
 	if err != nil {
 		return TurnOutcome{}, err
 	}
+	extraDisable := discoverExternalCodexMcpServers(isoHome)
 
 	procCtx, stopProc := context.WithCancel(context.Background())
 	defer stopProc()
-	cmd := BuildCommand(procCtx, bin, codexTurnArgs(req.McpEndpointURL)...)
+	cmd := BuildCommand(procCtx, bin, codexTurnArgs(req.McpEndpointURL, extraDisable)...)
 	cmd.Dir, cmd.Env, cmd.Stderr, cmd.WaitDelay = cwd, env, io.Discard, 2*time.Second
 	configureChildProcess(cmd)
 
@@ -56,7 +57,7 @@ func (d *CodexDriver) RunTurn(ctx context.Context, req TurnRequest, sink EventSi
 	}
 	// 等待 Codex 完成异步 MCP Server 握手与工具列表挂载后再启动线程，避免首轮漏挂工具
 	_ = rpc.call("mcpServerStatus/list", map[string]any{}, false, nil, nil)
-	threadID, err := codexEnsureThread(rpc, req, cwd)
+	threadID, err := codexEnsureThread(rpc, req, cwd, extraDisable)
 	if err != nil {
 		return TurnOutcome{}, err
 	}

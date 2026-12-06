@@ -14,6 +14,7 @@ func buildExtendedToolCatalog() []mcpToolSchema {
 			Name:        "get_workspace_context",
 			Description: "读取当前桌面工作区视图路由、选中目录、选中邮件/对话/日历日期（命中 OTP/敏感邮件时自动物理脱敏拦截）",
 			InputSchema: objSchema(map[string]any{}),
+			Annotations: readOnlyToolAnnotations(),
 		},
 		{
 			Name:        "ui_navigate",
@@ -27,6 +28,7 @@ func buildExtendedToolCatalog() []mcpToolSchema {
 				"calendarView": strProp("可选日历视图模式 month | week | agenda"),
 				"searchQuery":  strProp("可选填入搜索过滤关键词"),
 			}, "route"),
+			Annotations: localActionToolAnnotations(true),
 		},
 		{
 			Name:        "ui_open_compose_prefill",
@@ -53,6 +55,7 @@ func buildExtendedToolCatalog() []mcpToolSchema {
 					"description": strProp("会议议程说明"),
 				}),
 			}),
+			Annotations: localActionToolAnnotations(false),
 		},
 		{
 			Name:        "ui_highlight_messages",
@@ -61,6 +64,7 @@ func buildExtendedToolCatalog() []mcpToolSchema {
 				"mailIds": strArrProp("要高亮聚焦的邮件 ID 列表（1~50）"),
 				"reason":  strProp("聚焦原因说明，展示在收件箱顶部横幅"),
 			}, "mailIds", "reason"),
+			Annotations: localActionToolAnnotations(true),
 		},
 		{
 			Name:        "list_calendar_events",
@@ -72,6 +76,7 @@ func buildExtendedToolCatalog() []mcpToolSchema {
 				"endDate":   strProp("可选结束日期 YYYY-MM-DD 或 RFC3339"),
 				"accountId": strProp("可选筛选特定邮箱账号 ID"),
 			}),
+			Annotations: readOnlyToolAnnotations(),
 		},
 		{
 			Name:        "upsert_calendar_event",
@@ -90,6 +95,7 @@ func buildExtendedToolCatalog() []mcpToolSchema {
 				"meetingLink": strProp("会议链接"),
 				"description": strProp("备注说明"),
 			}, "title"),
+			Annotations: localActionToolAnnotations(true),
 		},
 	}
 }

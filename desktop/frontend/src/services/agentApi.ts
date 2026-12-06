@@ -138,6 +138,7 @@ export const agentApi = {
     engine: LocalCliEngineId;
     prompt: string;
     skillId?: string;
+    workspaceContext?: AgentWorkspaceSnapshot;
   }): Promise<SendAgentTurnResult> {
     if (!isWailsDesktop()) return buildMockTurnResult(input);
     const res = await AgentService.SendTurn(input);
