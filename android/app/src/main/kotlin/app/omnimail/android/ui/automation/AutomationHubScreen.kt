@@ -23,10 +23,10 @@ import app.omnimail.core.designsystem.icon.AutoMode
 import app.omnimail.core.designsystem.icon.BeachAccess
 import app.omnimail.core.designsystem.icon.SmartToy
 import app.omnimail.core.designsystem.icon.Unsubscribe
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -40,10 +40,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import app.omnimail.core.contract.model.OutOfOfficeConfig
 import app.omnimail.core.contract.repository.OmniMailRepositoryBundle
 import app.omnimail.core.designsystem.component.ElevatedSheetSurface
+import app.omnimail.core.designsystem.component.OmniInlineInputRow
 import app.omnimail.core.designsystem.component.SecondaryTopBar
 import app.omnimail.core.designsystem.theme.OmniTheme
 import kotlinx.coroutines.launch
@@ -152,8 +156,16 @@ private fun OutOfOfficeSection(config: OutOfOfficeConfig, onSave: (OutOfOfficeCo
         Text("启用休假外出自动回复（RFC3834 防循环）", style = OmniTheme.typography.subjectEmphasis, color = colors.textInk, modifier = Modifier.weight(1f))
         Switch(checked = enabled, onCheckedChange = { enabled = it })
     }
-    OutlinedTextField(value = subject, onValueChange = { subject = it }, label = { Text("自动回复标题") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-    OutlinedTextField(value = body, onValueChange = { body = it }, label = { Text("自动回复正文") }, minLines = 3, modifier = Modifier.fillMaxWidth())
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(colors.bgSubtle).border(1.dp, colors.borderDefault, RoundedCornerShape(14.dp))) {
+        OmniInlineInputRow("自动回复标题", subject, { subject = it }, placeholder = "例如：休假外出自动回复", showDivider = true)
+        BasicTextField(
+            value = body,
+            onValueChange = { body = it },
+            textStyle = TextStyle(color = colors.textInk, fontSize = 14.sp, lineHeight = 20.sp),
+            cursorBrush = SolidColor(colors.brandAccent),
+            modifier = Modifier.fillMaxWidth().padding(14.dp)
+        )
+    }
     Box(Modifier.fillMaxWidth().height(46.dp).clip(RoundedCornerShape(OmniTheme.radius.pill)).background(colors.brandPrimary)
         .clickable { onSave(config.copy(enabled = enabled, replySubject = subject, replyBody = body)) }, contentAlignment = Alignment.Center) {
         Text("保存休假自动回复配置", style = OmniTheme.typography.subjectEmphasis, color = colors.brandPrimaryInk)

@@ -4,24 +4,9 @@ import android.view.WindowManager
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.*
 import androidx.compose.material3.VerticalDivider
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -35,6 +20,7 @@ import app.omnimail.android.ui.state.OmniSessionViewModel
 import app.omnimail.android.ui.vault.BiometricAuthHelper.findFragmentActivity
 import app.omnimail.android.ui.vault.BiometricVaultOverlay
 import app.omnimail.android.widget.OmniMailInboxWidgetProvider
+import app.omnimail.core.contract.model.SyncHealthState
 import app.omnimail.core.contract.seed.OmniDemoSeed
 import app.omnimail.core.designsystem.component.DualPaneNavigationRail
 import app.omnimail.core.designsystem.component.FloatingBottomDock
@@ -117,26 +103,38 @@ fun OmniMailAppRoot(
                             Box(Modifier.weight(1f).fillMaxHeight()) {
                                 OmniRouteTransitionHost(state.routeStack, Modifier.fillMaxSize()) { frame ->
                                     if (frame.route == OmniScreenRoute.RootTabs && state.selectedTab == OmniRootTab.INBOX) {
-                                        Row(Modifier.fillMaxSize()) {
-                                            Box(Modifier.width(OmniTheme.touch.dualPaneMasterWidth).fillMaxHeight()) {
-                                                OmniActiveTabPane(state, vm, isDualPane = true) { showHomeFilterSheet = true }
-                                            }
-                                            VerticalDivider(color = colors.borderDefault)
-                                            AnimatedContent(
-                                                targetState = state.activeReaderMessageId,
-                                                modifier = Modifier.weight(1f).fillMaxHeight(),
-                                                transitionSpec = { OmniMotion.readerMessageSwitchTransform() },
-                                                label = "dualPaneReaderSwitch"
-                                            ) { readerId ->
-                                                MailDetailScreen(
-                                                    messageId = readerId, bundle = vm.bundle,
-                                                    seedMessage = state.inboxMessages.firstOrNull { it.id == readerId },
-                                                    isEmbeddedPane = true, onBack = {},
-                                                    onOpenFullCompose = { to, sub, body, replyId, accId ->
-                                                        vm.navigateTo(OmniScreenRoute.Compose(to, sub, body, replyId, accId))
-                                                    },
-                                                    onNotify = { vm.postUndoBanner(it) }
-                                                )
+                                        val syncIssue = state.settings.offlineModeSimulated || state.accounts.any {
+                                            it.syncState == SyncHealthState.DEGRADED || it.syncState == SyncHealthState.AUTH_EXPIRED
+                                        }
+                                        Column(Modifier.fillMaxSize()) {
+                                            DualPaneInboxHeader(
+                                                workspaceName = state.activeWorkspace?.name ?: "工作空间",
+                                                accountCount = state.accounts.size,
+                                                hasSyncIssue = syncIssue,
+                                                onWorkspaceClick = { vm.setWorkspaceSheetVisible(true) },
+                                                onSearchClick = { vm.navigateTo(OmniScreenRoute.GlobalSearch()) },
+                                                onComposeClick = { vm.navigateTo(OmniScreenRoute.Compose()) }
+                                            )
+                                            Row(Modifier.fillMaxSize().padding(bottom = 8.dp)) {
+                                                Box(Modifier.width(OmniTheme.touch.dualPaneMasterWidth).fillMaxHeight()) {
+                                                    OmniActiveTabPane(state, vm, isDualPane = true) { showHomeFilterSheet = true }
+                                                }
+                                                AnimatedContent(
+                                                    targetState = state.activeReaderMessageId,
+                                                    modifier = Modifier.weight(1f).fillMaxHeight(),
+                                                    transitionSpec = { OmniMotion.readerMessageSwitchTransform() },
+                                                    label = "dualPaneReaderSwitch"
+                                                ) { readerId ->
+                                                    MailDetailScreen(
+                                                        messageId = readerId, bundle = vm.bundle,
+                                                        seedMessage = state.inboxMessages.firstOrNull { it.id == readerId },
+                                                        isEmbeddedPane = true, onBack = {},
+                                                        onOpenFullCompose = { to, sub, body, replyId, accId ->
+                                                            vm.navigateTo(OmniScreenRoute.Compose(to, sub, body, replyId, accId))
+                                                        },
+                                                        onNotify = { vm.postUndoBanner(it) }
+                                                    )
+                                                }
                                             }
                                         }
                                     } else if (frame.route == OmniScreenRoute.RootTabs) {

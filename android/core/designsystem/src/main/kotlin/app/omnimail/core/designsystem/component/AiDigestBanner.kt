@@ -8,13 +8,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
-import app.omnimail.core.designsystem.icon.AutoAwesome
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -23,21 +23,24 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import app.omnimail.core.designsystem.icon.AutoAwesome
 import app.omnimail.core.designsystem.theme.OmniTheme
+import app.omnimail.core.designsystem.theme.omniClickableScale
 
 /**
- * AI 提炼横幅（bgAiSurface + borderAi 1dp 描边 + Sparkles 图标 + 待办摘要与展开箭头）。
+ * 画板 03.01：AI 今日速览横幅（bgAiSurface + borderAi 1dp 描边 + Sparkles 砖块 + 胶囊徽标 + 右侧「展开 >」）。
  */
 @Composable
 fun AiDigestBanner(
     title: String,
     summary: String,
-    badgeLabel: String = "5步隐私脱敏",
+    badgeLabel: String = "端侧脱敏",
+    actionText: String = "展开",
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val colors = OmniTheme.colors
-    val shape = RoundedCornerShape(OmniTheme.radius.md)
+    val shape = RoundedCornerShape(16.dp)
 
     Row(
         modifier = modifier
@@ -46,14 +49,14 @@ fun AiDigestBanner(
             .clip(shape)
             .background(colors.bgAiSurface)
             .border(1.dp, colors.borderAi, shape)
-            .clickable(onClick = onClick)
+            .omniClickableScale(pressedScale = 0.985f, onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
             modifier = Modifier
-                .size(32.dp)
-                .clip(RoundedCornerShape(10.dp))
+                .size(34.dp)
+                .clip(RoundedCornerShape(11.dp))
                 .background(colors.bgAiSubtle),
             contentAlignment = Alignment.Center
         ) {
@@ -65,7 +68,7 @@ fun AiDigestBanner(
                 Text(
                     text = title,
                     style = OmniTheme.typography.subjectEmphasis,
-                    color = colors.brandAi,
+                    color = colors.textInk,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -75,19 +78,22 @@ fun AiDigestBanner(
                     style = OmniTheme.typography.microTabular,
                     color = colors.brandAi,
                     modifier = Modifier
-                        .clip(RoundedCornerShape(6.dp))
+                        .clip(RoundedCornerShape(999.dp))
                         .background(colors.bgAiSubtle)
-                        .padding(horizontal = 6.dp, vertical = 1.dp)
+                        .padding(horizontal = 7.dp, vertical = 1.5.dp)
                 )
+                Spacer(Modifier.weight(1f))
+                Text(text = actionText, style = OmniTheme.typography.microTabular, color = colors.brandAccent)
+                Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = "查看 AI 工作台", tint = colors.brandAccent, modifier = Modifier.size(15.dp))
             }
+            Spacer(Modifier.height(2.dp))
             Text(
                 text = summary,
                 style = OmniTheme.typography.captionSummary,
-                color = colors.textBody,
+                color = colors.textSecondary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
         }
-        Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = "查看 AI 工作台", tint = colors.brandAi, modifier = Modifier.size(20.dp))
     }
 }

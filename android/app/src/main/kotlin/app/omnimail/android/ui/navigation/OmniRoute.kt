@@ -38,13 +38,13 @@ sealed interface OmniScreenRoute {
     data class SettingsSubpage(val kind: SettingsSubpageKind) : OmniScreenRoute
 }
 
-enum class SettingsSubpageKind(val title: String, val subtitle: String) {
-    ACCOUNTS_SPACES("邮箱账户与隔离空间", "多空间 SQLite 物理隔离与 11 大服务商独立代理管理"),
-    APPEARANCE("通用与外观", "浅色 / 深色 / 跟随系统与默认收件箱视图"),
-    SYNC_NOTIFICATIONS("收信同步与通知", "同步时间窗与私密空间锁屏脱敏通知预览"),
-    COMPOSE_GESTURES("写信、签名与手势", "左右滑动动作映射与 10 秒发送撤回窗口"),
-    OMNI_AI_TRANSLATION("Omni AI 与邮件翻译", "BYOK 密钥槽、5步隐私守卫与双语翻译"),
-    PRIVACY_VAULT("隐私与安全锁", "Android Keystore 指纹安全锁与立即锁定体验"),
-    STORAGE_WIDGET("本地存储与桌面组件", "空间缓存清理二次确认与主屏小组件预览"),
-    ABOUT_DIAGNOSTICS("关于 OmniMail 与诊断", "版本号、零云端承诺与脱敏诊断报告导出")
+enum class SettingsSubpageKind(val title: String, val shortTitle: String, val subtitle: String) {
+    ACCOUNTS_SPACES("邮箱账户与隔离空间", "账户与隔离空间", "多空间 SQLite 物理隔离与 11 大服务商独立代理管理"),
+    APPEARANCE("通用与外观", "通用与外观", "浅色 / 深色 / 跟随系统与默认收件箱视图"),
+    SYNC_NOTIFICATIONS("收信同步与通知", "收信同步与通知", "同步时间窗与私密空间锁屏脱敏通知预览"),
+    COMPOSE_GESTURES("写信、签名与手势", "写信、签名与手势", "左右滑动动作映射与 10 秒发送撤回窗口"),
+    OMNI_AI_TRANSLATION("Omni AI 与邮件翻译", "Omni AI 与邮件翻译", "BYOK 密钥槽、5步隐私守卫与双语翻译"),
+    PRIVACY_VAULT("隐私与安全锁", "隐私与安全锁", "Android Keystore 指纹安全锁与立即锁定体验"),
+    STORAGE_WIDGET("本地存储与数据迁移", "本地存储与数据迁移", "空间缓存清理二次确认与主屏小组件预览"),
+    ABOUT_DIAGNOSTICS("关于 OmniMail", "关于 OmniMail", "版本号、零云端承诺与脱敏诊断报告导出")
 }

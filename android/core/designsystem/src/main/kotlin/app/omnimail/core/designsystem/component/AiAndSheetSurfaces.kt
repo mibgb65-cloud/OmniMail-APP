@@ -82,7 +82,7 @@ fun Modifier.omniSegmentedSheetItem(isFirst: Boolean, isLast: Boolean, bgColor: 
 }
 
 /**
- * 全部 / 未读 / 星标 / 附件 分段切换器 + 快捷「对话视图」切换入口 +「全部已读」按钮。
+ * 画板 03.01：悬浮主白板顶部分段切换器（带阴影白色滑块 + 未读计数 + 轻量对话/已读动作）。
  */
 @Composable
 fun SegmentedFilterBar(
@@ -90,28 +90,29 @@ fun SegmentedFilterBar(
     onSelect: (MailFilterSegment) -> Unit,
     onOpenPeopleChat: () -> Unit,
     onMarkAllRead: () -> Unit,
+    unreadCount: Int = 0,
     modifier: Modifier = Modifier
 ) {
     val colors = OmniTheme.colors
     val haptics = LocalHapticFeedback.current
     val items = listOf(
         MailFilterSegment.ALL to "全部",
-        MailFilterSegment.UNREAD to "未读",
-        MailFilterSegment.STARRED to "星标",
-        MailFilterSegment.ATTACHMENTS to "附件"
+        MailFilterSegment.UNREAD to if (unreadCount > 0) "未读 $unreadCount" else "未读",
+        MailFilterSegment.ATTACHMENTS to "附件",
+        MailFilterSegment.STARRED to "星标"
     )
 
     Row(
         modifier = modifier
             .fillMaxWidth()
             .horizontalScroll(rememberScrollState())
-            .padding(horizontal = 12.dp, vertical = 10.dp),
+            .padding(horizontal = 12.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
         Row(
             modifier = Modifier
-                .clip(RoundedCornerShape(12.dp))
+                .clip(RoundedCornerShape(11.dp))
                 .background(colors.bgSubtle)
                 .padding(3.dp),
             horizontalArrangement = Arrangement.spacedBy(2.dp)
@@ -119,7 +120,7 @@ fun SegmentedFilterBar(
             items.forEach { (segment, label) ->
                 val active = selected == segment
                 val pillBg by animateColorAsState(
-                    targetValue = if (active) colors.bgCard else colors.bgSubtle,
+                    targetValue = if (active) colors.bgCard else Color.Transparent,
                     animationSpec = tween(190, easing = OmniMotion.EmphasizedEasing),
                     label = "segBg"
                 )
@@ -130,7 +131,7 @@ fun SegmentedFilterBar(
                 )
                 Box(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(OmniTheme.radius.sm))
+                        .clip(RoundedCornerShape(8.dp))
                         .background(pillBg)
                         .omniClickableScale(pressedScale = 0.94f) {
                             if (!active) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -139,35 +140,38 @@ fun SegmentedFilterBar(
                         .padding(horizontal = 10.dp, vertical = 5.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(label, style = OmniTheme.typography.microTabular, color = pillText)
+                    Text(
+                        text = label,
+                        style = if (active) OmniTheme.typography.dockLabelActive.copy(fontSize = OmniTheme.typography.microTabular.fontSize) else OmniTheme.typography.microTabular,
+                        color = pillText
+                    )
                 }
             }
         }
         Spacer(Modifier.width(8.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
             Row(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(OmniTheme.radius.sm))
+                    .clip(RoundedCornerShape(999.dp))
                     .background(colors.bgSelected)
-                    .border(1.dp, colors.borderSelected, RoundedCornerShape(OmniTheme.radius.sm))
                     .omniClickableScale(pressedScale = 0.94f, onClick = onOpenPeopleChat)
-                    .padding(horizontal = 8.dp, vertical = 5.dp),
+                    .padding(horizontal = 9.dp, vertical = 4.5.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(Icons.Rounded.Forum, contentDescription = "对话视图", tint = colors.brandAccent, modifier = Modifier.size(13.dp))
+                Icon(Icons.Rounded.Forum, contentDescription = "对话视图", tint = colors.brandAccent, modifier = Modifier.size(12.5.dp))
                 Spacer(Modifier.width(4.dp))
                 Text("对话", style = OmniTheme.typography.microTabular, color = colors.brandAccent)
             }
             Row(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(OmniTheme.radius.sm))
+                    .clip(RoundedCornerShape(999.dp))
                     .background(colors.bgSurface)
-                    .border(1.dp, colors.borderDefault, RoundedCornerShape(OmniTheme.radius.sm))
+                    .border(1.dp, colors.borderDefault, RoundedCornerShape(999.dp))
                     .omniClickableScale(pressedScale = 0.94f, onClick = onMarkAllRead)
-                    .padding(horizontal = 8.dp, vertical = 5.dp),
+                    .padding(horizontal = 8.dp, vertical = 4.5.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(Icons.Rounded.DoneAll, contentDescription = "全部已读", tint = colors.textSecondary, modifier = Modifier.size(14.dp))
+                Icon(Icons.Rounded.DoneAll, contentDescription = "全部已读", tint = colors.textMuted, modifier = Modifier.size(13.dp))
                 Spacer(Modifier.width(3.dp))
                 Text("已读", style = OmniTheme.typography.microTabular, color = colors.textSecondary)
             }
