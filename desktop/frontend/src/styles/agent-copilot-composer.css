@@ -1,0 +1,186 @@
+/* 多智能体历史浮层、4宫格空态引导、单行技能条、多行输入舱与设置单选卡 */
+.agent-session-popover {
+  position: fixed;
+  z-index: 90;
+  width: 268px;
+  max-height: 280px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  border-radius: 11px;
+  background: var(--bg-popover);
+  border: 1px solid var(--border-popover);
+  box-shadow: var(--shadow-popover);
+}
+.agent-session-pop-head {
+  padding: 2px 4px 6px;
+  border-bottom: 1px solid var(--border-default);
+  font-size: 11.5px;
+}
+.agent-session-new-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--brand-accent);
+}
+.agent-session-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  overflow-y: auto;
+}
+.agent-session-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 7px;
+  font-size: 11.5px;
+  text-align: left;
+  color: var(--text-body);
+}
+.agent-session-item:hover {
+  background: var(--bg-popover-hover);
+}
+.agent-session-item[data-active="true"] {
+  background: var(--agent-engine-active-bg);
+  color: var(--agent-engine-active-fg);
+  font-weight: 600;
+}
+.agent-session-item small {
+  font: 10px var(--font-mono);
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+.agent-session-empty {
+  padding: 14px 8px;
+  text-align: center;
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+.agent-welcome-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.agent-welcome-hero {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 11px;
+  border-radius: 11px;
+  background: var(--agent-ui-focus-bg);
+  border: 1px solid
+    color-mix(in srgb, var(--agent-pane-border) 38%, var(--border-default));
+}
+.agent-welcome-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--agent-engine-active-bg);
+  color: var(--agent-engine-active-fg);
+}
+.agent-welcome-hero strong {
+  display: block;
+  font-size: 12.5px;
+  margin-bottom: 2px;
+}
+.agent-welcome-hero p {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+.agent-welcome-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+}
+.agent-starter-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 9px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--border-default);
+  background: var(--bg-surface);
+  text-align: left;
+}
+.agent-starter-card:hover {
+  background: var(--agent-engine-active-bg);
+  border-color: var(--agent-pane-border);
+}
+.agent-starter-head {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11.5px;
+  color: var(--text-ink);
+  min-width: 0;
+}
+.agent-starter-card span {
+  font-size: 10.5px;
+  line-height: 1.35;
+  color: var(--text-muted);
+}
+
+.agent-skill-bar {
+  position: relative;
+}
+.agent-skill-strip {
+  display: flex;
+  gap: 5px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+}
+.agent-skill-pill {
+  height: 23px;
+  padding: 0 8px;
+  flex-shrink: 0;
+  border-radius: 999px;
+  border: 1px solid var(--border-default);
+  background: var(--bg-surface);
+  color: var(--text-body);
+  font-size: 11px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.agent-skill-pill:hover,
+.agent-skill-pill[data-active="true"] {
+  background: var(--agent-engine-active-bg);
+  border-color: var(--agent-pane-border);
+  color: var(--agent-engine-active-fg);
+}
+.agent-slash-menu {
+  position: absolute;
+  inset: auto 0 calc(100% + 6px) 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 6px;
+  border-radius: 10px;
+  background: var(--bg-card);
+  border: 1px solid var(--agent-pane-border);
+  box-shadow: var(--shadow-popover);
+}
+.agent-slash-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 8px;
+  border-radius: 7px;
+  text-align: left;
+}
+.agent-slash-item:hover {
+  background: var(--agent-engine-active-bg);
+}

@@ -15,11 +15,15 @@ export function installResizeObserverStub() {
   });
 }
 
-export function setNativeInputValue(el: HTMLInputElement, val: string) {
-  Object.getOwnPropertyDescriptor(
-    HTMLInputElement.prototype,
-    "value",
-  )?.set?.call(el, val);
+export function setNativeInputValue(
+  el: HTMLInputElement | HTMLTextAreaElement,
+  val: string,
+) {
+  const proto =
+    el instanceof HTMLTextAreaElement
+      ? HTMLTextAreaElement.prototype
+      : HTMLInputElement.prototype;
+  Object.getOwnPropertyDescriptor(proto, "value")?.set?.call(el, val);
   el.dispatchEvent(new Event("input", { bubbles: true }));
 }
 

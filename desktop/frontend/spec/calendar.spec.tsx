@@ -111,16 +111,24 @@ it("迷你月历、周视图时段点击快捷新建与议程流取消状态渲�
   document.body.append(host);
   const root = createRoot(host);
   try {
-    const event = switchAllDay(newInvite(day), true);
+    const event = {
+      ...switchAllDay(newInvite(day), true),
+      meetingLink: "https://vc.feishu.cn/j/894210338",
+    };
     await act(async () =>
       root.render(
         <CalendarEventFields event={event} onChange={() => undefined} />,
       ),
     );
-    const dates = [
-      ...host.querySelectorAll<HTMLInputElement>('input[type="date"]'),
-    ].map((input) => input.value);
-    expect(dates).toEqual(["2026-12-04", "2026-12-05"]);
+    expect(host.querySelector('input[type="date"]')).toBeNull();
+    expect(host.querySelector('input[type="datetime-local"]')).toBeNull();
+    const triggers = [
+      ...host.querySelectorAll<HTMLButtonElement>(".dt-picker-trigger"),
+    ].map((btn) => btn.textContent?.trim());
+    expect(triggers).toEqual(["2026-12-04", "2026-12-05"]);
+    expect(host.querySelector(".cal-link-platform-tag")?.textContent).toBe(
+      "飞书识别",
+    );
 
     await act(async () =>
       root.render(

@@ -1,10 +1,12 @@
 import type { agentCopilot as zhAgentCopilot } from "../zh/agentCopilot.ts";
 
 export const agentCopilot = {
-  paneTitle: "Agent Copilot Hub",
+  paneTitle: "Agent Copilot",
   paneAria: "Global multi-agent and Omni AI copilot sidebar",
   drawerAria: "Global multi-agent copilot drawer",
   newSessionBtn: "New Chat",
+  historyBtnAria: "Switch session history",
+  historyEmpty: "No saved sessions yet",
   closeAria: "Close copilot sidebar",
   topbarToggleLabel: "Agent · {engine}",
   topbarToggleOmni: "Agent · Omni AI",
@@ -12,10 +14,14 @@ export const agentCopilot = {
   mcpLiveChip: "MCP Ephemeral Live · {engine}",
   engineOmni: "Omni AI",
   engineCodex: "Codex · RPC",
+  engineCodexShort: "Codex",
   engineClaude: "Claude",
   engineAgy: "Agy · ACP",
+  engineAgyShort: "Agy",
   credReuseBadge: "Local Auth Reused",
   credIsolatedBadge: "Isolated Sandbox",
+  credReuseShort: "Local",
+  credIsolatedShort: "Sandbox",
   kbBoundLabel: "KB: {name} (Read-only) · No Shell",
   kbUnboundLabel: "No knowledge folder bound · Mail & calendar tools only",
   kbChangeBtn: "Change",
@@ -34,7 +40,23 @@ export const agentCopilot = {
   guideReprobeBtn: "Re-probe",
   emptySessionTitle: "Ready across Mail, Calendar & Knowledge Base",
   emptySessionDesc:
-    "Type any instruction or pick a / skill below to triage unread mail, draft replies with KB facts, or schedule meetings.",
+    "Pick a starter workflow below or type / to invoke mail skills across your inbox and calendar.",
+  quickReadMailTitle: "Summarize Open Email",
+  quickReadMailDesc: "Key takeaways, deadlines & action items",
+  quickReadMailPrompt:
+    "Summarize the email currently open in my reader and tell me if it needs a reply or follow-up.",
+  quickTriageTitle: "Triage Today's Unread",
+  quickTriageDesc: "Highlight urgent emails & build action list",
+  quickTriagePrompt:
+    "Triage my unread emails today, highlight urgent items in Inbox, and summarize next steps",
+  quickScheduleTitle: "Find Free Slot & Invite",
+  quickScheduleDesc: "Check calendar conflicts & prefill invite",
+  quickSchedulePrompt:
+    "Check my free afternoon slots over the next two days and prefill a meeting invite draft",
+  quickReplyKbTitle: "Draft Reply with KB",
+  quickReplyKbDesc: "Ground reply in KB docs & open Composer",
+  quickReplyKbPrompt:
+    "Draft a reply to the current email using my local knowledge base and open it in Composer",
   reasoningDone: "> Completed reasoning",
   reasoningRunning: "> Thinking…",
   toolTraceHeader: "MCP Tool & UI Remote Trace ({count} steps)",
@@ -62,8 +84,9 @@ export const agentCopilot = {
   skillBatchDraftTitle: "Batch Follow-up Drafts",
   skillBatchDraftDesc: "Generate tailored drafts into Drafts for visual review",
   slashMenuTitle: "Mail Skills (/)",
+  clearSkillChipAria: "Clear selected skill",
   inputPlaceholder:
-    "Ask anything or type / for skills across mail, calendar & KB…",
+    "Ask anything or type / for skills (Shift+Enter for new line)…",
   guardFootnote: "OTP Shielded · Send Requires Approval",
   interruptBtn: "■ Stop Turn",
   sendBtn: "Send ↵",

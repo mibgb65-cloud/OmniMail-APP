@@ -5,6 +5,7 @@ import type { AppSettings } from "../types/settings";
 import { isLocalCliEngine } from "./agentTurnMerge";
 import { useAgentConfigActions } from "./useAgentConfigActions";
 import {
+  useAgentSessionBootstrap,
   useAgentTurnStreamEvents,
   type RunningTurnRef,
 } from "./useAgentTurnStreamEvents";
@@ -21,23 +22,38 @@ interface AgentStoreDeps {
   }) => void;
 }
 
+const EMPTY_SESSIONS: Record<LocalCliEngineId, AgentSession[]> = {
+  codex: [],
+  claude: [],
+  agy: [],
+};
+const EMPTY_IDS: Record<LocalCliEngineId, string> = {
+  codex: "",
+  claude: "",
+  agy: "",
+};
+
 export function useAgentStore(deps: AgentStoreDeps) {
   const config = useAgentConfigActions(deps);
   const [prevProfileId, setPrevProfileId] = useState(deps.activeProfileId);
-  const [sessionsByEngine, setSessionsByEngine] = useState<
-    Record<LocalCliEngineId, AgentSession[]>
-  >({ codex: [], claude: [], agy: [] });
-  const [activeSessionByEngine, setActiveSessionByEngine] = useState<
-    Record<LocalCliEngineId, string>
-  >({ codex: "", claude: "", agy: "" });
+  const [sessionsByEngine, setSessionsByEngine] = useState(EMPTY_SESSIONS);
+  const [activeSessionByEngine, setActiveSessionByEngine] = useState(EMPTY_IDS);
   const [turnsBySession, setTurnsBySession] = useState<
     Record<string, AgentTurn[]>
   >({});
   const [runningTurn, setRunningTurn] = useState<RunningTurnRef | null>(null);
+
+  const resetSessions = useCallback(() => {
+    setSessionsByEngine(EMPTY_SESSIONS);
+    setActiveSessionByEngine(EMPTY_IDS);
+    setTurnsBySession({});
+    setRunningTurn(null);
+  }, []);
+
   if (prevProfileId !== deps.activeProfileId) {
     setPrevProfileId(deps.activeProfileId);
-    setSessionsByEngine({ codex: [], claude: [], agy: [] });
-    setActiveSessionByEngine({ codex: "", claude: "", agy: "" });
+    setSessionsByEngine(EMPTY_SESSIONS);
+    setActiveSessionByEngine(EMPTY_IDS);
     setTurnsBySession({});
     setRunningTurn(null);
   }
@@ -48,36 +64,14 @@ export function useAgentStore(deps: AgentStoreDeps) {
     runningRef.current = runningTurn;
   }, [deps.activeProfileId, runningTurn]);
 
-  const resetSessions = useCallback(() => {
-    setSessionsByEngine({ codex: [], claude: [], agy: [] });
-    setActiveSessionByEngine({ codex: "", claude: "", agy: "" });
-    setTurnsBySession({});
-    setRunningTurn(null);
-  }, []);
-
   const activeEngine = deps.settings.agentActiveEngine || "omni";
-  useEffect(() => {
-    if (!isLocalCliEngine(activeEngine)) return;
-    let cancelled = false;
-    void agentApi
-      .listSessions(activeEngine)
-      .then(async (list) => {
-        if (cancelled) return;
-        setSessionsByEngine((prev) => ({ ...prev, [activeEngine]: list }));
-        const firstId = list[0]?.id ?? "";
-        if (!firstId) return;
-        setActiveSessionByEngine((prev) =>
-          prev[activeEngine] ? prev : { ...prev, [activeEngine]: firstId },
-        );
-        const turns = await agentApi.getSessionTurns(firstId);
-        if (!cancelled)
-          setTurnsBySession((prev) => ({ ...prev, [firstId]: turns }));
-      })
-      .catch(() => undefined);
-    return () => {
-      cancelled = true;
-    };
-  }, [activeEngine, deps.activeProfileId]);
+  useAgentSessionBootstrap({
+    activeEngine,
+    activeProfileId: deps.activeProfileId,
+    setSessionsByEngine,
+    setActiveSessionByEngine,
+    setTurnsBySession,
+  });
 
   useAgentTurnStreamEvents({
     profileRef,
@@ -96,6 +90,17 @@ export function useAgentStore(deps: AgentStoreDeps) {
     setActiveSessionByEngine((p) => ({ ...p, [activeEngine]: created.id }));
     setTurnsBySession((p) => ({ ...p, [created.id]: [] }));
   }, [activeEngine]);
+
+  const selectSession = useCallback(
+    async (sessionId: string) => {
+      if (!isLocalCliEngine(activeEngine) || !sessionId) return;
+      setActiveSessionByEngine((p) => ({ ...p, [activeEngine]: sessionId }));
+      if (turnsBySession[sessionId]) return;
+      const turns = await agentApi.getSessionTurns(sessionId).catch(() => null);
+      if (turns) setTurnsBySession((p) => ({ ...p, [sessionId]: turns }));
+    },
+    [activeEngine, turnsBySession],
+  );
 
   const sendTurn = useCallback(
     async (prompt: string, skillId?: string) => {
@@ -179,6 +184,7 @@ export function useAgentStore(deps: AgentStoreDeps) {
     mcpSessionLive,
     resetSessions,
     startNewSession,
+    selectSession,
     sendTurn,
     cancelActiveTurn,
   };

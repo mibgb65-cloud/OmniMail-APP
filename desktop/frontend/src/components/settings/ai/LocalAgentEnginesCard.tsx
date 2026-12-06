@@ -15,7 +15,7 @@ export function LocalAgentEnginesCard() {
       className="settings-card"
       aria-labelledby="local-agent-engines-title"
     >
-      <div className="row" style={{ justifyContent: "space-between", gap: 8 }}>
+      <div className="row-between" style={{ gap: 8 }}>
         <div className="row" style={{ gap: 8 }}>
           <strong id="local-agent-engines-title" style={{ fontSize: 14 }}>
             {t("agentCopilot.settingsCardTitle")}
@@ -55,14 +55,20 @@ export function LocalAgentEnginesCard() {
                 className="agent-cred-radio-card"
                 onClick={() => void agentStore.setCredentialMode(mode)}
               >
-                <strong style={{ fontSize: 12 }}>
-                  {t(
-                    mode === "reuse_local"
-                      ? "agentCopilot.settingsCredReuseTitle"
-                      : "agentCopilot.settingsCredIsolatedTitle",
-                  )}
-                </strong>
-                <span className="text-xs text-muted">
+                <div className="row" style={{ gap: 7 }}>
+                  <span className="agent-radio-dot" aria-hidden="true" />
+                  <strong style={{ fontSize: 12 }}>
+                    {t(
+                      mode === "reuse_local"
+                        ? "agentCopilot.settingsCredReuseTitle"
+                        : "agentCopilot.settingsCredIsolatedTitle",
+                    )}
+                  </strong>
+                </div>
+                <span
+                  className="text-xs text-muted"
+                  style={{ paddingLeft: 20 }}
+                >
                   {t(
                     mode === "reuse_local"
                       ? "agentCopilot.settingsCredReuseDesc"
@@ -75,7 +81,7 @@ export function LocalAgentEnginesCard() {
         </div>
       </div>
 
-      <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+      <div style={{ display: "flex", flexDirection: "column", gap: 7 }}>
         {agentStore.engines.map((eng) => {
           const isDefault = activeEngine === eng.id;
           const badgeKey = !eng.installed
@@ -83,30 +89,28 @@ export function LocalAgentEnginesCard() {
             : eng.authenticated
               ? "agentCopilot.settingsReadyBadge"
               : "agentCopilot.settingsLoginRequiredBadge";
+          const detailLine = [eng.version, t(badgeKey), eng.statusSummary]
+            .filter(Boolean)
+            .join(" · ");
           return (
             <div
               key={eng.id}
-              className="agent-trace-row"
-              style={{ padding: "8px 10px" }}
+              className="agent-engine-setting-row"
+              data-active={isDefault}
             >
               <div style={{ minWidth: 0, flex: 1 }}>
                 <div className="row" style={{ gap: 6, flexWrap: "wrap" }}>
-                  <strong style={{ fontSize: 12 }}>{eng.name}</strong>
-                  <span className="pill pill-neutral">{eng.protocolLabel}</span>
-                  {eng.version && (
-                    <span className="text-xs text-muted">{eng.version}</span>
-                  )}
-                  <span
-                    className={`pill ${eng.authenticated ? "pill-ai" : "pill-neutral"}`}
-                  >
-                    {t(badgeKey)}
+                  <strong style={{ fontSize: 12.5 }}>{eng.name}</strong>
+                  <span className="agent-proto-tag" data-engine={eng.id}>
+                    {eng.protocolLabel}
                   </span>
                 </div>
-                {eng.statusSummary && (
-                  <div className="text-xs text-muted truncate">
-                    {eng.statusSummary}
-                  </div>
-                )}
+                <div
+                  className="text-xs text-muted truncate"
+                  style={{ marginTop: 3 }}
+                >
+                  {detailLine}
+                </div>
               </div>
               <div className="row" style={{ gap: 6, flexShrink: 0 }}>
                 {eng.installed && !eng.authenticated && (
@@ -120,7 +124,7 @@ export function LocalAgentEnginesCard() {
                   </button>
                 )}
                 {isDefault ? (
-                  <span className="pill pill-ai">
+                  <span className="agent-active-pill">
                     {t("agentCopilot.settingsEngineActiveBadge")}
                   </span>
                 ) : (
@@ -138,22 +142,21 @@ export function LocalAgentEnginesCard() {
         })}
       </div>
 
-      <div className="ai-card" style={{ gap: 6 }}>
-        <div className="ai-card-head">
-          <span>{t("agentCopilot.settingsKbTitle")}</span>
+      <div className="agent-kb-settings-box">
+        <div className="row-between" style={{ gap: 8 }}>
+          <strong style={{ fontSize: 12 }}>
+            {t("agentCopilot.settingsKbTitle")}
+          </strong>
           {hasKb && (
             <span className="text-xs text-muted">
               {t("agentCopilot.kbCountMeta", { count: kb.docCount })}
             </span>
           )}
         </div>
-        <div
-          className="row"
-          style={{ justifyContent: "space-between", gap: 8 }}
-        >
-          <span className="text-xs truncate">
+        <div className="row-between" style={{ gap: 8 }}>
+          <code className="text-xs truncate">
             {hasKb ? kb.dir : t("agentCopilot.settingsKbEmpty")}
-          </span>
+          </code>
           <div className="row" style={{ gap: 6, flexShrink: 0 }}>
             <button
               type="button"
@@ -173,7 +176,7 @@ export function LocalAgentEnginesCard() {
             )}
           </div>
         </div>
-        <div className="text-xs text-muted">
+        <div className="text-xs" style={{ color: "var(--brand-ai)" }}>
           {t("agentCopilot.settingsKbSafetyNote")}
         </div>
       </div>

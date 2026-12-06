@@ -1,7 +1,14 @@
 import type { ComposeCalendarInput } from "../../../bindings/omnimail/internal/mailproto/models";
 import { useI18n } from "../../i18n";
 import { Checkbox } from "../common/Checkbox";
-import { inputDate, switchAllDay } from "./calendarDates";
+import { DateTimePicker } from "../common/DateTimePicker";
+import { FadeTextarea } from "../common/scroll-fade/FadeTextarea";
+import { switchAllDay } from "./calendarDates";
+import {
+  detectMeetingPlatform,
+  parsePickerMs,
+  pickerValueFromMs,
+} from "./meetingPlatformDetect";
 
 export function CalendarEventFields({
   event,
@@ -12,8 +19,10 @@ export function CalendarEventFields({
   onChange: (next: ComposeCalendarInput) => void;
   showTitle?: boolean;
 }) {
-  const { t } = useI18n();
+  const { lang, t } = useI18n();
   const allDay = Boolean(event.isAllDay);
+  const platformTag = detectMeetingPlatform(event.meetingLink, lang);
+
   return (
     <div className="cal-fields">
       {showTitle && (
@@ -26,22 +35,28 @@ export function CalendarEventFields({
           />
         </label>
       )}
-      {(["startAtMs", "endAtMs"] as const).map((key) => (
-        <label key={key}>
-          {t(key === "startAtMs" ? "calendar.start" : "calendar.end")}
-          <input
-            type={allDay ? "date" : "datetime-local"}
-            value={inputDate(event[key], allDay)}
-            onChange={(e) =>
-              onChange({ ...event, [key]: Date.parse(e.target.value) || 0 })
-            }
-          />
-        </label>
-      ))}
-      <label>
-        {t("calendar.zone")}
-        <span className="cal-zone">{allDay ? "—" : event.timezone}</span>
-      </label>
+      {(["startAtMs", "endAtMs"] as const).map((key) => {
+        const labelText = t(
+          key === "startAtMs" ? "calendar.start" : "calendar.end",
+        );
+        return (
+          <div key={key} className="cal-field-group">
+            <span className="cal-field-label">{labelText}</span>
+            <DateTimePicker
+              mode={allDay ? "date" : "datetime"}
+              ariaLabel={labelText}
+              value={pickerValueFromMs(event[key], allDay)}
+              onChange={(raw) =>
+                onChange({ ...event, [key]: parsePickerMs(raw, allDay) })
+              }
+            />
+          </div>
+        );
+      })}
+      <div className="cal-field-group">
+        <span className="cal-field-label">{t("calendar.zone")}</span>
+        <span className="cal-zone">{allDay ? "UTC" : event.timezone}</span>
+      </div>
       <div className="cal-check">
         <Checkbox
           ariaLabel={t("calendar.allDay")}
@@ -60,7 +75,12 @@ export function CalendarEventFields({
         />
       </label>
       <label>
-        {t("calendar.link")}
+        <span className="cal-row">
+          <span>{t("calendar.link")}</span>
+          {platformTag && (
+            <em className="cal-link-platform-tag">{platformTag}</em>
+          )}
+        </span>
         <input
           type="url"
           maxLength={2048}
@@ -70,7 +90,7 @@ export function CalendarEventFields({
       </label>
       <label className="cal-field-wide">
         {t("calendar.description")}
-        <textarea
+        <FadeTextarea
           rows={2}
           maxLength={3000}
           value={event.description ?? ""}

@@ -1,21 +1,77 @@
 import { useEffect, type Dispatch, type SetStateAction } from "react";
+import { agentApi } from "../services/backendClient";
 import type {
+  AgentSession,
   AgentToolTraceEvent,
   AgentTurn,
   AgentTurnDeltaEvent,
   LocalCliEngineId,
 } from "../types/agent";
+import type { AgentEngineId } from "../types/settings";
 import {
   AGENT_EVENT_TOOL_TRACE,
   AGENT_EVENT_TURN_DELTA,
   onAgentEvent,
 } from "./agentEventDispatch";
-import { applyToolTraceToTurns, applyTurnDeltaToTurns } from "./agentTurnMerge";
+import {
+  applyToolTraceToTurns,
+  applyTurnDeltaToTurns,
+  isLocalCliEngine,
+} from "./agentTurnMerge";
 
 export interface RunningTurnRef {
   turnId: string;
   sessionId: string;
   engine: LocalCliEngineId;
+}
+
+export function useAgentSessionBootstrap(params: {
+  activeEngine: AgentEngineId;
+  activeProfileId: string;
+  setSessionsByEngine: Dispatch<
+    SetStateAction<Record<LocalCliEngineId, AgentSession[]>>
+  >;
+  setActiveSessionByEngine: Dispatch<
+    SetStateAction<Record<LocalCliEngineId, string>>
+  >;
+  setTurnsBySession: Dispatch<SetStateAction<Record<string, AgentTurn[]>>>;
+}) {
+  const {
+    activeEngine,
+    activeProfileId,
+    setSessionsByEngine,
+    setActiveSessionByEngine,
+    setTurnsBySession,
+  } = params;
+
+  useEffect(() => {
+    if (!isLocalCliEngine(activeEngine)) return;
+    let cancelled = false;
+    void agentApi
+      .listSessions(activeEngine)
+      .then(async (list) => {
+        if (cancelled) return;
+        setSessionsByEngine((prev) => ({ ...prev, [activeEngine]: list }));
+        const firstId = list[0]?.id ?? "";
+        if (!firstId) return;
+        setActiveSessionByEngine((prev) =>
+          prev[activeEngine] ? prev : { ...prev, [activeEngine]: firstId },
+        );
+        const turns = await agentApi.getSessionTurns(firstId);
+        if (!cancelled)
+          setTurnsBySession((prev) => ({ ...prev, [firstId]: turns }));
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    activeEngine,
+    activeProfileId,
+    setActiveSessionByEngine,
+    setSessionsByEngine,
+    setTurnsBySession,
+  ]);
 }
 
 export function useAgentTurnStreamEvents(params: {

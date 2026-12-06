@@ -143,6 +143,9 @@ export const settingsGeneral = {
     "{hits, plural, one {# match} other {# matches}} in last 7d · {status}",
   ruleStatusActive: "Active",
   ruleStatusPaused: "Paused",
+  rulesEmptyTitle: "No inbox triage rules yet",
+  rulesEmptyDesc:
+    "Create a rule to automatically label, archive, star, or mute incoming mail by sender, domain, or subject.",
   autoReplyEnableTitle: "Enable vacation / out-of-office auto-reply",
   autoReplyEnableDesc:
     "Displays an active banner at the top and replies within your scheduled window",

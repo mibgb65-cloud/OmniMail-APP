@@ -133,6 +133,9 @@ export const settingsGeneral = {
   ruleHitsRow: "近 7 天已命中 {hits} 封邮件 · {status}",
   ruleStatusActive: "规则生效中",
   ruleStatusPaused: "已暂停",
+  rulesEmptyTitle: "尚未创建收件分拣规则",
+  rulesEmptyDesc:
+    "创建规则后，新同步邮件将按发件人、域名、主题或附件条件自动归档、贴标或静默免打扰。",
   autoReplyEnableTitle: "启用外出 / 休假自动回复",
   autoReplyEnableDesc:
     "开启后工作台顶部将显示自动回复提示条，并按设定时间窗口响应来信",
