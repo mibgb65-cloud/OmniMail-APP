@@ -3,7 +3,9 @@ package agentharness
 import (
 	"bufio"
 	"encoding/json"
+	"errors"
 	"io"
+	"strings"
 	"sync"
 )
 
@@ -115,6 +117,12 @@ func (c *stdioRPC) call(method string, params any, withJSONRPC bool, result any,
 			continue
 		}
 		if len(msg.Error) > 0 && string(msg.Error) != "null" {
+			var rpcErr struct {
+				Message string `json:"message"`
+			}
+			if json.Unmarshal(msg.Error, &rpcErr) == nil && strings.TrimSpace(rpcErr.Message) != "" {
+				return errors.New(strings.TrimSpace(rpcErr.Message))
+			}
 			return ErrProtocolFailed
 		}
 		if result != nil && len(msg.Result) > 0 && string(msg.Result) != "null" {

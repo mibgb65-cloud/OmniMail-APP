@@ -55,8 +55,9 @@ func (d *ClaudeDriver) RunTurn(ctx context.Context, req TurnRequest, sink EventS
 
 	procCtx, stopProc := context.WithCancel(ctx)
 	defer stopProc()
+	stderrBuf := &limitedDiagBuf{}
 	cmd := BuildCommand(procCtx, bin, args...)
-	cmd.Dir, cmd.Env, cmd.Stderr, cmd.WaitDelay = cwd, env, io.Discard, 2*time.Second
+	cmd.Dir, cmd.Env, cmd.Stderr, cmd.WaitDelay = cwd, env, stderrBuf, 2*time.Second
 	configureChildProcess(cmd)
 
 	in, err := cmd.StdinPipe()
@@ -113,7 +114,7 @@ func (d *ClaudeDriver) RunTurn(ctx context.Context, req TurnRequest, sink EventS
 		return outcome, ErrInterrupted
 	}
 	if waitErr != nil && outcome.Content == "" {
-		return outcome, ErrProtocolFailed
+		return outcome, wrapSubprocessError(ErrProtocolFailed, stderrBuf, req.McpBearerToken)
 	}
 	return outcome, nil
 }

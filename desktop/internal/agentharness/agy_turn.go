@@ -2,7 +2,6 @@ package agentharness
 
 import (
 	"context"
-	"io"
 	"strings"
 	"time"
 )
@@ -23,8 +22,9 @@ func (d *AntigravityDriver) RunTurn(ctx context.Context, req TurnRequest, sink E
 
 	procCtx, stopProc := context.WithCancel(context.Background())
 	defer stopProc()
+	stderrBuf := &limitedDiagBuf{}
 	cmd := BuildCommand(procCtx, bin, "acp")
-	cmd.Dir, cmd.Env, cmd.Stderr, cmd.WaitDelay = cwd, env, io.Discard, 2*time.Second
+	cmd.Dir, cmd.Env, cmd.Stderr, cmd.WaitDelay = cwd, env, stderrBuf, 2*time.Second
 	configureChildProcess(cmd)
 
 	in, err := cmd.StdinPipe()
@@ -54,11 +54,11 @@ func (d *AntigravityDriver) RunTurn(ctx context.Context, req TurnRequest, sink E
 		"clientInfo":      map[string]string{"name": "omnimail", "version": "1.0.0"},
 		"capabilities":    map[string]any{"fs": map[string]bool{"readTextFile": true, "writeTextFile": false}},
 	}, true, nil, nil); err != nil {
-		return TurnOutcome{}, err
+		return TurnOutcome{}, wrapSubprocessError(err, stderrBuf, req.McpBearerToken)
 	}
 	sessionID, err := agyEnsureSession(rpc, req, cwd)
 	if err != nil {
-		return TurnOutcome{}, err
+		return TurnOutcome{}, wrapSubprocessError(err, stderrBuf, req.McpBearerToken)
 	}
 
 	outcome := TurnOutcome{RemoteSessionID: sessionID, ToolTraces: []ToolTraceItem{}}
@@ -102,7 +102,7 @@ func (d *AntigravityDriver) RunTurn(ctx context.Context, req TurnRequest, sink E
 		return outcome, ErrInterrupted
 	}
 	if pErr != nil {
-		return outcome, ErrProtocolFailed
+		return outcome, wrapSubprocessError(pErr, stderrBuf, req.McpBearerToken)
 	}
 	return outcome, nil
 }

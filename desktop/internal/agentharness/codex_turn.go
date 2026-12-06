@@ -13,7 +13,7 @@ func (d *CodexDriver) RunTurn(ctx context.Context, req TurnRequest, sink EventSi
 	if err != nil {
 		return TurnOutcome{}, err
 	}
-	env, isoHome, err := buildEngineEnv(req.CredentialMode, req.ProfileDir, "codex")
+	env, _, err := buildEngineEnv(req.CredentialMode, req.ProfileDir, "codex")
 	if err != nil {
 		return TurnOutcome{}, err
 	}
@@ -22,12 +22,12 @@ func (d *CodexDriver) RunTurn(ctx context.Context, req TurnRequest, sink EventSi
 	if err != nil {
 		return TurnOutcome{}, err
 	}
-	extraDisable := discoverExternalCodexMcpServers(isoHome)
 
 	procCtx, stopProc := context.WithCancel(context.Background())
 	defer stopProc()
-	cmd := BuildCommand(procCtx, bin, codexTurnArgs(req.McpEndpointURL, extraDisable)...)
-	cmd.Dir, cmd.Env, cmd.Stderr, cmd.WaitDelay = cwd, env, io.Discard, 2*time.Second
+	stderrBuf := &limitedDiagBuf{}
+	cmd := BuildCommand(procCtx, bin, codexTurnArgs(req.McpEndpointURL)...)
+	cmd.Dir, cmd.Env, cmd.Stderr, cmd.WaitDelay = cwd, env, stderrBuf, 2*time.Second
 	configureChildProcess(cmd)
 
 	in, err := cmd.StdinPipe()
@@ -53,13 +53,11 @@ func (d *CodexDriver) RunTurn(ctx context.Context, req TurnRequest, sink EventSi
 
 	rpc := newStdioRPC(in, out)
 	if err := codexInit(rpc); err != nil {
-		return TurnOutcome{}, err
+		return TurnOutcome{}, wrapSubprocessError(err, stderrBuf, req.McpBearerToken)
 	}
-	// 等待 Codex 完成异步 MCP Server 握手与工具列表挂载后再启动线程，避免首轮漏挂工具
-	_ = rpc.call("mcpServerStatus/list", map[string]any{}, false, nil, nil)
-	threadID, err := codexEnsureThread(rpc, req, cwd, extraDisable)
+	threadID, err := codexEnsureThread(rpc, req, cwd)
 	if err != nil {
-		return TurnOutcome{}, err
+		return TurnOutcome{}, wrapSubprocessError(err, stderrBuf, req.McpBearerToken)
 	}
 
 	acc := &codexTurnAccumulator{
@@ -80,7 +78,7 @@ func (d *CodexDriver) RunTurn(ctx context.Context, req TurnRequest, sink EventSi
 		turnParams["model"] = m
 	}
 	if err := rpc.call("turn/start", turnParams, false, &turnStart, acc.handleMessage); err != nil {
-		return acc.outcome, err
+		return acc.outcome, wrapSubprocessError(err, stderrBuf, req.McpBearerToken)
 	}
 	activeTurnID := turnStart.Turn.ID
 
@@ -110,10 +108,10 @@ func (d *CodexDriver) RunTurn(ctx context.Context, req TurnRequest, sink EventSi
 			if errors.Is(rErr, io.EOF) && acc.contentBuf.Len() > 0 {
 				break
 			}
-			return acc.outcome, ErrProtocolFailed
+			return acc.outcome, wrapSubprocessError(rErr, stderrBuf, req.McpBearerToken)
 		}
 		if err := acc.handleMessage(msg); err != nil {
-			return acc.outcome, err
+			return acc.outcome, wrapSubprocessError(err, stderrBuf, req.McpBearerToken)
 		}
 	}
 
