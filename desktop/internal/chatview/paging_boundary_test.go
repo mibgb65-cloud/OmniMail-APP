@@ -44,9 +44,10 @@ func TestChatInlineAndLazyHTMLHaveSameColorRewrite(t *testing.T) {
 		t.Fatalf("读取详情失败：%d，%v", len(d.Messages), err)
 	}
 	lazy, err := GetBubbleHTML(db, "mail", true)
-	if err != nil || lazy.BodyHTML != d.Messages[0].BodyHTML || !strings.Contains(lazy.BodyHTML, `data-theme="dark"`) ||
-		strings.Contains(lazy.BodyHTML, "prefers-color-scheme") {
-		t.Fatalf("首屏及按需 HTML 的色彩改写不一致：%v", err)
+	if err != nil || d.Messages[0].BodyHTML != "" || !d.Messages[0].HasBodyHTML ||
+		lazy.BodyHTML != renderChatBubbleHTML("mail", body, d.Messages[0].RemoteImagesAllowed) ||
+		!strings.Contains(lazy.BodyHTML, `data-theme="dark"`) || strings.Contains(lazy.BodyHTML, "prefers-color-scheme") {
+		t.Fatalf("纯文本首屏按需 HTML 色彩改写异常：%v", err)
 	}
 }
 

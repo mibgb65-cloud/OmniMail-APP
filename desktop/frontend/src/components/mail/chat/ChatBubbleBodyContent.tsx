@@ -16,10 +16,12 @@ export function ChatBubbleBodyContent({
   bubble,
   isRichMode,
   paragraphs,
+  onOpenOriginal,
 }: {
   bubble: ChatBubble;
   isRichMode: boolean;
   paragraphs: string[];
+  onOpenOriginal: () => void;
 }) {
   const { t } = useI18n();
   const { workspace } = useApp();
@@ -45,6 +47,7 @@ export function ChatBubbleBodyContent({
     unlockedHtml,
   );
   const showRemoteBanner = Boolean(
+    isRichMode &&
     (hasHtml || effectiveHtml) &&
     hasRemoteImages &&
     !remoteAllowed &&
@@ -144,6 +147,15 @@ export function ChatBubbleBodyContent({
         <div className="chat-bubble-html-loading">
           {t("chat.loadingOriginalHtml")}
         </div>
+      ) : paragraphs.length === 0 && hasHtml ? (
+        <button
+          type="button"
+          className="chat-poster-fallback-btn"
+          onClick={onOpenOriginal}
+        >
+          <span>{t("chat.posterFallbackText")}</span>
+          <Icon name="external" size={11} />
+        </button>
       ) : (
         <div className="chat-bubble-body">
           {paragraphs.map((p, idx) => {

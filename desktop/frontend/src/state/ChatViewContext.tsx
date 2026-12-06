@@ -44,11 +44,8 @@ function useChatViewController() {
     setProfileSidebarOpen,
   } = useChatPrefsState(workspace.screen, externalView);
 
-  const [activeTab, setActiveTab] = useState<ChatTabId>("direct");
+  const [activeTab, setActiveTab] = useState<ChatTabId>("all");
   const [topicFilter, setTopicFilter] = useState<string | null>(null);
-  const [collapsedTopics, setCollapsedTopics] = useState<
-    Record<string, boolean>
-  >({});
   const [expandedQuoteIds, setExpandedQuoteIds] = useState<
     Record<string, boolean>
   >({});
@@ -161,9 +158,6 @@ function useChatViewController() {
     setActiveTab,
     topicFilter,
     setTopicFilter,
-    collapsedTopics,
-    toggleCollapsedTopic: (k: string) =>
-      setCollapsedTopics((p) => ({ ...p, [k]: !p[k] })),
     expandedQuoteIds,
     toggleExpandedQuote: (id: string) =>
       setExpandedQuoteIds((p) => ({ ...p, [id]: !p[id] })),

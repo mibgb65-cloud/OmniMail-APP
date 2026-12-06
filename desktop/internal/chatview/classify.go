@@ -144,6 +144,17 @@ func buildVipPins(idx *identityIndex, accMap map[string]*convAccum) []ChatVipPin
 	return pins
 }
 
+func matchesConvTab(kind, tab string) bool {
+	switch tab {
+	case "", "all":
+		return true
+	case "people":
+		return kind != "automated"
+	default:
+		return kind == tab
+	}
+}
+
 func matchesConvKeyword(it ChatConversationItemDTO, kw string) bool {
 	fields := append([]string{it.DisplayName, it.PrimaryEmail, it.Subtitle, it.LatestSubject, it.Snippet}, it.AlternateEmails...)
 	for _, f := range fields {

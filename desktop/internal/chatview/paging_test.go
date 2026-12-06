@@ -75,8 +75,8 @@ func TestGroupPagingPreservesFullConversationMetadata(t *testing.T) {
 		}
 	}
 	for i, b := range d.Messages {
-		if b.ID != fmt.Sprintf("mail-%03d", i+12) || !b.HasBodyHTML || !b.PreferRichHTML ||
-			(b.BodyHTML != "") != (i >= 45) || b.FullParagraphs != nil {
+		if b.ID != fmt.Sprintf("mail-%03d", i+12) || !b.HasBodyHTML || b.PreferRichHTML ||
+			b.BodyHTML != "" || b.FullParagraphs != nil {
 			t.Fatalf("首屏第 %d 条的顺序、HTML 或段落标记异常", i)
 		}
 		want := []string(nil)

@@ -1,8 +1,4 @@
-import type {
-  ChatAvatarTone,
-  ChatConversationKind,
-  ChatMemberBadge,
-} from "../types/chat";
+import type { ChatAvatarTone, ChatMemberBadge } from "../types/chat";
 import type { ContactItem } from "../types/workspace";
 
 const TONES: ChatAvatarTone[] = [
@@ -167,22 +163,6 @@ export function extractDemoEmailList(
     .filter((x) => x.email.includes("@"));
 }
 
-export function shouldPreferDemoRichHtml(
-  isOut: boolean,
-  convKind: ChatConversationKind,
-  bodyHtml?: string,
-  hasRemoteImages?: boolean,
-  rawParas: string[] = [],
-): boolean {
-  if (isOut || !bodyHtml?.trim()) return false;
-  if (
-    convKind === "automated" ||
-    hasRemoteImages ||
-    /<\s*(?:img|table|svg|picture|video)\b|background-image\s*:/i.test(bodyHtml)
-  ) {
-    return true;
-  }
-  return (
-    rawParas.filter((p) => /<\s*https?:\/\/[^>\s]+\s*>/i.test(p)).length >= 2
-  );
+export function shouldPreferDemoRichHtml(): boolean {
+  return false;
 }

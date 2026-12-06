@@ -3,18 +3,13 @@ package app.omnimail.android.ui.people
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -29,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.omnimail.core.contract.model.ChatBubbleMessage
 import app.omnimail.core.designsystem.icon.Description
+import app.omnimail.core.designsystem.icon.Inbox
 import app.omnimail.core.designsystem.theme.OmniTheme
 
 @Composable
@@ -36,10 +32,14 @@ internal fun ChatHistoryActionHeader(
     hasMoreLocal: Boolean,
     totalLocalCount: Int,
     loadedCount: Int,
+    canBackfillRemote: Boolean = false,
+    isBackfillingRemote: Boolean = false,
+    onBackfillRemote: () -> Unit = {},
     onLoadOlderLocal: () -> Unit
 ) {
     val c = OmniTheme.colors
     val pill = RoundedCornerShape(999.dp)
+    if (!hasMoreLocal && !canBackfillRemote) return
     Column(
         modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -57,95 +57,135 @@ internal fun ChatHistoryActionHeader(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                Icon(Icons.Rounded.KeyboardArrowUp, contentDescription = null, tint = c.brandAccent, modifier = Modifier.size(16.dp))
+                Icon(Icons.Rounded.KeyboardArrowUp, contentDescription = null, tint = c.textSecondary, modifier = Modifier.size(15.dp))
                 Text(
-                    text = "加载更早本地会话（已显示近 $loadedCount / $totalLocalCount 条）",
-                    fontSize = 11.5.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = c.brandAccent
+                    text = "加载更早往来（已显示近 $loadedCount / $totalLocalCount 封）",
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = c.textSecondary
                 )
             }
         }
-        Box(
-            modifier = Modifier
-                .clip(pill)
-                .background(c.bgSubtle)
-                .padding(horizontal = 12.dp, vertical = 4.dp)
-        ) {
-            Text(
-                text = "已自动剥离邮件历史引用与签名尾块",
-                fontSize = 11.sp,
-                color = c.textSecondary
-            )
+        if (canBackfillRemote) {
+            Row(
+                modifier = Modifier
+                    .clip(pill)
+                    .background(c.bgSelected)
+                    .border(1.dp, c.brandAccent.copy(alpha = 0.35f), pill)
+                    .clickable(enabled = !isBackfillingRemote, onClick = onBackfillRemote)
+                    .padding(horizontal = 12.dp, vertical = 5.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                if (isBackfillingRemote) CircularProgressIndicator(Modifier.size(11.dp), strokeWidth = 1.8.dp, color = c.brandAccent)
+                else Icon(Icons.Rounded.Refresh, contentDescription = null, tint = c.brandAccent, modifier = Modifier.size(13.dp))
+                Text(
+                    text = if (isBackfillingRemote) "正在从服务器补齐更早往来…" else "从服务器补齐更早往来",
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = c.brandAccent
+                )
+            }
         }
     }
 }
 
 @Composable
-internal fun ChatBubbleItemRow(bub: ChatBubbleMessage) {
+internal fun ChatBubbleItemRow(
+    bub: ChatBubbleMessage,
+    isGroup: Boolean = false,
+    showTopicLead: Boolean = false
+) {
     val c = OmniTheme.colors
     val outgoing = bub.isOutgoing
-    val outBg = if (c.isDark) Color(0xFF172554) else Color(0xFFDBEAFE)
-    val outBorder = if (c.isDark) Color(0xFF2563EB).copy(alpha = 0.45f) else Color(0xFFBFDBFE)
-    val shape = RoundedCornerShape(18.dp)
+    val outBg = if (c.isDark) Color(0xFF1B2842) else Color(0xFFDBEAFE)
+    val outBorder = if (c.isDark) Color(0xFF3B82F6) else Color(0xFFBFDBFE)
+    val shape = RoundedCornerShape(16.dp)
 
-    Row(
+    Column(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = if (outgoing) Arrangement.End else Arrangement.Start
+        horizontalAlignment = if (outgoing) Alignment.End else Alignment.Start,
+        verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         Column(
             modifier = Modifier
-                .fillMaxWidth(0.84f)
+                .widthIn(max = 314.dp)
                 .shadow(if (c.isDark || outgoing) 0.dp else 1.5.dp, shape, clip = false)
                 .clip(shape)
                 .background(if (outgoing) outBg else c.bgCard)
                 .border(1.dp, if (outgoing) outBorder else c.borderDefault, shape)
-                .padding(horizontal = 14.dp, vertical = 12.dp),
+                .padding(horizontal = 13.dp, vertical = 10.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            if (!outgoing) {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        modifier = Modifier.size(16.dp).clip(RoundedCornerShape(4.dp))
-                            .background(Color(0xFFEA4335).copy(alpha = 0.14f)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(bub.senderName.take(1).uppercase(), fontSize = 9.5.sp, fontWeight = FontWeight.Bold, color = Color(0xFFEA4335))
-                    }
-                    Spacer(Modifier.width(6.dp))
-                    Text(bub.senderName, fontSize = 11.5.sp, fontWeight = FontWeight.Medium, color = c.textSecondary, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(bub.timeLabel, fontSize = 11.sp, color = c.textMuted)
+            if (isGroup && !outgoing) {
+                Text(
+                    text = bub.senderName,
+                    fontSize = 11.5.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = c.textSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            if (showTopicLead && bub.subjectTag.isNotBlank()) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Icon(Icons.Rounded.Inbox, contentDescription = null, tint = c.textSecondary, modifier = Modifier.size(12.dp))
+                    Text(
+                        text = bub.subjectTag,
+                        fontSize = 11.5.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = c.textInk,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
+                HorizontalDivider(color = c.borderDefault.copy(alpha = 0.6f))
             }
             Text(
                 text = bub.strippedText,
-                fontSize = 14.5.sp,
-                lineHeight = 20.5.sp,
+                fontSize = 14.sp,
+                lineHeight = 20.sp,
                 color = c.textInk
             )
-            bub.attachmentNames.forEach { file ->
-                Row(
-                    modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(11.dp))
-                        .background(if (outgoing) c.bgCard.copy(alpha = 0.65f) else c.bgSubtle)
-                        .border(0.5.dp, c.borderDefault, RoundedCornerShape(11.dp))
-                        .padding(horizontal = 10.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically
+        }
+
+        bub.attachmentNames.forEach { file ->
+            val ext = file.substringAfterLast('.', "FILE").uppercase().take(4)
+            val isPdf = ext == "PDF"
+            val badgeBg = if (isPdf) Color(0xFFEF4444).copy(alpha = 0.14f) else c.bgSelected
+            val badgeFg = if (isPdf) Color(0xFFDC2626) else c.brandAccent
+            Row(
+                modifier = Modifier
+                    .widthIn(min = 196.dp, max = 256.dp)
+                    .clip(RoundedCornerShape(11.dp))
+                    .background(c.bgCard)
+                    .border(1.dp, c.borderDefault, RoundedCornerShape(11.dp))
+                    .padding(horizontal = 9.dp, vertical = 7.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    modifier = Modifier.size(28.dp).clip(RoundedCornerShape(7.dp)).background(badgeBg),
+                    contentAlignment = Alignment.Center
                 ) {
-                    Icon(Icons.Rounded.Description, null, tint = c.brandAccent, modifier = Modifier.size(16.dp))
-                    Spacer(Modifier.width(7.dp))
-                    Text(file, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, color = c.textInk, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    if (isPdf) {
+                        Text("PDF", fontSize = 9.sp, fontWeight = FontWeight.Bold, color = badgeFg)
+                    } else {
+                        Icon(Icons.Rounded.Description, null, tint = badgeFg, modifier = Modifier.size(15.dp))
+                    }
                 }
-            }
-            if (outgoing) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = if (bub.subjectTag.isNotBlank()) "Re: ${bub.subjectTag}" else "通过本地加密通道发出",
-                        fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = c.brandAccent, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f)
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    Text("${bub.timeLabel} 已送达", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = c.statusSuccess)
+                Spacer(Modifier.width(8.dp))
+                Column(Modifier.weight(1f, fill = false)) {
+                    Text(file, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = c.textInk, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(ext, fontSize = 10.sp, color = c.textMuted)
                 }
             }
         }
+
+        Text(
+            text = bub.timeLabel,
+            fontSize = 10.5.sp,
+            color = c.textMuted,
+            modifier = Modifier.padding(horizontal = 3.dp)
+        )
     }
 }

@@ -7,7 +7,6 @@ import (
 	"time"
 
 	"omnimail/internal/apperr"
-	"omnimail/internal/mailsignal"
 )
 
 var reAngleURL = regexp.MustCompile(`<\s*(https?://[^>\s]+)\s*>`)
@@ -75,21 +74,9 @@ func resolveFinalConvKind(
 	return "direct", ""
 }
 
-func shouldPreferRichHTML(bodyHTML string, rawParas []string, hasRemoteImages bool, convKind string, hasDigest, richLayout bool) bool {
-	if strings.TrimSpace(bodyHTML) == "" {
-		return false
-	}
-	if convKind == "automated" || hasRemoteImages || richLayout || (!hasDigest && mailsignal.HasRichLayout(bodyHTML)) {
-		return true
-	}
-	angleLinks := 0
-	for _, p := range rawParas {
-		if reAngleURL.MatchString(p) {
-			angleLinks++
-			if angleLinks >= 2 {
-				return true
-			}
-		}
-	}
+func shouldPreferRichHTML(bodyHTML string, rawParas []string, _ bool, _ string, _, _ bool) bool {
+	// 对话视图聚焦纯文本流（Issue #68）；完整 HTML 原件通过悬浮按钮按需拉取展开。
+	_ = bodyHTML
+	_ = rawParas
 	return false
 }

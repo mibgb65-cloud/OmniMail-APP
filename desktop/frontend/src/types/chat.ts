@@ -2,7 +2,7 @@ import type { AttachmentItem, FolderId, MailItem, MeetingInvite } from "./mail";
 
 export type ChatViewMode = "list" | "chat";
 
-export type ChatTabId = "direct" | "group" | "automated";
+export type ChatTabId = "all" | "people" | "direct" | "group" | "automated";
 
 export type ChatConversationKind = "direct" | "group" | "automated";
 
