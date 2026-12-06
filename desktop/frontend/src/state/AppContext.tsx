@@ -81,7 +81,6 @@ function useAppController() {
     pushToast: toastStore.pushToast,
   });
   const updateStore = useUpdateActions(updateCore, toastStore.pushToast);
-
   const resetConnectRef = useRef<() => void>(() => undefined);
   const onResetStoresForSwitch = useAppSwitchLifecycle({
     viewport,
@@ -94,14 +93,12 @@ function useAppController() {
     fullSyncStore,
     resetConnectRef,
   });
-
   const { triggerSyncAll, triggerSyncAccount, requestAiAction } = useAppActions(
     workspace,
     mailStore,
     aiStore,
     toastStore,
   );
-
   const desktopBridge = useDesktopBridge({
     ...workspace,
     ...useNotificationMailBridge(
@@ -115,12 +112,10 @@ function useAppController() {
       mailStore.refreshAfterMailDelta(addedIds, historyByAccount, meta);
       setMailDeltaTick((tick) => tick + 1);
     },
-    openNewCompose: composeStore.openNewCompose,
-    updateComposeDraft: composeStore.updateDraft,
+    openPrefilledCompose: composeStore.openPrefilledCompose,
     pushToast: toastStore.pushToast,
     onTraySyncAll: triggerSyncAll,
   });
-
   const connectStore = useAccountConnectStore({
     workspace,
     desktopBridge,
@@ -132,7 +127,6 @@ function useAppController() {
   useEffect(() => {
     resetConnectRef.current = connectStore.resetAllTasks;
   }, [connectStore.resetAllTasks]);
-
   const sendMailWithUndo = useSendMailAction(
     workspace.accounts,
     workspace.settings.undoSendSeconds,
@@ -140,7 +134,6 @@ function useAppController() {
     composeStore,
     toastStore,
   );
-
   useWorkspaceShortcuts({
     setScreen: workspace.setScreen,
     screen: workspace.screen,

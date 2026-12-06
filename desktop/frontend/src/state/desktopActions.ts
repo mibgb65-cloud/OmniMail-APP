@@ -20,7 +20,11 @@ import {
   parseNotificationMailIntent,
   type NotificationMailIntent,
 } from "./notificationMailIntent";
-import { isWailsDesktop, parseMailtoUrl } from "./storageHelpers";
+import {
+  isWailsDesktop,
+  parseMailtoUrl,
+  type MailtoPrefill,
+} from "./storageHelpers";
 import { isLiveSyncProgress, type LiveSyncProgress } from "./syncProgress";
 import {
   isFullSyncProgressPayload,
@@ -76,7 +80,7 @@ export async function restartDesktopApp(): Promise<void> {
 }
 
 export interface RuntimeEventHandlers {
-  onTrayCompose: (to?: string[], subject?: string, body?: string) => void;
+  onTrayCompose: (prefill?: MailtoPrefill) => void;
   onTraySyncAll: () => void;
   onOpenExternalFile: (fileName: string) => void;
   onOpenNotification?: (target: NotificationMailIntent) => void;
@@ -110,16 +114,6 @@ export function useDesktopRuntimeEvents(h: RuntimeEventHandlers) {
     const offs = [
       Events.On("tray:new-compose", () => handlersRef.current.onTrayCompose()),
       Events.On("tray:sync-all", () => handlersRef.current.onTraySyncAll()),
-      Events.On("app:open-mailto", (ev) => {
-        if (typeof ev.data !== "string" || !ev.data) return;
-        const p = parseMailtoUrl(ev.data);
-        handlersRef.current.onTrayCompose(p.to, p.subject, p.body);
-      }),
-      Events.On("app:open-file", (ev) => {
-        handlersRef.current.onOpenExternalFile(
-          typeof ev.data === "string" ? ev.data : "message.eml",
-        );
-      }),
       Events.On("omnimail:profile:switched", () =>
         handlersRef.current.onProfileSwitched(),
       ),
@@ -172,8 +166,7 @@ export function useDesktopRuntimeEvents(h: RuntimeEventHandlers) {
           const target = parseNotificationMailIntent(d.openMail);
           if (target) handlersRef.current.onOpenNotification?.(target);
         } else if (d.type === "compose-mailto" && d.payload) {
-          const p = parseMailtoUrl(d.payload);
-          handlersRef.current.onTrayCompose(p.to, p.subject, p.body);
+          handlersRef.current.onTrayCompose(parseMailtoUrl(d.payload));
         } else if (d.type === "open-eml" && d.payload) {
           handlersRef.current.onOpenExternalFile(d.payload);
         } else if (d.type === "sync-all") {

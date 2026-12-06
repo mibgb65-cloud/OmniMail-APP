@@ -13,12 +13,17 @@ import (
 
 const wakeToastURI = "omnimail://open"
 const toastActivationFlag = "--toast-activation"
+const maxMailtoURLLength = 8192
 
 type LaunchIntent struct {
 	MailtoURL string                 `json:"mailtoUrl,omitempty"`
 	FilePath  string                 `json:"filePath,omitempty"`
 	OpenMail  *events.OpenMailIntent `json:"openMail,omitempty"`
 	WakeOnly  bool                   `json:"wakeOnly,omitempty"`
+}
+
+func (i LaunchIntent) HasAction() bool {
+	return i.MailtoURL != "" || i.FilePath != "" || i.OpenMail != nil || i.WakeOnly
 }
 
 func extractLaunchIntent(args []string) LaunchIntent {
@@ -42,16 +47,31 @@ func extractLaunchIntent(args []string) LaunchIntent {
 			} else if target := parseToastURI(arg); target != nil && !strings.ContainsFunc(raw, unicode.IsControl) {
 				intent.OpenMail = target
 			}
-		case strings.HasPrefix(lower, "mailto:") && len(arg) <= 1024:
+		case strings.HasPrefix(lower, "mailto:") && len(arg) <= maxMailtoURLLength && !strings.ContainsFunc(arg, unicode.IsControl):
 			intent.MailtoURL = arg
 		default:
 			ext := strings.ToLower(filepath.Ext(arg))
-			if (ext == ".eml" || ext == ".ics") && len(arg) <= 512 && filepath.IsAbs(arg) {
+			if (ext == ".eml" || ext == ".ics") && len(arg) <= 512 && filepath.IsAbs(arg) && !strings.ContainsFunc(arg, unicode.IsControl) {
 				intent.FilePath = filepath.Clean(arg)
 			}
 		}
 	}
 	return intent
+}
+
+func (s *DesktopService) handleExternalOpenArg(app *application.App, raw string) {
+	if s == nil {
+		return
+	}
+	intent := extractLaunchIntent([]string{raw})
+	if !intent.HasAction() {
+		return
+	}
+	if app != nil {
+		app.Show()
+	}
+	s.wakeForActivation()
+	s.forwardLaunchIntent(app, intent)
 }
 
 func toastActivationIndex(args []string) int {

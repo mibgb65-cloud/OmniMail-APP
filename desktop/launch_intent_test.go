@@ -86,3 +86,33 @@ func TestToastActivationTrailingSlashAndCOMArgParsing(t *testing.T) {
 		t.Fatal("COM 激活冷启动参数不应触发静默隐藏或退出")
 	}
 }
+
+func TestMailtoLengthAndExternalOpenArgHandling(t *testing.T) {
+	longBody := strings.Repeat("%E4%BD%A0%E5%A5%BD", 300) // > 1024 字节但 <= 8192 字节
+	longMailto := "mailto:hello@suyoua.com?subject=OmniMail%20Feedback&body=" + longBody
+	if got := extractLaunchIntent([]string{longMailto}); got.MailtoURL != longMailto {
+		t.Fatalf("合法长 mailto URL 不应被截断丢弃，实际：%q", got.MailtoURL)
+	}
+	tooLong := "mailto:hello@suyoua.com?body=" + strings.Repeat("a", maxMailtoURLLength)
+	if got := extractLaunchIntent([]string{tooLong}); got.MailtoURL != "" {
+		t.Fatal("超过 8192 字节的超大 mailto 必须被拒绝")
+	}
+	if got := extractLaunchIntent([]string{"mailto:hello@suyoua.com\n--quit-existing"}); got.MailtoURL != "" {
+		t.Fatal("包含控制字符的 mailto 参数必须被拒绝")
+	}
+
+	root := t.TempDir()
+	svc := NewDesktopService(&DesktopStateStore{configRoot: root, localRoot: root}, LaunchIntent{})
+	svc.handleExternalOpenArg(nil, "https://apps.suyoua.com/#contact")
+	if svc.pendingWake || svc.pendingIntent.HasAction() {
+		t.Fatal("非 mailto/omnimail/邮件文件的无关参数不应唤醒或污染启动意图")
+	}
+
+	svc.handleExternalOpenArg(nil, longMailto)
+	if !svc.pendingWake {
+		t.Fatal("macOS URL 激活在窗口就绪前应标记 pendingWake")
+	}
+	if first := svc.GetBootstrapState().LaunchIntent; first.MailtoURL != longMailto {
+		t.Fatalf("冷启动阶段收到的 Apple Event URL 应合并进一次性引导载荷，实际：%+v", first)
+	}
+}

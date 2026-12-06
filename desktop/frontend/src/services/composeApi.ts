@@ -63,6 +63,8 @@ export const composeApi = {
       accountId: req.accountId ?? "",
       replyToMailId: req.replyToMailId ?? "",
       prefillTo: req.prefillTo ?? [],
+      prefillCc: req.prefillCc ?? [],
+      prefillBcc: req.prefillBcc ?? [],
       subject: req.subject ?? "",
       body: req.body ?? "",
     });
