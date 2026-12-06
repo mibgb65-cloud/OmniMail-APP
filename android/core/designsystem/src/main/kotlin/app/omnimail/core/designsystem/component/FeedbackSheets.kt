@@ -21,7 +21,6 @@ import app.omnimail.core.designsystem.icon.SyncProblem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -32,7 +31,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import app.omnimail.core.contract.model.MailAccount
 import app.omnimail.core.designsystem.theme.OmniTheme
@@ -76,14 +74,16 @@ fun SyncDegradedSheet(
                 color = colors.textBody
             )
             Spacer(Modifier.height(12.dp))
-            OutlinedTextField(
-                value = secretInput,
-                onValueChange = { secretInput = it },
-                label = { Text("输入新授权码或应用专用密码（至少 6 位）") },
-                singleLine = true,
-                visualTransformation = PasswordVisualTransformation(),
-                modifier = Modifier.fillMaxWidth()
-            )
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(colors.bgSubtle).border(1.dp, colors.borderDefault, RoundedCornerShape(14.dp))) {
+                OmniInlineInputRow(
+                    label = "新授权码 / 密码",
+                    value = secretInput,
+                    onValueChange = { secretInput = it },
+                    placeholder = "至少 6 位有效凭据",
+                    isPassword = true,
+                    showDivider = false
+                )
+            }
             Spacer(Modifier.height(16.dp))
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Box(

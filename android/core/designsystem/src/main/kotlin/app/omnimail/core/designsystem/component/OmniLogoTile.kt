@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -18,10 +17,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.scale
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import app.omnimail.core.contract.model.MailProviderType
 import app.omnimail.core.designsystem.theme.OmniProviderColors
 import app.omnimail.core.designsystem.theme.OmniTheme
@@ -165,11 +162,12 @@ fun OmniLogoTile(
  */
 @Composable
 fun ProviderBrandBadge(provider: MailProviderType, modifier: Modifier = Modifier, size: Dp = 24.dp) {
-    val (bg, shortCode) = providerBadgeMeta(provider)
-    val shape = RoundedCornerShape((size.value * 0.34f).dp)
-    Box(modifier.size(size).clip(shape).background(bg), contentAlignment = Alignment.Center) {
-        Text(text = shortCode, color = Color.White, fontSize = (size.value * 0.42f).sp, fontWeight = FontWeight.Bold)
-    }
+    ProviderBrandTile(
+        provider = provider,
+        size = size,
+        cornerRadius = (size.value * 0.30f).dp,
+        modifier = modifier
+    )
 }
 
 fun providerBadgeMeta(provider: MailProviderType): Pair<Color, String> = when (provider) {
