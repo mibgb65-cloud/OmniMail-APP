@@ -129,7 +129,9 @@ it("支持四引擎切换、/ 技能菜单、推理折叠、MCP 轨迹实时更�
   );
   expect(document.body.textContent).toContain("知识库：报价库 (只读)");
 
-  const input = document.querySelector<HTMLInputElement>(".ai-composer input")!;
+  const input = document.querySelector<HTMLTextAreaElement>(
+    ".agent-composer-textarea",
+  )!;
   await act(async () => setNativeInputValue(input, "/rep"));
   expect(document.querySelector(".agent-slash-menu")?.textContent).toContain(
     "/reply-with-kb",
@@ -137,10 +139,12 @@ it("支持四引擎切换、/ 技能菜单、推理折叠、MCP 轨迹实时更�
   await act(async () =>
     document.querySelector<HTMLButtonElement>(".agent-slash-item")!.click(),
   );
-  expect(input.value).toBe("/reply-with-kb ");
+  expect(
+    document.querySelector(".agent-active-skill-chip")?.textContent,
+  ).toContain("/reply-with-kb");
 
   mocks.sendTurn.mockResolvedValueOnce(MOCK_RUNNING_TURN_RESULT);
-  await act(async () => setNativeInputValue(input, "/reply-with-kb 回复陈总"));
+  await act(async () => setNativeInputValue(input, "回复陈总"));
   await act(async () =>
     document
       .querySelector<HTMLButtonElement>(".ai-composer .btn-primary")!

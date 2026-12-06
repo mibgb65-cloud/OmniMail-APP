@@ -3,6 +3,7 @@ import { useI18n } from "../../../i18n";
 import { useChatView } from "../../../state/ChatViewContext";
 import type { ChatBubble } from "../../../types/chat";
 import { Icon } from "../../common/Icon";
+import { FadeScroll } from "../../common/scroll-fade/FadeScroll";
 import { ChatAiPendingCard } from "./ChatAiPendingCard";
 import { ChatAutomatedFooterBar } from "./ChatAutomatedFooterBar";
 import { ChatBubbleCard } from "./ChatBubbleCard";
@@ -115,10 +116,11 @@ export function ChatStreamPane() {
     >
       <ChatStreamHeader detail={detail} />
 
-      <div
-        ref={scrollRef}
-        className="chat-stream-scroll"
-        onScroll={handleScroll}
+      <FadeScroll
+        className="chat-stream-fade"
+        surface="--chat-stream-bg"
+        label={t("chat.streamAria")}
+        viewportProps={{ ref: scrollRef, onScroll: handleScroll }}
       >
         <ChatHistoryCompletenessBar detail={detail} />
         <ChatStreamOlderBar
@@ -181,7 +183,7 @@ export function ChatStreamPane() {
             );
           })
         )}
-      </div>
+      </FadeScroll>
 
       {detail.pendingReply && <ChatAiPendingCard card={detail.pendingReply} />}
       <ChatAutomatedFooterBar />

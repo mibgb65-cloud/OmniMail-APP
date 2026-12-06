@@ -4,16 +4,14 @@ import { useApp } from "../../state/AppContext";
 import { isLocalCliEngine } from "../../state/agentTurnMerge";
 import type { AgentSkillMeta } from "../../types/agent";
 import { FadeScroll } from "../common/scroll-fade/FadeScroll";
+import { AgentComposerBox } from "./AgentComposerBox";
 import { AgentCopilotHeader } from "./AgentCopilotHeader";
 import { AgentEngineSwitcher } from "./AgentEngineSwitcher";
 import { AgentKnowledgeBanner } from "./AgentKnowledgeBanner";
 import { AgentSetupGuideCard } from "./AgentSetupGuideCard";
-import { AgentSkillBar } from "./AgentSkillBar";
 import { AgentTurnList } from "./AgentTurnList";
-import { OmniAiSingleMailSection } from "./OmniAiSingleMailSection";
 import { AiResizeHandle, type AiResizeHandleProps } from "./AiResizeHandle";
-
-const sendBtnStyle = { height: 28, padding: "0 12px", flexShrink: 0 };
+import { OmniAiSingleMailSection } from "./OmniAiSingleMailSection";
 
 export function AgentCopilotPane({
   isDrawer,
@@ -38,20 +36,29 @@ export function AgentCopilotPane({
     engineStatus?.installed && engineStatus?.authenticated,
   );
   const isRunning = Boolean(agentStore.runningTurn);
+  const sessions = isCli
+    ? (agentStore.sessionsByEngine[activeEngine] ?? [])
+    : [];
 
   const handleSelectSkill = (skill: AgentSkillMeta) => {
     setSelectedSkillId(skill.id);
-    setPromptInput(`${skill.slash} `);
+    if (promptInput.trimStart().startsWith("/")) {
+      const rest = promptInput.trimStart().replace(/^\/\S*\s*/, "");
+      setPromptInput(rest);
+    }
   };
+
   const handleSend = () => {
+    if (isRunning || !isCli) return;
     const raw = promptInput.trim();
-    if (!raw || isRunning || !isCli) return;
     let skillId = selectedSkillId;
     if (!skillId && raw.startsWith("/")) {
       const token = raw.slice(1).split(/\s+/)[0]?.toLowerCase();
       if (token) skillId = token;
     }
-    void agentStore.sendTurn(raw, skillId);
+    const finalPrompt = raw || (skillId ? `/${skillId}` : "");
+    if (!finalPrompt) return;
+    void agentStore.sendTurn(finalPrompt, skillId);
     setPromptInput("");
     setSelectedSkillId(undefined);
   };
@@ -66,6 +73,9 @@ export function AgentCopilotPane({
       <AgentCopilotHeader
         isCli={isCli}
         credMode={credMode}
+        sessions={sessions}
+        activeSessionId={agentStore.activeSessionId}
+        onSelectSession={(id) => void agentStore.selectSession(id)}
         onNewSession={() => void agentStore.startNewSession()}
         onOpenSettings={() =>
           workspace.setOverlay({ type: "settings", tab: "ai" })
@@ -75,6 +85,7 @@ export function AgentCopilotPane({
 
       <AgentEngineSwitcher
         activeEngine={activeEngine}
+        engines={agentStore.engines}
         onSelect={(eng) => void agentStore.setActiveEngine(eng)}
       />
 
@@ -114,50 +125,22 @@ export function AgentCopilotPane({
               turns={agentStore.activeTurns}
               onOpenDraft={(id) => composeStore.openSavedDraft(id)}
               onFocusApproval={(id) => mcpStore.setFocusedApprovalId(id)}
+              onQuickPrompt={(prompt, skillId) => {
+                if (!isRunning) void agentStore.sendTurn(prompt, skillId);
+              }}
             />
           </FadeScroll>
-          <div className="ai-input-footer">
-            <AgentSkillBar
-              skills={agentStore.kbScan.skills}
-              promptInput={promptInput}
-              disabled={isRunning}
-              onSelectSkill={handleSelectSkill}
-            />
-            <div className="ai-composer">
-              <input
-                type="text"
-                value={promptInput}
-                maxLength={16000}
-                onChange={(e) => setPromptInput(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" && !e.nativeEvent.isComposing) {
-                    handleSend();
-                  }
-                }}
-                placeholder={t("agentCopilot.inputPlaceholder")}
-              />
-              {isRunning ? (
-                <button
-                  type="button"
-                  className="agent-interrupt-btn"
-                  onClick={() => void agentStore.cancelActiveTurn()}
-                >
-                  {t("agentCopilot.interruptBtn")}
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  className="btn btn-primary btn-sm"
-                  style={sendBtnStyle}
-                  disabled={!promptInput.trim()}
-                  onClick={handleSend}
-                >
-                  {t("agentCopilot.sendBtn")}
-                </button>
-              )}
-            </div>
-            <div className="ai-footnote">{t("agentCopilot.guardFootnote")}</div>
-          </div>
+          <AgentComposerBox
+            skills={agentStore.kbScan.skills}
+            promptInput={promptInput}
+            selectedSkillId={selectedSkillId}
+            isRunning={isRunning}
+            onChangePrompt={setPromptInput}
+            onSelectSkill={handleSelectSkill}
+            onClearSkill={() => setSelectedSkillId(undefined)}
+            onSend={handleSend}
+            onInterrupt={() => void agentStore.cancelActiveTurn()}
+          />
         </>
       )}
     </aside>

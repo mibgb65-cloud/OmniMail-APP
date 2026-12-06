@@ -3,6 +3,7 @@ import Markdown from "react-markdown";
 import { useI18n } from "../../i18n";
 import type { AgentTurn } from "../../types/agent";
 import { Icon } from "../common/Icon";
+import { AgentEmptyWelcome } from "./AgentEmptyWelcome";
 import { AgentToolTraceCard } from "./AgentToolTraceCard";
 import { aiMarkdownOptions } from "./aiMarkdownOptions";
 
@@ -31,45 +32,66 @@ function ReasoningBlock({ text, running }: { text: string; running: boolean }) {
   );
 }
 
+function stripLeadingSkillSlash(content: string, skillId?: string): string {
+  if (!skillId) return content;
+  const prefix = `/${skillId}`;
+  const trimmed = content.trimStart();
+  if (trimmed.toLowerCase().startsWith(prefix.toLowerCase())) {
+    const rest = trimmed.slice(prefix.length).trimStart();
+    return rest || content;
+  }
+  return content;
+}
+
 export function AgentTurnList({
   turns,
   onOpenDraft,
   onFocusApproval,
+  onQuickPrompt,
 }: {
   turns: AgentTurn[];
   onOpenDraft: (draftId: string) => void;
   onFocusApproval: (approvalId: string) => void;
+  onQuickPrompt?: (prompt: string, skillId?: string) => void;
 }) {
   const { t } = useI18n();
 
   if (!turns.length) {
-    return (
-      <div className="ai-card ai-card-tinted">
-        <div className="ai-card-head">
-          <span>{t("agentCopilot.emptySessionTitle")}</span>
-        </div>
-        <p className="ai-card-text">{t("agentCopilot.emptySessionDesc")}</p>
-      </div>
-    );
+    return <AgentEmptyWelcome onQuickPrompt={onQuickPrompt} />;
   }
 
   return (
     <div className="agent-turn-group">
       {turns.map((turn) => {
         if (turn.role === "user") {
+          const cleanBody = stripLeadingSkillSlash(turn.content, turn.skillId);
           return (
-            <div key={turn.id} className="ai-chat-bubble user">
+            <div
+              key={turn.id}
+              className="ai-chat-bubble user agent-user-bubble"
+            >
               {turn.skillId && (
                 <span className="agent-user-skill-tag">/{turn.skillId}</span>
               )}
-              <span>{turn.content}</span>
+              <span>{cleanBody}</span>
             </div>
           );
         }
 
         const isRunning = turn.status === "running";
+        const awaitingFirstDelta =
+          isRunning &&
+          !turn.reasoningText &&
+          !turn.toolTraces.length &&
+          !turn.content;
         return (
           <div key={turn.id} className="agent-turn-group">
+            {awaitingFirstDelta && (
+              <div className="agent-thinking-pulse" role="status">
+                <span className="agent-thinking-dot" aria-hidden="true" />
+                <span>{t("agentCopilot.reasoningRunning")}</span>
+              </div>
+            )}
             {turn.reasoningText && (
               <ReasoningBlock text={turn.reasoningText} running={isRunning} />
             )}

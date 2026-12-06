@@ -1,18 +1,71 @@
-/* 多智能体工具轨迹卡、技能胶囊、收件箱高亮与设置页卡片样式 */
+/* 多智能体工具轨迹卡、推理折叠、收件箱高亮与设置页三引擎卡片样式 */
 .agent-turn-group {
   display: flex;
   flex-direction: column;
   gap: 8px;
 }
-
+.agent-user-bubble {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  background: var(--agent-engine-active-bg);
+  color: var(--text-ink);
+  border: 1px solid
+    color-mix(in srgb, var(--agent-pane-border) 45%, var(--border-default));
+}
 .agent-user-skill-tag {
   display: inline-block;
-  margin-inline-end: 6px;
-  padding: 1px 6px;
+  padding: 1px 7px;
   border-radius: 5px;
-  background: rgba(255, 255, 255, 0.2);
-  font-family: var(--font-mono, monospace);
+  background: #2563eb;
+  color: #ffffff;
+  font: 600 10.5px var(--font-mono);
+}
+
+.agent-thinking-pulse {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 10px;
+  border-radius: 9px;
+  background: var(--agent-tool-trace-bg);
+  border: 1px dashed var(--agent-tool-trace-border);
   font-size: 11px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+.agent-thinking-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--agent-pane-border);
+  animation: omni-pulse 1.4s ease-in-out infinite;
+}
+
+.agent-reasoning-box {
+  border-radius: 9px;
+  border: 1px dashed var(--agent-tool-trace-border);
+  background: var(--agent-tool-trace-bg);
+  overflow: hidden;
+}
+.agent-reasoning-toggle {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 10px;
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 600;
+  text-align: left;
+}
+.agent-reasoning-body {
+  padding: 0 10px 8px;
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--text-muted);
+  white-space: pre-wrap;
 }
 
 .agent-trace-card {
@@ -23,25 +76,17 @@
   border-radius: 10px;
   background: var(--agent-tool-trace-bg);
   border: 1px solid var(--agent-tool-trace-border);
-  transition:
-    border-color 180ms var(--ease-standard),
-    opacity 180ms var(--ease-standard);
 }
-
 .agent-trace-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  border: none;
-  padding: 0;
-  background: transparent;
   color: var(--text-ink);
   font-size: 11px;
   font-weight: 700;
   text-align: left;
 }
-
 .agent-trace-audited {
   padding: 1px 6px;
   border-radius: 999px;
@@ -50,13 +95,11 @@
   font-size: 10px;
   font-weight: 600;
 }
-
 .agent-trace-list {
   display: flex;
   flex-direction: column;
   gap: 5px;
 }
-
 .agent-trace-row {
   display: flex;
   align-items: center;
@@ -86,69 +129,6 @@
   font-weight: 600;
   white-space: nowrap;
 }
-.agent-skill-bar {
-  position: relative;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
-}
-.agent-skill-pill {
-  height: 24px;
-  padding: 0 8px;
-  border-radius: 999px;
-  border: 1px solid var(--border-default);
-  background: var(--bg-surface);
-  color: var(--text-body);
-  font-size: 11px;
-  font-weight: 500;
-}
-.agent-skill-pill:hover {
-  background: var(--agent-engine-active-bg);
-  border-color: var(--agent-pane-border);
-  color: var(--agent-engine-active-fg);
-}
-
-.agent-slash-menu {
-  position: absolute;
-  inset: auto 0 calc(100% + 6px) 0;
-  z-index: 20;
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  padding: 6px;
-  border-radius: 10px;
-  background: var(--bg-card);
-  border: 1px solid var(--agent-pane-border);
-  box-shadow: var(--shadow-popover, 0 8px 24px rgba(15, 23, 42, 0.16));
-}
-
-.agent-slash-item {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 6px 8px;
-  border-radius: 7px;
-  border: none;
-  background: transparent;
-  text-align: left;
-}
-
-.agent-slash-item:hover,
-.agent-slash-item[data-active="true"] {
-  background: var(--agent-engine-active-bg);
-}
-
-.agent-interrupt-btn {
-  height: 28px;
-  padding: 0 10px;
-  border-radius: 8px;
-  border: 1px solid var(--status-danger);
-  background: var(--status-danger-bg);
-  color: var(--status-danger);
-  font-size: 11px;
-  font-weight: 700;
-  white-space: nowrap;
-}
 
 .agent-inbox-focus-banner {
   display: flex;
@@ -163,50 +143,8 @@
   color: var(--agent-engine-active-fg);
   font-size: 11px;
   font-weight: 600;
-  transition: opacity 200ms var(--ease-standard);
 }
-
 .mail-card.agent-highlighted {
   background: var(--agent-ui-focus-bg);
   border: 1.5px solid var(--agent-ui-focus-border);
-  transition:
-    background 200ms var(--ease-standard),
-    border-color 200ms var(--ease-standard);
-}
-
-.agent-cred-radio-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-}
-
-.agent-cred-radio-card {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 10px 12px;
-  border-radius: 10px;
-  border: 1.5px solid var(--border-default);
-  background: var(--bg-surface);
-  text-align: left;
-}
-
-.agent-cred-radio-card[aria-checked="true"] {
-  background: var(--agent-engine-active-bg);
-  border-color: var(--agent-pane-border);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .workspace-stage {
-    --ai-slide-motion: 0ms linear;
-  }
-  .topbar-agent-btn,
-  .agent-engine-tab,
-  .agent-reasoning-body,
-  .agent-trace-card,
-  .agent-inbox-focus-banner,
-  .mail-card.agent-highlighted {
-    transition: none !important;
-    animation: none !important;
-  }
 }

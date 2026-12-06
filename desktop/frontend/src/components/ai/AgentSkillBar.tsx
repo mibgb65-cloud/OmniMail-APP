@@ -5,11 +5,13 @@ import type { AgentSkillMeta } from "../../types/agent";
 export function AgentSkillBar({
   skills,
   promptInput,
+  selectedSkillId,
   disabled,
   onSelectSkill,
 }: {
   skills: AgentSkillMeta[];
   promptInput: string;
+  selectedSkillId?: string;
   disabled?: boolean;
   onSelectSkill: (skill: AgentSkillMeta) => void;
 }) {
@@ -95,17 +97,20 @@ export function AgentSkillBar({
         </div>
       )}
 
-      {list.map((skill) => (
-        <button
-          key={skill.id}
-          type="button"
-          disabled={disabled}
-          className="agent-skill-pill"
-          onClick={() => onSelectSkill(skill)}
-        >
-          {pillLabel(skill)}
-        </button>
-      ))}
+      <div className="agent-skill-strip">
+        {list.map((skill) => (
+          <button
+            key={skill.id}
+            type="button"
+            disabled={disabled}
+            data-active={selectedSkillId === skill.id}
+            className="agent-skill-pill"
+            onClick={() => onSelectSkill(skill)}
+          >
+            {pillLabel(skill)}
+          </button>
+        ))}
+      </div>
     </div>
   );
 }

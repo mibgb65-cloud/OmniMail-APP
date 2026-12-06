@@ -46,12 +46,30 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
 }
-.cal-fields label {
+.cal-fields label,
+.cal-field-group {
   display: flex;
   flex-direction: column;
   gap: 4px;
   min-width: 0;
   font-size: 12px;
+}
+.cal-field-label {
+  color: var(--text-body);
+}
+.cal-check {
+  display: flex;
+  align-items: flex-end;
+  padding-bottom: 6px;
+}
+.cal-link-platform-tag {
+  font-style: normal;
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 0 6px;
+  border-radius: 5px;
+  background: var(--cal-event-accepted);
+  color: var(--cal-event-accepted-ink);
 }
 .cal-field-wide {
   grid-column: 1 / -1;
@@ -60,12 +78,21 @@
 .cal-fields textarea,
 .cal-zone {
   color: var(--text-ink);
-  border: 1px solid var(--border-default);
+  border: 1px solid var(--border-strong);
   background: var(--bg-card);
-  border-radius: 7px;
-  padding: 6px 9px;
+  border-radius: 9px;
+  padding: 7px 10px;
   width: 100%;
   min-width: 0;
+  font-size: 12.5px;
+}
+.cal-zone {
+  height: 36px;
+  display: inline-flex;
+  align-items: center;
+  font: 12px var(--font-mono);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
 }
 .cal-inline-status {
   display: inline-flex;

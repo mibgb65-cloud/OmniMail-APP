@@ -1,56 +1,82 @@
 import { useI18n } from "../../i18n";
+import type { AgentSession } from "../../types/agent";
 import type { AgentCredentialMode } from "../../types/settings";
 import { Icon } from "../common/Icon";
 import { Tooltip } from "../common/Tooltip";
-
-const hdrBtnStyle = { width: 26, height: 26 };
+import { AgentSessionPopover } from "./AgentSessionPopover";
 
 export function AgentCopilotHeader({
   isCli,
   credMode,
+  sessions,
+  activeSessionId,
+  onSelectSession,
   onNewSession,
   onOpenSettings,
   onClose,
 }: {
   isCli: boolean;
   credMode: AgentCredentialMode;
+  sessions: AgentSession[];
+  activeSessionId: string;
+  onSelectSession: (id: string) => void;
   onNewSession: () => void;
   onOpenSettings: () => void;
   onClose: () => void;
 }) {
   const { t } = useI18n();
+  const credFull = t(
+    credMode === "isolated"
+      ? "agentCopilot.credIsolatedBadge"
+      : "agentCopilot.credReuseBadge",
+  );
+  const credShort = t(
+    credMode === "isolated"
+      ? "agentCopilot.credIsolatedShort"
+      : "agentCopilot.credReuseShort",
+  );
+
   return (
-    <div className="ai-header">
+    <div className="ai-header agent-copilot-header">
       <div className="agent-header-meta">
         <span className="topbar-mcp-live-dot" aria-hidden="true" />
         <span className="ai-title truncate">{t("agentCopilot.paneTitle")}</span>
         {isCli && (
-          <span className="agent-cred-badge" data-mode={credMode}>
-            {t(
-              credMode === "isolated"
-                ? "agentCopilot.credIsolatedBadge"
-                : "agentCopilot.credReuseBadge",
-            )}
-          </span>
+          <Tooltip label={credFull}>
+            <span className="agent-cred-badge" data-mode={credMode}>
+              <Icon name="shield" size={10} />
+              <span className="agent-cred-full">{credFull}</span>
+              <span className="agent-cred-short">{credShort}</span>
+            </span>
+          </Tooltip>
         )}
       </div>
 
-      <div className="row" style={{ gap: 4, flexShrink: 0 }}>
+      <div className="agent-header-actions">
         {isCli && (
-          <button
-            type="button"
-            className="btn btn-secondary btn-sm"
-            style={{ height: 24, padding: "0 8px", fontSize: 11 }}
-            onClick={onNewSession}
-          >
-            {t("agentCopilot.newSessionBtn")}
-          </button>
+          <>
+            <AgentSessionPopover
+              sessions={sessions}
+              activeSessionId={activeSessionId}
+              onSelectSession={onSelectSession}
+              onNewSession={onNewSession}
+            />
+            <Tooltip label={t("agentCopilot.newSessionBtn")}>
+              <button
+                type="button"
+                className="btn-icon agent-hdr-icon-btn"
+                aria-label={t("agentCopilot.newSessionBtn")}
+                onClick={onNewSession}
+              >
+                <Icon name="plus" size={13} />
+              </button>
+            </Tooltip>
+          </>
         )}
         <Tooltip label={t("ai.settingsTip")}>
           <button
             type="button"
-            className="btn-icon"
-            style={hdrBtnStyle}
+            className="btn-icon agent-hdr-icon-btn"
             aria-label={t("ai.settingsTip")}
             onClick={onOpenSettings}
           >
@@ -60,8 +86,7 @@ export function AgentCopilotHeader({
         <Tooltip label={t("agentCopilot.closeAria")} shortcut="Esc">
           <button
             type="button"
-            className="btn-icon"
-            style={hdrBtnStyle}
+            className="btn-icon agent-hdr-icon-btn"
             aria-label={t("agentCopilot.closeAria")}
             onClick={onClose}
           >
