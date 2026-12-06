@@ -18,6 +18,7 @@ import (
 type SendAgentTurnRequest struct {
 	SessionID        string                         `json:"sessionId"`
 	Engine           string                         `json:"engine"`
+	Model            string                         `json:"model,omitempty"`
 	Prompt           string                         `json:"prompt"`
 	SkillID          string                         `json:"skillId,omitempty"`
 	WorkspaceContext *mcpserver.WorkspaceContextDTO `json:"workspaceContext,omitempty"`

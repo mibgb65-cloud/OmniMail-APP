@@ -81,6 +81,9 @@ type AppSettings struct {
 	AgentActiveEngine             string          `json:"agentActiveEngine"`
 	AgentCredentialMode           string          `json:"agentCredentialMode"`
 	AgentKnowledgeDir             string          `json:"agentKnowledgeDir"`
+	AgentCodexModel               string          `json:"agentCodexModel"`
+	AgentClaudeModel              string          `json:"agentClaudeModel"`
+	AgentAgyModel                 string          `json:"agentAgyModel"`
 	OAuthGoogleClientID           string          `json:"oauthGoogleClientId,omitempty"`
 	OAuthOutlookClientID          string          `json:"oauthOutlookClientId,omitempty"`
 }
@@ -132,6 +135,9 @@ type AppSettingsPatch struct {
 	AgentActiveEngine             *string          `json:"agentActiveEngine,omitempty"`
 	AgentCredentialMode           *string          `json:"agentCredentialMode,omitempty"`
 	AgentKnowledgeDir             *string          `json:"agentKnowledgeDir,omitempty"`
+	AgentCodexModel               *string          `json:"agentCodexModel,omitempty"`
+	AgentClaudeModel              *string          `json:"agentClaudeModel,omitempty"`
+	AgentAgyModel                 *string          `json:"agentAgyModel,omitempty"`
 	OAuthGoogleClientID           *string          `json:"oauthGoogleClientId,omitempty"`
 	OAuthOutlookClientID          *string          `json:"oauthOutlookClientId,omitempty"`
 }

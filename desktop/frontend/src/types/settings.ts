@@ -103,6 +103,9 @@ export interface AppSettings extends ProxySettings, OtpSettings {
   agentActiveEngine: AgentEngineId;
   agentCredentialMode: AgentCredentialMode;
   agentKnowledgeDir: string;
+  agentCodexModel?: string;
+  agentClaudeModel?: string;
+  agentAgyModel?: string;
   oauthGoogleClientId?: string;
   oauthOutlookClientId?: string;
 }

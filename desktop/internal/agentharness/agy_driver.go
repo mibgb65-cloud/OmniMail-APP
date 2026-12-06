@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
-	"net/url"
 	"strings"
 	"time"
 )
@@ -24,6 +23,7 @@ func (d *AntigravityDriver) Probe(ctx context.Context, credMode string, profileD
 		Name:           "Antigravity CLI",
 		ProtocolLabel:  "agy acp",
 		CredentialMode: credMode,
+		Models:         []EngineModelOptionDTO{},
 	}
 	bin, err := ResolveTrustedBinary(d.BinaryOverride, "agy")
 	if err != nil {
@@ -47,6 +47,7 @@ func (d *AntigravityDriver) Probe(ctx context.Context, credMode string, profileD
 		st.ErrorMessage = pErr.Error()
 	}
 	if authed {
+		st.DefaultModel, st.Models = discoverAgyModels(ctx, bin, env)
 		st.StatusSummary = strings.TrimSpace(st.Version + " · 原生 ACP JSON-RPC 2.0 · 凭据已就绪")
 	} else {
 		st.StatusSummary = strings.TrimSpace(st.Version + " · 待登录授权")
@@ -141,18 +142,6 @@ func (d *AntigravityDriver) StartLogin(ctx context.Context, credMode string, pro
 		}
 		return cmd.Wait()
 	}), nil
-}
-
-func extractHTTPSURL(text string) string {
-	for _, tok := range strings.Fields(text) {
-		trimmed := strings.Trim(tok, "()[]<>\"'.,;")
-		if strings.HasPrefix(trimmed, "https://") {
-			if u, err := url.Parse(trimmed); err == nil && u.Hostname() != "" && u.User == nil {
-				return trimmed
-			}
-		}
-	}
-	return ""
 }
 
 func isAllowedOmnimailPermission(params json.RawMessage) (string, bool) {

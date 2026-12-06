@@ -1,28 +1,38 @@
 import { useLayoutEffect, useRef } from "react";
 import { useI18n } from "../../i18n";
-import type { AgentSkillMeta } from "../../types/agent";
+import type { AgentModelOption, AgentSkillMeta } from "../../types/agent";
 import { Icon } from "../common/Icon";
+import { Tooltip } from "../common/Tooltip";
 import { FadeTextarea } from "../common/scroll-fade/FadeTextarea";
+import { AgentModelPicker } from "./AgentModelPicker";
 import { AgentSkillBar } from "./AgentSkillBar";
 
 export function AgentComposerBox({
   skills,
   promptInput,
   selectedSkillId,
+  selectedModel,
+  defaultModel,
+  models,
   isRunning,
   onChangePrompt,
   onSelectSkill,
   onClearSkill,
+  onChangeModel,
   onSend,
   onInterrupt,
 }: {
   skills: AgentSkillMeta[];
   promptInput: string;
   selectedSkillId?: string;
+  selectedModel: string;
+  defaultModel?: string;
+  models?: AgentModelOption[];
   isRunning: boolean;
   onChangePrompt: (next: string) => void;
   onSelectSkill: (skill: AgentSkillMeta) => void;
   onClearSkill: () => void;
+  onChangeModel: (model: string) => void;
   onSend: () => void;
   onInterrupt: () => void;
 }) {
@@ -91,10 +101,24 @@ export function AgentComposerBox({
         />
 
         <div className="agent-composer-bar">
-          <span className="agent-composer-guard">
-            <Icon name="shield" size={11} />
-            <span className="truncate">{t("agentCopilot.guardFootnote")}</span>
-          </span>
+          <div className="agent-composer-left">
+            <AgentModelPicker
+              compact
+              disabled={isRunning}
+              value={selectedModel}
+              defaultModel={defaultModel}
+              models={models}
+              onChange={onChangeModel}
+            />
+            <Tooltip label={t("agentCopilot.guardFootnote")}>
+              <span
+                className="agent-composer-guard"
+                aria-label={t("agentCopilot.guardFootnote")}
+              >
+                <Icon name="shield" size={12} />
+              </span>
+            </Tooltip>
+          </div>
 
           {isRunning ? (
             <button

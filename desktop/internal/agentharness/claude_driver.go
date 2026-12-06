@@ -29,6 +29,7 @@ func (d *ClaudeDriver) Probe(ctx context.Context, credMode string, profileDir st
 		Name:           "Claude Code CLI",
 		ProtocolLabel:  "stream-json",
 		CredentialMode: credMode,
+		Models:         []EngineModelOptionDTO{},
 	}
 	bin, err := ResolveTrustedBinary(d.BinaryOverride, "claude")
 	if err != nil {
@@ -43,6 +44,7 @@ func (d *ClaudeDriver) Probe(ctx context.Context, credMode string, profileDir st
 		return st, nil
 	}
 	st.Version = ProbeVersionLine(ctx, bin, env, "--version")
+	st.DefaultModel, st.Models = discoverClaudeModels(credMode, isoHome)
 
 	pCtx, cancel := context.WithTimeout(ctx, 4*time.Second)
 	defer cancel()

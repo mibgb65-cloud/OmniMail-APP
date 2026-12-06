@@ -78,15 +78,15 @@ func TestCodexAntigravityAndClaudeDriversWithMockSubprocesses(t *testing.T) {
 	t.Setenv("GO_AGENTHARNESS_MOCK_MODE", "codex")
 	codex := &CodexDriver{BinaryOverride: selfExe}
 	st, err := codex.Probe(context.Background(), config.AgentCredentialReuseLocal, profDir)
-	if err != nil || !st.Installed || !st.Authenticated || !strings.Contains(st.Version, "0.173.0") {
+	if err != nil || !st.Installed || !st.Authenticated || !strings.Contains(st.Version, "0.173.0") || st.DefaultModel != "gpt-5.4" || len(st.Models) != 2 {
 		t.Fatalf("Codex Probe 异常: %+v err=%v", st, err)
 	}
 	sink1 := &collectSink{}
 	out1, err := codex.RunTurn(context.Background(), TurnRequest{
-		Prompt: "核对报价", ProfileDir: profDir, CredentialMode: config.AgentCredentialReuseLocal,
+		Prompt: "核对报价", Model: "o3-pro", ProfileDir: profDir, CredentialMode: config.AgentCredentialReuseLocal,
 		McpEndpointURL: "http://127.0.0.1:42891/mcp", McpBearerToken: "tok",
 	}, sink1)
-	if err != nil || out1.RemoteSessionID != "thr-codex-1" || out1.Content != "已为你生成报价草稿，请确认发送。" || len(out1.ToolTraces) != 1 {
+	if err != nil || out1.RemoteSessionID != "thr-codex-1" || out1.Content != "已为你生成报价草稿，请确认发送。[o3-pro]" || len(out1.ToolTraces) != 1 {
 		t.Fatalf("Codex RunTurn 结果不符: %+v err=%v", out1, err)
 	}
 
@@ -102,28 +102,42 @@ func TestCodexAntigravityAndClaudeDriversWithMockSubprocesses(t *testing.T) {
 	}
 	t.Setenv("MOCK_CODEX_SLOW", "")
 
-	// 2. AntigravityDriver: ACP session/new + session/update + 自动拒绝非 omnimail permission 请求
+	// 2. AntigravityDriver: ACP models 探测 + session/set_model + 自动拒绝非 omnimail permission 请求
 	t.Setenv("GO_AGENTHARNESS_MOCK_MODE", "agy")
 	agy := &AntigravityDriver{BinaryOverride: selfExe}
+	agySt, err := agy.Probe(context.Background(), config.AgentCredentialReuseLocal, profDir)
+	if err != nil || agySt.DefaultModel != "gemini-4-neon-xhigh" || len(agySt.Models) != 2 {
+		t.Fatalf("Antigravity Probe 模型探测失败: %+v err=%v", agySt, err)
+	}
 	sink2 := &collectSink{}
 	out2, err := agy.RunTurn(context.Background(), TurnRequest{
-		Prompt: "测试越权命令拦截", ProfileDir: profDir, CredentialMode: config.AgentCredentialReuseLocal,
+		Prompt: "测试越权命令拦截", Model: "claude-opus-4-6-thinking", ProfileDir: profDir, CredentialMode: config.AgentCredentialReuseLocal,
 		McpEndpointURL: "http://127.0.0.1:42891/mcp", McpBearerToken: "tok",
 	}, sink2)
-	if err != nil || out2.RemoteSessionID != "acp-sess-9" || !strings.Contains(out2.Content, "reject_bash") || len(out2.ToolTraces) == 0 || out2.ToolTraces[0].Status != "denied" {
-		t.Fatalf("Antigravity ACP 越权拦截失败: %+v err=%v", out2, err)
+	if err != nil || out2.RemoteSessionID != "acp-sess-9" || !strings.Contains(out2.Content, "reject_bash[claude-opus-4-6-thinking]") || len(out2.ToolTraces) == 0 || out2.ToolTraces[0].Status != "denied" {
+		t.Fatalf("Antigravity ACP 越权拦截或模型切换失败: %+v err=%v", out2, err)
 	}
 
-	// 3. ClaudeDriver: NDJSON stream-json + 0600 临时 MCP 配置自动销毁清理
+	// 3. ClaudeDriver: settings.json 模型探测 + --model 注入 + NDJSON stream-json + 0600 临时 MCP 配置自动销毁
 	t.Setenv("GO_AGENTHARNESS_MOCK_MODE", "claude")
+	claudeCfgDir := filepath.Join(profDir, "agent-homes", "claude", ".claude")
+	_ = os.MkdirAll(claudeCfgDir, 0o700)
+	_ = os.WriteFile(filepath.Join(claudeCfgDir, "settings.json"), []byte(`{"model":"claude-opus-4-6","modelPicker":{"options":[{"label":"DeepSeek V4","model":"deepseek-v4"}]}}`), 0o600)
 	claude := &ClaudeDriver{BinaryOverride: selfExe}
+	clSt, err := claude.Probe(context.Background(), config.AgentCredentialIsolated, profDir)
+	if err != nil || clSt.DefaultModel != "claude-opus-4-6" || len(clSt.Models) < 4 {
+		t.Fatalf("Claude Probe 模型探测失败: %+v err=%v", clSt, err)
+	}
 	sink3 := &collectSink{}
 	out3, err := claude.RunTurn(context.Background(), TurnRequest{
-		Prompt: "查周二日程", ProfileDir: profDir, CredentialMode: config.AgentCredentialIsolated,
+		Prompt: "查周二日程", Model: "deepseek-v4", ProfileDir: profDir, CredentialMode: config.AgentCredentialIsolated,
 		McpEndpointURL: "http://127.0.0.1:42891/mcp", McpBearerToken: "tok",
 	}, sink3)
-	if err != nil || out3.RemoteSessionID != "claude-sess-42" || out3.Content != "周二 15:00 空闲可用。" || out3.Reasoning != "分析日历冲突" {
-		t.Fatalf("Claude NDJSON 解析失败: %+v err=%v", out3, err)
+	if err != nil || out3.RemoteSessionID != "claude-sess-42" || out3.Content != "周二 15:00 空闲可用。[deepseek-v4]" || out3.Reasoning != "分析日历冲突" {
+		t.Fatalf("Claude NDJSON 解析或模型注入失败: %+v err=%v", out3, err)
+	}
+	if _, err := config.ValidateAgentModelID("-evil-flag"); err == nil {
+		t.Fatal("ValidateAgentModelID 必须拒绝前导连字符命令行注入")
 	}
 	entries, _ := os.ReadDir(filepath.Join(profDir, "agent-mcp-tmp"))
 	if len(entries) != 0 {

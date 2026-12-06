@@ -47,6 +47,11 @@ export const MOCK_AGENT_ENGINES: AgentEngineStatus[] = [
     authenticated: true,
     credentialMode: "reuse_local",
     statusSummary: "v0.173.0 · JSON-RPC stdio · 已登录",
+    defaultModel: "gpt-5.4",
+    models: [
+      { id: "gpt-5.4", label: "GPT-5.4", isDefault: true },
+      { id: "gpt-5.4-mini", label: "GPT-5.4 Mini" },
+    ],
   },
   {
     id: "agy",
@@ -57,6 +62,11 @@ export const MOCK_AGENT_ENGINES: AgentEngineStatus[] = [
     authenticated: true,
     credentialMode: "reuse_local",
     statusSummary: "v2.0.4 · 原生 ACP JSON-RPC 2.0 · 凭据已就绪",
+    defaultModel: "gemini-2.5-pro",
+    models: [
+      { id: "gemini-2.5-pro", label: "Gemini 2.5 Pro", isDefault: true },
+      { id: "gemini-2.5-flash", label: "Gemini 2.5 Flash" },
+    ],
   },
   {
     id: "claude",
@@ -67,6 +77,12 @@ export const MOCK_AGENT_ENGINES: AgentEngineStatus[] = [
     authenticated: true,
     credentialMode: "reuse_local",
     statusSummary: "v1.0.32 · 双向 NDJSON + --mcp-config 0600 注入",
+    defaultModel: "sonnet",
+    models: [
+      { id: "sonnet", label: "Claude Sonnet", isDefault: true },
+      { id: "opus", label: "Claude Opus" },
+      { id: "haiku", label: "Claude Haiku" },
+    ],
   },
 ];
 

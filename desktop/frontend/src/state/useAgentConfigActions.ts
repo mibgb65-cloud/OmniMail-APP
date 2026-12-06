@@ -16,7 +16,7 @@ import type {
   AppSettings,
 } from "../types/settings";
 
-interface AgentConfigDeps {
+export interface AgentConfigDeps {
   activeProfileId: string;
   settings: AppSettings;
   applySettingsFromBackend: (patch: Partial<AppSettings>) => void;
@@ -133,6 +133,28 @@ export function useAgentConfigActions(deps: AgentConfigDeps) {
     [deps],
   );
 
+  const setEngineModel = useCallback(
+    async (engine: LocalCliEngineId, model: string) => {
+      const cleaned = model.trim();
+      const patch: Partial<AppSettings> =
+        engine === "codex"
+          ? { agentCodexModel: cleaned }
+          : engine === "claude"
+            ? { agentClaudeModel: cleaned }
+            : { agentAgyModel: cleaned };
+      deps.applySettingsFromBackend(patch);
+      try {
+        await profileApi.updateAppSettings(patch);
+      } catch (err) {
+        deps.pushToast({
+          tone: "warning",
+          title: parseBackendError(err).message,
+        });
+      }
+    },
+    [deps],
+  );
+
   return {
     engines,
     probing,
@@ -141,6 +163,7 @@ export function useAgentConfigActions(deps: AgentConfigDeps) {
     refreshProbe,
     setActiveEngine,
     setCredentialMode,
+    setEngineModel,
     pickKnowledgeDir,
     clearKnowledgeDir,
     startLogin,

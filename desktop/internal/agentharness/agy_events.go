@@ -12,6 +12,12 @@ func agyEnsureSession(rpc *stdioRPC, req TurnRequest, cwd string) (string, error
 		"url":       req.McpEndpointURL,
 		"headers":   map[string]string{"Authorization": "Bearer " + req.McpBearerToken},
 	}}
+	applyModel := func(sid string) string {
+		if m := strings.TrimSpace(req.Model); m != "" && sid != "" {
+			_ = rpc.call("session/set_model", map[string]any{"sessionId": sid, "modelId": m}, true, nil, nil)
+		}
+		return sid
+	}
 	sessionID := strings.TrimSpace(req.RemoteSessionID)
 	if sessionID != "" {
 		var loadRes struct {
@@ -21,9 +27,9 @@ func agyEnsureSession(rpc *stdioRPC, req TurnRequest, cwd string) (string, error
 			"sessionId": sessionID, "cwd": cwd, "mcpServers": mcpList,
 		}, true, &loadRes, nil); err == nil {
 			if loadRes.SessionID != "" {
-				return loadRes.SessionID, nil
+				return applyModel(loadRes.SessionID), nil
 			}
-			return sessionID, nil
+			return applyModel(sessionID), nil
 		}
 	}
 	var newRes struct {
@@ -36,7 +42,7 @@ func agyEnsureSession(rpc *stdioRPC, req TurnRequest, cwd string) (string, error
 	}, true, &newRes, nil); err != nil || newRes.SessionID == "" {
 		return "", ErrProtocolFailed
 	}
-	return newRes.SessionID, nil
+	return applyModel(newRes.SessionID), nil
 }
 
 func handleAgyEnvelope(rpc *stdioRPC, msg rpcEnvelope, contentBuf, reasonBuf *strings.Builder, outcome *TurnOutcome, sink EventSink) error {

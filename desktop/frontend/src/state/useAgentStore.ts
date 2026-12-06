@@ -1,9 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { agentApi, parseBackendError } from "../services/backendClient";
 import type { AgentTurn, AgentWorkspaceSnapshot } from "../types/agent";
-import type { AppSettings } from "../types/settings";
-import { isLocalCliEngine, mergeSubmittedTurnPair } from "./agentTurnMerge";
-import { useAgentConfigActions } from "./useAgentConfigActions";
+import {
+  getSelectedEngineModel,
+  isLocalCliEngine,
+  mergeSubmittedTurnPair,
+} from "./agentTurnMerge";
+import {
+  useAgentConfigActions,
+  type AgentConfigDeps,
+} from "./useAgentConfigActions";
 import {
   EMPTY_IDS,
   EMPTY_SESSIONS,
@@ -12,16 +18,8 @@ import {
   type RunningTurnRef,
 } from "./useAgentTurnStreamEvents";
 
-interface AgentStoreDeps {
-  activeProfileId: string;
-  settings: AppSettings;
+interface AgentStoreDeps extends AgentConfigDeps {
   aiOpen: boolean;
-  applySettingsFromBackend: (patch: Partial<AppSettings>) => void;
-  pushToast: (n: {
-    tone: "info" | "success" | "warning" | "danger";
-    title: string;
-    detail?: string;
-  }) => void;
   getWorkspaceSnapshot?: () => AgentWorkspaceSnapshot;
 }
 
@@ -108,6 +106,7 @@ export function useAgentStore(deps: AgentStoreDeps) {
         const res = await agentApi.sendTurn({
           sessionId: activeSessionByEngine[activeEngine] || "",
           engine: activeEngine,
+          model: getSelectedEngineModel(depsRef.current.settings, activeEngine),
           prompt: text,
           skillId,
           workspaceContext: depsRef.current.getWorkspaceSnapshot?.(),

@@ -12,17 +12,25 @@ var (
 	ErrInterrupted       = errors.New("agent turn interrupted")
 )
 
+type EngineModelOptionDTO struct {
+	ID        string `json:"id"`
+	Label     string `json:"label"`
+	IsDefault bool   `json:"isDefault,omitempty"`
+}
+
 type EngineStatusDTO struct {
-	ID             string `json:"id"`            // "codex" | "claude" | "agy"
-	Name           string `json:"name"`          // "OpenAI Codex CLI" | ...
-	ProtocolLabel  string `json:"protocolLabel"` // "codex app-server" | "stream-json" | "agy acp"
-	Installed      bool   `json:"installed"`
-	ExecutablePath string `json:"executablePath,omitempty"`
-	Version        string `json:"version,omitempty"`
-	Authenticated  bool   `json:"authenticated"`
-	CredentialMode string `json:"credentialMode"` // "reuse_local" | "isolated"
-	StatusSummary  string `json:"statusSummary"`
-	ErrorMessage   string `json:"errorMessage,omitempty"`
+	ID             string                 `json:"id"`            // "codex" | "claude" | "agy"
+	Name           string                 `json:"name"`          // "OpenAI Codex CLI" | ...
+	ProtocolLabel  string                 `json:"protocolLabel"` // "codex app-server" | "stream-json" | "agy acp"
+	Installed      bool                   `json:"installed"`
+	ExecutablePath string                 `json:"executablePath,omitempty"`
+	Version        string                 `json:"version,omitempty"`
+	Authenticated  bool                   `json:"authenticated"`
+	CredentialMode string                 `json:"credentialMode"` // "reuse_local" | "isolated"
+	StatusSummary  string                 `json:"statusSummary"`
+	ErrorMessage   string                 `json:"errorMessage,omitempty"`
+	DefaultModel   string                 `json:"defaultModel,omitempty"`
+	Models         []EngineModelOptionDTO `json:"models"`
 }
 
 type LoginHandle interface {
@@ -50,6 +58,7 @@ type TurnRequest struct {
 	SessionID       string
 	TurnID          string
 	RemoteSessionID string
+	Model           string
 	Prompt          string
 	SkillID         string
 	SkillPrompt     string
