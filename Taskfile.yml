@@ -1,5 +1,11 @@
 version: '3'
 
+includes:
+  android:
+    taskfile: ./android/Taskfile.yml
+    dir: ./android
+    optional: true
+
 dotenv: ['.env.oauth.local']
 
 env:
