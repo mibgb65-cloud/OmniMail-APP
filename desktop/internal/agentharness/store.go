@@ -156,3 +156,30 @@ func GetSessionTurns(db *sql.DB, sessionID string) ([]AgentTurnDTO, error) {
 	}
 	return out, rows.Err()
 }
+
+func CleanupOrphanRunningTurns(db *sql.DB) {
+	_, _ = db.Exec(`UPDATE agent_turns SET status = 'interrupted' WHERE status = 'running'`)
+}
+
+func InterruptRunningTurnsInSession(db *sql.DB, sessionID string) []string {
+	sid := strings.TrimSpace(sessionID)
+	if sid == "" {
+		return nil
+	}
+	rows, err := db.Query(`SELECT id FROM agent_turns WHERE session_id = ? AND status = 'running'`, sid)
+	if err != nil {
+		return nil
+	}
+	var ids []string
+	for rows.Next() {
+		var id string
+		if rows.Scan(&id) == nil && id != "" {
+			ids = append(ids, id)
+		}
+	}
+	_ = rows.Close()
+	if len(ids) > 0 {
+		_, _ = db.Exec(`UPDATE agent_turns SET status = 'interrupted' WHERE session_id = ? AND status = 'running'`, sid)
+	}
+	return ids
+}

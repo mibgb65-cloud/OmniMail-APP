@@ -25,6 +25,17 @@ export interface RunningTurnRef {
   engine: LocalCliEngineId;
 }
 
+export const EMPTY_SESSIONS: Record<LocalCliEngineId, AgentSession[]> = {
+  codex: [],
+  claude: [],
+  agy: [],
+};
+export const EMPTY_IDS: Record<LocalCliEngineId, string> = {
+  codex: "",
+  claude: "",
+  agy: "",
+};
+
 export function useAgentSessionBootstrap(params: {
   activeEngine: AgentEngineId;
   activeProfileId: string;

@@ -70,21 +70,25 @@ export function useAgentUiBridge(deps: {
 
   const clearHighlight = useCallback(() => setHighlight(null), []);
 
+  const getWorkspaceSnapshot = useCallback(() => {
+    const cur = depsRef.current;
+    return {
+      screen:
+        cur.screen === "mail" && cur.mailViewMode === "chat"
+          ? "chat"
+          : cur.screen,
+      activeFolder: cur.activeFolder,
+      selectedMailId: cur.selectedMailId ?? "",
+      selectedPeerEmail,
+      selectedCalendarDate,
+    };
+  }, [selectedCalendarDate, selectedPeerEmail]);
+
   useEffect(() => {
     if (deps.screen === "onboarding") return;
-    const effectiveScreen =
-      deps.screen === "mail" && deps.mailViewMode === "chat"
-        ? "chat"
-        : deps.screen;
     const timer = window.setTimeout(() => {
       void agentApi
-        .syncWorkspaceContext({
-          screen: effectiveScreen,
-          activeFolder: deps.activeFolder,
-          selectedMailId: deps.selectedMailId ?? "",
-          selectedPeerEmail,
-          selectedCalendarDate,
-        })
+        .syncWorkspaceContext(getWorkspaceSnapshot())
         .catch(() => undefined);
     }, 220);
     return () => window.clearTimeout(timer);
@@ -94,8 +98,7 @@ export function useAgentUiBridge(deps: {
     deps.mailViewMode,
     deps.screen,
     deps.selectedMailId,
-    selectedCalendarDate,
-    selectedPeerEmail,
+    getWorkspaceSnapshot,
   ]);
 
   useEffect(() => {
@@ -181,5 +184,6 @@ export function useAgentUiBridge(deps: {
     highlight: activeHighlight,
     highlightedIdSet,
     clearHighlight,
+    getWorkspaceSnapshot,
   };
 }

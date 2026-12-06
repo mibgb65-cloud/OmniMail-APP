@@ -9,14 +9,15 @@ import { aiMarkdownOptions } from "./aiMarkdownOptions";
 
 function ReasoningBlock({ text, running }: { text: string; running: boolean }) {
   const { t } = useI18n();
-  const [open, setOpen] = useState(running);
+  const [userOpen, setUserOpen] = useState<boolean | null>(null);
+  const open = userOpen ?? running;
   return (
     <div className="agent-reasoning-box">
       <button
         type="button"
         className="agent-reasoning-toggle"
         aria-expanded={open}
-        onClick={() => setOpen((v) => !v)}
+        onClick={() => setUserOpen(!open)}
       >
         <span>
           {t(
@@ -60,6 +61,14 @@ export function AgentTurnList({
     return <AgentEmptyWelcome onQuickPrompt={onQuickPrompt} />;
   }
 
+  let latestRunningId = "";
+  for (let i = turns.length - 1; i >= 0; i -= 1) {
+    if (turns[i].role === "assistant" && turns[i].status === "running") {
+      latestRunningId = turns[i].id;
+      break;
+    }
+  }
+
   return (
     <div className="agent-turn-group">
       {turns.map((turn) => {
@@ -78,7 +87,7 @@ export function AgentTurnList({
           );
         }
 
-        const isRunning = turn.status === "running";
+        const isRunning = turn.id === latestRunningId;
         const awaitingFirstDelta =
           isRunning &&
           !turn.reasoningText &&

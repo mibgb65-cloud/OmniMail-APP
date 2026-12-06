@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { agentApi, parseBackendError } from "../services/backendClient";
-import type { AgentSession, AgentTurn, LocalCliEngineId } from "../types/agent";
+import type { AgentTurn, AgentWorkspaceSnapshot } from "../types/agent";
 import type { AppSettings } from "../types/settings";
-import { isLocalCliEngine } from "./agentTurnMerge";
+import { isLocalCliEngine, mergeSubmittedTurnPair } from "./agentTurnMerge";
 import { useAgentConfigActions } from "./useAgentConfigActions";
 import {
+  EMPTY_IDS,
+  EMPTY_SESSIONS,
   useAgentSessionBootstrap,
   useAgentTurnStreamEvents,
   type RunningTurnRef,
@@ -20,18 +22,8 @@ interface AgentStoreDeps {
     title: string;
     detail?: string;
   }) => void;
+  getWorkspaceSnapshot?: () => AgentWorkspaceSnapshot;
 }
-
-const EMPTY_SESSIONS: Record<LocalCliEngineId, AgentSession[]> = {
-  codex: [],
-  claude: [],
-  agy: [],
-};
-const EMPTY_IDS: Record<LocalCliEngineId, string> = {
-  codex: "",
-  claude: "",
-  agy: "",
-};
 
 export function useAgentStore(deps: AgentStoreDeps) {
   const config = useAgentConfigActions(deps);
@@ -52,17 +44,19 @@ export function useAgentStore(deps: AgentStoreDeps) {
 
   if (prevProfileId !== deps.activeProfileId) {
     setPrevProfileId(deps.activeProfileId);
-    setSessionsByEngine(EMPTY_SESSIONS);
-    setActiveSessionByEngine(EMPTY_IDS);
-    setTurnsBySession({});
-    setRunningTurn(null);
+    resetSessions();
   }
   const profileRef = useRef(deps.activeProfileId);
   const runningRef = useRef(runningTurn);
+  const depsRef = useRef(deps);
+  const inFlightRef = useRef(false);
+  const turnsRef = useRef(turnsBySession);
   useEffect(() => {
     profileRef.current = deps.activeProfileId;
     runningRef.current = runningTurn;
-  }, [deps.activeProfileId, runningTurn]);
+    depsRef.current = deps;
+    turnsRef.current = turnsBySession;
+  }, [deps, runningTurn, turnsBySession]);
 
   const activeEngine = deps.settings.agentActiveEngine || "omni";
   useAgentSessionBootstrap({
@@ -72,14 +66,12 @@ export function useAgentStore(deps: AgentStoreDeps) {
     setActiveSessionByEngine,
     setTurnsBySession,
   });
-
   useAgentTurnStreamEvents({
     profileRef,
     runningRef,
     setTurnsBySession,
     setRunningTurn,
   });
-
   const startNewSession = useCallback(async () => {
     if (!isLocalCliEngine(activeEngine)) return;
     const created = await agentApi.createSession(activeEngine);
@@ -90,7 +82,6 @@ export function useAgentStore(deps: AgentStoreDeps) {
     setActiveSessionByEngine((p) => ({ ...p, [activeEngine]: created.id }));
     setTurnsBySession((p) => ({ ...p, [created.id]: [] }));
   }, [activeEngine]);
-
   const selectSession = useCallback(
     async (sessionId: string) => {
       if (!isLocalCliEngine(activeEngine) || !sessionId) return;
@@ -104,13 +95,22 @@ export function useAgentStore(deps: AgentStoreDeps) {
 
   const sendTurn = useCallback(
     async (prompt: string, skillId?: string) => {
-      if (!isLocalCliEngine(activeEngine) || !prompt.trim()) return;
+      const text = prompt.trim();
+      if (
+        !isLocalCliEngine(activeEngine) ||
+        !text ||
+        runningRef.current ||
+        inFlightRef.current
+      )
+        return;
+      inFlightRef.current = true;
       try {
         const res = await agentApi.sendTurn({
           sessionId: activeSessionByEngine[activeEngine] || "",
           engine: activeEngine,
-          prompt: prompt.trim(),
+          prompt: text,
           skillId,
+          workspaceContext: depsRef.current.getWorkspaceSnapshot?.(),
         });
         setSessionsByEngine((p) => ({
           ...p,
@@ -123,28 +123,38 @@ export function useAgentStore(deps: AgentStoreDeps) {
           ...p,
           [activeEngine]: res.session.id,
         }));
+        const { effectiveAssistant } = mergeSubmittedTurnPair(
+          turnsRef.current[res.session.id] ?? [],
+          res.userTurn,
+          res.assistantTurn,
+        );
         setTurnsBySession((p) => ({
           ...p,
-          [res.session.id]: [
-            ...(p[res.session.id] ?? []),
+          [res.session.id]: mergeSubmittedTurnPair(
+            p[res.session.id] ?? [],
             res.userTurn,
             res.assistantTurn,
-          ],
+          ).nextTurns,
         }));
-        if (res.assistantTurn.status === "running")
-          setRunningTurn({
-            turnId: res.assistantTurn.id,
-            sessionId: res.session.id,
-            engine: activeEngine,
-          });
+        const runRef =
+          effectiveAssistant.status === "running"
+            ? {
+                turnId: effectiveAssistant.id,
+                sessionId: res.session.id,
+                engine: activeEngine,
+              }
+            : null;
+        setRunningTurn(runRef);
       } catch (err) {
-        deps.pushToast({
+        depsRef.current.pushToast({
           tone: "danger",
           title: parseBackendError(err).message,
         });
+      } finally {
+        inFlightRef.current = false;
       }
     },
-    [activeEngine, activeSessionByEngine, deps],
+    [activeEngine, activeSessionByEngine],
   );
 
   const cancelActiveTurn = useCallback(async () => {
@@ -168,7 +178,6 @@ export function useAgentStore(deps: AgentStoreDeps) {
   const mcpSessionLive = Boolean(
     runningTurn ||
     (deps.aiOpen &&
-      isLocalCliEngine(activeEngine) &&
       activeEngineStatus?.installed &&
       activeEngineStatus?.authenticated),
   );

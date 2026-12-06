@@ -16,10 +16,11 @@ import (
 )
 
 type SendAgentTurnRequest struct {
-	SessionID string `json:"sessionId"`
-	Engine    string `json:"engine"`
-	Prompt    string `json:"prompt"`
-	SkillID   string `json:"skillId,omitempty"`
+	SessionID        string                         `json:"sessionId"`
+	Engine           string                         `json:"engine"`
+	Prompt           string                         `json:"prompt"`
+	SkillID          string                         `json:"skillId,omitempty"`
+	WorkspaceContext *mcpserver.WorkspaceContextDTO `json:"workspaceContext,omitempty"`
 }
 
 type SendAgentTurnResponse struct {
@@ -79,7 +80,11 @@ type agentLifecycleHook struct {
 	svc *AgentService
 }
 
-func (h agentLifecycleHook) OnSessionOpened(_ *profilemgr.Session) {}
+func (h agentLifecycleHook) OnSessionOpened(sess *profilemgr.Session) {
+	if sess != nil && sess.DB != nil {
+		agentharness.CleanupOrphanRunningTurns(sess.DB)
+	}
+}
 func (h agentLifecycleHook) OnSessionClosing(_ *profilemgr.Session) {
 	if h.svc != nil {
 		h.svc.abortAllActive()
@@ -107,7 +112,6 @@ func (s *AgentService) abortAllActive() {
 	}
 	s.traceBufs = make(map[string][]agentharness.ToolTraceItem)
 	s.mu.Unlock()
-
 	for _, fn := range cancels {
 		fn()
 	}
@@ -172,10 +176,11 @@ func (s *AgentService) StartEngineLogin(ctx context.Context, engine string) (Eng
 }
 
 func (s *AgentService) CancelEngineLogin(loginID string) error {
+	id := strings.TrimSpace(loginID)
 	s.mu.Lock()
-	h, ok := s.logins[strings.TrimSpace(loginID)]
+	h, ok := s.logins[id]
 	if ok {
-		delete(s.logins, strings.TrimSpace(loginID))
+		delete(s.logins, id)
 	}
 	s.mu.Unlock()
 	if ok {
@@ -185,11 +190,7 @@ func (s *AgentService) CancelEngineLogin(loginID string) error {
 }
 
 func (s *AgentService) SyncWorkspaceContext(ctxSnapshot mcpserver.WorkspaceContextDTO) error {
-	sess, err := s.mgr.ActiveSession()
-	if err != nil {
-		return nil
-	}
-	if s.mcpMgr != nil {
+	if sess, err := s.mgr.ActiveSession(); err == nil && s.mcpMgr != nil {
 		s.mcpMgr.SyncWorkspaceContext(sess.Meta.ID, ctxSnapshot)
 	}
 	return nil

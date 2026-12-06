@@ -45,6 +45,11 @@ func TestEphemeralLeaseOnDemandListenerRevocationAndUIControlTools(t *testing.T)
 	if !strings.HasPrefix(endpoint, "http://127.0.0.1:") || !strings.HasSuffix(endpoint, "/mcp") {
 		t.Fatalf("异常的临时端点: %s", endpoint)
 	}
+	for _, tool := range buildToolCatalog() {
+		if tool.Annotations.DestructiveHint || tool.Annotations.OpenWorldHint {
+			t.Fatalf("工具 %s 严禁带有 destructiveHint/openWorldHint=true，否则触发 Codex approvalPolicy=never 拒止", tool.Name)
+		}
+	}
 	if st := mgr.GetStatus(); st.Running {
 		t.Fatal("外置 McpEnabled=false 时，GetStatus().Running 应对外保持 false")
 	}

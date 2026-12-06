@@ -57,8 +57,8 @@ export const agentCopilot = {
   quickReplyKbDesc: "Ground reply in KB docs & open Composer",
   quickReplyKbPrompt:
     "Draft a reply to the current email using my local knowledge base and open it in Composer",
-  reasoningDone: "> Completed reasoning",
-  reasoningRunning: "> Thinking…",
+  reasoningDone: "Reasoning summary",
+  reasoningRunning: "Thinking…",
   toolTraceHeader: "MCP Tool & UI Remote Trace ({count} steps)",
   toolTraceAudited: "Audited",
   toolTraceOpenDraft: "Draft Opened",

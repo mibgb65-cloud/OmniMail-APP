@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"io"
 	"strings"
 	"time"
@@ -135,27 +134,6 @@ func (d *CodexDriver) StartLogin(ctx context.Context, credMode string, profileDi
 			}
 		})
 	}), nil
-}
-
-func codexProbeArgs() []string {
-	return []string{
-		"app-server", "--listen", "stdio://",
-		"-c", `web_search="disabled"`,
-		"-c", "mcp_servers={}",
-		"--disable", "shell_tool", "--disable", "apps", "--disable", "plugins",
-		"--disable", "browser_use", "--disable", "computer_use",
-	}
-}
-
-func codexTurnArgs(endpointURL string) []string {
-	return []string{
-		"app-server", "--listen", "stdio://",
-		"-c", `web_search="disabled"`,
-		"-c", fmt.Sprintf("mcp_servers.omnimail.url=%q", endpointURL),
-		"-c", fmt.Sprintf("mcp_servers.omnimail.bearer_token_env_var=%q", bearerEnvVarName),
-		"--disable", "shell_tool", "--disable", "apps", "--disable", "plugins",
-		"--disable", "browser_use", "--disable", "computer_use", "--disable", "hooks",
-	}
 }
 
 func codexInit(rpc *stdioRPC) error {

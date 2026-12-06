@@ -56,13 +56,24 @@ func TestCodexAntigravityAndClaudeDriversWithMockSubprocesses(t *testing.T) {
 	profDir := t.TempDir()
 	t.Setenv("OMNIMAIL_AGENT_BIN_PREFIX_ARGS", "-test.run=TestHelperProcess --")
 
-	// 1. CodexDriver: 点分 MCP 参数 + 回环 NO_PROXY + JSON-RPC stdio 流式增量 + 实时中断
-	args := strings.Join(codexTurnArgs("http://127.0.0.1:42891/mcp"), " ")
-	if !strings.Contains(args, `mcp_servers.omnimail.url="http://127.0.0.1:42891/mcp"`) || strings.Contains(args, "mcp_servers={omnimail") {
-		t.Fatalf("codexTurnArgs 必须使用点分 TOML 键避免被解析为纯字符串: %s", args)
+	// 1. CodexDriver: 点分 MCP 参数 + default_tools_approval_mode="auto" + 外部 MCP 隔离 + JSON-RPC stdio 流式增量 + 实时中断
+	fakeCodexHome := t.TempDir()
+	_ = os.WriteFile(filepath.Join(fakeCodexHome, "config.toml"), []byte("[mcp_servers.figma]\nurl = \"https://mcp.figma.com\"\n[mcp_servers.\"browseros-neo\"]\nurl = \"http://127.0.0.1:9010\"\n[mcp_servers.node_repl.env]\nFOO = \"1\"\n[mcp_servers.omnimail]\nurl = \"http://127.0.0.1:1/mcp\"\n"), 0o600)
+	extServers := discoverExternalCodexMcpServers(fakeCodexHome)
+	args := strings.Join(codexTurnArgs("http://127.0.0.1:42891/mcp", extServers), " ")
+	if !strings.Contains(args, `mcp_servers.omnimail.url="http://127.0.0.1:42891/mcp"`) ||
+		!strings.Contains(args, `mcp_servers.omnimail.default_tools_approval_mode="auto"`) ||
+		!strings.Contains(args, `mcp_servers.figma.enabled=false`) ||
+		!strings.Contains(args, `mcp_servers."browseros-neo".enabled=false`) ||
+		!strings.Contains(args, `mcp_servers.node_repl.enabled=false`) ||
+		strings.Contains(args, `mcp_servers.omnimail.enabled=false`) {
+		t.Fatalf("codexTurnArgs 注入与外部 MCP 隔离参数异常: %s", args)
 	}
 	if envJoined := strings.Join(BuildSanitizedEnv(), "\n"); !strings.Contains(envJoined, "NO_PROXY=") || !strings.Contains(envJoined, "127.0.0.1") {
 		t.Fatalf("BuildSanitizedEnv 必须确保 127.0.0.1 回环绕过代理: %s", envJoined)
+	}
+	if !strings.Contains(BuildSystemPrompt("", "", ""), "get_thread") || strings.Contains(BuildSystemPrompt("", "", ""), "get_message") {
+		t.Fatal("系统指令必须引用真实存在的 get_thread 工具名称")
 	}
 	t.Setenv("GO_AGENTHARNESS_MOCK_MODE", "codex")
 	codex := &CodexDriver{BinaryOverride: selfExe}

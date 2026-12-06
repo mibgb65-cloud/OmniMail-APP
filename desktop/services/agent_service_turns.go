@@ -18,8 +18,15 @@ func (s *AgentService) InspectKnowledgeDirectory() (agentharness.KnowledgeScanDT
 	if err != nil {
 		return agentharness.KnowledgeScanDTO{}, err
 	}
-	settings := config.LoadProfileSettings(sess.ProfileDir)
-	return agentharness.ScanKnowledgeDirectory(settings.AgentKnowledgeDir)
+	return agentharness.ScanKnowledgeDirectory(config.LoadProfileSettings(sess.ProfileDir).AgentKnowledgeDir)
+}
+
+func (s *AgentService) ListSessions(engine string) ([]agentharness.AgentSessionDTO, error) {
+	sess, err := s.mgr.ActiveSession()
+	if err != nil {
+		return nil, err
+	}
+	return agentharness.ListSessions(sess.DB, engine)
 }
 
 func (s *AgentService) PickKnowledgeDirectory() (agentharness.KnowledgeScanDTO, error) {
@@ -30,17 +37,13 @@ func (s *AgentService) PickKnowledgeDirectory() (agentharness.KnowledgeScanDTO, 
 	if s.app == nil {
 		return agentharness.KnowledgeScanDTO{}, apperr.New(apperr.CodeInternal, "当前不处于桌面窗口环境")
 	}
-	dlg := s.app.Dialog.OpenFile().
-		SetTitle("选择只读知识库文件夹").
-		CanChooseFiles(false).
-		CanChooseDirectories(true)
+	dlg := s.app.Dialog.OpenFile().SetTitle("选择只读知识库文件夹").CanChooseFiles(false).CanChooseDirectories(true)
 	if s.win != nil {
 		dlg.AttachToWindow(s.win)
 	}
 	picked, err := dlg.PromptForSingleSelection()
 	if err != nil || strings.TrimSpace(picked) == "" {
-		settings := config.LoadProfileSettings(sess.ProfileDir)
-		return agentharness.ScanKnowledgeDirectory(settings.AgentKnowledgeDir)
+		return agentharness.ScanKnowledgeDirectory(config.LoadProfileSettings(sess.ProfileDir).AgentKnowledgeDir)
 	}
 	validDir, vErr := config.ValidateAgentKnowledgeDir(picked)
 	if vErr != nil {
@@ -50,14 +53,6 @@ func (s *AgentService) PickKnowledgeDirectory() (agentharness.KnowledgeScanDTO, 
 		return agentharness.KnowledgeScanDTO{}, err
 	}
 	return agentharness.ScanKnowledgeDirectory(validDir)
-}
-
-func (s *AgentService) ListSessions(engine string) ([]agentharness.AgentSessionDTO, error) {
-	sess, err := s.mgr.ActiveSession()
-	if err != nil {
-		return nil, err
-	}
-	return agentharness.ListSessions(sess.DB, engine)
 }
 
 func (s *AgentService) CreateSession(engine string) (agentharness.AgentSessionDTO, error) {
@@ -78,7 +73,7 @@ func (s *AgentService) GetSessionTurns(sessionID string) ([]agentharness.AgentTu
 	if err != nil {
 		return nil, err
 	}
-	return agentharness.GetSessionTurns(sess.DB, sessionID)
+	return s.loadReconciledTurns(sess.DB, sessionID)
 }
 
 func (s *AgentService) DeleteSession(sessionID string) error {
@@ -121,9 +116,15 @@ func (s *AgentService) SendTurn(ctx context.Context, req SendAgentTurnRequest) (
 		return SendAgentTurnResponse{}, apperr.New(apperr.CodeInvalidInput, "不支持的本地智能体引擎")
 	}
 	settings := config.LoadProfileSettings(sess.ProfileDir)
+	if req.WorkspaceContext != nil && s.mcpMgr != nil {
+		s.mcpMgr.SyncWorkspaceContext(sess.Meta.ID, *req.WorkspaceContext)
+	}
 	agSess, err := ensureAgentSessionForTurn(sess, req.SessionID, eng, prompt, settings.AgentKnowledgeDir)
 	if err != nil {
 		return SendAgentTurnResponse{}, err
+	}
+	for _, oldID := range agentharness.InterruptRunningTurnsInSession(sess.DB, agSess.ID) {
+		_ = s.CancelTurn(oldID)
 	}
 
 	skillID, skillPrompt := resolveSkillInstruction(settings.AgentKnowledgeDir, req.SkillID, prompt)
