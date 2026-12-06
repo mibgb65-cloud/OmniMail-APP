@@ -128,8 +128,15 @@ internal class AiDataRepository(
     }
 
     private fun points(text: String) = QuoteStripper.strip(text).text
-        .split(Regex("\n+|(?<=[。！？!?])\\s*")).map { it.trim().removePrefix("- ").take(300) }
-        .filter { it.isNotBlank() && !(it.length <= 12 && (it.endsWith("：") || it.endsWith(":"))) }
+        .replace(Regex("<https?://[^>]+>|https?://\\S+"), "")
+        .split(Regex("\n+|(?<=[。！？!?])\\s*"))
+        .map { it.trim().removePrefix("- ").replace(Regex("^[\\s*#_=\\-|•·]+|[\\s*#_=\\-]+$"), "").take(160) }
+        .filter { line ->
+            line.length >= 2 &&
+                line.any { Character.isLetterOrDigit(it) } &&
+                !(line.length <= 12 && (line.endsWith("：") || line.endsWith(":"))) &&
+                !line.matches(Regex("[A-Za-z0-9+/=_\\-&?.]{28,}"))
+        }
         .distinct().take(5)
 
     private fun offlineTranslation(mail: MailMessage, sanitized: String, target: String): List<String> {

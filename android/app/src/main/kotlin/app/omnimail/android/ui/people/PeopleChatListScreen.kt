@@ -52,21 +52,21 @@ fun PeopleChatListScreen(
     Column(Modifier.fillMaxSize().background(colors.bgCanvas).statusBarsPadding()) {
         SecondaryTopBar(
             title = "对话收件箱",
-            subtitle = "跨邮箱同人自动归并 · 已剥离冗余签名引用",
             onBack = onBackToUnifiedInbox,
+            backLabel = "收件箱",
             actions = {
-                Row(modifier = Modifier.clip(RoundedCornerShape(999.dp)).background(colors.bgSubtle).padding(3.dp)) {
+                Row(modifier = Modifier.clip(RoundedCornerShape(999.dp)).background(colors.bgCard).border(1.dp, colors.borderDefault, RoundedCornerShape(999.dp)).padding(3.dp)) {
                     Text(
                         text = "邮件",
                         style = OmniTheme.typography.microTabular,
                         color = colors.textSecondary,
-                        modifier = Modifier.clip(RoundedCornerShape(999.dp)).clickable(onClick = onBackToUnifiedInbox).padding(horizontal = 9.dp, vertical = 4.dp)
+                        modifier = Modifier.clip(RoundedCornerShape(999.dp)).clickable(onClick = onBackToUnifiedInbox).padding(horizontal = 10.dp, vertical = 4.dp)
                     )
                     Text(
                         text = "对话",
                         style = OmniTheme.typography.microTabular,
                         color = colors.brandPrimaryInk,
-                        modifier = Modifier.clip(RoundedCornerShape(999.dp)).background(colors.brandAccent).padding(horizontal = 9.dp, vertical = 4.dp)
+                        modifier = Modifier.clip(RoundedCornerShape(999.dp)).background(colors.brandPrimary).padding(horizontal = 10.dp, vertical = 4.dp)
                     )
                 }
             }
@@ -166,7 +166,12 @@ fun PeopleChatListScreen(
                                     Text(item.title, style = OmniTheme.typography.senderUnread, color = colors.textInk, maxLines = 1, modifier = Modifier.weight(1f, fill = false))
                                     if (item.mergedAliases.isNotEmpty()) {
                                         Spacer(Modifier.width(6.dp))
-                                        Text("跨2邮箱聚合", style = OmniTheme.typography.microTabular, color = colors.statusDanger)
+                                        Text(
+                                            text = "跨${1 + item.mergedAliases.size}邮箱",
+                                            style = OmniTheme.typography.microTabular,
+                                            color = colors.brandAccent,
+                                            modifier = Modifier.clip(RoundedCornerShape(999.dp)).background(colors.bgSelected).padding(horizontal = 7.dp, vertical = 1.dp)
+                                        )
                                     }
                                 }
                                 Spacer(Modifier.width(8.dp))

@@ -81,15 +81,16 @@ fun FloatingBottomDock(
     val pillShape = RoundedCornerShape(OmniTheme.radius.pill)
     val tabs = OmniRootTab.entries
 
-    val trackColor = if (colors.isDark) colors.bgCard.copy(alpha = 0.96f) else colors.bgSubtle.copy(alpha = 0.96f)
-    val activeBorder = if (colors.isDark) colors.borderStrong else colors.borderDefault
+    val trackColor = if (colors.isDark) colors.bgCard.copy(alpha = 0.94f) else colors.bgCard.copy(alpha = 0.93f)
+    val activePillBg = if (colors.isDark) colors.bgSubtle else colors.bgSubtle.copy(alpha = 0.92f)
+    val activeBorder = if (colors.isDark) colors.borderStrong else colors.borderDefault.copy(alpha = 0.65f)
 
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .background(Brush.verticalGradient(listOf(Color.Transparent, colors.bgCanvas.copy(alpha = 0.92f), colors.bgCanvas)))
+            .background(Brush.verticalGradient(listOf(Color.Transparent, colors.bgCanvas.copy(alpha = 0.88f), colors.bgCanvas)))
             .navigationBarsPadding()
-            .padding(start = 12.dp, end = 12.dp, top = 14.dp, bottom = 8.dp)
+            .padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 8.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -98,21 +99,20 @@ fun FloatingBottomDock(
         ) {
             BoxWithConstraints(
                 modifier = Modifier.weight(1f).height(OmniTheme.touch.composePillHeight)
-                    .shadow(8.dp, pillShape, ambientColor = Color.Black.copy(alpha = 0.10f))
+                    .shadow(12.dp, pillShape, ambientColor = Color.Black.copy(alpha = 0.14f))
                     .clip(pillShape).background(trackColor)
-                    .border(1.dp, colors.borderDefault, pillShape)
+                    .border(1.dp, if (colors.isDark) colors.borderDefault else Color.White, pillShape)
                     .padding(horizontal = 4.dp, vertical = 4.dp)
             ) {
                 val slotWidth = maxWidth / tabs.size
                 val indicatorOffset by animateDpAsState(
                     targetValue = slotWidth * selectedTab.ordinal,
-                    animationSpec = spring(dampingRatio = 0.82f, stiffness = Spring.StiffnessMediumLow),
+                    animationSpec = spring(dampingRatio = 0.78f, stiffness = Spring.StiffnessMediumLow),
                     label = "dockPillOffset"
                 )
                 Box(
                     modifier = Modifier.offset(x = indicatorOffset).width(slotWidth).fillMaxHeight()
-                        .shadow(2.dp, pillShape, ambientColor = Color.Black.copy(alpha = 0.06f))
-                        .clip(pillShape).background(colors.bgNavActive)
+                        .clip(pillShape).background(activePillBg)
                         .border(1.dp, activeBorder, pillShape)
                 )
                 Row(
@@ -121,8 +121,13 @@ fun FloatingBottomDock(
                 ) {
                     tabs.forEach { tab ->
                         val active = tab == selectedTab
+                        val targetTint = when {
+                            active && tab == OmniRootTab.OMNI_AI -> colors.brandAccent
+                            active -> colors.textInk
+                            else -> colors.textSecondary
+                        }
                         val tint by animateColorAsState(
-                            targetValue = if (active) colors.textInk else colors.textSecondary,
+                            targetValue = targetTint,
                             animationSpec = tween(190, easing = OmniMotion.EmphasizedEasing),
                             label = "dockTabTint"
                         )

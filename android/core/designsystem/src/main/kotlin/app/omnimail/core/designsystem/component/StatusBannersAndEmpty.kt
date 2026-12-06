@@ -3,16 +3,7 @@ package app.omnimail.core.designsystem.component
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -26,6 +17,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.omnimail.core.designsystem.theme.OmniTheme
@@ -158,37 +150,41 @@ fun UndoSnackbarBar(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val colors = OmniTheme.colors
+    val barBg = Color(0xFF141E2E)
     Row(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 6.dp)
-            .clip(RoundedCornerShape(14.dp))
-            .background(colors.brandPrimary)
+            .clip(RoundedCornerShape(16.dp))
+            .background(barBg)
+            .border(1.dp, Color.White.copy(alpha = 0.10f), RoundedCornerShape(16.dp))
             .padding(horizontal = 14.dp, vertical = 11.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        Text(
-            text = message,
-            style = OmniTheme.typography.subjectEmphasis,
-            color = colors.brandPrimaryInk,
-            modifier = Modifier.weight(1f)
-        )
+        Row(modifier = Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Rounded.TaskAlt, contentDescription = null, tint = Color(0xFF4ADE80), modifier = Modifier.size(16.dp))
+            Spacer(Modifier.width(8.dp))
+            Text(
+                text = message,
+                style = OmniTheme.typography.subjectEmphasis,
+                color = Color.White
+            )
+        }
         Row(
             modifier = Modifier
-                .clip(RoundedCornerShape(8.dp))
-                .background(colors.brandPrimaryInk.copy(alpha = 0.14f))
+                .clip(RoundedCornerShape(999.dp))
+                .background(Color(0xFF2563EB).copy(alpha = 0.24f))
                 .clickable {
                     onUndo()
                     onDismiss()
                 }
-                .padding(horizontal = 10.dp, vertical = 5.dp),
+                .padding(horizontal = 11.dp, vertical = 5.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(Icons.AutoMirrored.Rounded.Undo, contentDescription = actionLabel, tint = colors.brandPrimaryInk, modifier = Modifier.size(14.dp))
+            Icon(Icons.AutoMirrored.Rounded.Undo, contentDescription = actionLabel, tint = Color(0xFF93C5FD), modifier = Modifier.size(14.dp))
             Spacer(Modifier.width(4.dp))
-            Text(actionLabel, style = OmniTheme.typography.microTabular, color = colors.brandPrimaryInk)
+            Text(actionLabel, style = OmniTheme.typography.microTabular, color = Color(0xFF93C5FD))
         }
     }
 }
