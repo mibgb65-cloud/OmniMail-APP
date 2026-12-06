@@ -92,4 +92,12 @@ class PrivacyAndBusinessTest {
         assertFalse(VacationLoopGuard.mayReply(config, emptyMap(), "<>", true, date, false))
         assertFalse(VacationLoopGuard.mayReply(config, emptyMap(), "a@example.com", true, date, true))
     }
+
+    @Test fun aggregatesOutgoingSingleLinePreviewAndSubjectFallback() {
+        val out = base.copy(id = "m-out", folder = SystemFolderKind.SENT, recipients = listOf("peer@acme.io"),
+            subject = "网关评审", bodyPlain = "\n  已附上架构草稿，请查收\n第二行补充  ", timestampEpochMs = 2_000)
+        val (thread, bubbles) = PeopleChatAggregator.aggregate(listOf(out), emptyList(), emptyList()).single()
+        assertEquals("↑ 已附上架构草稿，请查收", thread.lastMessagePreview)
+        assertTrue(bubbles.single().isOutgoing)
+    }
 }

@@ -143,13 +143,15 @@ export function useChatRichControls({
       if (!peerKey) return;
       await chatApi.setPeerCategory(peerKey, target);
       if (target === "automated") {
-        if (activeTab === "direct") setSelectedPeerKey("");
+        if (activeTab === "direct" || activeTab === "people") {
+          setSelectedPeerKey("");
+        }
         toastStore.pushToast({
           tone: "success",
           title: t("chat.movedToAutomatedToast"),
         });
       } else {
-        setActiveTab("direct");
+        if (activeTab === "automated") setActiveTab("all");
         setSelectedPeerKey(peerKey);
         toastStore.pushToast({
           tone: "success",

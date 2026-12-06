@@ -3,7 +3,7 @@ package app.omnimail.android.ui.people
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -11,7 +11,6 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.rounded.Send
-import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -33,7 +32,7 @@ import app.omnimail.core.designsystem.theme.*
 import kotlinx.coroutines.launch
 
 /**
- * 画板 11.03：联系人沉浸对话气泡流（白底联系人顶栏 + 话题与服务器补齐条 + 游标分页 + 悬浮圆角回复卡）。
+ * 画板 11.03：联系人沉浸纯文本对话气泡流（精简顶栏 + 首封内联主题 + 下挂小矩形附件卡 + 悬浮回复卡）。
  */
 @Composable
 fun PeopleChatDetailScreen(
@@ -61,6 +60,7 @@ fun PeopleChatDetailScreen(
     var showDossierSheet by remember { mutableStateOf(false) }
 
     val displayed = remember(olderBubbles, headPage.items) { (olderBubbles + headPage.items).distinctBy { it.id } }
+    val isGroup = thread?.kind == ChatConversationKind.GROUP_DISCUSSION
 
     LaunchedEffect(chatThreadId, liveStream.size) {
         val latest = bundle.peopleContacts.loadChatBubblesPage(chatThreadId, beforeCursor = null)
@@ -82,22 +82,32 @@ fun PeopleChatDetailScreen(
     val av = parseHexColor(thread?.avatarHex ?: "#2563EB", c.brandAccent, ensureReadableOnDark = c.isDark)
     val latestSubject = displayed.lastOrNull()?.subjectTag?.ifBlank { thread?.title ?: "会话" } ?: (thread?.title ?: "会话")
     val activeAcc = accounts.firstOrNull()
+    val aliases = thread?.mergedAliases?.size ?: 0
+    val subtitleText = when {
+        isGroup -> "多人讨论 · ${thread?.participantCount ?: 3} 位成员"
+        aliases > 0 -> "${thread?.primaryEmail ?: ""} · 已合并 ${1 + aliases} 个邮箱"
+        else -> thread?.primaryEmail ?: ""
+    }
 
     Column(Modifier.fillMaxSize().background(c.bgCanvas).imePadding()) {
         Column(Modifier.fillMaxWidth().background(c.bgCard).statusBarsPadding()) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, contentDescription = "返回", tint = c.brandAccent, modifier = Modifier.size(28.dp).clip(CircleShape).clickable(onClick = onBack).padding(2.dp))
                 Spacer(Modifier.width(4.dp))
-                Box(Modifier.size(38.dp).clip(CircleShape).background(av.copy(alpha = 0.16f)), contentAlignment = Alignment.Center) {
-                    Text(thread?.avatarText ?: "信", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = av)
+                Box(Modifier.size(36.dp).clip(CircleShape).background(av.copy(alpha = 0.16f)), contentAlignment = Alignment.Center) {
+                    Text(thread?.avatarText ?: "信", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = av)
                 }
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(thread?.title ?: "对话详情", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = c.textInk, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text("VIP", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = Color(0xFFB45309), modifier = Modifier.clip(pill).background(if (c.isDark) Color(0xFF3F2B12) else Color(0xFFFEF3C7)).padding(horizontal = 7.dp, vertical = 1.5.dp))
+                        Text(thread?.title ?: "对话详情", fontSize = 15.5.sp, fontWeight = FontWeight.Bold, color = c.textInk, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        if (thread?.isVip == true) {
+                            Text("VIP", fontSize = 9.5.sp, fontWeight = FontWeight.Bold, color = Color(0xFFB45309), modifier = Modifier.clip(pill).background(if (c.isDark) Color(0xFF3F2B12) else Color(0xFFFEF3C7)).padding(horizontal = 6.dp, vertical = 1.dp))
+                        }
                     }
-                    Text("已聚合 ${1 + (thread?.mergedAliases?.size ?: 0)} 个邮箱身份", fontSize = 11.5.sp, color = c.textSecondary, maxLines = 1)
+                    if (subtitleText.isNotBlank()) {
+                        Text(subtitleText, fontSize = 11.sp, color = c.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
                 }
                 Row(
                     modifier = Modifier.clip(pill).background(c.bgSelected).clickable { showDossierSheet = true }.padding(horizontal = 11.dp, vertical = 6.dp),
@@ -107,36 +117,24 @@ fun PeopleChatDetailScreen(
                     Text("档案", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = c.brandAccent)
                 }
             }
-            HorizontalDivider(color = c.borderDefault.copy(alpha = 0.65f))
-            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 14.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("全部往来 ${headPage.totalLocalCount.coerceAtLeast(displayed.size)}", fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, color = c.textInk, modifier = Modifier.clip(pill).background(c.bgSubtle).padding(horizontal = 10.dp, vertical = 4.dp))
-                Text("# ${latestSubject.take(12)}", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = c.brandAccent, modifier = Modifier.clip(pill).background(c.bgSelected).border(1.dp, c.brandAccent.copy(alpha = 0.45f), pill).padding(horizontal = 10.dp, vertical = 4.dp))
-                if (headPage.canBackfillRemote) {
-                    Row(
-                        modifier = Modifier.clip(pill).background(c.bgSelected).border(1.dp, c.brandAccent.copy(alpha = 0.35f), pill)
-                            .clickable(enabled = !isBackfillingRemote) {
-                                isBackfillingRemote = true
-                                scope.launch {
-                                    val cnt = runCatching { bundle.peopleContacts.backfillContactHistory(spaceId, chatThreadId) }.getOrDefault(0)
-                                    val refreshed = bundle.peopleContacts.loadChatBubblesPage(chatThreadId, beforeCursor = null)
-                                    headPage = refreshed; olderBubbles = emptyList(); nextCursor = refreshed.nextCursor; hasMoreLocal = refreshed.hasMoreLocal; isBackfillingRemote = false
-                                    onNotify(if (cnt > 0) "已从服务器静默补齐 $cnt 封更早往来邮件" else "服务器暂无该联系人更早往来邮件")
-                                }
-                            }.padding(horizontal = 10.dp, vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        if (isBackfillingRemote) CircularProgressIndicator(Modifier.size(11.dp), strokeWidth = 1.8.dp, color = c.brandAccent)
-                        else Icon(Icons.Rounded.Refresh, null, tint = c.brandAccent, modifier = Modifier.size(13.dp))
-                        Text(if (isBackfillingRemote) "补齐中..." else "服务器补齐", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = c.brandAccent)
-                    }
-                }
-            }
             HorizontalDivider(color = c.borderDefault)
         }
 
-        LazyColumn(state = listState, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        LazyColumn(state = listState, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item(key = "chat-history-header") {
-                ChatHistoryActionHeader(hasMoreLocal = hasMoreLocal, totalLocalCount = headPage.totalLocalCount, loadedCount = displayed.size) {
+                ChatHistoryActionHeader(
+                    hasMoreLocal = hasMoreLocal, totalLocalCount = headPage.totalLocalCount, loadedCount = displayed.size,
+                    canBackfillRemote = headPage.canBackfillRemote, isBackfillingRemote = isBackfillingRemote,
+                    onBackfillRemote = {
+                        isBackfillingRemote = true
+                        scope.launch {
+                            val cnt = runCatching { bundle.peopleContacts.backfillContactHistory(spaceId, chatThreadId) }.getOrDefault(0)
+                            val refreshed = bundle.peopleContacts.loadChatBubblesPage(chatThreadId, beforeCursor = null)
+                            headPage = refreshed; olderBubbles = emptyList(); nextCursor = refreshed.nextCursor; hasMoreLocal = refreshed.hasMoreLocal; isBackfillingRemote = false
+                            onNotify(if (cnt > 0) "已从服务器静默补齐 $cnt 封更早往来邮件" else "服务器暂无该联系人更早往来邮件")
+                        }
+                    }
+                ) {
                     val cursor = nextCursor ?: return@ChatHistoryActionHeader
                     scope.launch {
                         val prevIdx = listState.firstVisibleItemIndex; val prevOffset = listState.firstVisibleItemScrollOffset
@@ -147,7 +145,10 @@ fun PeopleChatDetailScreen(
                     }
                 }
             }
-            items(displayed, key = { it.id }) { bub -> ChatBubbleItemRow(bub) }
+            itemsIndexed(displayed, key = { _, it -> it.id }) { idx, bub ->
+                val showTopicLead = bub.subjectTag.isNotBlank() && (idx == 0 || displayed[idx - 1].subjectTag != bub.subjectTag)
+                ChatBubbleItemRow(bub = bub, isGroup = isGroup, showTopicLead = showTopicLead)
+            }
         }
 
         val dockShape = RoundedCornerShape(22.dp)

@@ -103,4 +103,27 @@ func TestChatConversationsAliasGroupAndAutomated(t *testing.T) {
 	if err != nil || len(unreadIDs) != 1 || unreadIDs[0] != "m-2" {
 		t.Fatalf("expected unread m-2, got %v (err=%v)", unreadIDs, err)
 	}
+
+	allList, err := ListConversations(db, ChatConversationQuery{})
+	if err != nil || len(allList.Items) != 3 {
+		t.Fatalf("expected default unified list to include all 3 conversations, got %+v (err=%v)", allList.Items, err)
+	}
+	peopleList, err := ListConversations(db, ChatConversationQuery{Tab: "people"})
+	if err != nil || len(peopleList.Items) != 2 {
+		t.Fatalf("expected people filter to include direct+group (2), got %+v (err=%v)", peopleList.Items, err)
+	}
+
+	if _, err := db.Exec(`INSERT INTO attachments (id, message_id, filename, ext, mime_type, size_bytes, kind, is_inline, status) VALUES
+		('att-shot', 'm-2', '', 'png', 'image/png', 24576, 'image', 1, 'ready'),
+		('att-tiny-sig', 'm-2', 'logo.png', 'png', 'image/png', 2048, 'image', 1, 'ready')`); err != nil {
+		t.Fatalf("insert inline attachments: %v", err)
+	}
+	detailWithShot, err := GetConversationDetail(db, "contact:cnt-lin", nil, true)
+	if err != nil {
+		t.Fatalf("GetConversationDetail with inline screenshot: %v", err)
+	}
+	gotAtts := detailWithShot.Messages[1].Attachments
+	if len(gotAtts) != 1 || gotAtts[0].ID != "att-shot" || gotAtts[0].Name != "正文截图.png" {
+		t.Fatalf("expected >=8KB inline screenshot extracted & <8KB logo skipped, got %+v", gotAtts)
+	}
 }

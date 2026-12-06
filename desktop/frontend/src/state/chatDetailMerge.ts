@@ -146,7 +146,7 @@ export function resolveSelectedPeerKey(
 ): string {
   const inItems = Boolean(prev && next.items.some((it) => it.peerKey === prev));
   const inVip = Boolean(
-    activeTab === "direct" &&
+    (activeTab === "all" || activeTab === "people" || activeTab === "direct") &&
     prev &&
     next.vipPins.some((p) => p.peerKey === prev),
   );

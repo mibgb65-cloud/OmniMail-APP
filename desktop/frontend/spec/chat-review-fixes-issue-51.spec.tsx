@@ -126,7 +126,7 @@ it("切换 blockRemoteImages 立即失效旧 lazyHtml 缓存并按新隐私策�
     root.render(<RemotePolicyHarness blockRemote={false} />),
   );
   const richBtn = [...document.querySelectorAll("button")].find(
-    (b) => b.textContent === "图文",
+    (b) => b.getAttribute("aria-label") === "图文" || b.textContent === "图文",
   );
   await act(async () => richBtn?.click());
   expect(api.getBubbleHtml).toHaveBeenCalledTimes(1);

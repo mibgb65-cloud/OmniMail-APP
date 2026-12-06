@@ -24,7 +24,7 @@ function readChatPrefs(): StoredChatPrefs {
         defaultViewMode: defMode,
         stripQuotesEnabled: p.stripQuotesEnabled ?? true,
         vipPinBoost: p.vipPinBoost ?? true,
-        profileSidebarOpen: p.profileSidebarOpen ?? true,
+        profileSidebarOpen: p.profileSidebarOpen ?? false,
       };
     }
   } catch {
@@ -34,7 +34,7 @@ function readChatPrefs(): StoredChatPrefs {
     defaultViewMode: "list",
     stripQuotesEnabled: true,
     vipPinBoost: true,
-    profileSidebarOpen: true,
+    profileSidebarOpen: false,
   };
 }
 

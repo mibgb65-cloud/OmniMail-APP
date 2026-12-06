@@ -126,12 +126,7 @@ beforeEach(() => {
   setCurrentLanguage("zh-CN");
   window.localStorage.setItem(
     "omnimail.chat.prefs.v1",
-    JSON.stringify({
-      defaultViewMode: "chat",
-      stripQuotesEnabled: true,
-      vipPinBoost: true,
-      profileSidebarOpen: true,
-    }),
+    JSON.stringify({ defaultViewMode: "chat" }),
   );
   document.body.innerHTML = "<div id='mount'></div>";
   root = createRoot(document.getElementById("mount")!);
@@ -141,7 +136,7 @@ afterEach(async () => {
   await act(async () => root.unmount());
 });
 
-it("渲染旗舰四栏对话视图、官方邮箱服务商图标、AI 一键填入草稿并携带 In-Reply-To 发送", async () => {
+it("渲染极简文字流对话视图、下挂小附件卡、AI 一键填入草稿并携带 In-Reply-To 发送", async () => {
   await act(async () => {
     root.render(
       <ChatViewProvider>
@@ -155,11 +150,28 @@ it("渲染旗舰四栏对话视图、官方邮箱服务商图标、AI 一键填�
 
   expect(document.body.textContent).toContain("林哲");
   expect(document.body.textContent).toContain("已聚合 2 个邮箱身份");
-  expect(document.body.textContent).toContain("往来档案与共享库");
-  expect(document.body.textContent).toContain("已自动剥离邮件引用与签名");
+  expect(document.querySelector(".chat-filter-tabs")).toBeNull();
+  expect(document.querySelector(".chat-digest-bar")).toBeNull();
+  expect(document.querySelector(".chat-context-sidebar")).toBeNull();
   expect(document.body.textContent).not.toContain("> 旧引用内容");
   expect(document.querySelector(".mail-view-mode-switch")).toBeNull();
   expect(document.querySelector('img[alt="gmail"]')).not.toBeNull();
+  // 附件卡片位于纯文本气泡外下方，而非包裹在 .chat-bubble-card 内部
+  expect(document.querySelector(".chat-bubble-card .chat-att-card")).toBeNull();
+  expect(
+    document.querySelector(
+      ".chat-bubble-attachments.is-detached .chat-att-card",
+    ),
+  ).not.toBeNull();
+
+  // 点击顶栏「档案」按需展开右侧往来档案栏
+  const profileBtn = document.querySelector<HTMLButtonElement>(
+    'button[aria-label="展开/收起往来档案"]',
+  );
+  await act(async () => {
+    profileBtn!.click();
+  });
+  expect(document.body.textContent).toContain("往来档案与共享库");
   expect(document.querySelector('img[alt="outlook"]')).not.toBeNull();
 
   const fillBtn =

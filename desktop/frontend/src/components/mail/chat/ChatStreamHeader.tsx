@@ -1,12 +1,8 @@
 import { useI18n } from "../../../i18n";
-import { useApp } from "../../../state/AppContext";
 import { useChatView } from "../../../state/ChatViewContext";
 import type { ChatConversationDetail } from "../../../types/chat";
 import { Icon } from "../../common/Icon";
-import { ProviderIcon } from "../../common/ProviderIcon";
 import { ChatStreamHeaderActions } from "./ChatStreamHeaderActions";
-import { ChatTopicSubbar } from "./ChatTopicSubbar";
-import { resolvePeerProviders } from "./chatVisualHelpers";
 
 export function ChatStreamHeader({
   detail,
@@ -14,22 +10,28 @@ export function ChatStreamHeader({
   detail: ChatConversationDetail;
 }) {
   const { t } = useI18n();
-  const { workspace } = useApp();
   const chat = useChatView();
-  const { conversation, topics } = detail;
+  const { conversation } = detail;
   const isGroup = conversation.kind === "group";
   const allEmails = [
     conversation.primaryEmail,
     ...conversation.alternateEmails,
   ].filter(Boolean);
   const aliasTotal = allEmails.length;
-  const providers = resolvePeerProviders(allEmails, workspace.accounts);
-  const subtitleText = [
-    conversation.subtitle,
-    allEmails.slice(0, 2).join(" / "),
-  ]
-    .filter(Boolean)
-    .join(" · ");
+
+  const subtitleText = isGroup
+    ? [
+        t("chat.groupMembersBadge", { count: conversation.participantCount }),
+        conversation.subtitle,
+      ]
+        .filter(Boolean)
+        .join(" · ")
+    : [
+        conversation.primaryEmail || conversation.subtitle,
+        aliasTotal > 1 ? t("chat.aliasMergedBadge", { count: aliasTotal }) : "",
+      ]
+        .filter(Boolean)
+        .join(" · ");
 
   return (
     <header className="chat-stream-header">
@@ -50,14 +52,11 @@ export function ChatStreamHeader({
                 ))}
               </div>
             ) : (
-              <>
-                <div
-                  className={`avatar avatar-tone-${conversation.avatarTone} chat-stream-avatar`}
-                >
-                  {conversation.avatarText}
-                </div>
-                <span className="chat-online-dot" aria-hidden="true" />
-              </>
+              <div
+                className={`avatar avatar-tone-${conversation.avatarTone} chat-stream-avatar`}
+              >
+                {conversation.avatarText}
+              </div>
             )}
           </div>
 
@@ -69,30 +68,10 @@ export function ChatStreamHeader({
               {conversation.vip && (
                 <span className="chat-vip-tag-pill">VIP</span>
               )}
-              {isGroup ? (
-                <span className="chat-header-merged-pill">
-                  <Icon name="users" size={12} />
-                  <span>
-                    {t("chat.groupMembersBadge", {
-                      count: conversation.participantCount,
-                    })}
-                  </span>
-                </span>
-              ) : (
-                <span className="chat-header-merged-pill">
-                  {providers.slice(0, 3).map((p) => (
-                    <ProviderIcon key={p} provider={p} size={12} bare />
-                  ))}
-                  <span>
-                    {aliasTotal > 1
-                      ? t("chat.aliasMergedBadge", { count: aliasTotal })
-                      : conversation.accountTags[0] ||
-                        conversation.primaryEmail}
-                  </span>
-                </span>
-              )}
             </div>
-            <p className="chat-stream-subtitle truncate">{subtitleText}</p>
+            {subtitleText && (
+              <p className="chat-stream-subtitle truncate">{subtitleText}</p>
+            )}
           </div>
         </div>
 
@@ -122,11 +101,6 @@ export function ChatStreamHeader({
           )}
         </div>
       )}
-
-      <ChatTopicSubbar
-        topics={topics}
-        totalMessages={detail.totalMessageCount ?? detail.messages.length}
-      />
     </header>
   );
 }

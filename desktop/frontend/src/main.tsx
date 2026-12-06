@@ -48,6 +48,7 @@ import "./styles/chat-list.css";
 import "./styles/chat-list-extras.css";
 import "./styles/chat-stream.css";
 import "./styles/chat-bubbles.css";
+import "./styles/chat-attachments.css";
 import "./styles/chat-pending.css";
 import "./styles/chat-composer.css";
 import "./styles/chat-phase2.css";

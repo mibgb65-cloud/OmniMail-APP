@@ -23,15 +23,15 @@ func GetConversationDetail(db *sql.DB, peerKey string, accountIDs []string, bloc
 	if err != nil {
 		return ChatConversationDetailDTO{}, err
 	}
-	atts, err := queryConversationAttachments(db, c.rows)
-	if err != nil {
-		return ChatConversationDetailDTO{}, err
-	}
 	limit := 50
 	if c.kind == "automated" {
 		limit = 20
 	}
 	start, end := max(0, len(c.rows)-limit), len(c.rows)
+	atts, err := queryConversationAttachments(db, c.rows, c.rows[start:end])
+	if err != nil {
+		return ChatConversationDetailDTO{}, err
+	}
 	page, err := buildConversationPage(db, c, start, end, atts, true, blockRemoteImages)
 	if err != nil {
 		return ChatConversationDetailDTO{}, err

@@ -100,7 +100,11 @@ object PeopleChatAggregator {
                 contact?.displayName ?: if (recent.folder == SystemFolderKind.SENT) address else recent.senderName,
                 contact?.primaryEmail ?: address, contact?.avatarText ?: recent.senderAvatarText,
                 contact?.avatarHex ?: recent.senderAvatarHex, kind = inferredKind, lastMessagePreview = "", timeLabel = "")
-            thread.copy(lastMessagePreview = bubbles.last().strippedText.take(100), timeLabel = recent.timeLabel,
+            val lastBubble = bubbles.last()
+            val singleLine = lastBubble.strippedText.lineSequence().firstOrNull { it.isNotBlank() }?.trim()
+                .orEmpty().ifBlank { recent.subject }.take(100)
+            val previewText = if (lastBubble.isOutgoing && !singleLine.startsWith("↑")) "↑ $singleLine" else singleLine
+            thread.copy(lastMessagePreview = previewText, timeLabel = recent.timeLabel,
                 unreadCount = items.count { it.first.isUnread }, isVip = contact?.isVip ?: recent.isVip,
                 mergedAliases = (thread.mergedAliases + contact?.aliases.orEmpty()).distinct()) to bubbles
         }
