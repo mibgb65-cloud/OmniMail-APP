@@ -148,11 +148,11 @@ func codexProbeArgs() []string {
 }
 
 func codexTurnArgs(endpointURL string) []string {
-	mcpToml := fmt.Sprintf(`mcp_servers={omnimail={url=%q,bearer_token_env_var=%q}}`, endpointURL, bearerEnvVarName)
 	return []string{
 		"app-server", "--listen", "stdio://",
 		"-c", `web_search="disabled"`,
-		"-c", mcpToml,
+		"-c", fmt.Sprintf("mcp_servers.omnimail.url=%q", endpointURL),
+		"-c", fmt.Sprintf("mcp_servers.omnimail.bearer_token_env_var=%q", bearerEnvVarName),
 		"--disable", "shell_tool", "--disable", "apps", "--disable", "plugins",
 		"--disable", "browser_use", "--disable", "computer_use", "--disable", "hooks",
 	}

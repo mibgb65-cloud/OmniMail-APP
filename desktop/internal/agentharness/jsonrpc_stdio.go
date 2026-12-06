@@ -24,8 +24,8 @@ type stdioRPC struct {
 }
 
 func newStdioRPC(in io.Writer, out io.Reader) *stdioRPC {
-	sc := bufio.NewScanner(io.LimitReader(out, 32<<20))
-	sc.Buffer(make([]byte, 8192), 2<<20)
+	sc := bufio.NewScanner(io.LimitReader(out, 64<<20))
+	sc.Buffer(make([]byte, 64<<10), 8<<20)
 	return &stdioRPC{enc: json.NewEncoder(in), scanner: sc}
 }
 

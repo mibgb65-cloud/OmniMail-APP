@@ -54,6 +54,8 @@ func (d *CodexDriver) RunTurn(ctx context.Context, req TurnRequest, sink EventSi
 	if err := codexInit(rpc); err != nil {
 		return TurnOutcome{}, err
 	}
+	// 等待 Codex 完成异步 MCP Server 握手与工具列表挂载后再启动线程，避免首轮漏挂工具
+	_ = rpc.call("mcpServerStatus/list", map[string]any{}, false, nil, nil)
 	threadID, err := codexEnsureThread(rpc, req, cwd)
 	if err != nil {
 		return TurnOutcome{}, err

@@ -26,6 +26,8 @@ func runMockCodexProcess() {
 		switch req.Method {
 		case "initialize":
 			_ = enc.Encode(map[string]any{"id": req.ID, "result": map[string]any{"userAgent": "codex"}})
+		case "mcpServerStatus/list":
+			_ = enc.Encode(map[string]any{"id": req.ID, "result": map[string]any{"data": []any{}}})
 		case "account/read":
 			_ = enc.Encode(map[string]any{"id": req.ID, "result": map[string]any{"account": map[string]string{"type": "chatgpt"}}})
 		case "thread/start":
