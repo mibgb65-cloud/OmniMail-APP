@@ -2,6 +2,7 @@ package agentharness
 
 import (
 	"encoding/json"
+	"errors"
 	"strings"
 )
 
@@ -12,6 +13,7 @@ type codexTurnAccumulator struct {
 	contentBuf      strings.Builder
 	reasonBuf       strings.Builder
 	sawSummaryDelta bool
+	turnErr         string
 	done            bool
 }
 
@@ -42,15 +44,51 @@ func (a *codexTurnAccumulator) handleMessage(msg rpcEnvelope) error {
 		a.handleItemStarted(msg.Params)
 	case msg.Method == "item/completed":
 		a.handleItemCompleted(msg.Params)
+	case msg.Method == "error":
+		a.captureTurnError(msg.Params)
 	case msg.Method == "turn/completed":
-		var ev struct {
-			Turn struct{ ID, Status string } `json:"turn"`
+		return a.handleTurnCompleted(msg.Params)
+	}
+	return nil
+}
+
+func (a *codexTurnAccumulator) captureTurnError(raw json.RawMessage) {
+	var ev struct {
+		Message string                    `json:"message"`
+		Error   *struct{ Message string } `json:"error"`
+	}
+	if json.Unmarshal(raw, &ev) != nil {
+		return
+	}
+	if ev.Error != nil && strings.TrimSpace(ev.Error.Message) != "" {
+		a.turnErr = strings.TrimSpace(ev.Error.Message)
+	} else if strings.TrimSpace(ev.Message) != "" {
+		a.turnErr = strings.TrimSpace(ev.Message)
+	}
+}
+
+func (a *codexTurnAccumulator) handleTurnCompleted(raw json.RawMessage) error {
+	var ev struct {
+		Turn struct {
+			ID, Status string
+			Error      *struct{ Message string } `json:"error"`
+		} `json:"turn"`
+	}
+	_ = json.Unmarshal(raw, &ev)
+	a.done = true
+	if ev.Turn.Status == "interrupted" || ev.Turn.Status == "cancelled" {
+		a.outcome.Interrupted = true
+		return nil
+	}
+	if ev.Turn.Status == "failed" {
+		errMsg := a.turnErr
+		if ev.Turn.Error != nil && strings.TrimSpace(ev.Turn.Error.Message) != "" {
+			errMsg = strings.TrimSpace(ev.Turn.Error.Message)
 		}
-		_ = json.Unmarshal(msg.Params, &ev)
-		if ev.Turn.Status == "interrupted" || ev.Turn.Status == "cancelled" {
-			a.outcome.Interrupted = true
+		if errMsg == "" {
+			errMsg = "模型执行轮次失败"
 		}
-		a.done = true
+		return errors.New(errMsg)
 	}
 	return nil
 }
@@ -65,10 +103,7 @@ func (a *codexTurnAccumulator) handleReasoningEvent(method string, raw json.RawM
 	if method == "item/reasoning/textDelta" && a.sawSummaryDelta {
 		return
 	}
-	var ev struct {
-		Delta string `json:"delta"`
-		Text  string `json:"text"`
-	}
+	var ev struct{ Delta, Text string }
 	if json.Unmarshal(raw, &ev) != nil {
 		return
 	}
@@ -90,17 +125,12 @@ func (a *codexTurnAccumulator) handleReasoningEvent(method string, raw json.RawM
 
 func (a *codexTurnAccumulator) handleItemStarted(raw json.RawMessage) {
 	var ev struct {
-		Item struct {
-			Type, Tool, Name string
-		} `json:"item"`
+		Item struct{ Type, Tool, Name string } `json:"item"`
 	}
 	if json.Unmarshal(raw, &ev) != nil || ev.Item.Type != "mcpToolCall" {
 		return
 	}
-	name := strings.TrimSpace(ev.Item.Tool)
-	if name == "" {
-		name = strings.TrimSpace(ev.Item.Name)
-	}
+	name := firstNonEmpty(ev.Item.Tool, ev.Item.Name)
 	if name != "" && a.sink != nil {
 		a.sink.OnToolTrace(ToolTraceItem{ToolName: name, Summary: "正在执行 " + name, Status: "running"})
 	}
@@ -110,11 +140,9 @@ func (a *codexTurnAccumulator) handleItemCompleted(raw json.RawMessage) {
 	var ev struct {
 		Item struct {
 			Type, Text, Name, Tool, Server, Status string
-			DurationMs                             int64    `json:"durationMs"`
-			Summary                                []string `json:"summary"`
-			Error                                  *struct {
-				Message string `json:"message"`
-			} `json:"error"`
+			DurationMs                             int64                     `json:"durationMs"`
+			Summary                                []string                  `json:"summary"`
+			Error                                  *struct{ Message string } `json:"error"`
 		} `json:"item"`
 	}
 	if json.Unmarshal(raw, &ev) != nil {
@@ -130,10 +158,7 @@ func (a *codexTurnAccumulator) handleItemCompleted(raw json.RawMessage) {
 			a.reasonBuf.WriteString(strings.Join(ev.Item.Summary, "\n"))
 		}
 	case "mcpToolCall":
-		name := strings.TrimSpace(ev.Item.Tool)
-		if name == "" {
-			name = strings.TrimSpace(ev.Item.Name)
-		}
+		name := firstNonEmpty(ev.Item.Tool, ev.Item.Name)
 		if name == "" {
 			return
 		}
@@ -154,31 +179,22 @@ func (a *codexTurnAccumulator) handleItemCompleted(raw json.RawMessage) {
 
 func parseCodexMcpToolEvent(method string, raw json.RawMessage) (ToolTraceItem, bool) {
 	var ev struct {
-		ToolName   string `json:"toolName"`
-		Name       string `json:"name"`
-		Summary    string `json:"summary"`
-		Status     string `json:"status"`
-		DurationMs int64  `json:"durationMs"`
+		ToolName, Name, Summary, Status string
+		DurationMs                      int64 `json:"durationMs"`
 	}
 	if json.Unmarshal(raw, &ev) != nil {
 		return ToolTraceItem{}, false
 	}
-	name := strings.TrimSpace(ev.ToolName)
-	if name == "" {
-		name = strings.TrimSpace(ev.Name)
-	}
+	name := firstNonEmpty(ev.ToolName, ev.Name)
 	if name == "" {
 		return ToolTraceItem{}, false
 	}
 	st := ev.Status
 	if st == "" {
+		st = "allowed"
 		if strings.HasSuffix(method, "/started") {
 			st = "running"
-		} else {
-			st = "allowed"
 		}
 	}
-	return ToolTraceItem{
-		ToolName: name, Summary: strings.TrimSpace(ev.Summary), Status: st, DurationMs: ev.DurationMs,
-	}, true
+	return ToolTraceItem{ToolName: name, Summary: strings.TrimSpace(ev.Summary), Status: st, DurationMs: ev.DurationMs}, true
 }

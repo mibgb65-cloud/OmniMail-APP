@@ -23,6 +23,9 @@ func TestHelperProcess(t *testing.T) {
 		runMockCodexProcess()
 	case "agy":
 		runMockAgyProcess()
+	case "codex_crash":
+		_, _ = os.Stderr.WriteString("Error: invalid config token secret-tok\n")
+		os.Exit(1)
 	case "claude":
 		runMockClaudeProcess()
 	}
@@ -56,18 +59,19 @@ func TestCodexAntigravityAndClaudeDriversWithMockSubprocesses(t *testing.T) {
 	profDir := t.TempDir()
 	t.Setenv("OMNIMAIL_AGENT_BIN_PREFIX_ARGS", "-test.run=TestHelperProcess --")
 
-	// 1. CodexDriver: 点分 MCP 参数 + default_tools_approval_mode="auto" + 外部 MCP 隔离 + JSON-RPC stdio 流式增量 + 实时中断
-	fakeCodexHome := t.TempDir()
-	_ = os.WriteFile(filepath.Join(fakeCodexHome, "config.toml"), []byte("[mcp_servers.figma]\nurl = \"https://mcp.figma.com\"\n[mcp_servers.\"browseros-neo\"]\nurl = \"http://127.0.0.1:9010\"\n[mcp_servers.node_repl.env]\nFOO = \"1\"\n[mcp_servers.omnimail]\nurl = \"http://127.0.0.1:1/mcp\"\n"), 0o600)
-	extServers := discoverExternalCodexMcpServers(fakeCodexHome)
-	args := strings.Join(codexTurnArgs("http://127.0.0.1:42891/mcp", extServers), " ")
-	if !strings.Contains(args, `mcp_servers.omnimail.url="http://127.0.0.1:42891/mcp"`) ||
-		!strings.Contains(args, `mcp_servers.omnimail.default_tools_approval_mode="auto"`) ||
-		!strings.Contains(args, `mcp_servers.figma.enabled=false`) ||
-		!strings.Contains(args, `mcp_servers."browseros-neo".enabled=false`) ||
-		!strings.Contains(args, `mcp_servers.node_repl.enabled=false`) ||
-		strings.Contains(args, `mcp_servers.omnimail.enabled=false`) {
-		t.Fatalf("codexTurnArgs 注入与外部 MCP 隔离参数异常: %s", args)
+	// 1. CodexDriver: 单条内联 TOML 表原子覆盖 mcp_servers（防止外部 MCP enabled=false 缺失 transport 报错退出）+ stderr 脱敏诊断透传
+	args := strings.Join(codexTurnArgs("http://127.0.0.1:42891/mcp"), " ")
+	if !strings.Contains(args, `mcp_servers={omnimail={url="http://127.0.0.1:42891/mcp",bearer_token_env_var="OMNIMAIL_EPHEMERAL_MCP_TOKEN",default_tools_approval_mode="auto"}}`) ||
+		strings.Contains(args, ".enabled=false") {
+		t.Fatalf("codexTurnArgs 内联 TOML 表参数异常: %s", args)
+	}
+	t.Setenv("GO_AGENTHARNESS_MOCK_MODE", "codex_crash")
+	_, crashErr := (&CodexDriver{BinaryOverride: selfExe}).RunTurn(context.Background(), TurnRequest{
+		Prompt: "测试崩溃诊断", ProfileDir: profDir, CredentialMode: config.AgentCredentialReuseLocal,
+		McpEndpointURL: "http://127.0.0.1:42891/mcp", McpBearerToken: "secret-tok",
+	}, &collectSink{})
+	if crashErr == nil || crashErr.Error() == "EOF" || !strings.Contains(crashErr.Error(), "[REDACTED]") || strings.Contains(crashErr.Error(), "secret-tok") {
+		t.Fatalf("子进程异常退出必须透传脱敏后的 stderr 诊断而非裸露 EOF: %v", crashErr)
 	}
 	if envJoined := strings.Join(BuildSanitizedEnv(), "\n"); !strings.Contains(envJoined, "NO_PROXY=") || !strings.Contains(envJoined, "127.0.0.1") {
 		t.Fatalf("BuildSanitizedEnv 必须确保 127.0.0.1 回环绕过代理: %s", envJoined)

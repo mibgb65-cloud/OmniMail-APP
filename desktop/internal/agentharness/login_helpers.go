@@ -4,6 +4,8 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/hex"
+	"errors"
+	"io"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -132,4 +134,50 @@ func extractHTTPSURL(text string) string {
 		}
 	}
 	return ""
+}
+
+type limitedDiagBuf struct {
+	mu  sync.Mutex
+	buf []byte
+}
+
+func (b *limitedDiagBuf) Write(p []byte) (int, error) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	if rem := 4096 - len(b.buf); rem > 0 {
+		if len(p) <= rem {
+			b.buf = append(b.buf, p...)
+		} else {
+			b.buf = append(b.buf, p[:rem]...)
+		}
+	}
+	return len(p), nil
+}
+
+func wrapSubprocessError(err error, stderr *limitedDiagBuf, redactSecret string) error {
+	if err == nil {
+		return nil
+	}
+	if stderr != nil {
+		stderr.mu.Lock()
+		raw := strings.TrimSpace(string(stderr.buf))
+		stderr.mu.Unlock()
+		if redactSecret != "" {
+			raw = strings.ReplaceAll(raw, redactSecret, "[REDACTED]")
+		}
+		for _, ln := range strings.Split(raw, "\n") {
+			s := strings.TrimSpace(ln)
+			if s == "" || strings.Contains(s, "responses_websocket") {
+				continue
+			}
+			if len(s) > 220 {
+				s = s[:220] + "…"
+			}
+			return errors.New(s)
+		}
+	}
+	if errors.Is(err, io.EOF) {
+		return errors.New("本地智能体子进程意外退出，请检查 CLI 登录态或模型可用性")
+	}
+	return err
 }
