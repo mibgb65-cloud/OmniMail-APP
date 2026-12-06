@@ -7,6 +7,7 @@ import { AgentSessionPopover } from "./AgentSessionPopover";
 
 export function AgentCopilotHeader({
   isCli,
+  isRunning = false,
   credMode,
   sessions,
   activeSessionId,
@@ -16,6 +17,7 @@ export function AgentCopilotHeader({
   onClose,
 }: {
   isCli: boolean;
+  isRunning?: boolean;
   credMode: AgentCredentialMode;
   sessions: AgentSession[];
   activeSessionId: string;
@@ -39,7 +41,11 @@ export function AgentCopilotHeader({
   return (
     <div className="ai-header agent-copilot-header">
       <div className="agent-header-meta">
-        <span className="topbar-mcp-live-dot" aria-hidden="true" />
+        <span
+          className="topbar-mcp-live-dot"
+          data-busy={isRunning ? "true" : "false"}
+          aria-hidden="true"
+        />
         <span className="ai-title truncate">{t("agentCopilot.paneTitle")}</span>
         {isCli && (
           <Tooltip label={credFull}>

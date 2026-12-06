@@ -4,31 +4,65 @@ import { useI18n } from "../../i18n";
 import type { AgentTurn } from "../../types/agent";
 import { Icon } from "../common/Icon";
 import { AgentEmptyWelcome } from "./AgentEmptyWelcome";
+import {
+  AgentThinkingIndicator,
+  AgentThinkingWave,
+  useElapsedSeconds,
+} from "./AgentThinkingIndicator";
 import { AgentToolTraceCard } from "./AgentToolTraceCard";
 import { aiMarkdownOptions } from "./aiMarkdownOptions";
 
-function ReasoningBlock({ text, running }: { text: string; running: boolean }) {
+function ReasoningBlock({
+  text,
+  running,
+  showCaret,
+  startedAt,
+}: {
+  text: string;
+  running: boolean;
+  showCaret: boolean;
+  startedAt?: number;
+}) {
   const { t } = useI18n();
   const [userOpen, setUserOpen] = useState<boolean | null>(null);
   const open = userOpen ?? running;
+  const elapsed = useElapsedSeconds(running, startedAt);
+
   return (
-    <div className="agent-reasoning-box">
+    <div
+      className="agent-reasoning-box"
+      data-running={running ? "true" : "false"}
+    >
       <button
         type="button"
         className="agent-reasoning-toggle"
         aria-expanded={open}
         onClick={() => setUserOpen(!open)}
       >
-        <span>
-          {t(
-            running
-              ? "agentCopilot.reasoningRunning"
-              : "agentCopilot.reasoningDone",
-          )}
+        <span className="row" style={{ gap: 6, minWidth: 0 }}>
+          <Icon name="sparkle" size={12} />
+          <span className="truncate">
+            {t(
+              running
+                ? "agentCopilot.reasoningRunning"
+                : "agentCopilot.reasoningDone",
+            )}
+          </span>
+          {running && <span className="agent-thinking-elapsed">{elapsed}</span>}
         </span>
-        <Icon name={open ? "chevronUp" : "chevronDown"} size={12} />
+        <span className="row" style={{ gap: 6, flexShrink: 0 }}>
+          {running && <AgentThinkingWave />}
+          <Icon name={open ? "chevronUp" : "chevronDown"} size={12} />
+        </span>
       </button>
-      {open && <div className="agent-reasoning-body">{text}</div>}
+      {open && (
+        <div className="agent-reasoning-body">
+          {text}
+          {showCaret && (
+            <span className="agent-stream-caret" aria-hidden="true" />
+          )}
+        </div>
+      )}
     </div>
   );
 }
@@ -88,30 +122,39 @@ export function AgentTurnList({
         }
 
         const isRunning = turn.id === latestRunningId;
-        const awaitingFirstDelta =
-          isRunning &&
-          !turn.reasoningText &&
-          !turn.toolTraces.length &&
-          !turn.content;
+        const hasRunningTool = turn.toolTraces.some(
+          (tr) => tr.status === "running",
+        );
+        const showThinkingCard =
+          isRunning && !turn.reasoningText && !turn.content && !hasRunningTool;
+
         return (
           <div key={turn.id} className="agent-turn-group">
-            {awaitingFirstDelta && (
-              <div className="agent-thinking-pulse" role="status">
-                <span className="agent-thinking-dot" aria-hidden="true" />
-                <span>{t("agentCopilot.reasoningRunning")}</span>
-              </div>
-            )}
             {turn.reasoningText && (
-              <ReasoningBlock text={turn.reasoningText} running={isRunning} />
+              <ReasoningBlock
+                text={turn.reasoningText}
+                running={isRunning && !turn.content}
+                showCaret={isRunning && !turn.content && !hasRunningTool}
+                startedAt={turn.createdAt}
+              />
             )}
             <AgentToolTraceCard
               traces={turn.toolTraces}
               onOpenDraft={onOpenDraft}
               onFocusApproval={onFocusApproval}
             />
+            {showThinkingCard && (
+              <AgentThinkingIndicator startedAt={turn.createdAt} />
+            )}
             {turn.content && (
-              <div className="ai-chat-bubble assistant ai-markdown">
+              <div
+                className="ai-chat-bubble assistant ai-markdown"
+                data-streaming={isRunning ? "true" : "false"}
+              >
                 <Markdown {...aiMarkdownOptions}>{turn.content}</Markdown>
+                {isRunning && (
+                  <span className="agent-stream-caret" aria-hidden="true" />
+                )}
               </div>
             )}
             {turn.status === "interrupted" && (

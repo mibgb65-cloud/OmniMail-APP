@@ -15,6 +15,7 @@ import { AgentSetupGuideCard } from "./AgentSetupGuideCard";
 import { AgentTurnList } from "./AgentTurnList";
 import { AiResizeHandle, type AiResizeHandleProps } from "./AiResizeHandle";
 import { OmniAiSingleMailSection } from "./OmniAiSingleMailSection";
+import { useAgentStreamScroll } from "./useAiChatScroll";
 
 export function AgentCopilotPane({
   isDrawer,
@@ -39,6 +40,11 @@ export function AgentCopilotPane({
     engineStatus?.installed && engineStatus?.authenticated,
   );
   const isRunning = Boolean(agentStore.runningTurn);
+  const streamViewport = useAgentStreamScroll(
+    agentStore.activeSessionId,
+    agentStore.runningTurn?.turnId,
+    agentStore.activeTurns.at(-1),
+  );
   const sessions = isCli
     ? (agentStore.sessionsByEngine[activeEngine] ?? [])
     : [];
@@ -75,6 +81,7 @@ export function AgentCopilotPane({
       <AiResizeHandle {...resize} />
       <AgentCopilotHeader
         isCli={isCli}
+        isRunning={isRunning}
         credMode={credMode}
         sessions={sessions}
         activeSessionId={agentStore.activeSessionId}
@@ -123,6 +130,7 @@ export function AgentCopilotPane({
             className="ai-scroll"
             surface="--agent-pane-surface"
             label={t("agentCopilot.paneTitle")}
+            viewportProps={streamViewport}
           >
             <AgentTurnList
               turns={agentStore.activeTurns}

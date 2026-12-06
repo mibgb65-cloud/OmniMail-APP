@@ -56,6 +56,8 @@ export const agentCopilot = {
     "结合当前邮件与本地知识库文档，起草一封得体的回复草稿并打开写信窗",
   reasoningDone: "推理思考摘要",
   reasoningRunning: "正在推理思考…",
+  thinkingStageConnect: "正在连接智能体沙箱与工作区上下文…",
+  thinkingStageAnalyze: "正在深度分析邮件与协同工具…",
   toolTraceHeader: "MCP 工具协同与界面遥控轨迹 ({count} 步)",
   toolTraceAudited: "已审计记录",
   toolTraceOpenDraft: "已展开草稿",
