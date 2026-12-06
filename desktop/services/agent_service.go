@@ -55,9 +55,10 @@ func NewAgentService(mgr *profilemgr.Manager, mcpMgr *mcpserver.Manager, bus *ev
 		mcpMgr: mcpMgr,
 		bus:    bus,
 		drivers: map[string]agentharness.Driver{
-			"codex":  agentharness.NewCodexDriver(),
-			"claude": agentharness.NewClaudeDriver(),
-			"agy":    agentharness.NewAntigravityDriver(),
+			"codex":     agentharness.NewCodexDriver(),
+			"codebuddy": agentharness.NewCodeBuddyDriver(),
+			"claude":    agentharness.NewClaudeDriver(),
+			"agy":       agentharness.NewAntigravityDriver(),
 		},
 		turnCancels: make(map[string]context.CancelFunc),
 		logins:      make(map[string]agentharness.LoginHandle),
@@ -127,7 +128,7 @@ func (s *AgentService) ProbeEngines(ctx context.Context) ([]agentharness.EngineS
 		return nil, err
 	}
 	settings := config.LoadProfileSettings(sess.ProfileDir)
-	order := []string{"codex", "agy", "claude"}
+	order := []string{"codex", "codebuddy", "claude", "agy"}
 	out := make([]agentharness.EngineStatusDTO, len(order))
 	var wg sync.WaitGroup
 	for idx, id := range order {

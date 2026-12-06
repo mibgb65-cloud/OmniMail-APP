@@ -117,3 +117,65 @@ func discoverAgyModels(ctx context.Context, resolvedBin string, env []string) (s
 	}
 	return defModel, out
 }
+
+func discoverCodeBuddyModels(credMode, isoHome string) (string, []EngineModelOptionDTO) {
+	home := isoHome
+	if credMode != config.AgentCredentialIsolated {
+		home, _ = os.UserHomeDir()
+	}
+	var parsed struct {
+		Model string            `json:"model"`
+		Env   map[string]string `json:"env"`
+	}
+	for _, dirName := range []string{".codebuddy", ".workbuddy"} {
+		if home == "" {
+			break
+		}
+		if raw, err := os.ReadFile(filepath.Join(home, dirName, "settings.json")); err == nil && len(raw) <= 1<<20 {
+			if json.Unmarshal(raw, &parsed) == nil && (parsed.Model != "" || len(parsed.Env) > 0) {
+				break
+			}
+		}
+	}
+	defModel := strings.TrimSpace(parsed.Model)
+	if defModel == "" && parsed.Env != nil {
+		defModel = strings.TrimSpace(parsed.Env["CODEBUDDY_MODEL"])
+	}
+	if defModel == "" {
+		defModel = "default-model"
+	}
+	presets := []struct{ id, label string }{
+		{"default-model", "Auto · 智能路由 (default-model)"},
+		{"hy4-preview", "混元 HY-4 Preview"},
+		{"hy3", "混元 HY-3"},
+		{"deepseek-v4.1-flash", "DeepSeek V4.1 Flash"},
+		{"glm-5.3", "智谱 GLM-5.3"},
+		{"glm-5.3-flash", "智谱 GLM-5.3 Flash"},
+		{"kimi-k3", "月之暗面 Kimi K3"},
+		{"kimi-k2.8-preview", "月之暗面 Kimi K2.8 Preview"},
+		{"gpt-5.4", "GPT-5.4"},
+		{"gemini-3.5-flash", "Gemini 3.5 Flash"},
+	}
+	seen := make(map[string]bool, len(presets)+1)
+	out := make([]EngineModelOptionDTO, 0, len(presets)+1)
+	if defModel != "" {
+		for _, p := range presets {
+			if p.id == defModel {
+				seen[p.id] = true
+				out = append(out, EngineModelOptionDTO{ID: p.id, Label: p.label, IsDefault: true})
+				break
+			}
+		}
+		if !seen[defModel] {
+			seen[defModel] = true
+			out = append(out, EngineModelOptionDTO{ID: defModel, Label: defModel, IsDefault: true})
+		}
+	}
+	for _, p := range presets {
+		if !seen[p.id] {
+			seen[p.id] = true
+			out = append(out, EngineModelOptionDTO{ID: p.id, Label: p.label, IsDefault: p.id == defModel})
+		}
+	}
+	return defModel, out
+}

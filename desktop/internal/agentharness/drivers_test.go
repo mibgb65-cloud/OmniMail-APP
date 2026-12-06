@@ -26,7 +26,7 @@ func TestHelperProcess(t *testing.T) {
 	case "codex_crash":
 		_, _ = os.Stderr.WriteString("Error: invalid config token secret-tok\n")
 		os.Exit(1)
-	case "claude":
+	case "claude", "codebuddy":
 		runMockClaudeProcess()
 	}
 	os.Exit(0)
@@ -146,5 +146,21 @@ func TestCodexAntigravityAndClaudeDriversWithMockSubprocesses(t *testing.T) {
 	entries, _ := os.ReadDir(filepath.Join(profDir, "agent-mcp-tmp"))
 	if len(entries) != 0 {
 		t.Fatalf("Claude 临时 0600 MCP 配置文件未在退出后自动销毁: remaining=%d", len(entries))
+	}
+
+	// 4. CodeBuddyDriver: 腾讯 WorkBuddy / CodeBuddy 凭据探测 + 混元/DeepSeek 模型切换 + NDJSON stream-json
+	t.Setenv("GO_AGENTHARNESS_MOCK_MODE", "codebuddy")
+	t.Setenv("CODEBUDDY_AUTH_TOKEN", "wb-mock-token")
+	cbc := &CodeBuddyDriver{BinaryOverride: selfExe}
+	cbSt, err := cbc.Probe(context.Background(), config.AgentCredentialIsolated, profDir)
+	if err != nil || !cbSt.Installed || !cbSt.Authenticated || cbSt.DefaultModel != "default-model" || len(cbSt.Models) < 6 {
+		t.Fatalf("CodeBuddy Probe 失败: %+v err=%v", cbSt, err)
+	}
+	out4, err := cbc.RunTurn(context.Background(), TurnRequest{
+		Prompt: "核对周二日程", Model: "hy4-preview", ProfileDir: profDir, CredentialMode: config.AgentCredentialIsolated,
+		McpEndpointURL: "http://127.0.0.1:42891/mcp", McpBearerToken: "tok",
+	}, &collectSink{})
+	if err != nil || out4.RemoteSessionID != "claude-sess-42" || out4.Content != "周二 15:00 空闲可用。[hy4-preview]" {
+		t.Fatalf("CodeBuddy RunTurn 失败: %+v err=%v", out4, err)
 	}
 }

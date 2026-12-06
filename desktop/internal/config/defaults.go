@@ -42,21 +42,17 @@ func DefaultAppSettings() AppSettings {
 		PhishingCheckEnabled:          true,
 		LocalEncryptionEnabled:        true,
 		AutoReply: AutoReplyConfig{
-			Enabled:                   false,
-			AccountID:                 "all",
-			StartTime:                 time.Now().Format("2006-01-02"),
-			EndTime:                   time.Now().Add(72 * time.Hour).Format("2006-01-02"),
-			ContactsAndSameDomainOnly: true,
-			LimitOncePer4Days:         true,
-			Subject:                   "自动回复：当前暂时离开，稍后统一回复",
-			Body:                      "您好，我已收到您的邮件，将在返回工作台后第一时间处理并回复。",
-			RepliedCount:              0,
+			AccountID: "all", StartTime: time.Now().Format("2006-01-02"), EndTime: time.Now().Add(72 * time.Hour).Format("2006-01-02"),
+			ContactsAndSameDomainOnly: true, LimitOncePer4Days: true,
+			Subject: "自动回复：当前暂时离开，稍后统一回复",
+			Body:    "您好，我已收到您的邮件，将在返回工作台后第一时间处理并回复。",
 		},
 		AttachmentCacheLimitGb: 2.0,
 		McpEnabled:             false,
 		McpPort:                DefaultMcpPort,
 		McpPaused:              false,
 		AgentActiveEngine:      AgentEngineOmni,
+		AgentDefaultCliEngine:  AgentEngineCodex,
 		AgentCredentialMode:    AgentCredentialReuseLocal,
 		AgentKnowledgeDir:      "",
 	}
@@ -171,10 +167,9 @@ func ApplySettingsPatch(cur AppSettings, p AppSettingsPatch) AppSettings {
 	}
 	if p.AutoReply != nil {
 		nextAR := *p.AutoReply
+		nextAR.EnabledAtUnixMs = cur.AutoReply.EnabledAtUnixMs
 		if nextAR.Enabled && !cur.AutoReply.Enabled {
 			nextAR.EnabledAtUnixMs = time.Now().UnixMilli()
-		} else {
-			nextAR.EnabledAtUnixMs = cur.AutoReply.EnabledAtUnixMs
 		}
 		out.AutoReply = nextAR
 	}

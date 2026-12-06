@@ -95,6 +95,9 @@ func buildEngineEnv(credMode, profileDir, engine string) ([]string, string, erro
 		"XDG_CONFIG_HOME="+xdgCfg,
 		"CODEX_HOME="+isoHome,
 		"CLAUDE_CONFIG_DIR="+filepath.Join(isoHome, ".claude"),
+		"CODEBUDDY_CONFIG_DIR="+filepath.Join(isoHome, ".codebuddy"),
+		"WORKBUDDY_CONFIG_DIR="+filepath.Join(isoHome, ".workbuddy"),
+		"LOCALAPPDATA="+filepath.Join(isoHome, "AppData", "Local"),
 	)
 	return base, isoHome, nil
 }

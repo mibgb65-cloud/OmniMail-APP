@@ -45,10 +45,23 @@ export function mapBackendSettings(raw: Partial<AppSettings>): AppSettings {
     mcpPaused: Boolean(raw.mcpPaused),
     agentActiveEngine:
       raw.agentActiveEngine === "codex" ||
+      raw.agentActiveEngine === "codebuddy" ||
       raw.agentActiveEngine === "claude" ||
       raw.agentActiveEngine === "agy"
         ? raw.agentActiveEngine
         : "omni",
+    agentDefaultCliEngine:
+      raw.agentDefaultCliEngine === "codex" ||
+      raw.agentDefaultCliEngine === "codebuddy" ||
+      raw.agentDefaultCliEngine === "claude" ||
+      raw.agentDefaultCliEngine === "agy"
+        ? raw.agentDefaultCliEngine
+        : raw.agentActiveEngine === "codex" ||
+            raw.agentActiveEngine === "codebuddy" ||
+            raw.agentActiveEngine === "claude" ||
+            raw.agentActiveEngine === "agy"
+          ? raw.agentActiveEngine
+          : "codex",
     agentCredentialMode:
       raw.agentCredentialMode === "isolated" ? "isolated" : "reuse_local",
     agentKnowledgeDir: raw.agentKnowledgeDir ?? "",

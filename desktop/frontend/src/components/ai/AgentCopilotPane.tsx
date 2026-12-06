@@ -4,6 +4,7 @@ import { useApp } from "../../state/AppContext";
 import {
   getSelectedEngineModel,
   isLocalCliEngine,
+  resolvePreferredCliEngine,
 } from "../../state/agentTurnMerge";
 import type { AgentSkillMeta } from "../../types/agent";
 import { FadeScroll } from "../common/scroll-fade/FadeScroll";
@@ -33,6 +34,10 @@ export function AgentCopilotPane({
   const [promptInput, setPromptInput] = useState("");
   const [selectedSkillId, setSelectedSkillId] = useState<string | undefined>();
   const activeEngine = agentStore.activeEngine;
+  const preferredCli = resolvePreferredCliEngine(
+    workspace.settings,
+    agentStore.engines,
+  );
   const isCli = isLocalCliEngine(activeEngine);
   const credMode = workspace.settings.agentCredentialMode || "reuse_local";
   const engineStatus = agentStore.activeEngineStatus;
@@ -95,6 +100,7 @@ export function AgentCopilotPane({
 
       <AgentEngineSwitcher
         activeEngine={activeEngine}
+        preferredCli={preferredCli}
         engines={agentStore.engines}
         onSelect={(eng) => void agentStore.setActiveEngine(eng)}
       />

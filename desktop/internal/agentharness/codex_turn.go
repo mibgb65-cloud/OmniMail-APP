@@ -5,6 +5,7 @@ import (
 	"errors"
 	"io"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -43,20 +44,26 @@ func (d *CodexDriver) RunTurn(ctx context.Context, req TurnRequest, sink EventSi
 		return TurnOutcome{}, ErrProtocolFailed
 	}
 	guardCleanup := bindProcessGuard(cmd)
-	defer func() {
-		_ = in.Close()
-		_ = out.Close()
-		stopProc()
-		guardCleanup()
-		_ = cmd.Wait()
-	}()
+	var reapOnce sync.Once
+	reapChild := func() {
+		reapOnce.Do(func() {
+			_ = in.Close()
+			_ = out.Close()
+			stopProc()
+			guardCleanup()
+			_ = cmd.Wait()
+		})
+	}
+	defer reapChild()
 
 	rpc := newStdioRPC(in, out)
 	if err := codexInit(rpc); err != nil {
+		reapChild()
 		return TurnOutcome{}, wrapSubprocessError(err, stderrBuf, req.McpBearerToken)
 	}
 	threadID, err := codexEnsureThread(rpc, req, cwd)
 	if err != nil {
+		reapChild()
 		return TurnOutcome{}, wrapSubprocessError(err, stderrBuf, req.McpBearerToken)
 	}
 
@@ -78,6 +85,7 @@ func (d *CodexDriver) RunTurn(ctx context.Context, req TurnRequest, sink EventSi
 		turnParams["model"] = m
 	}
 	if err := rpc.call("turn/start", turnParams, false, &turnStart, acc.handleMessage); err != nil {
+		reapChild()
 		return acc.outcome, wrapSubprocessError(err, stderrBuf, req.McpBearerToken)
 	}
 	activeTurnID := turnStart.Turn.ID
@@ -108,9 +116,11 @@ func (d *CodexDriver) RunTurn(ctx context.Context, req TurnRequest, sink EventSi
 			if errors.Is(rErr, io.EOF) && acc.contentBuf.Len() > 0 {
 				break
 			}
+			reapChild()
 			return acc.outcome, wrapSubprocessError(rErr, stderrBuf, req.McpBearerToken)
 		}
 		if err := acc.handleMessage(msg); err != nil {
+			reapChild()
 			return acc.outcome, wrapSubprocessError(err, stderrBuf, req.McpBearerToken)
 		}
 	}

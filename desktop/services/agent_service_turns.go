@@ -78,6 +78,8 @@ func resolveEngineModel(eng, explicit string, s config.AppSettings) (string, err
 		return s.AgentClaudeModel, nil
 	case "agy":
 		return s.AgentAgyModel, nil
+	case "codebuddy":
+		return s.AgentCodebuddyModel, nil
 	default:
 		return "", nil
 	}
