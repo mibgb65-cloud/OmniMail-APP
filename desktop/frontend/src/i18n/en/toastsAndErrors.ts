@@ -11,6 +11,10 @@ export const toasts = {
   syncProblem: "Problem encountered while syncing mail",
   externalFileReceived: "Opened external file: {name}",
   externalFileReadonlyDetail: "Loaded in local read-only view",
+  previousDraftSavedToFolder: "Previous draft saved to Drafts",
+  mailtoRequiresAccountTitle: "Add an email account before composing",
+  mailtoRequiresAccountDetail:
+    "Your prefilled draft will open automatically once an account is linked",
   mailDelivered: "Email delivered",
   mailSendFailedOutbox: "Delivery failed — moved to Outbox",
   queuedScheduledPreview: "Scheduled for {time}",

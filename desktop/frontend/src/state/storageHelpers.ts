@@ -139,25 +139,6 @@ export function inspectDirectoryInBrowser(
   };
 }
 
-export function parseMailtoUrl(url: string): {
-  to: string[];
-  subject?: string;
-  body?: string;
-} {
-  const withoutScheme = url.replace(/^mailto:/i, "");
-  const [addrPart, queryPart] = withoutScheme.split("?");
-  const to = addrPart
-    ? decodeURIComponent(addrPart)
-        .split(",")
-        .map((s) => s.trim())
-        .filter(Boolean)
-    : [];
-  const params = new URLSearchParams(queryPart ?? "");
-  return {
-    to,
-    subject: params.get("subject") ?? undefined,
-    body: params.get("body") ?? undefined,
-  };
-}
+export { parseMailtoUrl, type MailtoPrefill } from "./mailtoParser";
 
 export type { MigrationResult, StorageInfo, TargetDirCheck };

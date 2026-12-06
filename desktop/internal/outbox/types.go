@@ -44,6 +44,8 @@ type CreateDraftRequest struct {
 	AccountID     string   `json:"accountId,omitempty"`
 	ReplyToMailID string   `json:"replyToMailId,omitempty"`
 	PrefillTo     []string `json:"prefillTo,omitempty"`
+	PrefillCc     []string `json:"prefillCc,omitempty"`
+	PrefillBcc    []string `json:"prefillBcc,omitempty"`
 	Subject       string   `json:"subject,omitempty"`
 	Body          string   `json:"body,omitempty"`
 }

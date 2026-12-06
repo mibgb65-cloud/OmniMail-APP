@@ -22,8 +22,26 @@ func setupPlatformRuntime(app *application.App, svc *DesktopService, shell *nati
 	app.Menu.SetApplicationMenu(menu)
 
 	app.Event.OnApplicationEvent(events.Mac.ApplicationShouldHandleReopen, func(_ *application.ApplicationEvent) {
+		app.Show()
 		if svc != nil {
 			wakeMainWindow(svc.mainWindow())
+		}
+	})
+	app.Event.OnApplicationEvent(events.Common.ApplicationLaunchedWithUrl, func(event *application.ApplicationEvent) {
+		if event == nil || event.Context() == nil || svc == nil {
+			return
+		}
+		svc.handleExternalOpenArg(app, event.Context().URL())
+	})
+	app.Event.OnApplicationEvent(events.Common.ApplicationOpenedWithFile, func(event *application.ApplicationEvent) {
+		if event == nil || event.Context() == nil || svc == nil {
+			return
+		}
+		if file := event.Context().Filename(); file != "" {
+			svc.handleExternalOpenArg(app, file)
+		}
+		for _, file := range event.Context().OpenedFiles() {
+			svc.handleExternalOpenArg(app, file)
 		}
 	})
 	app.Event.OnApplicationEvent(events.Mac.ApplicationWillTerminate, func(_ *application.ApplicationEvent) {

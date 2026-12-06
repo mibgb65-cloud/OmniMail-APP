@@ -40,17 +40,15 @@ func emitLaunchIntent(app *application.App, intent LaunchIntent) {
 		app.Event.Emit(events.DesktopIntent, events.DesktopIntentPayload{Type: "open-mail", OpenMail: intent.OpenMail})
 	}
 	if intent.MailtoURL != "" {
-		app.Event.Emit("app:open-mailto", intent.MailtoURL)
 		app.Event.Emit(events.DesktopIntent, events.DesktopIntentPayload{
 			Type:    "compose-mailto",
 			Payload: intent.MailtoURL,
 		})
 	}
 	if intent.FilePath != "" {
-		app.Event.Emit("app:open-file", filepath.Base(intent.FilePath))
 		app.Event.Emit(events.DesktopIntent, events.DesktopIntentPayload{
 			Type:    "open-eml",
-			Payload: intent.FilePath,
+			Payload: filepath.Base(intent.FilePath),
 		})
 	}
 }

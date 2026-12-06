@@ -21,6 +21,7 @@ import {
 } from "./syncProgress";
 import { useDesktopBootstrap } from "./useDesktopBootstrap";
 import { useDesktopStorageOps } from "./useDesktopStorageOps";
+import { useMailtoIntentQueue } from "./useMailtoIntentQueue";
 
 export function useDesktopBridge(deps: DesktopBridgeDeps) {
   const storageOps = useDesktopStorageOps(
@@ -28,6 +29,8 @@ export function useDesktopBridge(deps: DesktopBridgeDeps) {
     deps.refreshProfilesAndAccounts,
     deps.onNotificationReady,
   );
+  const [bootstrapReady, setBootstrapReady] = useState(false);
+  const [profileHydrating, setProfileHydrating] = useState(false);
   const [syncProgressByAccount, setSyncProgressByAccount] = useState(
     () => new Map<string, LiveSyncProgress>(),
   );
@@ -45,19 +48,19 @@ export function useDesktopBridge(deps: DesktopBridgeDeps) {
     };
   }, [deps.accounts, deps.manualSyncPending, deps.syncLabel]);
 
-  const onTrayCompose = useCallback(
-    (to?: string[], subject?: string, body?: string) => {
-      deps.setScreen("mail");
-      deps.openNewCompose(to);
-      if (subject || body) {
-        deps.updateComposeDraft({
-          ...(subject ? { subject } : {}),
-          ...(body ? { body } : {}),
-        });
-      }
-    },
-    [deps],
-  );
+  const mailtoQueue = useMailtoIntentQueue({
+    ready: bootstrapReady,
+    hydrating: profileHydrating,
+    screen: deps.screen,
+    setScreen: deps.setScreen,
+    activeProfileId: deps.activeProfileId,
+    activeProfileLocked: Boolean(deps.activeProfile?.locked),
+    accounts: deps.accounts,
+    overlay: deps.overlay,
+    setOverlay: deps.setOverlay,
+    openPrefilledCompose: deps.openPrefilledCompose,
+    pushToast: deps.pushToast,
+  });
 
   const onOpenExternalFile = useCallback(
     (fileName: string) => {
@@ -71,11 +74,14 @@ export function useDesktopBridge(deps: DesktopBridgeDeps) {
     [deps],
   );
 
+  const onBootstrapReady = useCallback(() => setBootstrapReady(true), []);
+
   useDesktopBootstrap({
     ...deps,
     setStorage: storageOps.setStorage,
-    onTrayCompose,
+    onTrayCompose: mailtoQueue.enqueue,
     onOpenExternalFile,
+    onBootstrapReady,
   });
 
   const syncLabelForAccounts = useCallback(
@@ -110,13 +116,14 @@ export function useDesktopBridge(deps: DesktopBridgeDeps) {
   );
 
   useDesktopRuntimeEvents({
-    onTrayCompose,
+    onTrayCompose: mailtoQueue.enqueue,
     onTraySyncAll: deps.onTraySyncAll,
     onOpenExternalFile,
     onOpenNotification: deps.onOpenNotification,
     onProfileSwitched: () => {
       mailDelta.reset();
       setSyncProgressByAccount(new Map());
+      setProfileHydrating(true);
       deps.onResetStoresForSwitch();
       void deps
         .refreshProfilesAndAccounts()
@@ -124,7 +131,8 @@ export function useDesktopBridge(deps: DesktopBridgeDeps) {
           if (!profile.requiresUnlock)
             deps.onNotificationProfileReady(profile.activeProfileId);
         })
-        .catch(() => undefined);
+        .catch(() => undefined)
+        .finally(() => setProfileHydrating(false));
     },
     onAccountStatus: (p: AccountStatusEvent) => {
       const lang = getCurrentLanguage();

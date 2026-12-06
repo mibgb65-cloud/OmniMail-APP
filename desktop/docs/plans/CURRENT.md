@@ -1,5 +1,7 @@
 # 当前状态
 
+- **macOS `mailto:` 原生协议唤起与跨端原子写信预填优化（#77）**：在 `platform_darwin.go` 补齐 `ApplicationLaunchedWithUrl`（`kAEGetURL`）与 `ApplicationOpenedWithFile` 监听并完善 `Info.plist.tmpl` 的 `mailto` / `omnimail` Scheme 声明，放宽 `mailto:` 可信长度上限至 `8192` 字节并收敛至单一 `omnimail:desktop:intent` 广播防重复建草稿；`outbox.CreateDraft` 与前端 `openPrefilledCompose` 升级为一次性原子预填 `To`/`Cc`/`Bcc`/`Subject`/`Body`（兼容 RFC 6068 编码边界、切换前自动落库未保存草稿、PIN 锁屏解锁续接与 0 邮箱引导）。
+
 - **多智能体统一接入、MCP 可视化 UI 遥控与邮件技能闭环（#66）**：已完成 SQLite v20 `agent_sessions` / `agent_turns` 迁移、按空间持久化的 `agentActiveEngine` / `agentCredentialMode` / `agentKnowledgeDir`（严格拒绝驱动器根与敏感目录）、`mcpserver` 会话级内存临时令牌 `IssueInternalAgentLease`（外置未开启时按需 `127.0.0.1:0` 内部监听、OTP 物理硬隔离、100% 人工发信审批门禁）与 6 个界面遥控及日历工具（`get_workspace_context`、`ui_navigate`、`ui_open_compose_prefill`、`ui_highlight_messages`、`list_calendar_events`、`upsert_calendar_event`）、`internal/agentharness` 三引擎沙箱驱动（`CodexDriver`、`AntigravityDriver`、`ClaudeDriver` + JobObject / 进程组与只读工作目录锁定）、以及跨全工作区常驻的「智能体协同中枢」侧栏（`Ctrl+J` / `Cmd+J`、四引擎切换、思考折叠、实时工具轨迹卡、4 个内置 `/` 邮件技能与中断按钮）、收件箱聚焦高亮横幅和「设置 → AI 助手」三引擎配置卡片，详见 [ADR-004](../decisions/ADR-004-multi-agent-copilot-mcp.md)。
 
 - **Linux 多格式双架构分发与更新适配（#69）**：Linux 打包链路扩展为单次编译同步产出 `amd64` / `arm64` 双架构 `.deb`、Arch Linux `.pkg.tar.zst`（nFPM `archlinux` + `vercmp` 预发布版本映射）与轻量宿主机 WebKit Type 2 `.AppImage`（锁定 SHA-256 的 `type2-runtime` + `mksquashfs -comp zstd` + `AppRun` 依赖预检提示），见 [ADR-003](../decisions/ADR-003-linux-package-formats.md)；应用内更新器与前端升级引导同步识别 `$APPIMAGE`、Arch `pacman` 与 Debian `dpkg` 运行形态，按实际格式执行 `SHA256SUMS.txt` 强校验、自动赋权与差异化升级指引。

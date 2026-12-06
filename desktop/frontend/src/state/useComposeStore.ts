@@ -1,11 +1,21 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import { formatLocalizedTime, getCurrentLanguage, t } from "../i18n";
-import { composeApi } from "../services/backendClient";
-import { isWailsDesktop } from "./storageHelpers";
+import { useCallback, useLayoutEffect, useRef, useState } from "react";
+import { composeApi, parseBackendError } from "../services/backendClient";
 import type { EmailAccount } from "../types/account";
 import type { MailItem } from "../types/mail";
 import type { ComposeDraftState } from "../types/settings";
+import {
+  buildBrowserNewDraft,
+  buildBrowserReplyDraft,
+  classifyCreateDraftFailure,
+  hasMeaningfulDraftContent,
+  useComposeAutoSave,
+  type ComposePrefillInput,
+  type OpenPrefilledResult,
+} from "./composeDraftHelpers";
 import { draftContentFingerprint } from "./draftContentFingerprint";
+import { isWailsDesktop } from "./storageHelpers";
+
+export type { ComposePrefillInput, OpenPrefilledResult };
 
 export function useComposeStore(
   accounts: EmailAccount[],
@@ -19,30 +29,71 @@ export function useComposeStore(
   const setQuickReplyText = (text: string) =>
     setQuickReply({ scope: quickReplyScope, text });
   const lastSavedFpRef = useRef("");
+  const draftRef = useRef<ComposeDraftState | null>(null);
+  const accountsRef = useRef(accounts);
 
-  useEffect(() => {
-    if (!draft || !isWailsDesktop()) return;
-    const fp = draftContentFingerprint(draft);
-    if (fp === lastSavedFpRef.current) return;
-    const timer = window.setTimeout(() => {
-      void composeApi
-        .saveDraft(draft)
-        .then((saved) => {
-          lastSavedFpRef.current = draftContentFingerprint(saved);
-          setDraft((prev) =>
-            prev && prev.id === saved.id
-              ? {
-                  ...prev,
-                  savedAt: saved.savedAt,
-                  lockedAccount: saved.lockedAccount,
-                }
-              : prev,
+  useLayoutEffect(() => {
+    draftRef.current = draft;
+    accountsRef.current = accounts;
+  }, [draft, accounts]);
+
+  const applyActiveDraft = useCallback((next: ComposeDraftState | null) => {
+    draftRef.current = next;
+    setDraft(next);
+  }, []);
+
+  useComposeAutoSave(draft, lastSavedFpRef, setDraft);
+
+  const flushPreviousDraft = useCallback(async (): Promise<boolean> => {
+    const prev = draftRef.current;
+    if (!prev) return false;
+    const meaningful = hasMeaningfulDraftContent(prev);
+    if (!isWailsDesktop()) return meaningful;
+    if (meaningful) {
+      if (draftContentFingerprint(prev) !== lastSavedFpRef.current) {
+        await composeApi.saveDraft(prev).catch(() => undefined);
+      }
+      return true;
+    }
+    void composeApi.deleteDraft(prev.id).catch(() => undefined);
+    return false;
+  }, []);
+
+  const openPrefilledCompose = useCallback(
+    async (input?: ComposePrefillInput): Promise<OpenPrefilledResult> => {
+      const replacedExisting = await flushPreviousDraft();
+      if (isWailsDesktop()) {
+        try {
+          const created = await composeApi.createDraft({
+            mode: "new",
+            prefillTo: input?.to,
+            prefillCc: input?.cc,
+            prefillBcc: input?.bcc,
+            subject: input?.subject ?? "",
+            body: input?.body ?? "",
+          });
+          if (!created) return { status: "error", message: "" };
+          lastSavedFpRef.current = draftContentFingerprint(created);
+          applyActiveDraft({
+            ...created,
+            minimized: false,
+            ...(input?.calendarInvite
+              ? { calendarInvite: input.calendarInvite }
+              : {}),
+          });
+          return { status: "opened", replacedExisting };
+        } catch (err) {
+          return classifyCreateDraftFailure(
+            parseBackendError(err),
+            accountsRef.current.length,
           );
-        })
-        .catch(() => undefined);
-    }, 2000);
-    return () => window.clearTimeout(timer);
-  }, [draft]);
+        }
+      }
+      applyActiveDraft(buildBrowserNewDraft(accounts, defaultAccountId, input));
+      return { status: "opened", replacedExisting };
+    },
+    [accounts, applyActiveDraft, defaultAccountId, flushPreviousDraft],
+  );
 
   const openNewCompose = useCallback(
     (
@@ -50,44 +101,13 @@ export function useComposeStore(
       prefillSubject?: string,
       calendarInvite?: ComposeDraftState["calendarInvite"],
     ) => {
-      if (isWailsDesktop()) {
-        void composeApi
-          .createDraft({
-            mode: "new",
-            prefillTo,
-            subject: prefillSubject ?? "",
-          })
-          .then((created) => {
-            if (created) {
-              lastSavedFpRef.current = draftContentFingerprint(created);
-              setDraft({ ...created, calendarInvite });
-            }
-          })
-          .catch(() => undefined);
-        return;
-      }
-      const accId =
-        accounts.find((a) => a.id === defaultAccountId)?.id ??
-        accounts[0]?.id ??
-        "acc-gmail";
-      setDraft({
-        id: `draft-${Date.now()}`,
-        mode: "new",
-        minimized: false,
-        accountId: accId,
-        lockedAccount: false,
-        to: prefillTo ?? [],
-        cc: [],
-        bcc: [],
-        showCcBcc: false,
-        subject: prefillSubject ?? "",
+      void openPrefilledCompose({
+        to: prefillTo,
+        subject: prefillSubject,
         calendarInvite,
-        body: "",
-        attachments: [],
-        savedAt: new Date().toTimeString().slice(0, 5),
       });
     },
-    [accounts, defaultAccountId],
+    [openPrefilledCompose],
   );
 
   const openReplyCompose = useCallback(
@@ -97,87 +117,59 @@ export function useComposeStore(
       lockOriginal: boolean,
     ) => {
       if (isWailsDesktop()) {
-        void composeApi
-          .createDraft({ mode, replyToMailId: mail.id })
-          .then((created) => {
-            if (created) {
-              lastSavedFpRef.current = draftContentFingerprint(created);
-              setDraft(created);
-            }
-          })
-          .catch(() => undefined);
+        void flushPreviousDraft().then(() =>
+          composeApi
+            .createDraft({ mode, replyToMailId: mail.id })
+            .then((created) => {
+              if (created) {
+                lastSavedFpRef.current = draftContentFingerprint(created);
+                applyActiveDraft(created);
+              }
+            })
+            .catch(() => undefined),
+        );
         return;
       }
-      const prefix = mode === "forward" ? "Fwd: " : "Re: ";
-      const cleanSub = mail.subject.replace(/^(Re|Fwd):\s*/i, "");
-      const bodyLines =
-        mail.messages[mail.messages.length - 1]?.bodyParagraphs.join("\n") ??
-        mail.snippet;
-      const quoted = [
-        "",
-        "",
-        t("compose.quotedHeader"),
-        t("compose.quotedFrom", {
-          name: mail.senderName,
-          email: mail.senderEmail,
-        }),
-        t("compose.quotedDate", {
-          time: formatLocalizedTime(mail.fullTimeText, getCurrentLanguage()),
-        }),
-        t("compose.quotedSubject", { subject: mail.subject }),
-        "",
-        bodyLines,
-      ].join("\n");
-      setDraft({
-        id: `draft-${Date.now()}`,
-        mode,
-        minimized: false,
-        accountId: mail.accountId,
-        lockedAccount: lockOriginal,
-        to:
-          mode === "forward"
-            ? []
-            : [`${mail.senderName} <${mail.senderEmail}>`],
-        cc:
-          mode === "reply-all" && mail.cc
-            ? mail.cc.split(",").map((s) => s.trim())
-            : [],
-        bcc: [],
-        showCcBcc: mode === "reply-all",
-        subject: `${prefix}${cleanSub}`,
-        body: mode === "forward" ? quoted : "",
-        attachments: [],
-        savedAt: formatLocalizedTime("刚刚", getCurrentLanguage()),
-        replyToMailId: mail.id,
-      });
+      applyActiveDraft(buildBrowserReplyDraft(mail, mode, lockOriginal));
     },
-    [],
+    [applyActiveDraft, flushPreviousDraft],
   );
 
-  const openSavedDraft = useCallback((draftOrMailId: string) => {
-    if (!isWailsDesktop()) return;
-    void composeApi
-      .getDraft(draftOrMailId)
-      .then((loaded) => {
-        if (loaded) {
-          lastSavedFpRef.current = draftContentFingerprint(loaded);
-          setDraft({ ...loaded, minimized: false });
-        }
-      })
-      .catch(() => undefined);
-  }, []);
+  const openSavedDraft = useCallback(
+    (draftOrMailId: string) => {
+      if (!isWailsDesktop()) return;
+      void composeApi
+        .getDraft(draftOrMailId)
+        .then((loaded) => {
+          if (loaded) {
+            lastSavedFpRef.current = draftContentFingerprint(loaded);
+            applyActiveDraft({ ...loaded, minimized: false });
+          }
+        })
+        .catch(() => undefined);
+    },
+    [applyActiveDraft],
+  );
 
   const updateDraft = useCallback((patch: Partial<ComposeDraftState>) => {
-    setDraft((prev) => (prev ? { ...prev, ...patch } : prev));
+    setDraft((prev) => {
+      const next = prev ? { ...prev, ...patch } : prev;
+      draftRef.current = next;
+      return next;
+    });
   }, []);
 
-  const closeDraft = useCallback(() => setDraft(null), []);
+  const closeDraft = useCallback(
+    () => applyActiveDraft(null),
+    [applyActiveDraft],
+  );
 
   const discardDraft = useCallback(() => {
     setDraft((prev) => {
       if (prev && isWailsDesktop()) {
         void composeApi.deleteDraft(prev.id).catch(() => undefined);
       }
+      draftRef.current = null;
       return null;
     });
   }, []);
@@ -185,6 +177,7 @@ export function useComposeStore(
   return {
     draft,
     setDraft,
+    openPrefilledCompose,
     openNewCompose,
     openReplyCompose,
     openSavedDraft,

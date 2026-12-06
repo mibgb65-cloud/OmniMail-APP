@@ -26,13 +26,16 @@ func CreateDraft(db *sql.DB, settings config.AppSettings, req CreateDraftRequest
 	rnd := make([]byte, 5)
 	_, _ = rand.Read(rnd)
 	now := time.Now()
+	cc := nonNilStrings(req.PrefillCc)
+	bcc := nonNilStrings(req.PrefillBcc)
 	draft := ComposeDraftState{
 		ID:          fmt.Sprintf("draft-%d-%s", now.UnixMilli(), hex.EncodeToString(rnd)),
 		Mode:        mode,
 		Minimized:   false,
 		To:          nonNilStrings(req.PrefillTo),
-		Cc:          []string{},
-		Bcc:         []string{},
+		Cc:          cc,
+		Bcc:         bcc,
+		ShowCcBcc:   len(cc) > 0 || len(bcc) > 0,
 		Subject:     req.Subject,
 		Body:        req.Body,
 		Attachments: []DraftAttachmentDTO{},
