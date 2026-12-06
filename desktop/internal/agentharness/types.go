@@ -1,0 +1,76 @@
+package agentharness
+
+import (
+	"context"
+	"errors"
+)
+
+var (
+	ErrMissingExecutable = errors.New("agent executable unavailable")
+	ErrLoginRequired     = errors.New("agent login required")
+	ErrProtocolFailed    = errors.New("agent protocol failed")
+	ErrInterrupted       = errors.New("agent turn interrupted")
+)
+
+type EngineStatusDTO struct {
+	ID             string `json:"id"`            // "codex" | "claude" | "agy"
+	Name           string `json:"name"`          // "OpenAI Codex CLI" | ...
+	ProtocolLabel  string `json:"protocolLabel"` // "codex app-server" | "stream-json" | "agy acp"
+	Installed      bool   `json:"installed"`
+	ExecutablePath string `json:"executablePath,omitempty"`
+	Version        string `json:"version,omitempty"`
+	Authenticated  bool   `json:"authenticated"`
+	CredentialMode string `json:"credentialMode"` // "reuse_local" | "isolated"
+	StatusSummary  string `json:"statusSummary"`
+	ErrorMessage   string `json:"errorMessage,omitempty"`
+}
+
+type LoginHandle interface {
+	ID() string
+	Wait() error
+	Cancel()
+}
+
+type ToolTraceItem struct {
+	ToolName   string `json:"toolName"`
+	Summary    string `json:"summary"`
+	Status     string `json:"status"`
+	DurationMs int64  `json:"durationMs"`
+	DraftID    string `json:"draftId,omitempty"`
+	ApprovalID string `json:"approvalId,omitempty"`
+}
+
+type EventSink interface {
+	OnReasoningDelta(delta string)
+	OnTextDelta(delta string)
+	OnToolTrace(trace ToolTraceItem)
+}
+
+type TurnRequest struct {
+	SessionID       string
+	TurnID          string
+	RemoteSessionID string
+	Prompt          string
+	SkillID         string
+	SkillPrompt     string
+	CredentialMode  string
+	ProfileDir      string
+	KnowledgeDir    string
+	McpEndpointURL  string
+	McpBearerToken  string
+}
+
+type TurnOutcome struct {
+	Content         string          `json:"content"`
+	Reasoning       string          `json:"reasoning"`
+	RemoteSessionID string          `json:"remoteSessionId"`
+	ToolTraces      []ToolTraceItem `json:"toolTraces"`
+	Interrupted     bool            `json:"interrupted"`
+}
+
+type Driver interface {
+	ID() string // "codex" | "claude" | "agy"
+	Probe(ctx context.Context, credMode string, profileDir string) (EngineStatusDTO, error)
+	StartLogin(ctx context.Context, credMode string, profileDir string, openURL func(string) error) (LoginHandle, error)
+	RunTurn(ctx context.Context, req TurnRequest, sink EventSink) (TurnOutcome, error)
+}

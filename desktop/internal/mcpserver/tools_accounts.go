@@ -1,0 +1,93 @@
+package mcpserver
+
+import (
+	"database/sql"
+	"encoding/json"
+	"fmt"
+	"strings"
+
+	"omnimail/internal/accounts"
+	"omnimail/internal/ai"
+	"omnimail/internal/apperr"
+	"omnimail/internal/search"
+)
+
+func resolveAllowedRegularAccounts(gctx *GuardContext) ([]accounts.EmailAccountDTO, map[string]accounts.EmailAccountDTO, error) {
+	all, err := accounts.List(gctx.Session.DB, gctx.Session.Vault)
+	if err != nil {
+		return nil, nil, err
+	}
+	allowedMap := make(map[string]accounts.EmailAccountDTO)
+	out := make([]accounts.EmailAccountDTO, 0, len(all))
+	for _, a := range all {
+		if !isRegularMailAccount(a.Provider, a.Email) || !clientAllowsAccount(gctx.Client, a.ID) {
+			continue
+		}
+		allowedMap[a.ID] = a
+		out = append(out, a)
+	}
+	return out, allowedMap, nil
+}
+
+func (m *Manager) toolListAccounts(gctx *GuardContext, _ json.RawMessage) (toolOutcome, error) {
+	list, _, err := resolveAllowedRegularAccounts(gctx)
+	if err != nil {
+		return toolOutcome{}, err
+	}
+	type item struct {
+		ID          string `json:"id"`
+		Email       string `json:"email"`
+		DisplayName string `json:"displayName"`
+		Provider    string `json:"provider"`
+		SendMode    string `json:"sendMode"`
+		CanSend     bool   `json:"canSend"`
+	}
+	items := make([]item, 0, len(list))
+	for _, a := range list {
+		items = append(items, item{
+			ID: a.ID, Email: a.Email, DisplayName: a.Name, Provider: a.Provider,
+			SendMode: string(a.SendMode), CanSend: a.SendMode != accounts.SendReceiveOnly && canCallTool(gctx.Client, ScopeSendMail),
+		})
+	}
+	return toolOutcome{Data: map[string]any{"accounts": items}, Summary: fmt.Sprintf("读取允许邮箱列表（%d 个账号）", len(items))}, nil
+}
+
+func (m *Manager) toolListFolders(gctx *GuardContext, raw json.RawMessage) (toolOutcome, error) {
+	var in struct {
+		AccountID string `json:"accountId"`
+	}
+	_ = json.Unmarshal(raw, &in)
+	list, allowedMap, err := resolveAllowedRegularAccounts(gctx)
+	if err != nil {
+		return toolOutcome{}, err
+	}
+	if accID := strings.TrimSpace(in.AccountID); accID != "" {
+		if _, ok := allowedMap[accID]; !ok {
+			return toolOutcome{Summary: "越权访问未授权邮箱目录"}, apperr.New(apperr.CodeMcpForbidden, "该邮箱不在密钥允许范围内")
+		}
+		fc, err := search.GetFolderCounts(gctx.Session.DB, accID)
+		return toolOutcome{Data: fc, Summary: "读取指定邮箱目录计数"}, err
+	}
+	merged := search.FolderCounts{Counts: map[string]int{}, Totals: map[string]int{}, Labels: map[string]int{}}
+	for _, a := range list {
+		if fc, fErr := search.GetFolderCounts(gctx.Session.DB, a.ID); fErr == nil {
+			for k, v := range fc.Counts {
+				merged.Counts[k] += v
+			}
+			for k, v := range fc.Totals {
+				merged.Totals[k] += v
+			}
+		}
+	}
+	return toolOutcome{Data: merged, Summary: "读取授权账号合并目录计数"}, nil
+}
+
+func classifyMessageByID(db *sql.DB, msgID string) ai.SensitiveClassification {
+	var folder, subj, body, snippet, headers, secJ string
+	var blocked int
+	if db.QueryRow(`SELECT folder, subject, body_text, snippet, raw_headers, security_json, ai_blocked FROM messages WHERE id = ?`,
+		msgID).Scan(&folder, &subj, &body, &snippet, &headers, &secJ, &blocked) != nil {
+		return ai.SensitiveClassification{Tier: ai.SensitiveHard, Reason: "无法确认邮件的敏感状态"}
+	}
+	return ai.ClassifySensitiveMail(folder, subj, body, snippet, headers, secJ, blocked != 0)
+}

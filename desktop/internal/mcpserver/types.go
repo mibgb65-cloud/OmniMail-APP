@@ -1,12 +1,15 @@
 package mcpserver
 
 const (
-	ScopeReadMeta     = "read_meta"
-	ScopeReadBody     = "read_body"
-	ScopeWriteDraft   = "write_draft"
-	ScopeSendMail     = "send_mail"
-	ScopeReadContacts = "read_contacts"
-	ScopeReadFolders  = "read_folders"
+	ScopeReadMeta      = "read_meta"
+	ScopeReadBody      = "read_body"
+	ScopeWriteDraft    = "write_draft"
+	ScopeSendMail      = "send_mail"
+	ScopeReadContacts  = "read_contacts"
+	ScopeReadFolders   = "read_folders"
+	ScopeUIControl     = "ui_control"
+	ScopeReadCalendar  = "read_calendar"
+	ScopeWriteCalendar = "write_calendar"
 
 	TransportMCP = "mcp"
 	TransportAPI = "api"
@@ -133,4 +136,12 @@ type AuditLogDTO struct {
 type AuditFilter struct {
 	Category string `json:"category"` // "all" | "pending_approval" | "blocked"
 	Limit    int    `json:"limit"`
+}
+
+type WorkspaceContextDTO struct {
+	Screen               string `json:"screen"`
+	ActiveFolder         string `json:"activeFolder,omitempty"`
+	SelectedMailID       string `json:"selectedMailId,omitempty"`
+	SelectedPeerEmail    string `json:"selectedPeerEmail,omitempty"`
+	SelectedCalendarDate string `json:"selectedCalendarDate,omitempty"`
 }

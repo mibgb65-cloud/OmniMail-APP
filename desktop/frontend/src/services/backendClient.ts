@@ -6,6 +6,7 @@ export {
   type FlowStartResult,
   type UpdateRequest,
 } from "./accountApi";
+export { agentApi } from "./agentApi";
 export {
   aiApi,
   type AskMailRequest,

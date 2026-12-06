@@ -47,6 +47,9 @@ export const INITIAL_SETTINGS: AppSettings = {
   mcpEnabled: false,
   mcpPort: 42891,
   mcpPaused: false,
+  agentActiveEngine: "omni",
+  agentCredentialMode: "reuse_local",
+  agentKnowledgeDir: "",
   autoReply: {
     enabled: false,
     accountId: "acc-gmail",

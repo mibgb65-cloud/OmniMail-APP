@@ -128,6 +128,9 @@ var extraSchemaStatements = []string{
 	messageChatDigestDDL,
 	messageChatDigestUpdateTriggerDDL,
 	chatPeerOverridesDDL,
+	agentSessionsTableDDL,
+	agentTurnsTableDDL,
+	agentTurnsSessionIdxDDL,
 }
 
 func allSchemaStatements() []string {

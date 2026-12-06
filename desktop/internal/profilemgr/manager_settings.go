@@ -59,6 +59,9 @@ func (m *Manager) UpdateSessionSettings(sess *Session, patch config.AppSettingsP
 	if err := config.ValidateMcpSettingsPatch(patch); err != nil {
 		return config.AppSettings{}, err
 	}
+	if err := config.ValidateAgentSettingsPatch(patch); err != nil {
+		return config.AppSettings{}, err
+	}
 	m.mu.Lock()
 	if m.active != sess || sess == nil {
 		m.mu.Unlock()

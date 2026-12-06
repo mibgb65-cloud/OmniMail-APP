@@ -43,5 +43,14 @@ export function mapBackendSettings(raw: Partial<AppSettings>): AppSettings {
         ? Math.floor(raw.mcpPort)
         : 42891,
     mcpPaused: Boolean(raw.mcpPaused),
+    agentActiveEngine:
+      raw.agentActiveEngine === "codex" ||
+      raw.agentActiveEngine === "claude" ||
+      raw.agentActiveEngine === "agy"
+        ? raw.agentActiveEngine
+        : "omni",
+    agentCredentialMode:
+      raw.agentCredentialMode === "isolated" ? "isolated" : "reuse_local",
+    agentKnowledgeDir: raw.agentKnowledgeDir ?? "",
   };
 }

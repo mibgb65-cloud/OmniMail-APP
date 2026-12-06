@@ -10,6 +10,7 @@ interface MailCardProps {
   summarized: boolean;
   compact: boolean;
   selected: boolean;
+  agentHighlighted?: boolean;
   checked: boolean;
   selectionMode: boolean;
   onSelect: () => void;
@@ -22,6 +23,7 @@ export function MailCard({
   summarized,
   compact,
   selected,
+  agentHighlighted = false,
   checked,
   selectionMode,
   onSelect,
@@ -64,7 +66,7 @@ export function MailCard({
       ref={cardRef}
       role="button"
       tabIndex={0}
-      className={`mail-card ${selected ? "selected" : ""} ${mail.unread ? "" : "read"}`}
+      className={`mail-card ${selected ? "selected" : ""} ${agentHighlighted ? "agent-highlighted" : ""} ${mail.unread ? "" : "read"}`}
       onClick={onSelect}
       onContextMenu={onContextMenu}
       onKeyDown={(e) => {

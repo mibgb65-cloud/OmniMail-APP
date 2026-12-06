@@ -184,7 +184,12 @@ func RunMigrations(db *sql.DB) error {
 		}
 	}
 	if !hasMigrationVersion(db, calendarHubMigrationVersion) {
-		return migrateCalendarHubAfterProxy(db)
+		if err := migrateCalendarHubAfterProxy(db); err != nil {
+			return err
+		}
+	}
+	if !hasMigrationVersion(db, agentHarnessMigrationVersion) {
+		return migrateAgentHarness(db)
 	}
 	return nil
 }

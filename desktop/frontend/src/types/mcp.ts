@@ -7,7 +7,10 @@ export type McpScope =
   | "write_draft"
   | "send_mail"
   | "read_contacts"
-  | "read_folders";
+  | "read_folders"
+  | "ui_control"
+  | "read_calendar"
+  | "write_calendar";
 
 export type McpTransport = "mcp" | "api";
 

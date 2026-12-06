@@ -1,0 +1,120 @@
+package agentharness
+
+import (
+	"context"
+	"errors"
+	"io"
+	"strings"
+	"time"
+)
+
+func (d *CodexDriver) RunTurn(ctx context.Context, req TurnRequest, sink EventSink) (TurnOutcome, error) {
+	bin, err := ResolveTrustedBinary(d.BinaryOverride, "codex")
+	if err != nil {
+		return TurnOutcome{}, err
+	}
+	env, _, err := buildEngineEnv(req.CredentialMode, req.ProfileDir, "codex")
+	if err != nil {
+		return TurnOutcome{}, err
+	}
+	env = append(env, bearerEnvVarName+"="+req.McpBearerToken)
+	cwd, err := ResolveWorkingDir(req.ProfileDir, req.KnowledgeDir)
+	if err != nil {
+		return TurnOutcome{}, err
+	}
+
+	procCtx, stopProc := context.WithCancel(context.Background())
+	defer stopProc()
+	cmd := BuildCommand(procCtx, bin, codexTurnArgs(req.McpEndpointURL)...)
+	cmd.Dir, cmd.Env, cmd.Stderr, cmd.WaitDelay = cwd, env, io.Discard, 2*time.Second
+	configureChildProcess(cmd)
+
+	in, err := cmd.StdinPipe()
+	if err != nil {
+		return TurnOutcome{}, ErrProtocolFailed
+	}
+	out, err := cmd.StdoutPipe()
+	if err != nil {
+		_ = in.Close()
+		return TurnOutcome{}, ErrProtocolFailed
+	}
+	if err := cmd.Start(); err != nil {
+		return TurnOutcome{}, ErrProtocolFailed
+	}
+	guardCleanup := bindProcessGuard(cmd)
+	defer func() {
+		_ = in.Close()
+		_ = out.Close()
+		stopProc()
+		guardCleanup()
+		_ = cmd.Wait()
+	}()
+
+	rpc := newStdioRPC(in, out)
+	if err := codexInit(rpc); err != nil {
+		return TurnOutcome{}, err
+	}
+	threadID, err := codexEnsureThread(rpc, req, cwd)
+	if err != nil {
+		return TurnOutcome{}, err
+	}
+
+	acc := &codexTurnAccumulator{
+		rpc:     rpc,
+		sink:    sink,
+		outcome: TurnOutcome{RemoteSessionID: threadID, ToolTraces: []ToolTraceItem{}},
+	}
+	var turnStart struct {
+		Turn struct {
+			ID string `json:"id"`
+		} `json:"turn"`
+	}
+	if err := rpc.call("turn/start", map[string]any{
+		"threadId": threadID,
+		"input":    []map[string]string{{"type": "text", "text": req.Prompt}},
+	}, false, &turnStart, acc.handleMessage); err != nil {
+		return acc.outcome, err
+	}
+	activeTurnID := turnStart.Turn.ID
+
+	cancelWatchDone := make(chan struct{})
+	defer close(cancelWatchDone)
+	go func() {
+		select {
+		case <-ctx.Done():
+			if activeTurnID != "" {
+				_ = rpc.sendRaw(map[string]any{
+					"id": 999999, "method": "turn/interrupt",
+					"params": map[string]string{"threadId": threadID, "turnId": activeTurnID},
+				})
+			}
+			time.AfterFunc(400*time.Millisecond, stopProc)
+		case <-cancelWatchDone:
+		}
+	}()
+
+	for !acc.done {
+		msg, rErr := rpc.readMessage()
+		if rErr != nil {
+			if ctx.Err() != nil {
+				acc.outcome.Interrupted = true
+				break
+			}
+			if errors.Is(rErr, io.EOF) && acc.contentBuf.Len() > 0 {
+				break
+			}
+			return acc.outcome, ErrProtocolFailed
+		}
+		if err := acc.handleMessage(msg); err != nil {
+			return acc.outcome, err
+		}
+	}
+
+	acc.outcome.Content = strings.TrimSpace(acc.contentBuf.String())
+	acc.outcome.Reasoning = strings.TrimSpace(acc.reasonBuf.String())
+	if ctx.Err() != nil || acc.outcome.Interrupted {
+		acc.outcome.Interrupted = true
+		return acc.outcome, ErrInterrupted
+	}
+	return acc.outcome, nil
+}
