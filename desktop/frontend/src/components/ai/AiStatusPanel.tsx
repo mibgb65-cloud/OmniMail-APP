@@ -2,6 +2,7 @@ import { useI18n, type TranslationKey } from "../../i18n";
 import { useApp } from "../../state/AppContext";
 import type { AiRunStatus } from "../../types/workspace";
 import { Icon } from "../common/Icon";
+import { AgentThinkingWave } from "./AgentThinkingIndicator";
 
 const STATUS_META: Record<
   Exclude<AiRunStatus, "idle" | "processing">,
@@ -58,22 +59,28 @@ export function AiStatusPanel({
 
   if (status === "processing") {
     return (
-      <div className="ai-status-box">
-        <div className="ai-card-head">
-          <span className="row" style={{ color: "var(--brand-ai)" }}>
-            <Icon name="sparkle" size={14} /> {t("ai.processingTitle")}
+      <div className="agent-thinking-pulse" role="status">
+        <span className="agent-thinking-orb" aria-hidden="true">
+          <Icon name="sparkle" size={13} />
+        </span>
+        <div className="agent-thinking-copy">
+          <div className="agent-thinking-title-row">
+            <span className="truncate">{t("ai.processingTitle")}</span>
+            <AgentThinkingWave />
+          </div>
+          <span className="agent-thinking-sub truncate">
+            {t("ai.processingPrivacyHint")}
           </span>
-          <button
-            type="button"
-            className="btn btn-ghost btn-sm"
-            onClick={() => aiStore.stopGeneration()}
-          >
-            {t("ai.stopGenerating")}
-          </button>
         </div>
-        <div className="text-muted text-xs">
-          {t("ai.processingPrivacyHint")}
-        </div>
+        <button
+          type="button"
+          className="btn btn-ghost btn-sm"
+          style={{ flexShrink: 0 }}
+          onClick={() => aiStore.stopGeneration()}
+        >
+          {t("ai.stopGenerating")}
+        </button>
+        <span className="agent-thinking-sweep-bar" aria-hidden="true" />
       </div>
     );
   }

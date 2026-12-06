@@ -4,8 +4,9 @@ import type { AgentToolTraceItem } from "../../types/agent";
 import { Icon, type IconName } from "../common/Icon";
 
 function resolveTraceIcon(status: string): IconName {
+  if (status === "running") return "refresh";
   if (status === "blocked_sensitive") return "shieldWarning";
-  if (status === "pending_approval" || status === "running") return "clock";
+  if (status === "pending_approval") return "clock";
   if (status === "denied" || status === "error") return "ban";
   return "checkCircle";
 }
@@ -64,7 +65,13 @@ export function AgentToolTraceCard({
                 data-status={item.status}
               >
                 <div className="row" style={{ gap: 6, minWidth: 0, flex: 1 }}>
-                  <Icon name={resolveTraceIcon(item.status)} size={13} />
+                  <Icon
+                    name={resolveTraceIcon(item.status)}
+                    size={13}
+                    className={
+                      item.status === "running" ? "agent-spin-icon" : undefined
+                    }
+                  />
                   <div style={{ minWidth: 0, flex: 1 }}>
                     <div className="truncate" style={{ fontWeight: 600 }}>
                       {item.toolName}

@@ -59,6 +59,8 @@ export const agentCopilot = {
     "Draft a reply to the current email using my local knowledge base and open it in Composer",
   reasoningDone: "Reasoning summary",
   reasoningRunning: "Thinking…",
+  thinkingStageConnect: "Connecting sandbox & reading workspace context…",
+  thinkingStageAnalyze: "Analyzing email & coordinating tools…",
   toolTraceHeader: "MCP Tool & UI Remote Trace ({count} steps)",
   toolTraceAudited: "Audited",
   toolTraceOpenDraft: "Draft Opened",
