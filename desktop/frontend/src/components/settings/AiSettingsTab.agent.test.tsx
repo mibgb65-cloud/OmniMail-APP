@@ -139,7 +139,7 @@ it("切换凭据模式、展示三引擎探测状态、设置默认引擎并支�
   )!;
   await act(async () => setDefaultBtn.click());
   expect(mocks.updateSettings).toHaveBeenCalledWith({
-    agentActiveEngine: "codex",
+    agentDefaultCliEngine: "codebuddy",
   });
 
   const pickBtn = [...document.querySelectorAll("button")].find((el) =>

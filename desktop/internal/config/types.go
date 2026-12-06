@@ -79,11 +79,13 @@ type AppSettings struct {
 	McpPort                       int             `json:"mcpPort"`
 	McpPaused                     bool            `json:"mcpPaused"`
 	AgentActiveEngine             string          `json:"agentActiveEngine"`
+	AgentDefaultCliEngine         string          `json:"agentDefaultCliEngine"`
 	AgentCredentialMode           string          `json:"agentCredentialMode"`
 	AgentKnowledgeDir             string          `json:"agentKnowledgeDir"`
 	AgentCodexModel               string          `json:"agentCodexModel"`
 	AgentClaudeModel              string          `json:"agentClaudeModel"`
 	AgentAgyModel                 string          `json:"agentAgyModel"`
+	AgentCodebuddyModel           string          `json:"agentCodebuddyModel"`
 	OAuthGoogleClientID           string          `json:"oauthGoogleClientId,omitempty"`
 	OAuthOutlookClientID          string          `json:"oauthOutlookClientId,omitempty"`
 }
@@ -133,11 +135,13 @@ type AppSettingsPatch struct {
 	McpPort                       *int             `json:"mcpPort,omitempty"`
 	McpPaused                     *bool            `json:"mcpPaused,omitempty"`
 	AgentActiveEngine             *string          `json:"agentActiveEngine,omitempty"`
+	AgentDefaultCliEngine         *string          `json:"agentDefaultCliEngine,omitempty"`
 	AgentCredentialMode           *string          `json:"agentCredentialMode,omitempty"`
 	AgentKnowledgeDir             *string          `json:"agentKnowledgeDir,omitempty"`
 	AgentCodexModel               *string          `json:"agentCodexModel,omitempty"`
 	AgentClaudeModel              *string          `json:"agentClaudeModel,omitempty"`
 	AgentAgyModel                 *string          `json:"agentAgyModel,omitempty"`
+	AgentCodebuddyModel           *string          `json:"agentCodebuddyModel,omitempty"`
 	OAuthGoogleClientID           *string          `json:"oauthGoogleClientId,omitempty"`
 	OAuthOutlookClientID          *string          `json:"oauthOutlookClientId,omitempty"`
 }

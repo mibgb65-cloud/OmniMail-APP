@@ -10,7 +10,32 @@ import type { AgentEngineId, AppSettings } from "../types/settings";
 export function isLocalCliEngine(
   engine: AgentEngineId,
 ): engine is LocalCliEngineId {
-  return engine === "codex" || engine === "claude" || engine === "agy";
+  return (
+    engine === "codex" ||
+    engine === "codebuddy" ||
+    engine === "claude" ||
+    engine === "agy"
+  );
+}
+
+export function resolvePreferredCliEngine(
+  s: AppSettings,
+  engines: ReadonlyArray<{
+    id: LocalCliEngineId;
+    installed?: boolean;
+    authenticated?: boolean;
+  }>,
+): LocalCliEngineId {
+  if (isLocalCliEngine(s.agentActiveEngine)) return s.agentActiveEngine;
+  const preferred = s.agentDefaultCliEngine ?? "codex";
+  if (!engines.length || preferred !== "codex") return preferred;
+  const prefStatus = engines.find((e) => e.id === preferred);
+  if (prefStatus?.installed) return preferred;
+  return (
+    engines.find((e) => e.installed && e.authenticated)?.id ??
+    engines.find((e) => e.installed)?.id ??
+    preferred
+  );
 }
 
 export function getSelectedEngineModel(
@@ -18,13 +43,15 @@ export function getSelectedEngineModel(
   engine: LocalCliEngineId,
 ): string {
   if (engine === "codex") return (s.agentCodexModel ?? "").trim();
+  if (engine === "codebuddy") return (s.agentCodebuddyModel ?? "").trim();
   if (engine === "claude") return (s.agentClaudeModel ?? "").trim();
   return (s.agentAgyModel ?? "").trim();
 }
 
 export function engineDisplayLabel(engine: AgentEngineId): string {
   if (engine === "codex") return "Codex";
-  if (engine === "claude") return "Claude Code";
+  if (engine === "codebuddy") return "WorkBuddy";
+  if (engine === "claude") return "Claude";
   if (engine === "agy") return "Antigravity";
   return "Omni AI";
 }

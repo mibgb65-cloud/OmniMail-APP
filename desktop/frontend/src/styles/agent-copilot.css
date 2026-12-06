@@ -127,8 +127,8 @@
 
 .agent-engine-switcher {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 4px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
   margin: 8px 12px 0;
   padding: 3px;
   border-radius: 10px;

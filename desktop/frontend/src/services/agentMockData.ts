@@ -54,6 +54,26 @@ export const MOCK_AGENT_ENGINES: AgentEngineStatus[] = [
     ],
   },
   {
+    id: "codebuddy",
+    name: "WorkBuddy / CodeBuddy",
+    protocolLabel: "stream-json · MCP",
+    installed: true,
+    version: "v2.189.0",
+    authenticated: true,
+    credentialMode: "reuse_local",
+    statusSummary: "v2.189.0 · 腾讯混元/DeepSeek · 凭据已就绪",
+    defaultModel: "default-model",
+    models: [
+      {
+        id: "default-model",
+        label: "Auto · 智能路由 (default-model)",
+        isDefault: true,
+      },
+      { id: "hy4-preview", label: "混元 HY-4 Preview" },
+      { id: "deepseek-v4.1-flash", label: "DeepSeek V4.1 Flash" },
+    ],
+  },
+  {
     id: "agy",
     name: "Antigravity CLI",
     protocolLabel: "agy acp",

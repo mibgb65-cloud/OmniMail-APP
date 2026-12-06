@@ -1,6 +1,9 @@
 import { useI18n } from "../../../i18n";
 import { useApp } from "../../../state/AppContext";
-import { getSelectedEngineModel } from "../../../state/agentTurnMerge";
+import {
+  getSelectedEngineModel,
+  resolvePreferredCliEngine,
+} from "../../../state/agentTurnMerge";
 import { Icon } from "../../common/Icon";
 import { LocalAgentEngineRow } from "./LocalAgentEngineRow";
 
@@ -8,7 +11,10 @@ export function LocalAgentEnginesCard() {
   const { workspace, agentStore } = useApp();
   const { t } = useI18n();
   const credMode = workspace.settings.agentCredentialMode || "reuse_local";
-  const activeEngine = workspace.settings.agentActiveEngine || "omni";
+  const defaultCli = resolvePreferredCliEngine(
+    workspace.settings,
+    agentStore.engines,
+  );
   const kb = agentStore.kbScan;
   const hasKb = Boolean(kb.dir.trim());
 
@@ -88,12 +94,12 @@ export function LocalAgentEnginesCard() {
           <LocalAgentEngineRow
             key={eng.id}
             engine={eng}
-            isDefault={activeEngine === eng.id}
+            isDefault={defaultCli === eng.id}
             selectedModel={getSelectedEngineModel(workspace.settings, eng.id)}
             loggingIn={agentStore.loggingInEngine === eng.id}
             onSelectModel={(m) => void agentStore.setEngineModel(eng.id, m)}
             onStartLogin={() => void agentStore.startLogin(eng.id)}
-            onSetDefault={() => void agentStore.setActiveEngine(eng.id)}
+            onSetDefault={() => void agentStore.setDefaultCliEngine(eng.id)}
           />
         ))}
       </div>

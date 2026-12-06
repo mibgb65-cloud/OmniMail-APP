@@ -5,6 +5,7 @@ import {
   profileApi,
 } from "../services/backendClient";
 import { emptyKnowledgeScan } from "../services/agentMockData";
+import { isLocalCliEngine } from "./agentTurnMerge";
 import type {
   AgentEngineStatus,
   AgentKnowledgeScan,
@@ -60,9 +61,32 @@ export function useAgentConfigActions(deps: AgentConfigDeps) {
 
   const setActiveEngine = useCallback(
     async (engine: AgentEngineId) => {
-      deps.applySettingsFromBackend({ agentActiveEngine: engine });
+      const patch: Partial<AppSettings> = isLocalCliEngine(engine)
+        ? { agentActiveEngine: engine, agentDefaultCliEngine: engine }
+        : { agentActiveEngine: engine };
+      deps.applySettingsFromBackend(patch);
       try {
-        await profileApi.updateAppSettings({ agentActiveEngine: engine });
+        await profileApi.updateAppSettings(patch);
+      } catch (err) {
+        deps.pushToast({
+          tone: "warning",
+          title: parseBackendError(err).message,
+        });
+      }
+    },
+    [deps],
+  );
+
+  const setDefaultCliEngine = useCallback(
+    async (engine: LocalCliEngineId) => {
+      const patch: Partial<AppSettings> = isLocalCliEngine(
+        deps.settings.agentActiveEngine,
+      )
+        ? { agentDefaultCliEngine: engine, agentActiveEngine: engine }
+        : { agentDefaultCliEngine: engine };
+      deps.applySettingsFromBackend(patch);
+      try {
+        await profileApi.updateAppSettings(patch);
       } catch (err) {
         deps.pushToast({
           tone: "warning",
@@ -139,9 +163,11 @@ export function useAgentConfigActions(deps: AgentConfigDeps) {
       const patch: Partial<AppSettings> =
         engine === "codex"
           ? { agentCodexModel: cleaned }
-          : engine === "claude"
-            ? { agentClaudeModel: cleaned }
-            : { agentAgyModel: cleaned };
+          : engine === "codebuddy"
+            ? { agentCodebuddyModel: cleaned }
+            : engine === "claude"
+              ? { agentClaudeModel: cleaned }
+              : { agentAgyModel: cleaned };
       deps.applySettingsFromBackend(patch);
       try {
         await profileApi.updateAppSettings(patch);
@@ -162,6 +188,7 @@ export function useAgentConfigActions(deps: AgentConfigDeps) {
     kbScan,
     refreshProbe,
     setActiveEngine,
+    setDefaultCliEngine,
     setCredentialMode,
     setEngineModel,
     pickKnowledgeDir,

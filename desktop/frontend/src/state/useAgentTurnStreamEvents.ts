@@ -27,11 +27,13 @@ export interface RunningTurnRef {
 
 export const EMPTY_SESSIONS: Record<LocalCliEngineId, AgentSession[]> = {
   codex: [],
+  codebuddy: [],
   claude: [],
   agy: [],
 };
 export const EMPTY_IDS: Record<LocalCliEngineId, string> = {
   codex: "",
+  codebuddy: "",
   claude: "",
   agy: "",
 };

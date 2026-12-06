@@ -48,11 +48,13 @@ export const INITIAL_SETTINGS: AppSettings = {
   mcpPort: 42891,
   mcpPaused: false,
   agentActiveEngine: "omni",
+  agentDefaultCliEngine: "codex",
   agentCredentialMode: "reuse_local",
   agentKnowledgeDir: "",
   agentCodexModel: "",
   agentClaudeModel: "",
   agentAgyModel: "",
+  agentCodebuddyModel: "",
   autoReply: {
     enabled: false,
     accountId: "acc-gmail",

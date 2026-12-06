@@ -131,6 +131,10 @@
   background: var(--tag-outlook-bg);
   color: var(--tag-outlook-fg);
 }
+.agent-proto-tag[data-engine="codebuddy"] {
+  background: var(--agent-engine-active-bg);
+  color: var(--agent-engine-active-fg);
+}
 .agent-proto-tag[data-engine="agy"] {
   background: var(--agent-mcp-live-bg);
   color: var(--agent-mcp-live-fg);
