@@ -5,12 +5,21 @@ import type {
   AgentTurnDeltaEvent,
   LocalCliEngineId,
 } from "../types/agent";
-import type { AgentEngineId } from "../types/settings";
+import type { AgentEngineId, AppSettings } from "../types/settings";
 
 export function isLocalCliEngine(
   engine: AgentEngineId,
 ): engine is LocalCliEngineId {
   return engine === "codex" || engine === "claude" || engine === "agy";
+}
+
+export function getSelectedEngineModel(
+  s: AppSettings,
+  engine: LocalCliEngineId,
+): string {
+  if (engine === "codex") return (s.agentCodexModel ?? "").trim();
+  if (engine === "claude") return (s.agentClaudeModel ?? "").trim();
+  return (s.agentAgyModel ?? "").trim();
 }
 
 export function engineDisplayLabel(engine: AgentEngineId): string {

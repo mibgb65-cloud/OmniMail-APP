@@ -9,7 +9,7 @@ import (
 	"time"
 )
 
-func buildClaudeTurnArgs(mcpConfigPath, sysPrompt, resumeSessionID string) []string {
+func buildClaudeTurnArgs(mcpConfigPath, sysPrompt, resumeSessionID, model string) []string {
 	args := []string{
 		"-p",
 		"--input-format", "stream-json",
@@ -20,6 +20,9 @@ func buildClaudeTurnArgs(mcpConfigPath, sysPrompt, resumeSessionID string) []str
 		"--allowedTools", "mcp__omnimail__*,Read,Glob,Grep",
 		"--disallowedTools", "Bash,Write,Edit,MultiEdit,NotebookEdit,WebFetch",
 		"--append-system-prompt", sysPrompt,
+	}
+	if m := strings.TrimSpace(model); m != "" {
+		args = append(args, "--model", m)
 	}
 	if sid := strings.TrimSpace(resumeSessionID); sid != "" {
 		args = append(args, "--resume", sid)
@@ -48,7 +51,7 @@ func (d *ClaudeDriver) RunTurn(ctx context.Context, req TurnRequest, sink EventS
 	defer removeCfg()
 
 	sysPrompt := BuildSystemPrompt(req.KnowledgeDir, req.SkillID, req.SkillPrompt)
-	args := buildClaudeTurnArgs(mcpCfgPath, sysPrompt, req.RemoteSessionID)
+	args := buildClaudeTurnArgs(mcpCfgPath, sysPrompt, req.RemoteSessionID, req.Model)
 
 	procCtx, stopProc := context.WithCancel(ctx)
 	defer stopProc()

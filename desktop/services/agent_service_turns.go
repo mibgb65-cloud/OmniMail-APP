@@ -13,46 +13,12 @@ import (
 	"omnimail/internal/profilemgr"
 )
 
-func (s *AgentService) InspectKnowledgeDirectory() (agentharness.KnowledgeScanDTO, error) {
-	sess, err := s.mgr.ActiveSession()
-	if err != nil {
-		return agentharness.KnowledgeScanDTO{}, err
-	}
-	return agentharness.ScanKnowledgeDirectory(config.LoadProfileSettings(sess.ProfileDir).AgentKnowledgeDir)
-}
-
 func (s *AgentService) ListSessions(engine string) ([]agentharness.AgentSessionDTO, error) {
 	sess, err := s.mgr.ActiveSession()
 	if err != nil {
 		return nil, err
 	}
 	return agentharness.ListSessions(sess.DB, engine)
-}
-
-func (s *AgentService) PickKnowledgeDirectory() (agentharness.KnowledgeScanDTO, error) {
-	sess, err := s.mgr.ActiveSession()
-	if err != nil {
-		return agentharness.KnowledgeScanDTO{}, err
-	}
-	if s.app == nil {
-		return agentharness.KnowledgeScanDTO{}, apperr.New(apperr.CodeInternal, "当前不处于桌面窗口环境")
-	}
-	dlg := s.app.Dialog.OpenFile().SetTitle("选择只读知识库文件夹").CanChooseFiles(false).CanChooseDirectories(true)
-	if s.win != nil {
-		dlg.AttachToWindow(s.win)
-	}
-	picked, err := dlg.PromptForSingleSelection()
-	if err != nil || strings.TrimSpace(picked) == "" {
-		return agentharness.ScanKnowledgeDirectory(config.LoadProfileSettings(sess.ProfileDir).AgentKnowledgeDir)
-	}
-	validDir, vErr := config.ValidateAgentKnowledgeDir(picked)
-	if vErr != nil {
-		return agentharness.KnowledgeScanDTO{}, vErr
-	}
-	if _, err := s.mgr.UpdateSessionSettings(sess, config.AppSettingsPatch{AgentKnowledgeDir: &validDir}); err != nil {
-		return agentharness.KnowledgeScanDTO{}, err
-	}
-	return agentharness.ScanKnowledgeDirectory(validDir)
 }
 
 func (s *AgentService) CreateSession(engine string) (agentharness.AgentSessionDTO, error) {
@@ -101,6 +67,22 @@ func (s *AgentService) CancelTurn(turnID string) error {
 	return nil
 }
 
+func resolveEngineModel(eng, explicit string, s config.AppSettings) (string, error) {
+	if m, err := config.ValidateAgentModelID(explicit); err != nil || m != "" {
+		return m, err
+	}
+	switch eng {
+	case "codex":
+		return s.AgentCodexModel, nil
+	case "claude":
+		return s.AgentClaudeModel, nil
+	case "agy":
+		return s.AgentAgyModel, nil
+	default:
+		return "", nil
+	}
+}
+
 func (s *AgentService) SendTurn(ctx context.Context, req SendAgentTurnRequest) (SendAgentTurnResponse, error) {
 	sess, err := s.mgr.ActiveSession()
 	if err != nil {
@@ -116,6 +98,10 @@ func (s *AgentService) SendTurn(ctx context.Context, req SendAgentTurnRequest) (
 		return SendAgentTurnResponse{}, apperr.New(apperr.CodeInvalidInput, "不支持的本地智能体引擎")
 	}
 	settings := config.LoadProfileSettings(sess.ProfileDir)
+	modelID, err := resolveEngineModel(eng, req.Model, settings)
+	if err != nil {
+		return SendAgentTurnResponse{}, err
+	}
 	if req.WorkspaceContext != nil && s.mcpMgr != nil {
 		s.mcpMgr.SyncWorkspaceContext(sess.Meta.ID, *req.WorkspaceContext)
 	}
@@ -141,13 +127,13 @@ func (s *AgentService) SendTurn(ctx context.Context, req SendAgentTurnRequest) (
 		return SendAgentTurnResponse{}, err
 	}
 
-	go s.executeTurnAsync(sess, drv, agSess, asstTurn.ID, prompt, skillID, skillPrompt, settings)
+	go s.executeTurnAsync(sess, drv, agSess, asstTurn.ID, modelID, prompt, skillID, skillPrompt, settings)
 	return SendAgentTurnResponse{Session: agSess, UserTurn: userTurn, AssistantTurn: asstTurn}, nil
 }
 
 func (s *AgentService) executeTurnAsync(
 	sess *profilemgr.Session, drv agentharness.Driver, agSess agentharness.AgentSessionDTO,
-	turnID, prompt, skillID, skillPrompt string, settings config.AppSettings,
+	turnID, modelID, prompt, skillID, skillPrompt string, settings config.AppSettings,
 ) {
 	started := time.Now()
 	turnCtx, cancel := context.WithCancel(sess.Ctx)
@@ -175,7 +161,7 @@ func (s *AgentService) executeTurnAsync(
 	s.emitTurnDelta(sess.Meta.ID, agSess.ID, turnID, drv.ID(), "running", "", "", "", "", 0)
 
 	outcome, runErr := drv.RunTurn(turnCtx, agentharness.TurnRequest{
-		SessionID: agSess.ID, TurnID: turnID, RemoteSessionID: agSess.RemoteSessionID,
+		SessionID: agSess.ID, TurnID: turnID, RemoteSessionID: agSess.RemoteSessionID, Model: modelID,
 		Prompt: prompt, SkillID: skillID, SkillPrompt: skillPrompt,
 		CredentialMode: settings.AgentCredentialMode, ProfileDir: sess.ProfileDir,
 		KnowledgeDir: settings.AgentKnowledgeDir, McpEndpointURL: endpointURL, McpBearerToken: bearerToken,

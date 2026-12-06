@@ -1,7 +1,10 @@
 import { useState } from "react";
 import { useI18n } from "../../i18n";
 import { useApp } from "../../state/AppContext";
-import { isLocalCliEngine } from "../../state/agentTurnMerge";
+import {
+  getSelectedEngineModel,
+  isLocalCliEngine,
+} from "../../state/agentTurnMerge";
 import type { AgentSkillMeta } from "../../types/agent";
 import { FadeScroll } from "../common/scroll-fade/FadeScroll";
 import { AgentComposerBox } from "./AgentComposerBox";
@@ -134,10 +137,19 @@ export function AgentCopilotPane({
             skills={agentStore.kbScan.skills}
             promptInput={promptInput}
             selectedSkillId={selectedSkillId}
+            selectedModel={getSelectedEngineModel(
+              workspace.settings,
+              activeEngine,
+            )}
+            defaultModel={engineStatus?.defaultModel}
+            models={engineStatus?.models}
             isRunning={isRunning}
             onChangePrompt={setPromptInput}
             onSelectSkill={handleSelectSkill}
             onClearSkill={() => setSelectedSkillId(undefined)}
+            onChangeModel={(m) =>
+              void agentStore.setEngineModel(activeEngine, m)
+            }
             onSend={handleSend}
             onInterrupt={() => void agentStore.cancelActiveTurn()}
           />

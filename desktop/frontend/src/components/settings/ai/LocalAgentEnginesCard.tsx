@@ -1,6 +1,8 @@
 import { useI18n } from "../../../i18n";
 import { useApp } from "../../../state/AppContext";
+import { getSelectedEngineModel } from "../../../state/agentTurnMerge";
 import { Icon } from "../../common/Icon";
+import { LocalAgentEngineRow } from "./LocalAgentEngineRow";
 
 export function LocalAgentEnginesCard() {
   const { workspace, agentStore } = useApp();
@@ -82,64 +84,18 @@ export function LocalAgentEnginesCard() {
       </div>
 
       <div style={{ display: "flex", flexDirection: "column", gap: 7 }}>
-        {agentStore.engines.map((eng) => {
-          const isDefault = activeEngine === eng.id;
-          const badgeKey = !eng.installed
-            ? "agentCopilot.settingsNotInstalledBadge"
-            : eng.authenticated
-              ? "agentCopilot.settingsReadyBadge"
-              : "agentCopilot.settingsLoginRequiredBadge";
-          const detailLine = [eng.version, t(badgeKey), eng.statusSummary]
-            .filter(Boolean)
-            .join(" · ");
-          return (
-            <div
-              key={eng.id}
-              className="agent-engine-setting-row"
-              data-active={isDefault}
-            >
-              <div style={{ minWidth: 0, flex: 1 }}>
-                <div className="row" style={{ gap: 6, flexWrap: "wrap" }}>
-                  <strong style={{ fontSize: 12.5 }}>{eng.name}</strong>
-                  <span className="agent-proto-tag" data-engine={eng.id}>
-                    {eng.protocolLabel}
-                  </span>
-                </div>
-                <div
-                  className="text-xs text-muted truncate"
-                  style={{ marginTop: 3 }}
-                >
-                  {detailLine}
-                </div>
-              </div>
-              <div className="row" style={{ gap: 6, flexShrink: 0 }}>
-                {eng.installed && !eng.authenticated && (
-                  <button
-                    type="button"
-                    className="btn btn-secondary btn-sm"
-                    disabled={agentStore.loggingInEngine === eng.id}
-                    onClick={() => void agentStore.startLogin(eng.id)}
-                  >
-                    {t("agentCopilot.guideLoginBtn")}
-                  </button>
-                )}
-                {isDefault ? (
-                  <span className="agent-active-pill">
-                    {t("agentCopilot.settingsEngineActiveBadge")}
-                  </span>
-                ) : (
-                  <button
-                    type="button"
-                    className="btn btn-secondary btn-sm"
-                    onClick={() => void agentStore.setActiveEngine(eng.id)}
-                  >
-                    {t("agentCopilot.settingsSetDefaultBtn")}
-                  </button>
-                )}
-              </div>
-            </div>
-          );
-        })}
+        {agentStore.engines.map((eng) => (
+          <LocalAgentEngineRow
+            key={eng.id}
+            engine={eng}
+            isDefault={activeEngine === eng.id}
+            selectedModel={getSelectedEngineModel(workspace.settings, eng.id)}
+            loggingIn={agentStore.loggingInEngine === eng.id}
+            onSelectModel={(m) => void agentStore.setEngineModel(eng.id, m)}
+            onStartLogin={() => void agentStore.startLogin(eng.id)}
+            onSetDefault={() => void agentStore.setActiveEngine(eng.id)}
+          />
+        ))}
       </div>
 
       <div className="agent-kb-settings-box">

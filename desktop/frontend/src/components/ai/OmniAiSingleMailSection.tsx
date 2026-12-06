@@ -93,6 +93,20 @@ export function OmniAiSingleMailSection({
         <div style={{ flex: 1, minWidth: 0 }}>
           <AiPrivacyBadge />
         </div>
+        <Tooltip label={tr("agentCopilot.omniModelConfigureTip")}>
+          <button
+            type="button"
+            className="agent-omni-model-pill"
+            onClick={() =>
+              workspace.setOverlay({ type: "settings", tab: "ai" })
+            }
+          >
+            <Icon name="sparkle" size={11} />
+            <span className="truncate">
+              {workspace.settings.aiModel || workspace.settings.aiProvider}
+            </span>
+          </button>
+        </Tooltip>
         <Tooltip label={tr("ai.resummarizeTip")}>
           <button
             type="button"

@@ -72,10 +72,14 @@ func (d *CodexDriver) RunTurn(ctx context.Context, req TurnRequest, sink EventSi
 			ID string `json:"id"`
 		} `json:"turn"`
 	}
-	if err := rpc.call("turn/start", map[string]any{
+	turnParams := map[string]any{
 		"threadId": threadID,
 		"input":    []map[string]string{{"type": "text", "text": req.Prompt}},
-	}, false, &turnStart, acc.handleMessage); err != nil {
+	}
+	if m := strings.TrimSpace(req.Model); m != "" {
+		turnParams["model"] = m
+	}
+	if err := rpc.call("turn/start", turnParams, false, &turnStart, acc.handleMessage); err != nil {
 		return acc.outcome, err
 	}
 	activeTurnID := turnStart.Turn.ID

@@ -121,3 +121,15 @@ func isValidOpenAILoginURL(raw string) bool {
 	port, err := strconv.Atoi(callback.Port())
 	return err == nil && port > 0 && port <= 65535
 }
+
+func extractHTTPSURL(text string) string {
+	for _, tok := range strings.Fields(text) {
+		trimmed := strings.Trim(tok, "()[]<>\"'.,;")
+		if strings.HasPrefix(trimmed, "https://") {
+			if u, err := url.Parse(trimmed); err == nil && u.Hostname() != "" && u.User == nil {
+				return trimmed
+			}
+		}
+	}
+	return ""
+}

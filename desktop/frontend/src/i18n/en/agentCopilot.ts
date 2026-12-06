@@ -117,4 +117,12 @@ export const agentCopilot = {
     "Working directory is locked here; parent traversal .. writes and shell execution are disabled",
   settingsByokFootnote:
     "Omni AI (BYOK) continues to power instant summaries, translation, and inline polish",
+  modelPickerAria: "Select or switch agent model",
+  modelFollowDefault: "Follow CLI default",
+  modelAutoShort: "CLI Default",
+  modelDefaultBadge: "Default",
+  modelSearchPlaceholder: "Search or type custom model ID…",
+  modelUseCustom: 'Use custom model "{model}"',
+  modelNoMatch: "No preset match; press Enter or type a model ID",
+  omniModelConfigureTip: "Configure Omni AI provider & model in Settings",
 } satisfies typeof zhAgentCopilot;

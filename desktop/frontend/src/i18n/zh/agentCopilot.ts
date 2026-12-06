@@ -108,4 +108,12 @@ export const agentCopilot = {
   settingsKbSafetyNote: "进程工作目录锁定于此，禁止向上越界 .. 写入或执行脚本",
   settingsByokFootnote:
     "原有 Omni AI (BYOK) 继续负责毫秒级自动摘要、翻译与选中润色",
+  modelPickerAria: "选择或切换智能体模型",
+  modelFollowDefault: "跟随 CLI 默认",
+  modelAutoShort: "CLI 默认",
+  modelDefaultBadge: "默认",
+  modelSearchPlaceholder: "搜索或输入自定义模型 ID…",
+  modelUseCustom: "使用自定义模型「{model}」",
+  modelNoMatch: "无匹配预设，可直接回车或输入模型 ID",
+  omniModelConfigureTip: "前往 AI 设置切换服务商与模型",
 };

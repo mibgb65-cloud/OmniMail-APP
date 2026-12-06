@@ -2,6 +2,12 @@ import type { AgentCredentialMode, AgentEngineId } from "./settings";
 
 export type LocalCliEngineId = Exclude<AgentEngineId, "omni">;
 
+export interface AgentModelOption {
+  id: string;
+  label: string;
+  isDefault?: boolean;
+}
+
 export interface AgentEngineStatus {
   id: LocalCliEngineId;
   name: string;
@@ -13,6 +19,8 @@ export interface AgentEngineStatus {
   credentialMode: AgentCredentialMode;
   statusSummary: string;
   errorMessage?: string;
+  defaultModel?: string;
+  models?: AgentModelOption[];
 }
 
 export interface AgentSkillMeta {

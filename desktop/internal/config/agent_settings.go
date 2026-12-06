@@ -121,6 +121,17 @@ func isSensitiveSystemDirectory(cleaned string) bool {
 	return false
 }
 
+func ValidateAgentModelID(raw string) (string, error) {
+	v := strings.TrimSpace(raw)
+	if v == "" {
+		return "", nil
+	}
+	if len(v) > 128 || !utf8.ValidString(v) || strings.IndexFunc(v, unicode.IsControl) >= 0 || strings.HasPrefix(v, "-") {
+		return "", apperr.New(apperr.CodeInvalidInput, "智能体模型标识格式无效")
+	}
+	return v, nil
+}
+
 func ValidateAgentSettingsPatch(p AppSettingsPatch) error {
 	if p.AgentActiveEngine != nil && !IsValidAgentEngine(*p.AgentActiveEngine) {
 		return apperr.New(apperr.CodeInvalidInput, "不支持的智能体引擎类型")
@@ -133,7 +144,22 @@ func ValidateAgentSettingsPatch(p AppSettingsPatch) error {
 			return err
 		}
 	}
+	for _, m := range []*string{p.AgentCodexModel, p.AgentClaudeModel, p.AgentAgyModel} {
+		if m != nil {
+			if _, err := ValidateAgentModelID(*m); err != nil {
+				return err
+			}
+		}
+	}
 	return nil
+}
+
+func applyAgentModelPatch(dst *string, src *string) {
+	if src != nil {
+		if m, err := ValidateAgentModelID(*src); err == nil {
+			*dst = m
+		}
+	}
 }
 
 func applyAgentSettingsPatch(out *AppSettings, p AppSettingsPatch) {
@@ -148,22 +174,24 @@ func applyAgentSettingsPatch(out *AppSettings, p AppSettingsPatch) {
 			out.AgentKnowledgeDir = validDir
 		}
 	}
+	applyAgentModelPatch(&out.AgentCodexModel, p.AgentCodexModel)
+	applyAgentModelPatch(&out.AgentClaudeModel, p.AgentClaudeModel)
+	applyAgentModelPatch(&out.AgentAgyModel, p.AgentAgyModel)
 }
 
 func normalizeStoredAgentSettings(s *AppSettings) {
-	if !IsValidAgentEngine(s.AgentActiveEngine) {
-		s.AgentActiveEngine = AgentEngineOmni
-	} else {
+	if IsValidAgentEngine(s.AgentActiveEngine) {
 		s.AgentActiveEngine = strings.TrimSpace(s.AgentActiveEngine)
-	}
-	if !IsValidAgentCredentialMode(s.AgentCredentialMode) {
-		s.AgentCredentialMode = AgentCredentialReuseLocal
 	} else {
+		s.AgentActiveEngine = AgentEngineOmni
+	}
+	if IsValidAgentCredentialMode(s.AgentCredentialMode) {
 		s.AgentCredentialMode = strings.TrimSpace(s.AgentCredentialMode)
-	}
-	if validDir, err := ValidateAgentKnowledgeDir(s.AgentKnowledgeDir); err == nil {
-		s.AgentKnowledgeDir = validDir
 	} else {
-		s.AgentKnowledgeDir = ""
+		s.AgentCredentialMode = AgentCredentialReuseLocal
 	}
+	s.AgentKnowledgeDir, _ = ValidateAgentKnowledgeDir(s.AgentKnowledgeDir)
+	s.AgentCodexModel, _ = ValidateAgentModelID(s.AgentCodexModel)
+	s.AgentClaudeModel, _ = ValidateAgentModelID(s.AgentClaudeModel)
+	s.AgentAgyModel, _ = ValidateAgentModelID(s.AgentAgyModel)
 }

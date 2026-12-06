@@ -65,6 +65,7 @@ import "./styles/agent-copilot.css";
 import "./styles/agent-copilot-cards.css";
 import "./styles/agent-copilot-composer.css";
 import "./styles/agent-copilot-extras.css";
+import "./styles/agent-model-picker.css";
 import "./styles/modals.css";
 import "./styles/provider-connect-modal.css";
 import "./styles/provider-connect-form.css";

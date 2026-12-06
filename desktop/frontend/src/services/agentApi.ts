@@ -34,6 +34,8 @@ const mapEngine = (raw: EngineStatusDTO): AgentEngineStatus => ({
     raw.credentialMode === "isolated" ? "isolated" : "reuse_local",
   statusSummary: raw.statusSummary,
   errorMessage: raw.errorMessage,
+  defaultModel: raw.defaultModel,
+  models: raw.models ?? [],
 });
 
 const mapSession = (raw: AgentSessionDTO): AgentSession => ({
@@ -136,6 +138,7 @@ export const agentApi = {
   async sendTurn(input: {
     sessionId: string;
     engine: LocalCliEngineId;
+    model?: string;
     prompt: string;
     skillId?: string;
     workspaceContext?: AgentWorkspaceSnapshot;

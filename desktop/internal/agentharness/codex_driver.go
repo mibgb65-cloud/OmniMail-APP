@@ -25,6 +25,7 @@ func (d *CodexDriver) Probe(ctx context.Context, credMode string, profileDir str
 		Name:           "OpenAI Codex CLI",
 		ProtocolLabel:  "codex app-server",
 		CredentialMode: credMode,
+		Models:         []EngineModelOptionDTO{},
 	}
 	bin, err := ResolveTrustedBinary(d.BinaryOverride, "codex")
 	if err != nil {
@@ -40,10 +41,14 @@ func (d *CodexDriver) Probe(ctx context.Context, credMode string, profileDir str
 	}
 	st.Version = ProbeVersionLine(ctx, bin, env, "--version")
 
-	pCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	pCtx, cancel := context.WithTimeout(ctx, 6*time.Second)
 	defer cancel()
-	authed, pErr := d.probeAuth(pCtx, bin, env, profileDir)
+	authed, defModel, models, pErr := d.probeAuthAndModels(pCtx, bin, env, profileDir)
 	st.Authenticated = authed
+	st.DefaultModel = defModel
+	if len(models) > 0 {
+		st.Models = models
+	}
 	if pErr != nil && !errors.Is(pErr, ErrLoginRequired) {
 		st.ErrorMessage = pErr.Error()
 	}
@@ -55,11 +60,13 @@ func (d *CodexDriver) Probe(ctx context.Context, credMode string, profileDir str
 	return st, nil
 }
 
-func (d *CodexDriver) probeAuth(ctx context.Context, bin string, env []string, profileDir string) (bool, error) {
+func (d *CodexDriver) probeAuthAndModels(ctx context.Context, bin string, env []string, profileDir string) (bool, string, []EngineModelOptionDTO, error) {
 	cwd, err := ResolveWorkingDir(profileDir, "")
 	if err != nil {
-		return false, err
+		return false, "", nil, err
 	}
+	var defModel string
+	var models []EngineModelOptionDTO
 	err = d.withAppServer(ctx, bin, cwd, env, codexProbeArgs(), func(rpc *stdioRPC) error {
 		if err := codexInit(rpc); err != nil {
 			return err
@@ -73,12 +80,13 @@ func (d *CodexDriver) probeAuth(ctx context.Context, bin string, env []string, p
 		if auth.Account == nil || auth.Account.Type == "" {
 			return ErrLoginRequired
 		}
+		defModel, models = codexReadModels(rpc)
 		return nil
 	})
 	if errors.Is(err, ErrLoginRequired) {
-		return false, ErrLoginRequired
+		return false, "", nil, ErrLoginRequired
 	}
-	return err == nil, err
+	return err == nil, defModel, models, err
 }
 
 func (d *CodexDriver) StartLogin(ctx context.Context, credMode string, profileDir string, openURL func(string) error) (LoginHandle, error) {

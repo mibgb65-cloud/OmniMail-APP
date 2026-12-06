@@ -50,6 +50,9 @@ export const INITIAL_SETTINGS: AppSettings = {
   agentActiveEngine: "omni",
   agentCredentialMode: "reuse_local",
   agentKnowledgeDir: "",
+  agentCodexModel: "",
+  agentClaudeModel: "",
+  agentAgyModel: "",
   autoReply: {
     enabled: false,
     accountId: "acc-gmail",
