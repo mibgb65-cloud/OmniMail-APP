@@ -103,4 +103,11 @@ it("hides WindowControls and renders ⌘K on darwin while keeping WindowControls
   expect(document.querySelector(".topbar-kbd")?.textContent?.trim()).toBe(
     "Ctrl K",
   );
+  expect(document.querySelector(".topbar-mcp-live-chip")).toBeNull();
+  expect(
+    document.getElementById("global-agent-toggle")?.textContent?.trim(),
+  ).toBe("");
+  expect(document.querySelector(".topbar-lang-btn")?.textContent?.trim()).toBe(
+    "",
+  );
 });

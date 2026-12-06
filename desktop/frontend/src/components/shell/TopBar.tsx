@@ -5,7 +5,7 @@ import { BrandLogo } from "../common/BrandLogo";
 import { CalendarCountdown } from "../calendar/CalendarCountdown";
 import { Icon } from "../common/Icon";
 import { Tooltip } from "../common/Tooltip";
-import { TopBarAgentToggle, TopBarMcpLiveChip } from "./TopBarAgentControls";
+import { TopBarAgentToggle } from "./TopBarAgentControls";
 import { TopBarSyncChip } from "./TopBarSyncChip";
 import { TopBarUpdateChip } from "./TopBarUpdateChip";
 import { TopBarSearch } from "./TopBarSearch";
@@ -16,7 +16,6 @@ export function TopBar() {
   const { t } = useI18n();
   const { settings } = workspace;
   const isCompact = viewport === "compact";
-  const isLaptop = viewport === "laptop";
   const isMac = isMacClient(updateStore.buildInfo.platform);
   const nativeFrame = usesNativeWindowFrame(updateStore.buildInfo.platform);
 
@@ -42,7 +41,6 @@ export function TopBar() {
         </button>
 
         <TopBarSyncChip />
-        <TopBarMcpLiveChip />
         {!isCompact && <CalendarCountdown />}
       </div>
 
@@ -53,27 +51,24 @@ export function TopBar() {
         <TopBarAgentToggle isMac={isMac} />
 
         {!isCompact && (
-          <Tooltip label={t("topbar.switchLanguage")}>
+          <Tooltip
+            label={`${t("topbar.switchLanguage")} · ${
+              settings.language === "zh-CN"
+                ? t("topbar.langLabelFullEn")
+                : t("topbar.langLabelFullZh")
+            }`}
+          >
             <button
               type="button"
-              className="btn btn-secondary topbar-lang-btn"
+              className="icon-btn icon-btn-bordered topbar-lang-btn"
+              aria-label={t("topbar.switchLanguage")}
               onClick={() =>
                 workspace.updateSettings({
                   language: settings.language === "zh-CN" ? "en-US" : "zh-CN",
                 })
               }
             >
-              <Icon name="globe" size={14} />
-              <span>
-                {settings.language === "zh-CN"
-                  ? isLaptop
-                    ? t("topbar.langLabelShortZh")
-                    : t("topbar.langLabelFullZh")
-                  : isLaptop
-                    ? t("topbar.langLabelShortEn")
-                    : t("topbar.langLabelFullEn")}
-              </span>
-              {!isLaptop && <Icon name="chevronDown" size={12} />}
+              <Icon name="globe" size={15} />
             </button>
           </Tooltip>
         )}

@@ -56,7 +56,14 @@ func TestCodexAntigravityAndClaudeDriversWithMockSubprocesses(t *testing.T) {
 	profDir := t.TempDir()
 	t.Setenv("OMNIMAIL_AGENT_BIN_PREFIX_ARGS", "-test.run=TestHelperProcess --")
 
-	// 1. CodexDriver: JSON-RPC stdio 流式增量 + 工具轨迹 + 实时中断
+	// 1. CodexDriver: 点分 MCP 参数 + 回环 NO_PROXY + JSON-RPC stdio 流式增量 + 实时中断
+	args := strings.Join(codexTurnArgs("http://127.0.0.1:42891/mcp"), " ")
+	if !strings.Contains(args, `mcp_servers.omnimail.url="http://127.0.0.1:42891/mcp"`) || strings.Contains(args, "mcp_servers={omnimail") {
+		t.Fatalf("codexTurnArgs 必须使用点分 TOML 键避免被解析为纯字符串: %s", args)
+	}
+	if envJoined := strings.Join(BuildSanitizedEnv(), "\n"); !strings.Contains(envJoined, "NO_PROXY=") || !strings.Contains(envJoined, "127.0.0.1") {
+		t.Fatalf("BuildSanitizedEnv 必须确保 127.0.0.1 回环绕过代理: %s", envJoined)
+	}
 	t.Setenv("GO_AGENTHARNESS_MOCK_MODE", "codex")
 	codex := &CodexDriver{BinaryOverride: selfExe}
 	st, err := codex.Probe(context.Background(), config.AgentCredentialReuseLocal, profDir)

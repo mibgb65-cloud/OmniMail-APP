@@ -98,16 +98,12 @@
 
 .topbar-lang-btn,
 .topbar-settings-btn {
+  width: 32px;
   height: 32px;
   border-radius: 8px;
   background: var(--bg-surface);
 }
-.topbar-lang-btn {
-  padding: 0 10px;
-  font-size: 12px;
-}
 .topbar-settings-btn {
-  width: 32px;
   position: relative;
 }
 .theme-segmented {

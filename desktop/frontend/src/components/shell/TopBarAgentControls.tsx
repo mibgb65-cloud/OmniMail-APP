@@ -4,26 +4,12 @@ import { engineDisplayLabel } from "../../state/agentTurnMerge";
 import { Icon } from "../common/Icon";
 import { Tooltip } from "../common/Tooltip";
 
-export function TopBarMcpLiveChip() {
-  const { viewport, agentStore } = useApp();
-  const { t } = useI18n();
-  if (viewport === "compact" || !agentStore?.mcpSessionLive) return null;
-
-  const engine = engineDisplayLabel(agentStore.activeEngine ?? "omni");
-  return (
-    <span className="topbar-mcp-live-chip" role="status">
-      <span className="topbar-mcp-live-dot" aria-hidden="true" />
-      <span>{t("agentCopilot.mcpLiveChip", { engine })}</span>
-    </span>
-  );
-}
-
 export function TopBarAgentToggle({ isMac }: { isMac: boolean }) {
-  const { viewport, workspace, aiStore, agentStore } = useApp();
+  const { workspace, aiStore, agentStore } = useApp();
   const { t } = useI18n();
-  const isCompact = viewport === "compact";
   const activeEngine = agentStore?.activeEngine ?? "omni";
   const aiOpen = Boolean(aiStore?.aiOpen);
+  const mcpLive = Boolean(agentStore?.mcpSessionLive);
   const engine = engineDisplayLabel(activeEngine);
   const label =
     activeEngine === "omni"
@@ -32,12 +18,13 @@ export function TopBarAgentToggle({ isMac }: { isMac: boolean }) {
   const shortcut = isMac ? "⌘J" : "Ctrl+J";
 
   return (
-    <Tooltip label={t("agentCopilot.topbarToggleTip")} shortcut={shortcut}>
+    <Tooltip label={label} shortcut={shortcut}>
       <button
         type="button"
         id="global-agent-toggle"
-        className="topbar-agent-btn"
+        className="icon-btn icon-btn-bordered topbar-agent-btn"
         data-active={aiOpen ? "true" : undefined}
+        data-live={mcpLive ? "true" : undefined}
         aria-controls="mail-ai-pane"
         aria-expanded={aiOpen}
         aria-label={label}
@@ -46,10 +33,9 @@ export function TopBarAgentToggle({ isMac }: { isMac: boolean }) {
           aiStore?.setAiOpen((v) => !v);
         }}
       >
-        <Icon name="sparkle" size={14} />
-        {!isCompact && <span>{label}</span>}
-        {viewport === "wide" && (
-          <kbd className="topbar-agent-kbd">{shortcut}</kbd>
+        <Icon name="sparkle" size={15} />
+        {mcpLive && (
+          <span className="topbar-agent-live-dot" aria-hidden="true" />
         )}
       </button>
     </Tooltip>

@@ -7,11 +7,12 @@ import (
 
 func codexEnsureThread(rpc *stdioRPC, req TurnRequest, cwd string) (string, error) {
 	devInstr := BuildSystemPrompt(req.KnowledgeDir, req.SkillID, req.SkillPrompt)
-	mcpCfg := map[string]any{
-		"omnimail": map[string]any{
-			"transport": "http",
-			"url":       req.McpEndpointURL,
-			"headers":   map[string]string{"Authorization": "Bearer " + req.McpBearerToken},
+	threadCfg := map[string]any{
+		"mcp_servers": map[string]any{
+			"omnimail": map[string]any{
+				"url":                  req.McpEndpointURL,
+				"bearer_token_env_var": bearerEnvVarName,
+			},
 		},
 	}
 	threadID := strings.TrimSpace(req.RemoteSessionID)
@@ -22,7 +23,7 @@ func codexEnsureThread(rpc *stdioRPC, req TurnRequest, cwd string) (string, erro
 			} `json:"thread"`
 		}
 		if err := rpc.call("thread/resume", map[string]any{
-			"threadId": threadID, "sandbox": "read-only", "approvalPolicy": "never", "mcpServers": mcpCfg,
+			"threadId": threadID, "sandbox": "read-only", "approvalPolicy": "never", "config": threadCfg,
 		}, false, &resumed, nil); err == nil && resumed.Thread.ID != "" {
 			return resumed.Thread.ID, nil
 		}
@@ -34,7 +35,7 @@ func codexEnsureThread(rpc *stdioRPC, req TurnRequest, cwd string) (string, erro
 	}
 	if err := rpc.call("thread/start", map[string]any{
 		"sandbox": "read-only", "approvalPolicy": "never", "cwd": cwd,
-		"developerInstructions": devInstr, "mcpServers": mcpCfg,
+		"developerInstructions": devInstr, "config": threadCfg,
 	}, false, &started, nil); err != nil || started.Thread.ID == "" {
 		return "", ErrProtocolFailed
 	}
