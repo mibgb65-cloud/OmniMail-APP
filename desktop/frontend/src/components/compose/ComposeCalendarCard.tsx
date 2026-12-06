@@ -6,6 +6,7 @@ import { isWailsDesktop } from "../../state/storageHelpers";
 import type { ComposeDraftState } from "../../types/settings";
 import { CalendarEventFields } from "../calendar/CalendarEventFields";
 import "../calendar/calendar.css";
+import "../calendar/calendar-cards.css";
 
 export function composeRecipientOrCalendarIssue(draft: ComposeDraftState) {
   const invite = draft.calendarInvite;
@@ -64,16 +65,16 @@ export function ComposeCalendarCard() {
       : undefined);
   return (
     <section className="cal-compose-card">
-      <header className="cal-row">
+      <header className="cal-row cal-compose-head">
         <strong>{t("calendar.composeHeading")}</strong>
         <button
           type="button"
-          className="btn btn-ghost btn-sm"
+          className="cal-compose-remove"
           onClick={() =>
             composeStore.updateDraft({ calendarInvite: undefined })
           }
         >
-          {t("calendar.remove")}
+          {t("calendar.remove")} ×
         </button>
       </header>
       <CalendarEventFields
@@ -84,13 +85,17 @@ export function ComposeCalendarCard() {
         }
       />
       {issue && (
-        <span
-          className="cal-inline-status"
+        <div
+          className="cal-compose-status"
           data-status={issue === "calendar.free" ? "accepted" : "conflict"}
           role="status"
         >
-          {t(issue)}
-        </span>
+          <span>
+            {issue === "calendar.free" ? "● " : "⚠ "}
+            {t(issue)}
+          </span>
+          <code>RSVP=TRUE</code>
+        </div>
       )}
     </section>
   );

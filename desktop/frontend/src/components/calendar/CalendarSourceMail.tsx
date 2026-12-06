@@ -5,6 +5,7 @@ import { useOptionalChatView } from "../../state/ChatViewContext";
 import { notificationFolder } from "../../state/notificationMailAnchor";
 import { openOriginalMailFromChat } from "../../state/openOriginalMailFromChat";
 import type { FolderId } from "../../types/mail";
+import { Icon } from "../common/Icon";
 import type { CalendarEvent } from "./calendarEvents";
 
 export function CalendarSourceMail({
@@ -44,18 +45,31 @@ export function CalendarSourceMail({
       })
       .catch(onError);
   };
+  const shortMsgId =
+    event.messageId.length > 12
+      ? `${event.messageId.slice(0, 10)}…`
+      : event.messageId;
+
   return (
-    <section className="cal-detail-card">
-      <h3>{t("calendar.sourceMail")}</h3>
-      <p>{event.mailSubject}</p>
-      <p className="text-muted">{event.mailSnippet}</p>
-      <div className="cal-action-group">
+    <section className="cal-detail-card cal-source-mail-card">
+      <header className="cal-row cal-source-mail-head">
+        <h3>{t("calendar.sourceMail")}</h3>
+        <code title={event.messageId}>{shortMsgId}</code>
+      </header>
+      {event.mailSubject && (
+        <strong className="cal-source-subject">{event.mailSubject}</strong>
+      )}
+      {event.mailSnippet && (
+        <p className="cal-source-snippet">{event.mailSnippet}</p>
+      )}
+      <div className="cal-source-actions">
         <button
           type="button"
-          className="btn btn-secondary btn-sm"
+          className="btn btn-sm cal-open-mail-btn"
           onClick={openSource}
         >
-          {t("calendar.openMail")}
+          <Icon name="external" size={12} />
+          <span className="truncate">{t("calendar.openMail")}</span>
         </button>
         {chat && (
           <button
@@ -63,7 +77,7 @@ export function CalendarSourceMail({
             className="btn btn-secondary btn-sm"
             onClick={openChat}
           >
-            {t("calendar.openChat")}
+            <span className="truncate">{t("calendar.openChat")}</span>
           </button>
         )}
       </div>

@@ -30,6 +30,62 @@ export function newInvite(at?: Date): ComposeCalendarInput {
   };
 }
 
+export function newInviteAtHour(day: Date, hour: number): ComposeCalendarInput {
+  const start = new Date(
+    day.getFullYear(),
+    day.getMonth(),
+    day.getDate(),
+    Math.min(23, Math.max(0, hour)),
+    0,
+    0,
+    0,
+  );
+  return {
+    enabled: true,
+    startAtMs: start.getTime(),
+    endAtMs: start.getTime() + 3600000,
+    timezone: browserZone(),
+  };
+}
+
+export function isoWeekNumber(at: Date): number {
+  const utc = new Date(Date.UTC(at.getFullYear(), at.getMonth(), at.getDate()));
+  const dayNum = utc.getUTCDay() || 7;
+  utc.setUTCDate(utc.getUTCDate() + 4 - dayNum);
+  const yearStart = new Date(Date.UTC(utc.getUTCFullYear(), 0, 1));
+  return Math.ceil(((utc.getTime() - yearStart.getTime()) / 86400000 + 1) / 7);
+}
+
+export function utcOffsetLabels(at = new Date()): { utc: string; gmt: string } {
+  const totalMin = -at.getTimezoneOffset();
+  const sign = totalMin >= 0 ? "+" : "-";
+  const abs = Math.abs(totalMin);
+  const hh = Math.floor(abs / 60);
+  const mm = abs % 60;
+  const tail = mm ? `:${String(mm).padStart(2, "0")}` : "";
+  return {
+    utc: `UTC${sign}${String(hh).padStart(2, "0")}${tail}`,
+    gmt: `GMT${sign}${hh}${tail}`,
+  };
+}
+
+export function dateLeafParts(
+  atMs: number,
+  allDay: boolean,
+  locale: string,
+): { month: string; day: string } {
+  const d = new Date(atMs);
+  const dayNum = allDay ? d.getUTCDate() : d.getDate();
+  const monthText = new Intl.DateTimeFormat(locale, {
+    month: "short",
+    timeZone: allDay ? "UTC" : undefined,
+  }).format(d);
+  return {
+    month: locale.startsWith("en") ? monthText.toUpperCase() : monthText,
+    day: String(dayNum).padStart(2, "0"),
+  };
+}
+
 export function inputDate(at: number, allDay: boolean) {
   if (!at) return "";
   const d = new Date(at);
@@ -82,5 +138,5 @@ export function eventTime(
     minute: "2-digit",
     hour12: false,
   });
-  return `${formatter.format(start)} – ${formatter.format(end)}`;
+  return `${formatter.format(start)}–${formatter.format(end)}`;
 }

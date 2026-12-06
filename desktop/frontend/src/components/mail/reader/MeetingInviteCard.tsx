@@ -7,6 +7,7 @@ import type { MeetingInvite } from "../../../types/mail";
 import { Icon } from "../../common/Icon";
 import { CalendarJoinActions } from "../../calendar/CalendarJoinActions";
 import "../../calendar/calendar.css";
+import "../../calendar/calendar-cards.css";
 
 const states = ["accepted", "tentative", "declined"] as const;
 type ResponseStatus = (typeof states)[number];

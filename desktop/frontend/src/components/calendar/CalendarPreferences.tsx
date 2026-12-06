@@ -6,9 +6,9 @@ export function CalendarPreferences() {
   const { t } = useI18n();
   const { workspace } = useApp();
   return (
-    <div className="cal-preferences">
-      <div className="cal-row">
-        {t("calendar.reminders")}
+    <footer className="cal-preferences">
+      <div className="cal-row cal-pref-row">
+        <span>{t("calendar.reminders")}</span>
         <ToggleSwitch
           ariaLabel={t("calendar.reminders")}
           checked={Boolean(workspace.settings.calendarReminders)}
@@ -17,8 +17,8 @@ export function CalendarPreferences() {
           }
         />
       </div>
-      <div className="cal-row">
-        {t("calendar.countdown")}
+      <div className="cal-row cal-pref-row">
+        <span>{t("calendar.countdown")}</span>
         <ToggleSwitch
           ariaLabel={t("calendar.countdown")}
           checked={workspace.settings.calendarCountdown !== false}
@@ -27,6 +27,6 @@ export function CalendarPreferences() {
           }
         />
       </div>
-    </div>
+    </footer>
   );
 }

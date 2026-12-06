@@ -25,12 +25,13 @@ export function CalendarJoinActions({
     <>
       <button
         type="button"
-        className={`btn btn-sm ${primary ? "btn-primary" : "btn-secondary"}`}
+        className={`btn btn-sm ${primary ? "cal-join-primary" : "btn-secondary"}`}
         onClick={() =>
           workspace.setOverlay({ type: "external-link", url: link })
         }
       >
-        <Icon name="video" size={13} /> {t("calendar.join")}
+        <Icon name="external" size={13} />
+        <span>{t("calendar.join")}</span>
       </button>
       <button
         type="button"
