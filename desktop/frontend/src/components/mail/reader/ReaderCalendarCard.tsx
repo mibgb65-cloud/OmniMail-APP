@@ -2,6 +2,8 @@ import { useApp } from "../../../state/AppContext";
 import type { MailItem } from "../../../types/mail";
 import { AiScheduleSuggestionCard } from "../../calendar/AiScheduleSuggestionCard";
 import { MeetingInviteCard } from "./MeetingInviteCard";
+import "../../calendar/calendar.css";
+import "../../calendar/calendar-cards.css";
 
 export function ReaderCalendarCard({ mail }: { mail: MailItem }) {
   const { aiStore } = useApp();

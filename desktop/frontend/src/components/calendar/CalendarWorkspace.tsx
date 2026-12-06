@@ -1,13 +1,17 @@
 import { useEffect, useState } from "react";
+import type { ComposeCalendarInput } from "../../../bindings/omnimail/internal/mailproto/models";
 import { useI18n } from "../../i18n";
 import { useApp } from "../../state/AppContext";
 import { CalendarDetails } from "./CalendarDetails";
+import { CalendarNoteModal } from "./CalendarNoteModal";
 import { CalendarSidebar } from "./CalendarSidebar";
+import { CalendarStageHeader } from "./CalendarStageHeader";
 import { CalendarTimeline } from "./CalendarTimeline";
-import { shiftDay } from "./calendarDates";
+import { newInvite, newInviteAtHour, shiftDay } from "./calendarDates";
 import {
   calendarDays,
   eventKey,
+  eventSourceBucket,
   useCalendarEvents,
   type CalendarMode,
 } from "./calendarEvents";
@@ -16,9 +20,15 @@ import {
   useCalendarSearch,
   useCalendarTarget,
 } from "./calendarNavigation";
+import { resolveEventSourceTag } from "./calendarSources";
 import "./calendar.css";
+import "./calendar-sidebar.css";
 import "./calendar-timeline.css";
+import "./calendar-items.css";
+import "./calendar-month-agenda.css";
+import "./calendar-details.css";
 import "./calendar-components.css";
+import "./calendar-cards.css";
 
 export function CalendarWorkspace({
   readOnly = false,
@@ -57,10 +67,18 @@ function CalendarSpace({
   const [mode, setMode] = useState<CalendarMode>(() => initialMode ?? "week");
   const [selected, setSelected] = useState("");
   const [hidden, setHidden] = useState<string[]>([]);
+  const [note, setNote] = useState<ComposeCalendarInput>();
+
+  const localAccount =
+    workspace.accounts.find(
+      (a) => a.id === workspace.settings.defaultSendAccountId,
+    )?.id ?? workspace.accounts[0]?.id;
+
   useEffect(() => {
     if (!readOnly)
       setSelectedCalendarDate(workspace.activeProfileId, selectedDay);
   }, [readOnly, selectedDay, workspace.activeProfileId]);
+
   const query = useCalendarSearch(workspace.activeProfileId)
     .trim()
     .toLocaleLowerCase(lang);
@@ -73,11 +91,7 @@ function CalendarSpace({
   );
   const matches = items.filter(
     (ev) =>
-      !hidden.includes(
-        ev.source === "ai_extracted" || ev.source === "manual"
-          ? ev.source
-          : ev.accountId,
-      ) &&
+      !hidden.includes(eventSourceBucket(ev)) &&
       (!query ||
         [
           ev.title,
@@ -93,19 +107,16 @@ function CalendarSpace({
     matches.find((ev) => eventKey(ev) === selected) ??
     matches.find((ev) => ev.uid === initialSelection) ??
     matches[0];
-  const shift = (by: number) => {
-    if (mode === "month")
-      setSelectedDay(
-        new Date(selectedDay.getFullYear(), selectedDay.getMonth() + by, 1),
-      );
-    else setSelectedDay(shiftDay(selectedDay, by * 7));
-  };
-  const period = new Intl.DateTimeFormat(
-    lang,
-    mode === "month"
-      ? { month: "long", year: "numeric" }
-      : { month: "short", day: "numeric" },
-  );
+  const conflictCount = matches.filter(
+    (ev) => ev.conflict && ev.method !== "CANCEL",
+  ).length;
+  const shift = (by: number) =>
+    setSelectedDay(
+      mode === "month"
+        ? new Date(selectedDay.getFullYear(), selectedDay.getMonth() + by, 1)
+        : shiftDay(selectedDay, by * 7),
+    );
+
   return (
     <section
       className="calendar-workspace"
@@ -120,46 +131,18 @@ function CalendarSpace({
         hidden={hidden}
         onHidden={setHidden}
         onSelect={setSelected}
+        canCreateLocal={Boolean(localAccount)}
+        onOpenLocalNote={() => setNote(newInvite(selectedDay))}
       />
       <div className="panel-card cal-main">
-        <header className="cal-row cal-main-head">
-          <div className="cal-row">
-            <button
-              type="button"
-              className="btn btn-secondary btn-sm"
-              aria-label={t("calendar.prev")}
-              onClick={() => shift(-1)}
-            >
-              ‹
-            </button>
-            <strong>
-              {mode === "month"
-                ? period.format(selectedDay)
-                : `${period.format(days[0])} – ${period.format(days.at(-1)!)}`}
-            </strong>
-            <button
-              type="button"
-              className="btn btn-secondary btn-sm"
-              aria-label={t("calendar.next")}
-              onClick={() => shift(1)}
-            >
-              ›
-            </button>
-          </div>
-          <div className="cal-switch" aria-label={t("calendar.nav")}>
-            {(["month", "week", "agenda"] as const).map((value) => (
-              <button
-                type="button"
-                key={value}
-                aria-pressed={mode === value}
-                className="btn btn-ghost btn-sm"
-                onClick={() => setMode(value)}
-              >
-                {t(`calendar.${value}`)}
-              </button>
-            ))}
-          </div>
-        </header>
+        <CalendarStageHeader
+          selectedDay={selectedDay}
+          days={days}
+          mode={mode}
+          conflictCount={conflictCount}
+          onShift={shift}
+          onMode={setMode}
+        />
         {loading || failed ? (
           <p className="cal-empty" role="status">
             {t(failed ? "calendar.failed" : "calendar.loading")}
@@ -171,11 +154,36 @@ function CalendarSpace({
             selectedDay={selectedDay}
             events={matches}
             selected={active && eventKey(active)}
+            sourceLabel={(ev) =>
+              resolveEventSourceTag(
+                ev,
+                workspace.accounts,
+                lang,
+                "AI",
+                t("calendar.manualSource"),
+              )
+            }
             onPick={(event) => setSelected(eventKey(event))}
+            onPickDay={setSelectedDay}
+            onCreateSlot={
+              localAccount
+                ? (d, hr) => setNote(newInviteAtHour(d, hr))
+                : undefined
+            }
           />
         )}
       </div>
-      <CalendarDetails event={active} />
+      <CalendarDetails
+        event={active}
+        canCreateLocal={Boolean(localAccount)}
+        onCreateLocal={() => setNote(newInvite(selectedDay))}
+      />
+      <CalendarNoteModal
+        note={note}
+        accountId={localAccount}
+        onChange={setNote}
+        onClose={() => setNote(undefined)}
+      />
     </section>
   );
 }

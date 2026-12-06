@@ -1,0 +1,102 @@
+.cal-compose-card,
+.cal-suggestion {
+  display: grid;
+  gap: 8px;
+  background: var(--cal-compose-card);
+  border: 1px solid var(--cal-compose-card-border);
+  border-radius: 12px;
+  padding: 11px 12px;
+  margin: 8px 12px;
+}
+.cal-compose-remove {
+  font-size: 11.5px;
+  color: var(--cal-event-cancelled-ink);
+}
+.cal-compose-status {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 5px 9px;
+  border-radius: 8px;
+  font-size: 11.5px;
+  font-weight: 600;
+  background: var(--cal-event-local);
+  border: 1px solid var(--cal-event-local-border);
+  color: var(--cal-event-local-ink);
+}
+.cal-compose-status[data-status="conflict"] {
+  background: var(--cal-event-conflict);
+  border-color: var(--cal-event-conflict-border);
+  color: var(--cal-event-conflict-ink);
+}
+.cal-compose-status code {
+  font: 10px var(--font-mono);
+}
+.cal-suggestion {
+  margin-inline: 0;
+  background: var(--cal-event-ai);
+  border-color: var(--cal-event-ai-border);
+}
+.ics-card[data-status="cancelled"] {
+  background: var(--cal-event-cancelled);
+  border-color: var(--cal-event-cancelled-border);
+}
+.cal-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.cal-fields label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  font-size: 12px;
+}
+.cal-field-wide {
+  grid-column: 1 / -1;
+}
+.cal-fields input:not([type="checkbox"]),
+.cal-fields textarea,
+.cal-zone {
+  color: var(--text-ink);
+  border: 1px solid var(--border-default);
+  background: var(--bg-card);
+  border-radius: 7px;
+  padding: 6px 9px;
+  width: 100%;
+  min-width: 0;
+}
+.cal-inline-status {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--border-default);
+  border-radius: 999px;
+  padding: 2px 8px;
+  font-size: 11px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.cal-inline-status[data-status="conflict"],
+.cal-inline-status[data-status="tentative"] {
+  background: var(--cal-event-conflict);
+  border-color: var(--cal-event-conflict-border);
+  color: var(--cal-event-conflict-ink);
+}
+.cal-inline-status[data-status="accepted"],
+.cal-inline-status[data-status="organizer"],
+.cal-inline-status[data-status="local"] {
+  background: var(--cal-event-accepted);
+  border-color: var(--cal-event-accepted-border);
+  color: var(--cal-event-accepted-ink);
+}
+.cal-inline-status[data-status="cancelled"],
+.cal-inline-status[data-status="declined"] {
+  background: var(--cal-event-cancelled);
+  border-color: var(--cal-event-cancelled-border);
+  color: var(--cal-event-cancelled-ink);
+}
+.cal-toolbar-invite[aria-pressed="true"] {
+  border-color: var(--cal-event-accepted-border);
+  color: var(--cal-event-accepted-ink);
+}

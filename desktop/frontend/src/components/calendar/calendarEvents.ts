@@ -10,6 +10,12 @@ export type CalendarMode = "month" | "week" | "agenda";
 export const eventKey = (event: CalendarEvent) =>
   `${event.accountId}/${event.uid}`;
 
+export function eventSourceBucket(event: CalendarEvent): string {
+  if (event.source === "ai_extracted") return "ai_extracted";
+  if (event.source === "manual" || event.source === "agent") return "manual";
+  return event.accountId;
+}
+
 export function calendarDays(at: Date, mode: CalendarMode) {
   const start =
     mode === "month"
@@ -34,8 +40,9 @@ export function eventsOnDay(items: CalendarEvent[], day: Date) {
 export function eventStatus(event: CalendarEvent) {
   if (event.method === "CANCEL") return "cancelled";
   if (event.conflict) return "conflict";
-  if (event.source === "ai_extracted") return "ai";
-  return event.rsvp;
+  if (event.source === "ai_extracted" || event.source === "agent") return "ai";
+  if (event.source === "manual") return "local";
+  return event.rsvp || "accepted";
 }
 
 // 每组相互重叠的事件独立分列；不重叠的事件恢复整列宽度。

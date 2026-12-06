@@ -1,17 +1,18 @@
-import { useState } from "react";
-import * as MailService from "../../../bindings/omnimail/services/mailservice";
-import type { ComposeCalendarInput } from "../../../bindings/omnimail/internal/mailproto/models";
+import { useMemo, useState, type CSSProperties } from "react";
 import { useI18n } from "../../i18n";
-import { parseBackendError } from "../../services/backendClient";
 import { useApp } from "../../state/AppContext";
 import { Icon } from "../common/Icon";
-import { Checkbox } from "../common/Checkbox";
-import { ModalShell } from "../common/ModalShell";
-import { CalendarRsvpButtons } from "./CalendarRsvpButtons";
-import { CalendarEventFields } from "./CalendarEventFields";
+import { Tooltip } from "../common/Tooltip";
+import { FadeScroll } from "../common/scroll-fade/FadeScroll";
 import { CalendarMiniMonth } from "./CalendarMiniMonth";
-import { eventTime, newInvite } from "./calendarDates";
-import { eventKey, type CalendarEvent } from "./calendarEvents";
+import { CalendarPendingQueue } from "./CalendarPendingQueue";
+import { dayKey, newInvite } from "./calendarDates";
+import { eventsOnDay, type CalendarEvent } from "./calendarEvents";
+import {
+  buildCalendarLayers,
+  partitionAccountLayers,
+  type CalendarLayerItem,
+} from "./calendarSources";
 
 export function CalendarSidebar({
   day,
@@ -21,6 +22,8 @@ export function CalendarSidebar({
   hidden,
   onHidden,
   onSelect,
+  canCreateLocal,
+  onOpenLocalNote,
 }: {
   day: Date;
   onDay: (day: Date) => void;
@@ -29,144 +32,141 @@ export function CalendarSidebar({
   hidden: string[];
   onHidden: (next: string[]) => void;
   onSelect: (key: string) => void;
+  canCreateLocal: boolean;
+  onOpenLocalNote: () => void;
 }) {
-  const { workspace, composeStore, toastStore } = useApp();
+  const { workspace, composeStore } = useApp();
   const { t, lang } = useI18n();
-  const [note, setNote] = useState<ComposeCalendarInput>();
-  const [saving, setSaving] = useState(false);
-  const localAccount =
-    workspace.accounts.find(
-      (a) => a.id === workspace.settings.defaultSendAccountId,
-    )?.id ?? workspace.accounts[0]?.id;
+  const [accountsExpanded, setAccountsExpanded] = useState(false);
+
   const pending = visible.filter(
     (ev) => ev.rsvp === "pending" && ev.method === "REQUEST" && ev.messageId,
   );
-  const sources = [
-    ...workspace.accounts.map((a) => ({ id: a.id, label: a.name || a.email })),
-    { id: "ai_extracted", label: t("calendar.aiSource") },
-    { id: "manual", label: t("calendar.manualSource") },
-  ];
-  const sourceFor = (event: CalendarEvent) =>
-    event.source === "ai_extracted" || event.source === "manual"
-      ? event.source
-      : event.accountId;
-  const save = () => {
-    if (!note || !localAccount) return;
-    setSaving(true);
-    void MailService.SaveCalendarNote(localAccount, "", note)
-      .then(() => setNote(undefined))
-      .catch((error) =>
-        toastStore.pushToast({
-          tone: "danger",
-          title: t("calendar.failed"),
-          detail: parseBackendError(error).message,
-        }),
-      )
-      .finally(() => setSaving(false));
+
+  const eventDaySet = useMemo(() => {
+    const days = new Set<string>();
+    const monthDays = Array.from(
+      { length: 42 },
+      (_, idx) => new Date(day.getFullYear(), day.getMonth(), idx - 6),
+    );
+    for (const d of monthDays) {
+      if (eventsOnDay(visible, d).length > 0) days.add(dayKey(d));
+    }
+    return days;
+  }, [day, visible]);
+
+  const { accountLayers, specialLayers } = useMemo(
+    () =>
+      buildCalendarLayers(
+        workspace.accounts,
+        items,
+        lang,
+        t("calendar.aiSource"),
+        t("calendar.manualSource"),
+      ),
+    [items, lang, t, workspace.accounts],
+  );
+
+  const { visibleAccounts, collapsedCount } = partitionAccountLayers(
+    accountLayers,
+    hidden,
+    accountsExpanded,
+  );
+
+  const toggleLayer = (id: string) =>
+    onHidden(
+      hidden.includes(id) ? hidden.filter((x) => x !== id) : [...hidden, id],
+    );
+
+  const renderLayerRow = (layer: CalendarLayerItem) => {
+    const checked = !hidden.includes(layer.id);
+    return (
+      <Tooltip key={layer.id} label={layer.tooltip} placement="right">
+        <button
+          type="button"
+          role="checkbox"
+          aria-checked={checked}
+          aria-label={layer.label}
+          className="cal-source-row"
+          data-checked={checked}
+          style={{ "--layer-swatch": layer.swatch } as CSSProperties}
+          onClick={() => toggleLayer(layer.id)}
+        >
+          <span className="cal-source-swatch" aria-hidden="true">
+            {checked && <Icon name="check" size={10} />}
+          </span>
+          <span className="cal-source-label truncate">{layer.label}</span>
+          <span className="cal-source-count" data-nonzero={layer.count > 0}>
+            {layer.count}
+          </span>
+        </button>
+      </Tooltip>
+    );
   };
+
   return (
     <aside className="panel-card cal-side">
-      <CalendarMiniMonth day={day} onPick={onDay} />
-      <div className="cal-row cal-create">
-        <button
-          type="button"
-          className="btn btn-primary btn-sm"
-          onClick={() =>
-            composeStore.openNewCompose(undefined, undefined, newInvite(day))
-          }
-        >
-          <Icon name="calendar" size={14} /> {t("calendar.newEvent")}
-        </button>
-        <button
-          type="button"
-          className="btn btn-secondary btn-sm"
-          aria-label={t("calendar.newNote")}
-          title={t("calendar.newNote")}
-          disabled={!localAccount}
-          onClick={() => setNote(newInvite(day))}
-        >
-          +
-        </button>
-      </div>
-      <div className="cal-row cal-subhead">
-        <strong>{t("calendar.layers")}</strong>
-        <button
-          type="button"
-          className="btn btn-ghost btn-sm"
-          onClick={() => onHidden([])}
-        >
-          {t("calendar.allSources")}
-        </button>
-      </div>
-      {sources.map(({ id, label }) => (
-        <div className="cal-source" key={id}>
-          <Checkbox
-            size="sm"
-            ariaLabel={label}
-            checked={!hidden.includes(id)}
-            onChange={() =>
-              onHidden(
-                hidden.includes(id)
-                  ? hidden.filter((x) => x !== id)
-                  : [...hidden, id],
-              )
-            }
-          />
-          <span>{label}</span>
-          <small>{items.filter((ev) => sourceFor(ev) === id).length}</small>
-        </div>
-      ))}
-      <h3 className="cal-subhead">
-        {t("calendar.pendingQueue")}{" "}
-        <span className="pill pill-warning">{pending.length}</span>
-      </h3>
-      {pending.length === 0 && (
-        <p className="text-xs text-muted">{t("calendar.noPending")}</p>
-      )}
-      {pending.map((ev) => (
-        <article
-          key={eventKey(ev)}
-          className="cal-pending"
-          data-status={ev.conflict ? "conflict" : "pending"}
-        >
-          <button
-            type="button"
-            className="cal-event-link"
-            onClick={() => onSelect(eventKey(ev))}
-          >
-            {ev.title}
-          </button>
-          <small>
-            {eventTime(ev.startAtMs, ev.endAtMs, ev.isAllDay, lang)}
-          </small>
-          <CalendarRsvpButtons event={ev} />
-        </article>
-      ))}
-      {note && (
-        <ModalShell
-          heading={t("calendar.newNote")}
-          onClose={() => {
-            if (!saving) setNote(undefined);
-          }}
-          footer={
+      <CalendarMiniMonth
+        day={day}
+        eventDaySet={eventDaySet}
+        canCreateLocal={canCreateLocal}
+        onPick={onDay}
+        onNewInvite={() =>
+          composeStore.openNewCompose(undefined, undefined, newInvite(day))
+        }
+        onNewLocal={onOpenLocalNote}
+      />
+
+      <FadeScroll className="cal-side-scroll" label={t("calendar.layers")}>
+        <section className="cal-side-section">
+          <div className="cal-row cal-section-head">
+            <strong>{t("calendar.layers")}</strong>
             <button
               type="button"
-              className="btn btn-primary"
-              disabled={
-                saving ||
-                !note.title?.trim() ||
-                !note.startAtMs ||
-                note.endAtMs <= note.startAtMs
-              }
-              onClick={save}
+              className="cal-link-action"
+              disabled={hidden.length === 0}
+              onClick={() => onHidden([])}
             >
-              {t("calendar.save")}
+              {t("calendar.allSources")}
             </button>
-          }
-        >
-          <CalendarEventFields event={note} onChange={setNote} />
-        </ModalShell>
-      )}
+          </div>
+          <div className="cal-source-list">
+            {visibleAccounts.map(renderLayerRow)}
+            {(collapsedCount > 0 || accountsExpanded) &&
+              accountLayers.length > 4 && (
+                <button
+                  type="button"
+                  className="cal-expand-accounts-btn"
+                  onClick={() => setAccountsExpanded((prev) => !prev)}
+                >
+                  <span>
+                    {accountsExpanded
+                      ? t("calendar.collapseAccounts")
+                      : t("calendar.expandAccounts", {
+                          count: collapsedCount,
+                        })}
+                  </span>
+                  <Icon
+                    name={accountsExpanded ? "chevronUp" : "chevronDown"}
+                    size={12}
+                  />
+                </button>
+              )}
+            {specialLayers.map(renderLayerRow)}
+          </div>
+        </section>
+
+        <CalendarPendingQueue
+          pending={pending}
+          accounts={workspace.accounts}
+          onSelect={onSelect}
+        />
+      </FadeScroll>
+
+      <footer className="cal-row cal-side-foot">
+        <span className="truncate">{t("calendar.footerSync")}</span>
+        <code>{t("calendar.footerStorage")}</code>
+      </footer>
     </aside>
   );
 }
