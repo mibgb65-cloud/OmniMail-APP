@@ -3,6 +3,7 @@
 - **状态**：Completed
 - **日期**：2026-12-06
 - **分支 / Worktree**：`feat/android-ui-design-alignment`（`E:\go\new\wails3-v\newui\OmniMail-Android`）
+- **实现提交**：`d82069c`
 - **关联文档**：[`PRD.md`](../../../../../product/PRD.md) · [`DESIGN_SPEC.md`](../../../../../architecture/DESIGN_SPEC.md) · [`OVERVIEW.md`](../../../../../architecture/OVERVIEW.md) · [`CURRENT.md`](../../../../../plans/CURRENT.md)
 
 ## 1. 背景与设计差异根因
