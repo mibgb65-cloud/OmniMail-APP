@@ -3,6 +3,7 @@ package agentharness
 import (
 	"context"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -40,13 +41,17 @@ func (d *AntigravityDriver) RunTurn(ctx context.Context, req TurnRequest, sink E
 		return TurnOutcome{}, ErrProtocolFailed
 	}
 	guardCleanup := bindProcessGuard(cmd)
-	defer func() {
-		_ = in.Close()
-		_ = out.Close()
-		stopProc()
-		guardCleanup()
-		_ = cmd.Wait()
-	}()
+	var reapOnce sync.Once
+	reapChild := func() {
+		reapOnce.Do(func() {
+			_ = in.Close()
+			_ = out.Close()
+			stopProc()
+			guardCleanup()
+			_ = cmd.Wait()
+		})
+	}
+	defer reapChild()
 
 	rpc := newStdioRPC(in, out)
 	if err := rpc.call("initialize", map[string]any{
@@ -54,10 +59,12 @@ func (d *AntigravityDriver) RunTurn(ctx context.Context, req TurnRequest, sink E
 		"clientInfo":      map[string]string{"name": "omnimail", "version": "1.0.0"},
 		"capabilities":    map[string]any{"fs": map[string]bool{"readTextFile": true, "writeTextFile": false}},
 	}, true, nil, nil); err != nil {
+		reapChild()
 		return TurnOutcome{}, wrapSubprocessError(err, stderrBuf, req.McpBearerToken)
 	}
 	sessionID, err := agyEnsureSession(rpc, req, cwd)
 	if err != nil {
+		reapChild()
 		return TurnOutcome{}, wrapSubprocessError(err, stderrBuf, req.McpBearerToken)
 	}
 
@@ -102,6 +109,7 @@ func (d *AntigravityDriver) RunTurn(ctx context.Context, req TurnRequest, sink E
 		return outcome, ErrInterrupted
 	}
 	if pErr != nil {
+		reapChild()
 		return outcome, wrapSubprocessError(pErr, stderrBuf, req.McpBearerToken)
 	}
 	return outcome, nil
