@@ -1,6 +1,12 @@
 import { useI18n } from "../../../i18n";
+import { useApp } from "../../../state/AppContext";
 import { useChatView } from "../../../state/ChatViewContext";
+import { isWailsDesktop } from "../../../state/storageHelpers";
 import type { ChatBubble } from "../../../types/chat";
+import {
+  requestMailScheduleExtraction,
+  useMailScheduleExtractEntry,
+} from "../../calendar/calendarExtractBus";
 import { Icon } from "../../common/Icon";
 import { Tooltip } from "../../common/Tooltip";
 
@@ -22,9 +28,19 @@ export function ChatBubbleHoverBar({
   onOpenOriginal: () => void;
 }) {
   const { t } = useI18n();
+  const { workspace } = useApp();
   const chat = useChatView();
   const trState = chat.bubbleTranslations[bubble.id];
   const trActive = Boolean(trState?.visible);
+  const extractEntry = useMailScheduleExtractEntry(bubble.id);
+  const canExtractSchedule =
+    !isOut &&
+    !bubble.meetingInvite &&
+    Boolean(workspace.settings?.aiEnabled) &&
+    isWailsDesktop() &&
+    !["spam", "trash", "drafts"].includes(bubble.folder) &&
+    bubble.securityWarning?.level !== "danger" &&
+    !(bubble.attachments ?? []).some((a) => a.ext.toLowerCase() === "ics");
 
   return (
     <div className="chat-bubble-hover-bar">
@@ -104,6 +120,20 @@ export function ChatBubbleHoverBar({
                 ? t("chat.togglePlainTextShort")
                 : t("chat.toggleRichHtmlShort")}
             </span>
+          </button>
+        </Tooltip>
+      )}
+
+      {canExtractSchedule && (
+        <Tooltip label={t("calendar.extract")}>
+          <button
+            type="button"
+            className={`chat-hover-icon-btn${extractEntry.active ? " is-active" : ""}`}
+            aria-label={t("calendar.extract")}
+            disabled={extractEntry.busy}
+            onClick={() => requestMailScheduleExtraction(bubble.id)}
+          >
+            <Icon name="calendar" size={12} />
           </button>
         </Tooltip>
       )}

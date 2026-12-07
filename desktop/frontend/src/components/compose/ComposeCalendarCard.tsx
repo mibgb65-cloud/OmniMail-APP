@@ -1,12 +1,11 @@
-import { useEffect, useState } from "react";
-import * as MailService from "../../../bindings/omnimail/services/mailservice";
 import { useI18n } from "../../i18n";
 import { useApp } from "../../state/AppContext";
-import { isWailsDesktop } from "../../state/storageHelpers";
 import type { ComposeDraftState } from "../../types/settings";
 import { CalendarEventFields } from "../calendar/CalendarEventFields";
+import { useCalendarConflictCheck } from "../calendar/useCalendarConflictCheck";
 import "../calendar/calendar.css";
 import "../calendar/calendar-cards.css";
+import "../calendar/calendar-form.css";
 
 export function composeRecipientOrCalendarIssue(draft: ComposeDraftState) {
   const invite = draft.calendarInvite;
@@ -25,41 +24,12 @@ export function ComposeCalendarCard() {
   const { t } = useI18n();
   const draft = composeStore.draft;
   const event = draft?.calendarInvite;
-  const start = event?.startAtMs ?? 0;
-  const end = event?.endAtMs ?? 0;
-  const allDay = Boolean(event?.isAllDay);
-  const enabled = Boolean(event?.enabled);
-  const [check, setCheck] = useState<{ key: string; conflict: boolean }>();
-  const key = `${start}/${end}/${allDay}`;
-  useEffect(() => {
-    if (!enabled || !isWailsDesktop() || !start || end <= start) return;
-    let active = true;
-    const timer = setTimeout(() => {
-      void MailService.ListCalendarEvents(start, end)
-        .then((rows) => {
-          if (active)
-            setCheck({
-              key,
-              conflict: (rows ?? []).some(
-                (row) =>
-                  row.isAllDay === allDay &&
-                  row.method !== "CANCEL" &&
-                  ["accepted", "tentative", "organizer"].includes(row.rsvp),
-              ),
-            });
-        })
-        .catch(() => undefined);
-    }, 250);
-    return () => {
-      active = false;
-      clearTimeout(timer);
-    };
-  }, [start, end, allDay, key, enabled]);
+  const conflict = useCalendarConflictCheck(event, Boolean(event?.enabled));
   if (!event?.enabled || !draft) return null;
   const issue =
     composeRecipientOrCalendarIssue(draft) ??
-    (check?.key === key
-      ? check.conflict
+    (conflict !== undefined
+      ? conflict
         ? "calendar.conflict"
         : "calendar.free"
       : undefined);

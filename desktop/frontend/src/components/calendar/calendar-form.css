@@ -1,0 +1,182 @@
+/* 日程编辑表单与时间范围面板规范 */
+.cal-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 11px 12px;
+}
+.cal-fields > label,
+.cal-field-group {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+  font-size: 12px;
+}
+.cal-field-wide {
+  grid-column: 1 / -1;
+}
+.cal-field-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-body);
+}
+.cal-required-mark {
+  text-decoration: none;
+  color: var(--status-danger);
+  font-weight: 700;
+}
+.cal-fields input:not([type="checkbox"]),
+.cal-fields textarea {
+  color: var(--text-ink);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-card);
+  border-radius: 10px;
+  padding: 8px 11px;
+  width: 100%;
+  min-width: 0;
+  font-size: 13px;
+  outline: none;
+  transition:
+    border-color var(--dur-fast) var(--ease-standard),
+    box-shadow var(--dur-fast) var(--ease-standard);
+}
+.cal-fields input:not([type="checkbox"])::placeholder,
+.cal-fields textarea::placeholder {
+  color: var(--text-muted);
+  font-weight: 400;
+}
+.cal-fields input:not([type="checkbox"]):hover,
+.cal-fields textarea:hover {
+  border-color: color-mix(
+    in srgb,
+    var(--brand-accent) 52%,
+    var(--border-strong)
+  );
+}
+.cal-fields input:not([type="checkbox"]):focus,
+.cal-fields textarea:focus {
+  border-color: var(--brand-accent);
+  box-shadow: 0 0 0 3px var(--focus-ring);
+}
+.cal-fields .cal-title-input {
+  height: 38px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.cal-fields textarea {
+  resize: none;
+  line-height: 1.55;
+  min-height: 70px;
+}
+.cal-input-affix {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+.cal-input-icon {
+  position: absolute;
+  left: 10px;
+  color: var(--text-muted);
+  pointer-events: none;
+}
+.cal-input-affix input:not([type="checkbox"]) {
+  height: 36px;
+  padding-left: 31px;
+}
+.cal-input-affix:focus-within .cal-input-icon {
+  color: var(--brand-accent);
+}
+.cal-schedule-box {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 11px 12px;
+  border-radius: 12px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-default);
+}
+.cal-compose-card .cal-schedule-box,
+.cal-suggestion .cal-schedule-box {
+  background: color-mix(in srgb, var(--bg-card) 74%, transparent);
+}
+.cal-schedule-head,
+.cal-schedule-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.cal-schedule-head {
+  justify-content: space-between;
+  gap: 8px;
+}
+.cal-schedule-meta {
+  gap: 10px;
+}
+.cal-schedule-heading {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-ink);
+}
+.cal-zone-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 23px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-default);
+  font: 500 11px var(--font-mono);
+  color: var(--text-secondary);
+}
+.cal-schedule-pickers {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.cal-duration-bar {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+  padding-top: 7px;
+  border-top: 1px dashed var(--border-default);
+}
+.cal-duration-caption {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+.cal-duration-chips {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.cal-duration-chip {
+  height: 23px;
+  padding: 0 8px;
+  border-radius: 999px;
+  border: 1px solid var(--border-default);
+  background: var(--bg-card);
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+.cal-duration-chip:hover {
+  background: var(--bg-subtle);
+  color: var(--text-ink);
+}
+.cal-duration-chip[aria-pressed="true"] {
+  background: var(--cal-event-accepted);
+  border-color: var(--cal-event-accepted-border);
+  color: var(--cal-event-accepted-ink);
+  font-weight: 600;
+}

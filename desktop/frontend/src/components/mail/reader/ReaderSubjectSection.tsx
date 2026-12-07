@@ -1,7 +1,13 @@
 import { useState } from "react";
 import { useI18n } from "../../../i18n";
 import { useApp } from "../../../state/AppContext";
+import { isWailsDesktop } from "../../../state/storageHelpers";
 import type { MailItem, MailLabel } from "../../../types/mail";
+import {
+  canExtractMailSchedule,
+  requestMailScheduleExtraction,
+  useMailScheduleExtractEntry,
+} from "../../calendar/calendarExtractBus";
 import { Icon } from "../../common/Icon";
 import { ProviderIcon } from "../../common/ProviderIcon";
 import { Tooltip } from "../../common/Tooltip";
@@ -22,8 +28,16 @@ export function ReaderSubjectSection({
   targetLanguage?: string;
 }) {
   const { t, localizeText } = useI18n();
-  const { mailStore } = useApp();
+  const { workspace, mailStore, aiStore } = useApp();
   const [pickerAnchor, setPickerAnchor] = useState<HTMLElement | null>(null);
+  const extractState = useMailScheduleExtractEntry(mail.id);
+  const showExtractChip =
+    canExtractMailSchedule(
+      mail,
+      workspace.settings.aiEnabled,
+      isWailsDesktop(),
+      aiStore.isSensitiveBlocked(mail),
+    ) && !extractState.active;
 
   const displaySubject = mail.subject.trim()
     ? localizeText(mail.subject)
@@ -98,11 +112,24 @@ export function ReaderSubjectSection({
             </span>
           )}
         </div>
-        <span className="reader-thread-meta">
-          {mail.meetingInvite
-            ? t("reader.calendarEventMeta")
-            : t("reader.threadCountMeta", { count: mail.messages.length })}
-        </span>
+        <div className="reader-badges-tail">
+          {showExtractChip && (
+            <button
+              type="button"
+              className="reader-extract-schedule-chip"
+              disabled={extractState.busy}
+              onClick={() => requestMailScheduleExtraction(mail.id)}
+            >
+              <Icon name="sparkle" size={12} />
+              <span>{t("calendar.extract")}</span>
+            </button>
+          )}
+          <span className="reader-thread-meta">
+            {mail.meetingInvite
+              ? t("reader.calendarEventMeta")
+              : t("reader.threadCountMeta", { count: mail.messages.length })}
+          </span>
+        </div>
       </div>
 
       {pickerAnchor && (
