@@ -6,23 +6,30 @@ import type {
   CodebuddyAuthMode,
 } from "../../types/settings";
 import { Icon } from "../common/Icon";
+import {
+  AgentCancelLoginButton,
+  AgentLoginUrlFallback,
+} from "./AgentLoginPendingActions";
 import { WorkBuddyAuthFields } from "./WorkBuddyAuthFields";
 
 export function AgentSetupGuideCard({
   status,
   credentialMode,
   loggingIn,
+  loginAuthUrl = "",
   probing,
   wbAuthMode = "internal",
   wbEndpoint = "",
   onChangeWbAuth,
   onStartLogin,
+  onCancelLogin,
   onSwitchReuse,
   onReprobe,
 }: {
   status?: AgentEngineStatus;
   credentialMode: AgentCredentialMode;
   loggingIn: boolean;
+  loginAuthUrl?: string;
   probing: boolean;
   wbAuthMode?: CodebuddyAuthMode;
   wbEndpoint?: string;
@@ -31,6 +38,7 @@ export function AgentSetupGuideCard({
     endpoint?: string,
   ) => Promise<boolean> | void;
   onStartLogin: () => void;
+  onCancelLogin?: () => void;
   onSwitchReuse: () => void;
   onReprobe: () => void;
 }) {
@@ -119,6 +127,10 @@ export function AgentSetupGuideCard({
             {t(loginBtnKey)}
           </button>
         )}
+        <AgentCancelLoginButton
+          loggingIn={loggingIn}
+          onCancel={onCancelLogin}
+        />
         {installed && credentialMode === "isolated" && (
           <button
             type="button"
@@ -137,6 +149,7 @@ export function AgentSetupGuideCard({
           {t("agentCopilot.guideReprobeBtn")}
         </button>
       </div>
+      <AgentLoginUrlFallback loggingIn={loggingIn} authUrl={loginAuthUrl} />
     </div>
   );
 }

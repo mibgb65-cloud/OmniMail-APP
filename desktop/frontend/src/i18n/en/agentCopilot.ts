@@ -46,6 +46,11 @@ export const agentCopilot = {
   guideReloginBtn: "Switch Account",
   guideLoggingInBtn: "Waiting for browser sign-in…",
   guideCancelLoginBtn: "Cancel",
+  guideOpenBrowserFallbackBtn: "Open Sign-in Page",
+  guideCopyLoginUrlBtn: "Copy Sign-in Link",
+  guideCopiedLoginUrlToast: "Sign-in link copied to clipboard",
+  guideLoginUrlReadyHint:
+    "If the browser didn't pop up automatically, open or copy the sign-in link:",
   guideSwitchReuseBtn: "Reuse Local Login",
   guideReprobeBtn: "Re-probe",
   emptySessionTitle: "Ready across Mail, Calendar & Knowledge Base",

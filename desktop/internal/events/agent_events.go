@@ -5,6 +5,7 @@ const (
 	AgentToolTrace   = "omnimail:agent:tool-trace"
 	AgentUINavigate  = "omnimail:agent:ui-navigate"
 	AgentUIHighlight = "omnimail:agent:ui-highlight"
+	AgentLoginURL    = "omnimail:agent:login-url"
 	CalendarUpdated  = CalendarChanged
 )
 
@@ -53,4 +54,10 @@ type AgentUIHighlightPayload struct {
 	Engine    string   `json:"engine"`
 	MailIDs   []string `json:"mailIds"`
 	Reason    string   `json:"reason"`
+}
+
+type AgentLoginURLPayload struct {
+	ProfileID string `json:"profileId"`
+	Engine    string `json:"engine"`
+	AuthURL   string `json:"authUrl"`
 }

@@ -2,13 +2,11 @@ package services
 
 import (
 	"context"
-	"strings"
 	"sync"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 
 	"omnimail/internal/agentharness"
-	"omnimail/internal/apperr"
 	"omnimail/internal/config"
 	"omnimail/internal/events"
 	"omnimail/internal/mcpserver"
@@ -45,7 +43,7 @@ type AgentService struct {
 
 	mu          sync.Mutex
 	turnCancels map[string]context.CancelFunc
-	logins      map[string]agentharness.LoginHandle
+	logins      map[string]activeLoginEntry
 	traceBufs   map[string][]agentharness.ToolTraceItem
 }
 
@@ -61,7 +59,7 @@ func NewAgentService(mgr *profilemgr.Manager, mcpMgr *mcpserver.Manager, bus *ev
 			"agy":       agentharness.NewAntigravityDriver(),
 		},
 		turnCancels: make(map[string]context.CancelFunc),
-		logins:      make(map[string]agentharness.LoginHandle),
+		logins:      make(map[string]activeLoginEntry),
 		traceBufs:   make(map[string][]agentharness.ToolTraceItem),
 	}
 	if bus != nil {
@@ -104,8 +102,8 @@ func (s *AgentService) abortAllActive() {
 		delete(s.turnCancels, id)
 	}
 	logins := make([]agentharness.LoginHandle, 0, len(s.logins))
-	for id, h := range s.logins {
-		logins = append(logins, h)
+	for id, entry := range s.logins {
+		logins = append(logins, entry.handle)
 		delete(s.logins, id)
 	}
 	s.traceBufs = make(map[string][]agentharness.ToolTraceItem)
@@ -138,55 +136,6 @@ func (s *AgentService) ProbeEngines(ctx context.Context) ([]agentharness.EngineS
 	}
 	wg.Wait()
 	return out, nil
-}
-
-func (s *AgentService) StartEngineLogin(ctx context.Context, engine string) (EngineLoginStartDTO, error) {
-	sess, err := s.mgr.ActiveSession()
-	if err != nil {
-		return EngineLoginStartDTO{}, err
-	}
-	eng := strings.ToLower(strings.TrimSpace(engine))
-	drv, ok := s.drivers[eng]
-	if !ok {
-		return EngineLoginStartDTO{}, apperr.New(apperr.CodeInvalidInput, "不支持的智能体引擎")
-	}
-	settings := config.LoadProfileSettings(sess.ProfileDir)
-	openFn := func(authURL string) error {
-		if s.app != nil {
-			return s.app.Browser.OpenURL(authURL)
-		}
-		return nil
-	}
-	handle, err := drv.StartLogin(sess.Ctx, settings.AgentCredentialMode, sess.ProfileDir, openFn)
-	if err != nil {
-		return EngineLoginStartDTO{}, apperr.Wrap(apperr.CodeInternal, "启动智能体登录失败", err)
-	}
-	s.mu.Lock()
-	s.logins[handle.ID()] = handle
-	s.mu.Unlock()
-	defer func() {
-		s.mu.Lock()
-		delete(s.logins, handle.ID())
-		s.mu.Unlock()
-	}()
-	if waitErr := handle.Wait(); waitErr != nil && ctx.Err() == nil {
-		return EngineLoginStartDTO{}, apperr.Wrap(apperr.CodeInternal, waitErr.Error(), waitErr)
-	}
-	return EngineLoginStartDTO{LoginID: handle.ID(), Engine: eng}, nil
-}
-
-func (s *AgentService) CancelEngineLogin(loginID string) error {
-	id := strings.TrimSpace(loginID)
-	s.mu.Lock()
-	h, ok := s.logins[id]
-	if ok {
-		delete(s.logins, id)
-	}
-	s.mu.Unlock()
-	if ok {
-		h.Cancel()
-	}
-	return nil
 }
 
 func (s *AgentService) SyncWorkspaceContext(ctxSnapshot mcpserver.WorkspaceContextDTO) error {
