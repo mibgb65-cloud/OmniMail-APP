@@ -8,10 +8,12 @@
   padding: 11px 12px;
   margin: 8px 12px;
 }
+
 .cal-compose-remove {
   font-size: 11.5px;
   color: var(--cal-event-cancelled-ink);
 }
+
 .cal-compose-status {
   display: flex;
   justify-content: space-between;
@@ -24,76 +26,38 @@
   border: 1px solid var(--cal-event-local-border);
   color: var(--cal-event-local-ink);
 }
+
 .cal-compose-status[data-status="conflict"] {
   background: var(--cal-event-conflict);
   border-color: var(--cal-event-conflict-border);
   color: var(--cal-event-conflict-ink);
 }
+
 .cal-compose-status code {
   font: 10px var(--font-mono);
 }
+
 .cal-suggestion {
   margin-inline: 0;
   background: var(--cal-event-ai);
   border-color: var(--cal-event-ai-border);
 }
+
 .ics-card[data-status="cancelled"] {
   background: var(--cal-event-cancelled);
   border-color: var(--cal-event-cancelled-border);
 }
-.cal-fields {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-}
-.cal-fields label,
-.cal-field-group {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-  font-size: 12px;
-}
-.cal-field-label {
-  color: var(--text-body);
-}
-.cal-check {
-  display: flex;
-  align-items: flex-end;
-  padding-bottom: 6px;
-}
+
 .cal-link-platform-tag {
   font-style: normal;
   font-size: 10.5px;
   font-weight: 600;
-  padding: 0 6px;
+  padding: 1px 6px;
   border-radius: 5px;
   background: var(--cal-event-accepted);
   color: var(--cal-event-accepted-ink);
 }
-.cal-field-wide {
-  grid-column: 1 / -1;
-}
-.cal-fields input:not([type="checkbox"]),
-.cal-fields textarea,
-.cal-zone {
-  color: var(--text-ink);
-  border: 1px solid var(--border-strong);
-  background: var(--bg-card);
-  border-radius: 9px;
-  padding: 7px 10px;
-  width: 100%;
-  min-width: 0;
-  font-size: 12.5px;
-}
-.cal-zone {
-  height: 36px;
-  display: inline-flex;
-  align-items: center;
-  font: 12px var(--font-mono);
-  background: var(--bg-surface);
-  color: var(--text-secondary);
-}
+
 .cal-inline-status {
   display: inline-flex;
   align-items: center;
@@ -104,12 +68,14 @@
   font-weight: 500;
   white-space: nowrap;
 }
+
 .cal-inline-status[data-status="conflict"],
 .cal-inline-status[data-status="tentative"] {
   background: var(--cal-event-conflict);
   border-color: var(--cal-event-conflict-border);
   color: var(--cal-event-conflict-ink);
 }
+
 .cal-inline-status[data-status="accepted"],
 .cal-inline-status[data-status="organizer"],
 .cal-inline-status[data-status="local"] {
@@ -117,13 +83,97 @@
   border-color: var(--cal-event-accepted-border);
   color: var(--cal-event-accepted-ink);
 }
+
 .cal-inline-status[data-status="cancelled"],
 .cal-inline-status[data-status="declined"] {
   background: var(--cal-event-cancelled);
   border-color: var(--cal-event-cancelled-border);
   color: var(--cal-event-cancelled-ink);
 }
+
 .cal-toolbar-invite[aria-pressed="true"] {
   border-color: var(--cal-event-accepted-border);
   color: var(--cal-event-accepted-ink);
+}
+
+.cal-note-layer-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  background: var(--cal-event-local);
+  border: 1px solid
+    color-mix(in srgb, var(--cal-event-local-border) 55%, transparent);
+  color: var(--cal-event-local-ink);
+}
+
+.cal-note-layer-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: #10b981;
+}
+
+.cal-switch-invite-btn {
+  border: 1px solid var(--border-default);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+}
+
+.cal-switch-invite-btn:hover:not(:disabled) {
+  background: var(--cal-event-accepted);
+  border-color: var(--cal-event-accepted-border);
+  color: var(--cal-event-accepted-ink);
+}
+
+.cal-note-modal-card
+  .async-action-btn[data-variant="primary"][data-status="idle"] {
+  background: var(--cal-cta);
+  border-color: var(--cal-cta);
+  color: #ffffff;
+}
+
+.cal-note-modal-card
+  .async-action-btn[data-variant="primary"][data-status="idle"]:hover:not(
+    :disabled
+  ) {
+  background: var(--cal-cta-hover);
+  border-color: var(--cal-cta-hover);
+}
+
+.cal-modal-footer-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.cal-modal-footer-status[data-tone="free"] {
+  color: var(--cal-event-local-ink);
+  font-weight: 500;
+}
+
+.cal-modal-footer-status[data-tone="conflict"] {
+  color: var(--cal-event-conflict-ink);
+  font-weight: 500;
+}
+
+.cal-modal-footer-status[data-tone="danger"],
+.cal-field-inline-error {
+  color: var(--cal-event-cancelled-ink);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.cal-consent-body {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.65;
+  color: var(--text-body);
 }

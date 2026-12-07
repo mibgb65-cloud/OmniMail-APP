@@ -1,99 +1,108 @@
+import { useEffect, useRef } from "react";
 import type { ComposeCalendarInput } from "../../../bindings/omnimail/internal/mailproto/models";
 import { useI18n } from "../../i18n";
-import { Checkbox } from "../common/Checkbox";
-import { DateTimePicker } from "../common/DateTimePicker";
+import { Icon } from "../common/Icon";
 import { FadeTextarea } from "../common/scroll-fade/FadeTextarea";
-import { switchAllDay } from "./calendarDates";
-import {
-  detectMeetingPlatform,
-  parsePickerMs,
-  pickerValueFromMs,
-} from "./meetingPlatformDetect";
+import { CalendarScheduleBox } from "./CalendarScheduleBox";
+import { detectMeetingPlatform } from "./meetingPlatformDetect";
 
 export function CalendarEventFields({
   event,
   onChange,
   showTitle = true,
+  autoFocusTitle = false,
+  onSubmitTitle,
 }: {
   event: ComposeCalendarInput;
   onChange: (next: ComposeCalendarInput) => void;
   showTitle?: boolean;
+  autoFocusTitle?: boolean;
+  onSubmitTitle?: () => void;
 }) {
   const { lang, t } = useI18n();
-  const allDay = Boolean(event.isAllDay);
+  const titleRef = useRef<HTMLInputElement | null>(null);
   const platformTag = detectMeetingPlatform(event.meetingLink, lang);
+
+  useEffect(() => {
+    if (autoFocusTitle && showTitle) {
+      titleRef.current?.focus({ preventScroll: true });
+    }
+  }, [autoFocusTitle, showTitle]);
 
   return (
     <div className="cal-fields">
       {showTitle && (
-        <label className="cal-field-wide">
-          {t("calendar.title")}
+        <label className="cal-field-wide cal-title-field">
+          <span className="cal-field-label">
+            {t("calendar.title")}
+            <abbr className="cal-required-mark" aria-hidden="true">
+              *
+            </abbr>
+          </span>
           <input
+            ref={titleRef}
+            className="cal-title-input"
             maxLength={160}
             value={event.title ?? ""}
+            placeholder={t("calendar.titlePlaceholder")}
             onChange={(e) => onChange({ ...event, title: e.target.value })}
+            onKeyDown={(e) => {
+              if (
+                e.key === "Enter" &&
+                !e.nativeEvent.isComposing &&
+                onSubmitTitle
+              ) {
+                e.preventDefault();
+                onSubmitTitle();
+              }
+            }}
           />
         </label>
       )}
-      {(["startAtMs", "endAtMs"] as const).map((key) => {
-        const labelText = t(
-          key === "startAtMs" ? "calendar.start" : "calendar.end",
-        );
-        return (
-          <div key={key} className="cal-field-group">
-            <span className="cal-field-label">{labelText}</span>
-            <DateTimePicker
-              mode={allDay ? "date" : "datetime"}
-              ariaLabel={labelText}
-              value={pickerValueFromMs(event[key], allDay)}
-              onChange={(raw) =>
-                onChange({ ...event, [key]: parsePickerMs(raw, allDay) })
-              }
-            />
-          </div>
-        );
-      })}
-      <div className="cal-field-group">
-        <span className="cal-field-label">{t("calendar.zone")}</span>
-        <span className="cal-zone">{allDay ? "UTC" : event.timezone}</span>
-      </div>
-      <div className="cal-check">
-        <Checkbox
-          ariaLabel={t("calendar.allDay")}
-          checked={allDay}
-          onChange={(checked) => onChange(switchAllDay(event, checked))}
-        >
-          {t("calendar.allDay")}
-        </Checkbox>
-      </div>
+
+      <CalendarScheduleBox event={event} onChange={onChange} />
+
       <label>
-        {t("calendar.location")}
-        <input
-          maxLength={300}
-          value={event.location ?? ""}
-          onChange={(e) => onChange({ ...event, location: e.target.value })}
-        />
+        <span className="cal-field-label">{t("calendar.location")}</span>
+        <span className="cal-input-affix">
+          <Icon name="mapPin" size={14} className="cal-input-icon" />
+          <input
+            maxLength={300}
+            value={event.location ?? ""}
+            placeholder={t("calendar.locationPlaceholder")}
+            onChange={(e) => onChange({ ...event, location: e.target.value })}
+          />
+        </span>
       </label>
+
       <label>
         <span className="cal-row">
-          <span>{t("calendar.link")}</span>
+          <span className="cal-field-label">{t("calendar.link")}</span>
           {platformTag && (
             <em className="cal-link-platform-tag">{platformTag}</em>
           )}
         </span>
-        <input
-          type="url"
-          maxLength={2048}
-          value={event.meetingLink ?? ""}
-          onChange={(e) => onChange({ ...event, meetingLink: e.target.value })}
-        />
+        <span className="cal-input-affix">
+          <Icon name="video" size={14} className="cal-input-icon" />
+          <input
+            type="url"
+            maxLength={2048}
+            value={event.meetingLink ?? ""}
+            placeholder={t("calendar.linkPlaceholder")}
+            onChange={(e) =>
+              onChange({ ...event, meetingLink: e.target.value })
+            }
+          />
+        </span>
       </label>
+
       <label className="cal-field-wide">
-        {t("calendar.description")}
+        <span className="cal-field-label">{t("calendar.description")}</span>
         <FadeTextarea
-          rows={2}
+          rows={3}
           maxLength={3000}
           value={event.description ?? ""}
+          placeholder={t("calendar.descriptionPlaceholder")}
           onChange={(e) => onChange({ ...event, description: e.target.value })}
         />
       </label>

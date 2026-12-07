@@ -7,6 +7,11 @@ import type { ChatBubble } from "../../../types/chat";
 import { AiScheduleSuggestionCard } from "../../calendar/AiScheduleSuggestionCard";
 import { Icon } from "../../common/Icon";
 import { MeetingInviteCard } from "../reader/MeetingInviteCard";
+import "../../calendar/calendar.css";
+import "../../calendar/calendar-components.css";
+import "../../calendar/calendar-cards.css";
+import "../../calendar/calendar-form.css";
+import "../../calendar/calendar-ai-extract.css";
 import { ChatBubbleAttachments } from "./ChatBubbleAttachments";
 import { ChatBubbleBodyContent } from "./ChatBubbleBodyContent";
 import { ChatBubbleFooter } from "./ChatBubbleFooter";
@@ -147,8 +152,13 @@ export function ChatBubbleCard({
             />
           ) : (
             !isOut &&
-            !["spam", "trash", "drafts"].includes(bubble.folder) && (
-              <AiScheduleSuggestionCard key={bubble.id} mailId={bubble.id} />
+            !["spam", "trash", "drafts"].includes(bubble.folder) &&
+            bubble.securityWarning?.level !== "danger" && (
+              <AiScheduleSuggestionCard
+                key={bubble.id}
+                mailId={bubble.id}
+                showIdleTrigger={false}
+              />
             )
           )}
 

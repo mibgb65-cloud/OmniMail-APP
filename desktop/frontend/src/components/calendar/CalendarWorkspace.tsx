@@ -7,7 +7,12 @@ import { CalendarNoteModal } from "./CalendarNoteModal";
 import { CalendarSidebar } from "./CalendarSidebar";
 import { CalendarStageHeader } from "./CalendarStageHeader";
 import { CalendarTimeline } from "./CalendarTimeline";
-import { newInvite, newInviteAtHour, shiftDay } from "./calendarDates";
+import {
+  eventAnchorDate,
+  newInvite,
+  newInviteAtHour,
+  shiftDay,
+} from "./calendarDates";
 import {
   calendarDays,
   eventKey,
@@ -29,6 +34,7 @@ import "./calendar-month-agenda.css";
 import "./calendar-details.css";
 import "./calendar-components.css";
 import "./calendar-cards.css";
+import "./calendar-form.css";
 
 export function CalendarWorkspace({
   readOnly = false,
@@ -183,6 +189,7 @@ function CalendarSpace({
         accountId={localAccount}
         onChange={setNote}
         onClose={() => setNote(undefined)}
+        onSaved={(saved) => setSelectedDay(eventAnchorDate(saved))}
       />
     </section>
   );

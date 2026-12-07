@@ -117,9 +117,32 @@ export function switchAllDay(
     ...input,
     isAllDay,
     startAtMs: start,
-    endAtMs: end,
+    endAtMs: Math.max(end, start + 3600000),
     timezone: browserZone(),
   };
+}
+
+export function applyEventStartChange(
+  event: ComposeCalendarInput,
+  nextStartAtMs: number,
+): ComposeCalendarInput {
+  const minSpan = event.isAllDay ? 86400000 : 3600000;
+  const prevSpan = (event.endAtMs || 0) - (event.startAtMs || 0);
+  const preservedSpan = prevSpan > 0 ? prevSpan : minSpan;
+  const nextEndAtMs =
+    nextStartAtMs > 0 ? nextStartAtMs + preservedSpan : event.endAtMs;
+  return {
+    ...event,
+    startAtMs: nextStartAtMs,
+    endAtMs: nextEndAtMs,
+  };
+}
+
+export function eventAnchorDate(
+  event: Pick<ComposeCalendarInput, "startAtMs" | "isAllDay">,
+): Date {
+  const raw = new Date(event.startAtMs);
+  return event.isAllDay ? new Date(`${dayKey(raw, true)}T12:00`) : raw;
 }
 
 export function eventTime(

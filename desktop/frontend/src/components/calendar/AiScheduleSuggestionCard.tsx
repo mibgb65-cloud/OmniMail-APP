@@ -1,200 +1,171 @@
-import { useState } from "react";
-import * as AiService from "../../../bindings/omnimail/services/aiservice";
-import * as MailService from "../../../bindings/omnimail/services/mailservice";
-import type { CalendarSuggestion } from "../../../bindings/omnimail/internal/ai/models";
 import { useI18n } from "../../i18n";
-import { parseBackendError } from "../../services/backendClient";
-import { useApp } from "../../state/AppContext";
-import { isWailsDesktop } from "../../state/storageHelpers";
 import { Icon } from "../common/Icon";
-import { CalendarExtractionConsent } from "./CalendarExtractionConsent";
+import {
+  AiScheduleEmptyBar,
+  AiScheduleLoadingCard,
+  AiSchedulePreviewBody,
+} from "./AiSchedulePreviewBody";
 import { CalendarEventFields } from "./CalendarEventFields";
-import { browserZone, dayKey, eventTime } from "./calendarDates";
-import { focusCalendarEvent } from "./calendarNavigation";
-export function AiScheduleSuggestionCard({ mailId }: { mailId: string }) {
-  const { workspace, toastStore } = useApp();
-  const { lang, t } = useI18n();
-  const [consent, setConsent] = useState(false);
-  const [editing, setEditing] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [suggestion, setSuggestion] = useState<
-    CalendarSuggestion | null | undefined
-  >();
-  if (!workspace.settings.aiEnabled || !isWailsDesktop()) return null;
-  const error = (err: unknown) =>
-    toastStore.pushToast({
-      tone: "danger",
-      title: t("calendar.failed"),
-      detail: parseBackendError(err).message,
-    });
-  const extract = () => {
-    setConsent(false);
-    setBusy(true);
-    void AiService.ExtractCalendarSuggestion(mailId, browserZone(), true)
-      .then(setSuggestion)
-      .catch(error)
-      .finally(() => setBusy(false));
-  };
-  const event = suggestion?.event;
-  const save = () => {
-    if (!event || !suggestion) return;
-    setBusy(true);
-    void MailService.SaveCalendarNote("", mailId, event)
-      .then(() => {
-        setSuggestion({ ...suggestion, saved: true });
-        setEditing(false);
-      })
-      .catch(error)
-      .finally(() => setBusy(false));
-  };
-  const jump = () => {
-    if (!event) return;
-    const date = new Date(event.startAtMs);
-    focusCalendarEvent(
-      workspace.activeProfileId,
-      event.isAllDay ? new Date(`${dayKey(date, true)}T12:00`) : date,
-      `extracted-${mailId}`,
-    );
-    workspace.setScreen("calendar");
-  };
-  const displayTime =
-    event &&
-    `${new Intl.DateTimeFormat(lang, {
-      dateStyle: "medium",
-      timeZone: event.isAllDay ? "UTC" : undefined,
-    }).format(
-      event.startAtMs,
-    )} · ${eventTime(event.startAtMs, event.endAtMs, Boolean(event.isAllDay), lang)}`;
+import { CalendarExtractionConsent } from "./CalendarExtractionConsent";
+import { useAiScheduleController } from "./useAiScheduleController";
+
+export function AiScheduleSuggestionCard({
+  mailId,
+  showIdleTrigger = true,
+}: {
+  mailId: string;
+  showIdleTrigger?: boolean;
+}) {
+  const { t } = useI18n();
+  const ctrl = useAiScheduleController(mailId);
+  if (!ctrl.enabled) return null;
+
+  const { suggestion, event, extracting, acting, editing, conflict } = ctrl;
+  const busy = extracting || acting;
+  const showCard = Boolean(extracting || suggestion !== undefined);
+  const canSave = Boolean(
+    event?.title?.trim() && event.startAtMs && event.endAtMs > event.startAtMs,
+  );
+
   return (
-    <section className={suggestion ? "cal-suggestion" : undefined}>
-      {suggestion === undefined && (
+    <>
+      {!showCard && showIdleTrigger && (
         <button
           type="button"
           className="btn btn-ai btn-sm"
           disabled={busy}
-          onClick={() => setConsent(true)}
+          onClick={() => ctrl.setConsent(true)}
         >
           <Icon name="sparkle" size={14} />
-          {t(busy ? "calendar.extracting" : "calendar.extract")}
+          <span>{t("calendar.extract")}</span>
         </button>
       )}
-      {suggestion === null && (
-        <p className="text-muted" role="status">
-          {t("calendar.noneFound")}
-        </p>
+
+      {extracting && <AiScheduleLoadingCard />}
+
+      {!extracting && suggestion === null && (
+        <AiScheduleEmptyBar
+          onRetry={() => ctrl.setConsent(true)}
+          onDismiss={() => ctrl.setSuggestion(undefined)}
+        />
       )}
-      {suggestion && event && (
-        <>
-          <header className="cal-row">
-            <strong>{t("calendar.extractTitle")}</strong>
-            <span className="pill pill-accent">{t("calendar.aiSource")}</span>
+
+      {!extracting && suggestion && event && (
+        <section className="cal-suggestion">
+          <header className="cal-row cal-ai-head">
+            <span className="cal-ai-head-title">
+              <Icon name="sparkle" size={14} />
+              <strong>{t("calendar.extractTitle")}</strong>
+            </span>
+            <div className="cal-action-group">
+              <span
+                className="cal-inline-status"
+                title={suggestion.hint}
+                data-status={
+                  suggestion.saved
+                    ? "local"
+                    : conflict
+                      ? "conflict"
+                      : "accepted"
+                }
+              >
+                {t(
+                  suggestion.saved
+                    ? "calendar.saved"
+                    : conflict
+                      ? "calendar.conflict"
+                      : "calendar.free",
+                )}
+              </span>
+              <span className="pill pill-ai">{t("calendar.aiSource")}</span>
+            </div>
           </header>
+
           {editing ? (
             <CalendarEventFields
               event={event}
-              onChange={(next) => setSuggestion({ ...suggestion, event: next })}
+              onChange={(next) =>
+                ctrl.setSuggestion({ ...suggestion, event: next })
+              }
             />
           ) : (
-            <div>
-              <strong>{event.title}</strong>
-              <p className="text-xs text-muted">{displayTime}</p>
-              {event.location && <p>{event.location}</p>}
-            </div>
+            <AiSchedulePreviewBody event={event} />
           )}
-          {!suggestion.saved && !editing && (
-            <span
-              className="cal-inline-status"
-              title={suggestion.hint}
-              data-status={suggestion.conflict ? "conflict" : "accepted"}
-            >
-              {t(suggestion.conflict ? "calendar.conflict" : "calendar.free")}
-            </span>
-          )}
-          <div className="cal-action-group">
-            {suggestion.saved ? (
-              <>
-                <button
-                  type="button"
-                  className="btn btn-primary btn-sm"
-                  onClick={jump}
-                >
-                  {t("calendar.saved")} ↗
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-secondary btn-sm"
-                  disabled={busy}
-                  onClick={() => {
-                    setBusy(true);
-                    void MailService.RemoveCalendarSuggestion(mailId)
-                      .then(() =>
-                        setSuggestion({ ...suggestion, saved: false }),
-                      )
-                      .catch(error)
-                      .finally(() => setBusy(false));
-                  }}
-                >
-                  {t("calendar.remove")}
-                </button>
-              </>
-            ) : (
-              <>
-                <button
-                  type="button"
-                  className={`btn btn-sm ${suggestion.conflict ? "btn-secondary" : "btn-primary"}`}
-                  disabled={
-                    busy ||
-                    !event.title?.trim() ||
-                    !event.startAtMs ||
-                    event.endAtMs <= event.startAtMs
-                  }
-                  onClick={save}
-                >
-                  {t(
-                    suggestion.conflict
-                      ? "calendar.saveAnyway"
-                      : "calendar.save",
-                  )}
-                </button>
-                {!editing && (
+
+          <footer className="cal-row cal-ai-foot">
+            <div className="cal-action-group">
+              {suggestion.saved ? (
+                <>
+                  <button
+                    type="button"
+                    className="btn btn-primary btn-sm"
+                    onClick={ctrl.jump}
+                  >
+                    <Icon name="calendar" size={13} />
+                    <span>{t("calendar.saved")} ↗</span>
+                  </button>
                   <button
                     type="button"
                     className="btn btn-secondary btn-sm"
-                    onClick={() => setEditing(true)}
+                    disabled={busy}
+                    onClick={ctrl.remove}
                   >
-                    {t("calendar.edit")}
+                    {t("calendar.remove")}
                   </button>
-                )}
-                <button
-                  type="button"
-                  className="btn btn-ghost btn-sm"
-                  onClick={() => {
-                    setSuggestion(undefined);
-                    setEditing(false);
-                  }}
-                >
-                  {t("calendar.dismiss")}
-                </button>
-              </>
-            )}
+                </>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    className={`btn btn-sm ${conflict ? "btn-secondary" : "btn-primary"}`}
+                    disabled={busy || !canSave}
+                    onClick={ctrl.save}
+                  >
+                    <Icon name="plus" size={13} />
+                    <span>
+                      {t(conflict ? "calendar.saveAnyway" : "calendar.save")}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    disabled={busy}
+                    onClick={() => ctrl.setEditing(!editing)}
+                  >
+                    {t(editing ? "calendar.doneEdit" : "calendar.edit")}
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-sm"
+                    disabled={busy}
+                    onClick={() => {
+                      ctrl.setSuggestion(undefined);
+                      ctrl.setEditing(false);
+                    }}
+                  >
+                    {t("calendar.dismiss")}
+                  </button>
+                </>
+              )}
+            </div>
             <button
               type="button"
               className="btn btn-secondary btn-sm"
-              onClick={() => {
-                void MailService.ExportCalendarNote(event).catch(error);
-              }}
+              disabled={!canSave}
+              onClick={ctrl.exportIcs}
             >
-              {t("calendar.export")}
+              <Icon name="download" size={13} />
+              <span>{t("calendar.export")}</span>
             </button>
-          </div>
-        </>
+          </footer>
+        </section>
       )}
-      {consent && (
-        <CalendarExtractionConsent
-          onClose={() => setConsent(false)}
-          onConfirm={extract}
-        />
-      )}
-    </section>
+
+      <CalendarExtractionConsent
+        open={ctrl.consent}
+        onClose={() => ctrl.setConsent(false)}
+        onConfirm={ctrl.extract}
+      />
+    </>
   );
 }
