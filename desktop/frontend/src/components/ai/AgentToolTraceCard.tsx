@@ -2,6 +2,11 @@ import { useState } from "react";
 import { useI18n } from "../../i18n";
 import type { AgentToolTraceItem } from "../../types/agent";
 import { Icon, type IconName } from "../common/Icon";
+import {
+  AgentCollapseChevron,
+  AgentCollapsePanel,
+  normalizeDisplayTraces,
+} from "./AgentCollapsePanel";
 
 function resolveTraceIcon(status: string): IconName {
   if (status === "running") return "refresh";
@@ -22,7 +27,8 @@ export function AgentToolTraceCard({
 }) {
   const { t } = useI18n();
   const [expanded, setExpanded] = useState(true);
-  if (!traces.length) return null;
+  const displayTraces = normalizeDisplayTraces(traces);
+  if (!displayTraces.length) return null;
 
   const statusText = (status: string) => {
     if (status === "running") return t("agentCopilot.toolTraceRunning");
@@ -35,7 +41,7 @@ export function AgentToolTraceCard({
   };
 
   return (
-    <div className="agent-trace-card">
+    <div className="agent-trace-card" data-open={expanded ? "true" : "false"}>
       <button
         type="button"
         className="agent-trace-head"
@@ -43,9 +49,9 @@ export function AgentToolTraceCard({
         onClick={() => setExpanded((v) => !v)}
       >
         <span className="row" style={{ gap: 6, minWidth: 0 }}>
-          <Icon name={expanded ? "chevronDown" : "chevronRight"} size={12} />
+          <AgentCollapseChevron open={expanded} />
           <span className="truncate">
-            {t("agentCopilot.toolTraceHeader", { count: traces.length })}
+            {t("agentCopilot.toolTraceHeader", { count: displayTraces.length })}
           </span>
         </span>
         <span className="agent-trace-audited">
@@ -53,9 +59,9 @@ export function AgentToolTraceCard({
         </span>
       </button>
 
-      {expanded && (
+      <AgentCollapsePanel open={expanded}>
         <div className="agent-trace-list">
-          {traces.map((item, idx) => {
+          {displayTraces.map((item, idx) => {
             const hasApproval =
               Boolean(item.approvalId) || item.status === "pending_approval";
             return (
@@ -121,7 +127,7 @@ export function AgentToolTraceCard({
             );
           })}
         </div>
-      )}
+      </AgentCollapsePanel>
     </div>
   );
 }

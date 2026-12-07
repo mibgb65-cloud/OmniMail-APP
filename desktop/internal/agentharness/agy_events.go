@@ -112,13 +112,12 @@ func handleAgySessionUpdate(raw json.RawMessage, contentBuf, reasonBuf *strings.
 			}
 		}
 	case "tool_call", "tool_call_update":
-		name := strings.TrimSpace(u.ToolName)
-		if name == "" {
-			name = strings.TrimSpace(u.Title)
-		}
+		name := normalizeAgyToolName(u.ToolName, u.Title)
 		if name != "" {
 			st := u.Status
-			if st == "" || st == "completed" {
+			if st == "pending" || st == "in_progress" {
+				st = "running"
+			} else if st == "" || st == "completed" {
 				st = "allowed"
 			}
 			tr := ToolTraceItem{ToolName: name, Summary: strings.TrimSpace(u.Title), Status: st}
@@ -128,4 +127,18 @@ func handleAgySessionUpdate(raw json.RawMessage, contentBuf, reasonBuf *strings.
 			}
 		}
 	}
+}
+
+func normalizeAgyToolName(toolName, title string) string {
+	raw := strings.TrimSpace(toolName)
+	if raw == "" {
+		raw = strings.TrimSpace(title)
+	}
+	trimmed := strings.TrimSpace(strings.TrimPrefix(raw, "Run "))
+	for _, pfx := range []string{"mcp__omnimail__", "mcp_omnimail_"} {
+		if strings.HasPrefix(trimmed, pfx) {
+			return "mcp__omnimail__" + strings.TrimPrefix(trimmed, pfx)
+		}
+	}
+	return raw
 }
