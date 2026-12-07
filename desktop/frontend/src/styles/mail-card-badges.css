@@ -1,0 +1,124 @@
+/* 邮件卡片底部双侧分层：左侧来源与 AI 摘要归组，右侧附件与专属星标锚点 */
+.mail-card-tags {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  flex: 1;
+}
+
+.mail-card-tags .source-tag {
+  max-width: none;
+  min-width: 34px;
+  flex: 0 1 auto;
+  overflow: hidden;
+}
+
+.mail-card-tags .source-tag > .truncate {
+  min-width: 0;
+}
+
+.mail-summary-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 5px;
+  background: var(--bg-ai-surface);
+  border: 1px solid var(--border-ai);
+  color: var(--brand-ai);
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.mail-card.selected .mail-summary-badge {
+  background: var(--bg-ai-subtle);
+}
+
+[data-theme="dark"] .mail-summary-badge {
+  background: var(--bg-ai-subtle);
+  color: #a5b4fc;
+}
+
+.mail-card-star-btn,
+.mail-card-star-indicator {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 20px;
+  border-radius: 5px;
+  flex-shrink: 0;
+}
+
+.mail-card-star-btn {
+  width: 0;
+  opacity: 0;
+  overflow: hidden;
+  color: var(--text-muted);
+  transition:
+    width var(--dur-fast) var(--ease-standard),
+    margin-inline-start var(--dur-fast) var(--ease-standard),
+    opacity var(--dur-fast) var(--ease-standard),
+    color var(--dur-fast) var(--ease-standard),
+    background var(--dur-fast) var(--ease-standard),
+    transform var(--dur-fast) var(--ease-standard);
+}
+
+.mail-card-star-btn:not(:first-child) {
+  margin-inline-start: -5px;
+}
+
+.mail-card:hover .mail-card-star-btn,
+.mail-card:focus-within .mail-card-star-btn,
+.mail-card-star-btn:focus-visible,
+.mail-card-star-btn.is-starred {
+  width: 20px;
+  margin-inline-start: 0;
+}
+
+.mail-card:hover .mail-card-star-btn:not(.is-starred),
+.mail-card:focus-within .mail-card-star-btn:not(.is-starred),
+.mail-card-star-btn:focus-visible:not(.is-starred) {
+  opacity: 0.72;
+}
+
+.mail-card-star-btn:hover {
+  opacity: 1 !important;
+  color: #d97706;
+  background: var(--status-warning-bg);
+}
+
+.mail-card-star-btn.is-starred,
+.mail-card-star-indicator {
+  width: 20px;
+  opacity: 1;
+  color: #d97706;
+}
+
+[data-theme="dark"] .mail-card-star-btn:hover,
+[data-theme="dark"] .mail-card-star-btn.is-starred,
+[data-theme="dark"] .mail-card-star-indicator {
+  color: var(--status-warning);
+}
+
+.mail-card-star-btn.is-starred svg,
+.mail-card-star-indicator svg {
+  fill: currentColor;
+}
+
+.mail-card-star-btn:active {
+  transform: scale(0.9);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mail-card-star-btn {
+    transition: none !important;
+  }
+
+  .mail-card-star-btn:active {
+    transform: none !important;
+  }
+}
