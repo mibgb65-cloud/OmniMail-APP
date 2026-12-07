@@ -56,4 +56,14 @@ func TestStorageInspectAndMigration(t *testing.T) {
 	if _, err := os.Stat(targetA); !os.IsNotExist(err) {
 		t.Fatal("keepSource=false 时原目录应在切换成功后清理")
 	}
+
+	// 冷启动 GetBootstrapState 跳过全目录递归体积扫描，显式 GetStorageInfo 才统计精确 UsedBytes。
+	bootState := svc.GetBootstrapState()
+	if bootState.Storage.UsedBytes != 0 || bootState.Storage.DataDir != targetB {
+		t.Fatalf("GetBootstrapState 不应同步遍历目录体积：%+v", bootState.Storage)
+	}
+	fullInfo := svc.GetStorageInfo()
+	if fullInfo.UsedBytes == 0 {
+		t.Fatalf("显式调用 GetStorageInfo 应返回真实非零目录体积：%+v", fullInfo)
+	}
 }

@@ -26,6 +26,11 @@ export function DataDirMigrateModal() {
   const [check, setCheck] = useState<TargetDirCheck | null>(null);
   const [status, setStatus] = useState<AsyncActionStatus>("idle");
   const [doneResult, setDoneResult] = useState<MigrationResult | null>(null);
+  const { refreshStorage } = desktopBridge;
+
+  useEffect(() => {
+    void refreshStorage().catch(() => undefined);
+  }, [refreshStorage]);
 
   useEffect(() => {
     let active = true;

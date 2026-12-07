@@ -46,6 +46,7 @@ export function useAppSwitchLifecycle(deps: AppSwitchLifecycleDeps) {
   }, [overlay, resetForWorkspaceSwitch, resetWorkBuddy, resetConnectRef]);
 
   return useCallback(() => {
+    workspace.markAccountsHydrating();
     workspace.clearCollections();
     workspace.resetManualSync();
     mailStore.resetMailState();

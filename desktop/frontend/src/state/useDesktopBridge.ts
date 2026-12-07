@@ -192,6 +192,8 @@ export function useDesktopBridge(deps: DesktopBridgeDeps) {
 
   return {
     ...storageOps,
+    bootstrapReady,
+    profileHydrating,
     syncProgressByAccount,
     onOpenNotification: deps.onOpenNotification,
   };

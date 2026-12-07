@@ -71,19 +71,23 @@ func probeDirWritable(dir string) bool {
 	return true
 }
 
-func (s *DesktopStateStore) getStorageInfo() StorageInfo {
+func (s *DesktopStateStore) getBootstrapStorageInfo() StorageInfo {
 	boot := s.readBootstrap()
 	_ = ensureDataLayout(boot.DataDir)
-	used := computeDirSize(boot.DataDir)
 	free, total := queryVolumeSpace(boot.DataDir)
 	return StorageInfo{
 		BootstrapPath: s.bootstrapFilePath(),
 		DataDir:       boot.DataDir,
 		Initialized:   boot.Initialized,
-		UsedBytes:     used,
 		FreeBytes:     free,
 		TotalBytes:    total,
 	}
+}
+
+func (s *DesktopStateStore) getStorageInfo() StorageInfo {
+	info := s.getBootstrapStorageInfo()
+	info.UsedBytes = computeDirSize(info.DataDir)
+	return info
 }
 
 func (s *DesktopStateStore) inspectTargetDir(rawTarget string) TargetDirCheck {

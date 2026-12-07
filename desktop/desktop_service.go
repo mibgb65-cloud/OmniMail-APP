@@ -49,7 +49,7 @@ func (s *DesktopService) GetBootstrapState() BootstrapStateDTO {
 	return BootstrapStateDTO{
 		Bootstrap:    store.readBootstrap(),
 		Preferences:  prefs,
-		Storage:      store.getStorageInfo(),
+		Storage:      store.getBootstrapStorageInfo(),
 		LaunchIntent: intent,
 	}
 }

@@ -21,6 +21,7 @@ export interface SyncChipModel {
 
 export function buildSyncChipModel(params: {
   accounts: readonly EmailAccount[];
+  accountsHydrated?: boolean;
   bannerMode: RuntimeBannerMode;
   syncLabel: string;
   viewport: ViewportMode;
@@ -30,6 +31,7 @@ export function buildSyncChipModel(params: {
 }): SyncChipModel {
   const {
     accounts,
+    accountsHydrated = true,
     bannerMode,
     syncLabel,
     viewport,
@@ -41,6 +43,16 @@ export function buildSyncChipModel(params: {
   const isLaptop = viewport === "laptop";
 
   if (accounts.length === 0) {
+    if (!accountsHydrated) {
+      return {
+        tone: "syncing",
+        text: isCompact
+          ? translateWithLang(lang, "topbar.syncingShort")
+          : translateWithLang(lang, "topbar.syncingEllipsis"),
+        showChevron: false,
+        opensPopover: false,
+      };
+    }
     return {
       tone: "empty",
       text: translateWithLang(lang, "topbar.noAccount"),
