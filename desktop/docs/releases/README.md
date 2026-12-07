@@ -6,6 +6,7 @@
 
 | 版本标签 | 发布日期 | 通道 | 对应分支 | 安装包文件名 | 更新说明 |
 | :--- | :--- | :--- | :--- | :--- | :--- |
+| [`v0.0.2-beta.5`](v0.0.2-beta.5.md) | 2026-12-07 | `Beta` | `test` | `OmniMail-windows-Setup-v0.0.2.beta.5.exe` / `OmniMail-macos-universal-v0.0.2.beta.5.dmg` / `OmniMail-linux-{amd64,arm64}-v0.0.2.beta.5.{deb,pkg.tar.zst,AppImage}` | [查看更新说明](v0.0.2-beta.5.md) |
 | [`v0.0.2-beta.4`](v0.0.2-beta.4.md) | 2026-12-03 | `Beta` | `test` | `OmniMail-windows-Setup-v0.0.2.beta.4.exe` / `OmniMail-macos-universal-v0.0.2.beta.4.dmg` / `OmniMail-linux-{amd64,arm64}-v0.0.2.beta.4.deb` | [查看更新说明](v0.0.2-beta.4.md) |
 | [`v0.0.2-beta.3`](v0.0.2-beta.3.md) | 2026-12-02 | `Beta` | `test` | `OmniMail-windows-Setup-v0.0.2.beta.3.exe` / `OmniMail-macos-universal-v0.0.2.beta.3.dmg` | [查看更新说明](v0.0.2-beta.3.md) |
 | [`v0.0.2-beta.2`](v0.0.2-beta.2.md) | 2026-12-01 | `Beta` | `test` | `OmniMail-windows-Setup-v0.0.2.beta.2.exe` / `OmniMail-macos-universal-v0.0.2.beta.2.dmg` | [查看更新说明](v0.0.2-beta.2.md) |
