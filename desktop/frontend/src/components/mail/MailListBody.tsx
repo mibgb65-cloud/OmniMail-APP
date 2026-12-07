@@ -148,6 +148,7 @@ export function MailListBody({
               selectionMode={checkedIds.length > 0}
               onSelect={() => mailStore.openMail(mail.id)}
               onToggleCheck={() => mailStore.toggleChecked(mail.id)}
+              onToggleStar={() => mailStore.toggleStar([mail.id])}
               onContextMenu={(event) => onContextMenu(mail, event)}
             />
           ))}
