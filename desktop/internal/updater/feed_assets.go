@@ -26,44 +26,87 @@ func resolveTargetArch(targetArch string) string {
 }
 
 func matchPlatformAssets(goos string, goarch string, rawTag string, normVer string, assets []ghAsset) (string, string, int64, string) {
+	return matchPlatformAssetsWithFormat(goos, goarch, "", rawTag, normVer, assets)
+}
+
+func matchPlatformAssetsWithFormat(
+	goos string,
+	goarch string,
+	linuxFormat string,
+	rawTag string,
+	normVer string,
+	assets []ghAsset,
+) (string, string, int64, string) {
 	switch resolveTargetOS(goos) {
 	case "darwin":
 		return matchDarwinAssets(rawTag, normVer, assets)
 	case "linux":
-		return matchLinuxAssets(resolveTargetArch(goarch), rawTag, normVer, assets)
+		return matchLinuxAssetsWithFormat(resolveTargetArch(goarch), linuxFormat, rawTag, normVer, assets)
 	default:
 		return matchWindowsAssets(rawTag, normVer, assets)
 	}
 }
 
 func matchLinuxAssets(arch string, rawTag string, normVer string, assets []ghAsset) (string, string, int64, string) {
-	var debAsset *ghAsset
+	return matchLinuxAssetsWithFormat(arch, "", rawTag, normVer, assets)
+}
+
+func matchLinuxAssetsWithFormat(
+	arch string,
+	linuxFormat string,
+	rawTag string,
+	normVer string,
+	assets []ghAsset,
+) (string, string, int64, string) {
 	var sumsURL string
-	canonical := InstallerAssetFileNameForTarget(rawTag, "linux", arch)
-	altRaw := fmt.Sprintf("OmniMail-linux-%s-%s.deb", arch, strings.TrimSpace(rawTag))
-	altNorm := fmt.Sprintf("OmniMail-linux-%s-%s.deb", arch, normVer)
+	for i := range assets {
+		low := strings.ToLower(strings.TrimSpace(assets[i].Name))
+		if low == "sha256sums.txt" || strings.HasSuffix(low, "sha256sums.txt") {
+			sumsURL = strings.TrimSpace(assets[i].BrowserDownloadURL)
+			break
+		}
+	}
+
+	preferred := NormalizeLinuxPackageFormat(linuxFormat)
+	if preferred == "" {
+		preferred = DetectRuntimeLinuxPackageFormat()
+	}
+	candidates := []string{preferred}
+	for _, fallback := range []string{LinuxFormatAppImage, LinuxFormatDeb, LinuxFormatArch} {
+		if fallback != preferred {
+			candidates = append(candidates, fallback)
+		}
+	}
+
+	for _, fmtName := range candidates {
+		if matched := pickLinuxAssetByFormat(arch, fmtName, rawTag, normVer, assets); matched != nil {
+			return strings.TrimSpace(matched.Name), strings.TrimSpace(matched.BrowserDownloadURL), matched.Size, sumsURL
+		}
+	}
+	return "", "", 0, sumsURL
+}
+
+func pickLinuxAssetByFormat(arch string, fmtName string, rawTag string, normVer string, assets []ghAsset) *ghAsset {
+	ext := LinuxPackageExt(fmtName)
+	extLow := strings.ToLower(ext)
+	canonical := InstallerAssetFileNameForLinuxFormat(rawTag, "linux", arch, fmtName)
+	altRaw := fmt.Sprintf("OmniMail-linux-%s-%s%s", arch, strings.TrimSpace(rawTag), ext)
+	altNorm := fmt.Sprintf("OmniMail-linux-%s-%s%s", arch, normVer, ext)
 	archToken := "linux-" + arch
 
+	var fuzzy *ghAsset
 	for i := range assets {
 		a := &assets[i]
 		name := strings.TrimSpace(a.Name)
 		low := strings.ToLower(name)
-		if low == "sha256sums.txt" || strings.HasSuffix(low, "sha256sums.txt") {
-			sumsURL = strings.TrimSpace(a.BrowserDownloadURL)
-			continue
-		}
 		if strings.EqualFold(name, canonical) || strings.EqualFold(name, altRaw) || strings.EqualFold(name, altNorm) {
-			debAsset = a
-			continue
+			return a
 		}
-		if debAsset == nil && strings.HasSuffix(low, ".deb") && strings.Contains(low, archToken) {
-			debAsset = a
+		if fuzzy == nil && strings.HasSuffix(low, extLow) && strings.Contains(low, archToken) {
+			fuzzy = a
 		}
 	}
-	if debAsset == nil {
-		return "", "", 0, sumsURL
-	}
-	return strings.TrimSpace(debAsset.Name), strings.TrimSpace(debAsset.BrowserDownloadURL), debAsset.Size, sumsURL
+	return fuzzy
 }
 
 func matchDarwinAssets(rawTag string, normVer string, assets []ghAsset) (string, string, int64, string) {

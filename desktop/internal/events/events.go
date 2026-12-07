@@ -15,6 +15,7 @@ const (
 	AccountStatus        = "omnimail:account:status"
 	SyncProgress         = "omnimail:sync:progress"
 	MailDelta            = "omnimail:mail:delta"
+	CalendarChanged      = "omnimail:calendar:changed"
 	MailOtpDetected      = "omnimail:mail:otp-detected"
 	OutboxUpdated        = "omnimail:outbox:updated"
 	AttachmentProgress   = "omnimail:attachment:progress"
@@ -28,6 +29,12 @@ const (
 	McpAuditAppended     = "omnimail:mcp:audit-appended"
 	McpOpenDraft         = "omnimail:mcp:open-draft"
 )
+
+type CalendarChangedPayload struct {
+	ProfileID string `json:"profileId"`
+	AccountID string `json:"accountId"`
+	MessageID string `json:"messageId"`
+}
 
 type ProfileSwitchedPayload struct {
 	ProfileID       string `json:"profileId"`
@@ -77,11 +84,12 @@ type SyncProgressPayload struct {
 }
 
 type MailDeltaPayload struct {
-	AccountID    string         `json:"accountId"`
-	AddedIDs     []string       `json:"addedIds,omitempty"`
-	UpdatedIDs   []string       `json:"updatedIds,omitempty"`
-	RemovedIDs   []string       `json:"removedIds,omitempty"`
-	FolderCounts map[string]int `json:"folderCounts,omitempty"`
+	AccountID      string         `json:"accountId"`
+	AddedIDs       []string       `json:"addedIds,omitempty"`
+	UpdatedIDs     []string       `json:"updatedIds,omitempty"`
+	RemovedIDs     []string       `json:"removedIds,omitempty"`
+	HistoryFolders []string       `json:"historyFolders,omitempty"`
+	FolderCounts   map[string]int `json:"folderCounts,omitempty"`
 }
 
 type MailOtpDetectedPayload struct {

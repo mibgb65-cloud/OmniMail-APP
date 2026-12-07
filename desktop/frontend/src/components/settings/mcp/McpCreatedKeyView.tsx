@@ -4,8 +4,10 @@ import {
   buildMcpClientSnippet,
   type McpSnippetPreset,
 } from "../../../services/backendClient";
+import { buildKeySetupExample } from "../../../services/mcpSnippets";
 import { useApp } from "../../../state/AppContext";
 import type { McpCreateKeyResult } from "../../../types/mcp";
+import { Icon } from "../../common/Icon";
 import { ModalShell } from "../../common/ModalShell";
 
 export function McpCreatedKeyView({
@@ -25,11 +27,10 @@ export function McpCreatedKeyView({
       ? result.client.preset
       : "generic";
   const [tab, setTab] = useState<McpSnippetPreset>(initialTab);
-  const snippet = buildMcpClientSnippet(
-    tab,
-    result.endpointUrl,
-    result.plainToken,
-  );
+  const isAPI = result.client.transport === "api";
+  const snippet = isAPI
+    ? buildKeySetupExample(result.client, result.endpointUrl)
+    : buildMcpClientSnippet(tab, result.endpointUrl, result.plainToken);
 
   const copyToken = async () => {
     await navigator.clipboard
@@ -42,7 +43,7 @@ export function McpCreatedKeyView({
     await navigator.clipboard?.writeText(snippet.json).catch(() => undefined);
     toastStore.pushToast({
       tone: "success",
-      title: t("mcp.copiedSnippetToast"),
+      title: t(isAPI ? "mcp.copiedApiExample" : "mcp.copiedSnippetToast"),
     });
   };
 
@@ -59,6 +60,7 @@ export function McpCreatedKeyView({
       heading={t("mcp.modalCreatedHeading")}
       subtitle={t("mcp.modalCreatedSub")}
       maxWidth={600}
+      cardClassName="mcp-created-dialog"
       backdropClassName="mcp-key-modal-backdrop"
       onClose={onClose}
       badge={
@@ -66,24 +68,26 @@ export function McpCreatedKeyView({
           {t("mcp.boundWorkspacePill")}
         </span>
       }
+      headerRight={
+        <span className="mcp-tag is-neutral">
+          {t(isAPI ? "mcp.transportApi" : "mcp.transportMcp")}
+        </span>
+      }
       footer={
         <div className="mcp-snippet-footer">
-          <span className="mcp-snippet-warn truncate">
-            {t("mcp.tokenOnceWarn")}
+          <span className="mcp-editor-status is-warn text-xs truncate">
+            <Icon name="shield" size={14} />
+            <span className="truncate">{t("mcp.tokenOnceWarn")}</span>
           </span>
-          <div className="row" style={{ gap: 8, flexShrink: 0 }}>
+          <div className="mcp-editor-actions">
             <button
               type="button"
-              className="btn btn-secondary btn-sm"
+              className="btn btn-secondary"
               onClick={() => void copyJson()}
             >
-              {t("mcp.copyJsonBtn")}
+              {t(isAPI ? "mcp.copyApiExample" : "mcp.copyJsonBtn")}
             </button>
-            <button
-              type="button"
-              className="btn btn-primary btn-sm"
-              onClick={onClose}
-            >
+            <button type="button" className="btn btn-primary" onClick={onClose}>
               {t("mcp.doneBtn")}
             </button>
           </div>
@@ -107,23 +111,29 @@ export function McpCreatedKeyView({
           <code className="mcp-plain-token-value">{result.plainToken}</code>
         </div>
 
-        <div className="mcp-snippet-tabs" role="tablist">
-          {tabs.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              role="tab"
-              aria-selected={tab === item.id}
-              className={`mcp-snippet-tab ${tab === item.id ? "is-active" : ""}`}
-              onClick={() => setTab(item.id)}
-            >
-              {item.label}
-            </button>
-          ))}
-        </div>
+        {!isAPI && (
+          <div className="mcp-snippet-tabs" role="tablist">
+            {tabs.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                role="tab"
+                aria-selected={tab === item.id}
+                className={`mcp-snippet-tab ${tab === item.id ? "is-active" : ""}`}
+                onClick={() => setTab(item.id)}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+        )}
         <pre className="mcp-code-block">
-          <span className="mcp-code-comment">{snippet.comment}</span>
-          {"\n"}
+          {snippet.comment && (
+            <span className="mcp-code-comment">
+              {snippet.comment}
+              {"\n"}
+            </span>
+          )}
           <code>{snippet.json}</code>
         </pre>
       </div>

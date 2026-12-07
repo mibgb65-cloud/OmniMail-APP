@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import type { OAuthProxyOptions } from "../../services/accountProxyApi";
 import { useApp } from "../../state/AppContext";
 import type { OAuthUiStage } from "../../state/useAccountConnectStore";
 import type { ProviderId } from "../../types/account";
@@ -10,6 +11,7 @@ export function useOAuthFlowSession(
   provider: ProviderId,
   initialStage: "waiting" | "incomplete",
   restoreTaskId?: string,
+  accountId?: string,
 ) {
   const { workspace, connectStore } = useApp();
   const { ensureOAuthSession } = connectStore;
@@ -23,22 +25,22 @@ export function useOAuthFlowSession(
   const usingRestored = Boolean(restoredDraft && !restartedFromRestore);
 
   useEffect(() => {
-    if (restoreTaskId || initialStage === "incomplete") return;
-    ensureOAuthSession(provider);
-  }, [ensureOAuthSession, initialStage, provider, restoreTaskId]);
+    if (!accountId || restoreTaskId || initialStage === "incomplete") return;
+    ensureOAuthSession(provider, false, undefined, { accountId });
+  }, [accountId, ensureOAuthSession, initialStage, provider, restoreTaskId]);
 
   const sess =
     connectStore.oauthSession.provider === provider
       ? connectStore.oauthSession
-      : undefined;
+      : null;
 
   const stage: OAuthUiStage = usingRestored
     ? "incomplete"
     : (sess?.stage ?? initialStage);
   const authUrl = usingRestored ? "" : (sess?.authUrl ?? "");
   const verifyingEmail = usingRestored
-    ? (restoredDraft?.email ?? "")
-    : (sess?.verifyingEmail ?? "");
+    ? restoredDraft?.email
+    : sess?.verifyingEmail;
   const failurePhase = usingRestored
     ? restoredDraft?.failurePhase
     : sess?.failurePhase;
@@ -49,20 +51,17 @@ export function useOAuthFlowSession(
     ? (restoredDraft?.errorMessage ?? "")
     : (sess?.errorMessage ?? "");
   const report = usingRestored
-    ? (restoredDraft?.report ?? restored?.report ?? null)
+    ? (restoredDraft?.report ?? null)
     : (sess?.report ?? null);
 
   const leaveTo = (ov: OverlayModal) => {
-    connectStore.cancelWaitingOAuthSession();
+    if (!usingRestored) connectStore.cancelWaitingOAuthSession();
     workspace.setOverlay(ov);
   };
 
-  const triggerRetry = (mailboxHint?: string) => {
+  const triggerRetry = (mailboxHint?: string, options?: OAuthProxyOptions) => {
     setRestartedFromRestore(true);
-    if (restoreTaskId) {
-      workspace.setOverlay({ type: "oauth-flow", provider, stage: "waiting" });
-    }
-    connectStore.ensureOAuthSession(provider, true, mailboxHint);
+    connectStore.ensureOAuthSession(provider, true, mailboxHint, options);
   };
 
   return {
@@ -75,5 +74,6 @@ export function useOAuthFlowSession(
     report,
     leaveTo,
     triggerRetry,
+    restoredDraft,
   };
 }

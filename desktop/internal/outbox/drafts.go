@@ -26,13 +26,16 @@ func CreateDraft(db *sql.DB, settings config.AppSettings, req CreateDraftRequest
 	rnd := make([]byte, 5)
 	_, _ = rand.Read(rnd)
 	now := time.Now()
+	cc := nonNilStrings(req.PrefillCc)
+	bcc := nonNilStrings(req.PrefillBcc)
 	draft := ComposeDraftState{
 		ID:          fmt.Sprintf("draft-%d-%s", now.UnixMilli(), hex.EncodeToString(rnd)),
 		Mode:        mode,
 		Minimized:   false,
 		To:          nonNilStrings(req.PrefillTo),
-		Cc:          []string{},
-		Bcc:         []string{},
+		Cc:          cc,
+		Bcc:         bcc,
+		ShowCcBcc:   len(cc) > 0 || len(bcc) > 0,
 		Subject:     req.Subject,
 		Body:        req.Body,
 		Attachments: []DraftAttachmentDTO{},
@@ -67,6 +70,17 @@ func CreateDraft(db *sql.DB, settings config.AppSettings, req CreateDraftRequest
 
 // SaveDraft 原子写入草稿并同步更新草稿箱列表镜像记录；若身份已锁定且未经确认切号则拒绝。
 func SaveDraft(db *sql.DB, draft ComposeDraftState) (ComposeDraftState, error) {
+	calendarJSON := ""
+	if draft.CalendarInvite != nil {
+		if err := draft.CalendarInvite.Validate(); err != nil {
+			return ComposeDraftState{}, apperr.New(apperr.CodeInvalidInput, err.Error())
+		}
+		data, err := json.Marshal(draft.CalendarInvite)
+		if err != nil {
+			return ComposeDraftState{}, err
+		}
+		calendarJSON = string(data)
+	}
 	draft.ID = strings.TrimPrefix(strings.TrimSpace(draft.ID), "draftmsg-")
 	if draft.ID == "" {
 		rnd := make([]byte, 5)
@@ -107,8 +121,8 @@ func SaveDraft(db *sql.DB, draft ComposeDraftState) (ComposeDraftState, error) {
 		INSERT INTO drafts (
 			id, account_id, mode, reply_to_mail_id, locked_account,
 			to_json, cc_json, bcc_json, subject, body_text, body_html,
-			attachments_json, scheduled_at, updated_at
-		) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+			attachments_json, scheduled_at, updated_at, calendar_invite_json
+		) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 		ON CONFLICT(id) DO UPDATE SET
 			account_id=excluded.account_id,
 			mode=excluded.mode,
@@ -121,12 +135,13 @@ func SaveDraft(db *sql.DB, draft ComposeDraftState) (ComposeDraftState, error) {
 			body_text=excluded.body_text,
 			body_html=excluded.body_html,
 			attachments_json=excluded.attachments_json,
+			calendar_invite_json=excluded.calendar_invite_json,
 			scheduled_at=excluded.scheduled_at,
 			updated_at=excluded.updated_at
 	`,
 		draft.ID, draft.AccountID, draft.Mode, draft.ReplyToMailID, lockInt,
 		string(toJ), string(ccJ), string(bccJ), draft.Subject, draft.Body, draft.BodyHTML,
-		string(attJ), draft.ScheduledAtUnixMs, nowMs,
+		string(attJ), draft.ScheduledAtUnixMs, nowMs, calendarJSON,
 	)
 	if err != nil {
 		return ComposeDraftState{}, err

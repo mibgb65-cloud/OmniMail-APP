@@ -7,7 +7,6 @@ import (
 	"net/url"
 	"time"
 
-	"omnimail/internal/apperr"
 	"omnimail/internal/mailproto"
 	"omnimail/internal/mailrepair"
 	"omnimail/internal/security"
@@ -15,25 +14,11 @@ import (
 
 var avatarTones = []string{"blue", "indigo", "emerald", "amber", "slate", "rose"}
 
-func GetThreadDetail(db *sql.DB, idOrThreadID string, blockRemoteImages bool) (MailItemDTO, error) {
-	mailrepair.EnsureLegacyMailRepaired(db)
-	var msgID string
-	err := db.QueryRow(`SELECT id FROM messages WHERE id = ? LIMIT 1`, idOrThreadID).Scan(&msgID)
-	if err != nil {
-		err = db.QueryRow(`
-			SELECT id FROM messages
-			WHERE thread_id = ?
-			ORDER BY CASE WHEN folder = 'archive' THEN 1 ELSE 0 END ASC, received_at DESC
-			LIMIT 1
-		`, idOrThreadID).Scan(&msgID)
-	}
-	if err != nil || msgID == "" {
-		return MailItemDTO{}, apperr.New(apperr.CodeNotFound, "未找到对应的邮件或会话记录")
-	}
-	return GetMessageItem(db, msgID, true, blockRemoteImages)
+func GetMessageItem(db *sql.DB, msgID string, includeThread bool, blockRemoteImages bool) (MailItemDTO, error) {
+	return getMessageItem(db, msgID, includeThread, blockRemoteImages, "")
 }
 
-func GetMessageItem(db *sql.DB, msgID string, includeThread bool, blockRemoteImages bool) (MailItemDTO, error) {
+func getMessageItem(db *sql.DB, msgID string, includeThread, blockRemoteImages bool, accountID string) (MailItemDTO, error) {
 	mailrepair.EnsureLegacyMailRepaired(db)
 	var m MailItemDTO
 	var toJ, ccJ, secJ, icsJ, otpJ, bodyText, bodyHTML string
@@ -55,8 +40,8 @@ func GetMessageItem(db *sql.DB, msgID string, includeThread bool, blockRemoteIma
 		       ) END
 		FROM messages m
 		LEFT JOIN accounts a ON a.id = m.account_id
-		WHERE m.id = ?
-	`, msgID).Scan(
+		WHERE m.id = ? AND (? = '' OR m.account_id = ?)
+	`, msgID, accountID, accountID).Scan(
 		&m.ID, &m.ThreadID, &m.AccountID, &m.AccountTag, &m.Provider,
 		&m.Folder, &m.SenderName, &m.SenderEmail, &toJ, &ccJ, &m.Subject, &m.Snippet,
 		&bodyText, &bodyHTML, &m.RawHeaders, &m.ReceivedAtUnixMs,
@@ -101,8 +86,8 @@ func GetMessageItem(db *sql.DB, msgID string, includeThread bool, blockRemoteIma
 		SELECT id, folder, rfc_message_id, raw_blob_sha256,
 		       sender_name, sender_email, to_json, cc_json, sent_at, received_at,
 		       body_text, body_html_sanitized, remote_images_allowed, security_json
-		FROM messages WHERE thread_id = ? ORDER BY sent_at ASC, received_at ASC, rowid ASC
-	`, m.ThreadID)
+		FROM messages WHERE thread_id = ? AND (? = '' OR account_id = ?) ORDER BY sent_at ASC, received_at ASC, rowid ASC
+	`, m.ThreadID, accountID, accountID)
 	if err != nil {
 		m.Messages = []ThreadMessageDTO{buildSingleThreadMsg(db, m.ID, m.SenderName, m.SenderEmail, m.Recipients, m.Cc, m.FullTimeText, bodyText, bodyHTML, m.RemoteImagesAllowed, false)}
 		return m, nil
@@ -151,7 +136,7 @@ func decodeSecurityWarning(raw string) *SecurityWarningDTO {
 func buildSingleThreadMsg(db *sql.DB, id, sName, sEmail, to, cc, timeTxt, bodyTxt, bodyHTML string, allowRemote, collapsed bool) ThreadMessageDTO {
 	renderedHTML := security.RewriteLegacyColorSchemeHTML(repairLegacyInlineCIDHTML(db, id, bodyHTML))
 	if allowRemote && renderedHTML != "" {
-		renderedHTML = security.RestoreRemoteImages(renderedHTML)
+		renderedHTML = security.RestoreRemoteImagesProxied(renderedHTML, id)
 	}
 	paras := splitParagraphs(bodyTxt)
 	if len(paras) == 0 && renderedHTML != "" {

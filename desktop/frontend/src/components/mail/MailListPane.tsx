@@ -1,7 +1,10 @@
 import { useState, type CSSProperties, type MouseEvent } from "react";
 import { isSyncLabelActive, useI18n } from "../../i18n";
 import { useApp } from "../../state/AppContext";
+import { isFolderHistorySyncRunning } from "../../state/historyMailDelta";
+import { hasActiveSearchCriteria } from "../../state/mailListBackfillPolicy";
 import type { MailFilterTab, MailItem } from "../../types/mail";
+import { AgentInboxFocusBanner } from "./AgentInboxFocusBanner";
 import { MailContextMenu } from "./MailContextMenu";
 import { MailListBatchBar } from "./MailListExtras";
 import { MailListBody } from "./MailListBody";
@@ -16,7 +19,7 @@ export function MailListPane({
   readOnlyExit?: boolean;
 }) {
   const { t } = useI18n();
-  const { viewport, workspace, mailStore } = useApp();
+  const { viewport, workspace, mailStore, fullSyncStore } = useApp();
   const [menuState, setMenuState] = useState<{
     mail: MailItem;
     x: number;
@@ -52,6 +55,18 @@ export function MailListPane({
     ? (mailStore.folderCounts[activeFolder] ?? unreadCount)
     : unreadCount;
   const displayTotal = mailStore.totalCount || filteredMails.length;
+  const backgroundHistorySyncing = isFolderHistorySyncRunning(
+    fullSyncStore?.byAccount,
+    {
+      activeAccountId,
+      activeFolder,
+      activeLabelId,
+      hasSearchCriteria: hasActiveSearchCriteria(
+        searchQuery,
+        mailStore.advSearch,
+      ),
+    },
+  );
   const subtitle = mailStore.isInitialLoading
     ? t("mailList.loadingEmailsSubtitle")
     : activeAccount
@@ -139,10 +154,12 @@ export function MailListPane({
       </div>
 
       <MailListBatchBar />
+      <AgentInboxFocusBanner />
 
       <MailListBody
         compact={isCompact}
         displayTotal={displayTotal}
+        backgroundHistorySyncing={backgroundHistorySyncing}
         onContextMenu={handleContext}
         readOnlyExit={readOnlyExit}
       />

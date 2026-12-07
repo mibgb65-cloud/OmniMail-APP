@@ -24,12 +24,17 @@ func IsRemoteFolder(folder string) bool {
 
 // ComputeRemoteMoreForFolder 汇总指定账号范围与文件夹下远端邮箱的历史余量。
 func ComputeRemoteMoreForFolder(db *sql.DB, accountIDs []string, folder string) RemoteBackfillState {
+	st, _ := readRemoteMoreForFolder(db, accountIDs, folder)
+	return st
+}
+
+func readRemoteMoreForFolder(db *sql.DB, accountIDs []string, folder string) (RemoteBackfillState, error) {
 	eff := strings.ToLower(strings.TrimSpace(folder))
 	if eff == "" {
 		eff = "inbox"
 	}
 	if !IsRemoteFolder(eff) {
-		return RemoteBackfillState{}
+		return RemoteBackfillState{}, nil
 	}
 
 	query := `
@@ -49,15 +54,15 @@ func ComputeRemoteMoreForFolder(db *sql.DB, accountIDs []string, folder string) 
 
 	rows, err := db.Query(query, args...)
 	if err != nil {
-		return RemoteBackfillState{}
+		return RemoteBackfillState{}, err
 	}
 	defer rows.Close()
 
 	var st RemoteBackfillState
 	for rows.Next() {
 		var total, oldest, exhausted, localCnt int
-		if rows.Scan(&total, &oldest, &exhausted, &localCnt) != nil {
-			continue
+		if err := rows.Scan(&total, &oldest, &exhausted, &localCnt); err != nil {
+			return RemoteBackfillState{}, err
 		}
 		st.RemoteTotalCount += total
 		st.LocalSyncedCount += localCnt
@@ -65,10 +70,13 @@ func ComputeRemoteMoreForFolder(db *sql.DB, accountIDs []string, folder string) 
 			st.HasRemoteMore = true
 		}
 	}
-	return st
+	if err := rows.Err(); err != nil {
+		return RemoteBackfillState{}, err
+	}
+	return st, nil
 }
 
-func computePageRemoteMore(db *sql.DB, q MailSearchQuery) RemoteBackfillState {
+func computePageRemoteMore(db *sql.DB, q MailSearchQuery) (RemoteBackfillState, error) {
 	hasSearch := strings.TrimSpace(q.Keyword) != "" ||
 		strings.TrimSpace(q.From) != "" ||
 		strings.TrimSpace(q.To) != "" ||
@@ -76,14 +84,14 @@ func computePageRemoteMore(db *sql.DB, q MailSearchQuery) RemoteBackfillState {
 		q.DateTo > 0 ||
 		len(q.LabelIDs) > 0
 	if hasSearch {
-		return RemoteBackfillState{}
+		return RemoteBackfillState{}, nil
 	}
 	eff := strings.ToLower(strings.TrimSpace(q.Folder))
 	if eff == "" {
 		eff = "inbox"
 	}
 	if eff == "starred" || eff == "all" || strings.EqualFold(strings.TrimSpace(q.Tab), "starred") {
-		return RemoteBackfillState{}
+		return RemoteBackfillState{}, nil
 	}
-	return ComputeRemoteMoreForFolder(db, q.AccountIDs, eff)
+	return readRemoteMoreForFolder(db, q.AccountIDs, eff)
 }

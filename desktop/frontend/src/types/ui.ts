@@ -1,10 +1,11 @@
 import type { ProviderId } from "./account";
+import type { AccountProxy } from "../services/accountProxyApi";
 import type { AttachmentItem, MarkAllReadScope } from "./mail";
 import type { MailAiAction } from "./mailAi";
 import type { SettingsTabId } from "./settings";
 
 export type WorkspaceScreen =
-  "mail" | "contacts" | "onboarding" | "muse" | "workbuddy";
+  "mail" | "contacts" | "onboarding" | "muse" | "workbuddy" | "calendar";
 
 export type RuntimeBannerMode =
   "none" | "offline" | "auth-expired" | "auto-reply" | "partial-sync";
@@ -44,14 +45,21 @@ export type OverlayModal =
   | { type: "command-palette" }
   | { type: "advanced-search" }
   | { type: "add-account" }
-  | { type: "provider-guide"; provider: ProviderId; restoreTaskId?: string }
+  | {
+      type: "provider-guide";
+      provider: ProviderId;
+      restoreTaskId?: string;
+      proxy?: AccountProxy;
+    }
   | {
       type: "oauth-flow";
       provider: ProviderId;
       stage: "waiting" | "incomplete";
+      accountId?: string;
+      proxy?: AccountProxy;
       restoreTaskId?: string;
     }
-  | { type: "manual-imap"; restoreTaskId?: string }
+  | { type: "manual-imap"; restoreTaskId?: string; proxy?: AccountProxy }
   | { type: "muse-connect"; restoreTaskId?: string }
   | { type: "workbuddy-connect"; restoreTaskId?: string }
   | {

@@ -1,0 +1,196 @@
+.cal-side-top {
+  padding: 13px 13px 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  border-bottom: 1px solid var(--border-default);
+}
+.cal-mini-title {
+  font-size: 14.5px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.cal-mini-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.cal-today-pill {
+  height: 24px;
+  padding: 0 9px;
+  border-radius: 6px;
+  font-size: 11.5px;
+  font-weight: 600;
+  background: var(--cal-event-accepted);
+  color: var(--cal-event-accepted-ink);
+  border: 1px solid
+    color-mix(in srgb, var(--cal-event-accepted-border) 45%, transparent);
+}
+.cal-today-pill:hover {
+  border-color: var(--cal-event-accepted-border);
+}
+
+.cal-create-row {
+  display: flex;
+  gap: 6px;
+}
+.cal-cta-primary {
+  flex: 1;
+  min-width: 0;
+  height: 36px;
+  padding: 0 10px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: var(--cal-cta);
+  color: #ffffff;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.cal-cta-primary:hover {
+  background: var(--cal-cta-hover);
+}
+.cal-cta-note {
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-default);
+  color: var(--text-secondary);
+}
+.cal-cta-note:hover:not(:disabled) {
+  background: var(--bg-subtle);
+  color: var(--text-ink);
+  border-color: var(--border-strong);
+}
+
+.cal-mini-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 2px;
+  text-align: center;
+  padding: 8px 6px;
+  background: var(--cal-grid-canvas);
+  border: 1px solid var(--border-default);
+  border-radius: 12px;
+}
+.cal-mini-grid small {
+  font-size: 10.5px;
+  color: var(--text-muted);
+  padding-bottom: 3px;
+}
+.cal-mini-grid button {
+  position: relative;
+  height: 24px;
+  border-radius: 7px;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-body);
+}
+.cal-mini-grid button:hover {
+  background: var(--bg-subtle);
+}
+.cal-mini-grid button[data-weekend="true"] {
+  color: var(--cal-event-accepted-ink);
+}
+.cal-mini-grid button[aria-current="date"]:not([aria-pressed="true"]) {
+  background: var(--cal-event-accepted);
+  color: var(--cal-event-accepted-ink);
+  font-weight: 700;
+}
+.cal-mini-grid button[aria-pressed="true"] {
+  background: var(--cal-cta);
+  color: #ffffff;
+  font-weight: 700;
+}
+.cal-mini-grid button[data-has-event="true"]::after {
+  content: "";
+  position: absolute;
+  bottom: 2px;
+  left: calc(50% - 2px);
+  width: 4px;
+  height: 4px;
+  border-radius: 999px;
+  background: currentColor;
+  opacity: 0.72;
+}
+.cal-mini-grid [data-other="true"] {
+  opacity: 0.38;
+}
+
+.cal-side-scroll {
+  flex: 1;
+  min-height: 0;
+  --scroll-padding: 10px 13px 12px;
+  --scroll-gap: 12px;
+}
+.cal-side-section + .cal-side-section {
+  border-top: 1px solid var(--border-default);
+  padding-top: 11px;
+}
+.cal-section-head {
+  margin-bottom: 7px;
+  font-size: 12px;
+}
+.cal-link-action {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--brand-accent);
+}
+.cal-link-action:disabled {
+  color: var(--text-muted);
+}
+.cal-source-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.cal-source-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 27px;
+  padding: 0 6px;
+  border-radius: 7px;
+  font-size: 12px;
+  color: var(--text-body);
+}
+.cal-source-row:hover {
+  background: var(--bg-surface);
+}
+.cal-source-row[data-checked="false"] {
+  opacity: 0.62;
+}
+.cal-source-swatch {
+  width: 15px;
+  height: 15px;
+  border-radius: 4px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px solid var(--layer-swatch, var(--brand-accent));
+  background: transparent;
+  color: #ffffff;
+}
+.cal-source-row[data-checked="true"] .cal-source-swatch {
+  background: var(--layer-swatch, var(--brand-accent));
+}
+.cal-source-label {
+  flex: 1;
+  text-align: left;
+}
+.cal-source-count {
+  font: 11px var(--font-mono);
+  color: var(--text-muted);
+}
+.cal-source-count[data-nonzero="true"] {
+  color: var(--text-ink);
+  font-weight: 600;
+}

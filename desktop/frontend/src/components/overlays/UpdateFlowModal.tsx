@@ -25,7 +25,11 @@ export function UpdateFlowModal({
   const { workspace, updateStore } = useApp();
   const { isEn, t, formatTime } = useI18n();
   const { buildInfo, checkResult, checking, flowState, progress } = updateStore;
-  const platformCopy = resolveUpdaterPlatformCopy(buildInfo.platform);
+  const platformCopy = resolveUpdaterPlatformCopy(
+    buildInfo.platform,
+    buildInfo.packageType,
+    progress?.filePath || checkResult?.assetName,
+  );
   const [btnStatus, setBtnStatus] = useState<AsyncActionStatus>("idle");
 
   const triggerManualCheck = useCallback(async () => {
@@ -103,16 +107,18 @@ export function UpdateFlowModal({
               onSuccessHoldEnd={() => setBtnStatus("idle")}
               onClick={() => void triggerManualCheck()}
             />
-            {isReady && progress?.filePath && (
-              <button
-                type="button"
-                className="btn btn-secondary btn-sm"
-                onClick={() => void updateStore.openDownloadFolder()}
-              >
-                <Icon name="folder" size={14} />
-                <span>{t(platformCopy.openDownloadDirBtnKey)}</span>
-              </button>
-            )}
+            {isReady &&
+              progress?.filePath &&
+              !platformCopy.hideSecondaryFolderBtn && (
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  onClick={() => void updateStore.openDownloadFolder()}
+                >
+                  <Icon name="folder" size={14} />
+                  <span>{t(platformCopy.openDownloadDirBtnKey)}</span>
+                </button>
+              )}
           </div>
 
           <div className="row" style={{ gap: 8 }}>

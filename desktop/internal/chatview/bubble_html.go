@@ -27,7 +27,7 @@ func GetBubbleHTML(db *sql.DB, mailID string, blockRemoteImages bool) (ChatBubbl
 		return ChatBubbleHTMLDTO{}, err
 	}
 	allow := chatAllowsRemote(blockRemoteImages, allowed, parseBubbleWarning(sec))
-	return ChatBubbleHTMLDTO{MailID: id, BodyHTML: renderChatBubbleHTML(html, allow),
+	return ChatBubbleHTMLDTO{MailID: id, BodyHTML: renderChatBubbleHTML(id, html, allow),
 		HasRemoteImages: hasRemote, RemoteImagesAllowed: allow}, nil
 }
 
@@ -43,10 +43,10 @@ func chatAllowsRemote(blockRemoteImages, messageAllows bool, warning *search.Sec
 	return (!blockRemoteImages || messageAllows) && (warning == nil || warning.Level != "danger")
 }
 
-func renderChatBubbleHTML(bodyHTML string, allowRemote bool) string {
+func renderChatBubbleHTML(mailID, bodyHTML string, allowRemote bool) string {
 	html := security.RewriteLegacyColorSchemeHTML(bodyHTML)
 	if allowRemote && html != "" {
-		html = security.RestoreRemoteImages(html)
+		html = security.RestoreRemoteImagesProxied(html, mailID)
 	}
 	return html
 }

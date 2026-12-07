@@ -85,20 +85,13 @@ func assertChatBenchPaging(b *testing.B, db *sql.DB, old, first ChatConversation
 		len(first.Messages) != 50 || !first.HasMoreOlder || first.NextBeforeCursor == "" {
 		b.Fatalf("分页夹具不符：旧全量 %d、新总数 %d、新首屏 %d", len(old.Messages), first.TotalMessageCount, len(first.Messages))
 	}
-	htmlCount := 0
 	for i, m := range first.Messages {
 		if prev := old.Messages[len(old.Messages)-50+i]; m.ID != prev.ID || m.OutboxJobID != prev.OutboxJobID {
 			b.Fatalf("首屏与旧详情末尾第 %d 条邮件或发件任务不一致", i)
 		}
-		if m.BodyHTML != "" {
-			htmlCount++
-			if !m.PreferRichHTML || m.BodyHTML != old.Messages[len(old.Messages)-50+i].BodyHTML {
-				b.Fatalf("首屏第 %d 条 HTML 与旧详情不一致", i)
-			}
+		if m.BodyHTML != "" || m.PreferRichHTML {
+			b.Fatalf("纯文本默认模式下首屏不应预内联大段 HTML：第 %d 条", i)
 		}
-	}
-	if htmlCount != 5 {
-		b.Fatalf("首屏应内联 5 条富 HTML，实际 %d", htmlCount)
 	}
 	query := ChatConversationPageQuery{PeerKey: benchPeer, BeforeCursor: first.NextBeforeCursor}
 	older, err := GetConversationPage(db, query, true)

@@ -1,4 +1,5 @@
 import { addAccountPicker } from "./zh/addAccountPicker.ts";
+import { agentCopilot } from "./zh/agentCopilot.ts";
 import { chat } from "./zh/chat.ts";
 import { common, sidebar, topbar } from "./zh/commonAndShell.ts";
 import { compose } from "./zh/compose.ts";
@@ -33,7 +34,10 @@ import { ai, translation } from "./zh/translationAndAi.ts";
 import { updater } from "./zh/updater.ts";
 import { workbuddy, workbuddyErrors } from "./zh/workBuddy.ts";
 
+import { calendarZH } from "./calendar.ts";
+
 export const zhCN = {
+  calendar: calendarZH,
   common,
   topbar: {
     ...topbar,
@@ -61,6 +65,7 @@ export const zhCN = {
     ...ai,
     ...aiSensitiveGuard,
   },
+  agentCopilot,
   compose: {
     ...compose,
     ...composeInlineAi,

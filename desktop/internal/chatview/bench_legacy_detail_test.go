@@ -75,7 +75,7 @@ func legacyBenchDetail(db *sql.DB) (any, error) {
 		b.SecurityWarning = parseBubbleWarning(m.secJSON)
 		b.HasRemoteImages = m.remImg != 0
 		b.RemoteImagesAllowed = chatAllowsRemote(true, m.remAllow != 0, b.SecurityWarning)
-		b.BodyHTML = renderChatBubbleHTML(m.bodyHTML, b.RemoteImagesAllowed)
+		b.BodyHTML = renderChatBubbleHTML(m.id, m.bodyHTML, b.RemoteImagesAllowed)
 		b.PreferRichHTML = b.Direction == "in" && shouldPreferRichHTML(b.BodyHTML, clean, b.HasRemoteImages, kind, false, false)
 		meta := ob[m.id]
 		b.OutboxJobID, b.OutboxState, b.OutboxNotBeforeMs, b.OutboxError = meta.jobID, meta.state, meta.notBeforeMs, meta.lastErr

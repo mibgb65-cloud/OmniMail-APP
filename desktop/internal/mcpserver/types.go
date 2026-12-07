@@ -1,10 +1,18 @@
 package mcpserver
 
 const (
-	ScopeReadMeta   = "read_meta"
-	ScopeReadBody   = "read_body"
-	ScopeWriteDraft = "write_draft"
-	ScopeSendMail   = "send_mail"
+	ScopeReadMeta      = "read_meta"
+	ScopeReadBody      = "read_body"
+	ScopeWriteDraft    = "write_draft"
+	ScopeSendMail      = "send_mail"
+	ScopeReadContacts  = "read_contacts"
+	ScopeReadFolders   = "read_folders"
+	ScopeUIControl     = "ui_control"
+	ScopeReadCalendar  = "read_calendar"
+	ScopeWriteCalendar = "write_calendar"
+
+	TransportMCP = "mcp"
+	TransportAPI = "api"
 
 	SendPolicyDisabled         = "disabled"
 	SendPolicyApproval         = "approval"
@@ -50,6 +58,8 @@ type ClientKeyDTO struct {
 	TokenPrefix       string   `json:"tokenPrefix"`
 	Scopes            []string `json:"scopes"`
 	AllowedAccountIDs []string `json:"allowedAccountIds"`
+	AllAccounts       bool     `json:"allAccounts"`
+	Transport         string   `json:"transport"`
 	SendPolicy        string   `json:"sendPolicy"`
 	HourlySendLimit   int      `json:"hourlySendLimit"`
 	AllowOTPPlaintext bool     `json:"allowOtpPlaintext"`
@@ -64,6 +74,8 @@ type CreateClientKeyRequest struct {
 	Preset            string   `json:"preset"`
 	Scopes            []string `json:"scopes"`
 	AllowedAccountIDs []string `json:"allowedAccountIds"`
+	AllAccounts       bool     `json:"allAccounts"`
+	Transport         string   `json:"transport"`
 	SendPolicy        string   `json:"sendPolicy"`
 	HourlySendLimit   int      `json:"hourlySendLimit"`
 	AllowOTPPlaintext bool     `json:"allowOtpPlaintext"`
@@ -81,6 +93,7 @@ type UpdateClientKeyRequest struct {
 	Preset            string   `json:"preset"`
 	Scopes            []string `json:"scopes"`
 	AllowedAccountIDs []string `json:"allowedAccountIds"`
+	AllAccounts       bool     `json:"allAccounts"`
 	SendPolicy        string   `json:"sendPolicy"`
 	HourlySendLimit   int      `json:"hourlySendLimit"`
 	AllowOTPPlaintext bool     `json:"allowOtpPlaintext"`
@@ -123,4 +136,12 @@ type AuditLogDTO struct {
 type AuditFilter struct {
 	Category string `json:"category"` // "all" | "pending_approval" | "blocked"
 	Limit    int    `json:"limit"`
+}
+
+type WorkspaceContextDTO struct {
+	Screen               string `json:"screen"`
+	ActiveFolder         string `json:"activeFolder,omitempty"`
+	SelectedMailID       string `json:"selectedMailId,omitempty"`
+	SelectedPeerEmail    string `json:"selectedPeerEmail,omitempty"`
+	SelectedCalendarDate string `json:"selectedCalendarDate,omitempty"`
 }

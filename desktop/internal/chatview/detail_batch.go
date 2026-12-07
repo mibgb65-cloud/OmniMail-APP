@@ -20,20 +20,21 @@ func loadPageBodies(db *sql.DB, msgs []rawChatMsg) error {
 	for i, m := range msgs {
 		ids[i], index[m.id] = m.id, i
 	}
-	rows, err := db.Query(`SELECT m.id,m.body_text,m.body_html_sanitized,m.security_json,m.has_remote_images,m.remote_images_allowed
+	rows, err := db.Query(`SELECT m.id,m.body_text,m.body_html_sanitized,m.security_json,m.has_remote_images,m.remote_images_allowed,m.meeting_invite_json
 		FROM json_each(?) j CROSS JOIN messages m ON m.id=j.value`, jsonValues(ids))
 	if err != nil {
 		return err
 	}
 	defer rows.Close()
 	for rows.Next() {
-		var id, text, html, sec string
+		var id, text, html, sec, invite string
 		var remImg, remAllow int
-		if err := rows.Scan(&id, &text, &html, &sec, &remImg, &remAllow); err != nil {
+		if err := rows.Scan(&id, &text, &html, &sec, &remImg, &remAllow, &invite); err != nil {
 			return err
 		}
 		m := &msgs[index[id]]
 		m.bodyText, m.bodyHTML, m.secJSON, m.remImg, m.remAllow = text, html, sec, remImg, remAllow
+		m.meetingJSON = invite
 	}
 	return rows.Err()
 }
@@ -68,29 +69,42 @@ func queryOutboxMeta(db *sql.DB, msgs []rawChatMsg) (map[string]outboxBubbleMeta
 	return out, rows.Err()
 }
 
-func queryConversationAttachments(db *sql.DB, msgs []rawChatMsg) (map[string][]search.AttachmentDTO, error) {
+const minInlineChatImageBytes = 8 * 1024
+
+func queryConversationAttachments(db *sql.DB, allMsgs, pageMsgs []rawChatMsg) (map[string][]search.AttachmentDTO, error) {
+	seenID := make(map[string]struct{}, len(pageMsgs)+16)
 	var ids, draftIDs []string
-	for _, m := range msgs {
+	addID := func(id string) {
+		if _, ok := seenID[id]; !ok && id != "" {
+			seenID[id] = struct{}{}
+			ids = append(ids, id)
+		}
+	}
+	for _, m := range allMsgs {
 		if m.hasAtt != 0 {
-			ids = append(ids, m.id)
+			addID(m.id)
 		}
 		if strings.HasPrefix(m.id, "outmsg-") {
 			draftIDs = append(draftIDs, m.id)
 		}
 	}
+	for _, m := range pageMsgs {
+		addID(m.id)
+	}
 	out := make(map[string][]search.AttachmentDTO)
 	if len(ids)+len(draftIDs) == 0 {
 		return out, nil
 	}
-	// 排队中的邮件可能只在源草稿保存了附件；在同一条 SQL 中批量读取兜底元数据。
+	// 除常规附件外，提取 ≥8KB 的正文内联图片（过滤签名微徽标与追踪像素）；排队邮件回退读取源草稿。
 	rows, err := db.Query(`SELECT a.message_id,a.id,a.filename,a.ext,a.size_bytes,a.kind,a.status,a.preview_text,'',a.rowid
-		FROM json_each(?) ids CROSS JOIN attachments a ON a.message_id=ids.value WHERE a.is_inline=0
+		FROM json_each(?) ids CROSS JOIN attachments a ON a.message_id=ids.value
+		WHERE a.is_inline=0 OR (a.is_inline=1 AND a.kind='image' AND a.size_bytes>=?)
 		UNION ALL
 		SELECT j.message_id,'','','',0,'','','',d.attachments_json,j.rowid
 		FROM outbox_jobs j JOIN drafts d ON d.id=j.draft_id
 		WHERE j.message_id IN (SELECT value FROM json_each(?))
 			AND NOT EXISTS(SELECT 1 FROM attachments a WHERE a.message_id=j.message_id AND a.is_inline=0)
-		ORDER BY 1,10`, jsonValues(ids), jsonValues(draftIDs))
+		ORDER BY 1,10`, jsonValues(ids), minInlineChatImageBytes, jsonValues(draftIDs))
 	if err != nil {
 		return nil, err
 	}
@@ -107,6 +121,13 @@ func queryConversationAttachments(db *sql.DB, msgs []rawChatMsg) (map[string][]s
 				out[id] = decodeDraftAttachments(draftJSON)
 			}
 			continue
+		}
+		if strings.TrimSpace(a.Name) == "" {
+			ext := a.Ext
+			if ext == "" {
+				ext = "png"
+			}
+			a.Name = "正文截图." + ext
 		}
 		a.SizeText = formatChatBytes(a.SizeBytes)
 		if a.Status == "ready" {

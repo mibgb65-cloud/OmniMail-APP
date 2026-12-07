@@ -71,9 +71,9 @@ func newDefaultLoginWindow() (LoginWindow, error) {
 			return nil, initErr
 		}
 		return host, nil
-	case <-time.After(15 * time.Second):
+	case <-time.After(45 * time.Second):
 		_ = host.Close()
-		return nil, errGatewayTimeout()
+		return nil, errWebViewInitTimeout()
 	}
 }
 

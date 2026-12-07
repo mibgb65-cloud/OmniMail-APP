@@ -40,7 +40,7 @@ func (g *Gateway) GetCachedInsight(ctx context.Context, db *sql.DB, mailID strin
 	var ins AiMailInsight
 	// 只有聊天记录的行使用 {} 占位，不能误判为已生成过摘要。
 	if json.Unmarshal([]byte(insightJ), &ins) != nil ||
-		(ins.SummaryTitle == "" && ins.Summary == "" && ins.DraftReply == "" && len(ins.Deadlines) == 0) {
+		(ins.SummaryTitle == "" && ins.Summary == "" && ins.DraftReply == "" && len(ins.Deadlines) == 0 && len(ins.SuggestedEvents) == 0) {
 		return nil, turns, nil
 	}
 	ins.Cached = true

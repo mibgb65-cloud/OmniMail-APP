@@ -55,6 +55,7 @@ export function ComposeModalHeader({
 }
 
 interface ComposeFooterBarProps {
+  calendarInvite?: boolean;
   scheduledAt?: string;
   isCompact: boolean;
   aiBusy?: boolean;
@@ -65,6 +66,7 @@ interface ComposeFooterBarProps {
 }
 
 export function ComposeFooterBar({
+  calendarInvite,
   scheduledAt,
   isCompact,
   aiBusy = false,
@@ -86,7 +88,7 @@ export function ComposeFooterBar({
           <span>
             {scheduledAt
               ? t("compose.confirmScheduleSend")
-              : t("compose.sendBtn")}
+              : t(calendarInvite ? "calendar.send" : "compose.sendBtn")}
           </span>
           <Icon name="send" size={13} />
         </button>

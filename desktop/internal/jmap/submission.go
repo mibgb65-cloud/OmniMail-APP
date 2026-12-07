@@ -3,6 +3,7 @@ package jmap
 import (
 	"bytes"
 	"context"
+	"errors"
 	"strings"
 
 	"omnimail/internal/apperr"
@@ -88,7 +89,7 @@ func (c *Client) SendRawEML(ctx context.Context, rawEML []byte, fromEmail string
 		}),
 	}})
 	if err != nil {
-		if apperr.CodeOf(err) == apperr.CodeAuthExpired {
+		if code := apperr.CodeOf(err); code == apperr.CodeAuthExpired || code == apperr.CodeProxyUnreachable || errors.Is(err, context.Canceled) {
 			return result, err
 		}
 		// 服务端可能已发出邮件但响应丢失，不允许本地队列自动重试并重复投递。

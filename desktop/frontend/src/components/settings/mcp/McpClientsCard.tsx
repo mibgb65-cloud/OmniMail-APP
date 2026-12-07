@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { formatUnixTimestamp, useI18n } from "../../../i18n";
-import { buildMcpClientSnippet } from "../../../services/backendClient";
+import { buildKeySetupExample } from "../../../services/mcpSnippets";
 import { useApp } from "../../../state/AppContext";
 import type { McpClientKey } from "../../../types/mcp";
 
@@ -16,7 +16,6 @@ const DEFAULT_PRESET_LABELS = new Set([
   "custom",
   "mcp client",
 ]);
-
 function formatClientDisplayTitle(k: McpClientKey): string {
   const peer = k.detectedClient?.trim();
   const label = k.name.trim();
@@ -30,18 +29,15 @@ function formatClientDisplayTitle(k: McpClientKey): string {
   }
   return `${peer} · ${label}`;
 }
-
 export function McpClientsCard() {
-  const { workspace, mcpStore, toastStore } = useApp();
+  const { mcpStore, toastStore } = useApp();
   const { t, lang } = useI18n();
   const [confirmRevokeId, setConfirmRevokeId] = useState<string | null>(null);
   const [nowMs, setNowMs] = useState(() => Date.now());
-
   useEffect(() => {
     const id = window.setInterval(() => setNowMs(Date.now()), 30_000);
     return () => window.clearInterval(id);
   }, []);
-
   const formatLastUsed = (ts?: number) => {
     if (!ts || ts <= 0) return t("mcp.lastUsedNever");
     const mins = Math.floor(Math.max(0, nowMs - ts) / 60_000);
@@ -49,7 +45,6 @@ export function McpClientsCard() {
     if (mins < 60) return t("mcp.lastUsedMinsAgo", { mins });
     return formatUnixTimestamp(ts, lang);
   };
-
   const resolveModeBadge = (k: McpClientKey) => {
     if (!k.scopes.includes("send_mail") || k.sendPolicy === "disabled") {
       return k.scopes.includes("write_draft")
@@ -64,39 +59,34 @@ export function McpClientsCard() {
     }
     return { text: t("mcp.modeBadgeApproval"), cls: "is-warning" };
   };
-
   const buildSummaryLine = (k: McpClientKey) => {
-    const scopePart =
-      k.scopes.includes("send_mail") && k.sendPolicy !== "disabled"
-        ? t("mcp.scopeFullMail")
-        : k.scopes.includes("write_draft")
-          ? t("mcp.scopeReadWriteDraft")
-          : t("mcp.scopeReadOnly");
-    const accPart =
-      k.allowedAccountIds.length === 0
-        ? t("mcp.summaryAllAccounts", { count: workspace.accounts.length })
+    return [
+      k.allAccounts
+        ? t("mcp.allAccountsExplicit")
         : t("mcp.summaryLimitedAccounts", {
             count: k.allowedAccountIds.length,
-          });
-    const otpPart = k.allowOtpPlaintext
-      ? t("mcp.summaryOtpPlain")
-      : t("mcp.summaryOtpRedacted");
-    const timePart = t("mcp.lastUsedRow", {
-      time: formatLastUsed(k.lastUsedAt),
-    });
-    return `${scopePart} · ${accPart} · ${otpPart} · ${timePart}`;
+          }),
+      k.scopes.includes("read_meta") && t("mcp.permMetadata"),
+      k.scopes.includes("read_body") && t("mcp.permBody"),
+      k.scopes.includes("read_contacts") && t("mcp.permContacts"),
+      k.scopes.includes("read_folders") && t("mcp.permFolders"),
+      t("mcp.lastUsedRow", { time: formatLastUsed(k.lastUsedAt) }),
+    ]
+      .filter(Boolean)
+      .join(" · ");
   };
-
   const handleCopySnippet = async (k: McpClientKey) => {
-    const snippet = buildMcpClientSnippet(
-      k.preset,
-      mcpStore.status.endpointUrl,
-      k.tokenPrefix,
-    );
+    const snippet = buildKeySetupExample(k, mcpStore.status.endpointUrl);
     await navigator.clipboard?.writeText(snippet.json).catch(() => undefined);
-    toastStore.pushToast({ tone: "info", title: t("mcp.copiedSnippetToast") });
+    toastStore.pushToast({
+      tone: "info",
+      title: t(
+        k.transport === "api"
+          ? "mcp.copiedApiExample"
+          : "mcp.copiedSnippetToast",
+      ),
+    });
   };
-
   return (
     <div className="settings-card mcp-clients-card">
       <div className="mcp-card-head">
@@ -132,6 +122,13 @@ export function McpClientsCard() {
                       {formatClientDisplayTitle(k)}
                     </strong>
                     <code className="mcp-token-prefix">{k.tokenPrefix}</code>
+                    <span className="mcp-tag is-neutral">
+                      {t(
+                        k.transport === "api"
+                          ? "mcp.transportApi"
+                          : "mcp.transportMcp",
+                      )}
+                    </span>
                     <span className={`mcp-tag ${badge.cls}`}>{badge.text}</span>
                   </div>
                   <div className="mcp-client-summary truncate">
@@ -145,7 +142,11 @@ export function McpClientsCard() {
                     className="mcp-row-btn is-strong"
                     onClick={() => void handleCopySnippet(k)}
                   >
-                    {t("mcp.copyConfigBtn")}
+                    {t(
+                      k.transport === "api"
+                        ? "mcp.copyApiExample"
+                        : "mcp.copyConfigBtn",
+                    )}
                   </button>
                   <button
                     type="button"

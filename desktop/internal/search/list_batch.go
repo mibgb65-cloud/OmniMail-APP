@@ -10,9 +10,9 @@ import (
 )
 
 // loadMessageListItems 批量查询一页邮件列表摘要（不加载 body_text / body_html_sanitized / raw_headers，消除 N+1 查询）。
-func loadMessageListItems(db *sql.DB, ids []string, blockRemoteImages bool) []MailItemDTO {
+func loadMessageListItems(db *sql.DB, ids []string, blockRemoteImages bool) ([]MailItemDTO, error) {
 	if len(ids) == 0 {
-		return []MailItemDTO{}
+		return []MailItemDTO{}, nil
 	}
 	mailrepair.EnsureLegacyMailRepaired(db)
 
@@ -41,8 +41,9 @@ func loadMessageListItems(db *sql.DB, ids []string, blockRemoteImages bool) []Ma
 		WHERE m.id IN (`+inClause+`)
 	`, args...)
 	if err != nil {
-		return []MailItemDTO{}
+		return nil, err
 	}
+	defer rows.Close()
 
 	byID := make(map[string]MailItemDTO, len(ids))
 	var attMsgIDs []any
@@ -51,13 +52,13 @@ func loadMessageListItems(db *sql.DB, ids []string, blockRemoteImages bool) []Ma
 		var toJ, ccJ, secJ, icsJ, otpJ string
 		var unreadInt, starInt, hasAttInt, remImgInt, remAllowInt, aiSumInt int
 		var snoozeMs, schedMs int64
-		if rows.Scan(
+		if err := rows.Scan(
 			&m.ID, &m.ThreadID, &m.AccountID, &m.AccountTag, &m.Provider,
 			&m.Folder, &m.SenderName, &m.SenderEmail, &toJ, &ccJ, &m.Subject, &m.Snippet,
 			&m.ReceivedAtUnixMs, &unreadInt, &starInt, &hasAttInt, &remImgInt, &remAllowInt,
 			&snoozeMs, &schedMs, &m.OutboxError, &secJ, &icsJ, &otpJ, &aiSumInt,
-		) != nil {
-			continue
+		); err != nil {
+			return nil, err
 		}
 		m.Unread = unreadInt != 0
 		m.Starred = starInt != 0
@@ -90,10 +91,19 @@ func loadMessageListItems(db *sql.DB, ids []string, blockRemoteImages bool) []Ma
 		}
 		byID[m.ID] = m
 	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
 	_ = rows.Close()
 
-	labelMap := batchQueryLabels(db, inClause, args)
-	attMap := batchQueryAttachments(db, attMsgIDs)
+	labelMap, err := batchQueryLabels(db, inClause, args)
+	if err != nil {
+		return nil, err
+	}
+	attMap, err := batchQueryAttachments(db, attMsgIDs)
+	if err != nil {
+		return nil, err
+	}
 	items := make([]MailItemDTO, 0, len(ids))
 	for _, id := range ids {
 		m, ok := byID[id]
@@ -108,29 +118,30 @@ func loadMessageListItems(db *sql.DB, ids []string, blockRemoteImages bool) []Ma
 		}
 		items = append(items, m)
 	}
-	return items
+	return items, nil
 }
 
-func batchQueryLabels(db *sql.DB, inClause string, args []any) map[string][]string {
+func batchQueryLabels(db *sql.DB, inClause string, args []any) (map[string][]string, error) {
 	out := make(map[string][]string)
 	rows, err := db.Query(`SELECT message_id, label_id FROM message_labels WHERE message_id IN (`+inClause+`)`, args...)
 	if err != nil {
-		return out
+		return nil, err
 	}
 	defer rows.Close()
 	for rows.Next() {
 		var mid, lid string
-		if rows.Scan(&mid, &lid) == nil {
-			out[mid] = append(out[mid], lid)
+		if err := rows.Scan(&mid, &lid); err != nil {
+			return nil, err
 		}
+		out[mid] = append(out[mid], lid)
 	}
-	return out
+	return out, rows.Err()
 }
 
-func batchQueryAttachments(db *sql.DB, msgIDs []any) map[string][]AttachmentDTO {
+func batchQueryAttachments(db *sql.DB, msgIDs []any) (map[string][]AttachmentDTO, error) {
 	out := make(map[string][]AttachmentDTO)
 	if len(msgIDs) == 0 {
-		return out
+		return out, nil
 	}
 	ph := make([]string, len(msgIDs))
 	for i := range msgIDs {
@@ -141,19 +152,20 @@ func batchQueryAttachments(db *sql.DB, msgIDs []any) map[string][]AttachmentDTO 
 		FROM attachments WHERE message_id IN (`+strings.Join(ph, ",")+`) AND is_inline = 0 ORDER BY rowid ASC
 	`, msgIDs...)
 	if err != nil {
-		return out
+		return nil, err
 	}
 	defer rows.Close()
 	for rows.Next() {
 		var mid string
 		var a AttachmentDTO
-		if rows.Scan(&mid, &a.ID, &a.Name, &a.Ext, &a.SizeBytes, &a.Kind, &a.Status) == nil {
-			a.SizeText = formatBytesText(a.SizeBytes)
-			if a.Status == "ready" {
-				a.PreviewURL = "/omnimail-attachment/" + url.PathEscape(a.ID)
-			}
-			out[mid] = append(out[mid], a)
+		if err := rows.Scan(&mid, &a.ID, &a.Name, &a.Ext, &a.SizeBytes, &a.Kind, &a.Status); err != nil {
+			return nil, err
 		}
+		a.SizeText = formatBytesText(a.SizeBytes)
+		if a.Status == "ready" {
+			a.PreviewURL = "/omnimail-attachment/" + url.PathEscape(a.ID)
+		}
+		out[mid] = append(out[mid], a)
 	}
-	return out
+	return out, rows.Err()
 }

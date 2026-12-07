@@ -1,6 +1,26 @@
 import { useI18n } from "../../i18n";
 import type { EmailAccount } from "../../types/account";
 
+export function AccountStatusPill({ account }: { account: EmailAccount }) {
+  const { t } = useI18n();
+  const meta =
+    account.status === "connected"
+      ? { tone: "pill-success", text: t("settings.statusHealthy") }
+      : account.status === "auth-expired"
+        ? { tone: "pill-danger", text: t("settings.statusExpired") }
+        : account.status === "error"
+          ? {
+              tone: "pill-danger",
+              text: t(
+                account.lastError?.includes("[ERR_PROXY_UNREACHABLE]")
+                  ? "networkProxy.accountPaused"
+                  : "sidebar.statusError",
+              ),
+            }
+          : { tone: "pill-warning", text: t("settings.statusSyncing") };
+  return <span className={`pill ${meta.tone}`}>{meta.text}</span>;
+}
+
 export function AccountConnectionSummary({
   account,
 }: {

@@ -20,8 +20,9 @@ type AppBuildInfo struct {
 	Version      string `json:"version"`
 	Channel      string `json:"channel"` // "alpha" | "beta" | "stable"
 	BuildTime    string `json:"buildTime"`
-	Platform     string `json:"platform"` // runtime.GOOS: "windows" | "darwin" | "linux"
-	Arch         string `json:"arch"`     // runtime.GOARCH: "amd64" | "arm64"
+	Platform     string `json:"platform"`    // runtime.GOOS: "windows" | "darwin" | "linux"
+	Arch         string `json:"arch"`        // runtime.GOARCH: "amd64" | "arm64"
+	PackageType  string `json:"packageType"` // Linux: "deb" | "archlinux" | "appimage"; macOS: "dmg"; Windows: "exe"
 	IsAlpha      bool   `json:"isAlpha"`
 	IsBeta       bool   `json:"isBeta"`       // 严格仅当 ch == "beta" 时为 true
 	IsPrerelease bool   `json:"isPrerelease"` // ch == "alpha" || ch == "beta"
@@ -54,12 +55,20 @@ func (s *DesktopService) GetAppBuildInfo() AppBuildInfo {
 	if bt == "" {
 		bt = "dev"
 	}
+	pkgType := "exe"
+	switch runtime.GOOS {
+	case "darwin":
+		pkgType = "dmg"
+	case "linux":
+		pkgType = updater.DetectRuntimeLinuxPackageFormat()
+	}
 	return AppBuildInfo{
 		Version:      ver,
 		Channel:      ch,
 		BuildTime:    bt,
 		Platform:     runtime.GOOS,
 		Arch:         runtime.GOARCH,
+		PackageType:  pkgType,
 		IsAlpha:      ch == "alpha",
 		IsBeta:       ch == "beta",
 		IsPrerelease: ch == "alpha" || ch == "beta",

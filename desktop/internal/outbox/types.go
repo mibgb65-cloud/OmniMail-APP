@@ -2,6 +2,8 @@ package outbox
 
 import "omnimail/internal/mailproto"
 
+type DraftCalendarInvite = mailproto.ComposeCalendarInput
+
 type DraftAttachmentDTO struct {
 	ID        string `json:"id"`
 	Name      string `json:"name"`
@@ -34,6 +36,7 @@ type ComposeDraftState struct {
 	ReplyToMailID     string               `json:"replyToMailId,omitempty"`
 	InlineAiOpen      bool                 `json:"inlineAiOpen,omitempty"`
 	UpdatedAtUnixMs   int64                `json:"updatedAtUnixMs,omitempty"`
+	CalendarInvite    *DraftCalendarInvite `json:"calendarInvite,omitempty"`
 }
 
 type CreateDraftRequest struct {
@@ -41,6 +44,8 @@ type CreateDraftRequest struct {
 	AccountID     string   `json:"accountId,omitempty"`
 	ReplyToMailID string   `json:"replyToMailId,omitempty"`
 	PrefillTo     []string `json:"prefillTo,omitempty"`
+	PrefillCc     []string `json:"prefillCc,omitempty"`
+	PrefillBcc    []string `json:"prefillBcc,omitempty"`
 	Subject       string   `json:"subject,omitempty"`
 	Body          string   `json:"body,omitempty"`
 }

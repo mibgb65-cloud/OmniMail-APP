@@ -29,7 +29,11 @@ export function useUpdateActions(
     installByPath,
     clearAutoRestart,
   } = core;
-  const platformCopy = resolveUpdaterPlatformCopy(buildInfo.platform);
+  const platformCopy = resolveUpdaterPlatformCopy(
+    buildInfo.platform,
+    buildInfo.packageType,
+    progress?.filePath || checkResult?.assetName,
+  );
 
   const setAutoCheck = useCallback(
     async (enabled: boolean) => {
@@ -104,6 +108,7 @@ export function useUpdateActions(
           fallbackVer,
           buildInfo.platform,
           buildInfo.arch,
+          buildInfo.packageType,
         );
         await updaterApi.downloadUpdate({
           version: checkResult.latestVersion,
@@ -123,6 +128,7 @@ export function useUpdateActions(
     },
     [
       buildInfo.arch,
+      buildInfo.packageType,
       buildInfo.platform,
       checkResult,
       clearAutoRestart,

@@ -76,8 +76,8 @@ func TestRealWorldNewsletterClassificationHtmlAndPendingGuard(t *testing.T) {
 	if err != nil || nytDetail.Conversation.Kind != "automated" || nytDetail.PendingReply != nil {
 		t.Fatalf("expected NYT automated with nil PendingReply, got kind=%s pending=%+v", nytDetail.Conversation.Kind, nytDetail.PendingReply)
 	}
-	if !nytDetail.Messages[0].PreferRichHTML {
-		t.Fatalf("expected NYT bubble PreferRichHTML=true")
+	if nytDetail.Messages[0].PreferRichHTML || !nytDetail.Messages[0].HasBodyHTML {
+		t.Fatalf("expected NYT bubble pure-text default (PreferRichHTML=false, HasBodyHTML=true), got %+v", nytDetail.Messages[0])
 	}
 
 	hmDetail, _ := GetConversationDetail(db, "contact:cnt-human", nil, true)

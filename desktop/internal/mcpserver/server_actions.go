@@ -16,7 +16,7 @@ import (
 func (m *Manager) GetStatus() ServerStatusDTO {
 	sess, activeID, locked := m.profMgr.InspectActiveState()
 	m.mu.Lock()
-	running, boundPort, lastErr, lastErrCode := m.running, m.boundPort, m.lastErr, m.lastErrCode
+	running, boundPort, internalOnly, lastErr, lastErrCode := m.running, m.boundPort, m.internalOnly, m.lastErr, m.lastErrCode
 	m.mu.Unlock()
 
 	out := ServerStatusDTO{
@@ -34,10 +34,10 @@ func (m *Manager) GetStatus() ServerStatusDTO {
 			out.ActiveClientCount, out.TodayCallCount, out.PendingApprovalCnt, out.HardBlockedTodayCnt, out.GuardedTodayCnt = QueryDashboardCounts(sess.DB, time.Now())
 		}
 	}
-	if running && boundPort > 0 {
+	if running && boundPort > 0 && !internalOnly {
 		out.Port = boundPort
 	}
-	out.Running = running && out.Enabled && !out.Paused && !out.ProfileLocked
+	out.Running = running && !internalOnly && out.Enabled && !out.Paused && !out.ProfileLocked
 	out.EndpointURL = m.EndpointURL(out.Port)
 	return out
 }

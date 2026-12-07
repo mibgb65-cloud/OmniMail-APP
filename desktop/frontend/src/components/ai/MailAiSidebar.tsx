@@ -1,11 +1,14 @@
 import { useLayoutEffect, useRef } from "react";
 import { useI18n } from "../../i18n";
 import { useApp } from "../../state/AppContext";
-import { AiPane } from "./AiPane";
+import { AgentCopilotPane } from "./AgentCopilotPane";
 import type { AiResizeHandleProps } from "./AiResizeHandle";
 
 function focusAiToggle() {
-  document.getElementById("mail-ai-toggle")?.focus({ preventScroll: true });
+  const btn =
+    document.getElementById("global-agent-toggle") ??
+    document.getElementById("mail-ai-toggle");
+  btn?.focus({ preventScroll: true });
 }
 
 export function MailAiSidebar({
@@ -40,12 +43,17 @@ export function MailAiSidebar({
       data-placement={isDrawer ? "drawer" : "docked"}
       inert={!open}
       role={isDrawer ? "dialog" : undefined}
-      aria-label={isDrawer ? t("ai.drawerAria") : undefined}
+      aria-label={isDrawer ? t("agentCopilot.drawerAria") : undefined}
     >
       {isDrawer && (
         <div className="ai-slide-scrim" aria-hidden="true" onClick={close} />
       )}
-      <AiPane isDrawer={isDrawer} open={open} onClose={close} resize={resize} />
+      <AgentCopilotPane
+        isDrawer={isDrawer}
+        open={open}
+        onClose={close}
+        resize={resize}
+      />
     </div>
   );
 }

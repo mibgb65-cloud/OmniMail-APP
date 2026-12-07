@@ -1,7 +1,6 @@
 package mcpserver
 
 import (
-	"database/sql"
 	"encoding/json"
 	"fmt"
 	"strings"
@@ -11,13 +10,6 @@ import (
 	"omnimail/internal/search"
 )
 
-type mcpAttachmentMeta struct {
-	ID        string `json:"id"`
-	Name      string `json:"name"`
-	MimeType  string `json:"mimeType"`
-	SizeBytes int64  `json:"sizeBytes"`
-}
-
 func (m *Manager) toolSearchMessages(gctx *GuardContext, raw json.RawMessage) (toolOutcome, error) {
 	var in struct {
 		Query, Keyword, AccountID, Folder, Cursor string
@@ -26,7 +18,17 @@ func (m *Manager) toolSearchMessages(gctx *GuardContext, raw json.RawMessage) (t
 		PageSizeSnake                             int    `json:"page_size"`
 		Limit                                     int    `json:"limit"`
 	}
-	_ = json.Unmarshal(raw, &in)
+	if len(raw) > 0 && json.Unmarshal(raw, &in) != nil {
+		return toolOutcome{}, apperr.New(apperr.CodeInvalidInput, "无效的邮件检索参数")
+	}
+	for _, field := range []struct {
+		text string
+		max  int
+	}{{in.Query, 1024}, {in.Keyword, 1024}, {in.AccountID, 128}, {in.AccountIDSnake, 128}, {in.Folder, 64}, {in.Cursor, 256}} {
+		if !validInputText(field.text, field.max) {
+			return toolOutcome{}, apperr.New(apperr.CodeInvalidInput, "无效的邮件检索参数")
+		}
+	}
 	allowedList, allowedMap, err := resolveAllowedRegularAccounts(gctx)
 	if err != nil {
 		return toolOutcome{}, err
@@ -50,12 +52,14 @@ func (m *Manager) toolSearchMessages(gctx *GuardContext, raw json.RawMessage) (t
 		limit = 50
 	}
 	folder := strings.ToLower(strings.TrimSpace(in.Folder))
-	if folder == "spam" || folder == "trash" {
+	kw := firstNonEmpty(in.Query, in.Keyword)
+	parsedFolder := search.ParseKeywordOperators(kw).Folder
+	if folder == "spam" || folder == "trash" || parsedFolder == "spam" || parsedFolder == "trash" {
 		return toolOutcome{Summary: "尝试检索垃圾箱/回收站被拦截"}, apperr.New(apperr.CodeMcpSensitiveBlocked, "禁止检索垃圾邮件箱与回收站")
 	}
-	kw := firstNonEmpty(in.Query, in.Keyword)
+	canReadBody := clientHasScope(gctx.Client, ScopeReadBody)
 	page, err := search.ListMessages(gctx.Session.DB, search.MailSearchQuery{
-		Keyword: kw, AccountIDs: accIDs, Folder: folder, Cursor: in.Cursor, Limit: limit,
+		Keyword: kw, AccountIDs: accIDs, Folder: folder, Cursor: in.Cursor, Limit: limit, MetadataOnly: !canReadBody,
 	}, true)
 	if err != nil {
 		return toolOutcome{}, err
@@ -66,7 +70,7 @@ func (m *Manager) toolSearchMessages(gctx *GuardContext, raw json.RawMessage) (t
 		cls := classifyMessageByID(gctx.Session.DB, it.ID)
 		subj, snip, notice := it.Subject, it.Snippet, ""
 		if cls.Tier == ai.SensitiveHard {
-			snip, notice = "[已按敏感守卫拦截摘要]", cls.Reason
+			subj, snip, notice = "[SENSITIVE_BLOCKED]", "[已按敏感守卫拦截摘要]", cls.Reason
 		} else if cls.Tier == ai.SensitiveSoft && !gctx.Client.AllowOTPPlaintext {
 			rSubj, rSnip := ai.RedactOTPValues(subj), ai.RedactOTPValues(snip)
 			if rSubj != subj || rSnip != snip {
@@ -78,18 +82,18 @@ func (m *Manager) toolSearchMessages(gctx *GuardContext, raw json.RawMessage) (t
 		row := map[string]any{
 			"id": it.ID, "threadId": it.ThreadID, "accountId": it.AccountID, "folder": it.Folder,
 			"fromName": it.SenderName, "fromEmail": it.SenderEmail, "to": it.Recipients,
-			"subject": subj, "snippet": snip, "receivedAt": it.ReceivedAtUnixMs,
+			"subject": subj, "receivedAt": it.ReceivedAtUnixMs,
 			"unread": it.Unread, "starred": it.Starred, "hasAttachment": len(it.Attachments) > 0,
+		}
+		if canReadBody {
+			row["snippet"] = snip
 		}
 		if notice != "" {
 			row["guardNotice"] = notice
 		}
 		items = append(items, row)
 	}
-	summary := fmt.Sprintf("浏览邮件列表（%s）· 返回 %d 封", firstNonEmpty(folder, "全部"), len(items))
-	if kw != "" {
-		summary = fmt.Sprintf("检索邮件「%s」· 返回 %d 封", truncatePreviewRunes(ai.RedactOTPValues(kw), 36), len(items))
-	}
+	summary := fmt.Sprintf("检索邮件 · 返回 %d 封", len(items))
 	if redactedCnt > 0 {
 		summary += fmt.Sprintf("（%d 封摘要已脱敏）", redactedCnt)
 	}
@@ -105,23 +109,25 @@ func (m *Manager) toolGetThread(gctx *GuardContext, raw json.RawMessage) (toolOu
 		ThreadIDSnake        string `json:"thread_id"`
 		MailIDSnake          string `json:"mail_id"`
 	}
-	_ = json.Unmarshal(raw, &in)
+	if json.Unmarshal(raw, &in) != nil {
+		return toolOutcome{}, apperr.New(apperr.CodeInvalidInput, "无效的会话读取参数")
+	}
 	targetID := firstNonEmpty(in.ID, in.ThreadID, in.MailID, in.ThreadIDSnake, in.MailIDSnake)
-	if targetID == "" {
-		return toolOutcome{}, apperr.New(apperr.CodeInvalidInput, "缺少邮件或会话 ID")
+	if targetID == "" || !validInputText(targetID, 128) {
+		return toolOutcome{}, apperr.New(apperr.CodeInvalidInput, "缺少有效的邮件或会话 ID")
 	}
-	_, allowedMap, err := resolveAllowedRegularAccounts(gctx)
+	allowed, _, err := resolveAllowedRegularAccounts(gctx)
 	if err != nil {
 		return toolOutcome{}, err
 	}
-	detail, err := search.GetThreadDetail(gctx.Session.DB, targetID, true)
+	allowedIDs := make([]string, 0, len(allowed))
+	for _, a := range allowed {
+		allowedIDs = append(allowedIDs, a.ID)
+	}
+	detail, err := search.GetScopedThreadDetail(gctx.Session.DB, targetID, allowedIDs)
 	if err != nil {
 		return toolOutcome{}, err
 	}
-	if _, ok := allowedMap[detail.AccountID]; !ok {
-		return toolOutcome{Summary: "越权读取未授权账号邮件"}, apperr.New(apperr.CodeMcpForbidden, "该邮件所属账号不在密钥允许范围内")
-	}
-
 	hardCount, redactCount := 0, 0
 	var hardReason string
 	outMsgs := make([]map[string]any, 0, len(detail.Messages))
@@ -133,11 +139,15 @@ func (m *Manager) toolGetThread(gctx *GuardContext, raw json.RawMessage) (toolOu
 		if cls.Tier == ai.SensitiveHard {
 			hardCount++
 			hardReason = cls.Reason
-			outMsgs = append(outMsgs, map[string]any{
+			row := map[string]any{
 				"id": tm.ID, "senderName": tm.SenderName, "senderEmail": tm.SenderEmail,
 				"recipients": tm.Recipients, "cc": tm.Cc, "timeText": tm.TimeText,
-				"bodyText": "[SENSITIVE_BLOCKED] " + cls.Reason, "blocked": true, "attachments": []mcpAttachmentMeta{},
-			})
+				"bodyText": "[SENSITIVE_BLOCKED] " + cls.Reason, "blocked": true,
+			}
+			if gctx.Client.Transport == TransportMCP {
+				row["attachments"] = []mcpAttachmentMeta{}
+			}
+			outMsgs = append(outMsgs, row)
 			continue
 		}
 		redacted := false
@@ -146,19 +156,24 @@ func (m *Manager) toolGetThread(gctx *GuardContext, raw json.RawMessage) (toolOu
 			redacted = true
 			redactCount++
 		}
-		outMsgs = append(outMsgs, map[string]any{
+		row := map[string]any{
 			"id": tm.ID, "senderName": tm.SenderName, "senderEmail": tm.SenderEmail,
 			"recipients": tm.Recipients, "cc": tm.Cc, "timeText": tm.TimeText,
-			"bodyText": plainBody, "redacted": redacted, "attachments": queryAttachmentMimeMeta(gctx.Session.DB, tm.ID),
-		})
+			"bodyText": plainBody, "redacted": redacted,
+		}
+		if gctx.Client.Transport == TransportMCP {
+			row["attachments"] = queryAttachmentMimeMeta(gctx.Session.DB, tm.ID)
+		}
+		outMsgs = append(outMsgs, row)
 	}
 
 	if len(outMsgs) > 0 && hardCount == len(outMsgs) {
 		summary := firstNonEmpty(hardReason, "命中高危钓鱼/垃圾箱/私钥硬拦截规则") + " (" + apperr.CodeMcpSensitiveBlocked + ")"
 		return toolOutcome{Summary: summary}, apperr.New(apperr.CodeMcpSensitiveBlocked, hardReason)
 	}
-	auditState, summary := AuditAllowed, truncatePreviewRunes(subj, 80)
+	auditState, summary := AuditAllowed, "读取邮件会话"
 	if hardCount > 0 {
+		subj = "[SENSITIVE_BLOCKED]"
 		auditState, summary = AuditBlockedSensitive, fmt.Sprintf("%s · 会话内 %d 封敏感邮件已硬拦截", summary, hardCount)
 	} else if redactCount > 0 {
 		auditState, summary = AuditRedacted, summary+" · 验证码自动替换为 [REDACTED_CODE]"
@@ -170,22 +185,6 @@ func (m *Manager) toolGetThread(gctx *GuardContext, raw json.RawMessage) (toolOu
 		},
 		Summary: summary, AuditState: auditState,
 	}, nil
-}
-
-func queryAttachmentMimeMeta(db *sql.DB, msgID string) []mcpAttachmentMeta {
-	rows, err := db.Query(`SELECT id, filename, mime_type, size_bytes FROM attachments WHERE message_id=? AND is_inline=0 ORDER BY rowid ASC`, msgID)
-	if err != nil {
-		return []mcpAttachmentMeta{}
-	}
-	defer rows.Close()
-	out := make([]mcpAttachmentMeta, 0)
-	for rows.Next() {
-		var a mcpAttachmentMeta
-		if rows.Scan(&a.ID, &a.Name, &a.MimeType, &a.SizeBytes) == nil {
-			out = append(out, a)
-		}
-	}
-	return out
 }
 
 func firstNonEmpty(vals ...string) string {

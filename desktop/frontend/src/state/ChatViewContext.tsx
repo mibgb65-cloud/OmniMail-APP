@@ -10,6 +10,7 @@ import { t } from "../i18n";
 import { chatApi, contactApi } from "../services/backendClient";
 import type { ChatBubble, ChatTabId } from "../types/chat";
 import { useApp } from "./AppContext";
+import { useSyncChatPeerBridge } from "./chatPeerNavigation";
 import { isWailsDesktop } from "./storageHelpers";
 import { useChatComposerActions } from "./useChatComposerActions";
 import { useChatPrefsState } from "./useChatPrefsState";
@@ -43,11 +44,8 @@ function useChatViewController() {
     setProfileSidebarOpen,
   } = useChatPrefsState(workspace.screen, externalView);
 
-  const [activeTab, setActiveTab] = useState<ChatTabId>("direct");
+  const [activeTab, setActiveTab] = useState<ChatTabId>("all");
   const [topicFilter, setTopicFilter] = useState<string | null>(null);
-  const [collapsedTopics, setCollapsedTopics] = useState<
-    Record<string, boolean>
-  >({});
   const [expandedQuoteIds, setExpandedQuoteIds] = useState<
     Record<string, boolean>
   >({});
@@ -105,6 +103,13 @@ function useChatViewController() {
     workspace.settings,
     toastStore,
   );
+  useSyncChatPeerBridge({
+    profileId: workspace.activeProfileId ?? "default",
+    items: data.listData.items,
+    primaryEmail: data.detail?.conversation.primaryEmail,
+    selectedPeerKey: data.selectedPeerKey,
+    setSelectedPeerKey: data.setSelectedPeerKey,
+  });
 
   const bindAlias = useCallback(
     async (rawEmail: string) => {
@@ -153,9 +158,6 @@ function useChatViewController() {
     setActiveTab,
     topicFilter,
     setTopicFilter,
-    collapsedTopics,
-    toggleCollapsedTopic: (k: string) =>
-      setCollapsedTopics((p) => ({ ...p, [k]: !p[k] })),
     expandedQuoteIds,
     toggleExpandedQuote: (id: string) =>
       setExpandedQuoteIds((p) => ({ ...p, [id]: !p[id] })),
@@ -177,7 +179,6 @@ function useChatViewController() {
 
 export type ChatViewContextValue = ReturnType<typeof useChatViewController>;
 const ChatViewContext = createContext<ChatViewContextValue | null>(null);
-
 export function ChatViewProvider({ children }: { children: ReactNode }) {
   return (
     <ChatViewContext.Provider value={useChatViewController()}>
@@ -185,11 +186,9 @@ export function ChatViewProvider({ children }: { children: ReactNode }) {
     </ChatViewContext.Provider>
   );
 }
-
 export function useOptionalChatView() {
   return useContext(ChatViewContext);
 }
-
 export function useChatView() {
   const ctx = useContext(ChatViewContext);
   if (!ctx) throw new Error("useChatView must be used inside ChatViewProvider");

@@ -14,14 +14,6 @@ import (
 	"omnimail/internal/apperr"
 )
 
-var validPresets = map[string]bool{
-	"claude_code": true, "deepseek": true, "codex": true, "cursor": true, "openclaw": true, "generic": true,
-}
-
-var validScopes = map[string]bool{
-	ScopeReadMeta: true, ScopeReadBody: true, ScopeWriteDraft: true, ScopeSendMail: true,
-}
-
 func GenerateProfileBoundToken(profileID string) (plain, prefix, hashHex string, err error) {
 	rnd := make([]byte, 32)
 	if _, err := rand.Read(rnd); err != nil {
@@ -55,49 +47,8 @@ func HashToken(token string) string {
 	return hex.EncodeToString(sum[:])
 }
 
-func normalizeKeyFields(name, preset, sendPolicy string, scopes, accountIDs []string, hourlyLimit int) (string, string, string, []string, []string, int, error) {
-	cleanName := strings.TrimSpace(name)
-	if cleanName == "" || len([]rune(cleanName)) > 64 {
-		return "", "", "", nil, nil, 0, apperr.New(apperr.CodeInvalidInput, "请输入 1~64 字符的客户端名称")
-	}
-	cleanPreset := strings.ToLower(strings.TrimSpace(preset))
-	if !validPresets[cleanPreset] {
-		cleanPreset = "generic"
-	}
-	var outScopes []string
-	seenScope := map[string]bool{}
-	for _, sc := range scopes {
-		if s := strings.TrimSpace(sc); validScopes[s] && !seenScope[s] {
-			seenScope[s], outScopes = true, append(outScopes, s)
-		}
-	}
-	if len(outScopes) == 0 {
-		outScopes = []string{ScopeReadMeta}
-	}
-	policy := strings.ToLower(strings.TrimSpace(sendPolicy))
-	if policy != SendPolicyDisabled && policy != SendPolicyApproval && policy != SendPolicyDirectControlled {
-		policy = SendPolicyApproval
-	}
-	if policy != SendPolicyDisabled && !seenScope[ScopeSendMail] {
-		outScopes = append(outScopes, ScopeSendMail)
-	}
-	limit := min(60, max(1, hourlyLimit))
-	if hourlyLimit <= 0 {
-		limit = 10
-	}
-	outAccs := make([]string, 0, len(accountIDs))
-	seenAcc := map[string]bool{}
-	for _, id := range accountIDs {
-		if a := strings.TrimSpace(id); a != "" && !seenAcc[a] {
-			seenAcc[a], outAccs = true, append(outAccs, a)
-		}
-	}
-	return cleanName, cleanPreset, policy, outScopes, outAccs, limit, nil
-}
-
 func CreateClientKey(db *sql.DB, profileID string, req CreateClientKeyRequest, endpointURL string) (CreateClientKeyResponse, error) {
-	name, preset, policy, scopes, accIDs, limit, err := normalizeKeyFields(req.Name, req.Preset, req.SendPolicy, req.Scopes, req.AllowedAccountIDs, req.HourlySendLimit)
-	if err != nil {
+	if err := normalizeKeyRequest(db, &req, false); err != nil {
 		return CreateClientKeyResponse{}, err
 	}
 	plain, prefix, hashHex, err := GenerateProfileBoundToken(profileID)
@@ -105,27 +56,28 @@ func CreateClientKey(db *sql.DB, profileID string, req CreateClientKeyRequest, e
 		return CreateClientKeyResponse{}, err
 	}
 	idBytes := make([]byte, 5)
-	_, _ = rand.Read(idBytes)
+	if _, err := rand.Read(idBytes); err != nil {
+		return CreateClientKeyResponse{}, err
+	}
 	now := time.Now().UnixMilli()
 	id := fmt.Sprintf("mcpcli-%d-%s", now, hex.EncodeToString(idBytes))
-	scopesJ, _ := json.Marshal(scopes)
-	accsJ, _ := json.Marshal(accIDs)
+	scopesJ, _ := json.Marshal(req.Scopes)
+	accsJ, _ := json.Marshal(req.AllowedAccountIDs)
 	otpInt := boolToInt(req.AllowOTPPlaintext)
 	_, err = db.Exec(`
 		INSERT INTO mcp_clients (id, name, preset, token_prefix, token_hash, scopes_json, allowed_account_ids_json,
-			send_policy, hourly_send_limit, allow_otp_plaintext, created_at, updated_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-	`, id, name, preset, prefix, hashHex, string(scopesJ), string(accsJ), policy, limit, otpInt, now, now)
+			send_policy, hourly_send_limit, allow_otp_plaintext, created_at, updated_at, transport, all_accounts)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+	`, id, req.Name, req.Preset, prefix, hashHex, string(scopesJ), string(accsJ), req.SendPolicy,
+		req.HourlySendLimit, otpInt, now, now, req.Transport, req.AllAccounts)
 	if err != nil {
 		return CreateClientKeyResponse{}, err
 	}
-	return CreateClientKeyResponse{
-		Client: ClientKeyDTO{
-			ID: id, Name: name, Preset: preset, TokenPrefix: prefix, Scopes: scopes, AllowedAccountIDs: accIDs,
-			SendPolicy: policy, HourlySendLimit: limit, AllowOTPPlaintext: req.AllowOTPPlaintext, CreatedAt: now, UpdatedAt: now,
-		},
-		PlainToken: plain, EndpointURL: endpointURL,
-	}, nil
+	if req.Transport == TransportAPI {
+		endpointURL = strings.TrimSuffix(endpointURL, "/mcp") + apiPrefix
+	}
+	client, err := getClientByID(db, id)
+	return CreateClientKeyResponse{Client: client, PlainToken: plain, EndpointURL: endpointURL}, err
 }
 
 func UpdateClientKey(db *sql.DB, req UpdateClientKeyRequest) (ClientKeyDTO, error) {
@@ -133,18 +85,27 @@ func UpdateClientKey(db *sql.DB, req UpdateClientKeyRequest) (ClientKeyDTO, erro
 	if id == "" {
 		return ClientKeyDTO{}, apperr.New(apperr.CodeInvalidInput, "缺少客户端密钥 ID")
 	}
-	name, preset, policy, scopes, accIDs, limit, err := normalizeKeyFields(req.Name, req.Preset, req.SendPolicy, req.Scopes, req.AllowedAccountIDs, req.HourlySendLimit)
+	current, err := getClientByID(db, id)
 	if err != nil {
 		return ClientKeyDTO{}, err
 	}
-	scopesJ, _ := json.Marshal(scopes)
-	accsJ, _ := json.Marshal(accIDs)
+	fields := CreateClientKeyRequest{
+		Name: req.Name, Preset: req.Preset, Scopes: req.Scopes, AllowedAccountIDs: req.AllowedAccountIDs,
+		AllAccounts: req.AllAccounts, Transport: current.Transport, SendPolicy: req.SendPolicy,
+		HourlySendLimit: req.HourlySendLimit, AllowOTPPlaintext: req.AllowOTPPlaintext,
+	}
+	if err := normalizeKeyRequest(db, &fields, current.SendPolicy == SendPolicyDirectControlled); err != nil {
+		return ClientKeyDTO{}, err
+	}
+	scopesJ, _ := json.Marshal(fields.Scopes)
+	accsJ, _ := json.Marshal(fields.AllowedAccountIDs)
 	now := time.Now().UnixMilli()
 	res, err := db.Exec(`
 		UPDATE mcp_clients SET name=?, preset=?, scopes_json=?, allowed_account_ids_json=?,
-			send_policy=?, hourly_send_limit=?, allow_otp_plaintext=?, updated_at=?
-		WHERE id=? AND revoked_at IS NULL
-	`, name, preset, string(scopesJ), string(accsJ), policy, limit, boolToInt(req.AllowOTPPlaintext), now, id)
+			send_policy=?, hourly_send_limit=?, allow_otp_plaintext=?, updated_at=?, all_accounts=?
+		WHERE id=? AND revoked_at IS NULL AND (? <> 'direct_controlled' OR send_policy='direct_controlled')
+	`, fields.Name, fields.Preset, string(scopesJ), string(accsJ), fields.SendPolicy,
+		fields.HourlySendLimit, fields.AllowOTPPlaintext, now, fields.AllAccounts, id, fields.SendPolicy)
 	if err != nil {
 		return ClientKeyDTO{}, err
 	}
@@ -167,14 +128,12 @@ func RevokeClientKey(db *sql.DB, id string) error {
 	return nil
 }
 
-func AuthenticateToken(db *sql.DB, rawToken string) (ClientKeyDTO, error) {
+func AuthenticateToken(db *sql.DB, rawToken string, transport string) (ClientKeyDTO, error) {
 	incomingHash := HashToken(rawToken)
-	rows, err := db.Query(`SELECT id, name, COALESCE(detected_client,''), preset, token_prefix, token_hash, scopes_json, allowed_account_ids_json,
-		send_policy, hourly_send_limit, allow_otp_plaintext, revoked_at, last_used_at, created_at, updated_at FROM mcp_clients WHERE revoked_at IS NULL`)
+	rows, err := db.Query(`SELECT `+clientColumns+` FROM mcp_clients WHERE revoked_at IS NULL AND transport=?`, transport)
 	if err != nil {
 		return ClientKeyDTO{}, apperr.New(apperr.CodeMcpUnauthorized, "校验访问令牌失败")
 	}
-	defer rows.Close()
 	var matched *ClientKeyDTO
 	for rows.Next() {
 		if dto, storedHash, ok := scanClientRow(rows); ok && len(storedHash) == len(incomingHash) &&
@@ -183,11 +142,19 @@ func AuthenticateToken(db *sql.DB, rawToken string) (ClientKeyDTO, error) {
 			matched = &cp
 		}
 	}
-	if matched == nil {
+	rowErr := rows.Err()
+	_ = rows.Close()
+	if rowErr != nil || matched == nil {
 		return ClientKeyDTO{}, apperr.New(apperr.CodeMcpUnauthorized, "无效或已吊销的 MCP 客户端密钥")
 	}
 	now := time.Now().UnixMilli()
-	_, _ = db.Exec(`UPDATE mcp_clients SET last_used_at=? WHERE id=?`, now, matched.ID)
+	res, err := db.Exec(`UPDATE mcp_clients SET last_used_at=? WHERE id=? AND revoked_at IS NULL`, now, matched.ID)
+	if err != nil {
+		return ClientKeyDTO{}, apperr.New(apperr.CodeMcpUnauthorized, "校验访问令牌失败")
+	}
+	if n, _ := res.RowsAffected(); n != 1 {
+		return ClientKeyDTO{}, apperr.New(apperr.CodeMcpUnauthorized, "访问令牌已失效")
+	}
 	matched.LastUsedAt = now
 	return *matched, nil
 }

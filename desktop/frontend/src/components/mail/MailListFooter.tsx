@@ -11,6 +11,7 @@ interface MailListFooterProps {
   displayTotal: number;
   remoteTotalCount: number;
   canManualBackfill: boolean;
+  backgroundHistorySyncing?: boolean;
   onRetry: () => void;
   onManualLoadOlder: () => void;
 }
@@ -48,6 +49,7 @@ export function MailListFooter({
   displayTotal,
   remoteTotalCount,
   canManualBackfill,
+  backgroundHistorySyncing = false,
   onRetry,
   onManualLoadOlder,
 }: MailListFooterProps) {
@@ -60,6 +62,7 @@ export function MailListFooter({
     hasRemoteMore,
     loadedCount,
     canManualBackfill,
+    backgroundHistorySyncing,
   });
 
   if (kind === "none") return null;
@@ -132,6 +135,20 @@ export function MailListFooter({
           >
             {t("mailList.retryLoadMoreBtn")}
           </button>
+        </div>
+      </div>
+    );
+  }
+
+  if (kind === "background-syncing") {
+    const shown = Math.max(loadedCount, displayTotal);
+    return (
+      <div className="mail-list-footer" role="status" aria-live="polite">
+        <div className="mail-list-status-pill is-remote">
+          <FooterSpinner tone="accent" />
+          <span className="truncate">
+            {t("mailList.backgroundHistorySyncing", { count: shown })}
+          </span>
         </div>
       </div>
     );

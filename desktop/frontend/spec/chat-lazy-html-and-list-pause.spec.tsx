@@ -69,7 +69,7 @@ const lazyBubble = makeChatBubble("mail-lazy-1", 500, {
 function LazyBubbleHarness() {
   const rich = useChatRichControls({
     profileId: "prof-1",
-    activeTab: "direct",
+    activeTab: "all",
     setActiveTab: vi.fn(),
     setSelectedPeerKey: vi.fn(),
     mailStore: {} as ReturnType<typeof useMailStore>,
@@ -119,15 +119,17 @@ afterEach(() => {
   });
 });
 
-it("气泡 hasBodyHtml=true 且 bodyHtml 为空时保留底栏并按需拉取原邮件 HTML 且命中缓存", async () => {
+it("气泡 hasBodyHtml=true 且 bodyHtml 为空时保持无底栏纯文本并支持悬浮按需拉取 HTML 与命中缓存", async () => {
   await act(async () => root.render(<LazyBubbleHarness />));
-  expect(document.querySelector(".chat-bubble-in-footer")).not.toBeNull();
-  expect(document.querySelector(".chat-view-full-link")).not.toBeNull();
+  expect(document.querySelector(".chat-bubble-in-footer")).toBeNull();
+  expect(document.querySelector(".chat-bubble-hover-bar")).not.toBeNull();
   expect(api.getBubbleHtml).toHaveBeenCalledTimes(0);
 
   const findBtn = (label: string) =>
     [...document.querySelectorAll("button")].find(
-      (btn) => btn.textContent === label,
+      (btn) =>
+        btn.getAttribute("aria-label") === label ||
+        btn.textContent?.trim() === label,
     );
 
   // 首次点击「图文」触发 GetChatBubbleHTML 并渲染 SafeMailHtmlView

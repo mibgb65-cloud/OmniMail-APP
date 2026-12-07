@@ -16,22 +16,45 @@ import {
 } from "./mailImageGallery";
 
 export function useReaderLinkHandlers(mailDanger: boolean) {
-  const { workspace, composeStore } = useApp();
-  const { openNewCompose, updateDraft } = composeStore;
+  const { workspace, composeStore, toastStore } = useApp();
+  const { openPrefilledCompose, openNewCompose, updateDraft } = composeStore;
   const { activeProfileId, setOverlay } = workspace;
+  const pushToast = toastStore?.pushToast;
+  const { t } = useI18n();
 
   const onMailto = useCallback(
     (url: string) => {
       const p = parseMailtoUrl(url);
-      openNewCompose(p.to);
-      if (p.subject || p.body) {
-        updateDraft({
-          ...(p.subject ? { subject: p.subject } : {}),
-          ...(p.body ? { body: p.body } : {}),
-        });
+      if (!openPrefilledCompose) {
+        openNewCompose(p.to, p.subject);
+        if (p.body) updateDraft?.({ body: p.body });
+        return;
       }
+      void openPrefilledCompose(p).then((res) => {
+        if (res.status === "opened" && res.replacedExisting) {
+          pushToast?.({
+            tone: "info",
+            title: t("toasts.previousDraftSavedToFolder"),
+          });
+        } else if (res.status === "no-account") {
+          pushToast?.({
+            tone: "warning",
+            title: t("toasts.mailtoRequiresAccountTitle"),
+          });
+          setOverlay({ type: "add-account" });
+        } else if (res.status === "error" && res.message) {
+          pushToast?.({ tone: "danger", title: res.message });
+        }
+      });
     },
-    [openNewCompose, updateDraft],
+    [
+      openNewCompose,
+      openPrefilledCompose,
+      pushToast,
+      setOverlay,
+      t,
+      updateDraft,
+    ],
   );
 
   const onExternalLink = useCallback(

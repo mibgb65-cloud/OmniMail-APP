@@ -111,7 +111,7 @@ func ListConversations(db *sql.DB, q ChatConversationQuery) (ChatConversationLis
 	var autoNames []string
 	tab := strings.ToLower(strings.TrimSpace(q.Tab))
 	if tab == "" {
-		tab = "direct"
+		tab = "all"
 	}
 	kw := strings.ToLower(strings.TrimSpace(q.Keyword))
 
@@ -128,7 +128,7 @@ func ListConversations(db *sql.DB, q ChatConversationQuery) (ChatConversationLis
 		default:
 			out.DirectCount++
 		}
-		if tab != "all" && a.item.Kind != tab {
+		if !matchesConvTab(a.item.Kind, tab) {
 			continue
 		}
 		if kw != "" && !matchesConvKeyword(a.item, kw) {

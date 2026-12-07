@@ -13,8 +13,12 @@ export function TopBarUpdatePopoverActions({
 }) {
   const { workspace, composeStore, updateStore } = useApp();
   const { t } = useI18n();
-  const { buildInfo, flowState, progress } = updateStore;
-  const platformCopy = resolveUpdaterPlatformCopy(buildInfo.platform);
+  const { buildInfo, checkResult, flowState, progress } = updateStore;
+  const platformCopy = resolveUpdaterPlatformCopy(
+    buildInfo.platform,
+    buildInfo.packageType,
+    progress?.filePath || checkResult?.assetName,
+  );
 
   const pct = Math.max(0, Math.min(100, progress?.percent ?? 0));
   const speed = formatSpeedBps(progress?.speedBps ?? 0);

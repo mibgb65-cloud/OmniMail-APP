@@ -3,6 +3,7 @@ import { useI18n } from "../../../i18n";
 import { useChatView } from "../../../state/ChatViewContext";
 import type { ChatBubble } from "../../../types/chat";
 import { Icon } from "../../common/Icon";
+import { FadeScroll } from "../../common/scroll-fade/FadeScroll";
 import { ChatAiPendingCard } from "./ChatAiPendingCard";
 import { ChatAutomatedFooterBar } from "./ChatAutomatedFooterBar";
 import { ChatBubbleCard } from "./ChatBubbleCard";
@@ -12,7 +13,6 @@ import { ChatStreamOlderBar } from "./ChatStreamOlderBar";
 import { useChatStreamScroll } from "./useChatStreamScroll";
 
 interface TopicSegment {
-  segKey: string;
   topicKey: string;
   subject: string;
   items: ChatBubble[];
@@ -58,7 +58,6 @@ export function ChatStreamPane() {
       const last = out[out.length - 1];
       if (!last || last.topicKey !== m.topicKey) {
         out.push({
-          segKey: "",
           topicKey: m.topicKey,
           subject: m.normalizedTopic,
           items: [m],
@@ -66,11 +65,6 @@ export function ChatStreamPane() {
       } else {
         last.items.push(m);
       }
-    }
-    // 以每个话题分段最新一条消息 ID 作为稳定键，避免向前翻页合并同话题时折叠态丢失
-    for (const seg of out) {
-      const tailId = seg.items[seg.items.length - 1]?.id ?? "";
-      seg.segKey = `${seg.topicKey}-${tailId}`;
     }
     return out;
   }, [visibleMessages]);
@@ -102,8 +96,9 @@ export function ChatStreamPane() {
   const historyExpanded = Boolean(expandedPeers[peerKey]);
   const archivedSegments =
     canFoldHistory && !historyExpanded ? segments.slice(0, -1) : [];
-  const renderedSegments =
-    canFoldHistory && !historyExpanded ? segments.slice(-1) : segments;
+  const renderedMessages = (
+    canFoldHistory && !historyExpanded ? segments.slice(-1) : segments
+  ).flatMap((s) => s.items);
   const archivedCount = (
     archivedSegments.length > 0 ? archivedSegments : segments.slice(0, -1)
   ).reduce((sum, s) => sum + s.items.length, 0);
@@ -115,10 +110,11 @@ export function ChatStreamPane() {
     >
       <ChatStreamHeader detail={detail} />
 
-      <div
-        ref={scrollRef}
-        className="chat-stream-scroll"
-        onScroll={handleScroll}
+      <FadeScroll
+        className="chat-stream-fade"
+        surface="--chat-stream-bg"
+        label={t("chat.streamAria")}
+        viewportProps={{ ref: scrollRef, onScroll: handleScroll }}
       >
         <ChatHistoryCompletenessBar detail={detail} />
         <ChatStreamOlderBar
@@ -137,51 +133,28 @@ export function ChatStreamPane() {
           }
         />
 
-        {renderedSegments.length === 0 ? (
+        {renderedMessages.length === 0 ? (
           <div className="chat-no-messages">{t("chat.noMessagesYet")}</div>
         ) : (
-          renderedSegments.map((seg, idx) => {
-            const isLatestSeg = idx === renderedSegments.length - 1;
-            const collapsed =
-              !isLatestSeg && Boolean(chat.collapsedTopics[seg.segKey]);
-            const firstTime = seg.items[0]?.timeText;
-            return (
-              <div key={seg.segKey} className="chat-topic-segment">
-                <div className="chat-topic-divider">
-                  <span className="chat-topic-divider-line" />
-                  <span className="chat-topic-divider-pill">
-                    {firstTime && <span>{firstTime} ·</span>}
-                    <strong>
-                      {t("chat.topicSwitchedDivider", { subject: seg.subject })}
-                    </strong>
-                    {!isLatestSeg && (
-                      <button
-                        type="button"
-                        className="chat-topic-fold-btn"
-                        onClick={() => chat.toggleCollapsedTopic(seg.segKey)}
-                      >
-                        {collapsed
-                          ? t("chat.expandTopic", { count: seg.items.length })
-                          : t("chat.collapseTopic")}
-                      </button>
-                    )}
-                  </span>
-                  <span className="chat-topic-divider-line" />
-                </div>
-
-                {!collapsed &&
-                  seg.items.map((bubble) => (
-                    <ChatBubbleCard
-                      key={bubble.id}
-                      bubble={bubble}
-                      isGroup={isGroup}
-                    />
-                  ))}
-              </div>
-            );
-          })
+          <div className="chat-message-flow">
+            {renderedMessages.map((bubble, idx) => {
+              const prev = idx > 0 ? renderedMessages[idx - 1] : undefined;
+              const showTopicLead =
+                Boolean(bubble.normalizedTopic) &&
+                bubble.normalizedTopic !== "（无主题）" &&
+                (!prev || prev.topicKey !== bubble.topicKey);
+              return (
+                <ChatBubbleCard
+                  key={bubble.id}
+                  bubble={bubble}
+                  isGroup={isGroup}
+                  showTopicLead={showTopicLead}
+                />
+              );
+            })}
+          </div>
         )}
-      </div>
+      </FadeScroll>
 
       {detail.pendingReply && <ChatAiPendingCard card={detail.pendingReply} />}
       <ChatAutomatedFooterBar />

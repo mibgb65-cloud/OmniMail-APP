@@ -1,0 +1,164 @@
+/* 智能体协同与 Omni AI 思考呼吸光环、声波律动与流光扫光关键帧 */
+@keyframes omni-ai-halo {
+  0%,
+  100% {
+    opacity: 0.25;
+    transform: scale(0.88);
+  }
+  50% {
+    opacity: 0.72;
+    transform: scale(1.28);
+  }
+}
+@keyframes omni-ai-sparkle {
+  0%,
+  100% {
+    opacity: 0.85;
+    transform: scale(0.94) rotate(-6deg);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.1) rotate(8deg);
+  }
+}
+@keyframes omni-ai-wave {
+  0%,
+  100% {
+    opacity: 0.36;
+    transform: scaleY(0.42);
+  }
+  50% {
+    opacity: 1;
+    transform: scaleY(1);
+  }
+}
+@keyframes omni-ai-sweep {
+  0% {
+    transform: translateX(-110%);
+  }
+  100% {
+    transform: translateX(260%);
+  }
+}
+@keyframes omni-ai-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes omni-ai-caret {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.18;
+  }
+}
+
+.agent-thinking-pulse {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 11px;
+  border-radius: 10px;
+  background: linear-gradient(
+    135deg,
+    var(--agent-ui-focus-bg) 0%,
+    var(--agent-tool-trace-bg) 100%
+  );
+  border: 1px solid
+    color-mix(in srgb, var(--agent-pane-border) 48%, var(--border-default));
+  animation: omni-reader-enter 180ms ease-out both;
+}
+.agent-thinking-sweep-bar {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 38%;
+  height: 2px;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--agent-pane-border),
+    var(--brand-ai),
+    transparent
+  );
+  animation: omni-ai-sweep 1.75s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+.agent-thinking-orb {
+  position: relative;
+  width: 24px;
+  height: 24px;
+  border-radius: 8px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--agent-engine-active-bg);
+  color: var(--agent-engine-active-fg);
+}
+.agent-thinking-orb::before {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border-radius: 10px;
+  border: 1.5px solid var(--agent-pane-border);
+  animation: omni-ai-halo 1.8s ease-in-out infinite;
+}
+.agent-thinking-orb svg {
+  animation: omni-ai-sparkle 2s ease-in-out infinite;
+}
+.agent-thinking-copy {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.agent-thinking-title-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--agent-engine-active-fg);
+}
+.agent-thinking-sub {
+  font-size: 10.5px;
+  color: var(--text-muted);
+}
+.agent-thinking-elapsed {
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--agent-pane-border) 15%, transparent);
+  color: var(--agent-engine-active-fg);
+  font: 600 10px var(--font-mono);
+  flex-shrink: 0;
+}
+.agent-thinking-wave {
+  display: inline-flex;
+  align-items: center;
+  gap: 2.5px;
+  height: 14px;
+  flex-shrink: 0;
+}
+.agent-thinking-wave > span {
+  width: 2.5px;
+  height: 12px;
+  border-radius: 999px;
+  background: var(--agent-pane-border);
+  animation: omni-ai-wave 1.05s ease-in-out infinite;
+}
+.agent-thinking-wave > span:nth-child(2) {
+  animation-delay: 150ms;
+}
+.agent-thinking-wave > span:nth-child(3) {
+  animation-delay: 300ms;
+}

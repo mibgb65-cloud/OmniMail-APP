@@ -48,6 +48,7 @@ const DEFAULT_BUILD_INFO: AppBuildInfo = {
   buildTime: "dev",
   platform: "",
   arch: "",
+  packageType: "",
   isAlpha: false,
   isBeta: false,
   isPrerelease: false,

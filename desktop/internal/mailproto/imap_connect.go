@@ -12,22 +12,27 @@ import (
 	"github.com/emersion/go-imap/v2/imapclient"
 	"github.com/emersion/go-sasl"
 
+	"omnimail/internal/config"
 	"omnimail/internal/security"
+	"omnimail/internal/sysproxy"
 )
 
 type EndpointConfig struct {
-	Provider        string `json:"provider"`
-	Email           string `json:"email"`
-	Username        string `json:"username"`
-	AuthMode        string `json:"authMode"`
-	Secret          string `json:"secret"`
-	ImapHost        string `json:"imapHost"`
-	ImapPort        int    `json:"imapPort"`
-	ImapSecurity    string `json:"imapSecurity"`
-	SmtpHost        string `json:"smtpHost"`
-	SmtpPort        int    `json:"smtpPort"`
-	SmtpSecurity    string `json:"smtpSecurity"`
-	CertFingerprint string `json:"certFingerprint"`
+	Proxy           config.AccountProxy `json:"-"`
+	Route           *sysproxy.Route     `json:"-"`
+	ReceiveOnly     bool                `json:"-"`
+	Provider        string              `json:"provider"`
+	Email           string              `json:"email"`
+	Username        string              `json:"username"`
+	AuthMode        string              `json:"authMode"`
+	Secret          string              `json:"secret"`
+	ImapHost        string              `json:"imapHost"`
+	ImapPort        int                 `json:"imapPort"`
+	ImapSecurity    string              `json:"imapSecurity"`
+	SmtpHost        string              `json:"smtpHost"`
+	SmtpPort        int                 `json:"smtpPort"`
+	SmtpSecurity    string              `json:"smtpSecurity"`
+	CertFingerprint string              `json:"certFingerprint"`
 }
 
 func (c EndpointConfig) LoginUser() string {
@@ -45,6 +50,7 @@ func ConnectIMAP(ctx context.Context, cfg EndpointConfig, unilateral *imapclient
 
 // ConnectIMAPWithRoute 建立认证后的 IMAP v2 客户端，同时返回底层 TCP 路由描述供运行期诊断记录。
 func ConnectIMAPWithRoute(ctx context.Context, cfg EndpointConfig, unilateral *imapclient.UnilateralDataHandler) (*imapclient.Client, string, error) {
+	ctx = sysproxy.WithAccountProxy(sysproxy.WithRoute(ctx, cfg.Route), cfg.Proxy)
 	rawConn, route, err := dialTCPWithRoute(ctx, cfg.ImapHost, cfg.ImapPort)
 	if err != nil {
 		return nil, string(route), &imapCommandFailure{"TCP", route, err}

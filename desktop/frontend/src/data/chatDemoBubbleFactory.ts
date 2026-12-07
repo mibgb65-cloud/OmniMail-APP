@@ -30,7 +30,6 @@ export function makeDemoBubble(
   normTopic: string,
   ts: number,
   senderBadge: ChatMemberBadge,
-  convKind: ChatConversationKind,
   primaryContactEmail?: string,
 ): ChatBubble {
   const lastMsg = m.messages[m.messages.length - 1];
@@ -65,13 +64,7 @@ export function makeDemoBubble(
     trimmedQuoteLines: stripped.trimmed,
     hasTrimmedQuote: stripped.hasTrimmed,
     bodyHtml,
-    preferRichHtml: shouldPreferDemoRichHtml(
-      isOut,
-      convKind,
-      bodyHtml,
-      m.hasRemoteImages,
-      rawParas,
-    ),
+    preferRichHtml: shouldPreferDemoRichHtml(),
     hasRemoteImages: m.hasRemoteImages,
     remoteImagesAllowed: m.remoteImagesAllowed,
     timeText: m.timeText,
@@ -138,13 +131,7 @@ export function finalizeDemoBuckets(buckets: Map<string, DemoBucket>): void {
     b.item.kind = finalKind;
     b.item.manualCategory = manual;
     for (const msg of b.bubbles) {
-      msg.preferRichHtml = shouldPreferDemoRichHtml(
-        msg.direction === "out",
-        finalKind,
-        msg.bodyHtml,
-        msg.hasRemoteImages,
-        msg.fullParagraphs,
-      );
+      msg.preferRichHtml = shouldPreferDemoRichHtml();
     }
   }
 }

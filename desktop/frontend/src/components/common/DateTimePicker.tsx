@@ -8,6 +8,7 @@ import {
 import { createPortal } from "react-dom";
 import { formatMonthName, useI18n } from "../../i18n";
 import { useValuePresence } from "../../state/usePresence";
+import { DateTimeSlotBar, pad2, parseDateTime } from "./DateTimeSlotBar";
 import { Icon } from "./Icon";
 import {
   buildCalendarCells,
@@ -16,24 +17,10 @@ import {
   type PopoverGeometry,
 } from "./popoverPosition";
 
-const TIME_CHIPS = ["09:00", "14:00", "18:00", "20:00"];
-
-function parseDateTime(raw: string) {
-  const m = raw.trim().match(/^(\d{4})-(\d{2})-(\d{2})(?:\s+(\d{2}:\d{2}))?/);
-  const year = m ? Number(m[1]) : 2026;
-  const month = m ? Number(m[2]) - 1 : 10;
-  const day = m ? Number(m[3]) : 21;
-  const time = m?.[4] ?? "09:00";
-  return { year, month, day, time };
-}
-
-function pad2(n: number) {
-  return String(n).padStart(2, "0");
-}
-
 interface DateTimePickerProps {
   value: string;
   onChange: (next: string) => void;
+  mode?: "datetime" | "date";
   style?: CSSProperties;
   ariaLabel?: string;
 }
@@ -41,12 +28,14 @@ interface DateTimePickerProps {
 export function DateTimePicker({
   value,
   onChange,
+  mode = "datetime",
   style,
   ariaLabel,
 }: DateTimePickerProps) {
   const { lang, t } = useI18n();
   const weekdays = t("common.weekdays").split(",");
   const parsed = parseDateTime(value);
+  const now = new Date();
   const [viewYm, setViewYm] = useState({
     year: parsed.year,
     month: parsed.month,
@@ -64,7 +53,7 @@ export function DateTimePicker({
     const el = btnRef.current;
     if (!el) return;
     setViewYm({ year: parsed.year, month: parsed.month });
-    setGeo(computePopoverGeometry(el, 272, 256));
+    setGeo(computePopoverGeometry(el, mode === "date" ? 268 : 352, 276));
   };
 
   const days = useMemo(
@@ -80,8 +69,14 @@ export function DateTimePicker({
   };
 
   const commit = (y: number, m: number, d: number, tm: string) => {
-    onChange(`${y}-${pad2(m + 1)}-${pad2(d)} ${tm}`);
+    const datePart = `${y}-${pad2(m + 1)}-${pad2(d)}`;
+    onChange(mode === "date" ? datePart : `${datePart} ${tm}`);
   };
+
+  const displayText =
+    mode === "date"
+      ? `${parsed.year}-${pad2(parsed.month + 1)}-${pad2(parsed.day)}`
+      : `${parsed.year}-${pad2(parsed.month + 1)}-${pad2(parsed.day)} ${parsed.time}`;
 
   return (
     <>
@@ -94,9 +89,9 @@ export function DateTimePicker({
         aria-label={ariaLabel}
         onClick={() => (isOpen ? close() : open())}
       >
-        <span className="row" style={{ gap: 7 }}>
+        <span className="row" style={{ gap: 7, minWidth: 0 }}>
           <Icon name="calendar" size={14} />
-          <span>{value}</span>
+          <span className="truncate">{displayText}</span>
         </span>
         <Icon name="chevronDown" size={13} className="select-chevron" />
       </button>
@@ -157,40 +152,35 @@ export function DateTimePicker({
                   c.y === parsed.year &&
                   c.m === parsed.month &&
                   c.d === parsed.day;
-                const isToday = c.y === 2026 && c.m === 10 && c.d === 21;
+                const isToday =
+                  c.y === now.getFullYear() &&
+                  c.m === now.getMonth() &&
+                  c.d === now.getDate();
                 return (
                   <button
                     key={`${c.y}-${c.m}-${c.d}`}
                     type="button"
                     className={`dt-day-btn${c.muted ? " muted" : ""}${isToday && !isSel ? " today" : ""}${isSel ? " selected" : ""}`}
-                    onClick={() => commit(c.y, c.m, c.d, parsed.time)}
+                    onClick={() => {
+                      commit(c.y, c.m, c.d, parsed.time);
+                      if (mode === "date") close();
+                    }}
                   >
-                    {c.d}
+                    {pad2(c.d)}
                   </button>
                 );
               })}
             </div>
 
-            <div className="dt-time-bar">
-              <span className="text-xs text-muted">
-                {t("common.timeLabel")}
-              </span>
-              <div className="dt-time-chips">
-                {TIME_CHIPS.map((chip) => (
-                  <button
-                    key={chip}
-                    type="button"
-                    className={`dt-time-chip${parsed.time === chip ? " active" : ""}`}
-                    onClick={() => {
-                      commit(parsed.year, parsed.month, parsed.day, chip);
-                      close();
-                    }}
-                  >
-                    {chip}
-                  </button>
-                ))}
-              </div>
-            </div>
+            {mode === "datetime" && (
+              <DateTimeSlotBar
+                time={parsed.time}
+                onPickTime={(slot, closeAfter) => {
+                  commit(parsed.year, parsed.month, parsed.day, slot);
+                  if (closeAfter) close();
+                }}
+              />
+            )}
           </div>,
           document.body,
         )}

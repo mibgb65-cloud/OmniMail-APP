@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"omnimail/internal/profilemgr"
+	"omnimail/internal/security"
 )
 
 func wrapAssetHandler(base http.Handler, mgr *profilemgr.Manager) http.Handler {
@@ -15,6 +16,10 @@ func wrapAssetHandler(base http.Handler, mgr *profilemgr.Manager) http.Handler {
 		p := r.URL.Path
 		if strings.HasPrefix(p, "/omnimail-cid/") || strings.HasPrefix(p, "/omnimail-attachment/") {
 			serveControlledAttachment(w, r, mgr)
+			return
+		}
+		if strings.HasPrefix(p, security.RemoteImageProxyPrefix) {
+			serveControlledRemoteImage(w, r, mgr)
 			return
 		}
 		base.ServeHTTP(w, r)

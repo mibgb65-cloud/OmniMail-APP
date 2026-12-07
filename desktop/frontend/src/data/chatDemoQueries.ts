@@ -17,7 +17,7 @@ export function buildDemoChatList(
 ): ChatConversationList {
   const buckets = buildDemoBuckets(mails, contacts, accounts, query);
   const allItems = [...buckets.values()].map((b) => b.item);
-  const tab = query.tab ?? "direct";
+  const tab = query.tab ?? "all";
   const kw = (query.keyword ?? "").trim().toLowerCase();
 
   let directCount = 0;
@@ -36,7 +36,8 @@ export function buildDemoChatList(
   }
 
   let items = allItems.filter((it) => {
-    if (tab !== "all" && it.kind !== tab) return false;
+    if (tab === "people" && it.kind === "automated") return false;
+    if (tab !== "all" && tab !== "people" && it.kind !== tab) return false;
     if (!kw) return true;
     const hay = [
       it.displayName,

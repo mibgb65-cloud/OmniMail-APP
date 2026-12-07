@@ -1,19 +1,33 @@
+import { useEffect, useState } from "react";
 import { useI18n } from "../../../i18n";
 import { useApp } from "../../../state/AppContext";
 import { useChatView } from "../../../state/ChatViewContext";
 import { Icon } from "../../common/Icon";
+import { FadeScroll } from "../../common/scroll-fade/FadeScroll";
 import { ChatContextIdentitySection } from "./ChatContextIdentitySection";
 import { ChatContextSharedAndPrefs } from "./ChatContextSharedAndPrefs";
 
 export function ChatContextSidebar() {
   const { t } = useI18n();
-  const { viewport } = useApp();
+  const app = useApp();
   const chat = useChatView();
   const { detail, profileSidebarOpen, setProfileSidebarOpen } = chat;
+  const aiDockedOpen = Boolean(app.aiStore?.aiOpen && app.viewport === "wide");
+  const [winWidth, setWinWidth] = useState(() =>
+    typeof window !== "undefined" ? window.innerWidth : 1680,
+  );
+
+  useEffect(() => {
+    if (!profileSidebarOpen || typeof window === "undefined") return;
+    const onResize = () => setWinWidth(window.innerWidth);
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, [profileSidebarOpen]);
 
   if (!detail || !profileSidebarOpen) return null;
   const { conversation, company, title } = detail;
-  const isOverlay = viewport !== "wide";
+  const isOverlay =
+    app.viewport !== "wide" || (aiDockedOpen && winWidth < 1640);
 
   const content = (
     <aside
@@ -32,7 +46,7 @@ export function ChatContextSidebar() {
         </button>
       </div>
 
-      <div className="chat-ctx-scroll">
+      <FadeScroll className="chat-ctx-scroll" label={t("chat.contextTitle")}>
         <div className="chat-ctx-hero-card">
           <div className="chat-ctx-avatar-wrap">
             <div
@@ -72,7 +86,7 @@ export function ChatContextSidebar() {
 
         <ChatContextIdentitySection detail={detail} />
         <ChatContextSharedAndPrefs detail={detail} />
-      </div>
+      </FadeScroll>
 
       <div className="chat-ctx-prefs-footer">
         <button

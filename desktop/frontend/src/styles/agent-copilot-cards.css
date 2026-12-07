@@ -1,0 +1,182 @@
+/* 多智能体工具轨迹卡、推理折叠、收件箱高亮与设置页三引擎卡片样式 */
+.agent-turn-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.agent-user-bubble {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  background: var(--agent-engine-active-bg);
+  color: var(--text-ink);
+  border: 1px solid
+    color-mix(in srgb, var(--agent-pane-border) 45%, var(--border-default));
+}
+.agent-user-skill-tag {
+  display: inline-block;
+  padding: 1px 7px;
+  border-radius: 5px;
+  background: #2563eb;
+  color: #ffffff;
+  font: 600 10.5px var(--font-mono);
+}
+
+.agent-reasoning-box {
+  border-radius: 9px;
+  border: 1px dashed var(--agent-tool-trace-border);
+  background: var(--agent-tool-trace-bg);
+  overflow: hidden;
+}
+.agent-reasoning-box[data-running="true"] {
+  border-style: solid;
+  border-color: color-mix(
+    in srgb,
+    var(--agent-pane-border) 52%,
+    var(--border-default)
+  );
+  background: var(--agent-ui-focus-bg);
+}
+.agent-spin-icon {
+  color: var(--agent-pane-border);
+  animation: omni-ai-spin 1.1s linear infinite;
+}
+.agent-trace-row[data-status="running"] {
+  border-color: color-mix(
+    in srgb,
+    var(--agent-pane-border) 55%,
+    var(--border-default)
+  );
+  background: var(--agent-ui-focus-bg);
+}
+.agent-stream-caret {
+  display: inline-block;
+  width: 6px;
+  height: 13px;
+  margin-left: 3px;
+  vertical-align: -2px;
+  border-radius: 2px;
+  background: var(--agent-pane-border);
+  animation: omni-ai-caret 0.9s ease-in-out infinite;
+}
+.topbar-mcp-live-dot[data-busy="true"] {
+  background: var(--agent-pane-border);
+  animation: omni-ai-halo 1.2s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .agent-thinking-sweep-bar,
+  .agent-thinking-orb::before,
+  .agent-thinking-orb svg,
+  .agent-thinking-wave > span,
+  .agent-spin-icon,
+  .agent-stream-caret,
+  .topbar-mcp-live-dot[data-busy="true"] {
+    animation: none !important;
+  }
+}
+.agent-reasoning-toggle {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 10px;
+  border-radius: 7px;
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+.agent-reasoning-body {
+  padding: 2px 10px 8px;
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--text-muted);
+  white-space: pre-wrap;
+}
+
+.agent-trace-card {
+  display: flex;
+  flex-direction: column;
+  padding: 7px 8px;
+  border-radius: 10px;
+  background: var(--agent-tool-trace-bg);
+  border: 1px solid var(--agent-tool-trace-border);
+}
+.agent-trace-head {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 3px 4px;
+  border-radius: 7px;
+  color: var(--text-ink);
+  font-size: 11px;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+.agent-trace-audited {
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--agent-mcp-live-bg);
+  color: var(--agent-mcp-live-fg);
+  font-size: 10px;
+  font-weight: 600;
+}
+.agent-trace-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 6px 2px 2px;
+}
+.agent-trace-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 7px;
+  border-radius: 7px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-default);
+  font-size: 11px;
+}
+.agent-trace-row[data-status="blocked_sensitive"] {
+  background: var(--agent-otp-shield-bg);
+  border-color: var(--agent-otp-shield-border);
+}
+.agent-trace-row[data-status="pending_approval"] {
+  background: var(--agent-approval-gate-bg);
+  border-color: var(--agent-approval-gate-border);
+}
+.agent-approval-gate-btn {
+  padding: 2px 7px;
+  border-radius: 6px;
+  border: 1px solid var(--agent-approval-gate-border);
+  background: var(--agent-approval-gate-bg);
+  color: var(--text-ink);
+  font-size: 10px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.agent-inbox-focus-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 6px 10px 2px;
+  padding: 7px 10px;
+  border-radius: 9px;
+  background: var(--agent-ui-focus-bg);
+  border: 1.5px solid var(--agent-ui-focus-border);
+  color: var(--agent-engine-active-fg);
+  font-size: 11px;
+  font-weight: 600;
+}
+.mail-card.agent-highlighted {
+  background: var(--agent-ui-focus-bg);
+  border: 1.5px solid var(--agent-ui-focus-border);
+}

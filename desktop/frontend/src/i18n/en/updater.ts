@@ -1,4 +1,5 @@
 import type { updater as zhUpdater } from "../zh/updater.ts";
+import { updaterLinux } from "./updaterLinux.ts";
 
 export const updater = {
   chipNewVersion: "New {version}",
@@ -128,28 +129,5 @@ export const updater = {
   macUpgradeStep3:
     "Relaunch OmniMail — all local workspaces and caches under ~/Library/Application Support/OmniMail remain intact.",
 
-  linuxOpenDebBtn: "Open DEB Package",
-  linuxReadyStage:
-    "SHA-256 verified — open DEB package or upgrade via apt to finish",
-  linuxPopSilentHint:
-    "Downloads and verifies SHA-256 in the background, then opens the DEB package in your software installer while preserving workspaces",
-  linuxChipReadyWide: "Verified · Open DEB",
-  linuxChipReadyLaptop: "Install DEB",
-  linuxChipTooltipReady:
-    "{version} passed SHA-256 check · Click to open DEB package",
-  linuxToastReadyTitle: "{version} DEB package verified",
-  linuxToastReadyDetail:
-    "Click “Open DEB Package” in the top bar or About settings, or install via sudo apt install ./OmniMail-*.deb",
-  linuxAboutStatusReady: "DEB Ready",
-  linuxAboutCardBannerReady:
-    "{version} passed strict SHA-256 check — open DEB package to finish upgrading",
-  linuxAboutSecurityDesc:
-    "Streams architecture-matched DEB packages over trusted HTTPS and verifies SHA256SUMS.txt; upgrading preserves all local workspaces and keyring secrets",
-  linuxUpgradeStepsTitle: "Linux Upgrade Guide",
-  linuxUpgradeStep1:
-    "Click “Open DEB Package” below to launch your desktop software installer, or open the download folder;",
-  linuxUpgradeStep2:
-    "Alternatively run sudo apt install ./OmniMail-linux-*.deb in a terminal to install over the previous version;",
-  linuxUpgradeStep3:
-    "Relaunch OmniMail — all local workspaces and keyring secrets remain completely intact.",
+  ...updaterLinux,
 } satisfies typeof zhUpdater;

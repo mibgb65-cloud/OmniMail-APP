@@ -1,3 +1,5 @@
+import type { ComposeCalendarInput } from "../../bindings/omnimail/internal/mailproto/models";
+
 export type ThemeMode = "light" | "dark";
 export type ThemePreference = ThemeMode | "system";
 export type DarkHtmlMode = "adaptive" | "paper";
@@ -53,6 +55,9 @@ export type OtpSettings = {
 };
 
 export type OfflineRetentionDays = 0 | 30 | 90 | 180 | 365;
+export type AgentEngineId = "omni" | "codex" | "codebuddy" | "claude" | "agy";
+export type AgentCredentialMode = "reuse_local" | "isolated";
+export type CodebuddyAuthMode = "internal" | "selfhosted" | "ioa" | "external";
 
 export interface AppSettings extends ProxySettings, OtpSettings {
   theme: ThemeMode;
@@ -65,6 +70,8 @@ export interface AppSettings extends ProxySettings, OtpSettings {
   silentStartToTray?: boolean;
   closeToTray: boolean;
   showDesktopNotifications: boolean;
+  calendarReminders?: boolean;
+  calendarCountdown?: boolean;
   notificationPermission: "granted" | "prompt" | "denied";
   syncIntervalMinutes: number;
   offlineRetentionDays: OfflineRetentionDays;
@@ -94,6 +101,16 @@ export interface AppSettings extends ProxySettings, OtpSettings {
   mcpEnabled: boolean;
   mcpPort: number;
   mcpPaused: boolean;
+  agentActiveEngine: AgentEngineId;
+  agentDefaultCliEngine?: Exclude<AgentEngineId, "omni">;
+  agentCredentialMode: AgentCredentialMode;
+  agentKnowledgeDir: string;
+  agentCodexModel?: string;
+  agentClaudeModel?: string;
+  agentAgyModel?: string;
+  agentCodebuddyModel?: string;
+  agentCodebuddyAuthMode?: CodebuddyAuthMode;
+  agentCodebuddyEndpoint?: string;
   oauthGoogleClientId?: string;
   oauthOutlookClientId?: string;
 }
@@ -127,4 +144,5 @@ export interface ComposeDraftState {
   scheduledAtUnixMs?: number;
   replyToMailId?: string;
   inlineAiOpen?: boolean;
+  calendarInvite?: ComposeCalendarInput;
 }

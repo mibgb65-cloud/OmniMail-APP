@@ -3,6 +3,7 @@ import type {
   ConnectionTestReport,
   OAuthActionKind,
 } from "../../services/backendClient";
+import type { AccountConnectTask } from "../../state/useAccountConnectStore";
 import type { OverlayModal } from "../../types/ui";
 import { Icon } from "../common/Icon";
 
@@ -21,6 +22,15 @@ export function needsProxyAction(
     (!report?.ok &&
       (report?.errorCode === "ERR_CONN_FAILED" ||
         report?.errorCode === "ERR_PROXY_UNREACHABLE"))
+  );
+}
+
+export function taskNeedsProxyAction(
+  task: Pick<AccountConnectTask, "report" | "draft">,
+) {
+  return needsProxyAction(
+    task.report,
+    task.draft?.kind === "oauth" ? task.draft.actionKind : undefined,
   );
 }
 

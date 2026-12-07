@@ -15,12 +15,13 @@ import (
 const jmapPageSize = 20
 
 type jmapSync struct {
-	ctx   context.Context
-	w     *SyncWorker
-	acc   accounts.EmailAccountDTO
-	cli   *jmap.Client
-	boxes map[string]jmap.Mailbox
-	delta events.MailDeltaPayload
+	ctx       context.Context
+	w         *SyncWorker
+	acc       accounts.EmailAccountDTO
+	cli       *jmap.Client
+	boxes     map[string]jmap.Mailbox
+	delta     events.MailDeltaPayload
+	onCreated func(string)
 }
 
 func (w *SyncWorker) runJMAPSync(acc accounts.EmailAccountDTO, start time.Time) error {

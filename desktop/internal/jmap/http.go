@@ -25,12 +25,12 @@ const (
 
 var errInvalidResponse = apperr.New(apperr.CodeConnFailed, "JMAP 服务器返回的数据格式无效")
 
-func newHTTP(cfg Config) *http.Client {
+func newHTTP(ctx context.Context, cfg Config) *http.Client {
 	tr := http.DefaultTransport.(*http.Transport).Clone()
 	tr.TLSClientConfig = mailproto.BuildTLSConfig("", cfg.CertFingerprint)
 	tr.ResponseHeaderTimeout = 15 * time.Second
 	tr.MaxResponseHeaderBytes = 128 << 10
-	return &http.Client{Transport: sysproxy.NewHTTPTransport(tr), CheckRedirect: checkRedirect}
+	return &http.Client{Transport: sysproxy.NewHTTPTransportForContext(ctx, tr), CheckRedirect: checkRedirect}
 }
 
 func parseEndpoint(raw string) (*url.URL, error) {
@@ -103,6 +103,9 @@ func request(ctx context.Context, client *http.Client, method, endpoint, content
 	}
 	if ctx.Err() != nil {
 		return nil, ctx.Err()
+	}
+	if errors.Is(err, context.Canceled) {
+		return nil, context.Canceled
 	}
 	// URL 查询参数及对端错误详情可能包含凭据；不把原始 HTTP 错误写入诊断。
 	if apperr.CodeOf(err) == apperr.CodeProxyUnreachable {

@@ -88,7 +88,8 @@ func GetConversationPage(db *sql.DB, query ChatConversationPageQuery, blockRemot
 		limit = 30
 	}
 	start := max(0, end-max(1, min(limit, 100)))
-	atts, err := queryConversationAttachments(db, c.rows[start:end])
+	pageSlice := c.rows[start:end]
+	atts, err := queryConversationAttachments(db, pageSlice, pageSlice)
 	if err != nil {
 		return ChatBubblePageDTO{}, err
 	}
@@ -117,7 +118,7 @@ func buildConversationPage(db *sql.DB, c conversationRows, start, end int, atts 
 		r := rows[i]
 		b := buildChatBubble(c.bubbleHeader(start+i, atts), r, c.kind, blockRemoteImages, meta[r.id])
 		if inlineBudget > 0 && b.PreferRichHTML {
-			b.BodyHTML = renderChatBubbleHTML(r.bodyHTML, b.RemoteImagesAllowed)
+			b.BodyHTML = renderChatBubbleHTML(r.id, r.bodyHTML, b.RemoteImagesAllowed)
 			inlineBudget--
 		}
 		out.Messages[i] = b

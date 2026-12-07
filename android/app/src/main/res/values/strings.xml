@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">OmniMail</string>
+    <string name="widget_description">OmniMail 本地加密收件箱与快捷写信小组件（私密空间自动脱敏保护）</string>
+</resources>

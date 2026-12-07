@@ -1,7 +1,18 @@
 export type McpClientPreset =
   "claude_code" | "deepseek" | "codex" | "cursor" | "openclaw" | "generic";
 
-export type McpScope = "read_meta" | "read_body" | "write_draft" | "send_mail";
+export type McpScope =
+  | "read_meta"
+  | "read_body"
+  | "write_draft"
+  | "send_mail"
+  | "read_contacts"
+  | "read_folders"
+  | "ui_control"
+  | "read_calendar"
+  | "write_calendar";
+
+export type McpTransport = "mcp" | "api";
 
 export type McpSendPolicy = "disabled" | "approval" | "direct_controlled";
 
@@ -48,6 +59,8 @@ export interface McpClientKey {
   tokenPrefix: string;
   scopes: McpScope[];
   allowedAccountIds: string[];
+  allAccounts: boolean;
+  transport: McpTransport;
   sendPolicy: McpSendPolicy;
   hourlySendLimit: number;
   allowOtpPlaintext: boolean;
@@ -62,12 +75,17 @@ export interface McpCreateKeyInput {
   preset: McpClientPreset;
   scopes: McpScope[];
   allowedAccountIds: string[];
+  allAccounts: boolean;
+  transport: McpTransport;
   sendPolicy: McpSendPolicy;
   hourlySendLimit: number;
   allowOtpPlaintext: boolean;
 }
 
-export interface McpUpdateKeyInput extends McpCreateKeyInput {
+export interface McpUpdateKeyInput extends Omit<
+  McpCreateKeyInput,
+  "transport"
+> {
   id: string;
 }
 

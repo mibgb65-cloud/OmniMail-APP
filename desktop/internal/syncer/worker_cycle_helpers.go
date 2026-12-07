@@ -108,6 +108,7 @@ func (w *SyncWorker) resolveCycleMailboxes(
 	if err != nil {
 		return nil, err
 	}
+	w.pruneIMAPBodyFailures(boxes)
 	sort.SliceStable(boxes, func(i, j int) bool {
 		return folderPriority(boxes[i].LocalFolder) < folderPriority(boxes[j].LocalFolder)
 	})

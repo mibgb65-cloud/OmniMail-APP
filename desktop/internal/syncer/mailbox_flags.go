@@ -106,6 +106,9 @@ func syncExistingFlagsWithContext(ctx context.Context, cli *imapclient.Client, d
 			return cli.Fetch(chunkSet, &imap.FetchOptions{UID: true, Flags: true}).Collect()
 		})
 		if fErr != nil {
+			if err := imapCancellation(ctx, fErr); err != nil {
+				return err
+			}
 			return fmt.Errorf("同步邮件状态标志失败(UID 分片 %d-%d): %w", offset, end, fErr)
 		}
 		if err := reconcileFlagChunk(db, accID, mbID, uids[offset:end], localMap, fetched, delta); err != nil {

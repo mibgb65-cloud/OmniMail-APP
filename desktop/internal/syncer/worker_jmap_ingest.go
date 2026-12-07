@@ -26,6 +26,7 @@ func (s *jmapSync) ingest(email jmap.Email, source IngestSource) error {
 	}
 	mailbox, folder := s.selectMailbox(email.MailboxIDs)
 	parsed := parsedJMAPEmail(email)
+	s.loadJMAPCalendar(email, parsed)
 	s.cacheJMAPInlineImages(parsed)
 	msgID, created, err := IngestMessage(s.db(), s.w.sess.Blobs, s.w.hooks, IngestInput{
 		Source: source, AccountID: s.acc.ID, AccountEmail: s.acc.Email,
@@ -33,6 +34,7 @@ func (s *jmapSync) ingest(email jmap.Email, source IngestSource) error {
 		RemoteMailboxID: s.localMailboxID(mailbox), Folder: folder, ReceivedAt: email.ReceivedAt,
 		IsUnread: !email.Keywords["$seen"], IsStarred: email.Keywords["$flagged"], SizeBytes: email.Size,
 		Parsed:    parsed,
+		onCreated: s.onCreated,
 		onUpdated: func(id string) { s.delta.UpdatedIDs = append(s.delta.UpdatedIDs, id) },
 	})
 	if err == nil && created {
@@ -76,6 +78,7 @@ func parsedJMAPEmail(e jmap.Email) *mailproto.ParsedEmail {
 			p.BodyText = e.Preview
 		}
 	}
+	setJMAPCalendar(e, p, nil)
 	for _, att := range e.Attachments {
 		if att.BlobID == "" {
 			continue

@@ -1,7 +1,8 @@
 import { useI18n } from "../../i18n";
 import type { AccountConnectTask } from "../../state/useAccountConnectStore";
 import { Icon } from "../common/Icon";
-import { needsProxyAction } from "./ProxyProbeActions";
+import { resolveSyncBodyTexts } from "./connectSyncCardMeta";
+import { taskNeedsProxyAction } from "./ProxyProbeActions";
 
 export function ConnectSyncCardBody({
   task,
@@ -56,17 +57,12 @@ export function ConnectSyncCardBody({
     );
   }
 
+  const { soonHint, encLabel, isDiagSource, savedHint } = resolveSyncBodyTexts(
+    t,
+    task,
+  );
+
   if (task.phase === "syncing") {
-    const soonHint =
-      task.source === "workbuddy"
-        ? t("onboarding.connectDockAgentSyncingHint")
-        : task.source === "muse"
-          ? t("onboarding.connectDockMuseSyncingHint")
-          : t("onboarding.connectDockSyncingSoonHint");
-    const encLabel =
-      task.source === "muse"
-        ? t("onboarding.connectDockMuseEncryptedHint")
-        : t("onboarding.connectDockEncryptedHint");
     return (
       <>
         <div className="csd-progress-track" aria-hidden="true">
@@ -109,13 +105,6 @@ export function ConnectSyncCardBody({
   }
 
   if (task.phase === "connect-failed") {
-    const isDiagSource = task.source === "oauth" || task.source === "muse";
-    const savedHint =
-      task.source === "oauth" && task.report
-        ? t("onboarding.connectDockOAuthFailedSavedHint")
-        : isDiagSource || task.source === "workbuddy"
-          ? t("onboarding.connectDockAgentFailedSavedHint")
-          : t("onboarding.connectDockFailedSavedHint");
     return (
       <>
         <div className="csd-reason-box" data-tone="danger">
@@ -128,7 +117,7 @@ export function ConnectSyncCardBody({
             {savedHint}
           </span>
           <div className="csd-btn-group">
-            {onConfigureProxy && needsProxyAction(task.report) && (
+            {onConfigureProxy && taskNeedsProxyAction(task) && (
               <button
                 type="button"
                 className="csd-btn csd-btn-secondary"

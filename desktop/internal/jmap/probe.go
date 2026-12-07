@@ -37,7 +37,7 @@ func TestConnection(ctx context.Context, cfg Config) ProbeResult {
 	if err := ValidateConfig(cfg); err != nil {
 		return fail(0, t, err, "请检查邮箱、端点及鉴权设置")
 	}
-	httpClient := newHTTP(cfg)
+	httpClient := newHTTP(ctx, cfg)
 	defer httpClient.CloseIdleConnections()
 	return testConnection(ctx, cfg, httpClient, result, fail)
 }

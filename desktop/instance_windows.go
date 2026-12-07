@@ -13,6 +13,8 @@ import (
 )
 
 var (
+	wakeKernel32          = windows.NewLazySystemDLL("kernel32.dll")
+	wakeGetCurrentThread  = wakeKernel32.NewProc("GetCurrentThreadId")
 	wakeUser32            = windows.NewLazySystemDLL("user32.dll")
 	wakeFindWindow        = wakeUser32.NewProc("FindWindowW")
 	wakeFindMessageWindow = wakeUser32.NewProc("FindWindowExW")
@@ -20,14 +22,18 @@ var (
 	wakeAllowForeground   = wakeUser32.NewProc("AllowSetForegroundWindow")
 	wakeSendMessage       = wakeUser32.NewProc("SendMessageTimeoutW")
 	wakeIsIconic          = wakeUser32.NewProc("IsIconic")
+	wakeShowWindow        = wakeUser32.NewProc("ShowWindow")
 	wakeBringToTop        = wakeUser32.NewProc("BringWindowToTop")
 	wakeSetForeground     = wakeUser32.NewProc("SetForegroundWindow")
+	wakeSetActiveWindow   = wakeUser32.NewProc("SetActiveWindow")
 	wakeGetForeground     = wakeUser32.NewProc("GetForegroundWindow")
+	wakeAttachThreadInput = wakeUser32.NewProc("AttachThreadInput")
 	wakeGetWindowLong     = wakeUser32.NewProc("GetWindowLongW")
 	wakeSetWindowPos      = wakeUser32.NewProc("SetWindowPos")
+	wakeChangeMsgFilterEx = wakeUser32.NewProc("ChangeWindowMessageFilterEx")
 )
 
-func transferForegroundPermission(args []string) bool {
+func findPrimaryInstanceWindow() (uintptr, uint32, bool) {
 	class, _ := windows.UTF16PtrFromString("wails-app-" + desktopInstanceID + "-sic")
 	name, _ := windows.UTF16PtrFromString("wails-app-" + desktopInstanceID + "-siw")
 	hwnd, _, _ := wakeFindWindow.Call(uintptr(unsafe.Pointer(class)), uintptr(unsafe.Pointer(name)))
@@ -37,11 +43,31 @@ func transferForegroundPermission(args []string) bool {
 		hwnd, _, _ = wakeFindMessageWindow.Call(^uintptr(2), 0, uintptr(unsafe.Pointer(class)), uintptr(unsafe.Pointer(name)))
 	}
 	if hwnd == 0 {
-		return false
+		return 0, 0, false
 	}
 	var pid uint32
 	wakeGetWindowPID.Call(hwnd, uintptr(unsafe.Pointer(&pid)))
-	if pid == 0 || pid == uint32(os.Getpid()) {
+	return hwnd, pid, messageOnly
+}
+
+func allowCrossIntegritySingleInstanceMessages() {
+	hwnd, pid, _ := findPrimaryInstanceWindow()
+	if hwnd == 0 || pid != uint32(os.Getpid()) {
+		return
+	}
+	// 允许普通权限的 COM 通知激活中继进程向提权态主实例转发 WM_COPYDATA（MSGFLT_ALLOW = 1）。
+	_, _, _ = wakeChangeMsgFilterEx.Call(hwnd, 0x004A, 1, 0)
+}
+
+func transferForegroundPermission(args []string) bool {
+	if isToastCOMActivatorLaunch(args) {
+		if runToastCOMRelayIfRunning() {
+			return true
+		}
+		return false
+	}
+	hwnd, pid, messageOnly := findPrimaryInstanceWindow()
+	if hwnd == 0 || pid == 0 || pid == uint32(os.Getpid()) {
 		return false
 	}
 	wakeAllowForeground.Call(uintptr(pid))
@@ -89,11 +115,27 @@ func raiseNativeWindow(win *application.WebviewWindow) {
 		if hwnd == 0 {
 			return
 		}
+		if iconic, _, _ := wakeIsIconic.Call(hwnd); iconic != 0 {
+			wakeShowWindow.Call(hwnd, 9) // SW_RESTORE
+		} else {
+			wakeShowWindow.Call(hwnd, 5) // SW_SHOW
+		}
 		wakeBringToTop.Call(hwnd)
 		wakeSetForeground.Call(hwnd)
 		foreground, _, _ := wakeGetForeground.Call()
 		if foreground == hwnd {
 			return
+		}
+		// 点击系统通知回调期间，若前台锁仍归属其他进程，短暂挂接前台输入线程并轻推 Z-Order 确保置前。
+		var fgThread uintptr
+		if foreground != 0 {
+			fgThread, _, _ = wakeGetWindowPID.Call(foreground, 0)
+		}
+		curThread, _, _ := wakeGetCurrentThread.Call()
+		attached := false
+		if fgThread != 0 && curThread != 0 && fgThread != curThread {
+			ok, _, _ := wakeAttachThreadInput.Call(fgThread, curThread, 1)
+			attached = ok != 0
 		}
 		const exTopmost = 0x8
 		const flags = 0x0001 | 0x0002 | 0x0040                    // SWP_NOSIZE | SWP_NOMOVE | SWP_SHOWWINDOW
@@ -104,6 +146,11 @@ func raiseNativeWindow(win *application.WebviewWindow) {
 				wakeSetWindowPos.Call(hwnd, ^uintptr(1), 0, 0, 0, 0, flags)
 			}
 		}
+		wakeBringToTop.Call(hwnd)
 		wakeSetForeground.Call(hwnd)
+		wakeSetActiveWindow.Call(hwnd)
+		if attached {
+			wakeAttachThreadInput.Call(fgThread, curThread, 0)
+		}
 	})
 }

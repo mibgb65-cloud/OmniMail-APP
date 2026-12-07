@@ -46,17 +46,18 @@ function OmniMailShell() {
   const activeRoute = resolveStageRoute(workspace.screen);
 
   const isMailScreen = workspace.screen === "mail";
-  const dockAi = isMailScreen && viewport === "wide";
+  const isOnboarding = workspace.screen === "onboarding";
+  const dockAi = !isOnboarding && viewport === "wide";
   const stageRef = useRef<HTMLDivElement>(null);
-  const aiPanel = useAiPanelResize(stageRef, dockAi, isMailScreen);
+  const aiPanel = useAiPanelResize(stageRef, dockAi, !isOnboarding);
   const showLeftDrawer =
     (isMailScreen ||
       workspace.screen === "muse" ||
+      workspace.screen === "calendar" ||
       workspace.screen === "workbuddy") &&
     viewport === "compact" &&
     workspace.leftNavOpen;
   const leftDrawer = usePresence(showLeftDrawer, 180);
-  const isOnboarding = workspace.screen === "onboarding";
 
   return (
     <div onContextMenu={blockChromeContextMenu}>
@@ -106,13 +107,11 @@ function OmniMailShell() {
               {leftDrawer.mounted && (
                 <LeftNavDrawer closing={leftDrawer.closing} />
               )}
-              {isMailScreen && (
-                <MailAiSidebar
-                  open={aiStore.aiOpen}
-                  isDrawer={!dockAi}
-                  resize={aiPanel.separator}
-                />
-              )}
+              <MailAiSidebar
+                open={aiStore.aiOpen}
+                isDrawer={!dockAi}
+                resize={aiPanel.separator}
+              />
             </div>
           </div>
         )}

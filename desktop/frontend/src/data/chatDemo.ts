@@ -113,7 +113,6 @@ export function buildDemoBuckets(
       normTopic,
       ts,
       senderBadge,
-      baseKind,
       firstPeer?.contact?.email,
     );
 

@@ -24,6 +24,8 @@ type TransportFunc func(ctx context.Context, cfg mailproto.EndpointConfig, from 
 // Scheduler 管理持久化发件队列（撤销发送窗口、定时发送、断网退避重发与 Sent 同步）。
 type Scheduler struct {
 	mu                sync.Mutex
+	deliverMu         sync.Mutex
+	asyncWG           sync.WaitGroup
 	sess              *profilemgr.Session
 	tm                *oauth.TokenManager
 	bus               *events.Bus
@@ -54,6 +56,9 @@ func (s *Scheduler) SetSentHook(fn func(db *sql.DB, accountID string, to, cc []m
 }
 
 func (s *Scheduler) OnSessionOpened(sess *profilemgr.Session) {
+	if sess == nil || sess.Ctx == nil || sess.Ctx.Err() != nil {
+		return
+	}
 	s.mu.Lock()
 	prevCancel, prevDone := s.loopCancel, s.loopDone
 	s.sess = sess
@@ -84,9 +89,14 @@ func (s *Scheduler) OnSessionClosing(sess *profilemgr.Session) {
 		cancel()
 		<-done
 	}
+	s.asyncWG.Wait()
 }
 
-func (s *Scheduler) OnSettingsChanged(_ *profilemgr.Session, _ config.AppSettings) {}
+func (s *Scheduler) OnSettingsChanged(sess *profilemgr.Session, _ config.AppSettings) {
+	if sess != nil {
+		s.WakeAccount(sess.DB, "")
+	}
+}
 
 // SendDraft 校验身份锁、构建 RFC5322 MIME 落盘 CAS，并进入 undo_pending 或 scheduled 状态。
 func (s *Scheduler) SendDraft(sess *profilemgr.Session, req SendDraftRequest) (OutboxJobDTO, error) {
@@ -131,13 +141,18 @@ func (s *Scheduler) SendDraft(sess *profilemgr.Session, req SendDraftRequest) (O
 	if senderName == "" {
 		senderName = acc.Name
 	}
-	built, err := mailproto.BuildRFC5322(mailproto.BuildMessageInput{
+	input := mailproto.BuildMessageInput{
 		FromName: senderName, FromEmail: acc.Email, ReplyTo: acc.ReplyTo,
 		To: draft.To, Cc: draft.Cc, Bcc: draft.Bcc,
 		Subject: draft.Subject, BodyText: draft.Body, BodyHTML: draft.BodyHTML,
 		InReplyTo: inReplyTo, References: refs,
 		Attachments: outAtts, InlineImages: LoadDraftInlineImages(sess, draft.BodyHTML),
-	})
+	}
+	invite, err := prepareDraftCalendar(draft, &input)
+	if err != nil {
+		return OutboxJobDTO{}, err
+	}
+	built, err := mailproto.BuildRFC5322(input)
 	if err != nil {
 		return OutboxJobDTO{}, err
 	}
@@ -157,17 +172,7 @@ func (s *Scheduler) SendDraft(sess *profilemgr.Session, req SendDraftRequest) (O
 		state = "scheduled"
 		notBefore = req.ScheduledAtUnixMs
 	}
-	return s.persistJob(sess, draft.AccountID, draft.ID, draft.Subject, draft.Body, draft.BodyHTML, built, state, notBefore)
-}
-
-// EnqueueDirect 供日程 RSVP 与防循环休假自动回复直接入队投递（无需撤销窗口）。
-func (s *Scheduler) EnqueueDirect(sess *profilemgr.Session, accountID string, in mailproto.BuildMessageInput) (OutboxJobDTO, error) {
-	built, err := mailproto.BuildRFC5322(in)
-	if err != nil {
-		return OutboxJobDTO{}, err
-	}
-	nowMs := time.Now().UnixMilli()
-	return s.persistJob(sess, accountID, "", in.Subject, in.BodyText, in.BodyHTML, built, "undo_pending", nowMs)
+	return s.persistJob(sess, draft.AccountID, draft.ID, draft.Subject, draft.Body, draft.BodyHTML, built, state, notBefore, invite, nil)
 }
 
 func resolveReplyHeaders(db *sql.DB, origMailID string) (string, []string) {

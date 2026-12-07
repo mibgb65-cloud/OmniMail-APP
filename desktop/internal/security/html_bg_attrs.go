@@ -71,7 +71,7 @@ func sanitizeElementRemoteBackgrounds(input string) (string, bool) {
 						return "none"
 					}
 					if strings.HasPrefix(lu, "http://") || strings.HasPrefix(lu, "https://") || strings.HasPrefix(lu, "//") {
-						if cleanURL, valid := sanitizeRemoteImageURL(u); valid {
+						if cleanURL, valid := normalizeDecodedRemoteImageURL(u); valid {
 							hasRemote = true
 							savedURLs = append(savedURLs, cleanURL)
 						}
@@ -128,6 +128,10 @@ func encodeStashedCSSURL(cleanURL string) string {
 }
 
 func restoreStashedBackgrounds(sanitizedHTML string) string {
+	return restoreStashedBackgroundsWithMapper(sanitizedHTML, func(u string) string { return u })
+}
+
+func restoreStashedBackgroundsWithMapper(sanitizedHTML string, mapURL func(string) string) string {
 	out := sanitizedHTML
 	if strings.Contains(out, "omnimail-css-url:") {
 		out = reCSSUrlMarker.ReplaceAllStringFunc(out, func(tok string) string {
@@ -139,8 +143,10 @@ func restoreStashedBackgrounds(sanitizedHTML string) string {
 			if err != nil {
 				return "none"
 			}
-			if cleanURL, ok := sanitizeRemoteImageURL(string(raw)); ok {
-				return `url("` + cleanURL + `")`
+			if cleanURL, ok := normalizeDecodedRemoteImageURL(string(raw)); ok {
+				if mapped := mapURL(cleanURL); mapped != "" {
+					return `url("` + mapped + `")`
+				}
 			}
 			return "none"
 		})
@@ -155,8 +161,10 @@ func restoreStashedBackgrounds(sanitizedHTML string) string {
 		}
 		var validURLs []string
 		for _, part := range strings.Split(html.UnescapeString(firstNonEmpty(m[1], m[2])), "\n") {
-			if cleanURL, ok := sanitizeRemoteImageURL(part); ok {
-				validURLs = append(validURLs, cleanURL)
+			if cleanURL, ok := normalizeDecodedRemoteImageURL(part); ok {
+				if mapped := mapURL(cleanURL); mapped != "" {
+					validURLs = append(validURLs, mapped)
+				}
 			}
 		}
 		cleanedTag := strings.ReplaceAll(reDataOmniBgAttr.ReplaceAllString(tag, ""), "  ", " ")

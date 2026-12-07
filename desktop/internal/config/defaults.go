@@ -16,6 +16,7 @@ func DefaultAppSettings() AppSettings {
 		SilentStartToTray:             false,
 		CloseToTray:                   true,
 		ShowDesktopNotifications:      true,
+		CalendarCountdown:             true,
 		NotificationPermission:        "granted",
 		SyncIntervalMinutes:           5,
 		OfflineRetentionDays:          90,
@@ -41,20 +42,20 @@ func DefaultAppSettings() AppSettings {
 		PhishingCheckEnabled:          true,
 		LocalEncryptionEnabled:        true,
 		AutoReply: AutoReplyConfig{
-			Enabled:                   false,
-			AccountID:                 "all",
-			StartTime:                 time.Now().Format("2006-01-02"),
-			EndTime:                   time.Now().Add(72 * time.Hour).Format("2006-01-02"),
-			ContactsAndSameDomainOnly: true,
-			LimitOncePer4Days:         true,
-			Subject:                   "自动回复：当前暂时离开，稍后统一回复",
-			Body:                      "您好，我已收到您的邮件，将在返回工作台后第一时间处理并回复。",
-			RepliedCount:              0,
+			AccountID: "all", StartTime: time.Now().Format("2006-01-02"), EndTime: time.Now().Add(72 * time.Hour).Format("2006-01-02"),
+			ContactsAndSameDomainOnly: true, LimitOncePer4Days: true,
+			Subject: "自动回复：当前暂时离开，稍后统一回复",
+			Body:    "您好，我已收到您的邮件，将在返回工作台后第一时间处理并回复。",
 		},
 		AttachmentCacheLimitGb: 2.0,
 		McpEnabled:             false,
 		McpPort:                DefaultMcpPort,
 		McpPaused:              false,
+		AgentActiveEngine:      AgentEngineOmni,
+		AgentDefaultCliEngine:  AgentEngineCodex,
+		AgentCredentialMode:    AgentCredentialReuseLocal,
+		AgentKnowledgeDir:      "",
+		AgentCodebuddyAuthMode: CodebuddyAuthInternal,
 	}
 }
 
@@ -87,6 +88,12 @@ func ApplySettingsPatch(cur AppSettings, p AppSettingsPatch) AppSettings {
 	}
 	if p.ShowDesktopNotifications != nil {
 		out.ShowDesktopNotifications = *p.ShowDesktopNotifications
+	}
+	if p.CalendarReminders != nil {
+		out.CalendarReminders = *p.CalendarReminders
+	}
+	if p.CalendarCountdown != nil {
+		out.CalendarCountdown = *p.CalendarCountdown
 	}
 	if p.NotificationPermission != nil {
 		out.NotificationPermission = *p.NotificationPermission
@@ -161,10 +168,9 @@ func ApplySettingsPatch(cur AppSettings, p AppSettingsPatch) AppSettings {
 	}
 	if p.AutoReply != nil {
 		nextAR := *p.AutoReply
+		nextAR.EnabledAtUnixMs = cur.AutoReply.EnabledAtUnixMs
 		if nextAR.Enabled && !cur.AutoReply.Enabled {
 			nextAR.EnabledAtUnixMs = time.Now().UnixMilli()
-		} else {
-			nextAR.EnabledAtUnixMs = cur.AutoReply.EnabledAtUnixMs
 		}
 		out.AutoReply = nextAR
 	}
@@ -180,6 +186,7 @@ func ApplySettingsPatch(cur AppSettings, p AppSettingsPatch) AppSettings {
 	if p.McpPaused != nil {
 		out.McpPaused = *p.McpPaused
 	}
+	applyAgentSettingsPatch(&out, p)
 	if p.OAuthGoogleClientID != nil {
 		out.OAuthGoogleClientID = *p.OAuthGoogleClientID
 	}
@@ -187,14 +194,4 @@ func ApplySettingsPatch(cur AppSettings, p AppSettingsPatch) AppSettings {
 		out.OAuthOutlookClientID = *p.OAuthOutlookClientID
 	}
 	return out
-}
-
-// IsValidOfflineRetentionDays 校验离线历史同步窗口天数；0 表示全部历史邮件。
-func IsValidOfflineRetentionDays(days int) bool {
-	switch days {
-	case 0, 30, 90, 180, 365:
-		return true
-	default:
-		return false
-	}
 }

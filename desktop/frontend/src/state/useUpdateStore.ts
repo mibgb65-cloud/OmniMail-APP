@@ -11,7 +11,6 @@ import {
   type UpdaterProgressEvent,
 } from "../services/backendClient";
 import type { ToastNotice } from "../types/ui";
-import { isLinuxClient, isMacClient } from "../utils/platform";
 import { formatVersionTag, type UpdateFlowState } from "../utils/updateFormat";
 import { openSafeExternalUrl } from "./desktopActions";
 import {
@@ -78,8 +77,8 @@ export function useUpdateStore({
         dispatchReadyAutoInstall({
           ev,
           latestVersion: checkResult?.latestVersion,
-          isMac: isMacClient(buildInfo.platform),
-          isLinux: isLinuxClient(buildInfo.platform),
+          buildPlatform: buildInfo.platform,
+          packageType: buildInfo.packageType,
           draftOpen: draftOpenRef.current,
           clearAutoRestart,
           scheduleRestart: (fp) => {
@@ -93,6 +92,7 @@ export function useUpdateStore({
       }
     },
     [
+      buildInfo.packageType,
       buildInfo.platform,
       checkResult?.hasUpdate,
       checkResult?.latestVersion,

@@ -37,6 +37,17 @@ export function mapAccountDTO(dto: EmailAccountDTO): EmailAccount {
     username: dto.username,
     certFingerprint: dto.certFingerprint,
     protocol: dto.protocol === "jmap" ? "jmap" : "imap",
+    proxyMode:
+      dto.proxyMode === "custom" || dto.proxyMode === "off"
+        ? dto.proxyMode
+        : "inherit",
+    proxyProtocol:
+      dto.proxyProtocol === "https" || dto.proxyProtocol === "socks5"
+        ? dto.proxyProtocol
+        : dto.proxyProtocol === "http"
+          ? "http"
+          : undefined,
+    proxyAddress: dto.proxyAddress || undefined,
     jmapSessionUrl: dto.jmapSessionUrl,
     jmapPushState: parseJmapPushState(dto.jmapPushState),
     jmapEmailState: dto.jmapEmailState,

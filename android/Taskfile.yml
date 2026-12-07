@@ -1,0 +1,49 @@
+version: '3'
+
+tasks:
+  test:
+    desc: 运行 Android 全模块单元测试
+    cmds:
+      - platforms: [windows]
+        cmd: |
+          if [ -d "D:/Java21" ] && { [ -z "$JAVA_HOME" ] || case "$JAVA_HOME" in *25*) true;; *) false;; esac; }; then export JAVA_HOME='D:\Java21'; fi
+          cmd /c gradlew.bat :core:contract:test :core:data:testDebugUnitTest :app:testDebugUnitTest --no-daemon
+      - platforms: [linux, darwin]
+        cmd: ./gradlew :core:contract:test :core:data:testDebugUnitTest :app:testDebugUnitTest --no-daemon
+
+  lint:
+    desc: 执行 Android Lint 静态检查
+    cmds:
+      - platforms: [windows]
+        cmd: |
+          if [ -d "D:/Java21" ] && { [ -z "$JAVA_HOME" ] || case "$JAVA_HOME" in *25*) true;; *) false;; esac; }; then export JAVA_HOME='D:\Java21'; fi
+          cmd /c gradlew.bat :app:lintDebug --no-daemon
+      - platforms: [linux, darwin]
+        cmd: ./gradlew :app:lintDebug --no-daemon
+
+  build:
+    desc: 构建 Android Debug 开发版安装包 (app-debug.apk)
+    cmds:
+      - platforms: [windows]
+        cmd: |
+          if [ -d "D:/Java21" ] && { [ -z "$JAVA_HOME" ] || case "$JAVA_HOME" in *25*) true;; *) false;; esac; }; then export JAVA_HOME='D:\Java21'; fi
+          cmd /c gradlew.bat :app:assembleDebug --no-daemon
+      - platforms: [linux, darwin]
+        cmd: ./gradlew :app:assembleDebug --no-daemon
+
+  release:
+    desc: 构建 Android 已签名 R8 瘦身版安装包 (app-release.apk)
+    cmds:
+      - platforms: [windows]
+        cmd: |
+          if [ -d "D:/Java21" ] && { [ -z "$JAVA_HOME" ] || case "$JAVA_HOME" in *25*) true;; *) false;; esac; }; then export JAVA_HOME='D:\Java21'; fi
+          cmd /c gradlew.bat :app:assembleRelease --no-daemon
+      - platforms: [linux, darwin]
+        cmd: ./gradlew :app:assembleRelease --no-daemon
+
+  verify:
+    desc: 执行 Android 单测、Lint 与 Debug 构建完整门禁
+    cmds:
+      - task: test
+      - task: lint
+      - task: build

@@ -1,6 +1,7 @@
 package outbox
 
 import (
+	"database/sql"
 	"encoding/json"
 	"strings"
 	"time"
@@ -12,12 +13,29 @@ import (
 	"omnimail/internal/storage"
 )
 
+// EnqueueDirect 供日程 RSVP 与防循环休假自动回复直接入队投递（无需撤销窗口）。
+func (s *Scheduler) EnqueueDirect(sess *profilemgr.Session, accountID string, in mailproto.BuildMessageInput) (OutboxJobDTO, error) {
+	return s.EnqueueDirectWithUpdate(sess, accountID, in, nil)
+}
+
+// EnqueueDirectWithUpdate 将本地状态更新和入队放在同一笔事务内。
+func (s *Scheduler) EnqueueDirectWithUpdate(sess *profilemgr.Session, accountID string, in mailproto.BuildMessageInput, update func(*sql.Tx) error) (OutboxJobDTO, error) {
+	built, err := mailproto.BuildRFC5322(in)
+	if err != nil {
+		return OutboxJobDTO{}, err
+	}
+	nowMs := time.Now().UnixMilli()
+	return s.persistJob(sess, accountID, "", in.Subject, in.BodyText, in.BodyHTML, built, "undo_pending", nowMs, nil, update)
+}
+
 func (s *Scheduler) persistJob(
 	sess *profilemgr.Session,
 	accountID, draftID, subject, bodyText, bodyHTML string,
 	built *mailproto.BuiltMessage,
 	state string,
 	notBeforeMs int64,
+	invite *mailproto.ParsedMeetingInvite,
+	update func(*sql.Tx) error,
 ) (OutboxJobDTO, error) {
 	mode, err := accounts.GetSendMode(sess.DB, accountID)
 	if err != nil {
@@ -104,6 +122,16 @@ func (s *Scheduler) persistJob(
 	if err != nil {
 		return OutboxJobDTO{}, err
 	}
+	if invite != nil {
+		if err := saveQueuedCalendar(tx, accountID, msgID, invite); err != nil {
+			return OutboxJobDTO{}, err
+		}
+	}
+	if update != nil {
+		if err := update(tx); err != nil {
+			return OutboxJobDTO{}, err
+		}
+	}
 	if err := tx.Commit(); err != nil {
 		return OutboxJobDTO{}, err
 	}
@@ -118,8 +146,11 @@ func (s *Scheduler) persistJob(
 		State:      state, NotBeforeAt: notBeforeMs, MaxRetries: 5, CreatedAt: nowMs, UpdatedAt: nowMs,
 	}
 	s.emitOutboxAndDelta(sess.DB, accountID, jobID, state, notBeforeMs, "")
+	if invite != nil {
+		s.emitCalendarChanged(sess, accountID, msgID)
+	}
 	if notBeforeMs <= nowMs {
-		go s.processDueJobs(sess.Ctx, sess)
+		s.spawnProcessDueJobs(sess)
 	}
 	return dto, nil
 }

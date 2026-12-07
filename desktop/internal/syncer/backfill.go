@@ -4,57 +4,13 @@ import (
 	"context"
 	"database/sql"
 	"strings"
-	"sync"
 	"time"
 
 	"omnimail/internal/apperr"
 	"omnimail/internal/search"
 )
 
-func saveBackfillProgress(
-	db *sql.DB,
-	mbID string,
-	oldestUID, lastUID, remoteTotal uint32,
-	exhausted bool,
-) {
-	exInt := 0
-	if exhausted || (oldestUID == 1 && remoteTotal > 0) || remoteTotal == 0 {
-		exInt = 1
-	}
-	_, _ = db.Exec(
-		`UPDATE remote_mailboxes
-		 SET oldest_uid = CASE WHEN ? > 0 AND (oldest_uid = 0 OR ? < oldest_uid) THEN ? ELSE oldest_uid END,
-		     last_uid = CASE WHEN ? > last_uid THEN ? ELSE last_uid END,
-		     history_exhausted = CASE WHEN ? = 1 THEN 1 ELSE history_exhausted END,
-		     total_count = ?,
-		     updated_at = ?
-		 WHERE id = ?`,
-		oldestUID, oldestUID, oldestUID,
-		lastUID, lastUID,
-		exInt,
-		remoteTotal,
-		time.Now().UnixMilli(),
-		mbID,
-	)
-}
-
-func (m *Manager) lockBackfill(accountID, folder string) func() {
-	key := strings.TrimSpace(accountID) + ":" + folder
-	m.mu.Lock()
-	if m.backfillLocks == nil {
-		m.backfillLocks = make(map[string]*sync.Mutex)
-	}
-	mu, ok := m.backfillLocks[key]
-	if !ok {
-		mu = &sync.Mutex{}
-		m.backfillLocks[key] = mu
-	}
-	m.mu.Unlock()
-	mu.Lock()
-	return mu.Unlock
-}
-
-func listBackfillMailboxes(db *sql.DB, accountID, folder string) ([]backfillMailboxRow, error) {
+func listBackfillMailboxes(ctx context.Context, db *sql.DB, accountID, folder string) ([]backfillMailboxRow, error) {
 	query := `
 		SELECT rm.id, rm.account_id, rm.remote_name, rm.local_folder,
 		       rm.uid_validity, rm.oldest_uid, rm.last_uid, rm.total_count, rm.remote_id
@@ -69,7 +25,7 @@ func listBackfillMailboxes(db *sql.DB, accountID, folder string) ([]backfillMail
 		ORDER BY COALESCE((SELECT MIN(m.received_at) FROM messages m WHERE m.remote_mailbox_id = rm.id), 0) DESC,
 		         rm.total_count DESC`
 
-	rows, err := db.Query(query, args...)
+	rows, err := db.QueryContext(ctx, query, args...)
 	if err != nil {
 		return nil, err
 	}
@@ -81,9 +37,10 @@ func listBackfillMailboxes(db *sql.DB, accountID, folder string) ([]backfillMail
 		if err := rows.Scan(
 			&r.ID, &r.AccountID, &r.RemoteName, &r.LocalFolder,
 			&r.UIDValidity, &r.OldestUID, &r.LastUID, &r.TotalCount, &r.RemoteID,
-		); err == nil {
-			out = append(out, r)
+		); err != nil {
+			return nil, err
 		}
+		out = append(out, r)
 	}
 	return out, rows.Err()
 }
@@ -111,9 +68,6 @@ func (m *Manager) LoadOlderMessages(
 		return LoadOlderResult{}, apperr.New(apperr.CodeInternal, "当前工作空间尚未就绪")
 	}
 
-	unlock := m.lockBackfill(accID, effFolder)
-	defer unlock()
-
 	if ctx == nil {
 		ctx = context.Background()
 	}
@@ -124,15 +78,10 @@ func (m *Manager) LoadOlderMessages(
 	}
 	runCtx, stopWatch := context.WithCancel(ctx)
 	defer stopWatch()
-	go func() {
-		select {
-		case <-sess.Ctx.Done():
-			stopWatch()
-		case <-runCtx.Done():
-		}
-	}()
+	stopSessionWatch := context.AfterFunc(sess.Ctx, stopWatch)
+	defer stopSessionWatch()
 
-	candidates, err := listBackfillMailboxes(sess.DB, accID, effFolder)
+	candidates, err := listBackfillMailboxes(runCtx, sess.DB, accID, effFolder)
 	if err != nil {
 		return LoadOlderResult{}, err
 	}
@@ -148,16 +97,23 @@ func (m *Manager) LoadOlderMessages(
 			firstErr = err
 			break
 		}
-		var n int
-		if mb.RemoteID != "" {
-			n, err = backfillJMAPFolder(runCtx, sess, hooks, mb, remaining)
-		} else {
-			n, err = backfillSingleMailboxIMAP(runCtx, sess, tm, hooks, mb, remaining)
+		unlock, err := m.lockBackfill(runCtx, mb.ID)
+		if err != nil {
+			firstErr = err
+			break
 		}
-		totalFetched += n
-		if n > 0 {
-			remaining -= n
+		var step backfillStep
+		current, err := loadBackfillMailbox(runCtx, sess.DB, mb.ID)
+		if err == nil && !current.Exhausted {
+			if current.RemoteID != "" {
+				err = backfillJMAPFolder(runCtx, sess, hooks, current, remaining, step.merge)
+			} else {
+				err = backfillSingleMailboxIMAP(runCtx, sess, tm, hooks, current, remaining, step.merge)
+			}
 		}
+		unlock()
+		totalFetched += step.created
+		remaining -= step.created
 		if err != nil && firstErr == nil {
 			firstErr = err
 		}

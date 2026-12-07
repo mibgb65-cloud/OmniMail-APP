@@ -1,10 +1,9 @@
-import { getCurrentLanguage } from "../i18n/index.ts";
+import type { OAuthProxyOptions } from "../services/accountProxyApi.ts";
 import type {
   AccountOAuthProgressEvent,
   AccountOAuthResultEvent,
 } from "../services/oauthEvents.ts";
 import type { ProviderId } from "../types/account.ts";
-import { resolveConciseProviderLabel } from "../utils/accountDisplay.ts";
 import {
   applyOAuthFailedTask,
   applyOAuthSuccessTask,
@@ -12,10 +11,15 @@ import {
   upsertOAuthTestingTask,
 } from "./oauthConnectTaskTransitions.ts";
 import {
+  attachOAuthFlowMeta,
   buildIncompleteSessionFromDraft,
   buildStartErrorSession,
+  dismissOAuthActiveModal,
   IDLE_OAUTH_SESSION,
+  resolveOAuthProgressIdentity,
+  shouldRouteOAuthFailureToDock,
   type OAuthBridgeHost,
+  type OAuthFlowMeta,
   type OAuthSessionState,
   type OAuthUiStage,
 } from "./oauthSessionTypes.ts";
@@ -26,24 +30,13 @@ export function createOAuthConnectBridge(host: OAuthBridgeHost) {
   let session: OAuthSessionState = { ...IDLE_OAUTH_SESSION };
   let startSeq = 0;
   let inFlightProvider: ProviderId | null = null;
+  const flowMeta = new Map<string, OAuthFlowMeta>();
   const cancelledIds = new Set<string>();
   const finishedIds = new Set<string>();
-
   const isIgnored = (flowId?: string) =>
     !flowId || cancelledIds.has(flowId) || finishedIds.has(flowId);
   const findFlowTask = (flowId: string) =>
     host.getTasks().find((t) => !t.exiting && t.oauthFlowId === flowId);
-  const dismissActiveModal = (onlyFresh = false) => {
-    const deps = host.getDeps();
-    const ov = deps.getOverlay?.();
-    if (
-      !ov ||
-      (ov.type === "oauth-flow" && (!onlyFresh || !ov.restoreTaskId))
-    ) {
-      deps.setOverlay({ type: "none" });
-      if (deps.getScreen?.() === "onboarding") deps.setScreen?.("mail");
-    }
-  };
 
   return {
     getSession: () => session,
@@ -51,6 +44,7 @@ export function createOAuthConnectBridge(host: OAuthBridgeHost) {
       provider: ProviderId,
       forceRestart = false,
       mailboxHint?: string,
+      options?: OAuthProxyOptions,
     ): void {
       if (
         !forceRestart &&
@@ -63,17 +57,23 @@ export function createOAuthConnectBridge(host: OAuthBridgeHost) {
       }
       if (session.activeFlowId && session.stage === "waiting") {
         cancelledIds.add(session.activeFlowId);
+        flowMeta.delete(session.activeFlowId);
         void host.getDeps().cancelOAuthFlow?.(session.activeFlowId);
       }
       const mySeq = ++startSeq;
       const myEpoch = host.getEpoch();
       inFlightProvider = provider;
-      session = { ...IDLE_OAUTH_SESSION, provider, stage: "waiting" };
+      session = {
+        ...IDLE_OAUTH_SESSION,
+        provider,
+        stage: "waiting",
+        verifyingEmail: mailboxHint?.trim() ?? "",
+      };
       host.emit();
 
       const startFn = host.getDeps().startOAuthFlow;
       if (!startFn) return;
-      void startFn(provider, mailboxHint)
+      void startFn(provider, mailboxHint, options)
         .then((res) => {
           if (myEpoch !== host.getEpoch() || mySeq !== startSeq) {
             cancelledIds.add(res.flowId);
@@ -81,6 +81,7 @@ export function createOAuthConnectBridge(host: OAuthBridgeHost) {
             return;
           }
           inFlightProvider = null;
+          flowMeta.set(res.flowId, { mailboxHint, options });
           if (!isIgnored(res.flowId)) {
             session = {
               ...session,
@@ -103,6 +104,7 @@ export function createOAuthConnectBridge(host: OAuthBridgeHost) {
       if (session.activeFlowId && session.stage === "waiting") {
         const fid = session.activeFlowId;
         cancelledIds.add(fid);
+        flowMeta.delete(fid);
         session = { ...IDLE_OAUTH_SESSION };
         host.emit();
         void host.getDeps().cancelOAuthFlow?.(fid);
@@ -114,15 +116,12 @@ export function createOAuthConnectBridge(host: OAuthBridgeHost) {
     handleProgress(ev: AccountOAuthProgressEvent): void {
       if (isIgnored(ev?.flowId)) return;
       if (ev.phase !== "exchanging" && ev.phase !== "verifying") return;
-      const provider = (ev.provider ||
-        session.provider ||
-        "gmail") as ProviderId;
-      const existing = findFlowTask(ev.flowId);
-      const email = ev.email?.trim() || existing?.email || "";
-      const name =
-        ev.displayName?.trim() ||
-        existing?.accountName ||
-        resolveConciseProviderLabel(provider, email, getCurrentLanguage());
+      const { provider, email, name } = resolveOAuthProgressIdentity(
+        ev,
+        session.provider,
+        findFlowTask(ev.flowId),
+        flowMeta.get(ev.flowId),
+      );
       upsertOAuthTestingTask(host, ev.flowId, provider, name, email);
       session = {
         ...session,
@@ -133,12 +132,14 @@ export function createOAuthConnectBridge(host: OAuthBridgeHost) {
         errorMessage: "",
       };
       host.emit();
-      dismissActiveModal(true);
+      dismissOAuthActiveModal(host.getDeps(), true);
     },
     handleResult(ev: AccountOAuthResultEvent): void {
       if (isIgnored(ev?.flowId)) return;
       finishedIds.add(ev.flowId);
       inFlightProvider = null;
+      const meta = flowMeta.get(ev.flowId);
+      flowMeta.delete(ev.flowId);
       const provider = (ev.provider ||
         ev.account?.provider ||
         session.provider ||
@@ -150,23 +151,24 @@ export function createOAuthConnectBridge(host: OAuthBridgeHost) {
         session = { ...IDLE_OAUTH_SESSION };
         applyOAuthSuccessTask(host, ev.flowId, provider, ev.account, existing);
         host.emit();
-        dismissActiveModal(false);
+        dismissOAuthActiveModal(host.getDeps(), false);
         void host.getDeps().refreshProfilesAndAccounts?.();
         if ("sendMode" in ev.account && ev.account.sendMode === "receive-only")
           host.getDeps().notifyOutlookReceiveOnly?.();
         return;
       }
 
-      const fb = host.getDeps().getFailedFallbackText?.() ?? "";
-      const draft = buildOAuthFailureSnapshot(
-        ev,
-        provider,
-        session.verifyingEmail,
-        existing,
-        fb,
+      const draft = attachOAuthFlowMeta(
+        buildOAuthFailureSnapshot(
+          ev,
+          provider,
+          session.verifyingEmail || meta?.mailboxHint?.trim() || "",
+          existing,
+          host.getDeps().getFailedFallbackText?.() ?? "",
+        ),
+        meta,
       );
-      const ov = host.getDeps().getOverlay?.();
-      if (existing || !(ov?.type === "oauth-flow" && !ov.restoreTaskId)) {
+      if (shouldRouteOAuthFailureToDock(host.getDeps(), existing)) {
         session = { ...IDLE_OAUTH_SESSION };
         applyOAuthFailedTask(host, ev.flowId, draft, existing);
         host.emit();
@@ -182,6 +184,7 @@ export function createOAuthConnectBridge(host: OAuthBridgeHost) {
     reset(): void {
       startSeq += 1;
       inFlightProvider = null;
+      flowMeta.clear();
       if (session.activeFlowId) {
         cancelledIds.add(session.activeFlowId);
         void host.getDeps().cancelOAuthFlow?.(session.activeFlowId);

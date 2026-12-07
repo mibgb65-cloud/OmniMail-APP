@@ -27,18 +27,19 @@ type AiDeadlineItem struct {
 }
 
 type AiMailInsight struct {
-	SummaryTitle        string           `json:"summaryTitle"`
-	Summary             string           `json:"summary"`
-	Deadlines           []AiDeadlineItem `json:"deadlines"`
-	DraftTag            string           `json:"draftTag"`
-	DraftReply          string           `json:"draftReply"`
-	SummaryLanguage     string           `json:"summaryLanguage,omitempty"`
-	SourceLanguage      string           `json:"sourceLanguage,omitempty"`
-	DraftLanguage       string           `json:"draftLanguage,omitempty"`
-	DraftTargetLanguage string           `json:"draftTargetLanguage,omitempty"`
-	DraftTone           string           `json:"draftTone,omitempty"`
-	Cached              bool             `json:"cached,omitempty"`
-	ModelName           string           `json:"modelName,omitempty"`
+	SuggestedEvents     []ExtractedCalendarEvent `json:"suggestedEvents,omitempty"`
+	SummaryTitle        string                   `json:"summaryTitle"`
+	Summary             string                   `json:"summary"`
+	Deadlines           []AiDeadlineItem         `json:"deadlines"`
+	DraftTag            string                   `json:"draftTag"`
+	DraftReply          string                   `json:"draftReply"`
+	SummaryLanguage     string                   `json:"summaryLanguage,omitempty"`
+	SourceLanguage      string                   `json:"sourceLanguage,omitempty"`
+	DraftLanguage       string                   `json:"draftLanguage,omitempty"`
+	DraftTargetLanguage string                   `json:"draftTargetLanguage,omitempty"`
+	DraftTone           string                   `json:"draftTone,omitempty"`
+	Cached              bool                     `json:"cached,omitempty"`
+	ModelName           string                   `json:"modelName,omitempty"`
 }
 
 type MailSummaryOptions struct {

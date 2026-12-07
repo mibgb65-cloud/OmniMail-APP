@@ -12,6 +12,7 @@ interface ShortcutHandlers {
   onSyncAll: () => void;
   onStepMail: (delta: -1 | 1) => void;
   onOpenLabelPicker?: () => void;
+  onOpenCalendar?: () => void;
   onEscape: () => void;
   overlay: OverlayModal;
   composeOpen: boolean;
@@ -19,6 +20,7 @@ interface ShortcutHandlers {
 
 export function useGlobalShortcuts(handlers: ShortcutHandlers) {
   useEffect(() => {
+    let calendarPrefix = 0;
     const onKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
       const isEditing =
@@ -26,6 +28,8 @@ export function useGlobalShortcuts(handlers: ShortcutHandlers) {
         target?.tagName === "TEXTAREA" ||
         target?.isContentEditable;
       const lower = e.key.toLowerCase();
+      const followsG = calendarPrefix > 0 && e.timeStamp - calendarPrefix < 900;
+      calendarPrefix = 0;
       if (
         (e.ctrlKey || e.metaKey) &&
         e.shiftKey &&
@@ -65,6 +69,16 @@ export function useGlobalShortcuts(handlers: ShortcutHandlers) {
         handlers.onSyncAll();
         return;
       }
+      if (
+        (e.ctrlKey || e.metaKey) &&
+        !e.shiftKey &&
+        !e.altKey &&
+        lower === "j"
+      ) {
+        e.preventDefault();
+        handlers.onToggleAi();
+        return;
+      }
       if (e.altKey && lower === "a") {
         e.preventDefault();
         handlers.onToggleAi();
@@ -81,9 +95,16 @@ export function useGlobalShortcuts(handlers: ShortcutHandlers) {
         !e.metaKey &&
         !e.altKey &&
         handlers.overlay.type === "none" &&
-        !handlers.composeOpen
+        !handlers.composeOpen &&
+        !e.defaultPrevented &&
+        !e.isComposing
       ) {
-        if (lower === "j") {
+        if (lower === "g" && !e.repeat) {
+          calendarPrefix = e.timeStamp;
+        } else if (lower === "c" && followsG && handlers.onOpenCalendar) {
+          e.preventDefault();
+          handlers.onOpenCalendar();
+        } else if (lower === "j") {
           e.preventDefault();
           handlers.onStepMail(1);
         } else if (lower === "k") {
@@ -105,6 +126,7 @@ export function useGlobalShortcuts(handlers: ShortcutHandlers) {
 
 export function useWorkspaceShortcuts(params: {
   screen: WorkspaceScreen;
+  setScreen: (screen: WorkspaceScreen) => void;
   overlay: OverlayModal;
   leftNavOpen: boolean;
   setOverlay: (ov: OverlayModal) => void;
@@ -124,6 +146,7 @@ export function useWorkspaceShortcuts(params: {
   onSyncAll: () => void;
 }) {
   useGlobalShortcuts({
+    onOpenCalendar: () => params.setScreen("calendar"),
     onMarkAllRead: params.onMarkAllRead,
     onOpenPalette: () => params.setOverlay({ type: "command-palette" }),
     onNewCompose: () => params.openNewCompose(),
@@ -131,7 +154,7 @@ export function useWorkspaceShortcuts(params: {
       params.setOverlay({ type: "settings", tab: "general" }),
     onToggleTheme: params.toggleTheme,
     onToggleAi: () => {
-      if (params.screen !== "mail") return;
+      if (params.screen === "onboarding") return;
       params.setLeftNavOpen(false);
       params.setAiOpen((v) => !v);
     },

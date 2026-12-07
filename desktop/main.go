@@ -38,10 +38,17 @@ func main() {
 	desktopSvc := NewDesktopService(store, initialIntent)
 	app := newPrimaryDesktopApp(webviewDir, desktopSvc, profMgr)
 	// Wails 在 New 中转发第二实例并退出。此前不能创建数据目录、打开空间或启动后台服务。
+	allowCrossIntegritySingleInstanceMessages()
 	oauth.LoadLocalOAuthEnv()
 	_ = ensureDataLayout(store.getDataDir())
 	_ = os.MkdirAll(webviewDir, 0o700)
 	registerDesktopActivation()
+	stopToastActivator := startDesktopToastActivator(func(invokedArgs string) {
+		desktopSvc.wakeForActivation()
+		if intent := parseToastActivationArg(invokedArgs); intent.OpenMail != nil || intent.WakeOnly {
+			desktopSvc.forwardLaunchIntent(app, intent)
+		}
+	})
 	syncMgr := syncer.NewManager(tokenMgr, bus)
 	syncMgr.SetDiskFreeProbe(func(dir string) uint64 {
 		free, _ := queryVolumeSpace(dir)
@@ -51,6 +58,7 @@ func main() {
 	outboxSched.SetSentHook(contacts.ExtractFromSent)
 
 	pipeline := services.NewMailPipelineCoordinator(profMgr, outboxSched)
+	pipeline.SetCalendarBus(bus)
 	syncMgr.SetPipelineHooks(pipeline)
 	calResponder := services.NewCalendarResponder(outboxSched)
 	aiGateway := ai.NewGateway(bus)
@@ -61,6 +69,7 @@ func main() {
 
 	profMgr.RegisterHook(syncMgr)
 	profMgr.RegisterHook(outboxSched)
+	profMgr.RegisterHook(&calendarReminderHook{})
 	profMgr.RegisterHook(museMgr)
 	profMgr.RegisterHook(wbMgr)
 	profMgr.RegisterHook(mcpMgr)
@@ -69,6 +78,7 @@ func main() {
 	var closeOnce sync.Once
 	closeAllRuntime := func() {
 		closeOnce.Do(func() {
+			stopToastActivator()
 			mcpMgr.Close()
 			museMgr.Close()
 			wbMgr.Close()
@@ -92,6 +102,8 @@ func main() {
 	museMailSvc := services.NewMuseMailService(profMgr, museMgr)
 	wbMailSvc := services.NewWorkBuddyMailService(profMgr, wbMgr)
 	mcpSvc := services.NewMcpService(profMgr, mcpMgr, bus)
+	agentSvc := services.NewAgentService(profMgr, mcpMgr, bus)
+	services.RegisterAgentLifecycleHook(profMgr, agentSvc)
 
 	for _, service := range []application.Service{
 		application.NewService(desktopSvc),
@@ -107,6 +119,7 @@ func main() {
 		application.NewService(museMailSvc),
 		application.NewService(wbMailSvc),
 		application.NewService(mcpSvc),
+		application.NewService(agentSvc),
 	} {
 		app.RegisterService(service)
 	}
@@ -129,11 +142,13 @@ func main() {
 	desktopSvc.bindRuntime(app, mainWin)
 	services.AttachProfileRuntime(profileSvc, app, mainWin)
 	services.AttachAccountRuntime(accountSvc, app, syncMgr)
+	services.AttachAccountOutbox(accountSvc, outboxSched)
 	services.AttachMailRuntime(mailSvc, app, mainWin, syncMgr, calResponder)
 	services.AttachContactRuntime(contactSvc, app, mainWin)
 	services.AttachDiagnosticRuntime(diagSvc, app, mainWin)
 	services.AttachDiagnosticSnapshots(diagSvc, syncMgr)
 	services.AttachWorkBuddyRuntime(wbMailSvc, app, mainWin)
+	services.AttachAgentRuntime(agentSvc, app, mainWin)
 	attachWindowLifecycle(app, mainWin, desktopSvc, geom, hideBoot)
 	desktopSvc.attachPendingWake(mainWin)
 

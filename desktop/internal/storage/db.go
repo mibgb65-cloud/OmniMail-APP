@@ -169,7 +169,27 @@ func RunMigrations(db *sql.DB) error {
 		}
 	}
 	if !hasMigrationVersion(db, chatPerfMigrationVersion) {
-		return migrateChatPerf(db)
+		if err := migrateChatPerf(db); err != nil {
+			return err
+		}
+	}
+	if !hasMigrationVersion(db, mcpAccessMigrationVersion) {
+		if err := migrateMcpAccess(db); err != nil {
+			return err
+		}
+	}
+	if !hasMigrationVersion(db, accountProxyMigrationVersion) {
+		if err := migrateAccountProxy(db); err != nil {
+			return err
+		}
+	}
+	if !hasMigrationVersion(db, calendarHubMigrationVersion) {
+		if err := migrateCalendarHubAfterProxy(db); err != nil {
+			return err
+		}
+	}
+	if !hasMigrationVersion(db, agentHarnessMigrationVersion) {
+		return migrateAgentHarness(db)
 	}
 	return nil
 }

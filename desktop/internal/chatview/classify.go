@@ -8,6 +8,7 @@ import (
 )
 
 type rawChatMsg struct {
+	meetingJSON string
 	id          string
 	accountID   string
 	threadID    string
@@ -141,6 +142,17 @@ func buildVipPins(idx *identityIndex, accMap map[string]*convAccum) []ChatVipPin
 		})
 	}
 	return pins
+}
+
+func matchesConvTab(kind, tab string) bool {
+	switch tab {
+	case "", "all":
+		return true
+	case "people":
+		return kind != "automated"
+	default:
+		return kind == tab
+	}
 }
 
 func matchesConvKeyword(it ChatConversationItemDTO, kw string) bool {

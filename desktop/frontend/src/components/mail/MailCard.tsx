@@ -10,6 +10,7 @@ interface MailCardProps {
   summarized: boolean;
   compact: boolean;
   selected: boolean;
+  agentHighlighted?: boolean;
   checked: boolean;
   selectionMode: boolean;
   onSelect: () => void;
@@ -22,6 +23,7 @@ export function MailCard({
   summarized,
   compact,
   selected,
+  agentHighlighted = false,
   checked,
   selectionMode,
   onSelect,
@@ -64,7 +66,7 @@ export function MailCard({
       ref={cardRef}
       role="button"
       tabIndex={0}
-      className={`mail-card ${selected ? "selected" : ""} ${mail.unread ? "" : "read"}`}
+      className={`mail-card ${selected ? "selected" : ""} ${agentHighlighted ? "agent-highlighted" : ""} ${mail.unread ? "" : "read"}`}
       onClick={onSelect}
       onContextMenu={onContextMenu}
       onKeyDown={(e) => {
@@ -102,6 +104,28 @@ export function MailCard({
         <div className="mail-card-snippet">{localizeText(mail.snippet)}</div>
       )}
       {mail.otp && <MailOtpInline mail={mail} variant="list" />}
+      {mail.meetingInvite && (
+        <div className="cal-action-group">
+          <span className="pill pill-accent">
+            <Icon name="calendar" size={12} />{" "}
+            {mail.meetingInvite.dateTimeText || t("calendar.invite")}
+          </span>
+          {mail.meetingInvite.prevDateTimeText && (
+            <span className="pill pill-accent">
+              {t("calendar.rescheduled")}
+            </span>
+          )}
+          {mail.meetingInvite.method === "CANCEL" ? (
+            <span className="pill pill-danger">{t("calendar.cancelled")}</span>
+          ) : (
+            mail.meetingInvite.conflictStatus === "conflict" && (
+              <span className="pill pill-warning">
+                {t("calendar.conflict")}
+              </span>
+            )
+          )}
+        </div>
+      )}
 
       <div className="mail-card-bottom">
         <span className="source-tag truncate" data-provider={mail.provider}>

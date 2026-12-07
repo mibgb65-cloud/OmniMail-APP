@@ -16,7 +16,11 @@ export function UpdateFlowModalBody({
   const { t } = useI18n();
   const { buildInfo, checkResult, checking, checkError, flowState, progress } =
     updateStore;
-  const platformCopy = resolveUpdaterPlatformCopy(buildInfo.platform);
+  const platformCopy = resolveUpdaterPlatformCopy(
+    buildInfo.platform,
+    buildInfo.packageType,
+    progress?.filePath || checkResult?.assetName,
+  );
 
   const isDownloading =
     flowState === "downloading" || flowState === "verifying";

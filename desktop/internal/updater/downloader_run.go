@@ -42,6 +42,9 @@ func (m *Manager) runDownload(
 	}
 
 	if existingSHA, err := ComputeFileSHA256(finalPath); err == nil && strings.EqualFold(existingSHA, expectedSHA) {
+		if strings.HasSuffix(strings.ToLower(finalPath), ".appimage") {
+			_ = os.Chmod(finalPath, 0o755)
+		}
 		st, _ := os.Stat(finalPath)
 		var sz int64
 		if st != nil {
@@ -159,6 +162,9 @@ func (m *Manager) runDownload(
 	if err := os.Rename(partPath, finalPath); err != nil {
 		failOrCancel(fmt.Errorf("落盘已校验安装包失败：%w", err))
 		return
+	}
+	if strings.HasSuffix(strings.ToLower(finalPath), ".appimage") {
+		_ = os.Chmod(finalPath, 0o755)
 	}
 
 	m.mu.Lock()

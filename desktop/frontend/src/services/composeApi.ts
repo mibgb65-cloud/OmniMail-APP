@@ -49,6 +49,7 @@ function mapDraftDTO(raw: BackendDraftDTO): ComposeDraftState {
     scheduledAtUnixMs: raw.scheduledAtUnixMs,
     replyToMailId: raw.replyToMailId,
     inlineAiOpen: Boolean(raw.inlineAiOpen),
+    calendarInvite: raw.calendarInvite ?? undefined,
   };
 }
 
@@ -62,6 +63,8 @@ export const composeApi = {
       accountId: req.accountId ?? "",
       replyToMailId: req.replyToMailId ?? "",
       prefillTo: req.prefillTo ?? [],
+      prefillCc: req.prefillCc ?? [],
+      prefillBcc: req.prefillBcc ?? [],
       subject: req.subject ?? "",
       body: req.body ?? "",
     });

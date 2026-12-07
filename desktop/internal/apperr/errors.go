@@ -25,6 +25,7 @@ const (
 	CodeNotFound               = "ERR_NOT_FOUND"
 	CodeConnFailed             = "ERR_CONN_FAILED"
 	CodeProxyUnreachable       = "ERR_PROXY_UNREACHABLE"
+	CodeOAuthMailboxRequired   = "ERR_OAUTH_MAILBOX_REQUIRED"
 	CodeSMTPAuthDisabled       = "ERR_SMTP_AUTH_DISABLED"
 	CodeReceiveOnly            = "ERR_RECEIVE_ONLY"
 	CodeDeliveryUnconfirmed    = "ERR_DELIVERY_UNCONFIRMED"
@@ -107,4 +108,15 @@ func CodeOf(err error) string {
 		}
 	}
 	return ""
+}
+
+func MessageOf(err error, fallback string) string {
+	if err == nil {
+		return fallback
+	}
+	var ae *AppError
+	if errors.As(err, &ae) && strings.TrimSpace(ae.Message) != "" {
+		return ae.Message
+	}
+	return fallback
 }

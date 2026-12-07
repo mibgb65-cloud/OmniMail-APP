@@ -2,12 +2,10 @@ package profilemgr
 
 import (
 	"context"
-	"database/sql"
-	"os"
-	"path/filepath"
 	"sync"
 	"time"
 
+	"omnimail/internal/accounts"
 	"omnimail/internal/apperr"
 	"omnimail/internal/config"
 	"omnimail/internal/events"
@@ -18,6 +16,7 @@ import (
 
 type Manager struct {
 	mu       sync.Mutex
+	hookWG   sync.WaitGroup
 	boot     BootstrapAdapter
 	bus      *events.Bus
 	pinGuard *security.PINGuard
@@ -99,6 +98,7 @@ func (m *Manager) openSessionUnlocked(rootDir string, meta config.ProfileMeta) e
 	_ = mailrepair.MigrateLegacyMailData(db, blobs)
 	migrateAiEndpointKey(vault, config.LoadProfileSettings(profDir))
 	ctx, cancel := context.WithCancel(context.Background())
+	accounts.RegisterProxyRoutes(db, vault)
 	sess := &Session{
 		Meta: meta, ProfileDir: profDir, DB: db, Vault: vault,
 		Blobs: blobs, Ctx: ctx, Cancel: cancel,
@@ -106,8 +106,13 @@ func (m *Manager) openSessionUnlocked(rootDir string, meta config.ProfileMeta) e
 	m.active = sess
 	activateProxySettings(config.LoadProfileSettings(profDir))
 	hooks := append([]SessionHook(nil), m.hooks...)
+	m.hookWG.Add(1)
 	go func() {
+		defer m.hookWG.Done()
 		for _, h := range hooks {
+			if sess.Ctx.Err() != nil {
+				return
+			}
 			h.OnSessionOpened(sess)
 		}
 	}()
@@ -121,6 +126,7 @@ func (m *Manager) closeActiveUnlocked() {
 	sess := m.active
 	m.active = nil
 	sess.Cancel()
+	accounts.ReleaseProxyRoutes(sess.DB)
 	activateProxySettings(config.DefaultAppSettings())
 	for _, h := range m.hooks {
 		h.OnSessionClosing(sess)
@@ -130,12 +136,16 @@ func (m *Manager) closeActiveUnlocked() {
 
 func (m *Manager) Close() {
 	m.mu.Lock()
-	defer m.mu.Unlock()
+	if m.active != nil {
+		m.active.Cancel()
+	}
+	m.mu.Unlock()
+	m.hookWG.Wait()
+	m.mu.Lock()
 	m.closeActiveUnlocked()
+	m.mu.Unlock()
+	m.hookWG.Wait()
 }
-
-func (m *Manager) PauseForMigration()          { m.Close() }
-func (m *Manager) ResumeAfterMigration() error { return m.InitStartup() }
 
 func (m *Manager) ActiveSession() (*Session, error) {
 	m.mu.Lock()
@@ -156,45 +166,6 @@ func (m *Manager) ActiveSession() (*Session, error) {
 		return nil, err
 	}
 	return m.active, nil
-}
-
-func countAccountsQuick(rootDir string, meta config.ProfileMeta, active *Session) int {
-	if active != nil && active.Meta.ID == meta.ID && active.DB != nil {
-		var n int
-		_ = active.DB.QueryRow(`SELECT COUNT(1) FROM accounts`).Scan(&n)
-		return n
-	}
-	profDir := config.ResolveProfileDir(rootDir, meta)
-	dbFile := filepath.Join(profDir, "mail.db")
-	if _, err := os.Stat(dbFile); err != nil {
-		return 0
-	}
-	db, err := sql.Open("sqlite", dbFile+"?mode=ro&_pragma=busy_timeout(1500)")
-	if err != nil {
-		return 0
-	}
-	defer db.Close()
-	var n int
-	_ = db.QueryRow(`SELECT COUNT(1) FROM accounts`).Scan(&n)
-	return n
-}
-
-func (m *Manager) buildSummaryUnlocked(rootDir string, meta config.ProfileMeta) ProfileSummary {
-	locked := meta.PinEnabled && !m.unlocked[meta.ID]
-	return ProfileSummary{
-		ID:              meta.ID,
-		Name:            meta.Name,
-		Badge:           meta.Badge,
-		Color:           meta.Color,
-		CustomDir:       meta.CustomDir,
-		ProfileDir:      config.ResolveProfileDir(rootDir, meta),
-		ThemePreference: meta.ThemePreference,
-		PinEnabled:      meta.PinEnabled,
-		Locked:          locked,
-		AccountCount:    countAccountsQuick(rootDir, meta, m.active),
-		CreatedAt:       meta.CreatedAt,
-		LastActiveAt:    meta.LastActiveAt,
-	}
 }
 
 func nowISO() string { return time.Now().UTC().Format(time.RFC3339) }

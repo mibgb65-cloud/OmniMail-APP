@@ -37,7 +37,11 @@ export function TopBarUpdateChip() {
   }
 
   const { buildInfo, flowState, checkResult, progress } = updateStore;
-  const platformCopy = resolveUpdaterPlatformCopy(buildInfo.platform);
+  const platformCopy = resolveUpdaterPlatformCopy(
+    buildInfo.platform,
+    buildInfo.packageType,
+    progress?.filePath || checkResult?.assetName,
+  );
   const ver = formatVersionTag(progress?.version || checkResult?.latestVersion);
   const pct = Math.max(0, Math.min(100, progress?.percent ?? 0));
   const speed = formatSpeedBps(progress?.speedBps ?? 0);

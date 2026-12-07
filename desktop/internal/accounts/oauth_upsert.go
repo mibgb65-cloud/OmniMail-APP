@@ -56,9 +56,13 @@ func UpsertOAuthAccount(db *sql.DB, vault *security.Vault, req ConnectRequest, s
 		return created, false, createErr
 	}
 
+	p, err := ResolveDraftProxy(db, vault, existing.ID, req.Proxy)
+	if err != nil {
+		return EmailAccountDTO{}, true, err
+	}
 	preset := mailproto.PresetByID(req.Provider)
 	if req.Provider == "" {
-		preset = mailproto.ResolveProviderByEmail(email)
+		preset = mailproto.ResolveProviderForProxy(email, p)
 	}
 	if existing.Provider != "" && existing.Provider != preset.ID {
 		return EmailAccountDTO{}, true, apperr.New(
@@ -98,6 +102,11 @@ func UpsertOAuthAccount(db *sql.DB, vault *security.Vault, req ConnectRequest, s
 	)
 	if updErr != nil {
 		return EmailAccountDTO{}, true, updErr
+	}
+	if req.Proxy != nil {
+		if err := UpdateProxyWithVault(db, vault, existing.ID, p); err != nil {
+			return EmailAccountDTO{}, true, err
+		}
 	}
 	updated, getErr := GetByID(db, vault, existing.ID)
 	return updated, true, getErr

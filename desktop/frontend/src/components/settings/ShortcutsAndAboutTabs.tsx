@@ -43,8 +43,12 @@ export function ShortcutsTab() {
 export function AboutTab() {
   const { workspace, updateStore } = useApp();
   const { t } = useI18n();
-  const { buildInfo, prefs, checkResult } = updateStore;
-  const platformCopy = resolveUpdaterPlatformCopy(buildInfo.platform);
+  const { buildInfo, prefs, checkResult, progress } = updateStore;
+  const platformCopy = resolveUpdaterPlatformCopy(
+    buildInfo.platform,
+    buildInfo.packageType,
+    progress?.filePath || checkResult?.assetName,
+  );
   const activeChannel = prefs.updateChannel === "beta" ? "beta" : "stable";
   const githubReleaseUrl =
     checkResult?.releaseUrl || DEFAULT_GITHUB_RELEASES_URL;

@@ -104,6 +104,16 @@ export function Sidebar() {
             );
           })}
         </nav>
+        <button
+          type="button"
+          className={`nav-item ${workspace.screen === "calendar" ? "active" : ""}`}
+          onClick={() => workspace.setScreen("calendar")}
+        >
+          <span className="nav-item-main">
+            <Icon name="calendar" size={14} />
+            {t("calendar.nav")}
+          </span>
+        </button>
 
         <div className="sidebar-divider" />
       </div>

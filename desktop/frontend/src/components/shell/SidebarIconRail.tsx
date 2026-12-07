@@ -3,6 +3,7 @@ import { useI18n } from "../../i18n";
 import { useApp } from "../../state/AppContext";
 import { useOptionalChatView } from "../../state/ChatViewContext";
 import { Icon } from "../common/Icon";
+import { CalendarRailEntry } from "./CalendarRailEntry";
 import { Tooltip } from "../common/Tooltip";
 import {
   MAIN_FOLDERS,
@@ -137,6 +138,7 @@ export function SidebarIconRail() {
       </div>
 
       <div className="icon-rail-stack">
+        <CalendarRailEntry />
         {workspace.accounts.length === 0 ? (
           <Tooltip label={t("topbar.addFirstAccountTip")} placement="right">
             <button

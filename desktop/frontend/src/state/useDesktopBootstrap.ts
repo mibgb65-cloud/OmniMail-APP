@@ -10,6 +10,7 @@ import {
   parseMailtoUrl,
   resolveThemeFromPref,
   setDesktopBridgeReady,
+  type MailtoPrefill,
   type StorageInfo,
 } from "./storageHelpers";
 
@@ -22,13 +23,14 @@ export function useDesktopBootstrap(opts: {
   }>;
   setScreen: (screen: WorkspaceScreen) => void;
   setOverlay: (ov: OverlayModal) => void;
-  onTrayCompose: (to?: string[], subject?: string, body?: string) => void;
+  onTrayCompose: (prefill?: MailtoPrefill) => void;
   onOpenExternalFile: (fileName: string) => void;
   onOpenNotification: (
     target: NotificationMailIntent,
     fromBootstrap?: boolean,
   ) => void;
   onNotificationReady: (initialized: boolean) => void;
+  onBootstrapReady?: () => void;
 }) {
   const snapshot = useRef<ReturnType<typeof GetBootstrapState> | undefined>(
     undefined,
@@ -61,25 +63,31 @@ export function useDesktopBootstrap(opts: {
         const notification = parseNotificationMailIntent(
           dto.launchIntent.openMail,
         );
+        const hasMailto = Boolean(dto.launchIntent.mailtoUrl);
         if (!initialized) opts.setScreen("onboarding");
         else if (
           !notification &&
+          !hasMailto &&
           !prof.requiresUnlock &&
           prof.launchBehavior === "ask-on-launch"
         )
           opts.setOverlay({ type: "profile-manage", mode: "switch" });
         if (dto.launchIntent.mailtoUrl) {
-          const p = parseMailtoUrl(dto.launchIntent.mailtoUrl);
-          opts.onTrayCompose(p.to, p.subject, p.body);
+          opts.onTrayCompose(parseMailtoUrl(dto.launchIntent.mailtoUrl));
         }
         if (dto.launchIntent.filePath)
           opts.onOpenExternalFile(dto.launchIntent.filePath);
         if (initialized && notification)
           opts.onOpenNotification(notification, true);
         opts.onNotificationReady(initialized);
+        opts.onBootstrapReady?.();
       })
       .catch(() => {
-        if (active) void opts.refreshProfilesAndAccounts();
+        if (active) {
+          void opts
+            .refreshProfilesAndAccounts()
+            .finally(() => opts.onBootstrapReady?.());
+        }
       });
     return () => {
       active = false;

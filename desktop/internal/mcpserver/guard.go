@@ -22,6 +22,7 @@ type GuardContext struct {
 	Client              ClientKeyDTO
 	SessionID           string
 	EffectiveClientName string
+	InternalLease       *ephemeralLease
 }
 
 func FormatLoopbackListenAddr(port int) (string, error) {
@@ -98,7 +99,7 @@ func writeHTTPError(w http.ResponseWriter, status int, code, message string) {
 	})
 }
 
-func (m *Manager) authorizeHTTPRequest(w http.ResponseWriter, r *http.Request, boundPort int) (*GuardContext, bool) {
+func (m *Manager) authorizeHTTPRequest(w http.ResponseWriter, r *http.Request, boundPort int, transport string) (*GuardContext, bool) {
 	if !IsAllowedHostHeader(r.Host, boundPort) {
 		writeHTTPError(w, http.StatusForbidden, apperr.CodeMcpForbidden, "非法的 Host 请求头，仅允许本机回环地址访问")
 		return nil, false
@@ -109,12 +110,15 @@ func (m *Manager) authorizeHTTPRequest(w http.ResponseWriter, r *http.Request, b
 	}
 	token, ok := ExtractBearerToken(r.Header.Get("Authorization"))
 	if !ok {
-		w.Header().Set("WWW-Authenticate", `Bearer realm="OmniMail-MCP"`)
+		w.Header().Set("WWW-Authenticate", `Bearer realm="OmniMail"`)
 		writeHTTPError(w, http.StatusUnauthorized, apperr.CodeMcpUnauthorized, "缺少 Authorization: Bearer 访问密钥")
 		return nil, false
 	}
+	if IsEphemeralToken(token) {
+		return m.authorizeEphemeralHTTPRequest(w, r, token, transport)
+	}
 	tokenProfID, validFmt := ParseTokenProfileID(token)
-	if !validFmt {
+	if !validFmt || len(token) > 256 {
 		writeHTTPError(w, http.StatusUnauthorized, apperr.CodeMcpUnauthorized, "访问密钥格式无效")
 		return nil, false
 	}
@@ -143,10 +147,13 @@ func (m *Manager) authorizeHTTPRequest(w http.ResponseWriter, r *http.Request, b
 		return nil, false
 	}
 
-	client, err := AuthenticateToken(sess.DB, token)
+	client, err := AuthenticateToken(sess.DB, token, transport)
 	if err != nil {
-		writeHTTPError(w, http.StatusUnauthorized, apperr.CodeMcpUnauthorized, "无效或已吊销的 MCP 客户端密钥")
+		writeHTTPError(w, http.StatusUnauthorized, apperr.CodeMcpUnauthorized, "密钥无效、已吊销或未授权此接入方式")
 		return nil, false
+	}
+	if transport == TransportAPI {
+		return &GuardContext{Session: sess, Client: client, EffectiveClientName: client.Name}, true
 	}
 	sid := strings.TrimSpace(r.Header.Get(HeaderSessionID))
 	livePeer := m.lookupPeer(sid, client.ID)
@@ -172,7 +179,7 @@ func clientHasScope(client ClientKeyDTO, required string) bool {
 }
 
 func clientAllowsAccount(client ClientKeyDTO, accountID string) bool {
-	if len(client.AllowedAccountIDs) == 0 {
+	if client.AllAccounts {
 		return true
 	}
 	for _, a := range client.AllowedAccountIDs {
