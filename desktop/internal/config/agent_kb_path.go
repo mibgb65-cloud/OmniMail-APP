@@ -83,7 +83,7 @@ func isSensitiveSystemDirectory(cleaned string) bool {
 		if slashLower == homeSlash {
 			return true
 		}
-		for _, secretSub := range []string{"/.ssh", "/.gnupg", "/.aws", "/.kube", "/.codex", "/.claude", "/.gemini", "/.codebuddy", "/.workbuddy"} {
+		for _, secretSub := range []string{"/.ssh", "/.gnupg", "/.aws", "/.kube", "/.codex", "/.claude", "/.gemini", "/.codebuddy", "/.workbuddy", "/.omnimail"} {
 			target := homeSlash + secretSub
 			if slashLower == target || strings.HasPrefix(slashLower, target+"/") {
 				return true

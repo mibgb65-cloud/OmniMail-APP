@@ -141,20 +141,19 @@ func discoverCodeBuddyModels(credMode, isoHome string) (string, []EngineModelOpt
 	if defModel == "" && parsed.Env != nil {
 		defModel = strings.TrimSpace(parsed.Env["CODEBUDDY_MODEL"])
 	}
-	if defModel == "" {
-		defModel = "default-model"
+	if defModel == "" || defModel == "default-model" {
+		defModel = "auto"
 	}
 	presets := []struct{ id, label string }{
-		{"default-model", "Auto · 智能路由 (default-model)"},
+		{"auto", "Auto · 智能路由 (auto)"},
+		{"deepseek-v3-2-volc", "DeepSeek V3.2"},
+		{"glm-5.1", "智谱 GLM-5.1"},
+		{"glm-5.0-turbo", "智谱 GLM-5.0 Turbo"},
+		{"glm-5v-turbo", "智谱 GLM-5V Turbo"},
+		{"kimi-k2.5", "月之暗面 Kimi K2.5"},
+		{"minimax-m2.7", "MiniMax M2.7"},
 		{"hy4-preview", "混元 HY-4 Preview"},
 		{"hy3", "混元 HY-3"},
-		{"deepseek-v4.1-flash", "DeepSeek V4.1 Flash"},
-		{"glm-5.3", "智谱 GLM-5.3"},
-		{"glm-5.3-flash", "智谱 GLM-5.3 Flash"},
-		{"kimi-k3", "月之暗面 Kimi K3"},
-		{"kimi-k2.8-preview", "月之暗面 Kimi K2.8 Preview"},
-		{"gpt-5.4", "GPT-5.4"},
-		{"gemini-3.5-flash", "Gemini 3.5 Flash"},
 	}
 	seen := make(map[string]bool, len(presets)+1)
 	out := make([]EngineModelOptionDTO, 0, len(presets)+1)

@@ -92,8 +92,15 @@ export function useAgentTurnStreamEvents(params: {
   runningRef: { readonly current: RunningTurnRef | null };
   setTurnsBySession: Dispatch<SetStateAction<Record<string, AgentTurn[]>>>;
   setRunningTurn: Dispatch<SetStateAction<RunningTurnRef | null>>;
+  onAuthExpired?: () => void;
 }) {
-  const { profileRef, runningRef, setTurnsBySession, setRunningTurn } = params;
+  const {
+    profileRef,
+    runningRef,
+    setTurnsBySession,
+    setRunningTurn,
+    onAuthExpired,
+  } = params;
 
   useEffect(() => {
     const offDelta = onAgentEvent<AgentTurnDeltaEvent>(
@@ -106,6 +113,15 @@ export function useAgentTurnStreamEvents(params: {
         }));
         if (ev.status !== "running") {
           setRunningTurn((cur) => (cur?.turnId === ev.turnId ? null : cur));
+          if (
+            ev.status === "failed" &&
+            ev.errorMessage &&
+            /尚未登录|登录态已过期|authentication required|please use \/login/i.test(
+              ev.errorMessage,
+            )
+          ) {
+            onAuthExpired?.();
+          }
         }
       },
     );
@@ -129,5 +145,11 @@ export function useAgentTurnStreamEvents(params: {
       offDelta();
       offTrace();
     };
-  }, [profileRef, runningRef, setRunningTurn, setTurnsBySession]);
+  }, [
+    onAuthExpired,
+    profileRef,
+    runningRef,
+    setRunningTurn,
+    setTurnsBySession,
+  ]);
 }

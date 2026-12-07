@@ -71,16 +71,12 @@ func NewAgentService(mgr *profilemgr.Manager, mcpMgr *mcpserver.Manager, bus *ev
 }
 
 func AttachAgentRuntime(s *AgentService, app *application.App, win *application.WebviewWindow) {
-	if s == nil {
-		return
+	if s != nil {
+		s.app, s.win = app, win
 	}
-	s.app = app
-	s.win = win
 }
 
-type agentLifecycleHook struct {
-	svc *AgentService
-}
+type agentLifecycleHook struct{ svc *AgentService }
 
 func (h agentLifecycleHook) OnSessionOpened(sess *profilemgr.Session) {
 	if sess != nil && sess.DB != nil {
@@ -168,12 +164,14 @@ func (s *AgentService) StartEngineLogin(ctx context.Context, engine string) (Eng
 	s.mu.Lock()
 	s.logins[handle.ID()] = handle
 	s.mu.Unlock()
-	go func(id string, h agentharness.LoginHandle) {
-		_ = h.Wait()
+	defer func() {
 		s.mu.Lock()
-		delete(s.logins, id)
+		delete(s.logins, handle.ID())
 		s.mu.Unlock()
-	}(handle.ID(), handle)
+	}()
+	if waitErr := handle.Wait(); waitErr != nil && ctx.Err() == nil {
+		return EngineLoginStartDTO{}, apperr.Wrap(apperr.CodeInternal, waitErr.Error(), waitErr)
+	}
 	return EngineLoginStartDTO{LoginID: handle.ID(), Engine: eng}, nil
 }
 

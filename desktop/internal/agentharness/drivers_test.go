@@ -148,13 +148,36 @@ func TestCodexAntigravityAndClaudeDriversWithMockSubprocesses(t *testing.T) {
 		t.Fatalf("Claude 临时 0600 MCP 配置文件未在退出后自动销毁: remaining=%d", len(entries))
 	}
 
-	// 4. CodeBuddyDriver: 腾讯 WorkBuddy / CodeBuddy 凭据探测 + 混元/DeepSeek 模型切换 + NDJSON stream-json
+	// 4. CodeBuddyDriver: 真实 ACP session/new 鉴权探测（拒绝未登录假阳性）+ _codebuddy.ai/authUrl 浏览器扫码回调 + auto/混元模型切换
 	t.Setenv("GO_AGENTHARNESS_MOCK_MODE", "codebuddy")
-	t.Setenv("CODEBUDDY_AUTH_TOKEN", "wb-mock-token")
+	t.Setenv("CODEBUDDY_AUTH_TOKEN", "")
+	t.Setenv("CODEBUDDY_API_KEY", "")
+	t.Setenv("MOCK_CBC_UNAUTH", "1")
 	cbc := &CodeBuddyDriver{BinaryOverride: selfExe}
+	cbUnauth, err := cbc.Probe(context.Background(), config.AgentCredentialIsolated, profDir)
+	if err != nil || !cbUnauth.Installed || cbUnauth.Authenticated {
+		t.Fatalf("CodeBuddy 未登录时绝不可误判为已就绪: %+v err=%v", cbUnauth, err)
+	}
+	unauthSink := &collectSink{}
+	unauthOut, unauthErr := cbc.RunTurn(context.Background(), TurnRequest{
+		Prompt: "你好", ProfileDir: profDir, CredentialMode: config.AgentCredentialIsolated,
+		McpEndpointURL: "http://127.0.0.1:42891/mcp", McpBearerToken: "tok",
+	}, unauthSink)
+	if unauthErr == nil || unauthOut.Content != "" || unauthSink.text.Len() != 0 {
+		t.Fatalf("CodeBuddy 未登录报错不得泄露原始英文气泡文本: out=%+v sink=%q err=%v", unauthOut, unauthSink.text.String(), unauthErr)
+	}
+	var openedAuthURL string
+	loginH, lErr := cbc.StartLogin(context.Background(), config.AgentCredentialIsolated, profDir, func(u string) error {
+		openedAuthURL = u
+		return nil
+	})
+	if lErr != nil || loginH.Wait() != nil || !strings.HasPrefix(openedAuthURL, "https://copilot.tencent.com/login") {
+		t.Fatalf("CodeBuddy StartLogin 未捕获 _codebuddy.ai/authUrl: url=%q lErr=%v", openedAuthURL, lErr)
+	}
+	t.Setenv("MOCK_CBC_UNAUTH", "")
 	cbSt, err := cbc.Probe(context.Background(), config.AgentCredentialIsolated, profDir)
-	if err != nil || !cbSt.Installed || !cbSt.Authenticated || cbSt.DefaultModel != "default-model" || len(cbSt.Models) < 6 {
-		t.Fatalf("CodeBuddy Probe 失败: %+v err=%v", cbSt, err)
+	if err != nil || !cbSt.Installed || !cbSt.Authenticated || cbSt.DefaultModel != "auto" || len(cbSt.Models) < 6 {
+		t.Fatalf("CodeBuddy 登录态 Probe 失败: %+v err=%v", cbSt, err)
 	}
 	out4, err := cbc.RunTurn(context.Background(), TurnRequest{
 		Prompt: "核对周二日程", Model: "hy4-preview", ProfileDir: profDir, CredentialMode: config.AgentCredentialIsolated,

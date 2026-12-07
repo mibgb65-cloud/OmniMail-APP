@@ -67,17 +67,16 @@ func runMockCodexProcess() {
 
 func runMockAgyProcess() {
 	for _, a := range os.Args {
-		if a == "--version" {
+		switch a {
+		case "--version":
 			_, _ = io.WriteString(os.Stdout, "agy 2.0.4\n")
 			return
-		}
-		if a == "models" {
+		case "models":
 			_, _ = io.WriteString(os.Stdout, "gemini-4-neon-xhigh\tGemini 4 Neon (XHigh)\nclaude-opus-4-6-thinking\tClaude Opus 4.6 (Thinking)\n")
 			return
 		}
 	}
-	sc := bufio.NewScanner(os.Stdin)
-	enc := json.NewEncoder(os.Stdout)
+	sc, enc := bufio.NewScanner(os.Stdin), json.NewEncoder(os.Stdout)
 	var activeModel string
 	var promptID json.RawMessage
 	for sc.Scan() {
@@ -86,9 +85,7 @@ func runMockAgyProcess() {
 			continue
 		}
 		if req.Method == "" && len(req.ID) > 0 {
-			var permOut struct {
-				Outcome struct{ OptionID string } `json:"outcome"`
-			}
+			var permOut struct{ Outcome struct{ OptionID string } }
 			_ = json.Unmarshal(req.Result, &permOut)
 			msg := "权限结果:" + permOut.Outcome.OptionID
 			if activeModel != "" {
@@ -133,22 +130,33 @@ func runMockAgyProcess() {
 func runMockClaudeProcess() {
 	var cfgPath, chosenModel string
 	for i, a := range os.Args {
-		if a == "--version" {
+		switch a {
+		case "--version":
 			_, _ = io.WriteString(os.Stdout, "1.0.32 (Claude Code)\n")
 			return
-		}
-		if a == "status" {
+		case "status":
 			_, _ = io.WriteString(os.Stdout, `{"loggedIn":true}`)
 			return
-		}
-		if a == "--mcp-config" && i+1 < len(os.Args) {
-			cfgPath = os.Args[i+1]
-		}
-		if a == "--model" && i+1 < len(os.Args) {
-			chosenModel = os.Args[i+1]
+		case "--acp":
+			runMockCodeBuddyACP()
+			return
+		case "--mcp-config":
+			if i+1 < len(os.Args) {
+				cfgPath = os.Args[i+1]
+			}
+		case "--model":
+			if i+1 < len(os.Args) {
+				chosenModel = os.Args[i+1]
+			}
 		}
 	}
 	_, _ = io.ReadAll(os.Stdin)
+	if os.Getenv("MOCK_CBC_UNAUTH") == "1" {
+		enc := json.NewEncoder(os.Stdout)
+		_ = enc.Encode(map[string]any{"type": "assistant", "session_id": "cbc-unauth", "message": map[string]any{"content": []map[string]string{{"type": "text", "text": "Authentication required. Please use /login command to sign in to your account"}}}})
+		_ = enc.Encode(map[string]any{"type": "result", "session_id": "cbc-unauth", "is_error": true, "result": "Authentication required. Please use /login command to sign in to your account"})
+		return
+	}
 	if st, err := os.Stat(cfgPath); err != nil || st.Size() == 0 {
 		os.Exit(2)
 	} else if runtime.GOOS != "windows" && st.Mode().Perm() != 0o600 {
@@ -163,4 +171,30 @@ func runMockClaudeProcess() {
 	_ = enc.Encode(map[string]any{"type": "assistant", "session_id": "claude-sess-42", "message": map[string]any{"content": []map[string]string{{"type": "tool_use", "name": "mcp__omnimail__list_calendar_events"}}}})
 	_ = enc.Encode(map[string]any{"type": "stream_event", "session_id": "claude-sess-42", "event": map[string]any{"delta": map[string]string{"type": "text_delta", "text": reply}}})
 	_ = enc.Encode(map[string]any{"type": "result", "session_id": "claude-sess-42", "result": reply})
+}
+
+func runMockCodeBuddyACP() {
+	sc := bufio.NewScanner(os.Stdin)
+	enc := json.NewEncoder(os.Stdout)
+	unauth := os.Getenv("MOCK_CBC_UNAUTH") == "1"
+	for sc.Scan() {
+		var req rpcEnvelope
+		if json.Unmarshal(sc.Bytes(), &req) != nil || req.Method == "" {
+			continue
+		}
+		switch req.Method {
+		case "initialize":
+			_ = enc.Encode(map[string]any{"jsonrpc": "2.0", "id": req.ID, "result": map[string]any{"protocolVersion": 1}})
+		case "session/new":
+			if unauth {
+				_ = enc.Encode(map[string]any{"jsonrpc": "2.0", "id": req.ID, "error": map[string]any{"code": -32000, "message": "Authentication required"}})
+			} else {
+				_ = enc.Encode(map[string]any{"jsonrpc": "2.0", "id": req.ID, "result": map[string]string{"sessionId": "cbc-acp-1"}})
+			}
+		case "authenticate":
+			_ = enc.Encode(map[string]any{"jsonrpc": "2.0", "method": "_codebuddy.ai/authUrl", "params": map[string]string{"authUrl": "https://copilot.tencent.com/login?platform=CLI&state=mock-state"}})
+			_ = enc.Encode(map[string]any{"jsonrpc": "2.0", "id": req.ID, "result": map[string]any{}})
+			return
+		}
+	}
 }

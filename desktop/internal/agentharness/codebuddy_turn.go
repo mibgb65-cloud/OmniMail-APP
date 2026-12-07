@@ -24,7 +24,8 @@ func buildCodeBuddyTurnArgs(mcpConfigPath, sysPrompt, resumeSessionID, model str
 		"--disallowedTools", "Bash,Write,Edit,MultiEdit,NotebookEdit,WebFetch",
 		"--append-system-prompt", sysPrompt,
 	}
-	if m := strings.TrimSpace(model); m != "" {
+	m := strings.TrimSpace(model)
+	if m != "" && m != "default-model" && m != "auto" {
 		args = append(args, "--model", m)
 	}
 	if sid := strings.TrimSpace(resumeSessionID); sid != "" {
@@ -34,16 +35,13 @@ func buildCodeBuddyTurnArgs(mcpConfigPath, sysPrompt, resumeSessionID, model str
 }
 
 func (d *CodeBuddyDriver) RunTurn(ctx context.Context, req TurnRequest, sink EventSink) (TurnOutcome, error) {
-	bin, liteWb, err := d.resolveBinary()
+	bin, err := d.resolveBinary()
 	if err != nil {
 		return TurnOutcome{}, err
 	}
 	env, _, err := buildEngineEnv(req.CredentialMode, req.ProfileDir, "codebuddy")
 	if err != nil {
 		return TurnOutcome{}, err
-	}
-	if liteWb {
-		env = append(env, "CODEBUDDY_FORCE_LITE_WB_BUNDLE=1")
 	}
 	cwd, err := ResolveWorkingDir(req.ProfileDir, req.KnowledgeDir)
 	if err != nil {
@@ -102,6 +100,7 @@ func (d *CodeBuddyDriver) RunTurn(ctx context.Context, req TurnRequest, sink Eve
 	outcome := TurnOutcome{RemoteSessionID: strings.TrimSpace(req.RemoteSessionID), ToolTraces: []ToolTraceItem{}}
 	var contentBuf, reasonBuf strings.Builder
 	streamedText, isErrResult := false, false
+	filterSink := &codeBuddyAuthFilterSink{inner: sink}
 	scanner := bufio.NewScanner(io.LimitReader(out, 32<<20))
 	scanner.Buffer(make([]byte, 8192), 2<<20)
 	for scanner.Scan() {
@@ -116,7 +115,7 @@ func (d *CodeBuddyDriver) RunTurn(ctx context.Context, req TurnRequest, sink Eve
 		if json.Unmarshal(line, &resCheck) == nil && resCheck.Type == "result" && resCheck.IsError {
 			isErrResult = true
 		}
-		parseClaudeStreamLine(line, &contentBuf, &reasonBuf, &streamedText, &outcome, sink)
+		parseClaudeStreamLine(line, &contentBuf, &reasonBuf, &streamedText, &outcome, filterSink)
 	}
 	waitErr := cmd.Wait()
 	outcome.Content = strings.TrimSpace(contentBuf.String())
@@ -125,7 +124,7 @@ func (d *CodeBuddyDriver) RunTurn(ctx context.Context, req TurnRequest, sink Eve
 		outcome.Interrupted = true
 		return outcome, ErrInterrupted
 	}
-	if strings.Contains(outcome.Content, "Authentication required") || strings.Contains(outcome.Content, "Please use /login") {
+	if isCodeBuddyAuthRequiredText(outcome.Content) || isCodeBuddyAuthRequiredText(string(stderrBuf.buf)) {
 		outcome.Content = ""
 		return outcome, errors.New("WorkBuddy / CodeBuddy 尚未登录或登录态已过期，请点击登录授权后重试")
 	}
@@ -133,4 +132,30 @@ func (d *CodeBuddyDriver) RunTurn(ctx context.Context, req TurnRequest, sink Eve
 		return outcome, wrapSubprocessError(ErrProtocolFailed, stderrBuf, req.McpBearerToken)
 	}
 	return outcome, nil
+}
+
+func isCodeBuddyAuthRequiredText(s string) bool {
+	return strings.Contains(s, "Authentication required") || strings.Contains(s, "Please use /login")
+}
+
+type codeBuddyAuthFilterSink struct {
+	inner EventSink
+}
+
+func (f *codeBuddyAuthFilterSink) OnReasoningDelta(d string) {
+	if f.inner != nil {
+		f.inner.OnReasoningDelta(d)
+	}
+}
+
+func (f *codeBuddyAuthFilterSink) OnTextDelta(d string) {
+	if f.inner != nil && !isCodeBuddyAuthRequiredText(d) {
+		f.inner.OnTextDelta(d)
+	}
+}
+
+func (f *codeBuddyAuthFilterSink) OnToolTrace(t ToolTraceItem) {
+	if f.inner != nil {
+		f.inner.OnToolTrace(t)
+	}
 }

@@ -27,6 +27,7 @@ const mapEngine = (raw: EngineStatusDTO): AgentEngineStatus => ({
   name: raw.name,
   protocolLabel: raw.protocolLabel,
   installed: Boolean(raw.installed),
+  canAutoInstall: Boolean(raw.canAutoInstall),
   executablePath: raw.executablePath,
   version: raw.version,
   authenticated: Boolean(raw.authenticated),

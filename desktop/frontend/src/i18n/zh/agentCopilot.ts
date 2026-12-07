@@ -32,11 +32,16 @@ export const agentCopilot = {
   guideNotInstalledTitle: "未检测到 {name}",
   guideNotInstalledDesc:
     "请先在本机终端安装官方 CLI 并确保已加入系统 PATH，安装完成后点击下方重新探测。",
+  guideAutoInstallDesc:
+    "WorkBuddy 桌面端内置环境受宿主隔离，外部协同需使用官方独立 @tencent-ai/codebuddy-code 组件。点击下方即可自动安装并唤起微信 / 腾讯云扫码登录。",
+  guideAutoInstallBtn: "一键安装并扫码授权",
+  guideAutoInstallingBtn: "正在自动安装并拉起浏览器扫码…",
   guideLoginRequiredTitle: "{name} 尚未完成登录授权",
   guideLoginRequiredDesc:
     "当前凭据模式下未检测到有效订阅登录态。可点击一键拉起官方浏览器登录，或切换回复用本机登录态。",
   guideLoginBtn: "一键登录授权",
   guideLoggingInBtn: "等待浏览器完成登录…",
+  guideCancelLoginBtn: "取消",
   guideSwitchReuseBtn: "切换本机复用模式",
   guideReprobeBtn: "重新探测",
   emptySessionTitle: "跨邮件、日历与本地知识库协同就绪",
