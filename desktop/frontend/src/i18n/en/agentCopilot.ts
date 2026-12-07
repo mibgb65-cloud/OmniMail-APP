@@ -34,11 +34,16 @@ export const agentCopilot = {
   guideNotInstalledTitle: "{name} Not Detected",
   guideNotInstalledDesc:
     "Install the official CLI in your terminal and ensure it is available on PATH, then click Re-probe below.",
+  guideAutoInstallDesc:
+    "WorkBuddy Desktop isolates its internal token; external copilot uses the official standalone @tencent-ai/codebuddy-code CLI. Click below to install it automatically and sign in via WeChat / Tencent Cloud.",
+  guideAutoInstallBtn: "Install & Sign In",
+  guideAutoInstallingBtn: "Installing CLI & opening browser…",
   guideLoginRequiredTitle: "{name} Sign-in Required",
   guideLoginRequiredDesc:
     "No active subscription session was found under the current credential mode. Sign in via browser or switch to local auth reuse.",
   guideLoginBtn: "Sign In via Browser",
   guideLoggingInBtn: "Waiting for browser sign-in…",
+  guideCancelLoginBtn: "Cancel",
   guideSwitchReuseBtn: "Reuse Local Login",
   guideReprobeBtn: "Re-probe",
   emptySessionTitle: "Ready across Mail, Calendar & Knowledge Base",

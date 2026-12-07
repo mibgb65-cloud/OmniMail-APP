@@ -2,7 +2,7 @@ package agentharness
 
 import (
 	"context"
-	"io"
+	"errors"
 	"strings"
 	"time"
 )
@@ -23,9 +23,14 @@ func (d *CodeBuddyDriver) Probe(ctx context.Context, credMode string, profileDir
 		CredentialMode: credMode,
 		Models:         []EngineModelOptionDTO{},
 	}
-	bin, liteWb, err := d.resolveBinary()
+	bin, err := d.resolveBinary()
 	if err != nil {
-		st.StatusSummary = "未检测到 codebuddy / WorkBuddy CLI"
+		st.CanAutoInstall = canBootstrapCodeBuddyCLI()
+		if st.CanAutoInstall {
+			st.StatusSummary = "尚未安装独立 CodeBuddy CLI · 支持一键安装并扫码授权"
+		} else {
+			st.StatusSummary = "未检测到 codebuddy CLI（npm i -g @tencent-ai/codebuddy-code）"
+		}
 		return st, nil
 	}
 	st.Installed = true
@@ -35,87 +40,49 @@ func (d *CodeBuddyDriver) Probe(ctx context.Context, credMode string, profileDir
 		st.ErrorMessage = err.Error()
 		return st, nil
 	}
-	if liteWb {
-		env = append(env, "CODEBUDDY_FORCE_LITE_WB_BUNDLE=1")
-	}
 	st.Version = ProbeVersionLine(ctx, bin, env, "--version")
 	st.DefaultModel, st.Models = discoverCodeBuddyModels(credMode, isoHome)
-	st.Authenticated = hasCodeBuddyCredentials(credMode, isoHome)
-	if st.Authenticated {
+
+	pCtx, cancel := context.WithTimeout(ctx, 8*time.Second)
+	defer cancel()
+	authed, pErr := d.probeACPAuth(pCtx, bin, env, profileDir)
+	st.Authenticated = authed
+	if pErr != nil && !errors.Is(pErr, ErrLoginRequired) {
+		st.ErrorMessage = pErr.Error()
+	}
+	if authed {
 		st.StatusSummary = strings.TrimSpace(st.Version + " · 腾讯混元/DeepSeek · 凭据已就绪")
 	} else {
-		st.StatusSummary = strings.TrimSpace(st.Version + " · 待登录授权")
+		st.StatusSummary = strings.TrimSpace(st.Version + " · 待微信/腾讯云扫码授权")
 	}
 	return st, nil
 }
 
 func (d *CodeBuddyDriver) StartLogin(ctx context.Context, credMode string, profileDir string, openURL func(string) error) (LoginHandle, error) {
-	bin, liteWb, err := d.resolveBinary()
-	if err != nil {
-		return nil, err
-	}
 	env, _, err := buildEngineEnv(credMode, profileDir, "codebuddy")
 	if err != nil {
 		return nil, err
-	}
-	if liteWb {
-		env = append(env, "CODEBUDDY_FORCE_LITE_WB_BUNDLE=1")
 	}
 	cwd, err := ResolveWorkingDir(profileDir, "")
 	if err != nil {
 		return nil, err
 	}
 	return newAsyncLoginHandle(ctx, func(runCtx context.Context) error {
-		procCtx, stop := context.WithCancel(runCtx)
-		defer stop()
-		cmd := BuildCommand(procCtx, bin, "--acp", "--strict-mcp-config")
-		cmd.Dir, cmd.Env, cmd.Stderr, cmd.WaitDelay = cwd, env, io.Discard, 2*time.Second
-		configureChildProcess(cmd)
-		in, err := cmd.StdinPipe()
-		if err != nil {
-			return ErrProtocolFailed
+		bin, bErr := d.resolveBinary()
+		if bErr != nil {
+			installedBin, iErr := bootstrapManagedCodeBuddyCLI(runCtx)
+			if iErr != nil {
+				return iErr
+			}
+			bin = installedBin
 		}
-		out, err := cmd.StdoutPipe()
-		if err != nil {
-			_ = in.Close()
-			return ErrProtocolFailed
-		}
-		if err := cmd.Start(); err != nil {
-			return ErrProtocolFailed
-		}
-		guard := bindProcessGuard(cmd)
-		defer func() {
-			_ = in.Close()
-			_ = out.Close()
-			stop()
-			guard()
-			_ = cmd.Wait()
-		}()
-		rpc := newStdioRPC(in, out)
-		if err := rpc.call("initialize", map[string]any{
-			"protocolVersion": 1,
-			"clientInfo":      map[string]string{"name": "omnimail", "version": "1.0.0"},
-			"capabilities":    map[string]any{"fs": map[string]bool{"readTextFile": true, "writeTextFile": false}},
-		}, true, nil, nil); err != nil {
-			return err
-		}
-		_ = openURL
-		return rpc.call("authenticate", map[string]string{"methodId": "internal"}, true, nil, nil)
+		return runCodeBuddyACPLogin(runCtx, bin, cwd, env, openURL)
 	}), nil
 }
 
-func (d *CodeBuddyDriver) resolveBinary() (string, bool, error) {
+func (d *CodeBuddyDriver) resolveBinary() (string, error) {
 	if strings.TrimSpace(d.BinaryOverride) != "" {
-		b, err := ResolveTrustedBinary(d.BinaryOverride, "codebuddy")
-		return b, false, err
+		return ResolveTrustedBinary(d.BinaryOverride, "codebuddy")
 	}
-	for _, name := range []string{"codebuddy", "cbc", "codebuddy-code"} {
-		if b, err := ResolveTrustedBinary("", name); err == nil {
-			return b, false, nil
-		}
-	}
-	if b, ok := discoverBundledWorkBuddyCLI(); ok {
-		return b, true, nil
-	}
-	return "", false, ErrMissingExecutable
+	return resolveStandaloneCodeBuddyCLI()
 }

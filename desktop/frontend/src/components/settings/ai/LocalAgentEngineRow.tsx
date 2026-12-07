@@ -61,14 +61,23 @@ export function LocalAgentEngineRow({
             onChange={onSelectModel}
           />
         )}
-        {engine.installed && !engine.authenticated && (
+        {((engine.installed && !engine.authenticated) ||
+          (!engine.installed && engine.canAutoInstall)) && (
           <button
             type="button"
             className="btn btn-secondary btn-sm"
             disabled={loggingIn}
             onClick={onStartLogin}
           >
-            {t("agentCopilot.guideLoginBtn")}
+            {t(
+              !engine.installed
+                ? loggingIn
+                  ? "agentCopilot.guideAutoInstallingBtn"
+                  : "agentCopilot.guideAutoInstallBtn"
+                : loggingIn
+                  ? "agentCopilot.guideLoggingInBtn"
+                  : "agentCopilot.guideLoginBtn",
+            )}
           </button>
         )}
         {isDefault ? (

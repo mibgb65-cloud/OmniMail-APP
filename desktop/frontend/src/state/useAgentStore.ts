@@ -69,6 +69,7 @@ export function useAgentStore(deps: AgentStoreDeps) {
     runningRef,
     setTurnsBySession,
     setRunningTurn,
+    onAuthExpired: config.refreshProbe,
   });
   const startNewSession = useCallback(async () => {
     if (!isLocalCliEngine(activeEngine)) return;

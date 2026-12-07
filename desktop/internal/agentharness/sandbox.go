@@ -132,7 +132,7 @@ func BuildSanitizedEnv(extra ...string) []string {
 		"APPDATA", "LOCALAPPDATA", "PROGRAMDATA", "TEMP", "TMP", "TMPDIR", "LANG", "LC_ALL",
 		"XDG_CONFIG_HOME", "XDG_STATE_HOME", "XDG_DATA_HOME", "XDG_RUNTIME_DIR",
 		"DBUS_SESSION_BUS_ADDRESS", "SSL_CERT_FILE", "SSL_CERT_DIR", "HTTPS_PROXY", "HTTP_PROXY",
-		"GO_AGENTHARNESS_MOCK_MODE", "MOCK_CODEX_SLOW",
+		"GO_AGENTHARNESS_MOCK_MODE", "MOCK_CODEX_SLOW", "MOCK_CBC_UNAUTH",
 	} {
 		if value, ok := os.LookupEnv(key); ok {
 			env = append(env, key+"="+value)

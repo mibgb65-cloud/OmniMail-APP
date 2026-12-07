@@ -19,10 +19,11 @@ type EngineModelOptionDTO struct {
 }
 
 type EngineStatusDTO struct {
-	ID             string                 `json:"id"`            // "codex" | "claude" | "agy"
+	ID             string                 `json:"id"`            // "codex" | "codebuddy" | "claude" | "agy"
 	Name           string                 `json:"name"`          // "OpenAI Codex CLI" | ...
 	ProtocolLabel  string                 `json:"protocolLabel"` // "codex app-server" | "stream-json" | "agy acp"
 	Installed      bool                   `json:"installed"`
+	CanAutoInstall bool                   `json:"canAutoInstall,omitempty"`
 	ExecutablePath string                 `json:"executablePath,omitempty"`
 	Version        string                 `json:"version,omitempty"`
 	Authenticated  bool                   `json:"authenticated"`

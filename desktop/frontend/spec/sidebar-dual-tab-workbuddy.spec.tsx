@@ -18,6 +18,7 @@ const TestCtx = createContext<unknown>(null);
 const mocks = vi.hoisted(() => ({
   probe: vi.fn(),
   inspectKb: vi.fn(),
+  startLogin: vi.fn().mockResolvedValue({ loginId: "l1", engine: "codebuddy" }),
   updateSettings: vi.fn().mockResolvedValue(undefined),
 }));
 
@@ -31,7 +32,7 @@ vi.mock("../src/services/backendClient", () => ({
     sendTurn: vi.fn(),
     cancelTurn: vi.fn(),
     pickKnowledgeDirectory: vi.fn(),
-    startEngineLogin: vi.fn(),
+    startEngineLogin: mocks.startLogin,
   },
   profileApi: { updateAppSettings: mocks.updateSettings },
   parseBackendError: (err: unknown) => ({ message: String(err) }),
@@ -145,6 +146,45 @@ it("侧栏仅保留「Omni AI | 默认外部智能体」双 Tab，并在设置�
     agentActiveEngine: "codebuddy",
     agentDefaultCliEngine: "codebuddy",
   });
+  expect(
+    document.querySelector(".agent-composer-bar .agent-model-trigger")
+      ?.textContent,
+  ).toContain("Auto · 智能路由");
+});
+
+it("WorkBuddy 未安装独立 CLI 但可自动引导时展示「一键安装并扫码授权」按钮并拉起登录", async () => {
+  mocks.probe
+    .mockResolvedValueOnce([
+      MOCK_AGENT_ENGINES[0],
+      {
+        ...MOCK_AGENT_ENGINES[1],
+        installed: false,
+        canAutoInstall: true,
+        authenticated: false,
+        statusSummary: "尚未安装独立 CodeBuddy CLI · 支持一键安装并扫码授权",
+      },
+    ])
+    .mockResolvedValueOnce(MOCK_AGENT_ENGINES);
+
+  await act(async () => root.render(<DualTabHarness />));
+  const wbRow = [
+    ...document.querySelectorAll<HTMLElement>(".agent-engine-setting-row"),
+  ].find((el) => el.textContent?.includes("WorkBuddy / CodeBuddy"))!;
+  const setDefaultBtn = [...wbRow.querySelectorAll("button")].find((b) =>
+    b.textContent?.includes("设为默认"),
+  )!;
+  await act(async () => setDefaultBtn.click());
+  const tabs = document.querySelectorAll<HTMLButtonElement>(
+    ".agent-engine-switcher [role='tab']",
+  );
+  await act(async () => tabs[1].click());
+
+  const installBtn = [...document.querySelectorAll("button")].find((b) =>
+    b.textContent?.includes("一键安装并扫码授权"),
+  )!;
+  expect(installBtn).toBeTruthy();
+  await act(async () => installBtn.click());
+  expect(mocks.startLogin).toHaveBeenCalledWith("codebuddy");
   expect(
     document.querySelector(".agent-composer-bar .agent-model-trigger")
       ?.textContent,

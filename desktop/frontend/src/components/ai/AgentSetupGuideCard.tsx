@@ -23,6 +23,22 @@ export function AgentSetupGuideCard({
   const { t } = useI18n();
   const name = status?.name || "CLI";
   const installed = Boolean(status?.installed);
+  const canAutoInstall = !installed && Boolean(status?.canAutoInstall);
+  const canActionLogin = installed || canAutoInstall;
+
+  const descKey = installed
+    ? "agentCopilot.guideLoginRequiredDesc"
+    : canAutoInstall
+      ? "agentCopilot.guideAutoInstallDesc"
+      : "agentCopilot.guideNotInstalledDesc";
+
+  const loginBtnKey = canAutoInstall
+    ? loggingIn
+      ? "agentCopilot.guideAutoInstallingBtn"
+      : "agentCopilot.guideAutoInstallBtn"
+    : loggingIn
+      ? "agentCopilot.guideLoggingInBtn"
+      : "agentCopilot.guideLoginBtn";
 
   return (
     <div className="ai-card ai-card-tinted" style={{ margin: "10px 12px" }}>
@@ -36,27 +52,19 @@ export function AgentSetupGuideCard({
           </span>
         </span>
       </div>
-      <p className="ai-card-text">
-        {installed
-          ? t("agentCopilot.guideLoginRequiredDesc")
-          : t("agentCopilot.guideNotInstalledDesc")}
-      </p>
+      <p className="ai-card-text">{t(descKey)}</p>
       {status?.errorMessage && (
         <div className="text-xs text-muted">{status.errorMessage}</div>
       )}
       <div className="row" style={{ gap: 6, flexWrap: "wrap", marginTop: 4 }}>
-        {installed && (
+        {canActionLogin && (
           <button
             type="button"
             className="btn btn-primary btn-sm"
             disabled={loggingIn}
             onClick={onStartLogin}
           >
-            {t(
-              loggingIn
-                ? "agentCopilot.guideLoggingInBtn"
-                : "agentCopilot.guideLoginBtn",
-            )}
+            {t(loginBtnKey)}
           </button>
         )}
         {installed && credentialMode === "isolated" && (

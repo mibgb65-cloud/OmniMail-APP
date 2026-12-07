@@ -13,6 +13,7 @@ export interface AgentEngineStatus {
   name: string;
   protocolLabel: string;
   installed: boolean;
+  canAutoInstall?: boolean;
   executablePath?: string;
   version?: string;
   authenticated: boolean;

@@ -65,6 +65,12 @@ export function AgentCopilotPane({
   const handleSend = () => {
     if (isRunning || !isCli) return;
     const raw = promptInput.trim();
+    if (/^\/(login|auth)(\s|$)/i.test(raw)) {
+      setPromptInput("");
+      setSelectedSkillId(undefined);
+      void agentStore.startLogin(activeEngine);
+      return;
+    }
     let skillId = selectedSkillId;
     if (!skillId && raw.startsWith("/")) {
       const token = raw.slice(1).split(/\s+/)[0]?.toLowerCase();
