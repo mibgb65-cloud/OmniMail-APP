@@ -8,9 +8,11 @@ import (
 	"io"
 	"strings"
 	"time"
+
+	"omnimail/internal/config"
 )
 
-func buildCodeBuddyTurnArgs(mcpConfigPath, sysPrompt, resumeSessionID, model string) []string {
+func buildCodeBuddyTurnArgs(mcpConfigPath, settingsPath, sysPrompt, resumeSessionID, model string) []string {
 	args := []string{
 		"-p",
 		"--input-format", "stream-json",
@@ -24,6 +26,9 @@ func buildCodeBuddyTurnArgs(mcpConfigPath, sysPrompt, resumeSessionID, model str
 		"--disallowedTools", "Bash,Write,Edit,MultiEdit,NotebookEdit,WebFetch",
 		"--append-system-prompt", sysPrompt,
 	}
+	if strings.TrimSpace(settingsPath) != "" {
+		args = append(args, "--settings", settingsPath)
+	}
 	m := strings.TrimSpace(model)
 	if m != "" && m != "default-model" && m != "auto" {
 		args = append(args, "--model", m)
@@ -35,6 +40,10 @@ func buildCodeBuddyTurnArgs(mcpConfigPath, sysPrompt, resumeSessionID, model str
 }
 
 func (d *CodeBuddyDriver) RunTurn(ctx context.Context, req TurnRequest, sink EventSink) (TurnOutcome, error) {
+	authMode, endpoint := resolveCodeBuddyAuthConfig(req.ProfileDir)
+	if authMode == config.CodebuddyAuthSelfHosted && endpoint == "" {
+		return TurnOutcome{}, errors.New("请先填写企业专属域名（例如 https://corp.sso.copilot.tencent.com）后再发起对话")
+	}
 	bin, err := d.resolveBinary()
 	if err != nil {
 		return TurnOutcome{}, err
@@ -43,6 +52,8 @@ func (d *CodeBuddyDriver) RunTurn(ctx context.Context, req TurnRequest, sink Eve
 	if err != nil {
 		return TurnOutcome{}, err
 	}
+	envName, _ := codeBuddyEnvAndMethod(authMode)
+	env = append(env, "CODEBUDDY_INTERNET_ENVIRONMENT="+envName)
 	cwd, err := ResolveWorkingDir(req.ProfileDir, req.KnowledgeDir)
 	if err != nil {
 		return TurnOutcome{}, err
@@ -53,9 +64,14 @@ func (d *CodeBuddyDriver) RunTurn(ctx context.Context, req TurnRequest, sink Eve
 		return TurnOutcome{}, err
 	}
 	defer removeCfg()
+	settingsPath, removeSettings, err := writeCodeBuddySettingsOverlay(req.ProfileDir, authMode, endpoint)
+	if err != nil {
+		return TurnOutcome{}, err
+	}
+	defer removeSettings()
 
 	sysPrompt := BuildSystemPrompt(req.KnowledgeDir, req.SkillID, req.SkillPrompt)
-	args := buildCodeBuddyTurnArgs(mcpCfgPath, sysPrompt, req.RemoteSessionID, req.Model)
+	args := buildCodeBuddyTurnArgs(mcpCfgPath, settingsPath, sysPrompt, req.RemoteSessionID, req.Model)
 
 	procCtx, stopProc := context.WithCancel(ctx)
 	defer stopProc()

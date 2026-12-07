@@ -74,6 +74,14 @@ func ValidateAgentSettingsPatch(p AppSettingsPatch) error {
 			}
 		}
 	}
+	if p.AgentCodebuddyAuthMode != nil && !IsValidCodebuddyAuthMode(*p.AgentCodebuddyAuthMode) {
+		return apperr.New(apperr.CodeInvalidInput, "不支持的 WorkBuddy 登录环境类型")
+	}
+	if p.AgentCodebuddyEndpoint != nil {
+		if _, err := NormalizeCodebuddyEndpoint(*p.AgentCodebuddyEndpoint); err != nil {
+			return err
+		}
+	}
 	return nil
 }
 
@@ -108,6 +116,14 @@ func applyAgentSettingsPatch(out *AppSettings, p AppSettingsPatch) {
 	applyAgentModelPatch(&out.AgentClaudeModel, p.AgentClaudeModel)
 	applyAgentModelPatch(&out.AgentAgyModel, p.AgentAgyModel)
 	applyAgentModelPatch(&out.AgentCodebuddyModel, p.AgentCodebuddyModel)
+	if p.AgentCodebuddyAuthMode != nil && IsValidCodebuddyAuthMode(*p.AgentCodebuddyAuthMode) {
+		out.AgentCodebuddyAuthMode = NormalizeCodebuddyAuthMode(*p.AgentCodebuddyAuthMode)
+	}
+	if p.AgentCodebuddyEndpoint != nil {
+		if ep, err := NormalizeCodebuddyEndpoint(*p.AgentCodebuddyEndpoint); err == nil {
+			out.AgentCodebuddyEndpoint = ep
+		}
+	}
 }
 
 func normalizeStoredAgentSettings(s *AppSettings) {
@@ -133,4 +149,6 @@ func normalizeStoredAgentSettings(s *AppSettings) {
 	s.AgentClaudeModel, _ = ValidateAgentModelID(s.AgentClaudeModel)
 	s.AgentAgyModel, _ = ValidateAgentModelID(s.AgentAgyModel)
 	s.AgentCodebuddyModel, _ = ValidateAgentModelID(s.AgentCodebuddyModel)
+	s.AgentCodebuddyAuthMode = NormalizeCodebuddyAuthMode(s.AgentCodebuddyAuthMode)
+	s.AgentCodebuddyEndpoint, _ = NormalizeCodebuddyEndpoint(s.AgentCodebuddyEndpoint)
 }

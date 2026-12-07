@@ -19,19 +19,20 @@ type EngineModelOptionDTO struct {
 }
 
 type EngineStatusDTO struct {
-	ID             string                 `json:"id"`            // "codex" | "codebuddy" | "claude" | "agy"
-	Name           string                 `json:"name"`          // "OpenAI Codex CLI" | ...
-	ProtocolLabel  string                 `json:"protocolLabel"` // "codex app-server" | "stream-json" | "agy acp"
-	Installed      bool                   `json:"installed"`
-	CanAutoInstall bool                   `json:"canAutoInstall,omitempty"`
-	ExecutablePath string                 `json:"executablePath,omitempty"`
-	Version        string                 `json:"version,omitempty"`
-	Authenticated  bool                   `json:"authenticated"`
-	CredentialMode string                 `json:"credentialMode"` // "reuse_local" | "isolated"
-	StatusSummary  string                 `json:"statusSummary"`
-	ErrorMessage   string                 `json:"errorMessage,omitempty"`
-	DefaultModel   string                 `json:"defaultModel,omitempty"`
-	Models         []EngineModelOptionDTO `json:"models"`
+	ID              string                 `json:"id"`            // "codex" | "codebuddy" | "claude" | "agy"
+	Name            string                 `json:"name"`          // "OpenAI Codex CLI" | ...
+	ProtocolLabel   string                 `json:"protocolLabel"` // "codex app-server" | "stream-json" | "agy acp"
+	Installed       bool                   `json:"installed"`
+	CanAutoInstall  bool                   `json:"canAutoInstall,omitempty"`
+	DesktopDetected bool                   `json:"desktopDetected,omitempty"`
+	ExecutablePath  string                 `json:"executablePath,omitempty"`
+	Version         string                 `json:"version,omitempty"`
+	Authenticated   bool                   `json:"authenticated"`
+	CredentialMode  string                 `json:"credentialMode"` // "reuse_local" | "isolated"
+	StatusSummary   string                 `json:"statusSummary"`
+	ErrorMessage    string                 `json:"errorMessage,omitempty"`
+	DefaultModel    string                 `json:"defaultModel,omitempty"`
+	Models          []EngineModelOptionDTO `json:"models"`
 }
 
 type LoginHandle interface {

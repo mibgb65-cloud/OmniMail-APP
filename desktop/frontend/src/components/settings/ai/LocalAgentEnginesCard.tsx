@@ -97,6 +97,13 @@ export function LocalAgentEnginesCard() {
             isDefault={defaultCli === eng.id}
             selectedModel={getSelectedEngineModel(workspace.settings, eng.id)}
             loggingIn={agentStore.loggingInEngine === eng.id}
+            wbAuthMode={workspace.settings.agentCodebuddyAuthMode ?? "internal"}
+            wbEndpoint={workspace.settings.agentCodebuddyEndpoint ?? ""}
+            onChangeWbAuth={
+              eng.id === "codebuddy"
+                ? (mode, ep) => agentStore.setCodebuddyAuthConfig(mode, ep)
+                : undefined
+            }
             onSelectModel={(m) => void agentStore.setEngineModel(eng.id, m)}
             onStartLogin={() => void agentStore.startLogin(eng.id)}
             onSetDefault={() => void agentStore.setDefaultCliEngine(eng.id)}

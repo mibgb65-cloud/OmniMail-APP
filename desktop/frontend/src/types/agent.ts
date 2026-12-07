@@ -14,6 +14,7 @@ export interface AgentEngineStatus {
   protocolLabel: string;
   installed: boolean;
   canAutoInstall?: boolean;
+  desktopDetected?: boolean;
   executablePath?: string;
   version?: string;
   authenticated: boolean;

@@ -129,6 +129,28 @@ func canBootstrapCodeBuddyCLI() bool {
 	return ok
 }
 
+func isWorkBuddyDesktopInstalled() bool {
+	home, _ := os.UserHomeDir()
+	if home != "" {
+		if st, err := os.Stat(filepath.Join(home, ".workbuddy")); err == nil && st.IsDir() {
+			return true
+		}
+	}
+	if runtime.GOOS == "darwin" {
+		if st, err := os.Stat("/Applications/WorkBuddy.app"); err == nil && st.IsDir() {
+			return true
+		}
+	}
+	if runtime.GOOS == "windows" {
+		if lad := os.Getenv("LOCALAPPDATA"); lad != "" {
+			if st, err := os.Stat(filepath.Join(lad, "Programs", "WorkBuddy")); err == nil && st.IsDir() {
+				return true
+			}
+		}
+	}
+	return false
+}
+
 func bootstrapManagedCodeBuddyCLI(ctx context.Context) (string, error) {
 	bin, baseArgs, ok := resolveTrustedNpmCommand()
 	if !ok {

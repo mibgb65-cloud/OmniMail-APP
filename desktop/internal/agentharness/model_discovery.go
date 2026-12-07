@@ -154,6 +154,8 @@ func discoverCodeBuddyModels(credMode, isoHome string) (string, []EngineModelOpt
 		{"minimax-m2.7", "MiniMax M2.7"},
 		{"hy4-preview", "混元 HY-4 Preview"},
 		{"hy3", "混元 HY-3"},
+		{"hunyuan-2.0-instruct", "混元 2.0 Instruct（企业云托管）"},
+		{"codewise-chat", "CodeWise Chat（私有化企业版）"},
 	}
 	seen := make(map[string]bool, len(presets)+1)
 	out := make([]EngineModelOptionDTO, 0, len(presets)+1)

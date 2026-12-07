@@ -55,6 +55,7 @@ func DefaultAppSettings() AppSettings {
 		AgentDefaultCliEngine:  AgentEngineCodex,
 		AgentCredentialMode:    AgentCredentialReuseLocal,
 		AgentKnowledgeDir:      "",
+		AgentCodebuddyAuthMode: CodebuddyAuthInternal,
 	}
 }
 

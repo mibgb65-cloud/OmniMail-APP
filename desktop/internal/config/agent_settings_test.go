@@ -77,4 +77,20 @@ func TestAgentSettingsDefaultsAndValidation(t *testing.T) {
 	if loaded.AgentActiveEngine != AgentEngineCodex || loaded.AgentCredentialMode != AgentCredentialIsolated || loaded.AgentKnowledgeDir != validDir {
 		t.Fatalf("加载持久化智能体设置不一致: %+v", loaded)
 	}
+
+	// 验证 WorkBuddy 企业专属域名自动补全 HTTPS 与危险 URL 拦截
+	if got, err := NormalizeCodebuddyEndpoint("corp.sso.copilot.tencent.com/"); err != nil || got != "https://corp.sso.copilot.tencent.com" {
+		t.Fatalf("企业域名自动补全异常: got=%q err=%v", got, err)
+	}
+	for _, bad := range []string{"http://insecure.corp.com", "https://user:pass@corp.com", "https://corp.com?token=1", "javascript:alert(1)"} {
+		if _, err := NormalizeCodebuddyEndpoint(bad); err == nil {
+			t.Fatalf("预期拒绝不安全的企业域名输入: %q", bad)
+		}
+	}
+	cbMode := CodebuddyAuthSelfHosted
+	cbEp := "mycorp.copilot.qq.com"
+	next = ApplySettingsPatch(next, AppSettingsPatch{AgentCodebuddyAuthMode: &cbMode, AgentCodebuddyEndpoint: &cbEp})
+	if next.AgentCodebuddyAuthMode != CodebuddyAuthSelfHosted || next.AgentCodebuddyEndpoint != "https://mycorp.copilot.qq.com" {
+		t.Fatalf("WorkBuddy 企业模式补丁未生效: %+v", next)
+	}
 }

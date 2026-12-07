@@ -86,6 +86,8 @@ type AppSettings struct {
 	AgentClaudeModel              string          `json:"agentClaudeModel"`
 	AgentAgyModel                 string          `json:"agentAgyModel"`
 	AgentCodebuddyModel           string          `json:"agentCodebuddyModel"`
+	AgentCodebuddyAuthMode        string          `json:"agentCodebuddyAuthMode"`
+	AgentCodebuddyEndpoint        string          `json:"agentCodebuddyEndpoint"`
 	OAuthGoogleClientID           string          `json:"oauthGoogleClientId,omitempty"`
 	OAuthOutlookClientID          string          `json:"oauthOutlookClientId,omitempty"`
 }
@@ -142,6 +144,8 @@ type AppSettingsPatch struct {
 	AgentClaudeModel              *string          `json:"agentClaudeModel,omitempty"`
 	AgentAgyModel                 *string          `json:"agentAgyModel,omitempty"`
 	AgentCodebuddyModel           *string          `json:"agentCodebuddyModel,omitempty"`
+	AgentCodebuddyAuthMode        *string          `json:"agentCodebuddyAuthMode,omitempty"`
+	AgentCodebuddyEndpoint        *string          `json:"agentCodebuddyEndpoint,omitempty"`
 	OAuthGoogleClientID           *string          `json:"oauthGoogleClientId,omitempty"`
 	OAuthOutlookClientID          *string          `json:"oauthOutlookClientId,omitempty"`
 }
