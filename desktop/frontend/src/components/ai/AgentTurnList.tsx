@@ -3,6 +3,7 @@ import Markdown from "react-markdown";
 import { useI18n } from "../../i18n";
 import type { AgentTurn } from "../../types/agent";
 import { Icon } from "../common/Icon";
+import { AgentCollapseChevron, AgentCollapsePanel } from "./AgentCollapsePanel";
 import { AgentEmptyWelcome } from "./AgentEmptyWelcome";
 import {
   AgentThinkingIndicator,
@@ -32,6 +33,7 @@ function ReasoningBlock({
     <div
       className="agent-reasoning-box"
       data-running={running ? "true" : "false"}
+      data-open={open ? "true" : "false"}
     >
       <button
         type="button"
@@ -52,17 +54,17 @@ function ReasoningBlock({
         </span>
         <span className="row" style={{ gap: 6, flexShrink: 0 }}>
           {running && <AgentThinkingWave />}
-          <Icon name={open ? "chevronUp" : "chevronDown"} size={12} />
+          <AgentCollapseChevron open={open} />
         </span>
       </button>
-      {open && (
+      <AgentCollapsePanel open={open}>
         <div className="agent-reasoning-body">
           {text}
           {showCaret && (
             <span className="agent-stream-caret" aria-hidden="true" />
           )}
         </div>
-      )}
+      </AgentCollapsePanel>
     </div>
   );
 }

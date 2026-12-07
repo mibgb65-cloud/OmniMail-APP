@@ -20,6 +20,13 @@ import {
 } from "./agentCopilotTestFixture";
 
 const TestCtx = createContext<unknown>(null);
+const RESIZE_STUB = {
+  min: 280,
+  max: 640,
+  width: 400,
+  onResize: vi.fn(),
+  onDragging: vi.fn(),
+};
 
 const mocks = vi.hoisted(() => ({
   probe: vi.fn(),
@@ -88,13 +95,7 @@ function Harness() {
         isDrawer={false}
         open={true}
         onClose={vi.fn()}
-        resize={{
-          min: 280,
-          max: 640,
-          width: 400,
-          onResize: vi.fn(),
-          onDragging: vi.fn(),
-        }}
+        resize={RESIZE_STUB}
       />
     </TestCtx.Provider>
   );
@@ -151,12 +152,11 @@ it("支持四引擎切换、/ 技能菜单、推理折叠、MCP 轨迹实时更�
       .click(),
   );
   expect(document.body.textContent).toContain("正在检索 SLA 条款…");
-  await act(async () =>
-    document
-      .querySelector<HTMLButtonElement>(".agent-reasoning-toggle")!
-      .click(),
-  );
-  expect(document.querySelector(".agent-reasoning-body")).toBeNull();
+  const rToggle = document.querySelector<HTMLButtonElement>(
+    ".agent-reasoning-toggle",
+  )!;
+  await act(async () => rToggle.click());
+  expect(rToggle.getAttribute("aria-expanded")).toBe("false");
 
   await act(async () => {
     emitAgentEvent(AGENT_EVENT_TOOL_TRACE, {

@@ -68,6 +68,7 @@ import "./styles/agent-copilot-composer.css";
 import "./styles/agent-copilot-extras.css";
 import "./styles/agent-model-picker.css";
 import "./styles/agent-thinking-motion.css";
+import "./styles/agent-collapse-motion.css";
 import "./styles/modals.css";
 import "./styles/provider-connect-modal.css";
 import "./styles/provider-connect-form.css";

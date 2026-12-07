@@ -1,0 +1,115 @@
+/* 智能体思考摘要与 MCP 工具轨迹手风琴平滑展开收起、箭头旋转及按压微交互动效 */
+@keyframes agent-trace-row-enter {
+  from {
+    opacity: 0;
+    transform: translateY(-3px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.agent-collapse-shell {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    grid-template-rows 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 190ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.agent-collapse-shell[data-open="true"] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.agent-collapse-inner {
+  min-height: 0;
+  overflow: hidden;
+  transform: translateY(-4px);
+  transition: transform 250ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.agent-collapse-shell[data-open="true"] > .agent-collapse-inner {
+  transform: translateY(0);
+}
+
+.agent-collapse-chevron {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: var(--text-muted);
+  transform: rotate(0deg);
+  transition:
+    transform 230ms cubic-bezier(0.22, 1, 0.36, 1),
+    color 160ms var(--ease-standard);
+}
+
+.agent-collapse-chevron[data-open="true"] {
+  transform: rotate(90deg);
+  color: var(--agent-engine-active-fg);
+}
+
+.agent-reasoning-box,
+.agent-trace-card {
+  transition:
+    border-color 200ms var(--ease-standard),
+    background-color 200ms var(--ease-standard),
+    box-shadow 200ms var(--ease-standard);
+}
+
+.agent-reasoning-toggle,
+.agent-trace-head {
+  transition:
+    background-color 150ms var(--ease-standard),
+    color 150ms var(--ease-standard),
+    transform 110ms var(--ease-standard);
+}
+
+.agent-reasoning-toggle:hover,
+.agent-trace-head:hover {
+  background: color-mix(in srgb, var(--agent-pane-border) 8%, transparent);
+  color: var(--text-ink);
+}
+
+.agent-reasoning-toggle:hover .agent-collapse-chevron,
+.agent-trace-head:hover .agent-collapse-chevron {
+  color: var(--agent-engine-active-fg);
+}
+
+.agent-reasoning-toggle:active,
+.agent-trace-head:active {
+  transform: scale(0.992);
+}
+
+.agent-reasoning-toggle:focus-visible,
+.agent-trace-head:focus-visible {
+  outline: 2px solid
+    color-mix(in srgb, var(--agent-pane-border) 72%, transparent);
+  outline-offset: 1px;
+}
+
+.agent-trace-row {
+  animation: agent-trace-row-enter 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  transition:
+    background-color 180ms var(--ease-standard),
+    border-color 180ms var(--ease-standard);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .agent-collapse-shell,
+  .agent-collapse-inner,
+  .agent-collapse-chevron,
+  .agent-reasoning-box,
+  .agent-trace-card,
+  .agent-reasoning-toggle,
+  .agent-trace-head,
+  .agent-trace-row {
+    transition: none !important;
+    animation: none !important;
+  }
+}

@@ -75,7 +75,9 @@ func (s *AgentService) mergeRecordedTraces(turnID string, drvTraces []agentharne
 			seen[r.ToolName] = true
 		}
 		for _, dt := range drvTraces {
-			if !seen[dt.ToolName] {
+			canon := strings.TrimPrefix(dt.ToolName, "mcp__omnimail__")
+			if !seen[dt.ToolName] && !seen[canon] {
+				seen[canon] = true
 				recorded = append(recorded, dt)
 			}
 		}
