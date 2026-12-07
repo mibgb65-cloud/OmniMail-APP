@@ -2,6 +2,10 @@ import { useState } from "react";
 import { useI18n } from "../../../i18n";
 import type { AgentEngineStatus, LocalCliEngineId } from "../../../types/agent";
 import type { CodebuddyAuthMode } from "../../../types/settings";
+import {
+  AgentCancelLoginButton,
+  AgentLoginUrlFallback,
+} from "../../ai/AgentLoginPendingActions";
 import { AgentModelPicker } from "../../ai/AgentModelPicker";
 import { WorkBuddyAuthFields } from "../../ai/WorkBuddyAuthFields";
 
@@ -10,17 +14,20 @@ export function LocalAgentEngineRow({
   isDefault,
   selectedModel,
   loggingIn,
+  loginAuthUrl = "",
   wbAuthMode = "internal",
   wbEndpoint = "",
   onChangeWbAuth,
   onSelectModel,
   onStartLogin,
+  onCancelLogin,
   onSetDefault,
 }: {
   engine: AgentEngineStatus;
   isDefault: boolean;
   selectedModel: string;
   loggingIn: boolean;
+  loginAuthUrl?: string;
   wbAuthMode?: CodebuddyAuthMode;
   wbEndpoint?: string;
   onChangeWbAuth?: (
@@ -29,6 +36,7 @@ export function LocalAgentEngineRow({
   ) => Promise<boolean> | void;
   onSelectModel: (model: string) => void;
   onStartLogin: () => void;
+  onCancelLogin?: () => void;
   onSetDefault: () => void;
 }) {
   const { t } = useI18n();
@@ -128,6 +136,10 @@ export function LocalAgentEngineRow({
               {t(loginLabelKey)}
             </button>
           )}
+          <AgentCancelLoginButton
+            loggingIn={loggingIn}
+            onCancel={onCancelLogin}
+          />
           {isDefault ? (
             <span className="agent-active-pill">
               {t("agentCopilot.settingsEngineActiveBadge")}
@@ -163,6 +175,7 @@ export function LocalAgentEngineRow({
             />
           </div>
         )}
+      <AgentLoginUrlFallback loggingIn={loggingIn} authUrl={loginAuthUrl} />
     </div>
   );
 }

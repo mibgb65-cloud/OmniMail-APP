@@ -4,6 +4,7 @@ import type {
   EngineStatusDTO,
   KnowledgeScanDTO,
 } from "../../bindings/omnimail/internal/agentharness/models";
+import { OpenExternalURL } from "../../bindings/omnimail/desktopservice";
 import * as AgentService from "../../bindings/omnimail/services/agentservice";
 import { isWailsDesktop } from "../state/storageHelpers";
 import type {
@@ -94,6 +95,13 @@ export const agentApi = {
   async cancelEngineLogin(loginId: string): Promise<void> {
     if (!isWailsDesktop()) return;
     await AgentService.CancelEngineLogin(loginId);
+  },
+  async openExternalUrl(url: string): Promise<void> {
+    if (!isWailsDesktop()) {
+      window.open(url, "_blank", "noopener,noreferrer");
+      return;
+    }
+    await OpenExternalURL(url);
   },
   async inspectKnowledgeDirectory(): Promise<AgentKnowledgeScan> {
     if (!isWailsDesktop()) return emptyKnowledgeScan();

@@ -1,83 +1,49 @@
 package agentharness
 
 import (
-	"context"
-	"errors"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"runtime"
 	"sort"
 	"strings"
-	"time"
 )
 
-const codeBuddyNpmPackage = "@tencent-ai/codebuddy-code"
-
 // resolveStandaloneCodeBuddyCLI 查找官方独立 @tencent-ai/codebuddy-code CLI：
-// 1. 系统 PATH 中的 codebuddy / cbc / codebuddy-code；
-// 2. OmniMail 托管私有目录 ~/.omnimail/agent-runtimes/codebuddy；
-// 3. 常见全局 npm / nvm 目录（防止桌面 GUI 启动时未继承终端 PATH）。
-// 注意：严禁回退到 WorkBuddy 桌面端 app.asar.unpacked/cli（其 lite-wb 宿主包受桌面宿主键保护且不含外部 ACP/CLI 鉴权支持）。
+// 1. 优先解析直连 node(.exe) + 入口脚本（涵盖托管目录、nvm-desktop installs 目录与全局 npm 目录，绕过 nvm proxy.exe / cmd.exe 多级垫片）；
+// 2. 系统 PATH 中的原生 codebuddy / cbc / codebuddy-code。
 func resolveStandaloneCodeBuddyCLI() (string, error) {
+	home, _ := os.UserHomeDir()
+	nodeBin := resolveTrustedNodeBin(home)
+	if nodeBin != "" {
+		for _, pair := range candidateNodeScriptPairs(home, nodeBin) {
+			if statRegularFile(pair.script) {
+				return pair.node + "\x00" + filepath.Clean(pair.script), nil
+			}
+		}
+	}
 	for _, name := range []string{"codebuddy", "cbc", "codebuddy-code"} {
 		if b, err := ResolveTrustedBinary("", name); err == nil {
 			return b, nil
 		}
 	}
-	home, _ := os.UserHomeDir()
-	nodeBin := resolveTrustedNodeBin(home)
-	if nodeBin == "" {
-		return "", ErrMissingExecutable
-	}
-	for _, script := range candidateStandaloneCodeBuddyScripts(home) {
-		if st, err := os.Stat(script); err == nil && !st.IsDir() {
-			return nodeBin + "\x00" + filepath.Clean(script), nil
-		}
-	}
 	return "", ErrMissingExecutable
 }
 
-func candidateStandaloneCodeBuddyScripts(home string) []string {
-	var out []string
-	if home != "" {
-		managed := filepath.Join(home, ".omnimail", "agent-runtimes", "codebuddy", "node_modules", "@tencent-ai", "codebuddy-code", "bin", "codebuddy")
-		out = append(out, managed)
-	}
-	switch runtime.GOOS {
-	case "windows":
-		if appData := os.Getenv("APPDATA"); appData != "" {
-			out = append(out, filepath.Join(appData, "npm", "node_modules", "@tencent-ai", "codebuddy-code", "bin", "codebuddy"))
-		}
-	case "darwin":
-		out = append(out,
-			"/opt/homebrew/lib/node_modules/@tencent-ai/codebuddy-code/bin/codebuddy",
-			"/usr/local/lib/node_modules/@tencent-ai/codebuddy-code/bin/codebuddy",
-		)
-	default:
-		out = append(out, "/usr/local/lib/node_modules/@tencent-ai/codebuddy-code/bin/codebuddy")
-		if home != "" {
-			out = append(out, filepath.Join(home, ".npm-global", "lib", "node_modules", "@tencent-ai", "codebuddy-code", "bin", "codebuddy"))
-		}
-	}
-	return out
+type nodeScriptPair struct {
+	node   string
+	script string
 }
 
-func resolveTrustedNodeBin(home string) string {
-	nodeName := "node"
-	if runtime.GOOS == "windows" {
-		nodeName = "node.exe"
-	}
-	if p, err := exec.LookPath(nodeName); err == nil && filepath.IsAbs(p) {
-		return filepath.Clean(p)
-	}
-	if home == "" {
-		return ""
-	}
-	verRoot := filepath.Join(home, ".workbuddy", "binaries", "node", "versions")
-	entries, err := os.ReadDir(verRoot)
+func statRegularFile(path string) bool {
+	st, err := os.Stat(path)
+	return err == nil && !st.IsDir()
+}
+
+func sortedSubdirsDesc(dir string) []string {
+	entries, err := os.ReadDir(dir)
 	if err != nil {
-		return ""
+		return nil
 	}
 	names := make([]string, 0, len(entries))
 	for _, e := range entries {
@@ -86,47 +52,76 @@ func resolveTrustedNodeBin(home string) string {
 		}
 	}
 	sort.Sort(sort.Reverse(sort.StringSlice(names)))
-	relExe := filepath.Join("bin", "node")
-	if runtime.GOOS == "windows" {
-		relExe = "node.exe"
-	}
-	for _, n := range names {
-		cand := filepath.Join(verRoot, n, relExe)
-		if st, err := os.Stat(cand); err == nil && !st.IsDir() {
-			return filepath.Clean(cand)
-		}
-	}
-	return ""
+	return names
 }
 
-func resolveTrustedNpmCommand() (string, []string, bool) {
-	home, _ := os.UserHomeDir()
-	nodeBin := resolveTrustedNodeBin(home)
-	if nodeBin != "" {
-		nodeDir := filepath.Dir(nodeBin)
-		for _, rel := range []string{
-			filepath.Join("node_modules", "npm", "bin", "npm-cli.js"),
-			filepath.Join("..", "lib", "node_modules", "npm", "bin", "npm-cli.js"),
-		} {
-			cli := filepath.Clean(filepath.Join(nodeDir, rel))
-			if st, err := os.Stat(cli); err == nil && !st.IsDir() {
-				return nodeBin, []string{cli}, true
+func candidateNodeScriptPairs(home, defaultNode string) []nodeScriptPair {
+	var out []nodeScriptPair
+	scriptRel := filepath.Join("node_modules", "@tencent-ai", "codebuddy-code", "bin", "codebuddy")
+	if home != "" {
+		out = append(out, nodeScriptPair{
+			node:   defaultNode,
+			script: filepath.Join(home, ".omnimail", "agent-runtimes", "codebuddy", scriptRel),
+		})
+	}
+	switch runtime.GOOS {
+	case "windows":
+		if lad := os.Getenv("LOCALAPPDATA"); lad != "" {
+			nvmInstalls := filepath.Join(lad, "Author Software", "nvm", "installs")
+			for _, v := range sortedSubdirsDesc(nvmInstalls) {
+				if nExe := filepath.Join(nvmInstalls, v, "node.exe"); statRegularFile(nExe) {
+					out = append(out, nodeScriptPair{node: nExe, script: filepath.Join(nvmInstalls, v, scriptRel)})
+				}
+			}
+		}
+		if appData := os.Getenv("APPDATA"); appData != "" {
+			out = append(out, nodeScriptPair{node: defaultNode, script: filepath.Join(appData, "npm", scriptRel)})
+		}
+	case "darwin":
+		out = append(out,
+			nodeScriptPair{node: defaultNode, script: filepath.Join("/opt/homebrew/lib", scriptRel)},
+			nodeScriptPair{node: defaultNode, script: filepath.Join("/usr/local/lib", scriptRel)},
+		)
+	default:
+		out = append(out, nodeScriptPair{node: defaultNode, script: filepath.Join("/usr/local/lib", scriptRel)})
+		if home != "" {
+			out = append(out, nodeScriptPair{node: defaultNode, script: filepath.Join(home, ".npm-global", "lib", scriptRel)})
+		}
+	}
+	return out
+}
+
+func resolveTrustedNodeBin(home string) string {
+	if runtime.GOOS == "windows" {
+		if lad := os.Getenv("LOCALAPPDATA"); lad != "" {
+			nvmInstalls := filepath.Join(lad, "Author Software", "nvm", "installs")
+			for _, v := range sortedSubdirsDesc(nvmInstalls) {
+				if cand := filepath.Join(nvmInstalls, v, "node.exe"); statRegularFile(cand) {
+					return filepath.Clean(cand)
+				}
 			}
 		}
 	}
-	npmName := "npm"
+	if home != "" {
+		verRoot := filepath.Join(home, ".workbuddy", "binaries", "node", "versions")
+		relExe := filepath.Join("bin", "node")
+		if runtime.GOOS == "windows" {
+			relExe = "node.exe"
+		}
+		for _, n := range sortedSubdirsDesc(verRoot) {
+			if cand := filepath.Join(verRoot, n, relExe); statRegularFile(cand) {
+				return filepath.Clean(cand)
+			}
+		}
+	}
+	nodeName := "node"
 	if runtime.GOOS == "windows" {
-		npmName = "npm.cmd"
+		nodeName = "node.exe"
 	}
-	if p, err := exec.LookPath(npmName); err == nil && filepath.IsAbs(p) && runtime.GOOS != "windows" {
-		return filepath.Clean(p), nil, true
+	if p, err := exec.LookPath(nodeName); err == nil && filepath.IsAbs(p) {
+		return filepath.Clean(p)
 	}
-	return "", nil, false
-}
-
-func canBootstrapCodeBuddyCLI() bool {
-	_, _, ok := resolveTrustedNpmCommand()
-	return ok
+	return ""
 }
 
 func isWorkBuddyDesktopInstalled() bool {
@@ -141,61 +136,5 @@ func isWorkBuddyDesktopInstalled() bool {
 			return true
 		}
 	}
-	if runtime.GOOS == "windows" {
-		if lad := os.Getenv("LOCALAPPDATA"); lad != "" {
-			if st, err := os.Stat(filepath.Join(lad, "Programs", "WorkBuddy")); err == nil && st.IsDir() {
-				return true
-			}
-		}
-	}
 	return false
-}
-
-func bootstrapManagedCodeBuddyCLI(ctx context.Context) (string, error) {
-	bin, baseArgs, ok := resolveTrustedNpmCommand()
-	if !ok {
-		return "", errors.New("未检测到可用的 Node.js / npm 环境，请先执行 npm i -g @tencent-ai/codebuddy-code")
-	}
-	home, err := os.UserHomeDir()
-	if err != nil || home == "" {
-		return "", errors.New("无法定位用户目录以安装 CodeBuddy CLI")
-	}
-	installDir := filepath.Join(home, ".omnimail", "agent-runtimes", "codebuddy")
-	if err := os.MkdirAll(installDir, 0o700); err != nil {
-		return "", err
-	}
-	_ = os.WriteFile(filepath.Join(installDir, "package.json"), []byte(`{"private":true}`), 0o600)
-
-	iCtx, cancel := context.WithTimeout(ctx, 3*time.Minute)
-	defer cancel()
-	runInstall := func(registry string) error {
-		args := append([]string(nil), baseArgs...)
-		args = append(args, "install", "--prefix", installDir, "--no-audit", "--no-fund", "--loglevel=error")
-		if registry != "" {
-			args = append(args, "--registry", registry)
-		}
-		args = append(args, codeBuddyNpmPackage)
-		stderrBuf := &limitedDiagBuf{}
-		cmd := exec.CommandContext(iCtx, bin, args...)
-		cmd.Dir = installDir
-		cmd.Env = BuildSanitizedEnv()
-		cmd.Stderr = stderrBuf
-		configureChildProcess(cmd)
-		if err := cmd.Start(); err != nil {
-			return err
-		}
-		guard := bindProcessGuard(cmd)
-		waitErr := cmd.Wait()
-		guard()
-		if waitErr != nil {
-			return wrapSubprocessError(waitErr, stderrBuf, "")
-		}
-		return nil
-	}
-	if err := runInstall("https://registry.npmmirror.com"); err != nil {
-		if err2 := runInstall(""); err2 != nil {
-			return "", errors.New("自动安装腾讯 CodeBuddy CLI 失败：" + err2.Error())
-		}
-	}
-	return resolveStandaloneCodeBuddyCLI()
 }

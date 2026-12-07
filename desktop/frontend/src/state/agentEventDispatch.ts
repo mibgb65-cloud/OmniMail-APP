@@ -5,7 +5,14 @@ export const AGENT_EVENT_TURN_DELTA = "omnimail:agent:turn-delta";
 export const AGENT_EVENT_TOOL_TRACE = "omnimail:agent:tool-trace";
 export const AGENT_EVENT_UI_NAVIGATE = "omnimail:agent:ui-navigate";
 export const AGENT_EVENT_UI_HIGHLIGHT = "omnimail:agent:ui-highlight";
+export const AGENT_EVENT_LOGIN_URL = "omnimail:agent:login-url";
 export const AGENT_EVENT_OPEN_DRAFT = "omnimail:mcp:open-draft";
+
+export interface AgentLoginUrlEvent {
+  profileId: string;
+  engine: string;
+  authUrl: string;
+}
 
 type AgentEventHandler<T = unknown> = (payload: T) => void;
 

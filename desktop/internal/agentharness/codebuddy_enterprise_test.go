@@ -7,6 +7,7 @@ import (
 	"os"
 	"strings"
 	"testing"
+	"time"
 
 	"omnimail/internal/config"
 )
@@ -40,6 +41,10 @@ func runMockCodeBuddyACP() {
 				_ = enc.Encode(map[string]any{"jsonrpc": "2.0", "id": req.ID, "result": map[string]string{"sessionId": "cbc-acp-1"}})
 			}
 		case "authenticate":
+			if os.Getenv("MOCK_CBC_HANG_AUTH") == "1" {
+				time.Sleep(2 * time.Second)
+				return
+			}
 			var p struct {
 				MethodID string `json:"methodId"`
 			}
@@ -112,5 +117,19 @@ func TestCodeBuddyEnterpriseAndIOAAuthModes(t *testing.T) {
 	})
 	if err != nil || lh2.Wait() != nil || !strings.Contains(openedIOAURL, "method=iOA") {
 		t.Fatalf("iOA 模式登录未透传 methodId=iOA: url=%q err=%v", openedIOAURL, err)
+	}
+
+	// 4. 当 CLI 内部吞错未下发 authUrl 时，必须在超时上限内自动重试并返回明确中文错误，绝不永久挂起
+	prevTimeout := codeBuddyAuthURLTimeout
+	codeBuddyAuthURLTimeout = 100 * time.Millisecond
+	defer func() { codeBuddyAuthURLTimeout = prevTimeout }()
+	t.Setenv("MOCK_CBC_HANG_AUTH", "1")
+	lhHang, err := cbc.StartLogin(context.Background(), config.AgentCredentialIsolated, profDir, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	waitErr := lhHang.Wait()
+	if waitErr == nil || !strings.Contains(waitErr.Error(), "超时") {
+		t.Fatalf("authenticate 静默挂起时必须快速超时返回中文提示: %v", waitErr)
 	}
 }

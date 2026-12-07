@@ -2,7 +2,6 @@ package agentharness
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"io"
 	"os"
@@ -11,6 +10,11 @@ import (
 	"time"
 
 	"omnimail/internal/config"
+)
+
+var (
+	codeBuddyAuthURLTimeout = 12 * time.Second
+	errAuthURLTimeout       = errors.New("codebuddy authUrl timeout")
 )
 
 func (d *CodeBuddyDriver) probeACPAuth(ctx context.Context, bin string, env []string, profileDir, authMode, endpoint string) (bool, error) {
@@ -96,6 +100,23 @@ func runCodeBuddyACPLogin(ctx context.Context, bin, cwd string, env []string, pr
 	if authMode == config.CodebuddyAuthSelfHosted && endpoint == "" {
 		return errors.New("请先填写企业专属域名（例如 https://corp.sso.copilot.tencent.com）后再点击登录授权")
 	}
+	err := attemptCodeBuddyACPLogin(ctx, bin, cwd, env, profileDir, authMode, endpoint, openURL)
+	if errors.Is(err, errAuthURLTimeout) && ctx.Err() == nil {
+		// 首次拉起若遇到 CLI ProductManager 缓存刷新竞态导致静默未发 authUrl，短暂等待后自动重试一次
+		select {
+		case <-time.After(300 * time.Millisecond):
+		case <-ctx.Done():
+			return ctx.Err()
+		}
+		err = attemptCodeBuddyACPLogin(ctx, bin, cwd, env, profileDir, authMode, endpoint, openURL)
+	}
+	if errors.Is(err, errAuthURLTimeout) {
+		return errors.New("获取 WorkBuddy 登录链接超时，请检查网络连接、系统代理端口是否正常或企业专属域名是否可达")
+	}
+	return err
+}
+
+func attemptCodeBuddyACPLogin(ctx context.Context, bin, cwd string, env []string, profileDir, authMode, endpoint string, openURL func(string) error) error {
 	settingsPath, removeSettings, err := writeCodeBuddySettingsOverlay(profileDir, authMode, endpoint)
 	if err != nil {
 		return err
@@ -109,7 +130,7 @@ func runCodeBuddyACPLogin(ctx context.Context, bin, cwd string, env []string, pr
 		args = append(args, "--settings", settingsPath)
 	}
 
-	procCtx, stop := context.WithCancel(ctx)
+	procCtx, stop := context.WithTimeout(ctx, 5*time.Minute)
 	defer stop()
 	stderrBuf := &limitedDiagBuf{}
 	cmd := BuildCommand(procCtx, bin, args...)
@@ -149,22 +170,5 @@ func runCodeBuddyACPLogin(ctx context.Context, bin, cwd string, env []string, pr
 		reap()
 		return wrapSubprocessError(err, stderrBuf, "")
 	}
-
-	var openedOnce sync.Once
-	onEvent := func(msg rpcEnvelope) error {
-		if msg.Method == "_codebuddy.ai/authUrl" {
-			var p struct {
-				AuthURL string `json:"authUrl"`
-			}
-			if json.Unmarshal(msg.Params, &p) == nil && isTrustedCodeBuddyAuthURL(p.AuthURL, authMode) && openURL != nil {
-				openedOnce.Do(func() { _ = openURL(strings.TrimSpace(p.AuthURL)) })
-			}
-		}
-		return nil
-	}
-	if err := rpc.call("authenticate", map[string]string{"methodId": methodID}, true, nil, onEvent); err != nil {
-		reap()
-		return wrapSubprocessError(err, stderrBuf, "")
-	}
-	return nil
+	return waitCodeBuddyAuthFlow(procCtx, rpc, methodID, authMode, stderrBuf, reap, openURL)
 }

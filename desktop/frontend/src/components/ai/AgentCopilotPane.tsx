@@ -123,13 +123,13 @@ export function AgentCopilotPane({
             status={engineStatus}
             credentialMode={credMode}
             loggingIn={agentStore.loggingInEngine === activeEngine}
+            loginAuthUrl={agentStore.loginAuthUrl}
             probing={agentStore.probing}
             wbAuthMode={workspace.settings.agentCodebuddyAuthMode ?? "internal"}
             wbEndpoint={workspace.settings.agentCodebuddyEndpoint ?? ""}
-            onChangeWbAuth={(mode, ep) =>
-              agentStore.setCodebuddyAuthConfig(mode, ep)
-            }
+            onChangeWbAuth={agentStore.setCodebuddyAuthConfig}
             onStartLogin={() => void agentStore.startLogin(activeEngine)}
+            onCancelLogin={() => void agentStore.cancelLogin(activeEngine)}
             onSwitchReuse={() =>
               void agentStore.setCredentialMode("reuse_local")
             }

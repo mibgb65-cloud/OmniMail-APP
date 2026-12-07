@@ -6,6 +6,7 @@ import {
 } from "../services/backendClient";
 import { emptyKnowledgeScan } from "../services/agentMockData";
 import { isLocalCliEngine } from "./agentTurnMerge";
+import { useAgentLoginState } from "./useAgentLoginState";
 import type {
   AgentEngineStatus,
   AgentKnowledgeScan,
@@ -32,13 +33,7 @@ export interface AgentConfigDeps {
 export function useAgentConfigActions(deps: AgentConfigDeps) {
   const [engines, setEngines] = useState<AgentEngineStatus[]>([]);
   const [probing, setProbing] = useState(false);
-  const [loginState, setLoginState] = useState<{
-    profileId: string;
-    engine: LocalCliEngineId;
-  } | null>(null);
   const [kbScan, setKbScan] = useState<AgentKnowledgeScan>(emptyKnowledgeScan);
-  const loggingInEngine =
-    loginState?.profileId === deps.activeProfileId ? loginState.engine : null;
 
   const warnErr = useCallback(
     (err: unknown) =>
@@ -48,6 +43,12 @@ export function useAgentConfigActions(deps: AgentConfigDeps) {
       }),
     [deps],
   );
+
+  const login = useAgentLoginState({
+    activeProfileId: deps.activeProfileId,
+    onEnginesUpdated: setEngines,
+    onError: warnErr,
+  });
 
   const persistPatch = useCallback(
     async (patch: Partial<AppSettings>, reprobe = false) => {
@@ -136,33 +137,18 @@ export function useAgentConfigActions(deps: AgentConfigDeps) {
     }
   }, [persistPatch]);
 
-  const startLogin = useCallback(
-    async (engine: LocalCliEngineId) => {
-      setLoginState({ profileId: deps.activeProfileId, engine });
-      try {
-        await agentApi.startEngineLogin(engine);
-        setEngines(await agentApi.probeEngines());
-      } catch (err) {
-        warnErr(err);
-      } finally {
-        setLoginState(null);
-      }
-    },
-    [deps.activeProfileId, warnErr],
-  );
-
   const setEngineModel = useCallback(
     (engine: LocalCliEngineId, model: string) => {
       const cleaned = model.trim();
-      return persistPatch(
+      const key =
         engine === "codex"
-          ? { agentCodexModel: cleaned }
+          ? "agentCodexModel"
           : engine === "codebuddy"
-            ? { agentCodebuddyModel: cleaned }
+            ? "agentCodebuddyModel"
             : engine === "claude"
-              ? { agentClaudeModel: cleaned }
-              : { agentAgyModel: cleaned },
-      );
+              ? "agentClaudeModel"
+              : "agentAgyModel";
+      return persistPatch({ [key]: cleaned });
     },
     [persistPatch],
   );
@@ -170,7 +156,8 @@ export function useAgentConfigActions(deps: AgentConfigDeps) {
   return {
     engines,
     probing,
-    loggingInEngine,
+    loggingInEngine: login.loggingInEngine,
+    loginAuthUrl: login.loginAuthUrl,
     kbScan,
     refreshProbe,
     setActiveEngine,
@@ -180,6 +167,7 @@ export function useAgentConfigActions(deps: AgentConfigDeps) {
     setEngineModel,
     pickKnowledgeDir,
     clearKnowledgeDir,
-    startLogin,
+    startLogin: login.startLogin,
+    cancelLogin: login.cancelLogin,
   };
 }
