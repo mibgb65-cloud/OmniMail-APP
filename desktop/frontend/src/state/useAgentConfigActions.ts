@@ -15,6 +15,7 @@ import type {
   AgentCredentialMode,
   AgentEngineId,
   AppSettings,
+  CodebuddyAuthMode,
 } from "../types/settings";
 
 export interface AgentConfigDeps {
@@ -39,6 +40,30 @@ export function useAgentConfigActions(deps: AgentConfigDeps) {
   const loggingInEngine =
     loginState?.profileId === deps.activeProfileId ? loginState.engine : null;
 
+  const warnErr = useCallback(
+    (err: unknown) =>
+      deps.pushToast({
+        tone: "warning",
+        title: parseBackendError(err).message,
+      }),
+    [deps],
+  );
+
+  const persistPatch = useCallback(
+    async (patch: Partial<AppSettings>, reprobe = false) => {
+      deps.applySettingsFromBackend(patch);
+      try {
+        await profileApi.updateAppSettings(patch);
+        if (reprobe) setEngines(await agentApi.probeEngines());
+        return true;
+      } catch (err) {
+        warnErr(err);
+        return false;
+      }
+    },
+    [deps, warnErr],
+  );
+
   const refreshProbe = useCallback(async () => {
     setProbing(true);
     try {
@@ -60,57 +85,39 @@ export function useAgentConfigActions(deps: AgentConfigDeps) {
   }, [deps.activeProfileId, refreshProbe]);
 
   const setActiveEngine = useCallback(
-    async (engine: AgentEngineId) => {
-      const patch: Partial<AppSettings> = isLocalCliEngine(engine)
-        ? { agentActiveEngine: engine, agentDefaultCliEngine: engine }
-        : { agentActiveEngine: engine };
-      deps.applySettingsFromBackend(patch);
-      try {
-        await profileApi.updateAppSettings(patch);
-      } catch (err) {
-        deps.pushToast({
-          tone: "warning",
-          title: parseBackendError(err).message,
-        });
-      }
-    },
-    [deps],
+    (engine: AgentEngineId) =>
+      persistPatch(
+        isLocalCliEngine(engine)
+          ? { agentActiveEngine: engine, agentDefaultCliEngine: engine }
+          : { agentActiveEngine: engine },
+      ),
+    [persistPatch],
   );
 
   const setDefaultCliEngine = useCallback(
-    async (engine: LocalCliEngineId) => {
-      const patch: Partial<AppSettings> = isLocalCliEngine(
-        deps.settings.agentActiveEngine,
-      )
-        ? { agentDefaultCliEngine: engine, agentActiveEngine: engine }
-        : { agentDefaultCliEngine: engine };
-      deps.applySettingsFromBackend(patch);
-      try {
-        await profileApi.updateAppSettings(patch);
-      } catch (err) {
-        deps.pushToast({
-          tone: "warning",
-          title: parseBackendError(err).message,
-        });
-      }
-    },
-    [deps],
+    (engine: LocalCliEngineId) =>
+      persistPatch(
+        isLocalCliEngine(deps.settings.agentActiveEngine)
+          ? { agentDefaultCliEngine: engine, agentActiveEngine: engine }
+          : { agentDefaultCliEngine: engine },
+      ),
+    [deps.settings.agentActiveEngine, persistPatch],
   );
 
   const setCredentialMode = useCallback(
-    async (mode: AgentCredentialMode) => {
-      deps.applySettingsFromBackend({ agentCredentialMode: mode });
-      try {
-        await profileApi.updateAppSettings({ agentCredentialMode: mode });
-        setEngines(await agentApi.probeEngines());
-      } catch (err) {
-        deps.pushToast({
-          tone: "warning",
-          title: parseBackendError(err).message,
-        });
-      }
+    (mode: AgentCredentialMode) =>
+      persistPatch({ agentCredentialMode: mode }, true),
+    [persistPatch],
+  );
+
+  const setCodebuddyAuthConfig = useCallback(
+    (mode: CodebuddyAuthMode, endpoint?: string) => {
+      const patch: Partial<AppSettings> = { agentCodebuddyAuthMode: mode };
+      if (endpoint !== undefined)
+        patch.agentCodebuddyEndpoint = endpoint.trim();
+      return persistPatch(patch, true);
     },
-    [deps],
+    [persistPatch],
   );
 
   const pickKnowledgeDir = useCallback(async () => {
@@ -119,25 +126,15 @@ export function useAgentConfigActions(deps: AgentConfigDeps) {
       setKbScan(next);
       deps.applySettingsFromBackend({ agentKnowledgeDir: next.dir });
     } catch (err) {
-      deps.pushToast({
-        tone: "warning",
-        title: parseBackendError(err).message,
-      });
+      warnErr(err);
     }
-  }, [deps]);
+  }, [deps, warnErr]);
 
   const clearKnowledgeDir = useCallback(async () => {
-    try {
-      await profileApi.updateAppSettings({ agentKnowledgeDir: "" });
-      deps.applySettingsFromBackend({ agentKnowledgeDir: "" });
+    if (await persistPatch({ agentKnowledgeDir: "" })) {
       setKbScan(emptyKnowledgeScan());
-    } catch (err) {
-      deps.pushToast({
-        tone: "warning",
-        title: parseBackendError(err).message,
-      });
     }
-  }, [deps]);
+  }, [persistPatch]);
 
   const startLogin = useCallback(
     async (engine: LocalCliEngineId) => {
@@ -146,39 +143,28 @@ export function useAgentConfigActions(deps: AgentConfigDeps) {
         await agentApi.startEngineLogin(engine);
         setEngines(await agentApi.probeEngines());
       } catch (err) {
-        deps.pushToast({
-          tone: "warning",
-          title: parseBackendError(err).message,
-        });
+        warnErr(err);
       } finally {
         setLoginState(null);
       }
     },
-    [deps],
+    [deps.activeProfileId, warnErr],
   );
 
   const setEngineModel = useCallback(
-    async (engine: LocalCliEngineId, model: string) => {
+    (engine: LocalCliEngineId, model: string) => {
       const cleaned = model.trim();
-      const patch: Partial<AppSettings> =
+      return persistPatch(
         engine === "codex"
           ? { agentCodexModel: cleaned }
           : engine === "codebuddy"
             ? { agentCodebuddyModel: cleaned }
             : engine === "claude"
               ? { agentClaudeModel: cleaned }
-              : { agentAgyModel: cleaned };
-      deps.applySettingsFromBackend(patch);
-      try {
-        await profileApi.updateAppSettings(patch);
-      } catch (err) {
-        deps.pushToast({
-          tone: "warning",
-          title: parseBackendError(err).message,
-        });
-      }
+              : { agentAgyModel: cleaned },
+      );
     },
-    [deps],
+    [persistPatch],
   );
 
   return {
@@ -190,6 +176,7 @@ export function useAgentConfigActions(deps: AgentConfigDeps) {
     setActiveEngine,
     setDefaultCliEngine,
     setCredentialMode,
+    setCodebuddyAuthConfig,
     setEngineModel,
     pickKnowledgeDir,
     clearKnowledgeDir,

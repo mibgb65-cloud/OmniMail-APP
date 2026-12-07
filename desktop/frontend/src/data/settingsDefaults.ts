@@ -55,6 +55,8 @@ export const INITIAL_SETTINGS: AppSettings = {
   agentClaudeModel: "",
   agentAgyModel: "",
   agentCodebuddyModel: "",
+  agentCodebuddyAuthMode: "internal",
+  agentCodebuddyEndpoint: "",
   autoReply: {
     enabled: false,
     accountId: "acc-gmail",

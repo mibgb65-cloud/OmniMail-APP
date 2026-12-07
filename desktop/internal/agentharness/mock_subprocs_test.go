@@ -172,29 +172,3 @@ func runMockClaudeProcess() {
 	_ = enc.Encode(map[string]any{"type": "stream_event", "session_id": "claude-sess-42", "event": map[string]any{"delta": map[string]string{"type": "text_delta", "text": reply}}})
 	_ = enc.Encode(map[string]any{"type": "result", "session_id": "claude-sess-42", "result": reply})
 }
-
-func runMockCodeBuddyACP() {
-	sc := bufio.NewScanner(os.Stdin)
-	enc := json.NewEncoder(os.Stdout)
-	unauth := os.Getenv("MOCK_CBC_UNAUTH") == "1"
-	for sc.Scan() {
-		var req rpcEnvelope
-		if json.Unmarshal(sc.Bytes(), &req) != nil || req.Method == "" {
-			continue
-		}
-		switch req.Method {
-		case "initialize":
-			_ = enc.Encode(map[string]any{"jsonrpc": "2.0", "id": req.ID, "result": map[string]any{"protocolVersion": 1}})
-		case "session/new":
-			if unauth {
-				_ = enc.Encode(map[string]any{"jsonrpc": "2.0", "id": req.ID, "error": map[string]any{"code": -32000, "message": "Authentication required"}})
-			} else {
-				_ = enc.Encode(map[string]any{"jsonrpc": "2.0", "id": req.ID, "result": map[string]string{"sessionId": "cbc-acp-1"}})
-			}
-		case "authenticate":
-			_ = enc.Encode(map[string]any{"jsonrpc": "2.0", "method": "_codebuddy.ai/authUrl", "params": map[string]string{"authUrl": "https://copilot.tencent.com/login?platform=CLI&state=mock-state"}})
-			_ = enc.Encode(map[string]any{"jsonrpc": "2.0", "id": req.ID, "result": map[string]any{}})
-			return
-		}
-	}
-}

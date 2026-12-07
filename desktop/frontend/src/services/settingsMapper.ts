@@ -65,5 +65,12 @@ export function mapBackendSettings(raw: Partial<AppSettings>): AppSettings {
     agentCredentialMode:
       raw.agentCredentialMode === "isolated" ? "isolated" : "reuse_local",
     agentKnowledgeDir: raw.agentKnowledgeDir ?? "",
+    agentCodebuddyAuthMode:
+      raw.agentCodebuddyAuthMode === "selfhosted" ||
+      raw.agentCodebuddyAuthMode === "ioa" ||
+      raw.agentCodebuddyAuthMode === "external"
+        ? raw.agentCodebuddyAuthMode
+        : "internal",
+    agentCodebuddyEndpoint: raw.agentCodebuddyEndpoint ?? "",
   };
 }

@@ -57,6 +57,7 @@ export type OtpSettings = {
 export type OfflineRetentionDays = 0 | 30 | 90 | 180 | 365;
 export type AgentEngineId = "omni" | "codex" | "codebuddy" | "claude" | "agy";
 export type AgentCredentialMode = "reuse_local" | "isolated";
+export type CodebuddyAuthMode = "internal" | "selfhosted" | "ioa" | "external";
 
 export interface AppSettings extends ProxySettings, OtpSettings {
   theme: ThemeMode;
@@ -108,6 +109,8 @@ export interface AppSettings extends ProxySettings, OtpSettings {
   agentClaudeModel?: string;
   agentAgyModel?: string;
   agentCodebuddyModel?: string;
+  agentCodebuddyAuthMode?: CodebuddyAuthMode;
+  agentCodebuddyEndpoint?: string;
   oauthGoogleClientId?: string;
   oauthOutlookClientId?: string;
 }
