@@ -15,9 +15,12 @@
   min-height: 0;
 }
 
-.fade-scroll {
+:where(.fade-scroll) {
   --scroll-padding: 0;
   --scroll-gap: 0;
+}
+
+.fade-scroll {
   flex: 1 1 auto;
   display: flex;
   flex-direction: column;
@@ -46,8 +49,8 @@
   align-self: stretch;
   display: flex;
   flex-direction: column;
-  padding: var(--scroll-padding);
-  gap: var(--scroll-gap);
+  padding: var(--scroll-padding, 0);
+  gap: var(--scroll-gap, 0);
   min-width: 0;
 }
 
