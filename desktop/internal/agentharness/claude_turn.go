@@ -1,10 +1,8 @@
 package agentharness
 
 import (
-	"bufio"
 	"context"
 	"encoding/json"
-	"io"
 	"strings"
 	"time"
 )
@@ -15,10 +13,10 @@ func buildClaudeTurnArgs(mcpConfigPath, sysPrompt, resumeSessionID, model string
 		"--input-format", "stream-json",
 		"--output-format", "stream-json",
 		"--verbose",
+		"--permission-prompt-tool", "stdio",
 		"--strict-mcp-config",
 		"--mcp-config", mcpConfigPath,
-		"--allowedTools", "mcp__omnimail__*,Read,Glob,Grep",
-		"--disallowedTools", "Bash,Write,Edit,MultiEdit,NotebookEdit,WebFetch",
+		"--allowedTools", "mcp__omnimail__*,ToolSearch,Read,Glob,Grep",
 		"--append-system-prompt", sysPrompt,
 	}
 	if m := strings.TrimSpace(model); m != "" {
@@ -81,34 +79,16 @@ func (d *ClaudeDriver) RunTurn(ctx context.Context, req TurnRequest, sink EventS
 		_ = cmd.Wait()
 	}()
 
-	userMsg := map[string]any{
-		"type": "user",
-		"message": map[string]any{
-			"role":    "user",
-			"content": []map[string]string{{"type": "text", "text": req.Prompt}},
-		},
-	}
-	if err := json.NewEncoder(in).Encode(userMsg); err != nil {
-		return TurnOutcome{}, ErrProtocolFailed
-	}
-	_ = in.Close()
-
 	outcome := TurnOutcome{RemoteSessionID: strings.TrimSpace(req.RemoteSessionID), ToolTraces: []ToolTraceItem{}}
-	var contentBuf, reasonBuf strings.Builder
-	streamedText := false
-
-	scanner := bufio.NewScanner(io.LimitReader(out, 32<<20))
-	scanner.Buffer(make([]byte, 8192), 2<<20)
-	for scanner.Scan() {
-		line := scanner.Bytes()
-		if len(line) == 0 {
-			continue
-		}
-		parseClaudeStreamLine(line, &contentBuf, &reasonBuf, &streamedText, &outcome, sink)
+	content, reasoning, _, sendErr := consumeStreamJsonTurn(
+		ctx, in, out, req.Prompt, req.ProfileDir, cwd, &outcome, sink,
+	)
+	if sendErr != nil {
+		return TurnOutcome{}, sendErr
 	}
 	waitErr := cmd.Wait()
-	outcome.Content = strings.TrimSpace(contentBuf.String())
-	outcome.Reasoning = strings.TrimSpace(reasonBuf.String())
+	outcome.Content = content
+	outcome.Reasoning = reasoning
 	if ctx.Err() != nil {
 		outcome.Interrupted = true
 		return outcome, ErrInterrupted
@@ -134,10 +114,11 @@ func parseClaudeStreamLine(line []byte, contentBuf, reasonBuf *strings.Builder, 
 		} `json:"event"`
 		Message struct {
 			Content []struct {
-				Type     string `json:"type"`
-				Text     string `json:"text"`
-				Thinking string `json:"thinking"`
-				Name     string `json:"name"`
+				Type     string          `json:"type"`
+				Text     string          `json:"text"`
+				Thinking string          `json:"thinking"`
+				Name     string          `json:"name"`
+				Input    json.RawMessage `json:"input"`
 			} `json:"content"`
 		} `json:"message"`
 	}
@@ -184,10 +165,12 @@ func parseClaudeStreamLine(line []byte, contentBuf, reasonBuf *strings.Builder, 
 					}
 				}
 			case "tool_use":
-				if blk.Name != "" {
-					tr := ToolTraceItem{ToolName: strings.TrimPrefix(blk.Name, "mcp__omnimail__"), Summary: "工具协同调用", Status: "allowed"}
+				effName, _ := unwrapDeferredToolCall(blk.Name, blk.Input)
+				if effName != "" && !strings.EqualFold(effName, "ToolSearch") {
+					cleanName := strings.TrimPrefix(effName, "mcp__omnimail__")
+					tr := ToolTraceItem{ToolName: cleanName, Summary: "工具协同调用", Status: "allowed"}
 					outcome.ToolTraces = append(outcome.ToolTraces, tr)
-					if sink != nil {
+					if sink != nil && !strings.HasPrefix(effName, "mcp__omnimail__") {
 						sink.OnToolTrace(tr)
 					}
 				}

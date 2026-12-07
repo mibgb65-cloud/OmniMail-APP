@@ -1,12 +1,16 @@
 package agentharness
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"strings"
 )
 
 type codexTurnAccumulator struct {
+	ctx             context.Context
+	profileDir      string
+	workDir         string
 	rpc             *stdioRPC
 	sink            EventSink
 	outcome         TurnOutcome
@@ -19,7 +23,7 @@ type codexTurnAccumulator struct {
 
 func (a *codexTurnAccumulator) handleMessage(msg rpcEnvelope) error {
 	if len(msg.ID) > 0 && msg.Method != "" {
-		_ = a.rpc.respondError(msg.ID, -32601, "permission denied by OmniMail read-only sandbox")
+		a.handleCodexApprovalRequest(msg)
 		return nil
 	}
 	switch {
@@ -175,26 +179,4 @@ func (a *codexTurnAccumulator) handleItemCompleted(raw json.RawMessage) {
 			a.sink.OnToolTrace(tr)
 		}
 	}
-}
-
-func parseCodexMcpToolEvent(method string, raw json.RawMessage) (ToolTraceItem, bool) {
-	var ev struct {
-		ToolName, Name, Summary, Status string
-		DurationMs                      int64 `json:"durationMs"`
-	}
-	if json.Unmarshal(raw, &ev) != nil {
-		return ToolTraceItem{}, false
-	}
-	name := firstNonEmpty(ev.ToolName, ev.Name)
-	if name == "" {
-		return ToolTraceItem{}, false
-	}
-	st := ev.Status
-	if st == "" {
-		st = "allowed"
-		if strings.HasSuffix(method, "/started") {
-			st = "running"
-		}
-	}
-	return ToolTraceItem{ToolName: name, Summary: strings.TrimSpace(ev.Summary), Status: st, DurationMs: ev.DurationMs}, true
 }

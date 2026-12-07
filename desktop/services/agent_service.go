@@ -41,10 +41,12 @@ type AgentService struct {
 	win     *application.WebviewWindow
 	drivers map[string]agentharness.Driver
 
-	mu          sync.Mutex
-	turnCancels map[string]context.CancelFunc
-	logins      map[string]activeLoginEntry
-	traceBufs   map[string][]agentharness.ToolTraceItem
+	mu            sync.Mutex
+	turnCancels   map[string]context.CancelFunc
+	logins        map[string]activeLoginEntry
+	traceBufs     map[string][]agentharness.ToolTraceItem
+	permWaiters   map[string]*pendingPermWaiter
+	sessionGrants map[string]bool
 }
 
 func NewAgentService(mgr *profilemgr.Manager, mcpMgr *mcpserver.Manager, bus *events.Bus) *AgentService {
@@ -58,9 +60,11 @@ func NewAgentService(mgr *profilemgr.Manager, mcpMgr *mcpserver.Manager, bus *ev
 			"claude":    agentharness.NewClaudeDriver(),
 			"agy":       agentharness.NewAntigravityDriver(),
 		},
-		turnCancels: make(map[string]context.CancelFunc),
-		logins:      make(map[string]activeLoginEntry),
-		traceBufs:   make(map[string][]agentharness.ToolTraceItem),
+		turnCancels:   make(map[string]context.CancelFunc),
+		logins:        make(map[string]activeLoginEntry),
+		traceBufs:     make(map[string][]agentharness.ToolTraceItem),
+		permWaiters:   make(map[string]*pendingPermWaiter),
+		sessionGrants: make(map[string]bool),
 	}
 	if bus != nil {
 		bus.Subscribe(svc.onBusEvent)
@@ -107,6 +111,8 @@ func (s *AgentService) abortAllActive() {
 		delete(s.logins, id)
 	}
 	s.traceBufs = make(map[string][]agentharness.ToolTraceItem)
+	s.permWaiters = make(map[string]*pendingPermWaiter)
+	s.sessionGrants = make(map[string]bool)
 	s.mu.Unlock()
 	for _, fn := range cancels {
 		fn()

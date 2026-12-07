@@ -47,6 +47,7 @@ func (s *AgentService) DeleteSession(sessionID string) error {
 	if err != nil {
 		return err
 	}
+	s.clearSessionGrants(sess.Meta.ID, sessionID)
 	return agentharness.DeleteSession(sess.DB, sessionID)
 }
 

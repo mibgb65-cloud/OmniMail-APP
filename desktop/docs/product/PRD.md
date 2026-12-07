@@ -4,7 +4,7 @@ OmniMail 是一款开源、无云端登录、本地优先（Local-First）的多
 
 ## 当前已实现验收范围
 
-- **多智能体统一接入、MCP 可视化 UI 遥控与邮件技能闭环（#66）**：右侧升级为跨全工作区视图（邮件列表、对话收件箱、日历、通讯录，`Ctrl+J` / `Cmd+J` 随时唤起）的「智能体协同中枢」，支持在原有 `Omni AI`（BYOK 毫秒级自动摘要与单封拟稿问答）与本地桌面三引擎 `Codex · RPC`（`codex app-server`）、`Claude`（`claude -p stream-json`）、`Agy · ACP`（`agy acp`）间一键切换；默认复用本机已登录订阅态，可选独立隔离沙箱目录与侧栏一键 OAuth 授权，并支持按工作空间绑定只读知识库目录（`.md/.pdf/.txt/.csv` 与 `.omnimail/skills/*.md`）及 `/triage`、`/reply-with-kb`、`/schedule`、`/batch-draft` 四项内置邮件技能。内置 MCP 服务为会话签发内存态临时令牌（外置 MCP 未开启时按需在 `127.0.0.1:0` 内部监听、硬性隔离 OTP 明文、发信 100% 强制进入 `McpSendApprovalDock` 人工审批），新增工作区上下文感知、跨屏丝滑跳转、收件箱聚焦高亮、预填弹出写信窗（含内联会议邀请）与本地日历读写 6 个协同工具，全程落审计日志并在侧栏实时展示可折叠推理与工具轨迹。详见 [ADR-004](../decisions/ADR-004-multi-agent-copilot-mcp.md)。
+- **多智能体统一接入、MCP 可视化 UI 遥控与邮件技能闭环（#66）**：右侧升级为跨全工作区视图（邮件列表、对话收件箱、日历、通讯录，`Ctrl+J` / `Cmd+J` 随时唤起）的「智能体协同中枢」，支持在原有 `Omni AI`（BYOK 毫秒级自动摘要与单封拟稿问答）与本地桌面三引擎 `Codex · RPC`（`codex app-server`）、`Claude`（`claude -p stream-json`）、`Agy · ACP`（`agy acp`）间一键切换；默认复用本机已登录订阅态，可选独立隔离沙箱目录与侧栏一键 OAuth 授权，并支持按工作空间绑定只读知识库目录（`.md/.pdf/.txt/.csv` 与 `.omnimail/skills/*.md`）及 `/triage`、`/reply-with-kb`、`/schedule`、`/batch-draft` 四项内置邮件技能。内置 MCP 服务为会话签发内存态临时令牌（外置 MCP 未开启时按需在 `127.0.0.1:0` 内部监听、硬性隔离 OTP 明文、发信 100% 强制进入 `McpSendApprovalDock` 人工审批），内置协同工具（含 WorkBuddy `DeferExecuteTool` 延迟加载）零阻碍直通，额外外部工具请求支持直接在侧栏内联卡片点击「允许本次 / 本会话允许 / 拒绝」，新增工作区上下文感知、跨屏丝滑跳转、收件箱聚焦高亮、预填弹出写信窗（含内联会议邀请）与本地日历读写 6 个协同工具，全程落审计日志并在侧栏实时展示可折叠推理与工具轨迹。详见 [ADR-004](../decisions/ADR-004-multi-agent-copilot-mcp.md)。
 
 - **日历邀请与本地日程（#55）**：侧栏「日历与日程」支持周时间轴、月视图和议程，按邮箱、AI 提取或本地日程筛选。写信可附会议邀请，IMAP/JMAP 收件可展示邀请卡、回复参会状态及追踪改期和取消。无 `.ics` 的邮件可由用户确认后交给配置的 AI 服务提取，审核后才加入本地日历。详见[日历与日程](calendar.md)。
 

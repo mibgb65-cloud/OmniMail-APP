@@ -83,7 +83,7 @@ func (d *AntigravityDriver) RunTurn(ctx context.Context, req TurnRequest, sink E
 	}()
 
 	onEvent := func(msg rpcEnvelope) error {
-		return handleAgyEnvelope(rpc, msg, &contentBuf, &reasonBuf, &outcome, sink)
+		return handleAgyEnvelope(ctx, rpc, msg, req.ProfileDir, cwd, &contentBuf, &reasonBuf, &outcome, sink)
 	}
 
 	var promptRes struct {

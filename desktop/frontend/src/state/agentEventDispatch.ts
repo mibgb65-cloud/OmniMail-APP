@@ -6,6 +6,8 @@ export const AGENT_EVENT_TOOL_TRACE = "omnimail:agent:tool-trace";
 export const AGENT_EVENT_UI_NAVIGATE = "omnimail:agent:ui-navigate";
 export const AGENT_EVENT_UI_HIGHLIGHT = "omnimail:agent:ui-highlight";
 export const AGENT_EVENT_LOGIN_URL = "omnimail:agent:login-url";
+export const AGENT_EVENT_PERM_REQUEST = "omnimail:agent:permission-request";
+export const AGENT_EVENT_PERM_RESOLVED = "omnimail:agent:permission-resolved";
 export const AGENT_EVENT_OPEN_DRAFT = "omnimail:mcp:open-draft";
 
 export interface AgentLoginUrlEvent {

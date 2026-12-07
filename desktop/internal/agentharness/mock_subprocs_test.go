@@ -150,7 +150,14 @@ func runMockClaudeProcess() {
 			}
 		}
 	}
-	_, _ = io.ReadAll(os.Stdin)
+	if os.Getenv("MOCK_STREAM_PERM_REQ") == "1" {
+		runMockStreamPermProcess(cfgPath)
+		return
+	}
+	sc := bufio.NewScanner(os.Stdin)
+	if !sc.Scan() {
+		return
+	}
 	if os.Getenv("MOCK_CBC_UNAUTH") == "1" {
 		enc := json.NewEncoder(os.Stdout)
 		_ = enc.Encode(map[string]any{"type": "assistant", "session_id": "cbc-unauth", "message": map[string]any{"content": []map[string]string{{"type": "text", "text": "Authentication required. Please use /login command to sign in to your account"}}}})

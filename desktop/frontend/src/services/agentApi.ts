@@ -10,7 +10,9 @@ import { isWailsDesktop } from "../state/storageHelpers";
 import type {
   AgentEngineStatus,
   AgentKnowledgeScan,
+  AgentPermissionDecision,
   AgentSession,
+  AgentToolPermissionRequest,
   AgentTurn,
   AgentWorkspaceSnapshot,
   LocalCliEngineId,
@@ -168,5 +170,16 @@ export const agentApi = {
   async syncWorkspaceContext(snapshot: AgentWorkspaceSnapshot): Promise<void> {
     if (!isWailsDesktop()) return;
     await AgentService.SyncWorkspaceContext(snapshot);
+  },
+  async resolveToolPermission(
+    requestId: string,
+    decision: AgentPermissionDecision,
+  ): Promise<void> {
+    if (!isWailsDesktop()) return;
+    await AgentService.ResolveToolPermission(requestId, decision);
+  },
+  async listPendingToolPermissions(): Promise<AgentToolPermissionRequest[]> {
+    if (!isWailsDesktop()) return [];
+    return (await AgentService.ListPendingToolPermissions()) ?? [];
   },
 };

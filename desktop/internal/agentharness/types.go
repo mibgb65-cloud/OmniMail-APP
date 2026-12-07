@@ -56,6 +56,25 @@ type EventSink interface {
 	OnToolTrace(trace ToolTraceItem)
 }
 
+type PermissionDecision string
+
+const (
+	PermissionAllowOnce    PermissionDecision = "allow_once"
+	PermissionAllowSession PermissionDecision = "allow_session"
+	PermissionDeny         PermissionDecision = "deny"
+)
+
+type ToolPermissionRequest struct {
+	ToolName  string
+	Summary   string
+	Detail    string
+	RiskLevel string // "normal" | "elevated"
+}
+
+type PermissionPrompter interface {
+	RequestToolPermission(ctx context.Context, req ToolPermissionRequest) PermissionDecision
+}
+
 type TurnRequest struct {
 	SessionID       string
 	TurnID          string

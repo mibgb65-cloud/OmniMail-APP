@@ -1,6 +1,7 @@
 package agentharness
 
 import (
+	"context"
 	"encoding/json"
 	"strings"
 )
@@ -45,14 +46,17 @@ func agyEnsureSession(rpc *stdioRPC, req TurnRequest, cwd string) (string, error
 	return applyModel(newRes.SessionID), nil
 }
 
-func handleAgyEnvelope(rpc *stdioRPC, msg rpcEnvelope, contentBuf, reasonBuf *strings.Builder, outcome *TurnOutcome, sink EventSink) error {
+func handleAgyEnvelope(ctx context.Context, rpc *stdioRPC, msg rpcEnvelope, profileDir, workDir string, contentBuf, reasonBuf *strings.Builder, outcome *TurnOutcome, sink EventSink) error {
 	if msg.Method == "session/request_permission" && len(msg.ID) > 0 {
-		optID, allowed := isAllowedOmnimailPermission(msg.Params)
+		optID, allowed, toolName, denyMsg := resolveAgyPermissionOption(ctx, sink, msg.Params, profileDir, workDir)
 		_ = rpc.respondResult(msg.ID, map[string]any{
 			"outcome": map[string]string{"outcome": "selected", "optionId": optID},
 		})
 		if !allowed {
-			tr := ToolTraceItem{ToolName: "permission_guard", Summary: "已拒绝非 omnimail 原生写盘/命令请求", Status: "denied"}
+			if denyMsg == "" {
+				denyMsg = "已拒绝非 omnimail 原生写盘/命令请求"
+			}
+			tr := ToolTraceItem{ToolName: toolName, Summary: denyMsg, Status: "denied"}
 			outcome.ToolTraces = append(outcome.ToolTraces, tr)
 			if sink != nil {
 				sink.OnToolTrace(tr)

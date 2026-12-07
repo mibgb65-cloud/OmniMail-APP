@@ -93,6 +93,7 @@ export function useAgentTurnStreamEvents(params: {
   setTurnsBySession: Dispatch<SetStateAction<Record<string, AgentTurn[]>>>;
   setRunningTurn: Dispatch<SetStateAction<RunningTurnRef | null>>;
   onAuthExpired?: () => void;
+  onTurnDone?: (turnId: string) => void;
 }) {
   const {
     profileRef,
@@ -100,6 +101,7 @@ export function useAgentTurnStreamEvents(params: {
     setTurnsBySession,
     setRunningTurn,
     onAuthExpired,
+    onTurnDone,
   } = params;
 
   useEffect(() => {
@@ -112,6 +114,7 @@ export function useAgentTurnStreamEvents(params: {
           [ev.sessionId]: applyTurnDeltaToTurns(p[ev.sessionId] ?? [], ev),
         }));
         if (ev.status !== "running") {
+          onTurnDone?.(ev.turnId);
           setRunningTurn((cur) => (cur?.turnId === ev.turnId ? null : cur));
           if (
             ev.status === "failed" &&
@@ -147,6 +150,7 @@ export function useAgentTurnStreamEvents(params: {
     };
   }, [
     onAuthExpired,
+    onTurnDone,
     profileRef,
     runningRef,
     setRunningTurn,
