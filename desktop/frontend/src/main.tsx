@@ -1,7 +1,5 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import App from "./App";
-import { t } from "./i18n";
 import "./styles/tokens.css";
 import "./styles/jmap.css";
 import "./styles/base.css";
@@ -121,6 +119,8 @@ import "./styles/motion.css";
 import "./styles/motion-theme.css";
 import "./styles/splash.css";
 import "./styles/splash-motion.css";
+import App from "./App";
+import { t } from "./i18n";
 import "./styles/i18n-layout.css";
 import "./styles/responsive-laptop.css";
 import "./styles/responsive.css";
