@@ -84,14 +84,17 @@ export function ReaderSkeleton() {
 
 export function ReaderEmptyOrSkeleton({
   accountCount,
+  accountsHydrated = true,
   isInitialLoading,
 }: {
   accountCount: number;
+  accountsHydrated?: boolean;
   isInitialLoading: boolean;
 }) {
   const { t } = useI18n();
   const phase = resolveReaderViewPhase({
     accountCount,
+    accountsHydrated,
     isInitialLoading,
     hasSelectedMail: false,
   });

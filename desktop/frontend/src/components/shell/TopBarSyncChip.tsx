@@ -18,7 +18,8 @@ export function TopBarSyncChip() {
   const [showJustDone, setShowJustDone] = useState(false);
   const [popoverOpen, setPopoverOpen] = useState(false);
 
-  const hasNoAccount = accounts.length === 0;
+  const accountsHydrated = workspace.accountsHydrated ?? true;
+  const hasNoAccount = accountsHydrated && accounts.length === 0;
   const derived = deriveAccountSyncState(accounts);
   const isSyncing =
     !hasNoAccount && (manualSyncPending || derived.syncingAccounts.length > 0);
@@ -45,6 +46,7 @@ export function TopBarSyncChip() {
 
   const chipModel = buildSyncChipModel({
     accounts,
+    accountsHydrated,
     bannerMode,
     syncLabel,
     viewport,
@@ -91,6 +93,7 @@ export function TopBarSyncChip() {
           data-sync-tone={chipModel.tone}
           className="sync-status-chip"
           onClick={() => {
+            if (!accountsHydrated && accounts.length === 0) return;
             if (hasNoAccount) {
               workspace.setOverlay({ type: "add-account" });
               return;

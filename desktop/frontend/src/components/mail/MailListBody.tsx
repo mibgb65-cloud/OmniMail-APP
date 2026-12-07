@@ -45,6 +45,7 @@ export function MailListBody({
   const sentinelRef = useRef<HTMLDivElement>(null);
   const phase = resolveMailListViewPhase({
     accountCount: workspace.accounts.length,
+    accountsHydrated: workspace.accountsHydrated ?? true,
     isInitialLoading: mailStore.isInitialLoading,
     listError: mailStore.listError,
     itemCount: filteredMails.length,

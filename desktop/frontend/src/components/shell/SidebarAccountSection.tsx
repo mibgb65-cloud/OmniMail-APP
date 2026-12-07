@@ -6,7 +6,10 @@ import { ActionMenu } from "../common/ActionMenu";
 import { Icon } from "../common/Icon";
 import { AccountRenamePopover } from "./AccountRenamePopover";
 import { SidebarAccountRow } from "./SidebarAccountRow";
-import { SidebarAccountSectionHeader } from "./SidebarAccountSectionHeader";
+import {
+  SidebarAccountSectionHeader,
+  SidebarAccountSkeleton,
+} from "./SidebarAccountSectionHeader";
 import { useSidebarAccountsCollapse } from "./useSidebarAccountsCollapse";
 import { resolveSidebarAccountTitle } from "../../utils/accountDisplay";
 import { isWailsDesktop } from "../../state/storageHelpers";
@@ -50,6 +53,7 @@ export function SidebarAccountSection({
     workspace.activeProfileId,
     handleCollapsedChange,
   );
+  const accountsHydrated = workspace.accountsHydrated ?? true;
   const hasAccounts = accounts.length > 0;
   const effectiveCollapsed = hasAccounts && isCollapsed;
   const hasIssueAccount = accounts.some(
@@ -65,6 +69,7 @@ export function SidebarAccountSection({
       <SidebarAccountSectionHeader
         listId={listId}
         accountCount={accounts.length}
+        accountsHydrated={accountsHydrated}
         collapsed={effectiveCollapsed}
         hasIssueAccount={hasIssueAccount}
         activeAccount={activeAccount}
@@ -79,7 +84,9 @@ export function SidebarAccountSection({
         }}
       />
 
-      {!hasAccounts ? (
+      {!hasAccounts && !accountsHydrated ? (
+        <SidebarAccountSkeleton />
+      ) : !hasAccounts ? (
         <button
           type="button"
           className="account-empty-card"

@@ -159,6 +159,7 @@ export function useWorkspaceCollections() {
     profiles.find((p) => p.id === activeProfileId) ?? profiles[0] ?? null;
 
   return {
+    isDesktop: desktop,
     profiles,
     setProfiles,
     activeProfileId,

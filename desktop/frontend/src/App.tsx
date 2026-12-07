@@ -24,7 +24,7 @@ import {
 } from "./components/shell/WorkspaceStageSlot";
 import { useI18n } from "./i18n";
 import { AppProvider, useApp } from "./state/AppContext";
-import { ChatViewProvider } from "./state/ChatViewContext";
+import { ChatViewProvider, useOptionalChatView } from "./state/ChatViewContext";
 import { useLaunchSplash } from "./state/useLaunchSplash";
 import { usePlatformDomSync } from "./state/usePlatformDomSync";
 import { usePresence } from "./state/usePresence";
@@ -36,13 +36,42 @@ function blockChromeContextMenu(e: MouseEvent<HTMLElement>) {
 }
 
 function OmniMailShell() {
-  const { viewport, workspace, aiStore, toastStore, updateStore } = useApp();
+  const {
+    viewport,
+    workspace,
+    desktopBridge,
+    mailStore,
+    mailViewMode,
+    aiStore,
+    toastStore,
+    updateStore,
+  } = useApp();
+  const chatView = useOptionalChatView();
   const { t } = useI18n();
   const { isMac, dataPlatform, isFullscreen } = usePlatformDomSync(
     updateStore.buildInfo.platform,
   );
   const contactsNav = useContactsNavState();
-  const splash = useLaunchSplash(workspace.accounts.length);
+  const splashAccountCount =
+    workspace.accounts.length || (workspace.activeProfile?.accountCount ?? 0);
+  const isLockedBoot =
+    Boolean(workspace.activeProfile?.locked) ||
+    (workspace.overlay.type === "profile-manage" &&
+      workspace.overlay.mode === "unlock");
+  const primaryListReady =
+    workspace.screen !== "mail" ||
+    isLockedBoot ||
+    workspace.accounts.length === 0 ||
+    (mailViewMode === "chat"
+      ? Boolean(chatView?.listLoadedOnce)
+      : !mailStore.isInitialLoading);
+  const splash = useLaunchSplash({
+    accountCount: splashAccountCount,
+    workspaceReady:
+      (desktopBridge.bootstrapReady ?? true) &&
+      (workspace.accountsHydrated ?? true) &&
+      primaryListReady,
+  });
   const activeRoute = resolveStageRoute(workspace.screen);
 
   const isMailScreen = workspace.screen === "mail";
@@ -139,6 +168,7 @@ function OmniMailShell() {
           progress={splash.progress}
           isSlowLoad={splash.isSlowLoad}
           statusText={splash.statusText}
+          version={updateStore.buildInfo.version}
         />
       )}
     </div>

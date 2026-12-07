@@ -67,17 +67,18 @@ export function MailListPane({
       ),
     },
   );
-  const subtitle = mailStore.isInitialLoading
-    ? t("mailList.loadingEmailsSubtitle")
-    : activeAccount
-      ? t("mailList.accountSubtitle", {
-          tag: activeAccount.shortTag,
-          total: displayTotal,
-        })
-      : t("mailList.unifiedSubtitle", {
-          accounts: workspace.accounts.length,
-          unread: badgeCount,
-        });
+  const subtitle =
+    mailStore.isInitialLoading || workspace.accountsHydrated === false
+      ? t("mailList.loadingEmailsSubtitle")
+      : activeAccount
+        ? t("mailList.accountSubtitle", {
+            tag: activeAccount.shortTag,
+            total: displayTotal,
+          })
+        : t("mailList.unifiedSubtitle", {
+            accounts: workspace.accounts.length,
+            unread: badgeCount,
+          });
   const tabs: Array<{ id: MailFilterTab; label: string }> = [
     { id: "all", label: t("mailList.tabAll") },
     {

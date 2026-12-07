@@ -36,7 +36,6 @@ func OpenProfileDB(profileDir string) (*sql.DB, error) {
 	db.SetMaxOpenConns(4)
 	db.SetMaxIdleConns(2)
 	db.SetConnMaxLifetime(30 * time.Minute)
-
 	pragmas := []string{
 		"PRAGMA journal_mode = WAL;",
 		"PRAGMA synchronous = NORMAL;",
@@ -51,7 +50,6 @@ func OpenProfileDB(profileDir string) (*sql.DB, error) {
 			return nil, fmt.Errorf("初始化 SQLite PRAGMA 失败: %w", err)
 		}
 	}
-
 	if err := RunMigrations(db); err != nil {
 		_ = db.Close()
 		return nil, err
@@ -189,7 +187,12 @@ func RunMigrations(db *sql.DB) error {
 		}
 	}
 	if !hasMigrationVersion(db, agentHarnessMigrationVersion) {
-		return migrateAgentHarness(db)
+		if err := migrateAgentHarness(db); err != nil {
+			return err
+		}
+	}
+	if !hasMigrationVersion(db, accountSizeCoverMigrationVersion) {
+		return migrateAccountSizeCoverIndexes(db)
 	}
 	return nil
 }

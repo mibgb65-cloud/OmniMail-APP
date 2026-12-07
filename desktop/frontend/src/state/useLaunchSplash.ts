@@ -1,13 +1,18 @@
 import { useEffect, useState } from "react";
 import { CheckConnection } from "../../bindings/omnimail/desktopservice";
 import { useI18n } from "../i18n";
-import { profileApi } from "../services/backendClient";
 import { resolveLaunchSplashOptions } from "./launchSplashOptions";
 import { isWailsDesktop } from "./storageHelpers";
 
 export type SplashPhase = "waiting" | "active" | "exiting" | "done";
 
+export interface LaunchSplashParams {
+  accountCount: number;
+  workspaceReady?: boolean;
+}
+
 const MIN_HOLD_MS = 850;
+const MAX_WAIT_MS = 4000;
 const SLOW_THRESHOLD_MS = 2000;
 const STAGE_THREE_MS = 3200;
 const EXIT_MS = 260;
@@ -24,37 +29,41 @@ function waitMs(ms: number): Promise<void> {
   return new Promise((resolve) => window.setTimeout(resolve, ms));
 }
 
-async function runParallelBootInit(extraHoldMs: number): Promise<void> {
-  const tasks: Promise<unknown>[] = [];
+async function runMinSplashHold(extraHoldMs: number): Promise<void> {
+  const tasks: Promise<unknown>[] = [waitMs(MIN_HOLD_MS + extraHoldMs)];
   if (isWailsDesktop()) {
-    tasks.push(
-      Promise.race([
-        Promise.all([
-          CheckConnection().catch(() => ""),
-          profileApi.listProfiles().catch(() => null),
-        ]),
-        waitMs(3500),
-      ]),
-    );
+    tasks.push(Promise.race([CheckConnection().catch(() => ""), waitMs(1200)]));
   }
   if (typeof document !== "undefined" && document.fonts?.ready) {
     tasks.push(
       Promise.race([document.fonts.ready.catch(() => null), waitMs(600)]),
     );
   }
-  if (extraHoldMs > 0) tasks.push(waitMs(extraHoldMs));
   await Promise.all(tasks);
 }
 
-export function useLaunchSplash(accountCount: number) {
+export function useLaunchSplash(input: number | LaunchSplashParams) {
+  const accountCount = typeof input === "number" ? input : input.accountCount;
+  const workspaceReady =
+    typeof input === "number" ? true : (input.workspaceReady ?? true);
   const { t } = useI18n();
   const [boot] = useState(() => resolveLaunchSplashOptions(isHmrReload));
-  const [phase, setPhase] = useState<SplashPhase>(() =>
-    boot.skip ? "done" : "waiting",
-  );
+  const [visibleStarted, setVisibleStarted] = useState(false);
+  const [minHoldDone, setMinHoldDone] = useState(false);
+  const [forceRelease, setForceRelease] = useState(false);
+  const [exitDone, setExitDone] = useState(() => boot.skip);
   const [progress, setProgress] = useState(0.22);
   const [isSlowLoad, setIsSlowLoad] = useState(false);
   const [stageIndex, setStageIndex] = useState<0 | 1 | 2>(0);
+
+  const readyToReveal = minHoldDone && (workspaceReady || forceRelease);
+  const phase: SplashPhase = exitDone
+    ? "done"
+    : !visibleStarted
+      ? "waiting"
+      : readyToReveal
+        ? "exiting"
+        : "active";
 
   useEffect(() => {
     if (phase === "done") {
@@ -73,10 +82,9 @@ export function useLaunchSplash(accountCount: number) {
     let frame = 0;
     const startWhenVisible = () => {
       window.cancelAnimationFrame(frame);
-      // 普通启动时 WebView2 也可能短暂不可见；等窗口可见才开始播放并计时。
       if (document.visibilityState === "visible") {
         frame = window.requestAnimationFrame(() => {
-          if (document.visibilityState === "visible") setPhase("active");
+          if (document.visibilityState === "visible") setVisibleStarted(true);
         });
       }
     };
@@ -89,10 +97,8 @@ export function useLaunchSplash(accountCount: number) {
   }, [waitingForWindow]);
 
   useEffect(() => {
-    if (boot.skip || waitingForWindow) return;
+    if (boot.skip || !visibleStarted || exitDone) return;
     let cancelled = false;
-    const bootTs = performance.now();
-
     const t1 = window.setTimeout(() => {
       if (!cancelled) setProgress(0.58);
     }, 240);
@@ -108,31 +114,12 @@ export function useLaunchSplash(accountCount: number) {
     const stageThreeTimer = window.setTimeout(() => {
       if (!cancelled) setStageIndex(2);
     }, STAGE_THREE_MS);
+    const maxWaitTimer = window.setTimeout(() => {
+      if (!cancelled) setForceRelease(true);
+    }, MAX_WAIT_MS + boot.extraHoldMs);
 
-    let holdTimer = 0;
-    let exitTimer = 0;
-
-    void runParallelBootInit(boot.extraHoldMs).then(() => {
-      if (cancelled) return;
-      const elapsed = performance.now() - bootTs;
-      const remainHold = Math.max(0, MIN_HOLD_MS - elapsed);
-
-      holdTimer = window.setTimeout(() => {
-        if (cancelled) return;
-        setProgress(1);
-        setPhase("exiting");
-        const reduced =
-          window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ??
-          false;
-        exitTimer = window.setTimeout(
-          () => {
-            if (cancelled) return;
-            window.__OMNIMAIL_SPLASH_STATE__ = "done";
-            setPhase("done");
-          },
-          reduced ? REDUCED_EXIT_MS : EXIT_MS,
-        );
-      }, remainHold);
+    void runMinSplashHold(boot.extraHoldMs).then(() => {
+      if (!cancelled) setMinHoldDone(true);
     });
 
     return () => {
@@ -141,13 +128,31 @@ export function useLaunchSplash(accountCount: number) {
       window.clearTimeout(t2);
       window.clearTimeout(slowTimer);
       window.clearTimeout(stageThreeTimer);
-      window.clearTimeout(holdTimer);
-      window.clearTimeout(exitTimer);
+      window.clearTimeout(maxWaitTimer);
     };
-  }, [boot.extraHoldMs, boot.skip, waitingForWindow]);
+  }, [boot.extraHoldMs, boot.skip, exitDone, visibleStarted]);
 
+  const isExiting = phase === "exiting";
+  useEffect(() => {
+    if (!isExiting) return;
+    const reduced =
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+    const exitTimer = window.setTimeout(
+      () => {
+        window.__OMNIMAIL_SPLASH_STATE__ = "done";
+        setExitDone(true);
+      },
+      reduced ? REDUCED_EXIT_MS : EXIT_MS,
+    );
+    return () => window.clearTimeout(exitTimer);
+  }, [isExiting]);
+
+  const firstStageText =
+    accountCount > 0
+      ? t("topbar.splashLoadingAccounts", { count: accountCount })
+      : t("topbar.splashRestoringCache");
   const statusMessages: [string, string, string] = [
-    t("topbar.splashLoadingAccounts", { count: accountCount }),
+    firstStageText,
     t("topbar.splashRestoringCache"),
     t("topbar.splashCheckingKeyring"),
   ];
@@ -161,7 +166,7 @@ export function useLaunchSplash(accountCount: number) {
 
   return {
     phase,
-    progress,
+    progress: phase === "exiting" || phase === "done" ? 1 : progress,
     isSlowLoad,
     statusText: statusMessages[stageIndex],
     workspaceSplashState,
