@@ -130,10 +130,13 @@ func isPoisonedNoToolSession(db *sql.DB, sessionID string) bool {
 	}
 	sawRefusal := false
 	for _, t := range turns {
+		if t.Role == "assistant" && (strings.Contains(t.Content, "DeferExecuteTool") || strings.Contains(t.Content, "dontAsk")) {
+			return true
+		}
 		if len(t.ToolTraces) > 0 {
 			return false
 		}
-		if t.Role == "assistant" && (strings.Contains(t.Content, "无法读取") || strings.Contains(t.Content, "没有权限")) {
+		if t.Role == "assistant" && (strings.Contains(t.Content, "无法读取") || strings.Contains(t.Content, "没有权限") || strings.Contains(t.Content, "策略拦截")) {
 			sawRefusal = true
 		}
 	}

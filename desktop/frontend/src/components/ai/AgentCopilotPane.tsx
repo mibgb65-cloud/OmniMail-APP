@@ -151,6 +151,10 @@ export function AgentCopilotPane({
           >
             <AgentTurnList
               turns={agentStore.activeTurns}
+              pendingPermissions={agentStore.pendingPermissions}
+              onResolvePermission={(id, dec) =>
+                void agentStore.resolvePermission(id, dec)
+              }
               onOpenDraft={(id) => composeStore.openSavedDraft(id)}
               onFocusApproval={(id) => mcpStore.setFocusedApprovalId(id)}
               onQuickPrompt={(prompt, skillId) => {

@@ -1,12 +1,14 @@
 package events
 
 const (
-	AgentTurnDelta   = "omnimail:agent:turn-delta"
-	AgentToolTrace   = "omnimail:agent:tool-trace"
-	AgentUINavigate  = "omnimail:agent:ui-navigate"
-	AgentUIHighlight = "omnimail:agent:ui-highlight"
-	AgentLoginURL    = "omnimail:agent:login-url"
-	CalendarUpdated  = CalendarChanged
+	AgentTurnDelta          = "omnimail:agent:turn-delta"
+	AgentToolTrace          = "omnimail:agent:tool-trace"
+	AgentUINavigate         = "omnimail:agent:ui-navigate"
+	AgentUIHighlight        = "omnimail:agent:ui-highlight"
+	AgentLoginURL           = "omnimail:agent:login-url"
+	AgentPermissionRequest  = "omnimail:agent:permission-request"
+	AgentPermissionResolved = "omnimail:agent:permission-resolved"
+	CalendarUpdated         = CalendarChanged
 )
 
 type AgentTurnDeltaPayload struct {
@@ -60,4 +62,25 @@ type AgentLoginURLPayload struct {
 	ProfileID string `json:"profileId"`
 	Engine    string `json:"engine"`
 	AuthURL   string `json:"authUrl"`
+}
+
+type AgentPermissionRequestPayload struct {
+	RequestID string `json:"requestId"`
+	ProfileID string `json:"profileId"`
+	SessionID string `json:"sessionId"`
+	TurnID    string `json:"turnId"`
+	Engine    string `json:"engine"`
+	ToolName  string `json:"toolName"`
+	Summary   string `json:"summary"`
+	Detail    string `json:"detail,omitempty"`
+	RiskLevel string `json:"riskLevel"` // "normal" | "elevated"
+	CreatedAt int64  `json:"createdAt"`
+}
+
+type AgentPermissionResolvedPayload struct {
+	RequestID string `json:"requestId"`
+	ProfileID string `json:"profileId"`
+	SessionID string `json:"sessionId"`
+	TurnID    string `json:"turnId"`
+	Decision  string `json:"decision"` // "allow_once" | "allow_session" | "deny" | "expired"
 }

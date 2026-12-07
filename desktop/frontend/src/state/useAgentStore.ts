@@ -10,6 +10,7 @@ import {
   useAgentConfigActions,
   type AgentConfigDeps,
 } from "./useAgentConfigActions";
+import { useAgentPermissionPrompts } from "./useAgentPermissionPrompts";
 import {
   EMPTY_IDS,
   EMPTY_SESSIONS,
@@ -25,6 +26,8 @@ interface AgentStoreDeps extends AgentConfigDeps {
 
 export function useAgentStore(deps: AgentStoreDeps) {
   const config = useAgentConfigActions(deps);
+  const { pendingPermissions, resolvePermission, clearTurnPermissions } =
+    useAgentPermissionPrompts(deps.activeProfileId);
   const [prevProfileId, setPrevProfileId] = useState(deps.activeProfileId);
   const [sessionsByEngine, setSessionsByEngine] = useState(EMPTY_SESSIONS);
   const [activeSessionByEngine, setActiveSessionByEngine] = useState(EMPTY_IDS);
@@ -70,6 +73,7 @@ export function useAgentStore(deps: AgentStoreDeps) {
     setTurnsBySession,
     setRunningTurn,
     onAuthExpired: config.refreshProbe,
+    onTurnDone: clearTurnPermissions,
   });
   const startNewSession = useCallback(async () => {
     if (!isLocalCliEngine(activeEngine)) return;
@@ -159,6 +163,7 @@ export function useAgentStore(deps: AgentStoreDeps) {
 
   const cancelActiveTurn = useCallback(async () => {
     if (!runningTurn) return;
+    clearTurnPermissions(runningTurn.turnId);
     await agentApi.cancelTurn(runningTurn.turnId);
     setTurnsBySession((p) => ({
       ...p,
@@ -167,7 +172,7 @@ export function useAgentStore(deps: AgentStoreDeps) {
       ),
     }));
     setRunningTurn(null);
-  }, [runningTurn]);
+  }, [clearTurnPermissions, runningTurn]);
 
   const activeSessionId = isLocalCliEngine(activeEngine)
     ? activeSessionByEngine[activeEngine]
@@ -190,6 +195,8 @@ export function useAgentStore(deps: AgentStoreDeps) {
     activeSessionId,
     activeTurns: activeSessionId ? (turnsBySession[activeSessionId] ?? []) : [],
     runningTurn,
+    pendingPermissions,
+    resolvePermission,
     mcpSessionLive,
     resetSessions,
     startNewSession,

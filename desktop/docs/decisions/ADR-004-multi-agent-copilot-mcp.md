@@ -13,7 +13,7 @@ OmniMail 需要将用户本机已安装的三大桌面级智能体 CLI（OpenAI 
 ## 决定
 
 1. **四引擎并存与职责分层**：保留原有 `Omni AI`（BYOK 云端/Ollama）负责毫秒级自动摘要、保真翻译与写信选中润色；新增 `Codex`（`codex app-server` 双向 JSON-RPC over `stdio`）、`Claude`（`claude -p --input-format stream-json --output-format stream-json` NDJSON + `0600` 临时 `--mcp-config`）与 `Antigravity`（`agy acp` 标准 ACP JSON-RPC 2.0 over `stdio`）三款多步工具智能体驱动。
-2. **双模凭据策略与强进程回收**：默认采用 `reuse_local` 零配置复用本机 CLI 登录态，可选切换 `isolated` 空间隔离 HOME 目录并支持侧栏唤起官方登录；子进程禁止经过 Shell 拼接，Windows 绑定 `JobObject`（`JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE` + `CREATE_NO_WINDOW`），Unix 绑定独立进程组（`Setpgid`），工作目录锁定在只读知识库目录或空间内空目录，禁用原生 Bash/写文件工具。
+2. **双模凭据策略、内联按需工具审批与强进程回收**：默认采用 `reuse_local` 零配置复用本机 CLI 登录态，可选切换 `isolated` 空间隔离 HOME 目录并支持侧栏唤起官方登录；子进程禁止经过 Shell 拼接，Windows 绑定 `JobObject`（`JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE` + `CREATE_NO_WINDOW`），Unix 绑定独立进程组（`Setpgid`），工作目录锁定在知识库目录或空间内空目录；内置 `omnimail` MCP 工具（含 `ToolSearch` / `DeferExecuteTool` 延迟加载解包）与工作目录只读检索自动直通，访问 `secrets.vault` / `omnimail.db` 等内部隐私文件物理硬拦截，其余外部工具请求经双向控制协议（`control_request` / `session/request_permission`）挂起并在 OmniMail 侧栏渲染内联确认卡片（允许本次 / 本会话允许 / 拒绝）。
 3. **按需回环监听与内存临时 MCP Lease**：即使外置固定端口 `McpEnabled == false`，内置智能体会话也会按需在 `127.0.0.1:0` 拉起仅接受内存 `ephemeralKeys` 的回环监听（外部持久密钥依然严格拒绝）；内置临时凭证硬性禁止读取验证码明文（`AllowOTPPlaintext: false`）并强制 `SendPolicyApproval`（发信 100% 进入 `McpSendApprovalDock` 人工确认），锁屏、切空间或会话关闭时瞬时吊销。
 4. **会话持久化与可视化 UI 遥控**：SQLite v20 新增 `agent_sessions` 与 `agent_turns` 表按空间保存多轮对话、思考摘要与工具轨迹；`mcpserver` 新增 `get_workspace_context`、`ui_navigate`、`ui_open_compose_prefill`、`ui_highlight_messages`、`list_calendar_events`、`upsert_calendar_event` 六项工具，经审计日志与实时事件驱动主舞台跳转、收件箱聚焦横幅与草稿弹窗。
 

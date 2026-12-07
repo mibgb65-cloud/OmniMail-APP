@@ -1,11 +1,8 @@
 package agentharness
 
 import (
-	"bufio"
 	"context"
-	"encoding/json"
 	"errors"
-	"io"
 	"strings"
 	"time"
 
@@ -19,11 +16,10 @@ func buildCodeBuddyTurnArgs(mcpConfigPath, settingsPath, sysPrompt, resumeSessio
 		"--output-format", "stream-json",
 		"--include-partial-messages",
 		"--verbose",
-		"--permission-mode", "dontAsk",
+		"--permission-mode", "default",
 		"--strict-mcp-config",
 		"--mcp-config", mcpConfigPath,
-		"--allowedTools", "mcp__omnimail__*,Read,Glob,Grep",
-		"--disallowedTools", "Bash,Write,Edit,MultiEdit,NotebookEdit,WebFetch",
+		"--allowedTools", "mcp__omnimail__*,ToolSearch,Read,Glob,Grep",
 		"--append-system-prompt", sysPrompt,
 	}
 	if strings.TrimSpace(settingsPath) != "" {
@@ -101,41 +97,17 @@ func (d *CodeBuddyDriver) RunTurn(ctx context.Context, req TurnRequest, sink Eve
 		_ = cmd.Wait()
 	}()
 
-	userMsg := map[string]any{
-		"type": "user",
-		"message": map[string]any{
-			"role":    "user",
-			"content": []map[string]string{{"type": "text", "text": req.Prompt}},
-		},
-	}
-	if err := json.NewEncoder(in).Encode(userMsg); err != nil {
-		return TurnOutcome{}, ErrProtocolFailed
-	}
-	_ = in.Close()
-
 	outcome := TurnOutcome{RemoteSessionID: strings.TrimSpace(req.RemoteSessionID), ToolTraces: []ToolTraceItem{}}
-	var contentBuf, reasonBuf strings.Builder
-	streamedText, isErrResult := false, false
 	filterSink := &codeBuddyAuthFilterSink{inner: sink}
-	scanner := bufio.NewScanner(io.LimitReader(out, 32<<20))
-	scanner.Buffer(make([]byte, 8192), 2<<20)
-	for scanner.Scan() {
-		line := scanner.Bytes()
-		if len(line) == 0 {
-			continue
-		}
-		var resCheck struct {
-			Type    string `json:"type"`
-			IsError bool   `json:"is_error"`
-		}
-		if json.Unmarshal(line, &resCheck) == nil && resCheck.Type == "result" && resCheck.IsError {
-			isErrResult = true
-		}
-		parseClaudeStreamLine(line, &contentBuf, &reasonBuf, &streamedText, &outcome, filterSink)
+	content, reasoning, isErrResult, sendErr := consumeStreamJsonTurn(
+		ctx, in, out, req.Prompt, req.ProfileDir, cwd, &outcome, filterSink,
+	)
+	if sendErr != nil {
+		return TurnOutcome{}, sendErr
 	}
 	waitErr := cmd.Wait()
-	outcome.Content = strings.TrimSpace(contentBuf.String())
-	outcome.Reasoning = strings.TrimSpace(reasonBuf.String())
+	outcome.Content = content
+	outcome.Reasoning = reasoning
 	if ctx.Err() != nil {
 		outcome.Interrupted = true
 		return outcome, ErrInterrupted
@@ -174,4 +146,11 @@ func (f *codeBuddyAuthFilterSink) OnToolTrace(t ToolTraceItem) {
 	if f.inner != nil {
 		f.inner.OnToolTrace(t)
 	}
+}
+
+func (f *codeBuddyAuthFilterSink) RequestToolPermission(ctx context.Context, req ToolPermissionRequest) PermissionDecision {
+	if prompter, ok := f.inner.(PermissionPrompter); ok && prompter != nil {
+		return prompter.RequestToolPermission(ctx, req)
+	}
+	return PermissionDeny
 }

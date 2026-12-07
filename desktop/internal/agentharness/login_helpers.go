@@ -75,7 +75,7 @@ func buildEngineEnv(credMode, profileDir, engine string) ([]string, string, erro
 		"PATH", "USER", "LOGNAME", "USERNAME", "SystemRoot", "WINDIR",
 		"PROGRAMDATA", "TEMP", "TMP", "TMPDIR", "LANG", "LC_ALL",
 		"DBUS_SESSION_BUS_ADDRESS", "SSL_CERT_FILE", "SSL_CERT_DIR", "HTTPS_PROXY", "HTTP_PROXY",
-		"GO_AGENTHARNESS_MOCK_MODE", "MOCK_CODEX_SLOW", "MOCK_CBC_UNAUTH", "MOCK_CBC_HANG_AUTH",
+		"GO_AGENTHARNESS_MOCK_MODE", "MOCK_CODEX_SLOW", "MOCK_CBC_UNAUTH", "MOCK_CBC_HANG_AUTH", "MOCK_STREAM_PERM_REQ",
 	} {
 		if v, ok := os.LookupEnv(key); ok {
 			base = append(base, key+"="+v)

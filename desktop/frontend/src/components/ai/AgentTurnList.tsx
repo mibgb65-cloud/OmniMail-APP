@@ -1,10 +1,15 @@
 import { useState } from "react";
 import Markdown from "react-markdown";
 import { useI18n } from "../../i18n";
-import type { AgentTurn } from "../../types/agent";
+import type {
+  AgentPermissionDecision,
+  AgentToolPermissionRequest,
+  AgentTurn,
+} from "../../types/agent";
 import { Icon } from "../common/Icon";
 import { AgentCollapseChevron, AgentCollapsePanel } from "./AgentCollapsePanel";
 import { AgentEmptyWelcome } from "./AgentEmptyWelcome";
+import { AgentPermissionCard } from "./AgentPermissionCard";
 import {
   AgentThinkingIndicator,
   AgentThinkingWave,
@@ -28,6 +33,9 @@ function ReasoningBlock({
   const [userOpen, setUserOpen] = useState<boolean | null>(null);
   const open = userOpen ?? running;
   const elapsed = useElapsedSeconds(running, startedAt);
+  const titleKey = running
+    ? "agentCopilot.reasoningRunning"
+    : "agentCopilot.reasoningDone";
 
   return (
     <div
@@ -43,13 +51,7 @@ function ReasoningBlock({
       >
         <span className="row" style={{ gap: 6, minWidth: 0 }}>
           <Icon name="sparkle" size={12} />
-          <span className="truncate">
-            {t(
-              running
-                ? "agentCopilot.reasoningRunning"
-                : "agentCopilot.reasoningDone",
-            )}
-          </span>
+          <span className="truncate">{t(titleKey)}</span>
           {running && <span className="agent-thinking-elapsed">{elapsed}</span>}
         </span>
         <span className="row" style={{ gap: 6, flexShrink: 0 }}>
@@ -82,11 +84,18 @@ function stripLeadingSkillSlash(content: string, skillId?: string): string {
 
 export function AgentTurnList({
   turns,
+  pendingPermissions = [],
+  onResolvePermission,
   onOpenDraft,
   onFocusApproval,
   onQuickPrompt,
 }: {
   turns: AgentTurn[];
+  pendingPermissions?: AgentToolPermissionRequest[];
+  onResolvePermission?: (
+    requestId: string,
+    decision: AgentPermissionDecision,
+  ) => void;
   onOpenDraft: (draftId: string) => void;
   onFocusApproval: (approvalId: string) => void;
   onQuickPrompt?: (prompt: string, skillId?: string) => void;
@@ -124,9 +133,12 @@ export function AgentTurnList({
         }
 
         const isRunning = turn.id === latestRunningId;
-        const hasRunningTool = turn.toolTraces.some(
-          (tr) => tr.status === "running",
+        const turnPerms = pendingPermissions.filter(
+          (p) => p.turnId === turn.id,
         );
+        const hasRunningTool =
+          turnPerms.length > 0 ||
+          turn.toolTraces.some((tr) => tr.status === "running");
         const showThinkingCard =
           isRunning && !turn.reasoningText && !turn.content && !hasRunningTool;
 
@@ -145,6 +157,14 @@ export function AgentTurnList({
               onOpenDraft={onOpenDraft}
               onFocusApproval={onFocusApproval}
             />
+            {onResolvePermission &&
+              turnPerms.map((perm) => (
+                <AgentPermissionCard
+                  key={perm.requestId}
+                  request={perm}
+                  onResolve={onResolvePermission}
+                />
+              ))}
             {showThinkingCard && (
               <AgentThinkingIndicator startedAt={turn.createdAt} />
             )}
