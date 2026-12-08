@@ -1,5 +1,6 @@
 import type {
   ConnectRequest,
+  CreateLocalArchiveRequest,
   UpdateRequest,
 } from "../../bindings/omnimail/internal/accounts/models";
 import type {
@@ -98,6 +99,34 @@ export const accountApi = {
       };
     }
     return mapAccountDTO(await AccountService.AddAccount(req));
+  },
+
+  async createLocalArchiveAccount(
+    req: CreateLocalArchiveRequest,
+  ): Promise<EmailAccount> {
+    if (!isWailsDesktop()) {
+      const id = `acc-local-${Date.now()}`;
+      return {
+        ...INITIAL_ACCOUNTS[0],
+        id,
+        name: req.name,
+        shortTag: req.name.slice(0, 10),
+        email: req.email?.trim() || `${id}@archive.local`,
+        provider: "local-archive",
+        providerLabel: "本地归档",
+        protocol: "local",
+        authMode: "local",
+        sendMode: "receive-only",
+        status: "connected",
+        unreadCount: 0,
+        indexedEmails: 0,
+        storageMb: 0,
+        attachmentCacheMb: 0,
+        lastSyncedAt: "本地归档",
+        isDefault: false,
+      };
+    }
+    return mapAccountDTO(await AccountService.CreateLocalArchiveAccount(req));
   },
 
   async listAccounts(): Promise<EmailAccount[]> {

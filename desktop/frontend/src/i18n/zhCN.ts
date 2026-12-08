@@ -8,6 +8,7 @@ import { contacts } from "./zh/contacts.ts";
 import { externalLink } from "./zh/externalLink.ts";
 import { fullSync } from "./zh/fullSync.ts";
 import { imageLightbox } from "./zh/imageLightbox.ts";
+import { mailImport } from "./zh/mailImport.ts";
 import { labelPopover } from "./zh/labelPopover.ts";
 import { jmap, jmapErrors } from "./zh/jmap.ts";
 import { mailList, reader, security } from "./zh/mailAndSecurity.ts";
@@ -94,6 +95,7 @@ export const zhCN = {
   otp,
   updater,
   fullSync,
+  mailImport,
   toasts,
   errors: {
     ...errors,

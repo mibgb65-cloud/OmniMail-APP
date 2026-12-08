@@ -10,22 +10,20 @@ import { useAccountConnectStore } from "./useAccountConnectStore";
 import { useAgentRuntime } from "./useAgentRuntime";
 import { useAiStore } from "./useAiStore";
 import { useAppActions } from "./useAppActions";
+import { useAppAuxStores } from "./useAppAuxStores";
 import { useAppSwitchLifecycle } from "./useAppSwitchLifecycle";
 import { readInitialChatViewMode } from "./useChatPrefsState";
 import { useComposeStore } from "./useComposeStore";
 import { useDesktopBridge } from "./useDesktopBridge";
-import { useFullSyncStore } from "./useFullSyncStore";
 import { useMailStore } from "./useMailStore";
 import { useNotificationMailBridge } from "./useNotificationMailBridge";
 import { useMarkAllRead } from "./useMarkAllRead";
-import { useMuseMailStore } from "./useMuseMailStore";
 import { useSendMailAction } from "./useSendMailAction";
 import { useWorkspaceShortcuts } from "./useShortcuts";
 import { useToasts } from "./useToasts";
 import { useUpdateActions } from "./useUpdateActions";
 import { useUpdateStore } from "./useUpdateStore";
 import { useViewportMode } from "./useViewportMode";
-import { useWorkBuddyStore } from "./useWorkBuddyStore";
 import { useWorkspaceStore } from "./useWorkspaceStore";
 
 export type AppContextValue = ReturnType<typeof useAppController>;
@@ -44,24 +42,11 @@ function useAppController() {
   );
   const aiStore = useAiStore();
   const toastStore = useToasts();
-  const fullSyncStore = useFullSyncStore(
-    workspace.activeProfileId,
-    workspace.accounts.length,
-    toastStore.pushToast,
-  );
+  const { fullSyncStore, mailImportStore, museStore, workBuddyStore } =
+    useAppAuxStores(workspace, mailStore, toastStore, () =>
+      setMailDeltaTick((tick) => tick + 1),
+    );
   const readActions = useMarkAllRead(workspace, mailStore, toastStore);
-  const museStore = useMuseMailStore(
-    workspace.activeProfileId,
-    workspace.screen,
-    workspace.setScreen,
-    toastStore.pushToast,
-  );
-  const workBuddyStore = useWorkBuddyStore(
-    workspace.activeProfileId,
-    workspace.screen,
-    workspace.setScreen,
-    toastStore.pushToast,
-  );
   const composeStore = useComposeStore(
     workspace.accounts,
     workspace.settings.defaultSendAccountId,
@@ -91,6 +76,7 @@ function useAppController() {
     museStore,
     workBuddyStore,
     fullSyncStore,
+    mailImportStore,
     resetConnectRef,
   });
   const { triggerSyncAll, triggerSyncAccount, requestAiAction } = useAppActions(
@@ -108,6 +94,7 @@ function useAppController() {
     ),
     onResetStoresForSwitch,
     onFullSyncProgress: fullSyncStore.upsertProgress,
+    onMailImportProgress: mailImportStore.applyProgress,
     onMailDelta: (addedIds, historyByAccount, meta) => {
       mailStore.refreshAfterMailDelta(addedIds, historyByAccount, meta);
       setMailDeltaTick((tick) => tick + 1);
@@ -176,6 +163,7 @@ function useAppController() {
     aiStore,
     toastStore,
     fullSyncStore,
+    mailImportStore,
     triggerSyncAll,
     triggerSyncAccount,
     sendMailWithUndo,

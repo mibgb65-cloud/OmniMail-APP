@@ -47,6 +47,7 @@ export const CONCISE_PROVIDER_LABELS: Record<
   muse: { zh: "Muse", en: "Muse" },
   fastmail: { zh: "Fastmail", en: "Fastmail" },
   jmap: { zh: "JMAP", en: "JMAP" },
+  "local-archive": { zh: "本地归档", en: "Local Archive" },
 };
 
 const LEGACY_AUTO_PREFIXES = new Set([

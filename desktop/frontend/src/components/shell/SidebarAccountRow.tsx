@@ -5,7 +5,7 @@ import {
   resolveAccountActionOverlay,
 } from "../../state/accountSyncState";
 import { useApp } from "../../state/AppContext";
-import type { EmailAccount } from "../../types/account";
+import { isLocalArchiveAccount, type EmailAccount } from "../../types/account";
 import { resolveSidebarAccountTitle } from "../../utils/accountDisplay";
 import { Icon } from "../common/Icon";
 import { ProviderIcon } from "../common/ProviderIcon";
@@ -40,19 +40,24 @@ export function SidebarAccountRow({
   const isAuth = acc.status === "auth-expired";
   const hasIssue = isError || isAuth;
   const proxyBlocked = isAccountProxyUnreachable(acc);
+  const isLocalArchive = isLocalArchiveAccount(acc);
   const displayTitle = resolveSidebarAccountTitle(acc, lang);
-  const statusLabel = t(STATUS_KEYS[acc.status] ?? "sidebar.statusError");
-  const subText = proxyBlocked
-    ? t("networkProxy.accountPaused")
-    : isAuth
-      ? t("topbar.sidebarSubAuthExpired", {
-          time: formatTime(acc.lastSyncedAt),
-        })
-      : isError
-        ? t("topbar.sidebarSubBlocked", {
+  const statusLabel = isLocalArchive
+    ? t("mailImport.localArchiveBadge")
+    : t(STATUS_KEYS[acc.status] ?? "sidebar.statusError");
+  const subText = isLocalArchive
+    ? t("mailImport.localArchiveBadge")
+    : proxyBlocked
+      ? t("networkProxy.accountPaused")
+      : isAuth
+        ? t("topbar.sidebarSubAuthExpired", {
             time: formatTime(acc.lastSyncedAt),
           })
-        : acc.email;
+        : isError
+          ? t("topbar.sidebarSubBlocked", {
+              time: formatTime(acc.lastSyncedAt),
+            })
+          : acc.email;
 
   return (
     <Tooltip

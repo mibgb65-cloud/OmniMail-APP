@@ -6,19 +6,7 @@ import (
 	"time"
 )
 
-const signatureHTMLMigrationVersion = 22
-
-func runPostV20Migrations(db *sql.DB) error {
-	if !hasMigrationVersion(db, accountSizeCoverMigrationVersion) {
-		if err := migrateAccountSizeCoverIndexes(db); err != nil {
-			return err
-		}
-	}
-	if !hasMigrationVersion(db, signatureHTMLMigrationVersion) {
-		return migrateAccountSignatureHTML(db)
-	}
-	return nil
-}
+const signatureHTMLMigrationVersion = 23
 
 // migrateAccountSignatureHTML 幂等为 accounts 表补充 signature_html 字段，支持富文本与 HTML 邮件签名持久化。
 func migrateAccountSignatureHTML(db *sql.DB) error {

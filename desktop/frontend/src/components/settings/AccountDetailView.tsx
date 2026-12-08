@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useI18n } from "../../i18n";
 import { accountApi, parseBackendError } from "../../services/backendClient";
 import { useApp } from "../../state/AppContext";
+import { isLocalArchiveAccount } from "../../types/account";
 import {
   ACCOUNT_NAME_MAX_LEN,
   resolveConciseProviderLabel,
@@ -19,6 +20,7 @@ import { AccountProxyCard } from "./AccountProxyCard";
 import { FullHistorySyncCard } from "./FullHistorySyncCard";
 import { JmapAccountCard } from "./JmapAccountCard";
 import { RemoveAccountCard } from "./RemoveAccountCard";
+import { StorageImportCard } from "./StorageImportCard";
 
 export function AccountDetailView({
   accountId,
@@ -152,8 +154,17 @@ export function AccountDetailView({
       </div>
 
       {detail.protocol === "jmap" && <JmapAccountCard account={detail} />}
-      <AccountProxyCard key={detail.id} account={detail} focus={focusProxy} />
-      <FullHistorySyncCard accountId={detail.id} />
+      <StorageImportCard accountId={detail.id} />
+      {!isLocalArchiveAccount(detail) && (
+        <>
+          <AccountProxyCard
+            key={detail.id}
+            account={detail}
+            focus={focusProxy}
+          />
+          <FullHistorySyncCard accountId={detail.id} />
+        </>
+      )}
       <RemoveAccountCard
         onRemove={() =>
           openOverlay({

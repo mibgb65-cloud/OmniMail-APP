@@ -99,9 +99,11 @@ func (b *BlobStore) EnforceAttachmentLimit(db *sql.DB, limitBytes int64) (int64,
 		id  string
 		sha string
 	}
-	rows, err := db.Query(`SELECT id, blob_sha256 FROM attachments
-		WHERE status = 'ready' AND is_inline = 0 AND blob_sha256 != ''
-		ORDER BY last_access_at ASC, size_bytes DESC`)
+	rows, err := db.Query(`SELECT a.id, a.blob_sha256 FROM attachments a
+		JOIN messages m ON m.id = a.message_id
+		WHERE a.status = 'ready' AND a.is_inline = 0 AND a.blob_sha256 != ''
+		  AND (m.raw_blob_sha256 != '' OR m.remote_uid > 0 OR m.remote_msg_id != '')
+		ORDER BY a.last_access_at ASC, a.size_bytes DESC`)
 	if err != nil {
 		return 0, err
 	}
@@ -135,7 +137,9 @@ func (b *BlobStore) EnforceAttachmentLimit(db *sql.DB, limitBytes int64) (int64,
 
 func (b *BlobStore) ClearAllAttachmentCache(db *sql.DB) (int64, error) {
 	if db != nil {
-		_, _ = db.Exec(`UPDATE attachments SET status = 'remote', local_path = '' WHERE is_inline = 0 AND part_id != ''`)
+		_, _ = db.Exec(`UPDATE attachments SET status = 'remote', local_path = ''
+			WHERE is_inline = 0 AND part_id != ''
+			  AND message_id IN (SELECT id FROM messages WHERE raw_blob_sha256 != '' OR remote_uid > 0 OR remote_msg_id != '')`)
 		_, _ = db.Exec(`PRAGMA optimize;`)
 	}
 	return b.CleanOrphanBlobs(db)

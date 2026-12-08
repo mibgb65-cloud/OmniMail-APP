@@ -1,5 +1,6 @@
 import { useI18n } from "../../i18n";
 import { useApp } from "../../state/AppContext";
+import { isLocalArchiveAccount } from "../../types/account";
 import { resolveSidebarAccountTitle } from "../../utils/accountDisplay";
 import { CustomSelect } from "../common/CustomSelect";
 import { Icon } from "../common/Icon";
@@ -13,8 +14,11 @@ export function ComposeHeaderFields() {
   const draft = composeStore.draft;
   if (!draft) return null;
 
-  const senderOptions = workspace.accounts.length
-    ? workspace.accounts.map((acc) => ({
+  const sendableAccounts = workspace.accounts.filter(
+    (acc) => !isLocalArchiveAccount(acc) || acc.id === draft.accountId,
+  );
+  const senderOptions = sendableAccounts.length
+    ? sendableAccounts.map((acc) => ({
         value: acc.id,
         label:
           resolveSidebarAccountTitle(acc, lang) || t("topbar.accountFallback"),

@@ -2,6 +2,7 @@ import { useCallback, useEffect, type MutableRefObject } from "react";
 import type { useAiStore } from "./useAiStore";
 import type { useComposeStore } from "./useComposeStore";
 import type { useFullSyncStore } from "./useFullSyncStore";
+import type { useMailImportStore } from "./useMailImportStore";
 import type { useMailStore } from "./useMailStore";
 import type { useMuseMailStore } from "./useMuseMailStore";
 import type { useWorkspaceStore } from "./useWorkspaceStore";
@@ -16,6 +17,7 @@ interface AppSwitchLifecycleDeps {
   museStore: ReturnType<typeof useMuseMailStore>;
   workBuddyStore: ReturnType<typeof useWorkBuddyStore>;
   fullSyncStore: ReturnType<typeof useFullSyncStore>;
+  mailImportStore: ReturnType<typeof useMailImportStore>;
   resetConnectRef: MutableRefObject<() => void>;
 }
 
@@ -32,6 +34,7 @@ export function useAppSwitchLifecycle(deps: AppSwitchLifecycleDeps) {
   const { resetForWorkspaceSwitch } = deps.museStore;
   const { resetForWorkspaceSwitch: resetWorkBuddy } = deps.workBuddyStore;
   const { resetForSwitch: resetFullSync } = deps.fullSyncStore;
+  const { resetForSwitch: resetMailImport } = deps.mailImportStore;
 
   useEffect(() => {
     if (viewport !== "compact" && leftNavOpen) setLeftNavOpen(false);
@@ -55,6 +58,7 @@ export function useAppSwitchLifecycle(deps: AppSwitchLifecycleDeps) {
     resetForWorkspaceSwitch();
     resetWorkBuddy();
     resetFullSync();
+    resetMailImport();
     resetConnectRef.current();
   }, [
     aiStore,
@@ -63,6 +67,7 @@ export function useAppSwitchLifecycle(deps: AppSwitchLifecycleDeps) {
     resetConnectRef,
     resetForWorkspaceSwitch,
     resetFullSync,
+    resetMailImport,
     resetWorkBuddy,
     workspace,
   ]);

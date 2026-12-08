@@ -1,5 +1,5 @@
 import { useI18n } from "../../i18n";
-import type { EmailAccount } from "../../types/account";
+import { isLocalArchiveAccount, type EmailAccount } from "../../types/account";
 import type { OverlayModal } from "../../types/ui";
 import { ACCOUNT_NAME_MAX_LEN } from "../../utils/accountDisplay";
 import {
@@ -45,6 +45,7 @@ export function AccountIdentityFields({
   onOpenOverlay: (overlay: OverlayModal) => void;
 }) {
   const { t } = useI18n();
+  const isLocalArchive = isLocalArchiveAccount(detail);
   return (
     <>
       <div className="adv-identity-grid">
@@ -107,46 +108,49 @@ export function AccountIdentityFields({
       <div className="row-between" style={{ flexWrap: "wrap", gap: 8 }}>
         <div className="text-xs text-muted">{t("settings.renameQuickTip")}</div>
         <div className="row" style={{ gap: 8 }}>
-          {detail.authMode === "oauth" ? (
-            <button
-              type="button"
-              className="btn btn-secondary btn-sm"
-              onClick={() =>
-                onOpenOverlay({
-                  type: "oauth-flow",
-                  provider: detail.provider,
-                  stage: "waiting",
-                  accountId: detail.id,
-                })
-              }
-            >
-              {t("settings.reauthorizeOAuthBtn")}
-            </button>
-          ) : (
-            detail.protocol !== "jmap" && (
+          {!isLocalArchive &&
+            (detail.authMode === "oauth" ? (
               <button
                 type="button"
                 className="btn btn-secondary btn-sm"
                 onClick={() =>
                   onOpenOverlay({
-                    type: "account-server",
+                    type: "oauth-flow",
+                    provider: detail.provider,
+                    stage: "waiting",
                     accountId: detail.id,
                   })
                 }
               >
-                {t("settings.editServerParams")}
+                {t("settings.reauthorizeOAuthBtn")}
               </button>
-            )
+            ) : (
+              detail.protocol !== "jmap" && (
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  onClick={() =>
+                    onOpenOverlay({
+                      type: "account-server",
+                      accountId: detail.id,
+                    })
+                  }
+                >
+                  {t("settings.editServerParams")}
+                </button>
+              )
+            ))}
+          {!isLocalArchive && (
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={() =>
+                onOpenOverlay({ type: "diagnostics", accountId: detail.id })
+              }
+            >
+              {t("settings.connDiagnostics")}
+            </button>
           )}
-          <button
-            type="button"
-            className="btn btn-secondary btn-sm"
-            onClick={() =>
-              onOpenOverlay({ type: "diagnostics", accountId: detail.id })
-            }
-          >
-            {t("settings.connDiagnostics")}
-          </button>
           <AsyncActionButton
             size="sm"
             status={saveStatus}

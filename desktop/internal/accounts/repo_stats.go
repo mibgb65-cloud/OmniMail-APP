@@ -50,6 +50,11 @@ func scanAccountBaseRow(scanner accountRowScanner, vault *security.Vault) (Email
 	if item.Status == "connected" {
 		item.LastError = ""
 	}
+	if IsLocalArchive(item) {
+		item.LastSyncedAt = "本地归档"
+		item.HasCredential = true
+		return item, nil
+	}
 	item.LastSyncedAt = FormatRelativeSyncTime(item.LastSyncedUnixMs)
 	if vault != nil {
 		if item.Protocol == "jmap" {

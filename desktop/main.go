@@ -92,6 +92,7 @@ func main() {
 	profileSvc := services.NewProfileService(profMgr)
 	accountSvc := services.NewAccountService(profMgr, bus, tokenMgr)
 	mailSvc := services.NewMailService(profMgr, bus, tokenMgr)
+	services.RegisterMailImportLifecycleHook(profMgr, mailSvc)
 	otpSvc := services.NewOtpService(mailSvc, app.Clipboard.SetText)
 	services.AttachOtpRuntime(pipeline, bus, app.Clipboard.SetText)
 	composeSvc := services.NewComposeService(profMgr, outboxSched, bus)

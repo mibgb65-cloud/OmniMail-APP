@@ -1,0 +1,158 @@
+package services
+
+import (
+	"context"
+	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
+	"time"
+
+	"omnimail/internal/accounts"
+	"omnimail/internal/apperr"
+	"omnimail/internal/mailimport"
+	"omnimail/internal/profilemgr"
+)
+
+func RegisterMailImportLifecycleHook(mgr *profilemgr.Manager, s *MailService) {
+	if mgr == nil || s == nil || s.importer == nil {
+		return
+	}
+	mgr.RegisterHook(s.importer)
+}
+
+func (s *MailService) PickMailImportFiles() (mailimport.ScanSummary, error) {
+	if s.app == nil {
+		return mailimport.ScanSummary{}, apperr.New(apperr.CodeInternal, "当前不处于桌面窗口环境")
+	}
+	dlg := s.app.Dialog.OpenFile().
+		SetTitle("选择要导入的邮件文件（.eml / .mbox）").
+		CanChooseFiles(true).
+		CanChooseDirectories(false).
+		AddFilter("邮件文件 (*.eml;*.mbox;*.mbx)", "*.eml;*.mbox;*.mbx")
+	if s.win != nil {
+		dlg.AttachToWindow(s.win)
+	}
+	picked, err := dlg.PromptForMultipleSelection()
+	if err != nil || len(picked) == 0 {
+		return mailimport.ScanSummary{}, nil
+	}
+	return s.ScanMailImportSources(picked)
+}
+
+func (s *MailService) PickMailImportDirectory() (mailimport.ScanSummary, error) {
+	if s.app == nil {
+		return mailimport.ScanSummary{}, apperr.New(apperr.CodeInternal, "当前不处于桌面窗口环境")
+	}
+	dlg := s.app.Dialog.OpenFile().
+		SetTitle("选择包含 .eml / .mbox 邮件的文件夹").
+		CanChooseFiles(false).
+		CanChooseDirectories(true)
+	if s.win != nil {
+		dlg.AttachToWindow(s.win)
+	}
+	picked, err := dlg.PromptForSingleSelection()
+	if err != nil || strings.TrimSpace(picked) == "" {
+		return mailimport.ScanSummary{}, nil
+	}
+	return s.ScanMailImportSources([]string{picked})
+}
+
+func (s *MailService) ScanMailImportSources(paths []string) (mailimport.ScanSummary, error) {
+	if len(paths) == 0 {
+		return mailimport.ScanSummary{}, nil
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+	defer cancel()
+	_, summary, err := mailimport.ScanPaths(ctx, paths)
+	if err != nil {
+		return mailimport.ScanSummary{}, err
+	}
+	return summary, nil
+}
+
+func (s *MailService) StartMailImport(req mailimport.ImportRequest) (mailimport.JobSnapshot, error) {
+	sess, err := s.mgr.ActiveSession()
+	if err != nil {
+		return mailimport.JobSnapshot{}, err
+	}
+	if s.importer == nil {
+		s.importer = mailimport.NewManager(s.bus)
+	}
+	accID := strings.TrimSpace(req.AccountID)
+	if accID == "" {
+		return mailimport.JobSnapshot{}, apperr.New(apperr.CodeInvalidInput, "请选择要导入的目标邮箱账户")
+	}
+	acc, err := accounts.GetByID(sess.DB, sess.Vault, accID)
+	if err != nil {
+		return mailimport.JobSnapshot{}, err
+	}
+	req.AccountID = acc.ID
+	req.TargetFolder = mailimport.AllowedTargetFolder(strings.TrimSpace(req.TargetFolder))
+	req.TagLabelName = strings.TrimSpace(req.TagLabelName)
+	if len([]rune(req.TagLabelName)) > 30 {
+		return mailimport.JobSnapshot{}, apperr.New(apperr.CodeInvalidInput, "导入标签名称不能超过 30 个字符")
+	}
+	if len(req.Paths) == 0 {
+		return mailimport.JobSnapshot{}, apperr.New(apperr.CodeInvalidInput, "请先选择要导入的邮件文件或文件夹")
+	}
+	return s.importer.Start(sess, acc.Email, req)
+}
+
+func (s *MailService) CancelMailImport(jobID string) (mailimport.JobSnapshot, error) {
+	if s.importer == nil {
+		return mailimport.JobSnapshot{Status: mailimport.StatusIdle}, nil
+	}
+	return s.importer.Cancel(strings.TrimSpace(jobID))
+}
+
+func (s *MailService) GetMailImportState() (mailimport.JobSnapshot, error) {
+	if s.importer == nil {
+		return mailimport.JobSnapshot{Status: mailimport.StatusIdle}, nil
+	}
+	return s.importer.State(), nil
+}
+
+func (s *MailService) ResetMailImportState() (mailimport.JobSnapshot, error) {
+	if s.importer == nil {
+		return mailimport.JobSnapshot{Status: mailimport.StatusIdle}, nil
+	}
+	return s.importer.Reset(), nil
+}
+
+func (s *MailService) ExportMailImportFailures() (string, error) {
+	sess, err := s.mgr.ActiveSession()
+	if err != nil {
+		return "", err
+	}
+	if s.importer == nil {
+		return "", apperr.New(apperr.CodeNotFound, "当前没有可导出的失败记录")
+	}
+	st := s.importer.State()
+	if len(st.Failures) == 0 {
+		return "", apperr.New(apperr.CodeNotFound, "当前没有导入失败记录")
+	}
+	var sb strings.Builder
+	fmt.Fprintf(&sb, "OmniMail 批量邮件导入失败清单 (%s)\r\n", time.Now().Format("2006-01-02 15:04:05"))
+	fmt.Fprintf(&sb, "总失败数: %d（以下列出前 %d 条）\r\n\r\n", st.FailedCount, len(st.Failures))
+	for i, f := range st.Failures {
+		fmt.Fprintf(&sb, "%d. %s\r\n   原因: %s\r\n", i+1, f.Source, f.Reason)
+	}
+	fn := fmt.Sprintf("omnimail-import-failures-%s.txt", time.Now().Format("20060102-150405"))
+	target := filepath.Join(sess.ProfileDir, "exports", fn)
+	if s.app != nil {
+		dlg := s.app.Dialog.SaveFile().SetMessage("导出导入失败清单").SetFilename(fn)
+		if s.win != nil {
+			dlg.AttachToWindow(s.win)
+		}
+		if picked, pErr := dlg.PromptForSingleSelection(); pErr == nil && strings.TrimSpace(picked) != "" {
+			target = picked
+		} else {
+			return "", nil
+		}
+	}
+	if err := os.MkdirAll(filepath.Dir(target), 0o700); err != nil {
+		return "", err
+	}
+	return target, os.WriteFile(target, []byte(sb.String()), 0o600)
+}

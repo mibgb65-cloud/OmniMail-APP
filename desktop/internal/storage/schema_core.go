@@ -40,6 +40,16 @@ const jmapAccountColumns = `
 		jmap_push_state TEXT NOT NULL DEFAULT 'idle'
 			CHECK(jmap_push_state IN ('idle','sse_connected','polling_fallback','reconnecting','disabled'))`
 
+const accountProtocolV22Columns = `
+		protocol TEXT NOT NULL DEFAULT 'imap' CHECK(protocol IN ('imap','jmap','local')),
+		jmap_session_url TEXT NOT NULL DEFAULT '',
+		jmap_account_id TEXT NOT NULL DEFAULT '',
+		jmap_email_state TEXT NOT NULL DEFAULT '',
+		jmap_mailbox_state TEXT NOT NULL DEFAULT '',
+		jmap_identity_id TEXT NOT NULL DEFAULT '',
+		jmap_push_state TEXT NOT NULL DEFAULT 'idle'
+			CHECK(jmap_push_state IN ('idle','sse_connected','polling_fallback','reconnecting','disabled'))`
+
 const jmapRemoteIDIndex = `CREATE UNIQUE INDEX IF NOT EXISTS idx_msg_acc_remote_id
 	ON messages(account_id, remote_msg_id) WHERE remote_msg_id <> '';`
 
