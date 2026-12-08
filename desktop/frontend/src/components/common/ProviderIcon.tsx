@@ -91,8 +91,10 @@ export function ProviderIcon({
     );
   }
 
+  const fallbackIcon = provider === "local-archive" ? "archive" : "server";
+
   if (bare) {
-    return <Icon name="server" size={size} />;
+    return <Icon name={fallbackIcon} size={size} />;
   }
 
   return (
@@ -110,7 +112,7 @@ export function ProviderIcon({
         flexShrink: 0,
       }}
     >
-      <Icon name="server" size={Math.round(size * 0.56)} />
+      <Icon name={fallbackIcon} size={Math.round(size * 0.56)} />
     </span>
   );
 }

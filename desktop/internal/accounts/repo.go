@@ -85,6 +85,9 @@ func ResolveEndpointForProxy(
 	if err != nil {
 		return mailproto.EndpointConfig{}, EmailAccountDTO{}, err
 	}
+	if IsLocalArchive(dto) {
+		return mailproto.EndpointConfig{}, dto, apperr.New(apperr.CodeInvalidInput, "此账户为本地归档容器，不支持 IMAP 或 SMTP 网络连接")
+	}
 	if dto.Protocol == "jmap" {
 		return mailproto.EndpointConfig{}, dto, apperr.New(apperr.CodeInvalidInput, "此邮箱使用 JMAP，不支持 IMAP 或 SMTP 直连")
 	}

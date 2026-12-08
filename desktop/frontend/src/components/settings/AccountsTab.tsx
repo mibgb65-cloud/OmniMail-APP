@@ -1,5 +1,6 @@
 import { useI18n } from "../../i18n";
 import { useApp } from "../../state/AppContext";
+import { isLocalArchiveAccount } from "../../types/account";
 import { resolveSidebarAccountTitle } from "../../utils/accountDisplay";
 import { Icon } from "../common/Icon";
 import { ProviderIcon } from "../common/ProviderIcon";
@@ -68,7 +69,11 @@ export function AccountsTab({
                   <strong style={{ fontSize: 14 }}>
                     {resolveSidebarAccountTitle(acc, lang)}
                   </strong>
-                  {acc.sendMode === "receive-only" ? (
+                  {isLocalArchiveAccount(acc) ? (
+                    <span className="pill pill-neutral">
+                      {t("mailImport.localArchiveBadge")}
+                    </span>
+                  ) : acc.sendMode === "receive-only" ? (
                     <span className="pill pill-warning">
                       {t(
                         acc.protocol === "jmap"
@@ -138,19 +143,21 @@ export function AccountsTab({
                     {t("settings.reauthorizeOAuthBtn")}
                   </button>
                 )}
-              <button
-                type="button"
-                className="btn btn-secondary btn-sm"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  workspace.setOverlay({
-                    type: "diagnostics",
-                    accountId: acc.id,
-                  });
-                }}
-              >
-                {t("settings.diagnoseBtn")}
-              </button>
+              {!isLocalArchiveAccount(acc) && (
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    workspace.setOverlay({
+                      type: "diagnostics",
+                      accountId: acc.id,
+                    });
+                  }}
+                >
+                  {t("settings.diagnoseBtn")}
+                </button>
+              )}
               <Icon name="chevronRight" size={15} />
             </div>
           </div>

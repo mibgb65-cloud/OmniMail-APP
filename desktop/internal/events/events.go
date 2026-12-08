@@ -15,6 +15,7 @@ const (
 	AccountStatus        = "omnimail:account:status"
 	SyncProgress         = "omnimail:sync:progress"
 	MailDelta            = "omnimail:mail:delta"
+	MailImportProgress   = "omnimail:mail:import-progress"
 	CalendarChanged      = "omnimail:calendar:changed"
 	MailOtpDetected      = "omnimail:mail:otp-detected"
 	OutboxUpdated        = "omnimail:outbox:updated"

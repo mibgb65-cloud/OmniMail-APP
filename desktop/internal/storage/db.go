@@ -176,23 +176,22 @@ func RunMigrations(db *sql.DB) error {
 			return err
 		}
 	}
-	if !hasMigrationVersion(db, accountProxyMigrationVersion) {
-		if err := migrateAccountProxy(db); err != nil {
-			return err
-		}
+	tailMigrations := []struct {
+		ver int
+		fn  func(*sql.DB) error
+	}{
+		{accountProxyMigrationVersion, migrateAccountProxy},
+		{calendarHubMigrationVersion, migrateCalendarHubAfterProxy},
+		{agentHarnessMigrationVersion, migrateAgentHarness},
+		{accountSizeCoverMigrationVersion, migrateAccountSizeCoverIndexes},
+		{mailImportMigrationVersion, migrateMailImportIndexes},
 	}
-	if !hasMigrationVersion(db, calendarHubMigrationVersion) {
-		if err := migrateCalendarHubAfterProxy(db); err != nil {
-			return err
+	for _, m := range tailMigrations {
+		if !hasMigrationVersion(db, m.ver) {
+			if err := m.fn(db); err != nil {
+				return err
+			}
 		}
-	}
-	if !hasMigrationVersion(db, agentHarnessMigrationVersion) {
-		if err := migrateAgentHarness(db); err != nil {
-			return err
-		}
-	}
-	if !hasMigrationVersion(db, accountSizeCoverMigrationVersion) {
-		return migrateAccountSizeCoverIndexes(db)
 	}
 	return nil
 }

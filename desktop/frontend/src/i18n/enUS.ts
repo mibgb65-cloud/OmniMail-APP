@@ -8,6 +8,7 @@ import { contacts } from "./en/contacts.ts";
 import { externalLink } from "./en/externalLink.ts";
 import { fullSync } from "./en/fullSync.ts";
 import { imageLightbox } from "./en/imageLightbox.ts";
+import { mailImport } from "./en/mailImport.ts";
 import { labelPopover } from "./en/labelPopover.ts";
 import { jmap, jmapErrors } from "./en/jmap.ts";
 import { mailList, reader, security } from "./en/mailAndSecurity.ts";
@@ -93,6 +94,7 @@ export const enUS = {
   otp,
   updater,
   fullSync,
+  mailImport,
   toasts,
   errors: {
     ...errors,
