@@ -185,6 +185,7 @@ func RunMigrations(db *sql.DB) error {
 		{agentHarnessMigrationVersion, migrateAgentHarness},
 		{accountSizeCoverMigrationVersion, migrateAccountSizeCoverIndexes},
 		{mailImportMigrationVersion, migrateMailImportIndexes},
+		{signatureHTMLMigrationVersion, migrateAccountSignatureHTML},
 	}
 	for _, m := range tailMigrations {
 		if !hasMigrationVersion(db, m.ver) {

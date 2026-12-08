@@ -160,4 +160,28 @@ describe("ComposeRichEditor (TipTap)", () => {
       env.unmount();
     }
   });
+
+  it("完整保留富文本 HTML 签名块（含表格布局与外链 Logo）", () => {
+    const sigHtml =
+      '<p>正文内容</p><div data-omnimail-signature="1" data-account-id="acc-1"><div>-- </div><table border="0"><tr><td><strong style="color: #2563eb">OmniMail</strong><img src="https://example.com/logo.png" alt="Logo" /></td></tr></table></div>';
+    const env = mountEditor("正文内容", sigHtml);
+    try {
+      const rendered = env.container.innerHTML;
+      expect(rendered).toContain('data-omnimail-signature="1"');
+      expect(rendered).toContain('data-account-id="acc-1"');
+      expect(rendered).toContain("<table");
+      expect(rendered).toContain("https://example.com/logo.png");
+      act(() => {
+        env.handleRef.current?.execFormat("horizontalRule");
+      });
+      const emitted = env.changes.at(-1)?.html ?? "";
+      expect(emitted).toContain("<hr />");
+      expect(emitted).toContain('data-omnimail-signature="1"');
+      expect(emitted).toContain('data-account-id="acc-1"');
+      expect(emitted).toContain("<table");
+      expect(emitted).toContain("https://example.com/logo.png");
+    } finally {
+      env.unmount();
+    }
+  });
 });

@@ -119,9 +119,7 @@ func Update(db *sql.DB, vault *security.Vault, req UpdateRequest) (EmailAccountD
 	if req.ReplyTo != nil {
 		cur.ReplyTo = strings.TrimSpace(*req.ReplyTo)
 	}
-	if req.Signature != nil {
-		cur.Signature = *req.Signature
-	}
+	applySignatureUpdate(&cur, req)
 	if req.Imap != nil {
 		cur.Imap = *req.Imap
 	}
@@ -142,10 +140,10 @@ func Update(db *sql.DB, vault *security.Vault, req UpdateRequest) (EmailAccountD
 	if cur.ImapIdle {
 		idleInt = 1
 	}
-	_, err = db.Exec(`UPDATE accounts SET name=?, short_tag=?, sender_name=?, reply_to=?, signature=?,
+	_, err = db.Exec(`UPDATE accounts SET name=?, short_tag=?, sender_name=?, reply_to=?, signature=?, signature_html=?,
 		imap_host=?, imap_port=?, imap_security=?, smtp_host=?, smtp_port=?, smtp_security=?,
 		cert_fingerprint=?, imap_idle=?, offline_window_days=? WHERE id=?`,
-		cur.Name, cur.ShortTag, cur.SenderName, cur.ReplyTo, cur.Signature,
+		cur.Name, cur.ShortTag, cur.SenderName, cur.ReplyTo, cur.Signature, cur.SignatureHTML,
 		cur.Imap.Host, cur.Imap.Port, cur.Imap.Security, cur.Smtp.Host, cur.Smtp.Port, cur.Smtp.Security,
 		cur.CertFingerprint, idleInt, cur.OfflineWindowDays, cur.ID)
 	if err != nil {

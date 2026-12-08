@@ -1,0 +1,176 @@
+/* 富文本 / HTML 邮件签名编辑器与写信区签名块样式 */
+.sig-editor-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sig-editor-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.sig-mode-tabs {
+  display: inline-flex;
+  padding: 2px;
+  border-radius: 8px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-default);
+  gap: 2px;
+}
+
+.sig-mode-tab {
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition:
+    background-color 0.14s ease,
+    color 0.14s ease;
+}
+
+.sig-mode-tab:hover {
+  color: var(--text-ink);
+}
+
+.sig-mode-tab.active {
+  background: var(--bg-elevated);
+  color: var(--text-ink);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+}
+
+.sig-rich-box {
+  border: 1px solid var(--border-default);
+  border-radius: 10px;
+  background: var(--bg-surface);
+  overflow: visible;
+  transition: border-color 0.14s ease;
+}
+
+.sig-rich-box:focus-within {
+  border-color: var(--brand-accent);
+}
+
+.sig-rich-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--border-default);
+  background: var(--bg-subtle);
+  border-radius: 9px 9px 0 0;
+}
+
+.sig-color-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 2px;
+}
+
+.sig-color-dot {
+  width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  border: 1px solid rgba(15, 23, 42, 0.18);
+  cursor: pointer;
+  padding: 0;
+  transition: transform 0.12s ease;
+}
+
+.sig-color-dot:hover {
+  transform: scale(1.16);
+}
+
+.sig-size-btn {
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.sig-img-popover {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 260px;
+}
+
+.sig-rich-content {
+  min-height: 110px;
+  max-height: 240px;
+  overflow-y: auto;
+  padding: 10px 12px;
+  outline: none;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--text-ink);
+  position: relative;
+}
+
+.sig-rich-content img,
+.sig-preview-body img,
+.compose-rich-editor [data-omnimail-signature="1"] img {
+  max-width: 100%;
+  height: auto;
+  border: none;
+  border-radius: 4px;
+  margin: 0;
+}
+
+.sig-rich-content table,
+.sig-preview-body table,
+.compose-rich-editor [data-omnimail-signature="1"] table {
+  border-collapse: collapse;
+  max-width: 100%;
+}
+
+.sig-html-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sig-html-textarea {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.sig-preview-card {
+  border: 1px dashed var(--border-default);
+  border-radius: 10px;
+  padding: 10px 12px;
+  background: var(--bg-surface);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sig-preview-title {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.sig-preview-body {
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--text-ink);
+  overflow-x: auto;
+  word-break: break-word;
+}
+
+.compose-rich-editor [data-omnimail-signature="1"] {
+  margin-top: 8px;
+  padding-top: 6px;
+  border-top: 1px dashed var(--border-default);
+}

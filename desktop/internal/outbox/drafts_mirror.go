@@ -30,12 +30,6 @@ func pickInitialAccountID(db *sql.DB, explicitID, defaultID string) (string, err
 	return "", apperr.New(apperr.CodeInvalidInput, "当前空间尚未添加任何邮箱账户，请先接入邮箱")
 }
 
-func queryAccountSignature(db *sql.DB, accountID string) string {
-	var sig string
-	_ = db.QueryRow(`SELECT signature FROM accounts WHERE id = ?`, accountID).Scan(&sig)
-	return strings.TrimSpace(sig)
-}
-
 func copyReadyAttachments(db *sql.DB, mailID string) []DraftAttachmentDTO {
 	rows, err := db.Query(`
 		SELECT id, filename, mime_type, size_bytes, local_path

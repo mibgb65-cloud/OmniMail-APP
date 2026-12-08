@@ -5,6 +5,7 @@ import { newInvite } from "../../calendar/calendarDates";
 import { Icon } from "../../common/Icon";
 import { Tooltip } from "../../common/Tooltip";
 import { ComposeLinkPopover } from "../ComposeLinkPopover";
+import { ComposeSignatureButton } from "../ComposeSignatureButton";
 import { FormatGlyph } from "../ComposeToolbarIcons";
 import type { ComposeLinkDraft } from "../editor/composeEditorTypes";
 import { useComposePickers } from "../useComposePickers";
@@ -96,6 +97,7 @@ export function ComposeInsertGroup(props: ComposeInsertGroupProps) {
           <Icon name="paperclip" size={14} />
         </button>
       </Tooltip>
+      <ComposeSignatureButton aiBusy={props.aiBusy} />
       <button
         type="button"
         className="btn btn-secondary btn-sm cal-toolbar-invite"

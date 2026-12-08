@@ -56,14 +56,7 @@ func CreateDraft(db *sql.DB, settings config.AppSettings, req CreateDraftRequest
 	}
 
 	if settings.AutoAppendSignature {
-		sig := queryAccountSignature(db, draft.AccountID)
-		if strings.TrimSpace(sig) != "" && !strings.Contains(draft.Body, sig) {
-			if strings.TrimSpace(draft.Body) == "" {
-				draft.Body = "\n\n-- \n" + sig
-			} else {
-				draft.Body = draft.Body + "\n\n-- \n" + sig
-			}
-		}
+		appendAccountSignatureToDraft(db, &draft)
 	}
 	return SaveDraft(db, draft)
 }

@@ -16,6 +16,7 @@ import {
   type ComposeTextAlign,
 } from "./composeEditorTypes.ts";
 import { ComposeInlineImage } from "./composeInlineImageNode.ts";
+import { ComposeSignatureNode } from "./composeSignatureNode.ts";
 
 export function createComposeExtensions() {
   return [
@@ -45,6 +46,7 @@ export function createComposeExtensions() {
     ComposeInlineImage.configure({
       allowBase64: false,
     }),
+    ComposeSignatureNode,
   ];
 }
 

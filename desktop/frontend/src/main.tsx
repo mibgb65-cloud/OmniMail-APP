@@ -102,6 +102,7 @@ import "./styles/compose-rich-toolbar.css";
 import "./styles/compose-rich-overlays.css";
 import "./styles/compose-drop-zone.css";
 import "./styles/settings.css";
+import "./styles/signature-editor.css";
 import "./styles/about-updater.css";
 import "./styles/ai-provider-settings.css";
 import "./styles/otp.css";
