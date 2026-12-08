@@ -5,6 +5,7 @@ export type ThemePreference = ThemeMode | "system";
 export type DarkHtmlMode = "adaptive" | "paper";
 export type LanguageCode = "zh-CN" | "en-US";
 export type DensityMode = "comfortable" | "compact";
+export type MailListStyle = "card" | "divider";
 
 export type SettingsTabId =
   | "general"
@@ -65,6 +66,7 @@ export interface AppSettings extends ProxySettings, OtpSettings {
   darkHtmlMode?: DarkHtmlMode;
   language: LanguageCode;
   density: DensityMode;
+  mailListStyle?: MailListStyle;
   fontSize: "small" | "standard" | "large";
   launchAtStartup: boolean;
   silentStartToTray?: boolean;

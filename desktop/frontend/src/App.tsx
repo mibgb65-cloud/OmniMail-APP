@@ -16,6 +16,7 @@ import { OverlayRouter } from "./components/overlays/OverlayRouter";
 import { LaunchSplash } from "./components/shell/LaunchSplash";
 import { LeftNavDrawer } from "./components/shell/LeftNavDrawer";
 import { Sidebar } from "./components/shell/Sidebar";
+import { useSidebarLayout } from "./components/shell/useSidebarLayout";
 import { StatusBanner } from "./components/shell/StatusBanner";
 import { TopBar } from "./components/shell/TopBar";
 import {
@@ -36,24 +37,14 @@ function blockChromeContextMenu(e: MouseEvent<HTMLElement>) {
 }
 
 function OmniMailShell() {
-  const {
-    viewport,
-    workspace,
-    desktopBridge,
-    mailStore,
-    mailViewMode,
-    aiStore,
-    toastStore,
-    updateStore,
-  } = useApp();
+  const app = useApp();
+  const { viewport, workspace, aiStore, toastStore, updateStore } = app;
   const chatView = useOptionalChatView();
   const { t } = useI18n();
   const { isMac, dataPlatform, isFullscreen } = usePlatformDomSync(
     updateStore.buildInfo.platform,
   );
   const contactsNav = useContactsNavState();
-  const splashAccountCount =
-    workspace.accounts.length || (workspace.activeProfile?.accountCount ?? 0);
   const isLockedBoot =
     Boolean(workspace.activeProfile?.locked) ||
     (workspace.overlay.type === "profile-manage" &&
@@ -62,31 +53,35 @@ function OmniMailShell() {
     workspace.screen !== "mail" ||
     isLockedBoot ||
     workspace.accounts.length === 0 ||
-    (mailViewMode === "chat"
+    (app.mailViewMode === "chat"
       ? Boolean(chatView?.listLoadedOnce)
-      : !mailStore.isInitialLoading);
+      : !app.mailStore.isInitialLoading);
   const splash = useLaunchSplash({
-    accountCount: splashAccountCount,
+    accountCount:
+      workspace.accounts.length || (workspace.activeProfile?.accountCount ?? 0),
     workspaceReady:
-      (desktopBridge.bootstrapReady ?? true) &&
+      (app.desktopBridge.bootstrapReady ?? true) &&
       (workspace.accountsHydrated ?? true) &&
       primaryListReady,
   });
   const activeRoute = resolveStageRoute(workspace.screen);
-
-  const isMailScreen = workspace.screen === "mail";
   const isOnboarding = workspace.screen === "onboarding";
   const dockAi = !isOnboarding && viewport === "wide";
   const stageRef = useRef<HTMLDivElement>(null);
-  const aiPanel = useAiPanelResize(stageRef, dockAi, !isOnboarding);
-  const showLeftDrawer =
-    (isMailScreen ||
-      workspace.screen === "muse" ||
-      workspace.screen === "calendar" ||
-      workspace.screen === "workbuddy") &&
-    viewport === "compact" &&
-    workspace.leftNavOpen;
-  const leftDrawer = usePresence(showLeftDrawer, 180);
+  const sidebar = useSidebarLayout(viewport, !isOnboarding);
+  const aiPanel = useAiPanelResize(
+    stageRef,
+    dockAi,
+    !isOnboarding,
+    sidebar.effectiveWidth,
+  );
+  const leftDrawer = usePresence(
+    activeRoute !== "contacts" &&
+      !isOnboarding &&
+      viewport === "compact" &&
+      workspace.leftNavOpen,
+    180,
+  );
 
   return (
     <div onContextMenu={blockChromeContextMenu}>
@@ -104,6 +99,7 @@ function OmniMailShell() {
             data-platform={dataPlatform}
             data-fullscreen={isMac && isFullscreen ? "true" : undefined}
             data-density={workspace.settings.density}
+            data-mail-list-style={workspace.settings.mailListStyle ?? "card"}
             data-viewport={viewport}
           >
             <TopBar />
@@ -113,8 +109,12 @@ function OmniMailShell() {
               id="workspace-stage"
               className="workspace-stage"
               data-ai-resizing={aiPanel.isResizing}
+              data-sidebar-resizing={sidebar.isResizing}
               style={
-                { "--ai-slide-width": `${aiPanel.width}px` } as CSSProperties
+                {
+                  "--ai-slide-width": `${aiPanel.width}px`,
+                  "--mail-sidebar-width": `${sidebar.effectiveWidth}px`,
+                } as CSSProperties
               }
             >
               <main
@@ -124,7 +124,12 @@ function OmniMailShell() {
                 {activeRoute === "contacts" ? (
                   <ContactsSidebar {...contactsNav} />
                 ) : (
-                  <Sidebar />
+                  <Sidebar
+                    collapsed={sidebar.collapsed}
+                    onToggleCollapse={sidebar.toggleCollapsed}
+                    resize={sidebar.resize}
+                    isMac={isMac}
+                  />
                 )}
                 <WorkspaceStageSlot
                   activeRoute={activeRoute}

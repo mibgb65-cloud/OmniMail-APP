@@ -69,6 +69,7 @@ func applyPlatformThemeIcon(_ *application.App, win *application.WebviewWindow, 
 		if hwnd == 0 {
 			return
 		}
+		w32.SetTheme(uintptr(hwnd), dark)
 		newBig, bigErr := w32.CreateLargeHIconFromImage(iconBytes)
 		newSmall, smallErr := w32.CreateSmallHIconFromImage(iconBytes)
 		winShellHandles.mu.Lock()

@@ -182,7 +182,7 @@ export const sidebar = {
   manageProfilesAria: "切换或管理本地工作空间",
   profilesCountSub: "{count} 个本地空间 · 点击切换",
   pinProtectedSub: "PIN 保护已启用",
-  isolatedProfileSub: "本地物理隔离空间",
+  isolatedProfileSub: "独立本地空间",
   lockProfileNowTip: "立即上锁当前空间",
   lockWorkspaceAria: "锁定工作空间",
 };
