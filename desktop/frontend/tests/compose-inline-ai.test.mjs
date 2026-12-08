@@ -51,10 +51,28 @@ test("生成态锁定判据：busy 时自定义输入框、4 枚预设按钮、�
     path.join(rootDir, "src", "components", "compose", "ComposeFooterBar.tsx"),
     "utf8",
   );
-  const editorSrc = readFileSync(
-    path.join(rootDir, "src", "components", "compose", "ComposeRichEditor.tsx"),
-    "utf8",
-  );
+  const editorSrc =
+    readFileSync(
+      path.join(
+        rootDir,
+        "src",
+        "components",
+        "compose",
+        "ComposeRichEditor.tsx",
+      ),
+      "utf8",
+    ) +
+    readFileSync(
+      path.join(
+        rootDir,
+        "src",
+        "components",
+        "compose",
+        "editor",
+        "useComposeTipTap.ts",
+      ),
+      "utf8",
+    );
   // 提交自定义要求时保留正在执行的指令文本，不在回车瞬间清空
   assert.doesNotMatch(barSrc, /submitPrompt[\s\S]{0,120}setPrompt\(""\)/);
   assert.match(barSrc, /disabled=\{lock\.promptDisabled\}/);
@@ -63,7 +81,8 @@ test("生成态锁定判据：busy 时自定义输入框、4 枚预设按钮、�
     (footerSrc.match(/disabled=\{aiBusy \|\| receiveOnly\}/g) ?? []).length,
     2,
   );
-  assert.match(editorSrc, /contentEditable=\{!readOnly\}/);
+  assert.match(editorSrc, /editable:\s*!readOnly/);
+  assert.match(editorSrc, /editor\.setEditable\(!readOnly,\s*false\)/);
 });
 
 test("阶段演进与字数计数：busy && !preview 渲染骨架预热态，busy && preview 渲染流式光标与字数", () => {

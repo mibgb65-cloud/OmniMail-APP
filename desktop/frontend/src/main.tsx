@@ -97,6 +97,8 @@ import "./styles/compose-inline-ai.css";
 import "./styles/compose-inline-ai-preview.css";
 import "./styles/compose-inline-ai-card.css";
 import "./styles/compose-rich-editor.css";
+import "./styles/compose-rich-toolbar.css";
+import "./styles/compose-rich-overlays.css";
 import "./styles/compose-drop-zone.css";
 import "./styles/settings.css";
 import "./styles/signature-editor.css";

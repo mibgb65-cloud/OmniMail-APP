@@ -1,13 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useI18n } from "../../i18n";
 import {
-  cloneSelectionRange,
-  EMPTY_ACTIVE_FORMATS,
-  queryComposeActiveFormats,
-  type ComposeActiveFormats,
-  type ComposeFormatCommand,
-} from "../compose/composeEditorCommands";
-import {
   extractPlainTextFromHtml,
   plainTextToComposeHtml,
   sanitizeSignatureHtml,
@@ -15,12 +8,17 @@ import {
 import { SignatureHtmlModePane } from "./SignatureHtmlModePane";
 import { SignatureRichToolbar } from "./SignatureRichToolbar";
 import {
+  cloneSignatureSelection,
+  EMPTY_SIGNATURE_FORMATS,
   execSignatureColor,
   execSignatureFontSize,
   execSignatureFormat,
   execSignatureImageUrl,
   execSignatureLink,
   execSignaturePasteHtml,
+  querySignatureActiveFormats,
+  type SignatureActiveFormats,
+  type SignatureFormatCommand,
 } from "./signatureEditorCommands";
 
 export interface SignatureEditorProps {
@@ -49,8 +47,9 @@ export function SignatureEditor({
   const [htmlSource, setHtmlSource] = useState(() =>
     initialHtmlValue(signature, signatureHtml),
   );
-  const [activeFormats, setActiveFormats] =
-    useState<ComposeActiveFormats>(EMPTY_ACTIVE_FORMATS);
+  const [activeFormats, setActiveFormats] = useState<SignatureActiveFormats>(
+    EMPTY_SIGNATURE_FORMATS,
+  );
   const [linkOpen, setLinkOpen] = useState(false);
   const [linkInitialText, setLinkInitialText] = useState("");
   const richRef = useRef<HTMLDivElement>(null);
@@ -84,7 +83,7 @@ export function SignatureEditor({
     const clean = sanitizeSignatureHtml(el.innerHTML);
     setHtmlSource(clean);
     emitHtml(clean);
-    setActiveFormats(queryComposeActiveFormats(el));
+    setActiveFormats(querySignatureActiveFormats(el));
   }, [emitHtml]);
 
   const runCmd = (fn: (el: HTMLDivElement) => void) => {
@@ -136,13 +135,13 @@ export function SignatureEditor({
             activeFormats={activeFormats}
             linkOpen={linkOpen}
             linkInitialText={linkInitialText}
-            onFormat={(cmd: ComposeFormatCommand) =>
+            onFormat={(cmd: SignatureFormatCommand) =>
               runCmd((el) => execSignatureFormat(el, cmd))
             }
             onTextColor={(hex) => runCmd((el) => execSignatureColor(el, hex))}
             onFontSize={(sz) => runCmd((el) => execSignatureFontSize(el, sz))}
             onOpenLink={() => {
-              savedRangeRef.current = cloneSelectionRange(richRef.current);
+              savedRangeRef.current = cloneSignatureSelection(richRef.current);
               setLinkInitialText(
                 savedRangeRef.current?.toString().trim() ?? "",
               );
@@ -177,7 +176,7 @@ export function SignatureEditor({
               }
             }}
             onBlur={() => {
-              savedRangeRef.current = cloneSelectionRange(richRef.current);
+              savedRangeRef.current = cloneSignatureSelection(richRef.current);
             }}
           />
         </div>

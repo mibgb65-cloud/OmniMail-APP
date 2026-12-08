@@ -1,4 +1,8 @@
 // 写信与签名富文本 HTML 属性与内联样式白名单清洗辅助（纯函数，无 DOM 依赖）。
+import {
+  sanitizeComposeInlineStyle,
+  sanitizeImageWidth,
+} from "./composeStyleSanitizer.ts";
 
 const ALLOWED_CSS_PROPS = new Set(
   "color background background-color font-family font-size font-weight font-style text-decoration text-align line-height letter-spacing margin margin-top margin-right margin-bottom margin-left padding padding-top padding-right padding-bottom padding-left border border-top border-right border-bottom border-left border-collapse border-spacing border-radius width max-width min-width height max-height vertical-align display white-space opacity".split(
@@ -33,19 +37,17 @@ export function escapeHtmlAttr(value: string): string {
 }
 
 export function sanitizeSafeInlineStyle(rawStyle: string): string {
-  if (!rawStyle || !rawStyle.trim()) return "";
+  if (!rawStyle?.trim()) return "";
   const safe: string[] = [];
   for (const decl of rawStyle.split(";")) {
     const idx = decl.indexOf(":");
     if (idx <= 0) continue;
     const prop = decl.slice(0, idx).trim().toLowerCase();
     const val = decl.slice(idx + 1).trim();
-    if (!ALLOWED_CSS_PROPS.has(prop) || !val || DANGER_CSS_RE.test(val)) {
+    if (!ALLOWED_CSS_PROPS.has(prop) || !val || DANGER_CSS_RE.test(val))
       continue;
-    }
-    if (prop === "display" && !ALLOWED_DISPLAY_VALUES.has(val.toLowerCase())) {
+    if (prop === "display" && !ALLOWED_DISPLAY_VALUES.has(val.toLowerCase()))
       continue;
-    }
     safe.push(`${prop}: ${val}`);
   }
   return safe.join("; ");
@@ -57,19 +59,17 @@ export function isSafeImageSrc(
 ): boolean {
   const trimmed = rawSrc.trim();
   if (!trimmed) return false;
-  if (trimmed.startsWith("/omnimail-cid/") || trimmed.startsWith("blob:")) {
+  if (trimmed.startsWith("/omnimail-cid/") || trimmed.startsWith("blob:"))
     return true;
-  }
   if (!allowRemoteImages) return false;
   if (
     trimmed.length <= MAX_SIGNATURE_DATA_IMG_LEN &&
     SAFE_DATA_IMG_RE.test(trimmed)
-  ) {
+  )
     return true;
-  }
   try {
-    const parsed = new URL(trimmed);
-    return parsed.protocol === "https:" || parsed.protocol === "http:";
+    const { protocol } = new URL(trimmed);
+    return protocol === "https:" || protocol === "http:";
   } catch {
     return false;
   }
@@ -129,6 +129,36 @@ function appendCommonLayoutAttrs(
   }
 }
 
+function appendLinkOrImgAttrs(
+  tag: string,
+  attrs: Record<string, string>,
+  parts: string[],
+  allowRemoteImages: boolean,
+  isSafeHref: (url: string) => boolean,
+): boolean {
+  if (tag === "a") {
+    const href = attrs.href?.trim() ?? "";
+    if (isSafeHref(href)) {
+      parts.push(
+        `href="${escapeHtmlAttr(href)}"`,
+        'target="_blank"',
+        'rel="noopener noreferrer"',
+      );
+    }
+    return true;
+  }
+  if (tag === "img") {
+    const src = attrs.src?.trim() ?? "";
+    if (!isSafeImageSrc(src, allowRemoteImages)) return false;
+    parts.push(`src="${escapeHtmlAttr(src)}"`);
+    for (const k of ["data-cid", "alt"] as const) {
+      if (attrs[k]?.trim())
+        parts.push(`${k}="${escapeHtmlAttr(attrs[k].trim())}"`);
+    }
+  }
+  return true;
+}
+
 export function formatSafeOpenTag(
   tag: string,
   attrs: Record<string, string>,
@@ -136,31 +166,33 @@ export function formatSafeOpenTag(
     allowRemoteImages: boolean;
     stripSignatureMarker: boolean;
     isSafeHref: (url: string) => boolean;
+    bodyMode?: boolean;
   },
 ): string {
   if (tag === "br") return "<br />";
+  if (opts.bodyMode && tag === "hr") return "<hr />";
   const parts: string[] = [];
-  if (tag === "a") {
-    const href = attrs.href?.trim() ?? "";
-    if (opts.isSafeHref(href)) {
-      parts.push(
-        `href="${escapeHtmlAttr(href)}"`,
-        'target="_blank"',
-        'rel="noopener noreferrer"',
-      );
-    }
-  } else if (tag === "img") {
-    const src = attrs.src?.trim() ?? "";
-    if (!isSafeImageSrc(src, opts.allowRemoteImages)) return "";
-    parts.push(`src="${escapeHtmlAttr(src)}"`);
-    if (attrs["data-cid"]?.trim()) {
-      parts.push(`data-cid="${escapeHtmlAttr(attrs["data-cid"].trim())}"`);
-    }
-    if (attrs.alt?.trim()) {
-      parts.push(`alt="${escapeHtmlAttr(attrs.alt.trim())}"`);
-    }
+  if (
+    !appendLinkOrImgAttrs(
+      tag,
+      attrs,
+      parts,
+      opts.allowRemoteImages,
+      opts.isSafeHref,
+    )
+  ) {
+    return "";
   }
-  appendCommonLayoutAttrs(tag, attrs, parts, opts.stripSignatureMarker);
+  if (opts.bodyMode) {
+    if (tag === "img") {
+      const w = sanitizeImageWidth(attrs.width ?? "");
+      if (w) parts.push(`width="${escapeHtmlAttr(w)}"`);
+    }
+    const safeStyle = sanitizeComposeInlineStyle(tag, attrs.style);
+    if (safeStyle) parts.push(`style="${escapeHtmlAttr(safeStyle)}"`);
+  } else {
+    appendCommonLayoutAttrs(tag, attrs, parts, opts.stripSignatureMarker);
+  }
   if (tag === "hr" || tag === "img") {
     return parts.length ? `<${tag} ${parts.join(" ")} />` : `<${tag} />`;
   }

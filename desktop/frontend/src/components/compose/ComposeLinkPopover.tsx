@@ -5,24 +5,31 @@ import { normalizeComposeHref } from "./composeRichHtml";
 
 interface ComposeLinkPopoverProps {
   initialText: string;
+  initialUrl?: string;
+  editingExisting?: boolean;
   onConfirm: (url: string, displayText: string) => void;
+  onRemove?: () => void;
   onClose: () => void;
 }
 
 export function ComposeLinkPopover({
   initialText,
+  initialUrl = "",
+  editingExisting = false,
   onConfirm,
+  onRemove,
   onClose,
 }: ComposeLinkPopoverProps) {
   const { t } = useI18n();
   const [text, setText] = useState(initialText);
-  const [url, setUrl] = useState("");
+  const [url, setUrl] = useState(initialUrl);
   const [error, setError] = useState("");
   const popoverRef = useRef<HTMLDivElement>(null);
   const urlInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     urlInputRef.current?.focus();
+    urlInputRef.current?.select();
   }, []);
 
   useEffect(() => {
@@ -63,11 +70,21 @@ export function ComposeLinkPopover({
       ref={popoverRef}
       className="compose-link-popover"
       role="dialog"
-      aria-label={t("compose.linkPopoverTitle")}
+      aria-label={t(
+        editingExisting
+          ? "compose.linkPopoverEditTitle"
+          : "compose.linkPopoverTitle",
+      )}
       onMouseDown={(e) => e.stopPropagation()}
     >
       <div className="compose-link-popover-head">
-        <span>{t("compose.linkPopoverTitle")}</span>
+        <span>
+          {t(
+            editingExisting
+              ? "compose.linkPopoverEditTitle"
+              : "compose.linkPopoverTitle",
+          )}
+        </span>
         <button
           type="button"
           className="icon-btn"
@@ -105,16 +122,31 @@ export function ComposeLinkPopover({
         </label>
         {error && <div className="compose-link-error">{error}</div>}
         <div className="compose-link-actions">
-          <button
-            type="button"
-            className="btn btn-ghost btn-sm"
-            onClick={onClose}
-          >
-            {t("common.cancel")}
-          </button>
-          <button type="submit" className="btn btn-primary btn-sm">
-            {t("compose.linkConfirmBtn")}
-          </button>
+          {editingExisting && onRemove && (
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm compose-link-remove-btn"
+              onClick={onRemove}
+            >
+              {t("compose.linkRemoveBtn")}
+            </button>
+          )}
+          <div className="compose-link-actions-right">
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm"
+              onClick={onClose}
+            >
+              {t("common.cancel")}
+            </button>
+            <button type="submit" className="btn btn-primary btn-sm">
+              {t(
+                editingExisting
+                  ? "compose.linkUpdateBtn"
+                  : "compose.linkConfirmBtn",
+              )}
+            </button>
+          </div>
         </div>
       </form>
     </div>

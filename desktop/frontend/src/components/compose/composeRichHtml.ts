@@ -4,11 +4,12 @@ import {
   formatSafeOpenTag,
   sanitizeSafeInlineStyle,
 } from "./composeRichHtmlAttrs.ts";
+import { sanitizeImageWidth } from "./composeStyleSanitizer.ts";
 
 export { escapeHtmlAttr, sanitizeSafeInlineStyle };
 
 const ALLOWED_TAGS = new Set(
-  "p div br span b strong i em u s strike del ul ol li blockquote code pre a img h1 h2 h3 h4 hr table thead tbody tfoot tr td th font small sub sup center".split(
+  "p div br span b strong i em u s strike del mark sub sup ul ol li blockquote code pre a img h1 h2 h3 h4 hr table thead tbody tfoot tr th td font small center".split(
     " ",
   ),
 );
@@ -111,17 +112,13 @@ function sanitizeRichHtmlCore(
         allowRemoteImages: opts.allowRemoteImages || sigDepth > 0,
         stripSignatureMarker: opts.stripSignatureMarker,
         isSafeHref: isSafeComposeHref,
+        bodyMode: !opts.allowRemoteImages && sigDepth === 0,
       });
     },
   );
   return cleaned.trim();
 }
 
-/**
- * 清洗粘贴或编辑产生的富文本 HTML：
- * 剔除脚本、事件属性、危险协议与破坏性布局样式，安全保留排版样式、表格签名与本地内嵌图；
- * 仅在签名块（data-omnimail-signature="1"）内放行外链图片。
- */
 export function sanitizeComposeHtml(rawHtml: string): string {
   return sanitizeRichHtmlCore(rawHtml, {
     allowRemoteImages: false,
@@ -129,7 +126,6 @@ export function sanitizeComposeHtml(rawHtml: string): string {
   });
 }
 
-/** 清洗邮件签名富文本 / HTML 源码：允许表格、安全内联样式以及 https/data 栅格图片。 */
 export function sanitizeSignatureHtml(rawHtml: string): string {
   return sanitizeRichHtmlCore(rawHtml, {
     allowRemoteImages: true,
@@ -141,13 +137,17 @@ export function buildInlineImageHtml(
   url: string,
   contentId: string,
   alt = "",
+  width = "",
 ): string {
   const parts = [
     `src="${escapeHtmlAttr(url)}"`,
     `data-cid="${escapeHtmlAttr(contentId)}"`,
   ];
-  if (alt.trim()) {
-    parts.push(`alt="${escapeHtmlAttr(alt.trim())}"`);
+  if (alt.trim()) parts.push(`alt="${escapeHtmlAttr(alt.trim())}"`);
+  const safeW = sanitizeImageWidth(width);
+  if (safeW) {
+    parts.push(`width="${escapeHtmlAttr(safeW)}"`);
+    parts.push(`style="width: ${escapeHtmlAttr(safeW)}"`);
   }
   return `<img ${parts.join(" ")} />`;
 }

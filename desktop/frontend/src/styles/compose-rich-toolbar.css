@@ -1,0 +1,157 @@
+/* 写信富文本工具栏下拉浮层、色板与链接弹层动作区 */
+.compose-menu-anchor,
+.compose-menu-slot {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.compose-fmt-pill {
+  height: 28px;
+  padding: 0 7px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-body);
+  font-size: 12px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background-color 0.14s ease,
+    color 0.14s ease,
+    border-color 0.14s ease;
+}
+
+.compose-fmt-pill:hover:not(:disabled) {
+  background: var(--bg-hover);
+  color: var(--text-ink);
+}
+
+.compose-fmt-pill.active {
+  background: var(--bg-selected);
+  border-color: var(--border-selected);
+  color: var(--brand-accent);
+}
+
+.compose-fmt-pill:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.compose-fmt-popover {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 65;
+  min-width: 132px;
+  padding: 5px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-default);
+  border-radius: 10px;
+  box-shadow: var(--shadow-modal);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.compose-fmt-menu-item {
+  width: 100%;
+  min-height: 28px;
+  padding: 4px 8px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-body);
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  text-align: left;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.compose-fmt-menu-item:hover {
+  background: var(--bg-hover);
+  color: var(--text-ink);
+}
+
+.compose-fmt-menu-item.active {
+  background: var(--bg-selected);
+  color: var(--brand-accent);
+  font-weight: 600;
+}
+
+.compose-heading-preview-h1 {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.compose-heading-preview-h2 {
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.compose-heading-preview-h3 {
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.compose-color-popover {
+  min-width: 164px;
+  padding: 8px;
+  gap: 6px;
+}
+
+.compose-color-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+}
+
+.compose-color-swatch {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  border: 1px solid rgba(15, 23, 42, 0.16);
+  cursor: pointer;
+  transition: transform 0.12s ease;
+}
+
+.compose-color-swatch:hover {
+  transform: scale(1.1);
+}
+
+.compose-color-swatch.active {
+  outline: 2px solid var(--brand-accent);
+  outline-offset: 1px;
+}
+
+.compose-color-reset {
+  justify-content: center;
+  border-top: 1px solid var(--border-default);
+  border-radius: 0 0 6px 6px;
+  margin-top: 2px;
+  padding-top: 6px;
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+.compose-link-actions {
+  justify-content: space-between;
+  align-items: center;
+}
+
+.compose-link-actions-right {
+  display: inline-flex;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.compose-link-remove-btn {
+  color: var(--status-danger);
+}

@@ -1,13 +1,13 @@
 import { useCallback, useRef, useState } from "react";
-import {
-  composeRecipientOrCalendarIssue,
-  ComposeCalendarCard,
-} from "./ComposeCalendarCard";
 import { useI18n } from "../../i18n";
 import { useApp } from "../../state/AppContext";
 import { useValuePresence } from "../../state/usePresence";
 import { FadeScroll } from "../common/scroll-fade/FadeScroll";
 import { ComposeAttachmentsBar } from "./ComposeAttachmentsBar";
+import {
+  ComposeCalendarCard,
+  composeRecipientOrCalendarIssue,
+} from "./ComposeCalendarCard";
 import { ComposeDropOverlay } from "./ComposeDropOverlay";
 import { ComposeFooterBar, ComposeModalHeader } from "./ComposeFooterBar";
 import { ComposeHeaderFields } from "./ComposeHeaderFields";
@@ -17,7 +17,8 @@ import {
   type ComposeRichEditorHandle,
 } from "./ComposeRichEditor";
 import { ComposeToolbar } from "./ComposeToolbar";
-import { EMPTY_ACTIVE_FORMATS } from "./composeEditorCommands";
+import { EMPTY_ACTIVE_FORMATS } from "./editor/composeEditorTypes";
+import { useComposeLinkPopoverState } from "./editor/useComposeLinkPopoverState";
 import { useComposeDropZone } from "./useComposeDropZone";
 import { useInlineComposeAi } from "./useInlineComposeAi";
 
@@ -32,8 +33,7 @@ export function ComposeModal() {
   const { rendered: draft, closing } = useValuePresence(activeDraft, 140);
   const editorHandleRef = useRef<ComposeRichEditorHandle | null>(null);
   const [activeFormats, setActiveFormats] = useState(EMPTY_ACTIVE_FORMATS);
-  const [linkPopoverOpen, setLinkPopoverOpen] = useState(false);
-  const [linkInitialText, setLinkInitialText] = useState("");
+  const linkPopover = useComposeLinkPopoverState(editorHandleRef);
   const inlineAi = useInlineComposeAi(
     activeDraft,
     () => workspace.setOverlay({ type: "settings", tab: "ai" }),
@@ -58,12 +58,6 @@ export function ComposeModal() {
       composeStore.updateDraft({ body, bodyHtml }),
     [composeStore],
   );
-
-  const handleOpenLinkPopover = useCallback(() => {
-    editorHandleRef.current?.saveSelection();
-    setLinkInitialText(editorHandleRef.current?.getSelectedText() ?? "");
-    setLinkPopoverOpen(true);
-  }, []);
 
   if (!draft) return null;
   const receiveOnly =
@@ -136,16 +130,21 @@ export function ComposeModal() {
             <ComposeHeaderFields />
             <ComposeToolbar
               activeFormats={activeFormats}
-              linkPopoverOpen={linkPopoverOpen}
-              linkInitialText={linkInitialText}
+              linkPopoverOpen={linkPopover.open}
+              linkDraft={linkPopover.draft}
               aiBusy={aiBusy}
               onFormat={(cmd) => editorHandleRef.current?.execFormat(cmd)}
-              onOpenLinkPopover={handleOpenLinkPopover}
-              onCloseLinkPopover={() => setLinkPopoverOpen(false)}
-              onConfirmLink={(url, text) => {
-                editorHandleRef.current?.insertLink(url, text);
-                setLinkPopoverOpen(false);
-              }}
+              onSetHeading={(lvl) => editorHandleRef.current?.setHeading(lvl)}
+              onSetFontSize={(sz) => editorHandleRef.current?.setFontSize(sz)}
+              onSetTextColor={(c) => editorHandleRef.current?.setTextColor(c)}
+              onSetBackgroundColor={(c) =>
+                editorHandleRef.current?.setBackgroundColor(c)
+              }
+              onSetTextAlign={(a) => editorHandleRef.current?.setTextAlign(a)}
+              onOpenLinkPopover={linkPopover.openPopover}
+              onCloseLinkPopover={linkPopover.closePopover}
+              onConfirmLink={linkPopover.confirmLink}
+              onRemoveLink={linkPopover.removeLink}
               onInsertInlineImage={handleInsertInlineImage}
               onSaveSelection={() => editorHandleRef.current?.saveSelection()}
             />
@@ -165,7 +164,7 @@ export function ComposeModal() {
               onChange={handleEditorChange}
               onActiveFormatsChange={setActiveFormats}
               onRequestSend={handleSend}
-              onRequestLink={handleOpenLinkPopover}
+              onRequestLink={linkPopover.openPopover}
               onPasteImageFile={uploadInlineImageFile}
             />
             <ComposeAttachmentsBar />

@@ -3,15 +3,13 @@ import { useI18n } from "../../i18n";
 import { Icon } from "../common/Icon";
 import { Tooltip } from "../common/Tooltip";
 import { ComposeLinkPopover } from "../compose/ComposeLinkPopover";
-import {
-  BASIC_FORMAT_BUTTONS,
-  FormatGlyph,
-} from "../compose/ComposeToolbarIcons";
-import type {
-  ComposeActiveFormats,
-  ComposeFormatCommand,
-} from "../compose/composeEditorCommands";
+import { FormatGlyph } from "../compose/ComposeToolbarIcons";
+import { BASIC_FORMAT_BUTTONS } from "../compose/toolbar/ComposeToolbarDefs";
 import { SignatureImageUrlPopover } from "./SignatureImageUrlPopover";
+import type {
+  SignatureActiveFormats,
+  SignatureFormatCommand,
+} from "./signatureEditorCommands";
 
 const COLOR_SWATCHES = [
   "#0f172a",
@@ -29,10 +27,10 @@ const SIZE_OPTIONS = [
 ] as const;
 
 interface SignatureToolbarProps {
-  activeFormats: ComposeActiveFormats;
+  activeFormats: SignatureActiveFormats;
   linkOpen: boolean;
   linkInitialText: string;
-  onFormat: (cmd: ComposeFormatCommand) => void;
+  onFormat: (cmd: SignatureFormatCommand) => void;
   onTextColor: (hex: string) => void;
   onFontSize: (size: "2" | "3" | "4") => void;
   onOpenLink: () => void;
@@ -49,9 +47,10 @@ export function SignatureRichToolbar(props: SignatureToolbarProps) {
     <div className="sig-rich-toolbar">
       <div className="compose-toolbar-group">
         {BASIC_FORMAT_BUTTONS.map((btn) => {
-          const isActive = btn.activeKey
-            ? props.activeFormats[btn.activeKey]
-            : false;
+          const cmd = btn.cmd as SignatureFormatCommand;
+          const activeKey = btn.activeKey as
+            keyof SignatureActiveFormats | undefined;
+          const isActive = activeKey ? props.activeFormats[activeKey] : false;
           const label = t(btn.labelKey);
           return (
             <Tooltip key={btn.cmd} label={label} shortcut={btn.shortcut}>
@@ -59,9 +58,9 @@ export function SignatureRichToolbar(props: SignatureToolbarProps) {
                 type="button"
                 className={`compose-fmt-btn${isActive ? " active" : ""}`}
                 aria-label={label}
-                aria-pressed={btn.activeKey ? isActive : undefined}
+                aria-pressed={activeKey ? isActive : undefined}
                 onMouseDown={(e) => e.preventDefault()}
-                onClick={() => props.onFormat(btn.cmd)}
+                onClick={() => props.onFormat(cmd)}
               >
                 <FormatGlyph name={btn.glyph} />
               </button>
