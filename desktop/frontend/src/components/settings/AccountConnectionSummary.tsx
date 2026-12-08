@@ -1,8 +1,15 @@
 import { useI18n } from "../../i18n";
-import type { EmailAccount } from "../../types/account";
+import { isLocalArchiveAccount, type EmailAccount } from "../../types/account";
 
 export function AccountStatusPill({ account }: { account: EmailAccount }) {
   const { t } = useI18n();
+  if (isLocalArchiveAccount(account)) {
+    return (
+      <span className="pill pill-neutral">
+        {t("mailImport.localArchiveBadge")}
+      </span>
+    );
+  }
   const meta =
     account.status === "connected"
       ? { tone: "pill-success", text: t("settings.statusHealthy") }
@@ -27,6 +34,13 @@ export function AccountConnectionSummary({
   account: EmailAccount;
 }) {
   const { t } = useI18n();
+  if (isLocalArchiveAccount(account)) {
+    return (
+      <div className="text-xs text-muted">
+        {`${account.email} · ${t("mailImport.localArchiveConnSummary")}`}
+      </div>
+    );
+  }
   const receive =
     account.protocol === "jmap"
       ? "JMAP"

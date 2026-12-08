@@ -106,6 +106,9 @@ func (m *Manager) StartAccount(accountID string) {
 	if m.sess == nil || accountID == "" || m.restarting[accountID] {
 		return
 	}
+	if accounts.IsLocalArchiveByID(m.sess.DB, accountID) {
+		return
+	}
 	if _, exists := m.workers[accountID]; exists {
 		return
 	}
@@ -147,7 +150,7 @@ func (m *Manager) triggerSyncWithSource(accountID, source string) error {
 		return nil
 	}
 	if accountID != "" {
-		if m.restarting[accountID] {
+		if m.restarting[accountID] || accounts.IsLocalArchiveByID(m.sess.DB, accountID) {
 			return nil
 		}
 		if w, ok := m.workers[accountID]; ok {

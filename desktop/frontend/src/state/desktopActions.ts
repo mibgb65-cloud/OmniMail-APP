@@ -30,6 +30,10 @@ import {
   isFullSyncProgressPayload,
   type FullSyncState,
 } from "../types/fullSync";
+import {
+  isMailImportProgressPayload,
+  type MailImportJobState,
+} from "../types/mailImport";
 
 export async function syncDesktopPreferences(next: AppSettings): Promise<void> {
   if (!isWailsDesktop()) return;
@@ -88,6 +92,7 @@ export interface RuntimeEventHandlers {
   onAccountStatus: (p: AccountStatusEvent) => void;
   onSyncProgress: (p: LiveSyncProgress) => void;
   onFullSyncProgress?: (p: FullSyncState) => void;
+  onMailImportProgress?: (p: MailImportJobState) => void;
   onMailDelta?: (delta: RawMailDeltaInput) => void;
   onAttachmentProgress?: (p: {
     attachmentId: string;
@@ -130,6 +135,11 @@ export function useDesktopRuntimeEvents(h: RuntimeEventHandlers) {
       Events.On("omnimail:sync:full-progress", (ev) => {
         if (isFullSyncProgressPayload(ev.data)) {
           handlersRef.current.onFullSyncProgress?.(ev.data);
+        }
+      }),
+      Events.On("omnimail:mail:import-progress", (ev) => {
+        if (isMailImportProgressPayload(ev.data)) {
+          handlersRef.current.onMailImportProgress?.(ev.data);
         }
       }),
       Events.On("omnimail:mail:delta", (ev) => {

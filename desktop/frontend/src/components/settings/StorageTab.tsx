@@ -10,6 +10,7 @@ import { formatBytes, isWailsDesktop } from "../../state/storageHelpers";
 import { CustomSelect } from "../common/CustomSelect";
 import { Icon } from "../common/Icon";
 import { Tooltip } from "../common/Tooltip";
+import { StorageImportCard } from "./StorageImportCard";
 
 export function StorageTab() {
   const { workspace, desktopBridge, toastStore } = useApp();
@@ -97,6 +98,8 @@ export function StorageTab() {
           {breakdown?.profileDir || storage.dataDir}
         </div>
       </div>
+
+      <StorageImportCard />
 
       <div className="settings-card">
         <div className="row-between">

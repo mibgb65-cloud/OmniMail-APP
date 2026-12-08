@@ -36,7 +36,12 @@ export function mapAccountDTO(dto: EmailAccountDTO): EmailAccount {
     authMode: (dto.authMode || "imap") as AuthMode,
     username: dto.username,
     certFingerprint: dto.certFingerprint,
-    protocol: dto.protocol === "jmap" ? "jmap" : "imap",
+    protocol:
+      dto.protocol === "jmap"
+        ? "jmap"
+        : dto.protocol === "local" || dto.provider === "local-archive"
+          ? "local"
+          : "imap",
     proxyMode:
       dto.proxyMode === "custom" || dto.proxyMode === "off"
         ? dto.proxyMode

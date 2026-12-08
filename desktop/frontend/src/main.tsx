@@ -17,6 +17,7 @@ import "./styles/sync-status-popover.css";
 import "./styles/sync-status-popover-cards.css";
 import "./styles/sync-status-popover-healthy.css";
 import "./styles/full-sync.css";
+import "./styles/mail-import.css";
 import "./styles/sidebar.css";
 import "./styles/sidebar-accounts.css";
 import "./styles/sidebar-accounts-collapse.css";

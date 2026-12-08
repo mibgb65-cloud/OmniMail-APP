@@ -97,12 +97,25 @@ func (b *BlobStore) PutRawEML(raw []byte) (string, error) {
 	}
 	compressed := enc.EncodeAll(raw, make([]byte, 0, len(raw)/2+64))
 
-	tmp := target + ".tmp"
-	if err := os.WriteFile(tmp, compressed, 0o600); err != nil {
+	tmpFile, err := os.CreateTemp(filepath.Dir(target), "."+shaHex+".*.tmp")
+	if err != nil {
 		return "", err
+	}
+	tmp := tmpFile.Name()
+	_, wErr := tmpFile.Write(compressed)
+	cErr := tmpFile.Close()
+	if wErr != nil || cErr != nil {
+		_ = os.Remove(tmp)
+		if wErr != nil {
+			return "", wErr
+		}
+		return "", cErr
 	}
 	if err := os.Rename(tmp, target); err != nil {
 		_ = os.Remove(tmp)
+		if _, statErr := os.Stat(target); statErr == nil {
+			return shaHex, nil
+		}
 		return "", err
 	}
 	return shaHex, nil
@@ -161,6 +174,9 @@ func (b *BlobStore) PutAttachment(r io.Reader) (shaHex string, size int64, dstPa
 	}
 	if err := os.Rename(tmpName, dstPath); err != nil {
 		_ = os.Remove(tmpName)
+		if _, statErr := os.Stat(dstPath); statErr == nil {
+			return shaHex, written, dstPath, nil
+		}
 		return "", 0, "", err
 	}
 	return shaHex, written, dstPath, nil

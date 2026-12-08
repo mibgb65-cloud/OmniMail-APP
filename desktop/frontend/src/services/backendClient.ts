@@ -47,6 +47,7 @@ export {
   type MailSearchQuery,
   type ScopedMailCounts,
 } from "./mailApi";
+export { mailImportApi } from "./mailImportApi";
 export {
   buildMcpClientSnippet,
   mcpApi,

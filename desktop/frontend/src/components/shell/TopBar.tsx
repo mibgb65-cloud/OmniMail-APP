@@ -6,6 +6,7 @@ import { CalendarCountdown } from "../calendar/CalendarCountdown";
 import { Icon } from "../common/Icon";
 import { Tooltip } from "../common/Tooltip";
 import { TopBarAgentToggle } from "./TopBarAgentControls";
+import { TopBarImportChip } from "./TopBarImportChip";
 import { TopBarSyncChip } from "./TopBarSyncChip";
 import { TopBarUpdateChip } from "./TopBarUpdateChip";
 import { TopBarSearch } from "./TopBarSearch";
@@ -41,6 +42,7 @@ export function TopBar() {
         </button>
 
         <TopBarSyncChip />
+        <TopBarImportChip />
         {!isCompact && <CalendarCountdown />}
       </div>
 

@@ -18,12 +18,13 @@ export type ProviderId =
   | "workbuddy"
   | "fastmail"
   | "jmap"
+  | "local-archive"
   | "imap";
 
 export type ProviderCategory = "agent" | "standard" | "enterprise";
 
 export type AuthMode =
-  "oauth" | "authcode" | "app-password" | "token" | "basic" | "imap";
+  "oauth" | "authcode" | "app-password" | "token" | "basic" | "local" | "imap";
 export const jmapPushStates = [
   "idle",
   "sse_connected",
@@ -53,7 +54,7 @@ export interface EmailAccount {
   authMode: AuthMode;
   status: "connected" | "syncing" | "auth-expired" | "error";
   sendMode?: "smtp" | "graph" | "jmap" | "gmail_api" | "receive-only";
-  protocol?: "imap" | "jmap";
+  protocol?: "imap" | "jmap" | "local";
   proxyMode?: "inherit" | "custom" | "off";
   proxyProtocol?: "http" | "https" | "socks5";
   proxyAddress?: string;
@@ -102,4 +103,10 @@ export interface ProviderCatalogItem {
   note?: string;
   protocol?: "imap" | "jmap";
   defaultJmapSessionUrl?: string;
+}
+
+export function isLocalArchiveAccount(
+  account?: Pick<EmailAccount, "provider" | "protocol"> | null,
+): boolean {
+  return account?.protocol === "local" || account?.provider === "local-archive";
 }
