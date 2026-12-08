@@ -105,4 +105,7 @@ export const compose = {
   dropAttachmentFailed: "Failed to add dropped attachment",
   attachmentQuotaLabel: "{used} / 25 MB",
   attachmentQuotaOver: "Over limit · {used} / 25 MB",
+  insertSignatureTip: "Insert account signature",
+  removeSignatureTip: "Remove email signature",
+  noSignatureConfigured: "No signature configured for the selected account",
 } satisfies typeof zhCompose;

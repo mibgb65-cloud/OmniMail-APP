@@ -12,7 +12,7 @@ import (
 const accountBaseSelectSQL = `
 	SELECT a.id, a.name, a.short_tag, a.email, a.username, a.provider, a.provider_label,
 	       a.auth_mode, a.status, a.last_error, a.last_synced_at, a.sender_name, a.reply_to,
-	       a.signature, a.imap_host, a.imap_port, a.imap_security, a.smtp_host, a.smtp_port,
+	       a.signature, a.signature_html, a.imap_host, a.imap_port, a.imap_security, a.smtp_host, a.smtp_port,
 	       a.smtp_security, a.cert_fingerprint, a.imap_idle, a.offline_window_days, a.is_default, a.send_mode,
 	       a.protocol, COALESCE(p.mode, 'inherit'), COALESCE(p.protocol, ''), COALESCE(p.address, ''),
 	       a.jmap_session_url, a.jmap_push_state, a.jmap_email_state
@@ -36,7 +36,7 @@ func scanAccountBaseRow(scanner accountRowScanner, vault *security.Vault) (Email
 	if err := scanner.Scan(
 		&item.ID, &item.Name, &item.ShortTag, &item.Email, &item.Username,
 		&item.Provider, &item.ProviderLabel, &item.AuthMode, &item.Status, &item.LastError,
-		&item.LastSyncedUnixMs, &item.SenderName, &item.ReplyTo, &item.Signature,
+		&item.LastSyncedUnixMs, &item.SenderName, &item.ReplyTo, &item.Signature, &item.SignatureHTML,
 		&item.Imap.Host, &item.Imap.Port, &item.Imap.Security,
 		&item.Smtp.Host, &item.Smtp.Port, &item.Smtp.Security,
 		&item.CertFingerprint, &idleInt, &item.OfflineWindowDays, &defInt, &item.SendMode,

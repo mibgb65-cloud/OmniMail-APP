@@ -27,6 +27,7 @@ import {
 } from "./zh/sensitiveGuard.ts";
 import { settingsAdvanced } from "./zh/settingsAdvanced.ts";
 import { settingsGeneral } from "./zh/settingsGeneral.ts";
+import { signatureSettings } from "./zh/signatureSettings.ts";
 import { sidebarAccounts } from "./zh/sidebarAccounts.ts";
 import { syncStatus } from "./zh/syncStatus.ts";
 import { errors, toasts } from "./zh/toastsAndErrors.ts";
@@ -74,6 +75,7 @@ export const zhCN = {
   settings: {
     ...settingsGeneral,
     ...settingsAdvanced,
+    ...signatureSettings,
   },
   onboarding: {
     ...onboarding,

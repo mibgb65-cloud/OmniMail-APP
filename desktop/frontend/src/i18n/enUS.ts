@@ -27,6 +27,7 @@ import {
 } from "./en/sensitiveGuard.ts";
 import { settingsAdvanced } from "./en/settingsAdvanced.ts";
 import { settingsGeneral } from "./en/settingsGeneral.ts";
+import { signatureSettings } from "./en/signatureSettings.ts";
 import { sidebarAccounts } from "./en/sidebarAccounts.ts";
 import { syncStatus } from "./en/syncStatus.ts";
 import { errors, toasts } from "./en/toastsAndErrors.ts";
@@ -75,6 +76,7 @@ export const enUS = {
   settings: {
     ...settingsGeneral,
     ...settingsAdvanced,
+    ...signatureSettings,
   },
   onboarding: {
     ...onboarding,

@@ -1,0 +1,168 @@
+// 写信与签名富文本 HTML 属性与内联样式白名单清洗辅助（纯函数，无 DOM 依赖）。
+
+const ALLOWED_CSS_PROPS = new Set(
+  "color background background-color font-family font-size font-weight font-style text-decoration text-align line-height letter-spacing margin margin-top margin-right margin-bottom margin-left padding padding-top padding-right padding-bottom padding-left border border-top border-right border-bottom border-left border-collapse border-spacing border-radius width max-width min-width height max-height vertical-align display white-space opacity".split(
+    " ",
+  ),
+);
+
+const ALLOWED_DISPLAY_VALUES = new Set(
+  "block inline inline-block table table-cell".split(" "),
+);
+const DIM_TAGS = new Set(["table", "tr", "td", "th", "img", "hr"]);
+const ALIGN_TAGS = new Set(["table", "tr", "td", "th", "p", "div"]);
+
+const DANGER_CSS_RE =
+  /(?:expression\s*\(|javascript\s*:|vbscript\s*:|behavior\s*:|-moz-binding\s*:|url\s*\([^)]*\)|@import)/i;
+const SAFE_DATA_IMG_RE =
+  /^data:image\/(png|jpeg|jpg|gif|webp);base64,[A-Za-z0-9+/=\s]+$/i;
+const SAFE_DIM_RE = /^\d{1,4}(?:px|%)?$/i;
+const SAFE_ALIGN_RE = /^(?:left|right|center|justify|top|middle|bottom)$/i;
+const SAFE_COLOR_RE =
+  /^(?:#[0-9a-f]{3,8}|[a-z]{3,20}|rgba?\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}(?:\s*,\s*(?:0|1|0?\.\d+))?\s*\))$/i;
+const SAFE_ID_RE = /^[A-Za-z0-9._:-]{1,120}$/;
+const MAX_SIGNATURE_DATA_IMG_LEN = 700_000;
+
+export function escapeHtmlAttr(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+}
+
+export function sanitizeSafeInlineStyle(rawStyle: string): string {
+  if (!rawStyle || !rawStyle.trim()) return "";
+  const safe: string[] = [];
+  for (const decl of rawStyle.split(";")) {
+    const idx = decl.indexOf(":");
+    if (idx <= 0) continue;
+    const prop = decl.slice(0, idx).trim().toLowerCase();
+    const val = decl.slice(idx + 1).trim();
+    if (!ALLOWED_CSS_PROPS.has(prop) || !val || DANGER_CSS_RE.test(val)) {
+      continue;
+    }
+    if (prop === "display" && !ALLOWED_DISPLAY_VALUES.has(val.toLowerCase())) {
+      continue;
+    }
+    safe.push(`${prop}: ${val}`);
+  }
+  return safe.join("; ");
+}
+
+export function isSafeImageSrc(
+  rawSrc: string,
+  allowRemoteImages: boolean,
+): boolean {
+  const trimmed = rawSrc.trim();
+  if (!trimmed) return false;
+  if (trimmed.startsWith("/omnimail-cid/") || trimmed.startsWith("blob:")) {
+    return true;
+  }
+  if (!allowRemoteImages) return false;
+  if (
+    trimmed.length <= MAX_SIGNATURE_DATA_IMG_LEN &&
+    SAFE_DATA_IMG_RE.test(trimmed)
+  ) {
+    return true;
+  }
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === "https:" || parsed.protocol === "http:";
+  } catch {
+    return false;
+  }
+}
+
+function pushMatched(
+  parts: string[],
+  attrs: Record<string, string>,
+  name: string,
+  re: RegExp,
+  lower = false,
+): void {
+  const v = attrs[name]?.trim() ?? "";
+  if (re.test(v)) {
+    parts.push(`${name}="${escapeHtmlAttr(lower ? v.toLowerCase() : v)}"`);
+  }
+}
+
+function appendCommonLayoutAttrs(
+  tag: string,
+  attrs: Record<string, string>,
+  parts: string[],
+  stripSignatureMarker: boolean,
+): void {
+  const cleanStyle = sanitizeSafeInlineStyle(attrs.style ?? "");
+  if (cleanStyle) parts.push(`style="${escapeHtmlAttr(cleanStyle)}"`);
+  if (
+    !stripSignatureMarker &&
+    tag === "div" &&
+    attrs["data-omnimail-signature"] === "1"
+  ) {
+    parts.push('data-omnimail-signature="1"');
+    pushMatched(parts, attrs, "data-account-id", SAFE_ID_RE);
+  }
+  if (DIM_TAGS.has(tag)) {
+    pushMatched(parts, attrs, "width", SAFE_DIM_RE);
+    pushMatched(parts, attrs, "height", SAFE_DIM_RE);
+  }
+  if (tag === "table") {
+    for (const k of ["cellpadding", "cellspacing", "border"]) {
+      pushMatched(parts, attrs, k, /^\d{1,3}$/);
+    }
+  }
+  if (ALIGN_TAGS.has(tag)) {
+    pushMatched(parts, attrs, "align", SAFE_ALIGN_RE, true);
+    pushMatched(parts, attrs, "valign", SAFE_ALIGN_RE, true);
+    pushMatched(parts, attrs, "bgcolor", SAFE_COLOR_RE);
+  }
+  if (tag === "td" || tag === "th") {
+    pushMatched(parts, attrs, "colspan", /^\d{1,2}$/);
+    pushMatched(parts, attrs, "rowspan", /^\d{1,2}$/);
+  }
+  if (tag === "font") {
+    pushMatched(parts, attrs, "color", SAFE_COLOR_RE);
+    pushMatched(parts, attrs, "size", /^[+-]?[1-7]$/);
+    pushMatched(parts, attrs, "face", /^[A-Za-z0-9\s,'"-]{1,80}$/);
+  }
+}
+
+export function formatSafeOpenTag(
+  tag: string,
+  attrs: Record<string, string>,
+  opts: {
+    allowRemoteImages: boolean;
+    stripSignatureMarker: boolean;
+    isSafeHref: (url: string) => boolean;
+  },
+): string {
+  if (tag === "br") return "<br />";
+  const parts: string[] = [];
+  if (tag === "a") {
+    const href = attrs.href?.trim() ?? "";
+    if (opts.isSafeHref(href)) {
+      parts.push(
+        `href="${escapeHtmlAttr(href)}"`,
+        'target="_blank"',
+        'rel="noopener noreferrer"',
+      );
+    }
+  } else if (tag === "img") {
+    const src = attrs.src?.trim() ?? "";
+    if (!isSafeImageSrc(src, opts.allowRemoteImages)) return "";
+    parts.push(`src="${escapeHtmlAttr(src)}"`);
+    if (attrs["data-cid"]?.trim()) {
+      parts.push(`data-cid="${escapeHtmlAttr(attrs["data-cid"].trim())}"`);
+    }
+    if (attrs.alt?.trim()) {
+      parts.push(`alt="${escapeHtmlAttr(attrs.alt.trim())}"`);
+    }
+  }
+  appendCommonLayoutAttrs(tag, attrs, parts, opts.stripSignatureMarker);
+  if (tag === "hr" || tag === "img") {
+    return parts.length ? `<${tag} ${parts.join(" ")} />` : `<${tag} />`;
+  }
+  return parts.length ? `<${tag} ${parts.join(" ")}>` : `<${tag}>`;
+}

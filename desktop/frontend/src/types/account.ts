@@ -69,6 +69,7 @@ export interface EmailAccount {
   senderName: string;
   replyTo: string;
   signature: string;
+  signatureHtml?: string;
   imap: ServerEndpoint;
   smtp: ServerEndpoint;
   imapIdle: boolean;

@@ -65,6 +65,7 @@ export function mapAccountDTO(dto: EmailAccountDTO): EmailAccount {
     senderName: dto.senderName,
     replyTo: dto.replyTo,
     signature: dto.signature,
+    signatureHtml: dto.signatureHtml ?? "",
     imap: { ...dto.imap, security: sec(dto.imap.security) },
     smtp: { ...dto.smtp, security: sec(dto.smtp.security) },
     imapIdle: dto.imapIdle,

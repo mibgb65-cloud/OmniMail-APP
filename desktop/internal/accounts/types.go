@@ -30,6 +30,7 @@ type EmailAccountDTO struct {
 	SenderName        string         `json:"senderName"`
 	ReplyTo           string         `json:"replyTo"`
 	Signature         string         `json:"signature"`
+	SignatureHTML     string         `json:"signatureHtml"`
 	Imap              ServerEndpoint `json:"imap"`
 	Smtp              ServerEndpoint `json:"smtp"`
 	CertFingerprint   string         `json:"certFingerprint,omitempty"`
@@ -80,6 +81,7 @@ type UpdateRequest struct {
 	SenderName        *string         `json:"senderName,omitempty"`
 	ReplyTo           *string         `json:"replyTo,omitempty"`
 	Signature         *string         `json:"signature,omitempty"`
+	SignatureHTML     *string         `json:"signatureHtml,omitempty"`
 	Imap              *ServerEndpoint `json:"imap,omitempty"`
 	Smtp              *ServerEndpoint `json:"smtp,omitempty"`
 	Secret            string          `json:"secret,omitempty"`

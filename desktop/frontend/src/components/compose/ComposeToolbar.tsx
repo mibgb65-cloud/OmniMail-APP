@@ -15,6 +15,7 @@ import type {
   ComposeActiveFormats,
   ComposeFormatCommand,
 } from "./composeEditorCommands";
+import { ComposeSignatureButton } from "./ComposeSignatureButton";
 import { useComposePickers } from "./useComposePickers";
 
 interface ComposeToolbarProps {
@@ -134,6 +135,7 @@ export function ComposeToolbar(props: ComposeToolbarProps) {
               <Icon name="paperclip" size={14} />
             </button>
           </Tooltip>
+          <ComposeSignatureButton aiBusy={props.aiBusy} />
           <button
             type="button"
             className="btn btn-secondary btn-sm cal-toolbar-invite"

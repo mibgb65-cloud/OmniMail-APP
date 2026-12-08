@@ -117,6 +117,7 @@ export const accountApi = {
         senderName: req.senderName ?? base.senderName,
         replyTo: req.replyTo ?? base.replyTo,
         signature: req.signature ?? base.signature,
+        signatureHtml: req.signatureHtml ?? base.signatureHtml ?? "",
         username: req.username ?? base.username,
         authMode: (req.authMode as AuthMode | undefined) ?? base.authMode,
         jmapSessionUrl: req.jmapSessionUrl ?? base.jmapSessionUrl,

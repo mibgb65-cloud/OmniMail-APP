@@ -99,4 +99,7 @@ export const compose = {
   dropAttachmentFailed: "拖拽添加附件失败",
   attachmentQuotaLabel: "{used} / 25 MB",
   attachmentQuotaOver: "超出上限 · {used} / 25 MB",
+  insertSignatureTip: "插入当前账户签名",
+  removeSignatureTip: "移除邮件签名",
+  noSignatureConfigured: "当前发件账户尚未配置邮件签名",
 };

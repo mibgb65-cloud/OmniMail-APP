@@ -1,32 +1,17 @@
 // 写信富文本 HTML 安全清洗、纯文本提取与安全链接校验（纯函数，无 DOM 依赖，便于单测）。
+import {
+  escapeHtmlAttr,
+  formatSafeOpenTag,
+  sanitizeSafeInlineStyle,
+} from "./composeRichHtmlAttrs.ts";
 
-const ALLOWED_TAGS = new Set([
-  "p",
-  "div",
-  "br",
-  "span",
-  "b",
-  "strong",
-  "i",
-  "em",
-  "u",
-  "s",
-  "strike",
-  "del",
-  "ul",
-  "ol",
-  "li",
-  "blockquote",
-  "code",
-  "pre",
-  "a",
-  "img",
-  "h1",
-  "h2",
-  "h3",
-  "h4",
-  "hr",
-]);
+export { escapeHtmlAttr, sanitizeSafeInlineStyle };
+
+const ALLOWED_TAGS = new Set(
+  "p div br span b strong i em u s strike del ul ol li blockquote code pre a img h1 h2 h3 h4 hr table thead tbody tfoot tr td th font small sub sup center".split(
+    " ",
+  ),
+);
 
 const STRIP_CONTENT_RE =
   /<\s*(script|style|iframe|object|embed|svg|math|noscript|template|form)[^>]*>[\s\S]*?<\s*\/\s*\1\s*>/gi;
@@ -36,15 +21,6 @@ const COMMENT_RE = /<!--[\s\S]*?-->/g;
 const TAG_RE = /<\/?([a-zA-Z][a-zA-Z0-9:-]*)(\s[^<>]*?)?\/?>/g;
 const ATTR_RE =
   /([a-zA-Z_:][-a-zA-Z0-9_:.]*)\s*(?:=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g;
-
-export function escapeHtmlAttr(value: string): string {
-  return value
-    .replace(/&/g, "&amp;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;");
-}
 
 function unescapeBasicEntities(value: string): string {
   return value
@@ -84,14 +60,6 @@ export function normalizeComposeHref(rawUrl: string): string | null {
   return isSafeComposeHref(withHttps) ? withHttps : null;
 }
 
-function isSafeComposeImageSrc(rawSrc: string): boolean {
-  const trimmed = rawSrc.trim();
-  if (!trimmed) return false;
-  if (trimmed.startsWith("/omnimail-cid/")) return true;
-  if (trimmed.startsWith("blob:")) return true;
-  return false;
-}
-
 function extractTagAttrs(rawAttrs: string): Record<string, string> {
   const out: Record<string, string> = {};
   if (!rawAttrs) return out;
@@ -107,46 +75,66 @@ function extractTagAttrs(rawAttrs: string): Record<string, string> {
   return out;
 }
 
-/**
- * 清洗粘贴或编辑产生的富文本 HTML：
- * 剔除脚本、事件属性、危险协议与破坏布局的外联样式，仅保留安全排版语义与本地内嵌图。
- */
-export function sanitizeComposeHtml(rawHtml: string): string {
+function sanitizeRichHtmlCore(
+  rawHtml: string,
+  opts: { allowRemoteImages: boolean; stripSignatureMarker: boolean },
+): string {
   if (!rawHtml || !rawHtml.trim()) return "";
-  let cleaned = rawHtml
+  const preCleaned = rawHtml
     .replace(COMMENT_RE, "")
     .replace(STRIP_CONTENT_RE, "")
     .replace(SELF_CLOSE_DANGER_RE, "");
 
-  cleaned = cleaned.replace(TAG_RE, (full, rawTag: string, rawAttrs = "") => {
-    const tag = rawTag.toLowerCase();
-    const isClosing = full.startsWith("</");
-    if (!ALLOWED_TAGS.has(tag)) return "";
-    if (isClosing) {
-      return tag === "br" || tag === "img" || tag === "hr" ? "" : `</${tag}>`;
-    }
-    if (tag === "br" || tag === "hr") return `<${tag} />`;
-
-    const attrs = extractTagAttrs(rawAttrs);
-    if (tag === "a") {
-      const href = attrs.href?.trim() ?? "";
-      if (!isSafeComposeHref(href)) return "<a>";
-      return `<a href="${escapeHtmlAttr(href)}" target="_blank" rel="noopener noreferrer">`;
-    }
-    if (tag === "img") {
-      const src = attrs.src?.trim() ?? "";
-      if (!isSafeComposeImageSrc(src)) return "";
-      const cid = attrs["data-cid"]?.trim() ?? "";
-      const alt = attrs.alt?.trim() ?? "";
-      const parts = [`src="${escapeHtmlAttr(src)}"`];
-      if (cid) parts.push(`data-cid="${escapeHtmlAttr(cid)}"`);
-      if (alt) parts.push(`alt="${escapeHtmlAttr(alt)}"`);
-      return `<img ${parts.join(" ")} />`;
-    }
-    return `<${tag}>`;
-  });
-
+  let sigDepth = 0;
+  const cleaned = preCleaned.replace(
+    TAG_RE,
+    (full, rawTag: string, rawAttrs = "") => {
+      const tag = rawTag.toLowerCase();
+      const isClosing = full.startsWith("</");
+      if (!ALLOWED_TAGS.has(tag)) return "";
+      if (isClosing) {
+        if (tag === "div" && sigDepth > 0) sigDepth -= 1;
+        return tag === "br" || tag === "img" || tag === "hr" ? "" : `</${tag}>`;
+      }
+      const attrs = extractTagAttrs(rawAttrs);
+      if (tag === "div") {
+        if (
+          !opts.stripSignatureMarker &&
+          attrs["data-omnimail-signature"] === "1"
+        ) {
+          sigDepth += 1;
+        } else if (sigDepth > 0) {
+          sigDepth += 1;
+        }
+      }
+      return formatSafeOpenTag(tag, attrs, {
+        allowRemoteImages: opts.allowRemoteImages || sigDepth > 0,
+        stripSignatureMarker: opts.stripSignatureMarker,
+        isSafeHref: isSafeComposeHref,
+      });
+    },
+  );
   return cleaned.trim();
+}
+
+/**
+ * 清洗粘贴或编辑产生的富文本 HTML：
+ * 剔除脚本、事件属性、危险协议与破坏性布局样式，安全保留排版样式、表格签名与本地内嵌图；
+ * 仅在签名块（data-omnimail-signature="1"）内放行外链图片。
+ */
+export function sanitizeComposeHtml(rawHtml: string): string {
+  return sanitizeRichHtmlCore(rawHtml, {
+    allowRemoteImages: false,
+    stripSignatureMarker: false,
+  });
+}
+
+/** 清洗邮件签名富文本 / HTML 源码：允许表格、安全内联样式以及 https/data 栅格图片。 */
+export function sanitizeSignatureHtml(rawHtml: string): string {
+  return sanitizeRichHtmlCore(rawHtml, {
+    allowRemoteImages: true,
+    stripSignatureMarker: true,
+  });
 }
 
 export function buildInlineImageHtml(

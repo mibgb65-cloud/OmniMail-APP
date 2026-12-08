@@ -191,8 +191,5 @@ func RunMigrations(db *sql.DB) error {
 			return err
 		}
 	}
-	if !hasMigrationVersion(db, accountSizeCoverMigrationVersion) {
-		return migrateAccountSizeCoverIndexes(db)
-	}
-	return nil
+	return runPostV20Migrations(db)
 }

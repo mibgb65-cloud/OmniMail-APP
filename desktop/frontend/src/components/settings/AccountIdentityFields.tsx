@@ -6,7 +6,7 @@ import {
   AsyncActionButton,
   type AsyncActionStatus,
 } from "../common/AsyncActionButton";
-import { FadeTextarea } from "../common/scroll-fade/FadeTextarea";
+import { SignatureEditor } from "./SignatureEditor";
 
 export function AccountIdentityFields({
   detail,
@@ -15,6 +15,7 @@ export function AccountIdentityFields({
   senderName,
   replyTo,
   signature,
+  signatureHtml,
   saveStatus,
   onDisplayNameChange,
   onSenderNameChange,
@@ -30,11 +31,15 @@ export function AccountIdentityFields({
   senderName: string;
   replyTo: string;
   signature: string;
+  signatureHtml: string;
   saveStatus: AsyncActionStatus;
   onDisplayNameChange: (next: string) => void;
   onSenderNameChange: (next: string) => void;
   onReplyToChange: (next: string) => void;
-  onSignatureChange: (next: string) => void;
+  onSignatureChange: (next: {
+    signature: string;
+    signatureHtml: string;
+  }) => void;
   onResetSaveStatus: () => void;
   onSave: () => void;
   onOpenOverlay: (overlay: OverlayModal) => void;
@@ -86,17 +91,18 @@ export function AccountIdentityFields({
         </label>
       </div>
 
-      <label className="text-xs text-muted" htmlFor="account-signature">
-        {t("settings.signatureTemplate")}
-        <FadeTextarea
-          id="account-signature"
-          className="textarea"
-          rows={3}
-          style={{ marginTop: 4 }}
-          value={signature}
-          onChange={(e) => onSignatureChange(e.target.value)}
+      <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+        <span className="text-xs text-muted">
+          {t("settings.signatureTemplate")}
+        </span>
+        <SignatureEditor
+          editorKey={`account-detail-${detail.id}`}
+          signature={signature}
+          signatureHtml={signatureHtml}
+          ariaLabel={t("settings.signatureTemplate")}
+          onChange={onSignatureChange}
         />
-      </label>
+      </div>
 
       <div className="row-between" style={{ flexWrap: "wrap", gap: 8 }}>
         <div className="text-xs text-muted">{t("settings.renameQuickTip")}</div>
