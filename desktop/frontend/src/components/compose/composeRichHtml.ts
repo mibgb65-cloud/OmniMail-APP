@@ -1,32 +1,15 @@
 // 写信富文本 HTML 安全清洗、纯文本提取与安全链接校验（纯函数，无 DOM 依赖，便于单测）。
 
-const ALLOWED_TAGS = new Set([
-  "p",
-  "div",
-  "br",
-  "span",
-  "b",
-  "strong",
-  "i",
-  "em",
-  "u",
-  "s",
-  "strike",
-  "del",
-  "ul",
-  "ol",
-  "li",
-  "blockquote",
-  "code",
-  "pre",
-  "a",
-  "img",
-  "h1",
-  "h2",
-  "h3",
-  "h4",
-  "hr",
-]);
+import {
+  sanitizeComposeInlineStyle,
+  sanitizeImageWidth,
+} from "./composeStyleSanitizer.ts";
+
+const ALLOWED_TAGS = new Set(
+  "p div br span b strong i em u s strike del mark sub sup ul ol li blockquote code pre a img h1 h2 h3 h4 hr table thead tbody tr th td".split(
+    " ",
+  ),
+);
 
 const STRIP_CONTENT_RE =
   /<\s*(script|style|iframe|object|embed|svg|math|noscript|template|form)[^>]*>[\s\S]*?<\s*\/\s*\1\s*>/gi;
@@ -109,7 +92,7 @@ function extractTagAttrs(rawAttrs: string): Record<string, string> {
 
 /**
  * 清洗粘贴或编辑产生的富文本 HTML：
- * 剔除脚本、事件属性、危险协议与破坏布局的外联样式，仅保留安全排版语义与本地内嵌图。
+ * 剔除脚本、事件属性、危险协议与破坏布局样式，仅保留安全排版语义、白名单内联样式与本地内嵌图。
  */
 export function sanitizeComposeHtml(rawHtml: string): string {
   if (!rawHtml || !rawHtml.trim()) return "";
@@ -128,22 +111,35 @@ export function sanitizeComposeHtml(rawHtml: string): string {
     if (tag === "br" || tag === "hr") return `<${tag} />`;
 
     const attrs = extractTagAttrs(rawAttrs);
+    const safeStyle = sanitizeComposeInlineStyle(tag, attrs.style);
+
     if (tag === "a") {
       const href = attrs.href?.trim() ?? "";
       if (!isSafeComposeHref(href)) return "<a>";
-      return `<a href="${escapeHtmlAttr(href)}" target="_blank" rel="noopener noreferrer">`;
+      const parts = [
+        `href="${escapeHtmlAttr(href)}"`,
+        'target="_blank"',
+        'rel="noopener noreferrer"',
+      ];
+      if (safeStyle) parts.push(`style="${escapeHtmlAttr(safeStyle)}"`);
+      return `<a ${parts.join(" ")}>`;
     }
     if (tag === "img") {
       const src = attrs.src?.trim() ?? "";
       if (!isSafeComposeImageSrc(src)) return "";
       const cid = attrs["data-cid"]?.trim() ?? "";
       const alt = attrs.alt?.trim() ?? "";
+      const width = sanitizeImageWidth(attrs.width ?? "");
       const parts = [`src="${escapeHtmlAttr(src)}"`];
       if (cid) parts.push(`data-cid="${escapeHtmlAttr(cid)}"`);
       if (alt) parts.push(`alt="${escapeHtmlAttr(alt)}"`);
+      if (width) parts.push(`width="${escapeHtmlAttr(width)}"`);
+      if (safeStyle) parts.push(`style="${escapeHtmlAttr(safeStyle)}"`);
       return `<img ${parts.join(" ")} />`;
     }
-    return `<${tag}>`;
+    return safeStyle
+      ? `<${tag} style="${escapeHtmlAttr(safeStyle)}">`
+      : `<${tag}>`;
   });
 
   return cleaned.trim();
@@ -153,6 +149,7 @@ export function buildInlineImageHtml(
   url: string,
   contentId: string,
   alt = "",
+  width = "",
 ): string {
   const parts = [
     `src="${escapeHtmlAttr(url)}"`,
@@ -160,6 +157,11 @@ export function buildInlineImageHtml(
   ];
   if (alt.trim()) {
     parts.push(`alt="${escapeHtmlAttr(alt.trim())}"`);
+  }
+  const safeW = sanitizeImageWidth(width);
+  if (safeW) {
+    parts.push(`width="${escapeHtmlAttr(safeW)}"`);
+    parts.push(`style="width: ${escapeHtmlAttr(safeW)}"`);
   }
   return `<img ${parts.join(" ")} />`;
 }

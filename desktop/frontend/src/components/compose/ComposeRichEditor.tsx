@@ -1,144 +1,73 @@
-import { useCallback, useEffect, useImperativeHandle, useRef } from "react";
+import { EditorContent } from "@tiptap/react";
+import { useEffect, useImperativeHandle, useRef } from "react";
 import { useI18n } from "../../i18n";
 import { Icon } from "../common/Icon";
-import {
-  buildComposeEditorHandle,
-  extractClipboardImages,
-  type ComposeRichEditorHandle,
-  type ComposeRichEditorProps,
-} from "./composeEditorClipboard";
-import {
-  cloneSelectionRange,
-  insertSanitizedPastedHtml,
-  queryComposeActiveFormats,
-} from "./composeEditorCommands";
-import {
-  extractPlainTextFromHtml,
-  plainTextToComposeHtml,
-  sanitizeComposeHtml,
-} from "./composeRichHtml";
-import { useComposeInlineImageSelection } from "./useComposeInlineImageSelection";
+import { buildTipTapEditorHandle } from "./editor/composeEditorActions";
+import type {
+  ComposeRichEditorHandle,
+  ComposeRichEditorProps,
+} from "./editor/composeEditorTypes";
+import { ComposeImageToolbar } from "./editor/ComposeImageToolbar";
+import { useComposeImageOverlay } from "./editor/useComposeImageOverlay";
+import { useComposeTipTap } from "./editor/useComposeTipTap";
 
 export type { ComposeRichEditorHandle };
 
 export function ComposeRichEditor(props: ComposeRichEditorProps) {
   const { t } = useI18n();
-  const wrapRef = useRef<HTMLDivElement>(null);
-  const contentRef = useRef<HTMLDivElement>(null);
-  const savedRangeRef = useRef<Range | null>(null);
-  const lastEmittedRef = useRef<string>("");
-  const lastDraftIdRef = useRef<string>("");
   const {
+    draftId,
+    body,
+    bodyHtml,
     readOnly = false,
+    placeholder,
+    ariaLabel,
+    editorHandleRef,
     onChange,
     onActiveFormatsChange,
-    editorHandleRef,
+    onRequestSend,
+    onRequestLink,
+    onPasteImageFile,
   } = props;
 
-  const syncFromDom = useCallback(() => {
-    const el = contentRef.current;
-    if (!el || readOnly) return;
-    const safeHtml = sanitizeComposeHtml(el.innerHTML);
-    lastEmittedRef.current = safeHtml;
-    onChange(extractPlainTextFromHtml(safeHtml), safeHtml);
-    onActiveFormatsChange(queryComposeActiveFormats(el));
-  }, [onActiveFormatsChange, onChange, readOnly]);
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const clearOverlayRef = useRef<() => void>(() => undefined);
 
-  const imgSel = useComposeInlineImageSelection(wrapRef, syncFromDom);
-  const { imgBtnPos, resetSelectedImgRefOnly } = imgSel;
+  const { editor, editorRef, savedSelRef } = useComposeTipTap({
+    draftId,
+    body,
+    bodyHtml,
+    readOnly,
+    ariaLabel,
+    onChange,
+    onActiveFormatsChange,
+    onRequestSend,
+    onRequestLink,
+    onPasteImageFile,
+    onDraftReset: () => clearOverlayRef.current(),
+  });
 
-  useEffect(() => {
-    const el = contentRef.current;
-    if (!el) return;
-    const incoming = sanitizeComposeHtml(
-      props.bodyHtml?.trim()
-        ? props.bodyHtml
-        : plainTextToComposeHtml(props.body),
-    );
-    if (
-      lastDraftIdRef.current !== props.draftId ||
-      incoming !== lastEmittedRef.current
-    ) {
-      lastDraftIdRef.current = props.draftId;
-      lastEmittedRef.current = incoming;
-      el.innerHTML = incoming;
-      resetSelectedImgRefOnly();
-    }
-  }, [props.draftId, props.body, props.bodyHtml, resetSelectedImgRefOnly]);
+  const { overlay, setImageWidth, removeSelectedImage, clearOverlay } =
+    useComposeImageOverlay(wrapRef, editor, readOnly);
 
   useEffect(() => {
-    const onSelChange = () => {
-      const el = contentRef.current;
-      if (el && document.activeElement === el) {
-        onActiveFormatsChange(queryComposeActiveFormats(el));
-      }
-    };
-    document.addEventListener("selectionchange", onSelChange);
-    return () => document.removeEventListener("selectionchange", onSelChange);
-  }, [onActiveFormatsChange]);
+    clearOverlayRef.current = clearOverlay;
+  }, [clearOverlay]);
 
   useImperativeHandle(
     editorHandleRef,
-    () =>
-      buildComposeEditorHandle(
-        contentRef,
-        savedRangeRef,
-        readOnly,
-        syncFromDom,
-      ),
-    [readOnly, syncFromDom],
+    () => buildTipTapEditorHandle(editorRef, savedSelRef, readOnly),
+    [editorRef, readOnly, savedSelRef],
   );
 
-  const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
-    if (readOnly) {
-      if ((e.ctrlKey || e.metaKey) && e.key === "Enter") e.preventDefault();
-      return;
-    }
-    if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
-      e.preventDefault();
-      props.onRequestSend();
-    } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
-      e.preventDefault();
-      savedRangeRef.current = cloneSelectionRange(contentRef.current);
-      props.onRequestLink();
-    } else if (
-      imgSel.hasSelectedImage() &&
-      (e.key === "Backspace" || e.key === "Delete")
-    ) {
-      e.preventDefault();
-      imgSel.removeSelectedImage();
-    } else if (imgSel.hasSelectedImage() && e.key === "Escape") {
-      imgSel.clearSelectedImg();
-    }
-  };
-
-  const handlePaste = (e: React.ClipboardEvent<HTMLDivElement>) => {
-    if (readOnly) {
-      e.preventDefault();
-      return;
-    }
-    const imgFiles = extractClipboardImages(e.clipboardData);
-    if (imgFiles.length > 0) {
-      e.preventDefault();
-      savedRangeRef.current = cloneSelectionRange(contentRef.current);
-      imgFiles.forEach(props.onPasteImageFile);
-      return;
-    }
-    const rawHtml = e.clipboardData?.getData("text/html") ?? "";
-    if (rawHtml.trim() && contentRef.current) {
-      e.preventDefault();
-      insertSanitizedPastedHtml(contentRef.current, rawHtml);
-      syncFromDom();
-    }
-  };
-
-  const isEmpty =
-    !props.body.trim() && !(props.bodyHtml ?? "").includes("<img");
+  const isEmpty = !body.trim() && !(bodyHtml ?? "").includes("<img");
 
   return (
     <div
       ref={wrapRef}
       className={`compose-rich-wrap${readOnly ? " is-readonly" : ""}`}
+      data-empty={isEmpty ? "true" : "false"}
+      data-placeholder={placeholder}
     >
       {readOnly && (
         <div className="compose-readonly-banner" role="status">
@@ -148,36 +77,13 @@ export function ComposeRichEditor(props: ComposeRichEditorProps) {
           </span>
         </div>
       )}
-      <div
-        ref={contentRef}
-        className="compose-editor compose-rich-editor"
-        contentEditable={!readOnly}
-        suppressContentEditableWarning
-        role="textbox"
-        aria-multiline="true"
-        aria-readonly={readOnly ? "true" : undefined}
-        aria-label={props.ariaLabel}
-        data-placeholder={props.placeholder}
-        data-empty={isEmpty ? "true" : "false"}
-        onInput={syncFromDom}
-        onClick={readOnly ? undefined : imgSel.handleEditorClick}
-        onKeyDown={handleKeyDown}
-        onPaste={handlePaste}
-        onBlur={() => {
-          savedRangeRef.current = cloneSelectionRange(contentRef.current);
-        }}
-      />
-      {!readOnly && imgBtnPos && (
-        <button
-          type="button"
-          className="compose-inline-img-del"
-          style={{ top: imgBtnPos.top, left: imgBtnPos.left }}
-          aria-label={t("compose.removeInlineImageAria")}
-          onMouseDown={(e) => e.preventDefault()}
-          onClick={imgSel.removeSelectedImage}
-        >
-          <Icon name="x" size={12} />
-        </button>
+      <EditorContent editor={editor} className="compose-tiptap-host" />
+      {!readOnly && overlay && (
+        <ComposeImageToolbar
+          overlay={overlay}
+          onResize={setImageWidth}
+          onRemove={removeSelectedImage}
+        />
       )}
     </div>
   );

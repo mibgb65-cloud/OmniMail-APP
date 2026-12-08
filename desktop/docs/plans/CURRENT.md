@@ -1,5 +1,7 @@
 # 当前状态
 
+- **桌面端写信富文本编辑器升级（#104）**：依据 [ADR-005](../decisions/ADR-005-compose-tiptap-rich-editor.md) 将桌面端写信正文编辑器由手写 `contentEditable`/`execCommand` 升级为 Headless TipTap v3（ProseMirror），新增白名单内联样式清洗（`composeStyleSanitizer.ts`，严格放行 `text-align`/`color`/`background-color`/`font-size`/`font-family`/安全图片宽度并继续拦截脚本与外链 CSS），完整补齐撤销/重做、正文与 H1–H3 标题层级、字号、文字颜色与背景高亮色板、左/中/右/两端对齐、无序/有序列表、引用块、行内代码与代码块、分隔线、清除格式、已有超链接原地编辑/移除，以及本地 `/omnimail-cid/` 内嵌图 25%/50%/75%/100% 快捷缩放与删除，全面兼容自动保存、撤回重编、AI 行内助写只读锁、剪贴板粘贴与 `multipart/related` MIME 发信闭环。
+
 - **对话收件箱文字优先极简流与下挂小附件卡重构（#68）**：同步更新 `OmniMail-redesign.fig` 画板 `33 · 联系人对话视图与聊天闭环规范`（浅/深双模主工作台与规范卡）并完成桌面端前后端落地：`chatview.ListConversations` 默认按时间混排全量会话并支持 `all / people / automated` 降噪筛选，左侧列表移除常驻分类页签、`最近联系` 组头与底部收纳条，瘦身为「头像 + 名称/时间 + 单行纯文本（去信 `↑ ` 前缀）+ 蓝/灰双色未读胶囊」双行卡片与顶栏轻量筛选浮层；右侧会话流默认收起往来档案抽屉、关闭默认 `PreferRichHTML` 首屏富排版（纯海报邮件自动给出原件兜底入口）、移除话题分栏与全宽分割线，仅在话题起始或变更气泡内首行轻量展示邮件主题，将引用回复/翻译/展开引用/图文原文/查看原邮件收纳至侧边悬浮 `ChatBubbleHoverBar`，并将普通附件与正文 `>= 8KB` 内联截图（过滤 `< 8KB` 签名装饰小图）统一渲染为挂在气泡正下方、外置时间戳上方的紧凑小矩形附件卡。
 
 - **macOS `mailto:` 原生协议唤起与跨端原子写信预填优化（#77）**：在 `platform_darwin.go` 补齐 `ApplicationLaunchedWithUrl`（`kAEGetURL`）与 `ApplicationOpenedWithFile` 监听并完善 `Info.plist.tmpl` 的 `mailto` / `omnimail` Scheme 声明，放宽 `mailto:` 可信长度上限至 `8192` 字节并收敛至单一 `omnimail:desktop:intent` 广播防重复建草稿；`outbox.CreateDraft` 与前端 `openPrefilledCompose` 升级为一次性原子预填 `To`/`Cc`/`Bcc`/`Subject`/`Body`（兼容 RFC 6068 编码边界、切换前自动落库未保存草稿、PIN 锁屏解锁续接与 0 邮箱引导）。
