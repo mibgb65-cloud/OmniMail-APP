@@ -19,6 +19,7 @@ import "./styles/sync-status-popover-healthy.css";
 import "./styles/full-sync.css";
 import "./styles/mail-import.css";
 import "./styles/sidebar.css";
+import "./styles/sidebar-resize.css";
 import "./styles/sidebar-accounts.css";
 import "./styles/sidebar-accounts-collapse.css";
 import "./styles/sidebar-account-row.css";
@@ -129,6 +130,8 @@ import "./styles/i18n-layout.css";
 import "./styles/responsive-laptop.css";
 import "./styles/responsive.css";
 import "./styles/macos.css";
+import "./styles/windows.css";
+import "./styles/mail-list-divider.css";
 
 const root = document.getElementById("root");
 if (!root) {

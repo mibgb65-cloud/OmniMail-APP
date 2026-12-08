@@ -38,7 +38,20 @@ func TestMacMainWindowUsesNativeTrafficLights(t *testing.T) {
 func TestWindowsMainWindowKeepsFramelessChrome(t *testing.T) {
 	opts := mainWindowOptionsForOS("windows", WindowGeometryState{Width: 1280, Height: 760}, "light", false, false)
 	if !opts.Frameless {
-		t.Fatal("Windows 主窗口应保持无边框自绘标题栏")
+		t.Fatal("Windows 主窗口应保持无边框一体式顶栏")
+	}
+	if opts.Windows.DisableFramelessWindowDecorations {
+		t.Fatal("Windows 主窗口应保留原生圆角与 Aero 阴影装饰")
+	}
+	if !opts.Windows.NonClientRegionSupport || !opts.Windows.WebView2CompositionHosting {
+		t.Fatalf("Windows 主窗口应开启非客户区支持与合成托管以适配 Snap Layouts，got=%+v", opts.Windows)
+	}
+	if opts.Windows.Theme != application.Light {
+		t.Fatalf("Windows 浅色主题映射错误，got=%v", opts.Windows.Theme)
+	}
+	darkOpts := mainWindowOptionsForOS("windows", WindowGeometryState{Width: 1280, Height: 760}, "dark", false, false)
+	if darkOpts.Windows.Theme != application.Dark {
+		t.Fatalf("Windows 深色主题映射错误，got=%v", darkOpts.Windows.Theme)
 	}
 	// MacWindow 内含 map，不能整体比较，只校验本仓库会写入的三个字段保持零值
 	if opts.Mac.TitleBar != (application.MacTitleBar{}) ||

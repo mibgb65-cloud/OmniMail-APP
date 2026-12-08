@@ -75,7 +75,11 @@ export function TopBarSyncChip() {
     ? t("topbar.addFirstAccountTip")
     : chipModel.opensPopover
       ? t("topbar.chipOpenPopoverTip")
-      : t("topbar.syncAllTip");
+      : chipModel.compactIconOnly
+        ? `${chipModel.text} · ${t("topbar.syncAllTip")}`
+        : t("topbar.syncAllTip");
+
+  const isIconOnly = Boolean(chipModel.compactIconOnly);
 
   return (
     <>
@@ -86,12 +90,13 @@ export function TopBarSyncChip() {
         <button
           ref={chipRef}
           type="button"
+          aria-label={isIconOnly ? tipLabel : undefined}
           aria-busy={syncPhase === "syncing" ? "true" : undefined}
           aria-expanded={chipModel.opensPopover ? popoverOpen : undefined}
           aria-haspopup={chipModel.opensPopover ? "dialog" : undefined}
           data-sync-phase={syncPhase}
           data-sync-tone={chipModel.tone}
-          className="sync-status-chip"
+          className={`sync-status-chip${isIconOnly ? " is-icon-only" : ""}`}
           onClick={() => {
             if (!accountsHydrated && accounts.length === 0) return;
             if (hasNoAccount) {
@@ -112,7 +117,7 @@ export function TopBarSyncChip() {
           ) : (
             <span className={`status-dot ${dotClass}`} />
           )}
-          <span className="truncate">{chipModel.text}</span>
+          {!isIconOnly && <span className="truncate">{chipModel.text}</span>}
           {chipModel.showChevron && (
             <span
               className={`sync-chip-chevron ${popoverOpen ? "is-open" : ""}`}

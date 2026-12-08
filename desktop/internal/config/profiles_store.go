@@ -111,6 +111,9 @@ func LoadProfileSettings(profileDir string) AppSettings {
 	normalizeStoredMcpSettings(&loaded)
 	normalizeStoredAgentSettings(&loaded)
 	normalizeStoredProxySettings(&loaded)
+	if !IsValidMailListStyle(loaded.MailListStyle) {
+		loaded.MailListStyle = def.MailListStyle
+	}
 	if loaded.SyncIntervalMinutes <= 0 {
 		loaded.SyncIntervalMinutes = def.SyncIntervalMinutes
 	}

@@ -17,6 +17,7 @@ export interface SyncChipModel {
   text: string;
   showChevron: boolean;
   opensPopover: boolean;
+  compactIconOnly?: boolean;
 }
 
 export function buildSyncChipModel(params: {
@@ -136,5 +137,6 @@ export function buildSyncChipModel(params: {
         : translateWithLang(lang, "topbar.allAccountsSynced"),
     showChevron: false,
     opensPopover: false,
+    compactIconOnly: true,
   };
 }

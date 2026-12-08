@@ -16,6 +16,7 @@
   overflow: hidden;
   --wails-draggable: drag;
   -webkit-app-region: drag;
+  app-region: drag;
 }
 
 [data-platform="darwin"] .topbar {
@@ -48,6 +49,7 @@
 .window-drag-region {
   --wails-draggable: drag;
   -webkit-app-region: drag;
+  app-region: drag;
 }
 
 .topbar :is(button, input),
@@ -57,6 +59,7 @@
 .window-drag-region :is(button, input, a, label) {
   --wails-draggable: no-drag;
   -webkit-app-region: no-drag;
+  app-region: no-drag;
 }
 
 .topbar-left,
@@ -101,6 +104,13 @@
 .sync-status-chip:hover {
   border-color: var(--border-strong);
   color: var(--text-ink);
+}
+.sync-status-chip.is-icon-only {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  justify-content: center;
+  border-radius: 50%;
 }
 .status-dot {
   width: 7px;

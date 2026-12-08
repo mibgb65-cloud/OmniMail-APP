@@ -1,0 +1,69 @@
+/* 左侧导航栏手动折叠按钮与右边缘无障碍拖拽调宽手柄 */
+.sidebar-pane {
+  position: relative;
+}
+
+.sidebar-top-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.sidebar-top-row .compose-cta {
+  flex: 1;
+  min-width: 0;
+}
+
+.sidebar-collapse-btn {
+  width: 34px;
+  height: 40px;
+  border-radius: 10px;
+  flex-shrink: 0;
+  color: var(--text-muted);
+}
+
+.sidebar-collapse-btn:hover {
+  color: var(--text-ink);
+}
+
+.sidebar-resize-handle {
+  position: absolute;
+  z-index: 4;
+  inset: 0 0 0 auto;
+  width: 8px;
+  cursor: col-resize;
+  touch-action: none;
+  user-select: none;
+  display: grid;
+  place-items: center;
+}
+
+.sidebar-resize-handle::before {
+  content: "";
+  width: 2px;
+  height: 32px;
+  border-radius: 2px;
+  background: transparent;
+  transition: background var(--dur-fast) var(--ease-standard);
+}
+
+.sidebar-resize-handle:hover::before,
+.sidebar-resize-handle:focus-visible::before,
+.workspace-stage[data-sidebar-resizing="true"] .sidebar-resize-handle::before {
+  background: var(--brand-accent);
+}
+
+@media (max-width: 1439px) {
+  .sidebar-collapse-btn {
+    width: 32px;
+    height: 36px;
+    border-radius: 9px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar-resize-handle::before {
+    transition: none;
+  }
+}
