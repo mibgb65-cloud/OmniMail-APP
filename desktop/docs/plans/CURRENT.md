@@ -1,5 +1,7 @@
 # 当前状态
 
+- **Windows 11 一体式顶栏适配、侧栏折叠调宽、列表样式开关与 AI 侧栏 GFM 表格解析（#107）**：Windows 主窗口保留无边框一体式顶栏并启用 Wails v3 原生非客户区支持（`NonClientRegionSupport` + `WebView2CompositionHosting`），顶栏与工作区画布融为一体并补齐 46px 贴边三键热区、`--wails-non-client-region`（支持 Win11 Snap Layouts 与右键系统菜单）、最大化/还原双图标、红底关闭悬停与失焦柔化；左侧导航栏支持手动折叠为窄图标栏（按钮与 `Ctrl+B` / `Cmd+B`）及右缘无障碍拖拽调宽（`180~320px`，双击复位并联动右侧 AI 面板）；「设置 → 通用 → 外观与排版」新增「邮件列表样式（卡片 / 分隔线）」开关并按空间持久化；顶栏常态同步状态收拢为轻量圆点图标 + Tooltip，精简多工作空间与设置页中裸露底层实现术语的冗余文案；同时为 AI / 智能体侧栏 Markdown 渲染接入 `remark-gfm`，支持表格（带横向滚动容器）、删除线与任务列表解析。
+
 - **桌面端写信富文本编辑器升级（#104）**：依据 [ADR-005](../decisions/ADR-005-compose-tiptap-rich-editor.md) 将桌面端写信正文编辑器由手写 `contentEditable`/`execCommand` 升级为 Headless TipTap v3（ProseMirror），新增白名单内联样式清洗（`composeStyleSanitizer.ts`，严格放行 `text-align`/`color`/`background-color`/`font-size`/`font-family`/安全图片宽度并继续拦截脚本与外链 CSS），完整补齐撤销/重做、正文与 H1–H3 标题层级、字号、文字颜色与背景高亮色板、左/中/右/两端对齐、无序/有序列表、引用块、行内代码与代码块、分隔线、清除格式、已有超链接原地编辑/移除，以及本地 `/omnimail-cid/` 内嵌图 25%/50%/75%/100% 快捷缩放与删除，全面兼容自动保存、撤回重编、AI 行内助写只读锁、剪贴板粘贴与 `multipart/related` MIME 发信闭环。
 
 - **对话收件箱文字优先极简流与下挂小附件卡重构（#68）**：同步更新 `OmniMail-redesign.fig` 画板 `33 · 联系人对话视图与聊天闭环规范`（浅/深双模主工作台与规范卡）并完成桌面端前后端落地：`chatview.ListConversations` 默认按时间混排全量会话并支持 `all / people / automated` 降噪筛选，左侧列表移除常驻分类页签、`最近联系` 组头与底部收纳条，瘦身为「头像 + 名称/时间 + 单行纯文本（去信 `↑ ` 前缀）+ 蓝/灰双色未读胶囊」双行卡片与顶栏轻量筛选浮层；右侧会话流默认收起往来档案抽屉、关闭默认 `PreferRichHTML` 首屏富排版（纯海报邮件自动给出原件兜底入口）、移除话题分栏与全宽分割线，仅在话题起始或变更气泡内首行轻量展示邮件主题，将引用回复/翻译/展开引用/图文原文/查看原邮件收纳至侧边悬浮 `ChatBubbleHoverBar`，并将普通附件与正文 `>= 8KB` 内联截图（过滤 `< 8KB` 签名装饰小图）统一渲染为挂在气泡正下方、外置时间戳上方的紧凑小矩形附件卡。
