@@ -50,8 +50,10 @@ export function OtpExtractCard() {
       aria-labelledby="otp-settings-title"
       id="otp-settings"
     >
-      <div className="otp-actions">
-        <strong id="otp-settings-title">{t("otp.title")}</strong>
+      <div className="otp-card-head">
+        <strong id="otp-settings-title" style={{ fontSize: 14 }}>
+          {t("otp.title")}
+        </strong>
         {cloud && !settings.otpCloudflareEndpoint && (
           <span className="pill pill-accent">{t("otp.zeroRetention")}</span>
         )}
@@ -67,55 +69,64 @@ export function OtpExtractCard() {
             : void save({ otpExtractEnabled: false })
         }
       />
-      <div className="otp-actions" role="group" aria-label={t("otp.title")}>
-        {(["clairic", "local"] as const).map((engine) => (
-          <button
-            key={engine}
-            type="button"
-            className={`btn btn-sm${settings.otpEngine === engine ? " btn-primary" : ""}`}
-            aria-pressed={settings.otpEngine === engine}
-            disabled={busy || !!consent}
-            onClick={() => {
-              if (settings.otpEngine === engine) return;
-              const patch = { otpEngine: engine };
-              if (engine === "clairic" && settings.otpExtractEnabled)
-                setConsent(patch);
-              else void save(patch);
-            }}
-          >
-            {t(engine === "clairic" ? "otp.cloud" : "otp.local")}
-          </button>
-        ))}
-      </div>
-      <p className="text-xs text-muted" role={consent ? "status" : undefined}>
-        {t(
-          (consent?.otpEngine ? consent.otpEngine === "clairic" : cloud)
-            ? "otp.cloudNotice"
-            : "otp.localNotice",
-        )}
-      </p>
-      {consent && (
-        <div className="otp-actions">
-          <button
-            type="button"
-            disabled={busy}
-            className="btn btn-primary btn-sm"
-            onClick={() =>
-              void save(consent).then((ok) => ok && setConsent(undefined))
-            }
-          >
-            {t("otp.confirm")}
-          </button>
-          <button
-            type="button"
-            disabled={busy}
-            className="btn btn-sm"
-            onClick={() => setConsent(undefined)}
-          >
-            {t("otp.cancel")}
-          </button>
+      <div className="otp-engine-block">
+        <div
+          className="otp-engine-segment"
+          role="group"
+          aria-label={t("otp.title")}
+        >
+          {(["clairic", "local"] as const).map((engine) => (
+            <button
+              key={engine}
+              type="button"
+              className={`otp-seg-btn${settings.otpEngine === engine ? " is-active" : ""}`}
+              aria-pressed={settings.otpEngine === engine}
+              disabled={busy || !!consent}
+              onClick={() => {
+                if (settings.otpEngine === engine) return;
+                const patch = { otpEngine: engine };
+                if (engine === "clairic" && settings.otpExtractEnabled)
+                  setConsent(patch);
+                else void save(patch);
+              }}
+            >
+              {t(engine === "clairic" ? "otp.cloud" : "otp.local")}
+            </button>
+          ))}
         </div>
-      )}
+        <p
+          className="text-xs text-muted otp-engine-note"
+          role={consent ? "status" : undefined}
+        >
+          {t(
+            (consent?.otpEngine ? consent.otpEngine === "clairic" : cloud)
+              ? "otp.cloudNotice"
+              : "otp.localNotice",
+          )}
+        </p>
+        {consent && (
+          <div className="otp-actions">
+            <button
+              type="button"
+              disabled={busy}
+              className="btn btn-primary btn-sm"
+              onClick={() =>
+                void save(consent).then((ok) => ok && setConsent(undefined))
+              }
+            >
+              {t("otp.confirm")}
+            </button>
+            <button
+              type="button"
+              disabled={busy}
+              className="btn btn-secondary btn-sm"
+              onClick={() => setConsent(undefined)}
+            >
+              {t("otp.cancel")}
+            </button>
+          </div>
+        )}
+      </div>
       {cloud && (
         <OtpCloudFields
           settings={settings}

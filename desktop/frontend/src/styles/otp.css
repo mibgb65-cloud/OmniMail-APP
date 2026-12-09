@@ -1,28 +1,3 @@
-.otp-settings,
-.otp-cloud-fields,
-.otp-cloud-fields label {
-  display: grid;
-  gap: 8px;
-  min-width: 0;
-}
-
-.otp-cloud-fields {
-  margin: 0;
-  padding: 12px;
-  border: 1px solid var(--border-default);
-  border-radius: 10px;
-  background: var(--bg-surface);
-}
-
-.otp-cloud-fields .field-input {
-  width: 100%;
-}
-
-.otp-cloud-fields summary {
-  cursor: pointer;
-  padding-block: 4px;
-}
-
 .otp-actions,
 .otp-floating-header,
 .otp-code-row,
