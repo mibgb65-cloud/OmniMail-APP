@@ -1,5 +1,9 @@
 /* 小屏最小可用窗口断点规则（<= 1024px · 基准 960×640） */
 @media (max-width: 1024px) {
+  .topbar {
+    grid-template-columns: auto minmax(180px, 1fr) auto;
+  }
+
   .topbar-lang-btn {
     display: none;
   }
