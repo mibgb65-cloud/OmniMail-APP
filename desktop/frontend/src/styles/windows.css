@@ -1,0 +1,139 @@
+/* Windows 11 一体式无边框顶栏与原生非客户区控件适配。
+   规则限定在 html[data-platform="windows"] 下，不影响 macOS 与 Linux 原生窗口外壳。 */
+
+/* 1. 外壳：顶栏与下方画布融为一体，左右与底部保留 10px 工作区呼吸位 */
+html[data-platform="windows"] .app-shell {
+  padding: 0 10px 10px;
+  gap: 8px;
+}
+
+/* 2. 一体式顶栏：与画布同底色、去底边框，右侧零内边距让三键紧贴窗口右上角（Fitts's Law） */
+html[data-platform="windows"] .topbar {
+  height: 46px;
+  min-height: 46px;
+  margin: 0 -10px -4px;
+  padding: 0;
+  background: var(--bg-canvas);
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+html[data-platform="windows"] .topbar-left {
+  padding-left: 14px;
+}
+
+html[data-platform="windows"] .topbar .topbar-search-wrap,
+html[data-platform="windows"]
+  .topbar
+  .sync-status-chip:not([data-sync-tone="warning"]):not(
+    [data-sync-tone="danger"]
+  ) {
+  background: var(--bg-card);
+}
+
+html[data-platform="windows"] .topbar .theme-segmented {
+  background: color-mix(in srgb, var(--bg-card) 65%, var(--bg-canvas));
+}
+
+html[data-platform="windows"] .topbar-right {
+  height: 100%;
+  gap: 6px;
+}
+
+/* 3. Windows 11 Fluent 窗口控制区（46px 宽贴边热区 + 原生非客户区命中测试） */
+html[data-platform="windows"] .win-controls {
+  height: 100%;
+  align-items: stretch;
+  gap: 0;
+  padding-left: 0;
+  margin-left: 6px;
+  border-left: none;
+}
+
+html[data-platform="windows"] .win-controls .win-ctrl-btn {
+  width: 46px;
+  height: 100%;
+  min-height: 32px;
+  border-radius: 0;
+  border: none;
+  background: transparent;
+  color: var(--text-ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition:
+    background 100ms var(--ease-standard),
+    color 100ms var(--ease-standard),
+    opacity 140ms var(--ease-standard);
+}
+
+html[data-platform="windows"] .win-controls .win-ctrl-min {
+  --wails-non-client-region: minimize;
+}
+
+html[data-platform="windows"] .win-controls .win-ctrl-max {
+  --wails-non-client-region: maximize;
+}
+
+html[data-platform="windows"] .win-controls .win-ctrl-close {
+  --wails-non-client-region: close;
+}
+
+html[data-platform="windows"] .win-controls .win-ctrl-btn:hover {
+  background: rgb(15 23 42 / 6%);
+  color: var(--text-ink);
+}
+
+html[data-platform="windows"] .win-controls .win-ctrl-btn:active {
+  background: rgb(15 23 42 / 10%);
+}
+
+html[data-platform="windows"][data-theme="dark"]
+  .win-controls
+  .win-ctrl-btn:hover {
+  background: rgb(255 255 255 / 7%);
+}
+
+html[data-platform="windows"][data-theme="dark"]
+  .win-controls
+  .win-ctrl-btn:active {
+  background: rgb(255 255 255 / 11%);
+}
+
+html[data-platform="windows"] .win-controls .win-ctrl-close:hover {
+  background: #c42b1c;
+  color: #ffffff;
+}
+
+html[data-platform="windows"] .win-controls .win-ctrl-close:active {
+  background: #b22417;
+  color: #ffffff;
+}
+
+html[data-platform="windows"][data-window-focused="false"]
+  .win-controls
+  .win-ctrl-btn {
+  opacity: 0.56;
+}
+
+html[data-platform="windows"][data-window-focused="false"]
+  .win-controls
+  .win-ctrl-btn:hover {
+  opacity: 1;
+}
+
+/* 4. 首次引导页上的窗口控制按钮同步保持 Win11 规格 */
+html[data-platform="windows"] .onboarding-page .win-controls {
+  height: 36px;
+}
+
+html[data-platform="windows"] .onboarding-page .win-controls .win-ctrl-btn {
+  border-radius: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-platform="windows"] .win-controls .win-ctrl-btn {
+    transition: none;
+  }
+}

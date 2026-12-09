@@ -94,8 +94,14 @@ func populateReplyOrForwardDraft(db *sql.DB, settings config.AppSettings, origMa
 	draft.AccountID = accID
 	draft.LockedAccount = settings.LockReplyToOriginalAccount
 
-	var selfEmail string
-	_ = db.QueryRow(`SELECT LOWER(email) FROM accounts WHERE id = ?`, accID).Scan(&selfEmail)
+	var selfEmail, origProtocol string
+	_ = db.QueryRow(`SELECT LOWER(email), protocol FROM accounts WHERE id = ?`, accID).Scan(&selfEmail, &origProtocol)
+	if strings.EqualFold(strings.TrimSpace(origProtocol), "local") {
+		if sendAccID, pickErr := pickInitialAccountID(db, "", settings.DefaultSendAccountID); pickErr == nil && sendAccID != "" {
+			draft.AccountID = sendAccID
+		}
+		draft.LockedAccount = false
+	}
 
 	cleanSub := strings.TrimSpace(reSubjectPrefix.ReplaceAllString(subj, ""))
 	if mode == "forward" {

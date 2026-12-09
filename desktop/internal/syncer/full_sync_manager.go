@@ -158,8 +158,14 @@ func (m *Manager) releaseFullSyncRunner(id string, runner *fullSyncRunner) {
 
 func resolveFullSyncTargetAccounts(sess *profilemgr.Session, accountID string) ([]string, error) {
 	if accountID != "" {
-		_, err := accounts.GetByID(sess.DB, sess.Vault, accountID)
-		return []string{accountID}, err
+		acc, err := accounts.GetByID(sess.DB, sess.Vault, accountID)
+		if err != nil {
+			return nil, err
+		}
+		if accounts.IsLocalArchive(acc) {
+			return nil, apperr.New(apperr.CodeInvalidInput, "本地归档账户无需远端全量同步")
+		}
+		return []string{accountID}, nil
 	}
 	list, err := accounts.List(sess.DB, sess.Vault)
 	if err != nil {
@@ -167,6 +173,9 @@ func resolveFullSyncTargetAccounts(sess *profilemgr.Session, accountID string) (
 	}
 	ids := make([]string, 0, len(list))
 	for _, a := range list {
+		if accounts.IsLocalArchive(a) {
+			continue
+		}
 		ids = append(ids, a.ID)
 	}
 	return ids, nil

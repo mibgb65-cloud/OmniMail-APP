@@ -36,7 +36,6 @@ func OpenProfileDB(profileDir string) (*sql.DB, error) {
 	db.SetMaxOpenConns(4)
 	db.SetMaxIdleConns(2)
 	db.SetConnMaxLifetime(30 * time.Minute)
-
 	pragmas := []string{
 		"PRAGMA journal_mode = WAL;",
 		"PRAGMA synchronous = NORMAL;",
@@ -51,7 +50,6 @@ func OpenProfileDB(profileDir string) (*sql.DB, error) {
 			return nil, fmt.Errorf("初始化 SQLite PRAGMA 失败: %w", err)
 		}
 	}
-
 	if err := RunMigrations(db); err != nil {
 		_ = db.Close()
 		return nil, err
@@ -178,18 +176,23 @@ func RunMigrations(db *sql.DB) error {
 			return err
 		}
 	}
-	if !hasMigrationVersion(db, accountProxyMigrationVersion) {
-		if err := migrateAccountProxy(db); err != nil {
-			return err
-		}
+	tailMigrations := []struct {
+		ver int
+		fn  func(*sql.DB) error
+	}{
+		{accountProxyMigrationVersion, migrateAccountProxy},
+		{calendarHubMigrationVersion, migrateCalendarHubAfterProxy},
+		{agentHarnessMigrationVersion, migrateAgentHarness},
+		{accountSizeCoverMigrationVersion, migrateAccountSizeCoverIndexes},
+		{mailImportMigrationVersion, migrateMailImportIndexes},
+		{signatureHTMLMigrationVersion, migrateAccountSignatureHTML},
 	}
-	if !hasMigrationVersion(db, calendarHubMigrationVersion) {
-		if err := migrateCalendarHubAfterProxy(db); err != nil {
-			return err
+	for _, m := range tailMigrations {
+		if !hasMigrationVersion(db, m.ver) {
+			if err := m.fn(db); err != nil {
+				return err
+			}
 		}
-	}
-	if !hasMigrationVersion(db, agentHarnessMigrationVersion) {
-		return migrateAgentHarness(db)
 	}
 	return nil
 }

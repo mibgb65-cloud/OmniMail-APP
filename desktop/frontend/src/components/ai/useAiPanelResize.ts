@@ -18,6 +18,7 @@ export function useAiPanelResize(
   stageRef: RefObject<HTMLDivElement | null>,
   docked: boolean,
   visible: boolean,
+  sidebarWidth?: number,
 ) {
   const [preferred, setPreferred] = useState(readWidth);
   const [range, setRange] = useState(() => aiWidthRange(640));
@@ -26,12 +27,12 @@ export function useAiPanelResize(
   useEffect(() => {
     const stage = stageRef.current;
     if (!stage || !visible) return;
-    const observer = new ResizeObserver(() => {
+    const recalc = () => {
       const style = getComputedStyle(stage);
       const px = (name: string) =>
         Number.parseFloat(style.getPropertyValue(name));
       const reserved = docked
-        ? px("--mail-sidebar-width") +
+        ? (sidebarWidth ?? px("--mail-sidebar-width")) +
           px("--mail-list-width") +
           px("--ai-min-reader-width") +
           3 * px("--workspace-column-gap")
@@ -40,10 +41,12 @@ export function useAiPanelResize(
       setRange((prev) =>
         prev.min === next.min && prev.max === next.max ? prev : next,
       );
-    });
+    };
+    recalc();
+    const observer = new ResizeObserver(recalc);
     observer.observe(stage);
     return () => observer.disconnect();
-  }, [stageRef, docked, visible]);
+  }, [stageRef, docked, visible, sidebarWidth]);
 
   useEffect(() => {
     if (isResizing) return;

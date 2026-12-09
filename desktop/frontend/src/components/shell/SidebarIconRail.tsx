@@ -21,7 +21,12 @@ export {
   type MainFolderItem,
 };
 
-export function SidebarIconRail() {
+const NON_CHAT_FOLDERS = ["drafts", "outbox", "scheduled", "spam", "trash"];
+
+export function SidebarIconRail({
+  onExpand,
+  isMac = false,
+}: { onExpand?: () => void; isMac?: boolean } = {}) {
   const { workspace, mailStore, composeStore, aiStore } = useApp();
   const chatView = useOptionalChatView();
   const { t, localizeText } = useI18n();
@@ -32,10 +37,18 @@ export function SidebarIconRail() {
   const isChatMode = chatView?.viewMode === "chat";
   const inboxCount = countForFolder(mails, "inbox", folderCounts);
 
-  const openLeftDrawer = () => {
+  const openSidebarOrDrawer = () => {
+    if (onExpand) {
+      onExpand();
+      return;
+    }
     aiStore.setAiOpen(false);
     workspace.setLeftNavOpen(true);
   };
+  const toggleTip = onExpand
+    ? t("sidebar.expandTip")
+    : t("sidebar.openDrawerTip");
+  const toggleShortcut = onExpand ? (isMac ? "⌘B" : "Ctrl+B") : undefined;
 
   return (
     <aside
@@ -43,14 +56,14 @@ export function SidebarIconRail() {
       aria-label={t("sidebar.iconRailAria")}
     >
       <div className="icon-rail-stack">
-        <Tooltip label={t("sidebar.openDrawerTip")} placement="right">
+        <Tooltip label={toggleTip} shortcut={toggleShortcut} placement="right">
           <button
             type="button"
             className="icon-rail-btn icon-rail-trigger"
-            onClick={openLeftDrawer}
-            aria-label={t("sidebar.openDrawerTip")}
+            onClick={openSidebarOrDrawer}
+            aria-label={toggleTip}
           >
-            <Icon name="menu" size={15} />
+            <Icon name={onExpand ? "chevronRight" : "menu"} size={15} />
           </button>
         </Tooltip>
 
@@ -113,15 +126,7 @@ export function SidebarIconRail() {
                     className={`icon-rail-btn ${inMail && isChatMode ? "active" : ""}`}
                     onClick={() => {
                       workspace.setScreen("mail");
-                      if (
-                        [
-                          "drafts",
-                          "outbox",
-                          "scheduled",
-                          "spam",
-                          "trash",
-                        ].includes(activeFolder)
-                      ) {
+                      if (NON_CHAT_FOLDERS.includes(activeFolder)) {
                         mailStore.selectFolder("inbox");
                       }
                       chatView.setViewMode("chat");
@@ -159,7 +164,7 @@ export function SidebarIconRail() {
             <button
               type="button"
               className="icon-rail-accounts-badge"
-              onClick={openLeftDrawer}
+              onClick={openSidebarOrDrawer}
               aria-label={t("sidebar.railSwitchAccountsTip")}
             >
               {t("sidebar.railAccountsCount", {

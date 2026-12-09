@@ -1,0 +1,57 @@
+/* 邮件列表「分隔线列表」模式（可选高密度样式，默认卡片模式不受影响） */
+.app-shell[data-mail-list-style="divider"] .mail-list-scroll {
+  --scroll-padding: 0 0 8px;
+  --scroll-gap: 0px;
+}
+
+.app-shell[data-mail-list-style="divider"] .list-group-head {
+  padding: 8px 14px 6px;
+  border-bottom: 1px solid var(--border-default);
+}
+
+.app-shell[data-mail-list-style="divider"] .mail-card {
+  gap: 2px;
+  padding: 9px 14px;
+  border-radius: 0;
+  border: none;
+  border-bottom: 1px solid var(--border-default);
+  background: transparent;
+  box-shadow: none;
+}
+
+.app-shell[data-mail-list-style="divider"][data-density="compact"] .mail-card {
+  padding: 7px 14px;
+}
+
+.app-shell[data-mail-list-style="divider"] .mail-card:hover {
+  background: var(--bg-surface);
+  border-bottom-color: var(--border-default);
+}
+
+.app-shell[data-mail-list-style="divider"] .mail-card.selected,
+html[data-platform="darwin"]
+  .app-shell[data-mail-list-style="divider"]
+  .mail-card.selected {
+  background: var(--bg-selected);
+  border-bottom-color: var(--border-selected);
+  box-shadow: inset 3px 0 0 var(--brand-accent);
+}
+
+.app-shell[data-mail-list-style="divider"] .mail-card.agent-highlighted {
+  box-shadow: inset 3px 0 0 var(--brand-ai);
+}
+
+.app-shell[data-mail-list-style="divider"] .mail-card-bottom {
+  margin-top: 1px;
+}
+
+.app-shell[data-mail-list-style="divider"] .mail-card-skeleton {
+  border-radius: 0;
+  border: none;
+  border-bottom: 1px solid var(--border-default);
+  padding: 9px 14px;
+}
+
+.app-shell[data-mail-list-style="divider"] .mail-list-footer-band {
+  padding-inline: 14px;
+}

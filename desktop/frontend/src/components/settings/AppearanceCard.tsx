@@ -15,6 +15,11 @@ const DARK_HTML_OPTIONS = [
   ["paper", "sun", "reader.htmlThemePaper"],
 ] as const;
 
+const MAIL_LIST_STYLE_OPTIONS = [
+  ["card", "folder", "settings.mailListStyleCard"],
+  ["divider", "listBullet", "settings.mailListStyleDivider"],
+] as const;
+
 export function AppearanceCard() {
   const { workspace } = useApp();
   const chatView = useOptionalChatView();
@@ -124,6 +129,32 @@ export function AppearanceCard() {
             workspace.updateSettings({ language: val as "zh-CN" | "en-US" })
           }
         />
+      </div>
+
+      <div className="settings-row">
+        <div>
+          <div style={{ fontSize: 13, fontWeight: 600 }}>
+            {t("settings.mailListStyleTitle")}
+          </div>
+          <div className="text-xs text-muted">
+            {t("settings.mailListStyleDesc")}
+          </div>
+        </div>
+        <div className="row" style={{ gap: 6, flexShrink: 0 }}>
+          {MAIL_LIST_STYLE_OPTIONS.map(([val, icon, labelKey]) => {
+            const active = (s.mailListStyle ?? "card") === val;
+            return (
+              <button
+                key={val}
+                type="button"
+                className={`btn btn-sm ${active ? "btn-primary" : "btn-secondary"}`}
+                onClick={() => workspace.updateSettings({ mailListStyle: val })}
+              >
+                <Icon name={icon} size={13} /> {t(labelKey)}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       <div className="settings-row">

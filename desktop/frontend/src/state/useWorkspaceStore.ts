@@ -80,12 +80,19 @@ export function useWorkspaceStore() {
     clearCollections,
   } = collections;
 
+  const [accountsHydrated, setAccountsHydrated] = useState(
+    () => !collections.isDesktop,
+  );
+  const hydrateGenRef = useRef(0);
+
   const refreshProfilesAndAccounts = useCallback(async () => {
+    const gen = ++hydrateGenRef.current;
     const profList = await profileApi.listProfiles();
     setProfiles(profList.profiles);
     setActiveProfileId(profList.activeProfileId);
     setLaunchBehavior(profList.launchBehavior);
     if (profList.requiresUnlock) {
+      setAccountsHydrated(true);
       setOverlay({
         type: "profile-manage",
         mode: "unlock",
@@ -93,26 +100,33 @@ export function useWorkspaceStore() {
       });
       return { ...profList, accounts: [] as EmailAccount[] };
     }
-    const [appCfg, accs, cnts, blks, rls] = await Promise.all([
+    const [appCfg, accs] = await Promise.all([
       profileApi.getAppSettings().catch(() => null),
       accountApi.listAccounts().catch(() => []),
+    ]);
+    if (gen === hydrateGenRef.current) {
+      if (appCfg) setSettings((prev) => ({ ...prev, ...appCfg }));
+      setAccounts(accs);
+      setAccountsHydrated(true);
+      if (
+        accs.length > 0 &&
+        manualSyncCountRef.current === 0 &&
+        deriveAccountSyncState(accs).syncingAccounts.length === 0
+      ) {
+        const nextLang = appCfg?.language ?? getCurrentLanguage();
+        setSyncLabel(resolveIdleSyncLabel(accs, nextLang));
+      }
+    }
+    void Promise.all([
       contactApi.listContacts().catch(() => []),
       contactApi.listBlacklist().catch(() => []),
       ruleApi.listRules().catch(() => []),
-    ]);
-    if (appCfg) setSettings((prev) => ({ ...prev, ...appCfg }));
-    setAccounts(accs);
-    if (
-      accs.length > 0 &&
-      manualSyncCountRef.current === 0 &&
-      deriveAccountSyncState(accs).syncingAccounts.length === 0
-    ) {
-      const nextLang = appCfg?.language ?? getCurrentLanguage();
-      setSyncLabel(resolveIdleSyncLabel(accs, nextLang));
-    }
-    setContacts(cnts);
-    setBlacklist(blks);
-    setRules(rls);
+    ]).then(([cnts, blks, rls]) => {
+      if (gen !== hydrateGenRef.current) return;
+      setContacts(cnts);
+      setBlacklist(blks);
+      setRules(rls);
+    });
     return { ...profList, accounts: accs };
   }, [
     setAccounts,
@@ -124,9 +138,15 @@ export function useWorkspaceStore() {
     setRules,
   ]);
 
+  const markAccountsHydrating = useCallback(() => {
+    hydrateGenRef.current += 1;
+    setAccountsHydrated(false);
+  }, []);
+
   const refreshAccountsOnly = useCallback(async () => {
     const accs = await accountApi.listAccounts().catch(() => []);
     setAccounts(accs);
+    setAccountsHydrated(true);
     if (
       accs.length > 0 &&
       manualSyncCountRef.current === 0 &&
@@ -138,7 +158,9 @@ export function useWorkspaceStore() {
   }, [setAccounts]);
 
   const resetLocalData = useCallback(() => {
+    hydrateGenRef.current += 1;
     clearCollections();
+    setAccountsHydrated(true);
     manualSyncCountRef.current = 0;
     setManualSyncCount(0);
     setScreen("onboarding");
@@ -146,6 +168,8 @@ export function useWorkspaceStore() {
 
   return {
     ...collections,
+    accountsHydrated,
+    markAccountsHydrating,
     screen,
     setScreen,
     settings,

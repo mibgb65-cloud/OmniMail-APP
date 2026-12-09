@@ -107,6 +107,7 @@ export type OverlayModal =
   | { type: "account-server"; accountId: string }
   | { type: "diagnostics"; accountId: string }
   | { type: "backup-migration" }
+  | { type: "mail-import"; accountId?: string }
   | { type: "data-dir-migrate" }
   | { type: "contact-edit"; contactId?: string }
   | { type: "contact-duplicates"; mode: "review" | "confirm-all" }

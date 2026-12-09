@@ -56,6 +56,7 @@ export function useChatViewData({
   const [selectedPeerKey, setSelectedPeerKey] = useState("");
   const [detail, setDetail] = useState<ChatConversationDetail | null>(null);
   const [loadingList, setLoadingList] = useState(false);
+  const [listLoadedOnce, setListLoadedOnce] = useState(false);
   const [loadingDetail, setLoadingDetail] = useState(false);
   const reqSeqRef = useRef(0);
   const detailSeqRef = useRef(0);
@@ -101,7 +102,10 @@ export function useChatViewData({
         resolveSelectedPeerKey(prev, next, activeTab),
       );
     } finally {
-      if (seq === reqSeqRef.current) setLoadingList(false);
+      if (seq === reqSeqRef.current) {
+        setLoadingList(false);
+        setListLoadedOnce(true);
+      }
     }
   }, [accountIds, activeFolder, activeTab, labelIds, searchQuery, vipPinBoost]);
 
@@ -186,6 +190,7 @@ export function useChatViewData({
     openConversation,
     detail: selectedPeerKey ? detail : null,
     loadingList,
+    listLoadedOnce,
     loadingDetail,
     ...paging,
     reloadAllChat,

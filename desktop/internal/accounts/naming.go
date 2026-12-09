@@ -35,6 +35,8 @@ func ConciseProviderName(providerID, email string) string {
 		return "263 企业邮"
 	case "zoho_exmail":
 		return "Zoho"
+	case ProviderLocalArchive:
+		return "本地归档"
 	default:
 		clean := strings.ToLower(strings.TrimSpace(email))
 		if at := strings.LastIndexByte(clean, '@'); at >= 0 && at < len(clean)-1 {

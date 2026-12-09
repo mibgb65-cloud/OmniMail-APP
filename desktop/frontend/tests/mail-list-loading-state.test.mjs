@@ -10,6 +10,7 @@ import {
   resolveReaderViewPhase,
   SEARCH_RELOAD_DEBOUNCE_MS,
 } from "../src/state/mailListLoadingPolicy.ts";
+import { buildSyncChipModel } from "../src/state/syncChipModel.ts";
 
 const EMPTY_ADV = {
   from: "",
@@ -76,6 +77,47 @@ test("列表渲染严格遵循 无账号 → 骨架屏 → 错误重试 → 真�
     }),
     "ready",
   );
+  // 账户尚未完成冷启动水合时，绝不误闪“尚未接入任何邮箱”空态
+  assert.equal(
+    resolveMailListViewPhase({
+      accountCount: 0,
+      accountsHydrated: false,
+      isInitialLoading: false,
+      listError: "",
+      itemCount: 0,
+    }),
+    "loading",
+  );
+  assert.equal(
+    resolveMailListViewPhase({
+      accountCount: 0,
+      accountsHydrated: false,
+      isInitialLoading: false,
+      listError: "",
+      itemCount: 50,
+    }),
+    "ready",
+  );
+  assert.equal(
+    resolveReaderViewPhase({
+      accountCount: 0,
+      accountsHydrated: false,
+      isInitialLoading: false,
+      hasSelectedMail: false,
+    }),
+    "loading",
+  );
+  const hydratingChip = buildSyncChipModel({
+    accounts: [],
+    accountsHydrated: false,
+    bannerMode: "none",
+    syncLabel: "",
+    viewport: "wide",
+    showJustDone: false,
+    lang: "zh-CN",
+  });
+  assert.equal(hydratingChip.tone, "syncing");
+  assert.notEqual(hydratingChip.text, "暂未接入邮箱");
 });
 
 test("阅读区在列表首次加载未返回时展示正文骨架，不闪现未选择邮件空态", () => {

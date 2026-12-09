@@ -121,14 +121,15 @@ export function CalendarSidebar({
         <section className="cal-side-section">
           <div className="cal-row cal-section-head">
             <strong>{t("calendar.layers")}</strong>
-            <button
-              type="button"
-              className="cal-link-action"
-              disabled={hidden.length === 0}
-              onClick={() => onHidden([])}
-            >
-              {t("calendar.allSources")}
-            </button>
+            {hidden.length > 0 && (
+              <button
+                type="button"
+                className="cal-link-action"
+                onClick={() => onHidden([])}
+              >
+                {t("calendar.allSources")}
+              </button>
+            )}
           </div>
           <div className="cal-source-list">
             {visibleAccounts.map(renderLayerRow)}
@@ -137,6 +138,7 @@ export function CalendarSidebar({
                 <button
                   type="button"
                   className="cal-expand-accounts-btn"
+                  aria-expanded={accountsExpanded}
                   onClick={() => setAccountsExpanded((prev) => !prev)}
                 >
                   <span>
@@ -147,13 +149,20 @@ export function CalendarSidebar({
                         })}
                   </span>
                   <Icon
-                    name={accountsExpanded ? "chevronUp" : "chevronDown"}
+                    name="chevronDown"
                     size={12}
+                    className={`cal-expand-chevron${accountsExpanded ? " is-open" : ""}`}
                   />
                 </button>
               )}
-            {specialLayers.map(renderLayerRow)}
           </div>
+          {specialLayers.length > 0 && (
+            <div
+              className={`cal-source-list cal-special-layer-list${accountLayers.length > 0 ? " has-divider" : ""}`}
+            >
+              {specialLayers.map(renderLayerRow)}
+            </div>
+          )}
         </section>
 
         <CalendarPendingQueue

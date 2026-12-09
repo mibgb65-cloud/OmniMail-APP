@@ -8,6 +8,7 @@ import { contacts } from "./en/contacts.ts";
 import { externalLink } from "./en/externalLink.ts";
 import { fullSync } from "./en/fullSync.ts";
 import { imageLightbox } from "./en/imageLightbox.ts";
+import { mailImport } from "./en/mailImport.ts";
 import { labelPopover } from "./en/labelPopover.ts";
 import { jmap, jmapErrors } from "./en/jmap.ts";
 import { mailList, reader, security } from "./en/mailAndSecurity.ts";
@@ -27,6 +28,7 @@ import {
 } from "./en/sensitiveGuard.ts";
 import { settingsAdvanced } from "./en/settingsAdvanced.ts";
 import { settingsGeneral } from "./en/settingsGeneral.ts";
+import { signatureSettings } from "./en/signatureSettings.ts";
 import { sidebarAccounts } from "./en/sidebarAccounts.ts";
 import { syncStatus } from "./en/syncStatus.ts";
 import { errors, toasts } from "./en/toastsAndErrors.ts";
@@ -75,6 +77,7 @@ export const enUS = {
   settings: {
     ...settingsGeneral,
     ...settingsAdvanced,
+    ...signatureSettings,
   },
   onboarding: {
     ...onboarding,
@@ -93,6 +96,7 @@ export const enUS = {
   otp,
   updater,
   fullSync,
+  mailImport,
   toasts,
   errors: {
     ...errors,

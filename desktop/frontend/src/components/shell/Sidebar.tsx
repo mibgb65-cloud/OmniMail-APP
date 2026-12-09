@@ -3,6 +3,7 @@ import { useI18n } from "../../i18n";
 import { useApp } from "../../state/AppContext";
 import { useOptionalChatView } from "../../state/ChatViewContext";
 import { Icon } from "../common/Icon";
+import { Tooltip } from "../common/Tooltip";
 import { FadeScroll } from "../common/scroll-fade/FadeScroll";
 import { ProfileSwitcherCard } from "./ProfileSwitcherCard";
 import { SidebarAccountsAndLabels } from "./SidebarAccountsAndLabels";
@@ -11,9 +12,23 @@ import {
   countForFolder,
   getMainFolders,
 } from "./SidebarIconRail";
+import { SidebarResizeHandle } from "./SidebarResizeHandle";
 import { useFolderReadMenu } from "./useFolderReadMenu";
+import type { SidebarResizeProps } from "./useSidebarLayout";
 
-export function Sidebar() {
+interface SidebarProps {
+  collapsed?: boolean;
+  onToggleCollapse?: () => void;
+  resize?: SidebarResizeProps;
+  isMac?: boolean;
+}
+
+export function Sidebar({
+  collapsed = false,
+  onToggleCollapse,
+  resize,
+  isMac = false,
+}: SidebarProps = {}) {
   const menu = useFolderReadMenu();
   const { viewport, workspace, mailStore, composeStore } = useApp();
   const chatView = useOptionalChatView();
@@ -22,8 +37,13 @@ export function Sidebar() {
   const inMail = workspace.screen === "mail";
   const isChatMode = chatView?.viewMode === "chat";
 
-  if (viewport === "compact") {
-    return <SidebarIconRail />;
+  if (viewport === "compact" || collapsed) {
+    return (
+      <SidebarIconRail
+        onExpand={viewport === "compact" ? undefined : onToggleCollapse}
+        isMac={isMac}
+      />
+    );
   }
 
   const folders = getMainFolders(t);
@@ -43,21 +63,42 @@ export function Sidebar() {
     chatView?.setViewMode("chat");
   };
 
+  const toggleShortcut = isMac ? "⌘B" : "Ctrl+B";
+
   return (
     <aside
+      id="main-sidebar-pane"
       className="panel-card sidebar-pane"
       aria-label={t("sidebar.ariaNav")}
     >
       {menu.popup}
       <div className="sidebar-core-fixed">
-        <button
-          type="button"
-          className="compose-cta"
-          onClick={() => composeStore.openNewCompose()}
-        >
-          <Icon name="pen" size={15} />
-          <span>{t("sidebar.compose")}</span>
-        </button>
+        <div className="sidebar-top-row">
+          <button
+            type="button"
+            className="compose-cta"
+            onClick={() => composeStore.openNewCompose()}
+          >
+            <Icon name="pen" size={15} />
+            <span className="truncate">{t("sidebar.compose")}</span>
+          </button>
+          {onToggleCollapse && (
+            <Tooltip
+              label={t("sidebar.collapseTip")}
+              shortcut={toggleShortcut}
+              placement="right"
+            >
+              <button
+                type="button"
+                className="icon-btn icon-btn-bordered sidebar-collapse-btn"
+                onClick={onToggleCollapse}
+                aria-label={t("sidebar.collapseTip")}
+              >
+                <Icon name="chevronLeft" size={15} />
+              </button>
+            </Tooltip>
+          )}
+        </div>
 
         <nav className="nav-section" aria-label={t("sidebar.ariaFolders")}>
           {folders.map((item) => {
@@ -146,6 +187,7 @@ export function Sidebar() {
 
         <ProfileSwitcherCard />
       </div>
+      {resize && <SidebarResizeHandle {...resize} />}
     </aside>
   );
 }

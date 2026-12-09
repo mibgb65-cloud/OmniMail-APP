@@ -1,14 +1,94 @@
+import { useState } from "react";
 import { useI18n } from "../../i18n";
+import { accountApi, parseBackendError } from "../../services/backendClient";
 import { useApp } from "../../state/AppContext";
+import type { EmailAccount } from "../../types/account";
 import { resolveSidebarAccountTitle } from "../../utils/accountDisplay";
+import {
+  AsyncActionButton,
+  type AsyncActionStatus,
+} from "../common/AsyncActionButton";
 import { CustomSelect } from "../common/CustomSelect";
 import { ToggleSwitch } from "../common/ModalShell";
 import { ProviderIcon } from "../common/ProviderIcon";
-import { FadeTextarea } from "../common/scroll-fade/FadeTextarea";
+import { SignatureEditor } from "./SignatureEditor";
 import { SwitchRow } from "./SwitchRow";
 
-export function ComposeTab() {
+function ComposeSignatureCard({ activeAcc }: { activeAcc: EmailAccount }) {
   const { workspace, toastStore } = useApp();
+  const { lang, t } = useI18n();
+  const [draftSig, setDraftSig] = useState(activeAcc.signature);
+  const [draftSigHtml, setDraftSigHtml] = useState(
+    activeAcc.signatureHtml ?? "",
+  );
+  const [saveStatus, setSaveStatus] = useState<AsyncActionStatus>("idle");
+
+  const handleSave = async () => {
+    setSaveStatus("loading");
+    try {
+      const updated = await accountApi.updateAccount({
+        id: activeAcc.id,
+        signature: draftSig,
+        signatureHtml: draftSigHtml,
+      });
+      workspace.updateAccount(activeAcc.id, updated);
+      setSaveStatus("success");
+      toastStore.pushToast({
+        tone: "success",
+        title: t("toasts.savedSignatureConfig"),
+      });
+    } catch (err) {
+      setSaveStatus("error");
+      toastStore.pushToast({
+        tone: "danger",
+        title: parseBackendError(err, lang).message,
+      });
+    }
+  };
+
+  return (
+    <div className="settings-card">
+      <div className="row-between">
+        <strong style={{ fontSize: 14 }}>
+          {t("settings.defaultAccountSignatureHeading", {
+            tag: resolveSidebarAccountTitle(activeAcc, lang),
+          })}
+        </strong>
+        <ToggleSwitch
+          checked={workspace.settings.autoAppendSignature}
+          ariaLabel={t("settings.autoAppendSignatureAria")}
+          onChange={(v) => workspace.updateSettings({ autoAppendSignature: v })}
+        />
+      </div>
+      <SignatureEditor
+        editorKey={`compose-tab-${activeAcc.id}`}
+        signature={draftSig}
+        signatureHtml={draftSigHtml}
+        ariaLabel={t("settings.defaultSignatureAria")}
+        onChange={({ signature, signatureHtml }) => {
+          setDraftSig(signature);
+          setDraftSigHtml(signatureHtml);
+          if (saveStatus !== "idle") setSaveStatus("idle");
+        }}
+      />
+      <div style={{ alignSelf: "flex-end" }}>
+        <AsyncActionButton
+          size="sm"
+          status={saveStatus}
+          idleLabel={t("settings.saveSignatureBtn")}
+          loadingLabel={t("settings.saveSignatureLoading")}
+          successLabel={t("settings.saveSignatureSuccess")}
+          errorLabel={t("settings.saveSignatureError")}
+          onSuccessHoldEnd={() => setSaveStatus("idle")}
+          onClick={() => void handleSave()}
+        />
+      </div>
+    </div>
+  );
+}
+
+export function ComposeTab() {
+  const { workspace } = useApp();
   const { lang, t } = useI18n();
   const s = workspace.settings;
   const activeAcc =
@@ -90,46 +170,10 @@ export function ComposeTab() {
       </div>
 
       {activeAcc && (
-        <div className="settings-card">
-          <div className="row-between">
-            <strong style={{ fontSize: 14 }}>
-              {t("settings.defaultAccountSignatureHeading", {
-                tag: resolveSidebarAccountTitle(activeAcc, lang),
-              })}
-            </strong>
-            <ToggleSwitch
-              checked={s.autoAppendSignature}
-              ariaLabel={t("settings.autoAppendSignatureAria")}
-              onChange={(v) =>
-                workspace.updateSettings({ autoAppendSignature: v })
-              }
-            />
-          </div>
-          <FadeTextarea
-            aria-label={t("settings.defaultSignatureAria")}
-            className="textarea"
-            rows={4}
-            value={activeAcc.signature}
-            onChange={(e) =>
-              workspace.updateAccount(activeAcc.id, {
-                signature: e.target.value,
-              })
-            }
-          />
-          <button
-            type="button"
-            className="btn btn-secondary btn-sm"
-            style={{ alignSelf: "flex-end" }}
-            onClick={() =>
-              toastStore.pushToast({
-                tone: "success",
-                title: t("toasts.savedSignatureConfig"),
-              })
-            }
-          >
-            {t("settings.saveSignatureBtn")}
-          </button>
-        </div>
+        <ComposeSignatureCard
+          key={`${activeAcc.id}:${activeAcc.signature}:${activeAcc.signatureHtml ?? ""}`}
+          activeAcc={activeAcc}
+        />
       )}
     </div>
   );

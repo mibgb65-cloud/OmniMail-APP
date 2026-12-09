@@ -11,6 +11,7 @@ func DefaultAppSettings() AppSettings {
 		ThemePreference:               "system",
 		Language:                      "zh-CN",
 		Density:                       "comfortable",
+		MailListStyle:                 MailListStyleCard,
 		FontSize:                      "standard",
 		LaunchAtStartup:               false,
 		SilentStartToTray:             false,
@@ -74,6 +75,7 @@ func ApplySettingsPatch(cur AppSettings, p AppSettingsPatch) AppSettings {
 	if p.Density != nil && (*p.Density == "comfortable" || *p.Density == "compact") {
 		out.Density = *p.Density
 	}
+	applyMailListStylePatch(&out, p)
 	if p.FontSize != nil && (*p.FontSize == "small" || *p.FontSize == "standard" || *p.FontSize == "large") {
 		out.FontSize = *p.FontSize
 	}

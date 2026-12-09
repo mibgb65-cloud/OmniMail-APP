@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useI18n } from "../../i18n";
 import { accountApi, parseBackendError } from "../../services/backendClient";
 import { useApp } from "../../state/AppContext";
+import { isLocalArchiveAccount } from "../../types/account";
 import {
   ACCOUNT_NAME_MAX_LEN,
   resolveConciseProviderLabel,
@@ -19,6 +20,7 @@ import { AccountProxyCard } from "./AccountProxyCard";
 import { FullHistorySyncCard } from "./FullHistorySyncCard";
 import { JmapAccountCard } from "./JmapAccountCard";
 import { RemoveAccountCard } from "./RemoveAccountCard";
+import { StorageImportCard } from "./StorageImportCard";
 
 export function AccountDetailView({
   accountId,
@@ -38,6 +40,9 @@ export function AccountDetailView({
   const [senderName, setSenderName] = useState(detail?.senderName ?? "");
   const [replyTo, setReplyTo] = useState(detail?.replyTo ?? "");
   const [signature, setSignature] = useState(detail?.signature ?? "");
+  const [signatureHtml, setSignatureHtml] = useState(
+    detail?.signatureHtml ?? "",
+  );
   const [saveStatus, setSaveStatus] = useState<AsyncActionStatus>("idle");
 
   if (!detail) return null;
@@ -64,6 +69,7 @@ export function AccountDetailView({
         senderName,
         replyTo,
         signature,
+        signatureHtml,
       });
       setDisplayName(finalName);
       workspace.updateAccount(detail.id, updated);
@@ -132,11 +138,15 @@ export function AccountDetailView({
           senderName={senderName}
           replyTo={replyTo}
           signature={signature}
+          signatureHtml={signatureHtml}
           saveStatus={saveStatus}
           onDisplayNameChange={setDisplayName}
           onSenderNameChange={setSenderName}
           onReplyToChange={setReplyTo}
-          onSignatureChange={setSignature}
+          onSignatureChange={(next) => {
+            setSignature(next.signature);
+            setSignatureHtml(next.signatureHtml);
+          }}
           onResetSaveStatus={() => setSaveStatus("idle")}
           onSave={() => void saveMeta()}
           onOpenOverlay={openOverlay}
@@ -144,8 +154,17 @@ export function AccountDetailView({
       </div>
 
       {detail.protocol === "jmap" && <JmapAccountCard account={detail} />}
-      <AccountProxyCard key={detail.id} account={detail} focus={focusProxy} />
-      <FullHistorySyncCard accountId={detail.id} />
+      <StorageImportCard accountId={detail.id} />
+      {!isLocalArchiveAccount(detail) && (
+        <>
+          <AccountProxyCard
+            key={detail.id}
+            account={detail}
+            focus={focusProxy}
+          />
+          <FullHistorySyncCard accountId={detail.id} />
+        </>
+      )}
       <RemoveAccountCard
         onRemove={() =>
           openOverlay({

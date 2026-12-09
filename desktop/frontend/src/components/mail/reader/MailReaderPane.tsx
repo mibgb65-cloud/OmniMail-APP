@@ -72,6 +72,7 @@ export function MailReaderPane() {
     return (
       <ReaderEmptyOrSkeleton
         accountCount={workspace.accounts.length}
+        accountsHydrated={workspace.accountsHydrated ?? true}
         isInitialLoading={mailStore.isInitialLoading}
       />
     );

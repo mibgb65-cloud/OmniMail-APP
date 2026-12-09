@@ -45,6 +45,7 @@ export function MailListBody({
   const sentinelRef = useRef<HTMLDivElement>(null);
   const phase = resolveMailListViewPhase({
     accountCount: workspace.accounts.length,
+    accountsHydrated: workspace.accountsHydrated ?? true,
     isInitialLoading: mailStore.isInitialLoading,
     listError: mailStore.listError,
     itemCount: filteredMails.length,
@@ -148,6 +149,7 @@ export function MailListBody({
               selectionMode={checkedIds.length > 0}
               onSelect={() => mailStore.openMail(mail.id)}
               onToggleCheck={() => mailStore.toggleChecked(mail.id)}
+              onToggleStar={() => mailStore.toggleStar([mail.id])}
               onContextMenu={(event) => onContextMenu(mail, event)}
             />
           ))}

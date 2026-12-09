@@ -1,4 +1,4 @@
-/* 写信富文本工具栏、链接浮层、内嵌图选中态、弹窗级拖拽上传与附件容量条 */
+/* 写信富文本工具栏基础排版、编辑区语义样式与内嵌图选中态 */
 .compose-modal-card {
   position: relative;
 }
@@ -8,10 +8,16 @@
   overflow: visible;
 }
 
+.compose-toolbar {
+  height: auto;
+  min-height: 42px;
+  padding: 5px 16px;
+}
+
 .compose-toolbar-left {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   min-width: 0;
   flex-wrap: wrap;
 }
@@ -47,9 +53,14 @@
     border-color 0.14s ease;
 }
 
-.compose-fmt-btn:hover {
+.compose-fmt-btn:hover:not(:disabled) {
   background: var(--bg-hover);
   color: var(--text-ink);
+}
+
+.compose-fmt-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
 }
 
 .compose-fmt-btn.active {
@@ -65,21 +76,57 @@
   flex-direction: column;
 }
 
+.compose-tiptap-host {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+}
+
 .compose-rich-editor {
   word-break: break-word;
   white-space: pre-wrap;
 }
 
-.compose-rich-editor[data-empty="true"]::before {
+.compose-rich-wrap[data-empty="true"]::before {
   content: attr(data-placeholder);
   color: var(--text-muted);
   pointer-events: none;
   position: absolute;
+  top: 14px;
+  left: 18px;
+  font-size: 13px;
+  line-height: 1.65;
+  z-index: 1;
+}
+
+.compose-rich-wrap.is-readonly[data-empty="true"]::before {
+  top: 44px;
 }
 
 .compose-rich-editor p,
 .compose-rich-editor div {
-  margin: 0 0 4px;
+  margin: 0 0 6px;
+}
+
+.compose-rich-editor h1 {
+  font-size: 20px;
+  line-height: 1.35;
+  font-weight: 700;
+  margin: 10px 0 6px;
+}
+
+.compose-rich-editor h2 {
+  font-size: 17px;
+  line-height: 1.4;
+  font-weight: 600;
+  margin: 9px 0 5px;
+}
+
+.compose-rich-editor h3 {
+  font-size: 15px;
+  line-height: 1.45;
+  font-weight: 600;
+  margin: 8px 0 4px;
 }
 
 .compose-rich-editor ul,
@@ -106,6 +153,29 @@
   border: 1px solid var(--border-default);
 }
 
+.compose-rich-editor pre {
+  margin: 8px 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-default);
+  overflow-x: auto;
+}
+
+.compose-rich-editor pre code {
+  border: none;
+  background: transparent;
+  padding: 0;
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.compose-rich-editor hr {
+  border: none;
+  border-top: 1px solid var(--border-default);
+  margin: 12px 0;
+}
+
 .compose-rich-editor a {
   color: var(--brand-accent);
   text-decoration: underline;
@@ -122,67 +192,8 @@
   border: 1px solid var(--border-default);
 }
 
-.compose-rich-editor img[data-selected="true"] {
+.compose-rich-editor img.ProseMirror-selectednode {
   outline: 2px solid var(--brand-accent);
   outline-offset: 2px;
   box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.16);
-}
-
-.compose-inline-img-del {
-  position: absolute;
-  z-index: 12;
-  width: 24px;
-  height: 24px;
-  border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.3);
-  background: rgba(15, 23, 42, 0.84);
-  color: #ffffff;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
-}
-
-.compose-inline-img-del:hover {
-  background: var(--status-danger);
-}
-
-.compose-rich-wrap.is-readonly {
-  background: var(--bg-surface);
-}
-
-.compose-rich-wrap.is-readonly .compose-rich-editor {
-  background: transparent;
-  color: var(--text-muted);
-  cursor: default;
-}
-
-.compose-readonly-banner {
-  padding: 8px 18px 0;
-  display: flex;
-  align-items: center;
-}
-
-.compose-readonly-title {
-  height: 22px;
-  padding: 0 9px;
-  border-radius: 999px;
-  background: var(--bg-subtle);
-  color: var(--text-secondary);
-  font-size: 11px;
-  font-weight: 500;
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-}
-
-.cia-footer-lock-hint {
-  font-size: 11.5px;
-  font-weight: 500;
-  color: var(--brand-ai);
-}
-
-.kbd.is-muted {
-  opacity: 0.48;
 }

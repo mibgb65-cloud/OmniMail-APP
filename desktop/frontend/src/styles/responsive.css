@@ -1,5 +1,9 @@
 /* 小屏最小可用窗口断点规则（<= 1024px · 基准 960×640） */
 @media (max-width: 1024px) {
+  .topbar {
+    grid-template-columns: auto minmax(180px, 1fr) auto;
+  }
+
   .topbar-lang-btn {
     display: none;
   }
@@ -41,13 +45,29 @@
 
   .mail-card-time,
   .source-tag,
-  .mail-meta-pill {
+  .mail-meta-pill,
+  .mail-summary-badge {
     font-size: 10px;
   }
 
-  .source-tag {
+  .source-tag,
+  .mail-meta-pill,
+  .mail-summary-badge {
     height: 18px;
     padding: 0 5px;
+  }
+
+  .mail-card-star-btn,
+  .mail-card-star-indicator {
+    height: 18px;
+  }
+
+  .mail-card:hover .mail-card-star-btn,
+  .mail-card:focus-within .mail-card-star-btn,
+  .mail-card-star-btn:focus-visible,
+  .mail-card-star-btn.is-starred,
+  .mail-card-star-indicator {
+    width: 18px;
   }
 
   .reader-toolbar {

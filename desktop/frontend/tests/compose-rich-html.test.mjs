@@ -8,6 +8,12 @@ import {
   plainTextToComposeHtml,
   sanitizeComposeHtml,
 } from "../src/components/compose/composeRichHtml.ts";
+import {
+  sanitizeComposeInlineStyle,
+  sanitizeCssColor,
+  sanitizeFontSize,
+  sanitizeImageWidth,
+} from "../src/components/compose/composeStyleSanitizer.ts";
 
 test("富文本清洗：剥离 script、style、on* 事件与破坏性布局样式", () => {
   const dirty = [
@@ -28,6 +34,44 @@ test("富文本清洗：剥离 script、style、on* 事件与破坏性布局样�
   assert.ok(!clean.includes("position:fixed"));
   assert.ok(clean.includes("<strong>重要通知</strong>"));
   assert.ok(clean.includes("<blockquote>引用内容</blockquote>"));
+});
+
+test("富文本清洗：放行安全内联排版样式（对齐/文字色/高亮/字号/图片宽度）并拦截恶意 CSS", () => {
+  const rich = [
+    '<h2 style="text-align: center; position: fixed">季度总结</h2>',
+    '<p style="text-align: right"><span style="color: #dc2626; background-color: rgb(254, 240, 138); font-size: 18px; background-image: url(https://evil.example/x.png)">重点数据</span></p>',
+    '<p style="color: expression(alert(1)); font-size: 999px">危险属性</p>',
+    '<img src="/omnimail-cid/dimg-2" data-cid="cid-2@omnimail.local" width="50%" style="width: 50%; position: absolute" />',
+  ].join("");
+
+  const clean = sanitizeComposeHtml(rich);
+  assert.ok(clean.includes('<h2 style="text-align: center">季度总结</h2>'));
+  assert.ok(clean.includes('<p style="text-align: right">'));
+  assert.ok(clean.includes("color: #dc2626"));
+  assert.ok(clean.includes("background-color: rgb(254, 240, 138)"));
+  assert.ok(clean.includes("font-size: 18px"));
+  assert.ok(!clean.includes("position:"));
+  assert.ok(!clean.includes("evil.example"));
+  assert.ok(!clean.includes("expression"));
+  assert.ok(!clean.includes("999px"));
+  assert.ok(clean.includes('width="50%"'));
+  assert.ok(clean.includes('style="width: 50%"'));
+});
+
+test("内联样式白名单校验函数边界：颜色、字号与图片宽度", () => {
+  assert.equal(sanitizeCssColor("#2563EB"), "#2563eb");
+  assert.equal(sanitizeCssColor("rgb(17, 24, 39)"), "rgb(17, 24, 39)");
+  assert.equal(sanitizeCssColor("url(https://evil.example)"), null);
+  assert.equal(sanitizeFontSize("16px"), "16px");
+  assert.equal(sanitizeFontSize("8px"), null);
+  assert.equal(sanitizeFontSize("72px"), null);
+  assert.equal(sanitizeImageWidth("75%"), "75%");
+  assert.equal(sanitizeImageWidth("480px"), "480px");
+  assert.equal(sanitizeImageWidth("5%"), null);
+  assert.equal(
+    sanitizeComposeInlineStyle("p", "text-align: justify; top: 0"),
+    "text-align: justify",
+  );
 });
 
 test("富文本清洗：仅放行 http/https/mailto 链接与本地 /omnimail-cid/ 内嵌图", () => {
@@ -88,7 +132,7 @@ test("纯文本转富文本 HTML 并安全转义特殊字符", () => {
   assert.equal(extractPlainTextFromHtml(html), "第一行 <tag>\n\n第二行 & 结尾");
 });
 
-test("构建内嵌图片 HTML 标签时转义属性", () => {
+test("构建内嵌图片 HTML 标签时转义属性并支持安全宽度", () => {
   const img = buildInlineImageHtml(
     "/omnimail-cid/dimg-1",
     "cid-1@omnimail.local",
@@ -97,5 +141,15 @@ test("构建内嵌图片 HTML 标签时转义属性", () => {
   assert.equal(
     img,
     '<img src="/omnimail-cid/dimg-1" data-cid="cid-1@omnimail.local" alt="screen &quot;1&quot;" />',
+  );
+  const sized = buildInlineImageHtml(
+    "/omnimail-cid/dimg-1",
+    "cid-1@omnimail.local",
+    "chart",
+    "50%",
+  );
+  assert.equal(
+    sized,
+    '<img src="/omnimail-cid/dimg-1" data-cid="cid-1@omnimail.local" alt="chart" width="50%" style="width: 50%" />',
   );
 });

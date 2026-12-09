@@ -2,13 +2,15 @@ import { useCallback, useId, useState } from "react";
 import { useI18n } from "../../i18n";
 import { useApp } from "../../state/AppContext";
 import type { EmailAccount } from "../../types/account";
-import { ActionMenu } from "../common/ActionMenu";
 import { Icon } from "../common/Icon";
 import { AccountRenamePopover } from "./AccountRenamePopover";
+import { SidebarAccountContextMenu } from "./SidebarAccountContextMenu";
 import { SidebarAccountRow } from "./SidebarAccountRow";
-import { SidebarAccountSectionHeader } from "./SidebarAccountSectionHeader";
+import {
+  SidebarAccountSectionHeader,
+  SidebarAccountSkeleton,
+} from "./SidebarAccountSectionHeader";
 import { useSidebarAccountsCollapse } from "./useSidebarAccountsCollapse";
-import { resolveSidebarAccountTitle } from "../../utils/accountDisplay";
 import { isWailsDesktop } from "../../state/storageHelpers";
 
 export function SidebarAccountSection({
@@ -16,9 +18,8 @@ export function SidebarAccountSection({
 }: {
   onNavigate?: () => void;
 }) {
-  const { workspace, mailStore, triggerSyncAccount, requestMarkAllRead } =
-    useApp();
-  const { t, lang } = useI18n();
+  const { workspace, mailStore } = useApp();
+  const { t } = useI18n();
   const accounts = isWailsDesktop()
     ? workspace.accounts
     : workspace.accounts.map((a) => ({
@@ -50,6 +51,7 @@ export function SidebarAccountSection({
     workspace.activeProfileId,
     handleCollapsedChange,
   );
+  const accountsHydrated = workspace.accountsHydrated ?? true;
   const hasAccounts = accounts.length > 0;
   const effectiveCollapsed = hasAccounts && isCollapsed;
   const hasIssueAccount = accounts.some(
@@ -65,6 +67,7 @@ export function SidebarAccountSection({
       <SidebarAccountSectionHeader
         listId={listId}
         accountCount={accounts.length}
+        accountsHydrated={accountsHydrated}
         collapsed={effectiveCollapsed}
         hasIssueAccount={hasIssueAccount}
         activeAccount={activeAccount}
@@ -79,7 +82,9 @@ export function SidebarAccountSection({
         }}
       />
 
-      {!hasAccounts ? (
+      {!hasAccounts && !accountsHydrated ? (
+        <SidebarAccountSkeleton />
+      ) : !hasAccounts ? (
         <button
           type="button"
           className="account-empty-card"
@@ -124,53 +129,17 @@ export function SidebarAccountSection({
       ) : null}
 
       {!effectiveCollapsed && ctxMenu && (
-        <ActionMenu
+        <SidebarAccountContextMenu
+          account={ctxMenu.account}
           x={ctxMenu.x}
           y={ctxMenu.y}
-          minWidth={184}
           onClose={() => setCtxMenu(null)}
-          items={[
-            {
-              icon: "checkCheck",
-              label: t(
-                ctxMenu.account.unreadCount
-                  ? "sidebar.markAccountReadCountMenu"
-                  : "sidebar.markAccountReadMenu",
-                { count: ctxMenu.account.unreadCount },
-              ),
-              disabled: !ctxMenu.account.unreadCount,
-              onSelect: () =>
-                void requestMarkAllRead(
-                  { accountId: ctxMenu.account.id, folder: "inbox" },
-                  ctxMenu.account.unreadCount,
-                  resolveSidebarAccountTitle(ctxMenu.account, lang),
-                ),
-            },
-            {
-              label: t("sidebar.renameAccountBtn"),
-              icon: "pencil",
-              onSelect: () =>
-                setRenaming({
-                  account: ctxMenu.account,
-                  rect: ctxMenu.rowRect,
-                }),
-            },
-            {
-              label: t("sidebar.syncAccountNowMenu"),
-              icon: "refresh",
-              onSelect: () => triggerSyncAccount(ctxMenu.account.id),
-            },
-            { type: "divider" },
-            {
-              label: t("sidebar.accountSettingsMenu"),
-              icon: "settings",
-              onSelect: () =>
-                workspace.setOverlay({
-                  type: "settings",
-                  tab: "accounts",
-                }),
-            },
-          ]}
+          onRename={() =>
+            setRenaming({
+              account: ctxMenu.account,
+              rect: ctxMenu.rowRect,
+            })
+          }
         />
       )}
 

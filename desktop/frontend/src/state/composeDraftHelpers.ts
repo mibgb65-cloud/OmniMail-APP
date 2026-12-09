@@ -41,7 +41,7 @@ export function hasMeaningfulDraftContent(
   ) {
     return true;
   }
-  const withoutSig = draft.body.split(/\n--\s*\n/)[0] ?? "";
+  const withoutSig = draft.body.split(/(?:^|\n)--\s*\n/)[0] ?? "";
   return withoutSig.trim().length > 0;
 }
 

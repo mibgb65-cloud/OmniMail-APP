@@ -1,15 +1,15 @@
 export const overlaysSecondary = {
   confirmMarkAllReadTitle: "确认将全部未读邮件标为已读？",
   confirmMarkAllReadDesc:
-    "将当前范围内的全部未读邮件批量标记为已读，并通过 IMAP 区间合并指令同步至远端邮局。确认后仍可在 6 秒内撤销。",
+    "将当前范围内的全部未读邮件标为已读并同步到服务器，确认后 6 秒内可撤销。",
   confirmMarkAllReadBtn: "全部标为已读",
   dangerRemoveAccTitle: "确认移除该邮箱账户？",
   dangerRemoveAccDesc:
-    "将删除本空间的邮件缓存、全文索引与 DPAPI 凭据盒中的令牌，但不会删除远程邮局原始邮件。",
+    "仅清除本空间的邮件缓存与登录凭据，不会删除邮箱服务器上的邮件。",
   dangerRemoveAccConfirm: "确认移除账户",
-  dangerDeleteProfTitle: "确认删除该本地工作空间？",
+  dangerDeleteProfTitle: "确认删除该工作空间？",
   dangerDeleteProfDesc:
-    "将移除此空间的注册信息并清理其独立物理目录下的数据库、附件缓存与凭据盒。",
+    "将删除该空间及其目录下的所有邮件缓存、附件和登录凭据。",
   dangerDeleteProfConfirm: "彻底删除空间",
   dangerEmptyTrashTitle: "确认清空回收站？",
   dangerEmptyTrashDesc:
@@ -37,9 +37,9 @@ export const overlaysSecondary = {
   dangerPinPlaceholder: "该空间已开启 PIN 锁，请输入 PIN 确认删除",
   dangerPinAria: "删除空间确认 PIN",
   profUnlockHeading: "输入 PIN 解锁工作空间",
-  profCreateHeading: "新建本地隔离工作空间",
-  profManageHeading: "本地多工作空间管理",
-  profSubtitle: "每个空间拥有物理隔离的 SQLite 数据库、缓存与 DPAPI 凭据盒",
+  profCreateHeading: "新建工作空间",
+  profManageHeading: "工作空间管理",
+  profSubtitle: "各空间的邮件、缓存和登录凭据相互独立",
   profBackToListBtn: "返回空间列表",
   profCreateAndSwitchBtn: "创建并切换",
   profUnlockEnterBtn: "解锁进入",
@@ -62,11 +62,10 @@ export const overlaysSecondary = {
   profOptionalPinLabel: "本地 PIN 锁（可选，4~32 位）",
   profOptionalPinPlaceholder: "留空则不启用 PIN 锁",
   profNewPinAria: "新空间 PIN 码",
-  profCustomDirLabel: "独立物理目录（可选）",
+  profCustomDirLabel: "独立存储目录（可选）",
   profCustomDirPlaceholder: "默认存放在主数据目录 profiles/ 下",
   migrateHeading: "更改本地数据存储位置",
-  migrateSubtitle:
-    "安全迁移本地 SQLite 库、邮件正文/附件缓存、搜索索引与日志，并更新 bootstrap.json",
+  migrateSubtitle: "将本地邮件数据、附件缓存与日志迁移到新目录",
   migrateRestartLaterBtn: "稍后手动重启",
   migrateRestartNowBtn: "立即重启 OmniMail 生效",
   migrateStartIdle: "开始迁移并更新引导配置",

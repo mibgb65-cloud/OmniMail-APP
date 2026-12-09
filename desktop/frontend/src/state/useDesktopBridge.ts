@@ -75,7 +75,6 @@ export function useDesktopBridge(deps: DesktopBridgeDeps) {
   );
 
   const onBootstrapReady = useCallback(() => setBootstrapReady(true), []);
-
   useDesktopBootstrap({
     ...deps,
     setStorage: storageOps.setStorage,
@@ -170,6 +169,7 @@ export function useDesktopBridge(deps: DesktopBridgeDeps) {
         void deps.refreshAccountsOnly().catch(() => undefined);
     },
     onFullSyncProgress: deps.onFullSyncProgress,
+    onMailImportProgress: deps.onMailImportProgress,
     onMailDelta: mailDelta.push,
     onOutboxUpdated: (p: { state: string; lastError?: string }) => {
       mailDelta.push();
@@ -192,6 +192,8 @@ export function useDesktopBridge(deps: DesktopBridgeDeps) {
 
   return {
     ...storageOps,
+    bootstrapReady,
+    profileHydrating,
     syncProgressByAccount,
     onOpenNotification: deps.onOpenNotification,
   };

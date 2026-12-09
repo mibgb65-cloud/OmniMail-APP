@@ -11,6 +11,7 @@ const SHORTCUT_GROUPS_EN: typeof SHORTCUT_GROUPS = [
       { keys: ["Ctrl", "N"], desc: "Compose new email" },
       { keys: ["Ctrl", "R"], desc: "Sync all accounts now" },
       { keys: ["Ctrl", "Shift", "T"], desc: "Toggle light / dark theme" },
+      { keys: ["Ctrl", "B"], desc: "Toggle left sidebar" },
       { keys: ["Ctrl", ","], desc: "Open settings" },
       { keys: ["G", "I"], desc: "Go to Unified Inbox" },
       { keys: ["G", "L"], desc: "Go to Snoozed" },

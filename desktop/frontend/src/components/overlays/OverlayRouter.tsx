@@ -25,6 +25,7 @@ import { DesktopExtrasModal } from "./DesktopExtrasModal";
 import { ExternalLinkConfirmModal } from "./ExternalLinkConfirmModal";
 import { ImageLightboxModal } from "./lightbox/ImageLightboxModal";
 import { LabelManageModal } from "./LabelManageModal";
+import { MailImportModal } from "./mail-import/MailImportModal";
 import { MailSourceModal, PrintExportModal } from "./MailMetaModals";
 import { MoveFolderModal } from "./MoveFolderModal";
 import { AccountServerModal, DiagnosticsModal } from "./OpsModals";
@@ -118,6 +119,8 @@ function renderModal(
       return <DiagnosticsModal accountId={ov.accountId} />;
     case "backup-migration":
       return <BackupMigrationModal />;
+    case "mail-import":
+      return <MailImportModal initialAccountId={ov.accountId} />;
     case "data-dir-migrate":
       return <DataDirMigrateModal />;
     case "contact-edit":

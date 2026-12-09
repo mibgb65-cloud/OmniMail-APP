@@ -3,9 +3,33 @@ import type { EmailAccount } from "../../types/account";
 import { resolveSidebarAccountTitle } from "../../utils/accountDisplay";
 import { Icon } from "../common/Icon";
 
+export function SidebarAccountSkeleton() {
+  return (
+    <div className="nav-section-list" aria-hidden="true">
+      {[82, 68, 76].map((w, idx) => (
+        <div
+          key={idx}
+          className="row"
+          style={{ height: 34, padding: "0 8px", gap: 8 }}
+        >
+          <span
+            className="omni-shimmer-bar"
+            style={{ width: 22, height: 22, borderRadius: 7, flexShrink: 0 }}
+          />
+          <span
+            className="omni-shimmer-bar"
+            style={{ width: `${w}%`, height: 12, borderRadius: 4 }}
+          />
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export function SidebarAccountSectionHeader({
   listId,
   accountCount,
+  accountsHydrated = true,
   collapsed,
   hasIssueAccount,
   activeAccount,
@@ -15,6 +39,7 @@ export function SidebarAccountSectionHeader({
 }: {
   listId: string;
   accountCount: number;
+  accountsHydrated?: boolean;
   collapsed: boolean;
   hasIssueAccount: boolean;
   activeAccount: EmailAccount | null;
@@ -61,7 +86,8 @@ export function SidebarAccountSectionHeader({
           </button>
         ) : (
           <span className="truncate">
-            {t("sidebar.accounts")} ({accountCount})
+            {t("sidebar.accounts")}
+            {accountsHydrated ? ` (${accountCount})` : ""}
           </span>
         )}
 

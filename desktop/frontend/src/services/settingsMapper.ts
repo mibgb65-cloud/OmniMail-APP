@@ -26,6 +26,7 @@ export function mapBackendSettings(raw: Partial<AppSettings>): AppSettings {
     themePreference: pref,
     theme: resolveThemeFromPref(pref),
     darkHtmlMode: raw.darkHtmlMode ?? readStoredDarkHtmlMode(),
+    mailListStyle: raw.mailListStyle === "divider" ? "divider" : "card",
     offlineRetentionDays:
       raw.offlineRetentionDays === 0 ||
       raw.offlineRetentionDays === 30 ||

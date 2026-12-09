@@ -22,6 +22,22 @@ func applyMacWindowChrome(opts *application.WebviewWindowOptions) {
 	opts.Mac.InvisibleTitleBarHeight = macTitleDragRegionHeight
 }
 
+// applyWindowsWindowChrome 把主窗口配置为 Windows 11 一体式无边框外壳：
+// 保留无额外系统标题栏的一体式顶栏，同时开启 WebView2 原生非客户区支持与合成托管，
+// 配合前端 --wails-non-client-region 与 app-region，使最小化/最大化/关闭与标题栏空白区
+// 原生支持 Win11 Snap Layouts 贴靠浮层、Aero Snap 拖边分屏与顶栏右键系统菜单。
+func applyWindowsWindowChrome(opts *application.WebviewWindowOptions, theme string) {
+	opts.Frameless = true
+	opts.Windows.DisableFramelessWindowDecorations = false
+	opts.Windows.NonClientRegionSupport = true
+	opts.Windows.WebView2CompositionHosting = true
+	if theme == "dark" {
+		opts.Windows.Theme = application.Dark
+	} else {
+		opts.Windows.Theme = application.Light
+	}
+}
+
 // applyLinuxWindowChrome 把主窗口切换成 Linux (GTK / Wayland / X11) 原生外壳：
 // 交给系统窗口管理器提供标题栏、边缘缩放、阴影与贴靠手势，并启用按需 GPU 加速与任务栏最小化图标。
 func applyLinuxWindowChrome(opts *application.WebviewWindowOptions) {

@@ -9,6 +9,7 @@ import (
 
 	"omnimail/internal/apperr"
 	"omnimail/internal/events"
+	"omnimail/internal/mailimport"
 	"omnimail/internal/oauth"
 	"omnimail/internal/profilemgr"
 	"omnimail/internal/search"
@@ -28,6 +29,7 @@ type MailService struct {
 	tokenMgr     *oauth.TokenManager
 	syncer       SyncDriver
 	rsvp         RSVPResponder
+	importer     *mailimport.Manager
 	app          *application.App
 	win          *application.WebviewWindow
 }
@@ -36,7 +38,7 @@ func NewMailService(mgr *profilemgr.Manager, bus *events.Bus, tm *oauth.TokenMan
 	if tm == nil {
 		tm = oauth.NewTokenManager()
 	}
-	return &MailService{mgr: mgr, bus: bus, tokenMgr: tm}
+	return &MailService{mgr: mgr, bus: bus, tokenMgr: tm, importer: mailimport.NewManager(bus)}
 }
 
 func AttachMailRuntime(s *MailService, app *application.App, win *application.WebviewWindow, driver SyncDriver, rsvp RSVPResponder) {

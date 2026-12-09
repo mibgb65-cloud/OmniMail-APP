@@ -17,10 +17,12 @@ export interface SyncChipModel {
   text: string;
   showChevron: boolean;
   opensPopover: boolean;
+  compactIconOnly?: boolean;
 }
 
 export function buildSyncChipModel(params: {
   accounts: readonly EmailAccount[];
+  accountsHydrated?: boolean;
   bannerMode: RuntimeBannerMode;
   syncLabel: string;
   viewport: ViewportMode;
@@ -30,6 +32,7 @@ export function buildSyncChipModel(params: {
 }): SyncChipModel {
   const {
     accounts,
+    accountsHydrated = true,
     bannerMode,
     syncLabel,
     viewport,
@@ -41,6 +44,16 @@ export function buildSyncChipModel(params: {
   const isLaptop = viewport === "laptop";
 
   if (accounts.length === 0) {
+    if (!accountsHydrated) {
+      return {
+        tone: "syncing",
+        text: isCompact
+          ? translateWithLang(lang, "topbar.syncingShort")
+          : translateWithLang(lang, "topbar.syncingEllipsis"),
+        showChevron: false,
+        opensPopover: false,
+      };
+    }
     return {
       tone: "empty",
       text: translateWithLang(lang, "topbar.noAccount"),
@@ -124,5 +137,6 @@ export function buildSyncChipModel(params: {
         : translateWithLang(lang, "topbar.allAccountsSynced"),
     showChevron: false,
     opensPopover: false,
+    compactIconOnly: true,
   };
 }
