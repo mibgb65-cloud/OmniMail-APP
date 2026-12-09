@@ -53,3 +53,52 @@ func TestFolderCountsAccumulateAcrossAccounts(t *testing.T) {
 		}
 	}
 }
+
+func TestFolderCountsDraftsMatchListAfterMoveToTrashAndRestore(t *testing.T) {
+	db := newLabelCountsDB(t)
+	// 用真实本地草稿镜像行替换种子里的远端草稿，复现 Issue #118：唯一草稿移入回收站而 drafts 表仍保留记录
+	execLabelCountsSQL(t, db, `
+		DELETE FROM messages WHERE id = 'msg-a2';
+		INSERT INTO messages (id,account_id,thread_id,folder,sent_at,received_at,is_unread)
+		VALUES ('draftmsg-local-draft','acc-a','th-a','drafts',3000,3000,0);`)
+
+	assertDraftScope := func(accountID string, wantDrafts, wantTrashTotal int) {
+		t.Helper()
+		counts, err := GetScopedCounts(db, accountID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		q := MailSearchQuery{Folder: "drafts", Tab: "all"}
+		if accountID != "" {
+			q.AccountIDs = []string{accountID}
+		}
+		page, err := ListMessages(db, q, true)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if page.TotalCount != wantDrafts || len(page.Items) != wantDrafts {
+			t.Fatalf("账户 %q 草稿列表数量 = %d/%d，期望 %d", accountID, page.TotalCount, len(page.Items), wantDrafts)
+		}
+		if counts.Counts["drafts"] != wantDrafts || counts.Totals["drafts"] != wantDrafts {
+			t.Fatalf("账户 %q 侧栏草稿计数 = %d（总数 %d），期望与列表一致为 %d", accountID, counts.Counts["drafts"], counts.Totals["drafts"], wantDrafts)
+		}
+		if counts.Totals["trash"] != wantTrashTotal {
+			t.Fatalf("账户 %q 回收站总数 = %d，期望 %d", accountID, counts.Totals["trash"], wantTrashTotal)
+		}
+	}
+
+	assertDraftScope("", 1, 1)
+	assertDraftScope("acc-a", 1, 0)
+	assertDraftScope("acc-b", 0, 1)
+
+	// 移至回收站（drafts 表仍保留 local-draft 记录）
+	execLabelCountsSQL(t, db, `UPDATE messages SET folder = 'trash' WHERE id = 'draftmsg-local-draft'`)
+	assertDraftScope("", 0, 2)
+	assertDraftScope("acc-a", 0, 1)
+	assertDraftScope("acc-b", 0, 1)
+
+	// 从回收站恢复回草稿箱
+	execLabelCountsSQL(t, db, `UPDATE messages SET folder = 'drafts' WHERE id = 'draftmsg-local-draft'`)
+	assertDraftScope("", 1, 1)
+	assertDraftScope("acc-a", 1, 0)
+}
