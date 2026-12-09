@@ -72,3 +72,64 @@ func TestSaveDraftInlineImageAndSendRelatedMIME(t *testing.T) {
 		t.Fatalf("发出的内嵌图分部数据不匹配: %+v", parsed.Attachments)
 	}
 }
+
+func TestSaveDraftAttachmentBytesAllowsEmptyAndPersists(t *testing.T) {
+	sess := openTestOutboxSession(t)
+	accs, _ := accounts.List(sess.DB, sess.Vault)
+	acc := accs[0]
+
+	emptyAtt, err := SaveDraftAttachmentBytes(sess, "d-att", "empty.txt", "text/plain", "")
+	if err != nil {
+		t.Fatalf("0 字节附件应允许保存: %v", err)
+	}
+	if emptyAtt.SizeBytes != 0 || emptyAtt.FilePath == "" {
+		t.Fatalf("0 字节附件元数据异常: %+v", emptyAtt)
+	}
+
+	videoPayload := []byte("fake-mp4-video-content")
+	videoAtt, err := SaveDraftAttachmentBytes(
+		sess,
+		"d-att",
+		"20261209_测试录屏.mp4",
+		"video/mp4",
+		base64.StdEncoding.EncodeToString(videoPayload),
+	)
+	if err != nil {
+		t.Fatalf("SaveDraftAttachmentBytes mp4 failed: %v", err)
+	}
+
+	draft := ComposeDraftState{
+		ID:          "d-att",
+		Mode:        "new",
+		AccountID:   acc.ID,
+		To:          []string{"receiver@example.com"},
+		Subject:     "附件发送回归测试",
+		Body:        "请查收附件",
+		Attachments: []DraftAttachmentDTO{emptyAtt, videoAtt},
+	}
+	if _, err := SaveDraft(sess.DB, draft); err != nil {
+		t.Fatalf("SaveDraft failed: %v", err)
+	}
+	if _, err := sess.Blobs.CleanOrphanBlobs(sess.DB); err != nil {
+		t.Fatalf("CleanOrphanBlobs failed: %v", err)
+	}
+
+	sched := NewScheduler(nil, nil)
+	job, err := sched.SendDraft(sess, SendDraftRequest{DraftID: draft.ID})
+	if err != nil {
+		t.Fatalf("SendDraft after CleanOrphanBlobs failed: %v", err)
+	}
+	var rawSHA string
+	_ = sess.DB.QueryRow(`SELECT raw_mime_sha256 FROM outbox_jobs WHERE id = ?`, job.ID).Scan(&rawSHA)
+	rawBytes, err := sess.Blobs.GetRawEML(rawSHA)
+	if err != nil {
+		t.Fatalf("GetRawEML failed: %v", err)
+	}
+	parsed, err := mailproto.ParseRawMessage(rawBytes)
+	if err != nil {
+		t.Fatalf("ParseRawMessage failed: %v", err)
+	}
+	if len(parsed.Attachments) != 2 || !bytes.Equal(parsed.Attachments[1].Data, videoPayload) {
+		t.Fatalf("MIME 附件组装异常: got=%d", len(parsed.Attachments))
+	}
+}

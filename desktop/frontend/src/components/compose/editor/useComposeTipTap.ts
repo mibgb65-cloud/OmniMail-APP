@@ -9,7 +9,7 @@ import type { SavedEditorRange } from "./composeEditorActions";
 import type { ComposeActiveFormats } from "./composeEditorTypes";
 import {
   createComposeExtensions,
-  extractClipboardImages,
+  extractClipboardFiles,
   queryTipTapActiveFormats,
 } from "./composeExtensions";
 
@@ -24,6 +24,7 @@ export interface UseComposeTipTapOptions {
   onRequestSend: () => void;
   onRequestLink: () => void;
   onPasteImageFile: (file: File) => void;
+  onPasteAttachmentFiles?: (files: File[]) => void;
   onDraftReset?: () => void;
 }
 
@@ -41,19 +42,7 @@ export function useComposeTipTap(options: UseComposeTipTapOptions): {
   editorRef: RefObject<Editor | null>;
   savedSelRef: RefObject<SavedEditorRange | null>;
 } {
-  const {
-    draftId,
-    body,
-    bodyHtml,
-    readOnly,
-    ariaLabel,
-    onChange,
-    onActiveFormatsChange,
-    onRequestSend,
-    onRequestLink,
-    onPasteImageFile,
-    onDraftReset,
-  } = options;
+  const { draftId, body, bodyHtml, readOnly, ariaLabel } = options;
 
   const editorRef = useRef<Editor | null>(null);
   const savedSelRef = useRef<SavedEditorRange | null>(null);
@@ -62,32 +51,8 @@ export function useComposeTipTap(options: UseComposeTipTapOptions): {
   const cbRef = useRef(options);
 
   useEffect(() => {
-    cbRef.current = {
-      draftId,
-      body,
-      bodyHtml,
-      readOnly,
-      ariaLabel,
-      onChange,
-      onActiveFormatsChange,
-      onRequestSend,
-      onRequestLink,
-      onPasteImageFile,
-      onDraftReset,
-    };
-  }, [
-    ariaLabel,
-    body,
-    bodyHtml,
-    draftId,
-    onActiveFormatsChange,
-    onChange,
-    onDraftReset,
-    onPasteImageFile,
-    onRequestLink,
-    onRequestSend,
-    readOnly,
-  ]);
+    cbRef.current = options;
+  });
 
   const extensions = useMemo(() => createComposeExtensions(), []);
   const initialContent = useMemo(
@@ -134,15 +99,22 @@ export function useComposeTipTap(options: UseComposeTipTapOptions): {
       handlePaste: (_view, event) => {
         const cb = cbRef.current;
         if (cb.readOnly) return true;
-        const imgFiles = extractClipboardImages(event.clipboardData);
-        if (imgFiles.length > 0) {
+        const { images, attachments } = extractClipboardFiles(
+          event.clipboardData,
+        );
+        if (images.length > 0 || attachments.length > 0) {
           event.preventDefault();
-          const ed = editorRef.current;
-          if (ed && !ed.isDestroyed) {
-            const { from, to } = ed.state.selection;
-            savedSelRef.current = { from, to };
+          if (images.length > 0) {
+            const ed = editorRef.current;
+            if (ed && !ed.isDestroyed) {
+              const { from, to } = ed.state.selection;
+              savedSelRef.current = { from, to };
+            }
+            images.forEach(cb.onPasteImageFile);
           }
-          imgFiles.forEach(cb.onPasteImageFile);
+          if (attachments.length > 0) {
+            cb.onPasteAttachmentFiles?.(attachments);
+          }
           return true;
         }
         return false;

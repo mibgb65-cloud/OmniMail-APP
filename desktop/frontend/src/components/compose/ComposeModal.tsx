@@ -45,41 +45,31 @@ export function ComposeModal() {
       editorHandleRef.current?.insertInlineImage(url, cid, name),
     [],
   );
-  const { dragging, shiftInline, uploadInlineImageFile, dragHandlers } =
-    useComposeDropZone({
-      draft,
-      updateDraft: composeStore.updateDraft,
-      pushToast: toastStore.pushToast,
-      onInsertInlineImage: handleInsertInlineImage,
-    });
-
-  const handleEditorChange = useCallback(
-    (body: string, bodyHtml: string) =>
-      composeStore.updateDraft({ body, bodyHtml }),
-    [composeStore],
-  );
-
+  const drop = useComposeDropZone({
+    draft,
+    aiBusy,
+    appendAttachments: composeStore.appendDraftAttachments,
+    pushToast: toastStore.pushToast,
+    onInsertInlineImage: handleInsertInlineImage,
+  });
   if (!draft) return null;
   const receiveOnly =
     workspace.accounts.find((a) => a.id === draft.accountId)?.sendMode ===
     "receive-only";
-  const isCompact = viewport === "compact";
   const minimizeDraft = () => {
     inlineAi.clearPreview();
     composeStore.updateDraft({ minimized: true });
   };
-
   const handleSend = () => {
     if (aiBusy || receiveOnly) return;
     const issue = composeRecipientOrCalendarIssue(draft);
-    if (issue) {
-      toastStore.pushToast({ tone: "warning", title: t(issue) });
-      return;
-    }
-    if (!draft.subject.trim()) {
-      workspace.setOverlay({ type: "danger-confirm", kind: "no-subject-send" });
-      return;
-    }
+    if (issue)
+      return toastStore.pushToast({ tone: "warning", title: t(issue) });
+    if (!draft.subject.trim())
+      return workspace.setOverlay({
+        type: "danger-confirm",
+        kind: "no-subject-send",
+      });
     sendMailWithUndo({
       accountId: draft.accountId,
       to: draft.to,
@@ -90,13 +80,13 @@ export function ComposeModal() {
     });
     composeStore.closeDraft();
   };
-
-  const modeTitle =
+  const modeTitle = t(
     draft.mode === "new"
-      ? t("compose.newMailTitle")
+      ? "compose.newMailTitle"
       : draft.mode === "forward"
-        ? t("compose.forwardMailTitle")
-        : t("compose.replyMailTitle");
+        ? "compose.forwardMailTitle"
+        : "compose.replyMailTitle",
+  );
 
   return (
     <div
@@ -114,9 +104,12 @@ export function ComposeModal() {
           role="dialog"
           aria-modal="true"
           aria-label={t("compose.modalAria")}
-          {...dragHandlers}
+          {...drop.dropZoneProps}
         >
-          <ComposeDropOverlay visible={dragging} inlineMode={shiftInline} />
+          <ComposeDropOverlay
+            visible={drop.dragging}
+            inlineMode={drop.shiftInline}
+          />
 
           <div className="compose-top-fixed">
             <ComposeModalHeader
@@ -161,11 +154,14 @@ export function ComposeModal() {
               ariaLabel={t("compose.bodyAria")}
               placeholder={t("compose.bodyPlaceholder")}
               editorHandleRef={editorHandleRef}
-              onChange={handleEditorChange}
+              onChange={(body, bodyHtml) =>
+                composeStore.updateDraft({ body, bodyHtml })
+              }
               onActiveFormatsChange={setActiveFormats}
               onRequestSend={handleSend}
               onRequestLink={linkPopover.openPopover}
-              onPasteImageFile={uploadInlineImageFile}
+              onPasteImageFile={drop.uploadInlineImageFile}
+              onPasteAttachmentFiles={drop.uploadAttachmentFiles}
             />
             <ComposeAttachmentsBar />
           </FadeScroll>
@@ -173,16 +169,17 @@ export function ComposeModal() {
           <ComposeFooterBar
             calendarInvite={Boolean(draft.calendarInvite?.enabled)}
             scheduledAt={draft.scheduledAt}
-            isCompact={isCompact}
+            isCompact={viewport === "compact"}
             aiBusy={aiBusy}
             receiveOnly={receiveOnly}
             onSend={handleSend}
             onSchedule={() => {
-              if (aiBusy || receiveOnly) return;
-              workspace.setOverlay({
-                type: "schedule-send",
-                draftId: draft.id,
-              });
+              if (!aiBusy && !receiveOnly) {
+                workspace.setOverlay({
+                  type: "schedule-send",
+                  draftId: draft.id,
+                });
+              }
             }}
             onDiscard={() => {
               inlineAi.stopAssist();

@@ -2,6 +2,7 @@ package storage
 
 import (
 	"database/sql"
+	"encoding/json"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -52,6 +53,7 @@ func (b *BlobStore) CleanOrphanBlobs(db *sql.DB) (int64, error) {
 		}
 		_ = aRows.Close()
 	}
+	b.collectDraftAttachmentRefs(db, attRefs)
 
 	var freed int64
 	_ = filepath.WalkDir(b.RawDir(), func(path string, d fs.DirEntry, walkErr error) error {
@@ -143,4 +145,37 @@ func (b *BlobStore) ClearAllAttachmentCache(db *sql.DB) (int64, error) {
 		_, _ = db.Exec(`PRAGMA optimize;`)
 	}
 	return b.CleanOrphanBlobs(db)
+}
+
+func (b *BlobStore) collectDraftAttachmentRefs(db *sql.DB, attRefs map[string]struct{}) {
+	rows, err := db.Query(`SELECT attachments_json FROM drafts WHERE attachments_json != '' AND attachments_json != '[]'`)
+	if err != nil {
+		return
+	}
+	defer rows.Close()
+
+	attDir := filepath.Clean(b.AttachmentsDir())
+	type draftAttPath struct {
+		FilePath string `json:"filePath"`
+	}
+	for rows.Next() {
+		var rawJSON string
+		if rows.Scan(&rawJSON) != nil || strings.TrimSpace(rawJSON) == "" {
+			continue
+		}
+		var items []draftAttPath
+		if json.Unmarshal([]byte(rawJSON), &items) != nil {
+			continue
+		}
+		for _, item := range items {
+			trimmed := strings.TrimSpace(item.FilePath)
+			if trimmed == "" {
+				continue
+			}
+			clean := filepath.Clean(trimmed)
+			if rel, relErr := filepath.Rel(attDir, clean); relErr == nil && rel != "." && !strings.HasPrefix(rel, "..") {
+				attRefs[strings.ToLower(filepath.Base(clean))] = struct{}{}
+			}
+		}
+	}
 }

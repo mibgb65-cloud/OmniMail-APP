@@ -2,7 +2,9 @@ package storage
 
 import (
 	"bytes"
+	"encoding/json"
 	"fmt"
+	"os"
 	"sync"
 	"testing"
 )
@@ -52,5 +54,44 @@ func TestSharedZstdConcurrentRoundTripAndBoundedCache(t *testing.T) {
 	close(errCh)
 	for err := range errCh {
 		t.Fatal(err)
+	}
+}
+
+func TestCleanOrphanBlobsPreservesDraftAttachments(t *testing.T) {
+	dir := t.TempDir()
+	db, err := OpenProfileDB(dir)
+	if err != nil {
+		t.Fatalf("OpenProfileDB: %v", err)
+	}
+	defer CheckpointAndClose(db)
+
+	blobs := NewBlobStore(dir)
+	_, _, draftAttPath, err := blobs.PutAttachment(bytes.NewReader([]byte("draft-video-payload")))
+	if err != nil {
+		t.Fatalf("PutAttachment draft: %v", err)
+	}
+	_, _, orphanAttPath, err := blobs.PutAttachment(bytes.NewReader([]byte("orphan-payload")))
+	if err != nil {
+		t.Fatalf("PutAttachment orphan: %v", err)
+	}
+
+	attJSON, _ := json.Marshal([]map[string]any{
+		{"id": "att-1", "name": "demo.mp4", "filePath": draftAttPath, "status": "ready"},
+	})
+	if _, err := db.Exec(
+		`INSERT INTO drafts(id, account_id, mode, attachments_json, updated_at) VALUES ('d-keep', 'acc-1', 'new', ?, 1)`,
+		string(attJSON),
+	); err != nil {
+		t.Fatalf("insert draft: %v", err)
+	}
+
+	if _, err := blobs.CleanOrphanBlobs(db); err != nil {
+		t.Fatalf("CleanOrphanBlobs: %v", err)
+	}
+	if _, err := os.Stat(draftAttPath); err != nil {
+		t.Fatalf("expected draft attachment CAS blob preserved, stat err: %v", err)
+	}
+	if _, err := os.Stat(orphanAttPath); !os.IsNotExist(err) {
+		t.Fatalf("expected unreferenced orphan CAS blob removed, stat err: %v", err)
 	}
 }

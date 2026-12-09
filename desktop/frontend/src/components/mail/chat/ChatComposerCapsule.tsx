@@ -2,6 +2,8 @@ import { useRef, useState } from "react";
 import { useI18n } from "../../../i18n";
 import { useApp } from "../../../state/AppContext";
 import { useChatView } from "../../../state/ChatViewContext";
+import { isWailsDesktop } from "../../../state/storageHelpers";
+import { useNativeFileDropSurface } from "../../../state/useNativeFileDropSurface";
 import { CustomSelect } from "../../common/CustomSelect";
 import { Icon } from "../../common/Icon";
 import { ProviderIcon } from "../../common/ProviderIcon";
@@ -18,6 +20,11 @@ export function ChatComposerCapsule() {
   const chat = useChatView();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [dragOver, setDragOver] = useState(false);
+  const { setDropTargetEl, nativeDragging, clearNativeDrag } =
+    useNativeFileDropSurface("chat-capsule", (payload) => {
+      setDragOver(false);
+      chat.mergeNativeDroppedCapsuleFiles(payload.files);
+    });
 
   const accountOptions = workspace.accounts.map((acc) => ({
     value: acc.id,
@@ -28,10 +35,11 @@ export function ChatComposerCapsule() {
     sublabel: acc.email,
     icon: <ProviderIcon provider={acc.provider} size={13} bare />,
   }));
-  const currentAccount =
-    workspace.accounts.find((a) => a.id === chat.composerAccountId) ??
-    workspace.accounts[0];
-  const receiveOnly = currentAccount?.sendMode === "receive-only";
+  const receiveOnly =
+    (
+      workspace.accounts.find((a) => a.id === chat.composerAccountId) ??
+      workspace.accounts[0]
+    )?.sendMode === "receive-only";
   const canSend =
     (Boolean(chat.composerText.trim()) || chat.capsuleAttachments.length > 0) &&
     !receiveOnly;
@@ -40,10 +48,8 @@ export function ChatComposerCapsule() {
     chat.anchorBubble?.normalizedTopic ||
     chat.detail?.conversation.latestSubject ||
     "";
-
   const handleAttachClick = async () => {
-    const handledDesktop = await chat.pickCapsuleFiles();
-    if (!handledDesktop) fileInputRef.current?.click();
+    if (!(await chat.pickCapsuleFiles())) fileInputRef.current?.click();
   };
 
   return (
@@ -62,19 +68,25 @@ export function ChatComposerCapsule() {
       />
 
       <div
-        className={`chat-composer-capsule${dragOver ? " is-drag-over" : ""}`}
+        ref={setDropTargetEl}
+        data-file-drop-target="chat-capsule"
+        className={`chat-composer-capsule${dragOver || nativeDragging ? " is-drag-over" : ""}`}
         onDragOver={(e) => {
           if (e.dataTransfer?.types?.includes("Files")) {
             e.preventDefault();
+            e.dataTransfer.dropEffect = "copy";
             setDragOver(true);
           }
         }}
         onDragLeave={() => setDragOver(false)}
         onDrop={(e) => {
           setDragOver(false);
+          clearNativeDrag();
           if (e.dataTransfer?.files?.length) {
             e.preventDefault();
-            void chat.uploadCapsuleFiles(e.dataTransfer.files, false);
+            if (!isWailsDesktop()) {
+              void chat.uploadCapsuleFiles(e.dataTransfer.files, false);
+            }
           }
         }}
       >

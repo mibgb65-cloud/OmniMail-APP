@@ -28,6 +28,7 @@ export function ComposeRichEditor(props: ComposeRichEditorProps) {
     onRequestSend,
     onRequestLink,
     onPasteImageFile,
+    onPasteAttachmentFiles,
   } = props;
 
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -44,6 +45,7 @@ export function ComposeRichEditor(props: ComposeRichEditorProps) {
     onRequestSend,
     onRequestLink,
     onPasteImageFile,
+    onPasteAttachmentFiles,
     onDraftReset: () => clearOverlayRef.current(),
   });
 

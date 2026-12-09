@@ -28,21 +28,57 @@ export type OpenPrefilledResult =
   | { status: "error"; message: string };
 
 export function hasMeaningfulDraftContent(
-  draft: ComposeDraftState | null | undefined,
+  d: ComposeDraftState | null | undefined,
 ): boolean {
-  if (!draft) return false;
+  if (!d) return false;
   if (
-    draft.to.length > 0 ||
-    draft.cc.length > 0 ||
-    draft.bcc.length > 0 ||
-    draft.subject.trim().length > 0 ||
-    draft.attachments.length > 0 ||
-    Boolean(draft.calendarInvite?.enabled)
+    d.to.length ||
+    d.cc.length ||
+    d.bcc.length ||
+    d.subject.trim() ||
+    d.attachments.length ||
+    d.calendarInvite?.enabled
   ) {
     return true;
   }
-  const withoutSig = draft.body.split(/(?:^|\n)--\s*\n/)[0] ?? "";
-  return withoutSig.trim().length > 0;
+  return (d.body.split(/(?:^|\n)--\s*\n/)[0] ?? "").trim().length > 0;
+}
+
+export async function flushDraftSnapshotBeforeReplace(
+  prev: ComposeDraftState | null,
+  lastSavedFp: string,
+): Promise<boolean> {
+  if (!prev) return false;
+  const meaningful = hasMeaningfulDraftContent(prev);
+  if (!isWailsDesktop()) return meaningful;
+  if (meaningful) {
+    if (draftContentFingerprint(prev) !== lastSavedFp) {
+      await composeApi.saveDraft(prev).catch(() => undefined);
+    }
+    return true;
+  }
+  void composeApi.deleteDraft(prev.id).catch(() => undefined);
+  return false;
+}
+
+export function appendAttachmentsToDraftRef(
+  draftRef: MutableRefObject<ComposeDraftState | null>,
+  setDraft: Dispatch<SetStateAction<ComposeDraftState | null>>,
+  incoming: ComposeDraftState["attachments"],
+  targetDraftId?: string,
+): number {
+  const base = draftRef.current;
+  if (!incoming.length || !base || (targetDraftId && base.id !== targetDraftId))
+    return 0;
+  const optimistic = [...base.attachments, ...incoming];
+  draftRef.current = { ...base, attachments: optimistic };
+  setDraft((cur) => {
+    if (!cur || (targetDraftId && cur.id !== targetDraftId)) return cur;
+    const next = { ...cur, attachments: [...cur.attachments, ...incoming] };
+    draftRef.current = next;
+    return next;
+  });
+  return optimistic.reduce((sum, a) => sum + (a.sizeBytes ?? 0), 0);
 }
 
 export function useComposeAutoSave(
