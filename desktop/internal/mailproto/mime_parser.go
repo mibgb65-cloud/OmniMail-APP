@@ -33,21 +33,19 @@ type ParsedAttachment struct {
 }
 
 type ParsedEmail struct {
-	RFCMessageID string
-	InReplyTo    string
-	References   []string
-	Subject      string
-	Sender       EmailAddress
-	ReplyTo      []EmailAddress
-	To           []EmailAddress
-	Cc           []EmailAddress
-	SentAt       time.Time
-	RawHeaders   string
-	BodyText     string
-	BodyHTML     string
-	Attachments  []ParsedAttachment
-	RawICS       string
-	ICSFilename  string
+	RFCMessageID         string
+	InReplyTo            string
+	References           []string
+	Subject              string
+	Sender               EmailAddress
+	ReplyTo, To, Cc, Bcc []EmailAddress
+	SentAt               time.Time
+	RawHeaders           string
+	BodyText             string
+	BodyHTML             string
+	Attachments          []ParsedAttachment
+	RawICS               string
+	ICSFilename          string
 }
 
 func ParseRawMessage(raw []byte) (*ParsedEmail, error) {
@@ -120,6 +118,7 @@ func parseEnvelopeHeaders(h *mail.Header, rawHdr, hint string, out *ParsedEmail)
 	out.ReplyTo = fallbackAddrList(replyTo, h, "Reply-To", hint)
 	out.To = fallbackAddrList(to, h, "To", hint)
 	out.Cc = fallbackAddrList(cc, h, "Cc", hint)
+	out.Bcc = fallbackAddrList(ParseHeaderBlockBcc(rawHdr), h, "Bcc", hint)
 }
 
 func fallbackAddrList(cur []EmailAddress, h *mail.Header, key, hint string) []EmailAddress {

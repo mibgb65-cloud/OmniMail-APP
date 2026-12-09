@@ -54,6 +54,7 @@ export interface ThreadMessage {
   senderEmail: string;
   recipients: string;
   cc?: string;
+  bcc?: string;
   timeText: string;
   bodyParagraphs: string[];
   bodyHtml?: string;
@@ -98,6 +99,7 @@ export interface MailItem {
   avatarTone: "blue" | "indigo" | "emerald" | "amber" | "slate" | "rose";
   recipients: string;
   cc?: string;
+  bcc?: string;
   subject: string;
   snippet: string;
   timeText: string;

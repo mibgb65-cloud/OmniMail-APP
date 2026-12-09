@@ -36,6 +36,7 @@ import "./styles/reader-skeleton.css";
 import "./styles/mail-card.css";
 import "./styles/mail-card-badges.css";
 import "./styles/mail-reader.css";
+import "./styles/mail-reader-recipients.css";
 import "./styles/mail-security-banner.css";
 import "./styles/mail-translation.css";
 import "./styles/mark-all-read.css";

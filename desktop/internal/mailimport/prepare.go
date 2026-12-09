@@ -28,6 +28,7 @@ type preparedMessage struct {
 	refsJSON     string
 	toJSON       string
 	ccJSON       string
+	bccJSON      string
 	parsed       *mailproto.ParsedEmail
 	snippet      string
 	sanitized    string
@@ -128,6 +129,7 @@ func prepareRawMessage(
 
 	toJ, _ := json.Marshal(parsed.To)
 	ccJ, _ := json.Marshal(parsed.Cc)
+	bccJ, _ := json.Marshal(parsed.Bcc)
 	refsJ, _ := json.Marshal(parsed.References)
 
 	labels := make([]string, 0, len(opts.baseLabels)+1)
@@ -142,6 +144,7 @@ func prepareRawMessage(
 	res.refsJSON = string(refsJ)
 	res.toJSON = string(toJ)
 	res.ccJSON = string(ccJ)
+	res.bccJSON = string(bccJ)
 	res.parsed = parsed
 	res.snippet = snippet
 	res.sanitized = sanitizedHTML

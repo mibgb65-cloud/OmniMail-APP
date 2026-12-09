@@ -58,8 +58,8 @@ func buildMessageWhere(q MailSearchQuery) (string, []any) {
 	toVal := firstNonEmptyStr(q.To, parsed.To)
 	if toVal != "" {
 		like := "%" + toVal + "%"
-		wheres = append(wheres, "(m.to_json LIKE ? OR m.cc_json LIKE ?)")
-		args = append(args, like, like)
+		wheres = append(wheres, "(m.to_json LIKE ? OR m.cc_json LIKE ? OR m.bcc_json LIKE ?)")
+		args = append(args, like, like, like)
 	}
 	if q.DateFrom > 0 {
 		wheres = append(wheres, "m.received_at >= ?")

@@ -12,6 +12,7 @@ import { mailImport } from "./en/mailImport.ts";
 import { labelPopover } from "./en/labelPopover.ts";
 import { jmap, jmapErrors } from "./en/jmap.ts";
 import { mailList, reader, security } from "./en/mailAndSecurity.ts";
+import { readerRecipients } from "./en/readerRecipients.ts";
 import { mailListBackfill } from "./en/mailListBackfill.ts";
 import { mcp, mcpErrors } from "./en/mcp.ts";
 import { networkProxy } from "./en/networkProxy.ts";
@@ -54,7 +55,10 @@ export const enUS = {
     ...mailList,
     ...mailListBackfill,
   },
-  reader,
+  reader: {
+    ...reader,
+    ...readerRecipients,
+  },
   chat,
   security,
   externalLink,
