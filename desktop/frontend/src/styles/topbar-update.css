@@ -168,10 +168,12 @@ html[data-theme="dark"] .theme-seg-btn[data-seg-theme="dark"] {
 }
 
 @media (max-width: 1280px) {
+  .topbar[data-has-update="true"] {
+    grid-template-columns: auto minmax(180px, 1fr) auto;
+  }
+
   .topbar[data-has-update="true"] .topbar-search-wrap {
-    min-width: 180px;
-    flex: 1 1 220px;
-    width: auto;
+    max-width: 460px;
   }
 }
 
