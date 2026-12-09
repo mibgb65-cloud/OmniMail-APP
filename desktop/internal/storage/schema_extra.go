@@ -9,6 +9,7 @@ var extraSchemaStatements = []string{
 		message_id     TEXT NOT NULL DEFAULT '',
 		remote_mailbox TEXT NOT NULL DEFAULT '',
 		remote_uid     INTEGER NOT NULL DEFAULT 0,
+		remote_msg_id  TEXT NOT NULL DEFAULT '',
 		op_type        TEXT NOT NULL,
 		target_folder  TEXT NOT NULL DEFAULT '',
 		retry_count    INTEGER NOT NULL DEFAULT 0,
@@ -17,22 +18,7 @@ var extraSchemaStatements = []string{
 	);`,
 	`CREATE INDEX IF NOT EXISTS idx_imap_op_acc ON imap_op_queue(account_id, id ASC);`,
 
-	`CREATE TABLE IF NOT EXISTS drafts (
-		id               TEXT PRIMARY KEY,
-		account_id       TEXT NOT NULL,
-		mode             TEXT NOT NULL DEFAULT 'new',
-		reply_to_mail_id TEXT NOT NULL DEFAULT '',
-		locked_account   INTEGER NOT NULL DEFAULT 0,
-		to_json          TEXT NOT NULL DEFAULT '[]',
-		cc_json          TEXT NOT NULL DEFAULT '[]',
-		bcc_json         TEXT NOT NULL DEFAULT '[]',
-		subject          TEXT NOT NULL DEFAULT '',
-		body_text        TEXT NOT NULL DEFAULT '',
-		body_html        TEXT NOT NULL DEFAULT '',
-		attachments_json TEXT NOT NULL DEFAULT '[]',
-		scheduled_at     INTEGER NOT NULL DEFAULT 0,
-		updated_at       INTEGER NOT NULL
-	);`,
+	draftsTableDDL,
 	draftInlineImagesDDL,
 	draftInlineImagesIdxDDL,
 
@@ -110,16 +96,9 @@ var extraSchemaStatements = []string{
 		PRIMARY KEY (account_id, sender_email)
 	);`,
 
-	`CREATE TABLE IF NOT EXISTS calendar_events (
-		uid         TEXT NOT NULL,
-		account_id  TEXT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
-		message_id  TEXT NOT NULL DEFAULT '',
-		title       TEXT NOT NULL DEFAULT '',
-		start_at    INTEGER NOT NULL,
-		end_at      INTEGER NOT NULL,
-		rsvp_status TEXT NOT NULL DEFAULT 'pending',
-		PRIMARY KEY (uid, account_id)
-	);`,
+	calendarEventsTableDDL,
+	calendarRangeIndex,
+	calendarMessageIndex,
 
 	`CREATE TABLE IF NOT EXISTS ai_insights (
 		message_id      TEXT PRIMARY KEY REFERENCES messages(id) ON DELETE CASCADE,
@@ -141,6 +120,17 @@ var extraSchemaStatements = []string{
 		created_at  INTEGER NOT NULL
 	);`,
 	`CREATE INDEX IF NOT EXISTS idx_sync_logs_time ON sync_logs(created_at DESC);`,
+	chatParticipantsTableDDL,
+	chatParticipantsIdxPeerDDL,
+	chatParticipantsIdxMsgDDL,
+	chatParticipantsInsertTriggerDDL,
+	chatParticipantsUpdateTriggerDDL,
+	messageChatDigestDDL,
+	messageChatDigestUpdateTriggerDDL,
+	chatPeerOverridesDDL,
+	agentSessionsTableDDL,
+	agentTurnsTableDDL,
+	agentTurnsSessionIdxDDL,
 }
 
 func allSchemaStatements() []string {

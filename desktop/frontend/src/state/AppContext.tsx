@@ -1,24 +1,29 @@
 import {
   createContext,
-  useCallback,
   useContext,
   useEffect,
+  useRef,
+  useState,
   type ReactNode,
 } from "react";
-import { READER_LABEL_SHORTCUT_EVENT } from "../components/mail/reader/ReaderToolbar";
+import { useAccountConnectStore } from "./useAccountConnectStore";
+import { useAgentRuntime } from "./useAgentRuntime";
 import { useAiStore } from "./useAiStore";
 import { useAppActions } from "./useAppActions";
+import { useAppAuxStores } from "./useAppAuxStores";
+import { useAppSwitchLifecycle } from "./useAppSwitchLifecycle";
+import { readInitialChatViewMode } from "./useChatPrefsState";
 import { useComposeStore } from "./useComposeStore";
 import { useDesktopBridge } from "./useDesktopBridge";
 import { useMailStore } from "./useMailStore";
-import { useMuseMailStore } from "./useMuseMailStore";
+import { useNotificationMailBridge } from "./useNotificationMailBridge";
+import { useMarkAllRead } from "./useMarkAllRead";
 import { useSendMailAction } from "./useSendMailAction";
-import { useGlobalShortcuts } from "./useShortcuts";
+import { useWorkspaceShortcuts } from "./useShortcuts";
 import { useToasts } from "./useToasts";
 import { useUpdateActions } from "./useUpdateActions";
 import { useUpdateStore } from "./useUpdateStore";
 import { useViewportMode } from "./useViewportMode";
-import { useWorkBuddyStore } from "./useWorkBuddyStore";
 import { useWorkspaceStore } from "./useWorkspaceStore";
 
 export type AppContextValue = ReturnType<typeof useAppController>;
@@ -28,94 +33,87 @@ const AppContext = createContext<AppContextValue | null>(null);
 function useAppController() {
   const viewport = useViewportMode();
   const workspace = useWorkspaceStore();
-  const mailStore = useMailStore(workspace.settings.blockRemoteImages);
-  const { refreshAfterMailDelta } = mailStore;
+  const [mailViewMode, setMailViewMode] = useState(readInitialChatViewMode);
+  const [mailDeltaTick, setMailDeltaTick] = useState(0);
+  const mailListActive = workspace.screen !== "mail" || mailViewMode !== "chat";
+  const mailStore = useMailStore(
+    workspace.settings.blockRemoteImages,
+    mailListActive,
+  );
   const aiStore = useAiStore();
   const toastStore = useToasts();
-  const museStore = useMuseMailStore(
-    workspace.activeProfileId,
-    workspace.screen,
-    workspace.setScreen,
-    toastStore.pushToast,
-  );
-  const workBuddyStore = useWorkBuddyStore(
-    workspace.activeProfileId,
-    workspace.screen,
-    workspace.setScreen,
-    toastStore.pushToast,
-  );
+  const { fullSyncStore, mailImportStore, museStore, workBuddyStore } =
+    useAppAuxStores(workspace, mailStore, toastStore, () =>
+      setMailDeltaTick((tick) => tick + 1),
+    );
+  const readActions = useMarkAllRead(workspace, mailStore, toastStore);
   const composeStore = useComposeStore(
     workspace.accounts,
     workspace.settings.defaultSendAccountId,
     `${workspace.activeProfileId}:${mailStore.selectedMail?.id ?? ""}`,
   );
+  const { mcpStore, agentStore, agentBridge } = useAgentRuntime({
+    workspace,
+    mailStore,
+    composeStore,
+    aiStore,
+    toastStore,
+    mailViewMode,
+    setMailViewMode,
+  });
   const updateCore = useUpdateStore({
     hasActiveComposeDraft: Boolean(composeStore.draft),
     pushToast: toastStore.pushToast,
   });
   const updateStore = useUpdateActions(updateCore, toastStore.pushToast);
-
-  const { leftNavOpen, setLeftNavOpen, overlay } = workspace;
-  const { resetForWorkspaceSwitch } = museStore;
-  const { resetForWorkspaceSwitch: resetWorkBuddy } = workBuddyStore;
-  useEffect(() => {
-    if (viewport !== "compact" && leftNavOpen) setLeftNavOpen(false);
-  }, [viewport, leftNavOpen, setLeftNavOpen]);
-
-  useEffect(() => {
-    if (overlay.type === "profile-manage" && overlay.mode === "unlock") {
-      resetForWorkspaceSwitch();
-      resetWorkBuddy();
-    }
-  }, [overlay, resetForWorkspaceSwitch, resetWorkBuddy]);
-
+  const resetConnectRef = useRef<() => void>(() => undefined);
+  const onResetStoresForSwitch = useAppSwitchLifecycle({
+    viewport,
+    workspace,
+    mailStore,
+    composeStore,
+    aiStore,
+    museStore,
+    workBuddyStore,
+    fullSyncStore,
+    mailImportStore,
+    resetConnectRef,
+  });
   const { triggerSyncAll, triggerSyncAccount, requestAiAction } = useAppActions(
     workspace,
     mailStore,
     aiStore,
     toastStore,
   );
-
-  const onResetStoresForSwitch = useCallback(() => {
-    workspace.clearCollections();
-    workspace.resetManualSync();
-    mailStore.resetMailState();
-    composeStore.closeDraft();
-    aiStore.reset();
-    resetForWorkspaceSwitch();
-    resetWorkBuddy();
-  }, [
-    aiStore,
-    composeStore,
-    mailStore,
-    resetForWorkspaceSwitch,
-    resetWorkBuddy,
-    workspace,
-  ]);
-
   const desktopBridge = useDesktopBridge({
-    accounts: workspace.accounts,
-    manualSyncPending: workspace.manualSyncPending,
-    syncLabel: workspace.syncLabel,
-    settings: workspace.settings,
-    applySettingsFromBackend: workspace.applySettingsFromBackend,
-    setScreen: workspace.setScreen,
-    setOverlay: workspace.setOverlay,
-    setBannerMode: workspace.setBannerMode,
-    setSyncLabel: workspace.setSyncLabel,
-    updateAccount: workspace.updateAccount,
-    refreshProfilesAndAccounts: workspace.refreshProfilesAndAccounts,
+    ...workspace,
+    ...useNotificationMailBridge(
+      workspace,
+      mailStore.notificationActions,
+      setMailViewMode,
+    ),
     onResetStoresForSwitch,
-    onMailDelta: (addedIds) => {
-      refreshAfterMailDelta(addedIds);
-      void workspace.refreshProfilesAndAccounts();
+    onFullSyncProgress: fullSyncStore.upsertProgress,
+    onMailImportProgress: mailImportStore.applyProgress,
+    onMailDelta: (addedIds, historyByAccount, meta) => {
+      mailStore.refreshAfterMailDelta(addedIds, historyByAccount, meta);
+      setMailDeltaTick((tick) => tick + 1);
     },
-    openNewCompose: composeStore.openNewCompose,
-    updateComposeDraft: composeStore.updateDraft,
+    openPrefilledCompose: composeStore.openPrefilledCompose,
     pushToast: toastStore.pushToast,
     onTraySyncAll: triggerSyncAll,
   });
-
+  const connectStore = useAccountConnectStore({
+    workspace,
+    desktopBridge,
+    pushToast: toastStore.pushToast,
+    triggerSyncAccount,
+    workBuddyStore,
+    museStore,
+  });
+  useEffect(() => {
+    resetConnectRef.current = connectStore.resetAllTasks;
+  }, [connectStore.resetAllTasks]);
   const sendMailWithUndo = useSendMailAction(
     workspace.accounts,
     workspace.settings.undoSendSeconds,
@@ -123,63 +121,55 @@ function useAppController() {
     composeStore,
     toastStore,
   );
-
-  useGlobalShortcuts({
-    onOpenPalette: () => workspace.setOverlay({ type: "command-palette" }),
-    onNewCompose: () => composeStore.openNewCompose(),
-    onOpenSettings: () =>
-      workspace.setOverlay({ type: "settings", tab: "general" }),
-    onToggleTheme: workspace.toggleTheme,
-    onToggleAi: () => {
-      if (workspace.screen !== "mail") return;
-      workspace.setLeftNavOpen(false);
-      aiStore.setAiOpen((v) => !v);
-    },
-    onSyncAll: triggerSyncAll,
-    onStepMail: (delta) => {
-      if (workspace.screen !== "mail" || mailStore.filteredMails.length === 0)
-        return;
-      const list = mailStore.filteredMails;
-      const idx = list.findIndex((m) => m.id === mailStore.selectedMail?.id);
-      const next = list[Math.max(0, Math.min(list.length - 1, idx + delta))];
-      if (next && next.id !== mailStore.selectedMail?.id)
-        mailStore.openMail(next.id);
-    },
-    onOpenLabelPicker: () => {
-      if (workspace.screen !== "mail") return;
-      if (mailStore.checkedIds.length === 0 && !mailStore.selectedMail) return;
-      window.dispatchEvent(new Event(READER_LABEL_SHORTCUT_EVENT));
-    },
-    onEscape: () => {
-      if (workspace.overlay.type !== "none")
-        workspace.setOverlay({ type: "none" });
-      else if (composeStore.draft && !composeStore.draft.minimized)
-        composeStore.updateDraft({ minimized: true });
-      else if (workspace.leftNavOpen) workspace.setLeftNavOpen(false);
-      else if (aiStore.aiOpen) aiStore.setAiOpen(false);
-    },
+  useWorkspaceShortcuts({
+    setScreen: workspace.setScreen,
+    screen: workspace.screen,
     overlay: workspace.overlay,
-    composeOpen: Boolean(composeStore.draft && !composeStore.draft.minimized),
+    leftNavOpen: workspace.leftNavOpen,
+    setOverlay: workspace.setOverlay,
+    setLeftNavOpen: workspace.setLeftNavOpen,
+    toggleTheme: workspace.toggleTheme,
+    filteredMails: mailStore.filteredMails,
+    selectedMailId: mailStore.selectedMail?.id,
+    checkedCount: mailStore.checkedIds.length,
+    openMail: mailStore.openMail,
+    aiOpen: aiStore.aiOpen,
+    setAiOpen: aiStore.setAiOpen,
+    hasDraft: Boolean(composeStore.draft),
+    draftMinimized: composeStore.draft?.minimized,
+    openNewCompose: composeStore.openNewCompose,
+    minimizeDraft: () => composeStore.updateDraft({ minimized: true }),
+    onMarkAllRead: readActions.requestCurrentMarkAllRead,
+    onSyncAll: triggerSyncAll,
   });
 
   return {
+    ...readActions,
     viewport,
     workspace,
     desktopBridge,
+    connectStore,
     mailStore,
+    mailViewMode,
+    setMailViewMode,
+    mailDeltaTick,
     museStore,
     workBuddyStore,
     composeStore,
+    mcpStore,
+    agentStore,
+    agentBridge,
     updateStore,
     aiStore,
     toastStore,
+    fullSyncStore,
+    mailImportStore,
     triggerSyncAll,
     triggerSyncAccount,
     sendMailWithUndo,
     requestAiAction,
   };
 }
-
 export function AppProvider({ children }: { children: ReactNode }) {
   return (
     <AppContext.Provider value={useAppController()}>
@@ -187,7 +177,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
     </AppContext.Provider>
   );
 }
-
 export function useApp() {
   const ctx = useContext(AppContext);
   if (!ctx) throw new Error("useApp 必须在 AppProvider 内调用");

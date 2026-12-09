@@ -1,7 +1,6 @@
 package storage
 
 import (
-	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
@@ -9,9 +8,28 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 
 	"github.com/klauspost/compress/zstd"
 )
+
+var (
+	zstdOnce sync.Once
+	zstdEnc  *zstd.Encoder
+	zstdDec  *zstd.Decoder
+)
+
+func sharedZstdCodecs() (*zstd.Encoder, *zstd.Decoder) {
+	zstdOnce.Do(func() {
+		zstdEnc, _ = zstd.NewWriter(
+			nil,
+			zstd.WithEncoderLevel(zstd.SpeedDefault),
+			zstd.WithEncoderConcurrency(2),
+		)
+		zstdDec, _ = zstd.NewReader(nil, zstd.WithDecoderConcurrency(0))
+	})
+	return zstdEnc, zstdDec
+}
 
 // BlobStore 管理当前本地空间的 CAS 内容寻址存储（原始 .eml.zst 与去重附件）。
 type BlobStore struct {
@@ -73,19 +91,31 @@ func (b *BlobStore) PutRawEML(raw []byte) (string, error) {
 	if err := os.MkdirAll(filepath.Dir(target), 0o700); err != nil {
 		return "", err
 	}
-	enc, err := zstd.NewWriter(nil, zstd.WithEncoderLevel(zstd.SpeedDefault))
+	enc, _ := sharedZstdCodecs()
+	if enc == nil {
+		return "", errors.New("初始化 Zstd 压缩器失败")
+	}
+	compressed := enc.EncodeAll(raw, make([]byte, 0, len(raw)/2+64))
+
+	tmpFile, err := os.CreateTemp(filepath.Dir(target), "."+shaHex+".*.tmp")
 	if err != nil {
 		return "", err
 	}
-	compressed := enc.EncodeAll(raw, make([]byte, 0, len(raw)/2+64))
-	_ = enc.Close()
-
-	tmp := target + ".tmp"
-	if err := os.WriteFile(tmp, compressed, 0o600); err != nil {
-		return "", err
+	tmp := tmpFile.Name()
+	_, wErr := tmpFile.Write(compressed)
+	cErr := tmpFile.Close()
+	if wErr != nil || cErr != nil {
+		_ = os.Remove(tmp)
+		if wErr != nil {
+			return "", wErr
+		}
+		return "", cErr
 	}
 	if err := os.Rename(tmp, target); err != nil {
 		_ = os.Remove(tmp)
+		if _, statErr := os.Stat(target); statErr == nil {
+			return shaHex, nil
+		}
 		return "", err
 	}
 	return shaHex, nil
@@ -101,12 +131,11 @@ func (b *BlobStore) GetRawEML(shaHex string) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	dec, err := zstd.NewReader(bytes.NewReader(compressed))
-	if err != nil {
-		return nil, err
+	_, dec := sharedZstdCodecs()
+	if dec == nil {
+		return nil, errors.New("初始化 Zstd 解压器失败")
 	}
-	defer dec.Close()
-	return io.ReadAll(dec)
+	return dec.DecodeAll(compressed, make([]byte, 0, len(compressed)*2))
 }
 
 // PutAttachment 流式写入附件二进制内容并按 SHA-256 去重归档。
@@ -145,6 +174,9 @@ func (b *BlobStore) PutAttachment(r io.Reader) (shaHex string, size int64, dstPa
 	}
 	if err := os.Rename(tmpName, dstPath); err != nil {
 		_ = os.Remove(tmpName)
+		if _, statErr := os.Stat(dstPath); statErr == nil {
+			return shaHex, written, dstPath, nil
+		}
 		return "", 0, "", err
 	}
 	return shaHex, written, dstPath, nil

@@ -1,44 +1,73 @@
 import { addAccountPicker } from "./zh/addAccountPicker.ts";
+import { agentCopilot } from "./zh/agentCopilot.ts";
+import { chat } from "./zh/chat.ts";
 import { common, sidebar, topbar } from "./zh/commonAndShell.ts";
 import { compose } from "./zh/compose.ts";
 import { composeInlineAi } from "./zh/composeInlineAi.ts";
 import { contacts } from "./zh/contacts.ts";
 import { externalLink } from "./zh/externalLink.ts";
+import { fullSync } from "./zh/fullSync.ts";
 import { imageLightbox } from "./zh/imageLightbox.ts";
+import { mailImport } from "./zh/mailImport.ts";
 import { labelPopover } from "./zh/labelPopover.ts";
+import { jmap, jmapErrors } from "./zh/jmap.ts";
 import { mailList, reader, security } from "./zh/mailAndSecurity.ts";
 import { mailListBackfill } from "./zh/mailListBackfill.ts";
+import { mcp, mcpErrors } from "./zh/mcp.ts";
+import { networkProxy } from "./zh/networkProxy.ts";
 import { muse, museErrors } from "./zh/museMail.ts";
 import { onboarding } from "./zh/onboarding.ts";
 import { providerConnect } from "./zh/providerConnect.ts";
 import { overlaysPrimary } from "./zh/overlaysPrimary.ts";
+import { otp } from "./zh/otp.ts";
 import { overlaysSecondary } from "./zh/overlaysSecondary.ts";
+import {
+  aiSensitiveGuard,
+  sensitiveGuardErrors,
+  translationSensitiveGuard,
+} from "./zh/sensitiveGuard.ts";
 import { settingsAdvanced } from "./zh/settingsAdvanced.ts";
 import { settingsGeneral } from "./zh/settingsGeneral.ts";
+import { signatureSettings } from "./zh/signatureSettings.ts";
+import { sidebarAccounts } from "./zh/sidebarAccounts.ts";
 import { syncStatus } from "./zh/syncStatus.ts";
 import { errors, toasts } from "./zh/toastsAndErrors.ts";
 import { ai, translation } from "./zh/translationAndAi.ts";
 import { updater } from "./zh/updater.ts";
 import { workbuddy, workbuddyErrors } from "./zh/workBuddy.ts";
 
+import { calendarZH } from "./calendar.ts";
+
 export const zhCN = {
+  calendar: calendarZH,
   common,
   topbar: {
     ...topbar,
     ...syncStatus,
   },
-  sidebar,
+  sidebar: {
+    ...sidebar,
+    ...sidebarAccounts,
+  },
   mailList: {
     ...mailList,
     ...mailListBackfill,
   },
   reader,
+  chat,
   security,
   externalLink,
   imageLightbox,
   labels: labelPopover,
-  translation,
-  ai,
+  translation: {
+    ...translation,
+    ...translationSensitiveGuard,
+  },
+  ai: {
+    ...ai,
+    ...aiSensitiveGuard,
+  },
+  agentCopilot,
   compose: {
     ...compose,
     ...composeInlineAi,
@@ -47,6 +76,7 @@ export const zhCN = {
   settings: {
     ...settingsGeneral,
     ...settingsAdvanced,
+    ...signatureSettings,
   },
   onboarding: {
     ...onboarding,
@@ -59,12 +89,21 @@ export const zhCN = {
   },
   muse,
   workbuddy,
+  jmap,
+  mcp,
+  networkProxy,
+  otp,
   updater,
+  fullSync,
+  mailImport,
   toasts,
   errors: {
     ...errors,
+    ...sensitiveGuardErrors,
     ...museErrors,
     ...workbuddyErrors,
+    ...jmapErrors,
+    ...mcpErrors,
   },
 };
 

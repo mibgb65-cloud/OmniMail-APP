@@ -14,9 +14,9 @@
 
 [![CI Verify](https://github.com/mibgb65-cloud/OmniMail-APP/actions/workflows/ci.yml/badge.svg)](https://github.com/mibgb65-cloud/OmniMail-APP/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/mibgb65-cloud/OmniMail-APP?include_prereleases&label=Release&color=2563eb)](https://github.com/mibgb65-cloud/OmniMail-APP/releases)
-[![Platform](https://img.shields.io/badge/Platform-Windows%2010%2F11%20x64-0078D4?logo=windows)](https://github.com/mibgb65-cloud/OmniMail-APP/releases)
-[![Stack](https://img.shields.io/badge/Wails%20v3.1-Go%201.26%20%C2%B7%20React%2019-00ADD8?logo=go)](docs/architecture/TECH_STACK.md)
-[![Installer](https://img.shields.io/badge/Installer-~7.4%20MB%20%C2%B7%20CGO%20Free-16a34a)](docs/development/BUILD.md)
+[![Platform](https://img.shields.io/badge/Platform-Windows%20x64%20%C2%B7%20macOS%20Universal%20%C2%B7%20Linux%20AppImage%20%2F%20Arch%20%2F%20DEB-0078D4?logo=windows)](https://github.com/mibgb65-cloud/OmniMail-APP/releases)
+[![Stack](https://img.shields.io/badge/Wails%20v3.1-Go%201.27%20%C2%B7%20React%2019-00ADD8?logo=go)](desktop/docs/architecture/TECH_STACK.md)
+[![Installer](https://img.shields.io/badge/Installer-~7.4%20MB%20%C2%B7%20CGO%20Free-16a34a)](desktop/docs/development/BUILD.md)
 [![License](https://img.shields.io/badge/License-MIT-f59e0b)](LICENSE)
 
 [**立即下载**](#quick-start) · [**为什么做 OmniMail**](#why-omnimail) · [**18+ 邮箱矩阵**](#providers) · [**核心特性**](#features) · [**隐私与安全边界**](#privacy) · [**系统架构**](#architecture) · [**源码构建**](#build) · [**分支与贡献**](#contributing) · [**特别致谢**](#acknowledgments)
@@ -35,7 +35,7 @@
 2. **本土与极客生态水土不服**：连接 **Linux.do 社区邮箱**、网易 `RFC2971 ID` 握手、QQ 邮箱长连接断流与裸 `GB18030` 头编码、Gmail `All Mail` 重复会话，或是 **Meta Muse (`@muse.ai`)**、**腾讯 WorkBuddy** 等智能体专属邮箱时，传统客户端要么报错繁琐，要么完全无法接入；
 3. **黑盒化的 AI 与翻译**：许多标榜 AI 的邮件工具无差别上传验证码、银行账单与邮件附件，缺乏可审计的脱敏与拦截边界。
 
-**OmniMail** 基于 **Go 1.26（纯 Go 零 CGO）+ Wails v3 + React 19** 构建，安装包仅 **~7.4 MB**。它不设任何云端账号体系，所有凭据、邮件原文与全文索引 **100% 存储在你的本地磁盘**；原生内置 **Linux.do 社区邮箱**、**2 款 AI Agent 专属邮箱工作台** 与 **15 家国内外个人/企业邮局预设**，同时提供**免配置开箱即用的保真邮件翻译**与受 **5 步 `PrivacyGuard`** 严格约束的 BYOK 多模型 AI 助手。
+**OmniMail** 基于 **Go 1.27（纯 Go 零 CGO）+ Wails v3 + React 19** 构建，安装包仅 **~7.4 MB**。它不设任何云端账号体系，所有凭据、邮件原文与全文索引 **100% 存储在你的本地磁盘**；原生内置 **Linux.do 社区邮箱**、**2 款 AI Agent 专属邮箱工作台** 与 **15 家国内外个人/企业邮局预设**，同时提供**免配置开箱即用的保真邮件翻译**与受 **5 步 `PrivacyGuard`** 严格约束的 BYOK 多模型 AI 助手。
 
 > [!TIP]
 > **致 Linux.do 社区佬友**：OmniMail 原生内置了 **Linux.do 邮箱**专属接入预设与四阶段（`DNS → TLS → IMAP → SMTP`）实时握手诊断，同时支持一站式挂载 **Meta Muse (`@muse.ai`)** 与 **腾讯 WorkBuddy** 智能体邮箱、免 Key 双语对照翻译及自定义 OpenAI 兼容网关 / 本地 Ollama。
@@ -82,7 +82,7 @@
 
 ### 1. 100% 本地优先与纵深安全基线
 - **多本地空间物理隔离（Local Profiles）**：无需注册登录，支持创建多个完全独立的本地工作空间（如「个人日常」「开源社区」「工作企业」）。每个空间拥有物理隔离的 SQLite 库、加密凭据盒与附件存储，支持独立设置 **Argon2id 密码学派生 PIN 锁**与系统托盘一键切空间。
-- **Windows DPAPI 硬件级凭据保险箱**：OAuth2 刷新令牌、IMAP 授权码与 AI API Key 统一经 Windows 系统级 `DPAPI` 加密写入本地 `secrets.vault`，绝不明文落盘。
+- **系统级原生凭据保险箱（Windows DPAPI / macOS Keychain）**：OAuth2 刷新令牌、IMAP 授权码与 AI API Key 统一经 Windows `DPAPI` 或 macOS 登录钥匙串主密钥加密写入本地 `secrets.vault`，绝不明文落盘。
 - **白名单 HTML/CSS 沙箱与可逆追踪拦截**：采用 `bluemonday` + 自研 CSS AST 白名单净化器（自动剥离 MSO 条件注释、重写全局 `prefers-color-scheme` 防止邮件样式污染宿主）配合 **Shadow DOM 隔离渲染**；默认拦截一切外链 `<img>` 与 CSS `background: url(...)` 追踪像素，支持单封/空间级**无损可逆还原**（存量邮件亦可从本地 `.eml.zst` 按需自动恢复）。
 - **DMARC 对齐反钓鱼与外链防误触**：本地解析 `Authentication-Results` 校验 `SPF / DKIM / DMARC` 对齐状态，驱动三段式分色安全警示横幅；点击正文外部链接弹出目标域名二次确认框，支持受信域名白名单。
 
@@ -117,7 +117,7 @@ OmniMail 坚持「默认最小权限、所有网络出站可解释」的工程�
 
 | 数据资产 | 存储位置与保护机制 | 网络出站策略 |
 | :--- | :--- | :--- |
-| **账号密码 / OAuth Token / API Key** | 本地空间 `secrets.vault`（Windows `DPAPI` 加密） | 仅直连对应邮局 IMAP/SMTP/OAuth 服务器或用户填写的 AI 端点 |
+| **账号密码 / OAuth Token / API Key** | 本地空间 `secrets.vault`（Windows `DPAPI` / macOS Keychain 加密） | 仅直连对应邮局 IMAP/SMTP/OAuth 服务器或用户填写的 AI 端点 |
 | **邮件原文（`.eml`）与附件** | 本地空间 `blobs/`（`Zstd` 压缩 CAS 内容寻址） | **永不上传第三方云端或 AI 模型**；附件按需下载并支持 LRU 缓存清理 |
 | **邮件索引、标签、规则与通讯录** | 本地空间 `mail.db`（SQLite WAL + Argon2id PIN 门禁） | 100% 本地离线运算，零遥测、零行为埋点上报 |
 | **Meta Muse (`@muse.ai`) 会话** | 仅驻留当前活跃空间进程内存 + 临时隔离 WebView2 目录 | 仅直连官方认证域与加密 WSS；切空间/锁屏/退出立即清空内存与临时目录 |
@@ -142,7 +142,7 @@ flowchart TB
         Stream["受控本地媒体流 (/omnimail-cid/ · /omnimail-attachment/)"]
     end
 
-    subgraph Core["纯 Go 1.26 零 CGO 桌面后端 (desktop/internal)"]
+    subgraph Core["纯 Go 1.27 零 CGO 桌面后端 (desktop/internal)"]
         Sync["双连接 IMAP SyncWorker · MailPipelineCoordinator · Outbox 状态机"]
         Guard["bluemonday + CSS AST 净化 · DMARC 反钓鱼 · 5 步 PrivacyGuard AI / 保真翻译"]
         AgentGW["Muse Mail (uTLS + Noise XX WSS) · WorkBuddy 原生 REST 网关"]
@@ -169,13 +169,15 @@ flowchart TB
 
 ```text
 OmniMail-APP/
-├── desktop/                        # Wails v3 + 纯 Go 1.26 (CGO_ENABLED=0) 桌面后端
-│   ├── build/                      # 应用图标、Wails 配置与 Windows NSIS 打包流水线
+├── desktop/                        # Wails v3 + 纯 Go 1.27 (CGO_ENABLED=0) 桌面端
+│   ├── build/                      # 应用图标、Wails 配置与 Windows/macOS/Linux 打包流水线
+│   ├── docs/                       # 桌面端独立文档体系（PRD/架构/ADR/发版/YYYY/MM/DD 任务归档）
 │   ├── frontend/                   # React 19 + TypeScript 5.9 + Vite 8 模块化前端
 │   │   └── src/                    # 组件、Hooks、Store、中英 i18n 字典、品牌与邮局图标资产
 │   ├── internal/                   # 14 个高内聚领域包 (accounts/syncer/security/ai/musemail/...)
 │   └── services/                   # 面向前端暴露的可信边界 Wails Service 封装
-├── docs/                           # 产品范围、架构概览、ADR 决策记录、构建与分支规范
+├── android/                        # Android 移动端模块（含独立 android/docs/ 文档与任务体系）
+├── ios/                            # iOS 移动端模块（含独立 ios/docs/ 文档与任务体系）
 ├── .github/workflows/              # GitHub Actions 全量质量门禁 (ci.yml) 与双通道发版 (release.yml)
 └── Taskfile.yml                    # 跨前后端统一的开发、测试、静态检查与打包任务入口
 ```
@@ -187,18 +189,41 @@ OmniMail-APP/
 
 <a id="quick-start"></a>
 
-## 快速下载与安装（Windows）
+## 快速下载与安装（Windows · macOS Universal · Linux AppImage / Arch / DEB）
 
 ### 方式一：下载官方安装包（推荐普通用户）
 
-1. 前往 [**GitHub Releases**](https://github.com/mibgb65-cloud/OmniMail-APP/releases) 下载最新版本安装程序：
-   - **正式生产版（Stable）**：`OmniMail-windows-Setup-vX.Y.Z.exe`
-   - **抢先测试版（Beta）**：`OmniMail-windows-Setup-vX.Y.Z.beta.N.exe`
+1. 前往 [**GitHub Releases**](https://github.com/mibgb65-cloud/OmniMail-APP/releases) 下载对应平台最新版本安装包：
+   - **Windows 10 / 11 x64**：`OmniMail-windows-Setup-vX.Y.Z.exe`（Beta 为 `.beta.N.exe`）
+   - **macOS 12+ Universal（Apple Silicon + Intel 通用）**：`OmniMail-macos-universal-vX.Y.Z.dmg`（Beta 为 `.beta.N.dmg`）
+   - **Linux 通用 AppImage（`amd64` / `arm64`，兼容 Fedora / openSUSE / Arch / Ubuntu 等）**：`OmniMail-linux-{amd64,arm64}-vX.Y.Z.AppImage`
+   - **Arch Linux / Manjaro / CachyOS（`amd64` / `arm64`）**：`OmniMail-linux-{amd64,arm64}-vX.Y.Z.pkg.tar.zst`
+   - **Debian / Ubuntu / Deepin / Mint（`amd64` / `arm64`）**：`OmniMail-linux-{amd64,arm64}-vX.Y.Z.deb`
 2. （可选）核对同版本发布页附带的 `SHA256SUMS.txt` 校验值。
-3. 运行安装向导（需 64 位 Windows 10 / 11 及系统内置 Microsoft Edge WebView2 Runtime）：
+3. **Windows 安装说明**（需系统内置 Microsoft Edge WebView2 Runtime）：
    - 支持选择**程序安装目录**与独立的**本地邮件数据存储目录**（如将海量邮件数据放在 `D:\OmniMailData`）；
    - 卸载时默认保留本地邮件数据目录，防止误删历史邮件；
    - 安装后可在「**设置 → 关于**」中自由切换 **Stable 稳定通道 / Beta 测试通道**，享受后台 SHA-256 强校验自动静默升级。
+4. **macOS 安装与首次打开放行说明**：
+   - 双击 `.dmg` 卷宗，将 `OmniMail.app` 拖入 `Applications` 文件夹即可使用（本地数据默认保存于 `~/Library/Application Support/OmniMail`）；
+   - 当前开源版本默认采用 Ad-hoc 本地签名，首次打开若遇到 macOS Gatekeeper 提示「已损坏 / 无法验证开发者」，可在终端执行以下一行命令清除隔离属性后正常启动：
+     ```bash
+     xattr -cr /Applications/OmniMail.app
+     ```
+5. **Linux 安装说明**：
+   - **通用 AppImage**（需宿主机已安装 `gtk3` 与 `webkit2gtk-4.1`；无 FUSE 环境可追加 `--appimage-extract-and-run`）：
+     ```bash
+     chmod +x ./OmniMail-linux-amd64-vX.Y.Z.AppImage
+     ./OmniMail-linux-amd64-vX.Y.Z.AppImage
+     ```
+   - **Arch Linux 系**：
+     ```bash
+     sudo pacman -U ./OmniMail-linux-amd64-vX.Y.Z.pkg.tar.zst
+     ```
+   - **Debian / Ubuntu 系**：
+     ```bash
+     sudo apt install ./OmniMail-linux-amd64-vX.Y.Z.deb
+     ```
 
 <details>
 <summary><b>高级：命令行静默部署参数</b></summary>
@@ -217,7 +242,7 @@ OmniMail-windows-Setup-v0.0.1.exe /S /CurrentUser /INSTDIR="C:\Apps\OmniMail" /D
 
 ### 1. 环境准备
 
-需安装 **Go 1.26+**、**Node.js 22.19.0**（见 [`.nvmrc`](.nvmrc)）、**WebView2 Runtime**，打包安装程序另需 **NSIS 3.x**（`makensis.exe`）：
+需安装 **Go 1.27+**、**Node.js 22.19.0**（见 [`.nvmrc`](.nvmrc)）、**WebView2 Runtime**，打包安装程序另需 **NSIS 3.x**（`makensis.exe`）：
 
 ```powershell
 npm install -g pnpm@12.6.0
@@ -228,7 +253,7 @@ wails3 doctor
 
 ### 2. 常用开发与验证命令
 
-在仓库根目录执行（完整任务定义见 [`Taskfile.yml`](Taskfile.yml) 与 [构建与发版文档](docs/development/BUILD.md)）：
+在仓库根目录执行（完整任务定义见 [`Taskfile.yml`](Taskfile.yml) 与 [构建与发版文档](desktop/docs/development/BUILD.md)）：
 
 ```powershell
 # 克隆仓库并安装锁定的 Go 模块与前端依赖
@@ -249,6 +274,11 @@ task build
 task package:windows:alpha VERSION=v0.0.1-alpha.1   # 本地 dev 开发验证包
 task package:windows:beta VERSION=v0.0.1-beta.1     # 测试环境 Beta 预发布包
 task package:windows:stable VERSION=v0.0.1          # 生产环境正式版安装包
+
+# 封装生产级 macOS Universal (.dmg) 通用安装包（需在 macOS 上执行，输出至 dist/release/<VERSION>/）
+task package:macos:alpha VERSION=v0.0.1-alpha.1
+task package:macos:beta VERSION=v0.0.1-beta.1
+task package:macos:stable VERSION=v0.0.1
 ```
 
 ---
@@ -259,7 +289,7 @@ task package:windows:stable VERSION=v0.0.1          # 生产环境正式版安�
 
 非常欢迎提交 Issue 反馈问题、补充更多邮局兼容性预设或提交 Pull Request！
 
-仓库常驻三条受 GitHub Ruleset 保护的环境分支（**禁止直接推送，常规 PR 合入仅执行 `CI / verify` 门禁，线上发版由对应分支推送版本标签显式触发**），完整细则见 [Git 与分支晋级工作流](docs/development/GIT_WORKFLOW.md)：
+仓库常驻三条受 GitHub Ruleset 保护的环境分支（**禁止直接推送，常规 PR 合入仅执行 `CI / verify` 门禁，线上发版由对应分支推送版本标签显式触发**），完整细则见 [Git 与分支晋级工作流](desktop/docs/development/GIT_WORKFLOW.md)：
 
 ```text
 本地功能分支 (feat/* · fix/* · docs/*)
@@ -269,7 +299,7 @@ task package:windows:stable VERSION=v0.0.1          # 生产环境正式版安�
 ```
 
 1. 基于最新 `origin/dev` 创建功能分支：`git switch -c feat/your-feature origin/dev`；
-2. 保持变更聚焦，手写前后端源码单文件不超过 `200` 行（详见 [编码规范](docs/development/CODING_RULES.md)）；
+2. 保持变更聚焦，手写前后端源码单文件不超过 `200` 行（详见 [编码规范](desktop/docs/development/CODING_RULES.md)）；
 3. 提交前在本地运行 `task verify` 确保全部静态检查与前后端单测通过；
 4. 向 `dev` 分支发起 Pull Request。
 
@@ -279,13 +309,15 @@ task package:windows:stable VERSION=v0.0.1          # 生产环境正式版安�
 
 | 文档 | 内容说明 |
 | :--- | :--- |
-| [文档总索引 (`docs/README.md`)](docs/README.md) | 产品、架构、开发、测试与架构决策（ADR）完整入口 |
-| [版本更新文档 (`docs/releases/README.md`)](docs/releases/README.md) | 历史版本发布记录与客户端更新说明源 |
-| [产品范围 (`docs/product/PRD.md`)](docs/product/PRD.md) | 当前已实现验收范围与功能边界定义 |
-| [架构概览 (`docs/architecture/OVERVIEW.md`)](docs/architecture/OVERVIEW.md) | React → Wails v3 → 11 个 Go Services 与本地存储数据流 |
-| [技术栈说明 (`docs/architecture/TECH_STACK.md`)](docs/architecture/TECH_STACK.md) | 核心依赖选型与纯 Go 零 CGO 工程约束 |
-| [后端实现与联调报告 (`docs/BACKEND_IMPLEMENTATION_REPORT.md`)](docs/BACKEND_IMPLEMENTATION_REPORT.md) | Phase 1~4 核心协议实现细节与真实邮局连通性验证记录 |
-| [构建与打包指南 (`docs/development/BUILD.md`)](docs/development/BUILD.md) | 开发环境配置、双轨版本号与 5 步 NSIS 生产打包流水线 |
+| [桌面端文档总索引 (`desktop/docs/README.md`)](desktop/docs/README.md) | 桌面端产品、架构、开发、测试、ADR 与按年月日任务记录完整入口 |
+| [桌面端版本更新文档 (`desktop/docs/releases/README.md`)](desktop/docs/releases/README.md) | 历史版本发布记录与客户端更新说明源 |
+| [桌面端产品范围 (`desktop/docs/product/PRD.md`)](desktop/docs/product/PRD.md) | 当前已实现验收范围与功能边界定义 |
+| [桌面端架构概览 (`desktop/docs/architecture/OVERVIEW.md`)](desktop/docs/architecture/OVERVIEW.md) | React → Wails v3 → Go Services 与本地存储数据流 |
+| [桌面端技术栈说明 (`desktop/docs/architecture/TECH_STACK.md`)](desktop/docs/architecture/TECH_STACK.md) | 核心依赖选型与纯 Go 零 CGO 工程约束 |
+| [后端实现与联调报告 (`desktop/docs/BACKEND_IMPLEMENTATION_REPORT.md`)](desktop/docs/BACKEND_IMPLEMENTATION_REPORT.md) | Phase 1~4 核心协议实现细节与真实邮局连通性验证记录 |
+| [构建与打包指南 (`desktop/docs/development/BUILD.md`)](desktop/docs/development/BUILD.md) | 开发环境配置、三轨版本号与多平台打包流水线 |
+| [Android 端文档索引 (`android/docs/README.md`)](android/docs/README.md) | Android 移动端独立文档与任务归档入口 |
+| [iOS 端文档索引 (`ios/docs/README.md`)](ios/docs/README.md) | iOS 移动端独立文档与任务归档入口 |
 
 ---
 

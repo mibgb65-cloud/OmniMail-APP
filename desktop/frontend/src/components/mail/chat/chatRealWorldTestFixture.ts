@@ -1,0 +1,156 @@
+import { INITIAL_SETTINGS } from "../../../data/settingsDefaults";
+
+export function buildRealWorldMockMails() {
+  const now = Date.now();
+  const nytTopics = Array.from({ length: 8 }, (_, idx) => ({
+    id: `m-nyt-${idx + 1}`,
+    threadId: `t-nyt-${idx + 1}`,
+    accountId: "acc-1",
+    accountTag: "个人",
+    provider: "gmail" as const,
+    folder: "inbox" as const,
+    senderName: "The New York Times",
+    senderEmail: "editorpicks@nytimes.com",
+    avatarText: "T",
+    avatarTone: "slate" as const,
+    recipients: "我 <me@gmail.com>",
+    subject:
+      idx === 7 ? "Bigfoot's paper trail" : `The Morning Issue #${idx + 1}`,
+    snippet: "The U.S. Forest Service quietly released documents...",
+    timeText: "21:01",
+    fullTimeText: "2026-12-01 21:01",
+    receivedAtUnixMs: now - (10 - idx) * 60_000,
+    hasRemoteImages: true,
+    remoteImagesAllowed: false,
+    unread: idx === 7,
+    starred: false,
+    labels: [] as string[],
+    attachments: [],
+    messages: [
+      {
+        id: `m-nyt-${idx + 1}`,
+        senderName: "The New York Times",
+        senderEmail: "editorpicks@nytimes.com",
+        recipients: "我 <me@gmail.com>",
+        timeText: "21:01",
+        bodyParagraphs: [
+          "This photo is an A.I. fake. Can you tell? -> Book Review",
+          "To stop receiving From The Times, unsubscribe.",
+        ],
+        bodyHtml:
+          '<table><tr><td><img alt="NYT Hero" data-omnimail-blocked-src="https://static01.nyt.com/hero.jpg" /></td></tr></table>',
+      },
+    ],
+  }));
+
+  return [
+    ...nytTopics,
+    {
+      id: "m-voxi",
+      threadId: "t-voxi",
+      accountId: "acc-1",
+      accountTag: "个人",
+      provider: "gmail" as const,
+      folder: "inbox" as const,
+      senderName: "Voxi UK",
+      senderEmail: "promo@e.voxi.co.uk",
+      avatarText: "V",
+      avatarTone: "rose" as const,
+      recipients: "我 <me@gmail.com>",
+      subject: "Last chance to get 50GB",
+      snippet: "<!doctype html><html><body>50GB for £10</body></html>",
+      timeText: "12:59",
+      fullTimeText: "2026-12-01 12:59",
+      receivedAtUnixMs: now - 300_000,
+      unread: false,
+      starred: false,
+      labels: [] as string[],
+      attachments: [],
+      messages: [
+        {
+          id: "m-voxi",
+          senderName: "Voxi UK",
+          senderEmail: "promo@e.voxi.co.uk",
+          recipients: "我 <me@gmail.com>",
+          timeText: "12:59",
+          bodyParagraphs: [
+            "<!doctype html><html><body>50GB for £10</body></html>",
+          ],
+          bodyHtml: "<div>50GB for £10</div>",
+        },
+      ],
+    },
+    {
+      id: "m-colleague",
+      threadId: "t-colleague",
+      accountId: "acc-1",
+      accountTag: "个人",
+      provider: "gmail" as const,
+      folder: "inbox" as const,
+      senderName: "Liam Chen",
+      senderEmail: "liam@company.io",
+      avatarText: "L",
+      avatarTone: "blue" as const,
+      recipients: "我 <me@gmail.com>",
+      subject: "CI Pipeline Log",
+      snippet: "Here is the build log",
+      timeText: "21:30",
+      fullTimeText: "2026-12-01 21:30",
+      receivedAtUnixMs: now,
+      unread: true,
+      starred: false,
+      labels: [] as string[],
+      attachments: [],
+      messages: [
+        {
+          id: "m-colleague",
+          senderName: "Liam Chen",
+          senderEmail: "liam@company.io",
+          recipients: "我 <me@gmail.com>",
+          timeText: "21:30",
+          bodyParagraphs: [
+            "Build report https://ci.company.io/job?id=42",
+            "Need help? Contact us.",
+          ],
+        },
+      ],
+    },
+  ];
+}
+
+export const REALWORLD_WORKSPACE = {
+  activeProfileId: "default",
+  screen: "mail" as const,
+  syncLabel: "",
+  settings: { ...INITIAL_SETTINGS, defaultSendAccountId: "acc-1" },
+  accounts: [
+    {
+      id: "acc-1",
+      name: "Personal",
+      shortTag: "个人",
+      email: "me@gmail.com",
+      provider: "gmail" as const,
+      providerLabel: "Gmail",
+      status: "connected" as const,
+    },
+  ],
+  contacts: [
+    {
+      id: "cnt-nyt",
+      name: "The New York Times",
+      email: "editorpicks@nytimes.com",
+      alternateEmails: [],
+      avatarText: "T",
+      avatarTone: "slate" as const,
+      company: "",
+      title: "",
+      sourceAccountId: "acc-1",
+      sourceTag: "个人",
+      groups: [],
+      vip: false,
+      blocked: false,
+      mailCount: 8,
+      lastContactText: "21:01",
+    },
+  ],
+};

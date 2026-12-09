@@ -8,30 +8,26 @@ import (
 
 	"omnimail/internal/apperr"
 	"omnimail/internal/mailproto"
+	"omnimail/internal/mailsignal"
 	"omnimail/internal/security"
+	"omnimail/internal/storage"
 )
 
 func pickInitialAccountID(db *sql.DB, explicitID, defaultID string) (string, error) {
-	for _, cand := range []string{strings.TrimSpace(explicitID), strings.TrimSpace(defaultID)} {
+	for i, cand := range []string{strings.TrimSpace(explicitID), strings.TrimSpace(defaultID)} {
 		if cand == "" {
 			continue
 		}
 		var exists string
-		if db.QueryRow(`SELECT id FROM accounts WHERE id = ?`, cand).Scan(&exists) == nil && exists != "" {
+		if db.QueryRow(`SELECT id FROM accounts WHERE id = ? AND (? = 0 OR send_mode <> 'receive-only')`, cand, i).Scan(&exists) == nil && exists != "" {
 			return exists, nil
 		}
 	}
 	var firstID string
-	if err := db.QueryRow(`SELECT id FROM accounts ORDER BY is_default DESC, created_at ASC LIMIT 1`).Scan(&firstID); err == nil && firstID != "" {
+	if err := db.QueryRow(`SELECT id FROM accounts ORDER BY (send_mode = 'receive-only') ASC, is_default DESC, created_at ASC LIMIT 1`).Scan(&firstID); err == nil && firstID != "" {
 		return firstID, nil
 	}
 	return "", apperr.New(apperr.CodeInvalidInput, "当前空间尚未添加任何邮箱账户，请先接入邮箱")
-}
-
-func queryAccountSignature(db *sql.DB, accountID string) string {
-	var sig string
-	_ = db.QueryRow(`SELECT signature FROM accounts WHERE id = ?`, accountID).Scan(&sig)
-	return strings.TrimSpace(sig)
 }
 
 func copyReadyAttachments(db *sql.DB, mailID string) []DraftAttachmentDTO {
@@ -84,6 +80,7 @@ func upsertDraftPreviewMessage(db *sql.DB, draft ComposeDraftState, nowMs int64)
 	}
 	snippet := mailproto.MakeSnippet(draft.Body, draft.BodyHTML, 120)
 	htmlBody := sanitizeJobHTML(draft.Body, draft.BodyHTML)
+	digest := mailsignal.ComputeDigest(senderEmail, snippet, "", draft.Body, htmlBody)
 	toAddrs := stringsToEmailAddrs(draft.To)
 	ccAddrs := stringsToEmailAddrs(draft.Cc)
 	toJ, _ := json.Marshal(toAddrs)
@@ -93,13 +90,20 @@ func upsertDraftPreviewMessage(db *sql.DB, draft ComposeDraftState, nowMs int64)
 		hasAtt = 1
 	}
 
-	_, _ = db.Exec(`
+	tx, err := db.Begin()
+	if err != nil {
+		return
+	}
+	defer tx.Rollback()
+	if _, err := tx.Exec(`
 		INSERT INTO threads(id, account_id, subject, snippet, last_msg_at, msg_count, unread_count, has_star, has_attachment)
 		VALUES (?, ?, ?, ?, ?, 1, 0, 0, ?)
 		ON CONFLICT(id) DO UPDATE SET subject=excluded.subject, snippet=excluded.snippet, last_msg_at=excluded.last_msg_at, has_attachment=excluded.has_attachment
-	`, tid, draft.AccountID, subj, snippet, nowMs, hasAtt)
+	`, tid, draft.AccountID, subj, snippet, nowMs, hasAtt); err != nil {
+		return
+	}
 
-	_, _ = db.Exec(`
+	if _, err := tx.Exec(`
 		INSERT INTO messages (
 			id, account_id, thread_id, folder, sender_name, sender_email, to_json, cc_json,
 			subject, snippet, body_text, body_html_sanitized, sent_at, received_at,
@@ -108,10 +112,15 @@ func upsertDraftPreviewMessage(db *sql.DB, draft ComposeDraftState, nowMs int64)
 		ON CONFLICT(id) DO UPDATE SET
 			account_id=excluded.account_id, sender_name=excluded.sender_name, sender_email=excluded.sender_email,
 			to_json=excluded.to_json, cc_json=excluded.cc_json, subject=excluded.subject, snippet=excluded.snippet,
-			body_text=excluded.body_text, body_html_sanitized=excluded.body_html_sanitized,
+			body_text=excluded.body_text, body_html_sanitized=excluded.body_html_sanitized, raw_headers=excluded.raw_headers,
 			sent_at=excluded.sent_at, received_at=excluded.received_at, has_attachments=excluded.has_attachments, size_bytes=excluded.size_bytes
 	`, msgID, draft.AccountID, tid, senderName, senderEmail, string(toJ), string(ccJ),
-		subj, snippet, draft.Body, htmlBody, nowMs, nowMs, hasAtt, int64(len(draft.Body)))
+		subj, snippet, draft.Body, htmlBody, nowMs, nowMs, hasAtt, int64(len(draft.Body))); err != nil {
+		return
+	}
+	if storage.SaveChatDigest(tx, msgID, digest.IsAutomated, digest.ChatPreview, digest.RichLayout, mailsignal.DigestVersion) == nil {
+		_ = tx.Commit()
+	}
 }
 
 func extractHeaderValue(rawHeaders, key string) string {

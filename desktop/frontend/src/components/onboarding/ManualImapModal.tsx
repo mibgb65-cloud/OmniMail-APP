@@ -1,9 +1,15 @@
+import { useState } from "react";
 import { useI18n } from "../../i18n";
+import {
+  validProxyDraft,
+  type AccountProxy,
+} from "../../services/accountProxyApi";
 import { useApp } from "../../state/AppContext";
 import { AsyncActionButton } from "../common/AsyncActionButton";
 import { Checkbox } from "../common/Checkbox";
 import { HandshakeSteps } from "../common/HandshakeSteps";
 import { SidebarLivePreviewCard } from "./AccountNamingWidgets";
+import { AccountProxyCollapsible } from "./AccountProxyCollapsible";
 import { ManualImapFields } from "./ManualImapFields";
 import { PreparationGuideCard } from "./ProbeReportList";
 import {
@@ -11,14 +17,23 @@ import {
   ProviderConnectShell,
   ProviderSummaryCard,
 } from "./ProviderConnectShell";
+import { needsProxyAction, ProxyProbeActions } from "./ProxyProbeActions";
 import { useManualImapController } from "./useManualImapController";
 
-export function ManualImapModal() {
+export function ManualImapModal({
+  restoreTaskId,
+  initialProxy,
+}: {
+  restoreTaskId?: string;
+  initialProxy?: AccountProxy;
+} = {}) {
   const { workspace } = useApp();
   const { t } = useI18n();
-  const c = useManualImapController();
+  const c = useManualImapController(restoreTaskId, initialProxy);
+  const [proxyOpenSignal, setProxyOpenSignal] = useState(0);
 
   const formReady =
+    validProxyDraft(c.proxy) &&
     c.form.email.includes("@") &&
     Boolean(c.form.imapHost.trim() && c.form.smtpHost.trim());
 
@@ -81,6 +96,17 @@ export function ManualImapModal() {
             }}
             onEmailBlur={(val) => void c.autoPrefill(val)}
           />
+
+          <AccountProxyCollapsible
+            value={c.proxy}
+            openSignal={proxyOpenSignal}
+            disabled={c.status === "loading"}
+            onChange={(next) => {
+              c.setProxy(next);
+              if (c.status === "error") c.setStatus("idle");
+            }}
+          />
+
           {c.detectedCert && (
             <div className="settings-card" style={{ padding: "10px 12px" }}>
               <Checkbox
@@ -111,6 +137,27 @@ export function ManualImapModal() {
           ) : (
             <ProviderConnectInfoBanner
               description={t("onboarding.namingInfoNote")}
+            />
+          )}
+          {c.status !== "loading" && c.report && !c.report.ok && (
+            <ProxyProbeActions
+              onConfigure={
+                needsProxyAction(c.report)
+                  ? () => setProxyOpenSignal((n) => n + 1)
+                  : undefined
+              }
+              onOAuth={
+                c.detectedProvider === "gmail" &&
+                c.report.steps?.find((s) => !s.ok)?.stage === "smtp"
+                  ? () =>
+                      workspace.setOverlay({
+                        type: "oauth-flow",
+                        provider: "gmail",
+                        stage: "waiting",
+                        proxy: c.proxy,
+                      })
+                  : undefined
+              }
             />
           )}
         </div>

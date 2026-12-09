@@ -3,16 +3,17 @@ package diagnostics
 import (
 	"context"
 	"database/sql"
-	"net/http"
 	"strings"
 	"time"
 
 	"omnimail/internal/accounts"
 	"omnimail/internal/apperr"
+	"omnimail/internal/jmap"
 	"omnimail/internal/mailproto"
 	"omnimail/internal/oauth"
 	"omnimail/internal/profilemgr"
 	"omnimail/internal/security"
+	"omnimail/internal/sysproxy"
 )
 
 type SyncLogFilter struct {
@@ -72,12 +73,33 @@ func RunAccountDiagnostics(ctx context.Context, sess *profilemgr.Session, tm *oa
 		return DiagnosticReport{}, apperr.New(apperr.CodeNotFound, "当前空间尚无邮箱账户可供诊断")
 	}
 	ep, dto, err := accounts.ResolveEndpointConfig(ctx, sess.DB, sess.Vault, tm, accountID)
+	proxyHint := connectionProxyHint()
+	if dto.Protocol == "jmap" {
+		ctx, err = accounts.ContextWithProxy(ctx, sess.DB, dto.ID)
+		if err != nil {
+			return DiagnosticReport{}, err
+		}
+		if r := sysproxy.RouteFromContext(ctx); r != nil {
+			proxyHint = accountProxyHint(r.Proxy)
+		}
+		cfg := accounts.JMAPConnectRequest(dto)
+		if sess.Vault != nil {
+			cfg.Secret, _ = sess.Vault.Get(accounts.VaultJMAPKey(dto.ID))
+		}
+		probeCtx, cancel := context.WithTimeout(ctx, 25*time.Second)
+		defer cancel()
+		rep := jmap.TestConnection(probeCtx, accounts.JMAPConfig(cfg))
+		return DiagnosticReport{AccountID: dto.ID, Email: dto.Email, ProxyHint: proxyHint,
+			OK: rep.OK, Summary: rep.Summary, Steps: rep.Steps}, nil
+	}
 	if err != nil {
 		return DiagnosticReport{}, err
 	}
+	ep.ReceiveOnly = dto.SendMode == accounts.SendReceiveOnly
+	proxyHint = accountProxyHint(ep.Proxy)
 	probeCtx, cancel := context.WithTimeout(ctx, 25*time.Second)
 	defer cancel()
-	rep := mailproto.TestConnection(probeCtx, ep)
+	rep := probeAccountEndpoint(probeCtx, sess, tm, dto, ep)
 	steps := append([]mailproto.ProbeStepResult{}, rep.Steps...)
 	overallOK := rep.OK
 	summary := security.RedactSensitive(rep.Summary)
@@ -100,12 +122,6 @@ func RunAccountDiagnostics(ctx context.Context, sess *profilemgr.Session, tm *oa
 		}
 	}
 
-	proxyHint := "直连（未检测到显式 HTTP_PROXY）"
-	if req, rErr := http.NewRequest(http.MethodGet, "https://example.com", nil); rErr == nil {
-		if u, pErr := http.ProxyFromEnvironment(req); pErr == nil && u != nil {
-			proxyHint = "检测到系统环境变量代理: " + u.Host
-		}
-	}
 	return DiagnosticReport{
 		AccountID: dto.ID,
 		Email:     dto.Email,

@@ -4,13 +4,21 @@ import (
 	"omnimail/internal/apperr"
 	"omnimail/internal/config"
 	"omnimail/internal/security"
+	"omnimail/internal/sysproxy"
 )
+
+func activateProxySettings(s config.AppSettings) {
+	sysproxy.SetActiveProxyPolicy(sysproxy.ProxyPolicy{Mode: s.ProxyMode, Protocol: s.ProxyProtocol, Address: s.ProxyAddress})
+}
 
 func (m *Manager) readMaskedSettingsUnlocked() config.AppSettings {
 	if m.active == nil {
 		return config.DefaultAppSettings()
 	}
 	s := config.LoadProfileSettings(m.active.ProfileDir)
+	if token := m.active.OtpToken(s.OtpSettings); token != "" {
+		s.OtpCloudflareTokenMasked = "••••••••"
+	}
 	prov, base, err := config.ResolveAiEndpoint(s.AiProvider, s.AiBaseURL)
 	if err == nil {
 		s.AiProvider, s.AiBaseURL = prov, base
@@ -42,7 +50,16 @@ func (m *Manager) UpdateAppSettings(patch config.AppSettingsPatch) (config.AppSe
 }
 
 func (m *Manager) UpdateSessionSettings(sess *Session, patch config.AppSettingsPatch) (config.AppSettings, error) {
+	if err := config.ValidateOtpSettingsPatch(patch.OtpSettingsPatch); err != nil {
+		return config.AppSettings{}, err
+	}
 	if err := config.ValidateTranslationSettingsPatch(patch); err != nil {
+		return config.AppSettings{}, err
+	}
+	if err := config.ValidateMcpSettingsPatch(patch); err != nil {
+		return config.AppSettings{}, err
+	}
+	if err := config.ValidateAgentSettingsPatch(patch); err != nil {
 		return config.AppSettings{}, err
 	}
 	m.mu.Lock()
@@ -52,11 +69,17 @@ func (m *Manager) UpdateSessionSettings(sess *Session, patch config.AppSettingsP
 	}
 	cur := config.LoadProfileSettings(sess.ProfileDir)
 	next := config.ApplySettingsPatch(cur, patch)
+	next, err := config.ResolveProxySettingsPatch(next, patch)
+	if err != nil {
+		m.mu.Unlock()
+		return config.AppSettings{}, err
+	}
 	if err := config.SaveProfileSettings(sess.ProfileDir, next); err != nil {
 		m.mu.Unlock()
 		return config.AppSettings{}, err
 	}
 	masked := m.readMaskedSettingsUnlocked()
+	activateProxySettings(next)
 	hooks := append([]SessionHook(nil), m.hooks...)
 	m.mu.Unlock()
 	for _, h := range hooks {

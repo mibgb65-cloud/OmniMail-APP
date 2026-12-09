@@ -1,9 +1,9 @@
 import {
   formatLocalizedTime,
   isSyncLabelActive,
-  localizeBuiltinText,
   translateWithLang,
 } from "../i18n/index.ts";
+import { parseBackendError } from "../services/errorParser.ts";
 import type { EmailAccount } from "../types/account.ts";
 import type { LanguageCode } from "../types/settings.ts";
 import type { OverlayModal, RuntimeBannerMode } from "../types/ui.ts";
@@ -22,14 +22,12 @@ export interface DerivedAccountSyncState {
   allHealthy: boolean;
 }
 
-export function normalizeAccountRuntimeStatus(
-  raw: string | undefined,
-): EmailAccount["status"] {
-  if (raw === "syncing" || raw === "auth-expired" || raw === "error") {
-    return raw;
-  }
-  return "connected";
-}
+export {
+  applyAccountStatusToList,
+  buildAccountStatusPatch,
+  normalizeAccountRuntimeStatus,
+  type AccountStatusEvent,
+} from "./accountStatusEvents.ts";
 
 export function deriveAccountSyncState(
   accounts: readonly EmailAccount[],
@@ -71,36 +69,6 @@ export function resolveIdleSyncLabel(
   return translateWithLang(
     lang,
     hasIssues ? "topbar.syncPartialFailed" : "topbar.allAccountsSynced",
-  );
-}
-
-export function buildAccountStatusPatch(
-  payload: { accountId: string; status: string; lastError?: string },
-  lang: LanguageCode,
-): Partial<EmailAccount> {
-  const status = normalizeAccountRuntimeStatus(payload.status);
-  const nowLabel = formatLocalizedTime("刚刚", lang);
-  if (status === "connected") {
-    return { status: "connected", lastError: "", lastSyncedAt: nowLabel };
-  }
-  if (status === "syncing") {
-    return { status: "syncing" };
-  }
-  return {
-    status,
-    lastError: (payload.lastError ?? "").trim(),
-    lastSyncedAt: nowLabel,
-  };
-}
-
-export function applyAccountStatusToList(
-  accounts: readonly EmailAccount[],
-  payload: { accountId: string; status: string; lastError?: string },
-  lang: LanguageCode,
-): EmailAccount[] {
-  const patch = buildAccountStatusPatch(payload, lang);
-  return accounts.map((acc) =>
-    acc.id === payload.accountId ? { ...acc, ...patch } : acc,
   );
 }
 
@@ -173,9 +141,23 @@ export function resolveAccountActionOverlay(
     return { type: "diagnostics", accountId: account.id };
   }
   if (account.authMode === "oauth") {
-    return { type: "oauth-flow", provider: account.provider, stage: "waiting" };
+    return {
+      type: "oauth-flow",
+      provider: account.provider,
+      stage: "waiting",
+      accountId: account.id,
+    };
   }
   return { type: "account-server", accountId: account.id };
+}
+
+export function isAccountProxyUnreachable(
+  account: Pick<EmailAccount, "status" | "lastError">,
+): boolean {
+  return (
+    account.status === "error" &&
+    Boolean(account.lastError?.includes("[ERR_PROXY_UNREACHABLE]"))
+  );
 }
 
 export function formatAccountSyncReason(
@@ -183,7 +165,7 @@ export function formatAccountSyncReason(
   lang: LanguageCode,
 ): string {
   const raw = (account.lastError ?? "").trim();
-  if (raw) return localizeBuiltinText(raw, lang);
+  if (raw) return parseBackendError(raw, lang).message;
   if (account.status === "auth-expired") {
     return translateWithLang(lang, "topbar.popDefaultAuthReason");
   }

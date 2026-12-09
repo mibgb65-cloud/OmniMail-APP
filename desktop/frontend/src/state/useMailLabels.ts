@@ -15,6 +15,8 @@ export function useMailLabels(
   mails: MailItem[],
   setMails: Dispatch<SetStateAction<MailItem[]>>,
   setActiveLabelId: Dispatch<SetStateAction<string | null>>,
+  setLabelCounts?: Dispatch<SetStateAction<Record<string, number>>>,
+  refreshCounts?: () => Promise<void>,
 ) {
   const [labels, setLabels] = useState<MailLabel[]>(() =>
     isWailsDesktop() ? [] : INITIAL_LABELS,
@@ -45,6 +47,13 @@ export function useMailLabels(
       // 仅当全部已选邮件都拥有该标签时才移除；未选或半选状态统一将该标签应用到全部已选邮件
       const removing = tri === "checked";
       const idSet = new Set(mailIds);
+      let delta = 0;
+      for (const mail of mails) {
+        if (!idSet.has(mail.id)) continue;
+        const hasLabel = mail.labels.includes(labelId);
+        if (removing && hasLabel) delta -= 1;
+        else if (!removing && !hasLabel) delta += 1;
+      }
       setMails((prev) =>
         prev.map((m) => {
           if (!idSet.has(m.id)) return m;
@@ -56,15 +65,24 @@ export function useMailLabels(
           return { ...m, labels: nextLabels };
         }),
       );
+      if (delta !== 0 && setLabelCounts) {
+        setLabelCounts((prev) => ({
+          ...prev,
+          [labelId]: Math.max(0, (prev[labelId] ?? 0) + delta),
+        }));
+      }
       void mailApi
         .applyLabels(
           mailIds,
           removing ? [] : [labelId],
           removing ? [labelId] : [],
         )
-        .catch(() => undefined);
+        .catch(() => undefined)
+        .finally(() => {
+          void refreshCounts?.();
+        });
     },
-    [mails, setMails],
+    [mails, refreshCounts, setLabelCounts, setMails],
   );
 
   const createLabel = useCallback((name: string, color: string) => {
@@ -92,6 +110,7 @@ export function useMailLabels(
               : m,
           ),
         );
+        setLabelCounts?.((prev) => ({ ...prev, [tempId]: mailIds.length }));
       }
       try {
         const saved = await mailApi.saveLabel({ id: tempId, name, color });
@@ -110,6 +129,11 @@ export function useMailLabels(
                 : m,
             ),
           );
+          setLabelCounts?.((prev) => {
+            const next = { ...prev, [finalId]: prev[tempId] ?? mailIds.length };
+            delete next[tempId];
+            return next;
+          });
         }
         if (mailIds.length > 0) {
           await mailApi.applyLabels(mailIds, [finalId], []);
@@ -117,9 +141,13 @@ export function useMailLabels(
         return finalId;
       } catch {
         return tempId;
+      } finally {
+        if (mailIds.length > 0) {
+          void refreshCounts?.();
+        }
       }
     },
-    [setMails],
+    [refreshCounts, setLabelCounts, setMails],
   );
 
   const renameLabel = useCallback((id: string, name: string, color: string) => {
@@ -139,9 +167,20 @@ export function useMailLabels(
         })),
       );
       setActiveLabelId((prev) => (prev === id ? null : prev));
-      void mailApi.deleteLabel(id).catch(() => undefined);
+      setLabelCounts?.((prev) => {
+        if (!(id in prev)) return prev;
+        const next = { ...prev };
+        delete next[id];
+        return next;
+      });
+      void mailApi
+        .deleteLabel(id)
+        .catch(() => undefined)
+        .finally(() => {
+          void refreshCounts?.();
+        });
     },
-    [setMails, setActiveLabelId],
+    [refreshCounts, setActiveLabelId, setLabelCounts, setMails],
   );
 
   return {

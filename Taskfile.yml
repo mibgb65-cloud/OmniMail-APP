@@ -1,7 +1,20 @@
 version: '3'
 
+includes:
+  android:
+    taskfile: ./android/Taskfile.yml
+    dir: ./android
+    optional: true
+
+dotenv: ['.env.oauth.local']
+
+env:
+  CGO_ENABLED: '0'
+
 vars:
   APP_BINARY: 'bin/omnimail{{exeExt}}'
+  BINDING_TAGS: '{{if eq OS "windows"}}bindings{{else if eq OS "linux"}}bindings,purego,gtk3{{else}}bindings,purego{{end}}'
+  PUREGO_FLAG: '{{if eq OS "windows"}}{{else if eq OS "linux"}}-tags=purego,gtk3{{else}}-tags=purego{{end}}'
 
 tasks:
   setup:
@@ -15,7 +28,7 @@ tasks:
     desc: 生成 Wails TypeScript 绑定
     dir: desktop
     cmds:
-      - wails3 generate bindings -ts -i -f "-tags=bindings" .
+      - wails3 generate bindings -ts -i -f "-tags={{.BINDING_TAGS}}" .
 
   dev:
     desc: 启动 Wails 桌面开发环境和 Vite 热更新
@@ -48,6 +61,46 @@ tasks:
     desc: 构建 Windows Alpha 本地开发版 NSIS 安装包（默认 VERSION=v0.0.1-alpha.1，仅本地 dev 使用）
     cmds:
       - powershell -NoProfile -ExecutionPolicy Bypass -File ./desktop/build/windows/package-windows.ps1 -Version "{{.VERSION | default "v0.0.1-alpha.1"}}"
+
+  package:mac:
+    desc: 构建 macOS Universal 通用安装包 (.dmg)，输出至 dist/release/<VERSION>/
+    cmds:
+      - bash ./desktop/build/darwin/package-darwin.sh --version "{{.VERSION | default "v0.0.1"}}"
+
+  package:macos:stable:
+    desc: 构建 macOS Universal 正式生产版安装包（默认 VERSION=v0.0.1，对应 prod 分支）
+    cmds:
+      - bash ./desktop/build/darwin/package-darwin.sh --version "{{.VERSION | default "v0.0.1"}}"
+
+  package:macos:beta:
+    desc: 构建 macOS Universal Beta 测试版安装包（默认 VERSION=v0.0.1-beta.1，对应 test 分支）
+    cmds:
+      - bash ./desktop/build/darwin/package-darwin.sh --version "{{.VERSION | default "v0.0.1-beta.1"}}"
+
+  package:macos:alpha:
+    desc: 构建 macOS Universal Alpha 本地开发版安装包（默认 VERSION=v0.0.1-alpha.1，仅本地 dev 使用）
+    cmds:
+      - bash ./desktop/build/darwin/package-darwin.sh --version "{{.VERSION | default "v0.0.1-alpha.1"}}"
+
+  package:linux:
+    desc: 构建 Linux 双架构安装包 (.deb / .pkg.tar.zst / .AppImage)，输出至 dist/release/<VERSION>/
+    cmds:
+      - bash ./desktop/build/linux/package-linux.sh --version "{{.VERSION | default "v0.0.1"}}" --arch "{{.ARCH | default "all"}}" --format "{{.FORMAT | default "all"}}"
+
+  package:linux:stable:
+    desc: 构建 Linux 正式生产版安装包（默认 VERSION=v0.0.1，支持 ARCH=all|amd64|arm64 与 FORMAT=all|deb|archlinux|appimage）
+    cmds:
+      - bash ./desktop/build/linux/package-linux.sh --version "{{.VERSION | default "v0.0.1"}}" --arch "{{.ARCH | default "all"}}" --format "{{.FORMAT | default "all"}}"
+
+  package:linux:beta:
+    desc: 构建 Linux Beta 测试版安装包（默认 VERSION=v0.0.1-beta.1，对应 test 分支）
+    cmds:
+      - bash ./desktop/build/linux/package-linux.sh --version "{{.VERSION | default "v0.0.1-beta.1"}}" --arch "{{.ARCH | default "all"}}" --format "{{.FORMAT | default "all"}}"
+
+  package:linux:alpha:
+    desc: 构建 Linux Alpha 本地开发版安装包（默认 VERSION=v0.0.1-alpha.1，仅本地 dev 使用）
+    cmds:
+      - bash ./desktop/build/linux/package-linux.sh --version "{{.VERSION | default "v0.0.1-alpha.1"}}" --arch "{{.ARCH | default "all"}}" --format "{{.FORMAT | default "all"}}"
 
   run:
     desc: 运行已经构建的开发版程序
@@ -118,14 +171,23 @@ tasks:
   go:vet:
     dir: desktop
     cmds:
-      - go vet ./...
+      - go vet {{.PUREGO_FLAG}} ./...
 
   go:test:
     dir: desktop
     cmds:
-      - go test ./...
+      - go test {{.PUREGO_FLAG}} ./...
 
   go:build:
     dir: desktop
     cmds:
-      - 'go build -gcflags=all=-l -o "{{.APP_BINARY}}" .'
+      - cmd: |
+          ldflags=""
+          gcid="${GOOGLE_OAUTH_CLIENT_ID:-${OMNIMAIL_GOOGLE_CLIENT_ID:-}}"
+          gsec="${GOOGLE_OAUTH_CLIENT_SECRET:-${OMNIMAIL_GOOGLE_CLIENT_SECRET:-}}"
+          ocid="${OUTLOOK_OAUTH_CLIENT_ID:-${OMNIMAIL_OUTLOOK_CLIENT_ID:-}}"
+          if [ -n "$gcid" ]; then ldflags="$ldflags -X omnimail/internal/oauth.googleClientID=$gcid"; fi
+          if [ -n "$gsec" ]; then ldflags="$ldflags -X omnimail/internal/oauth.googleClientSecret=$gsec"; fi
+          if [ -n "$ocid" ]; then ldflags="$ldflags -X omnimail/internal/oauth.outlookClientID=$ocid"; fi
+          go build {{.PUREGO_FLAG}} -gcflags=all=-l -ldflags="$ldflags" -o "{{.APP_BINARY}}" .
+        silent: true

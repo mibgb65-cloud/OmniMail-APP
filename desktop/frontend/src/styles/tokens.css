@@ -1,6 +1,16 @@
 /* OmniMail 设计令牌：严格对应 OmniMail-redesign.fig 的 Theme、Overlay 与 Motion 变量 */
 :root,
 [data-theme="light"] {
+  --otp-code-ink: #312e81;
+  --otp-exp-bg: #eaeff5;
+  --otp-exp-fg: #5e6b7e;
+  --tag-jmap-bg: #e0f2fe;
+  --tag-jmap-border: #bae6fd;
+  --tag-jmap-fg: #0369a1;
+  --sse-live-ink: #15803d;
+  --sse-live-bg: #ecfdf3;
+  --sse-warn-ink: #b45309;
+  --sse-warn-bg: #fffbeb;
   color-scheme: light;
 
   --bg-canvas: #eff2f6;
@@ -26,14 +36,17 @@
   --brand-primary-ink: #ffffff;
   --brand-accent: #2563eb;
   --brand-ai: #4f46e5;
-
+  --compose-cta-bg: #141e2e;
+  --compose-cta-hover: #1e293b;
+  --compose-cta-border: transparent;
+  --compose-cta-ink: #ffffff;
+  --compose-cta-focus-ring: rgba(37, 99, 235, 0.28);
   --status-success: #15803d;
   --status-success-bg: #ecfdf3;
   --status-warning: #b45309;
   --status-warning-bg: #fef3c7;
   --status-danger: #dc2626;
   --status-danger-bg: #fef2f2;
-
   /* 来源色标（与设计图芯片配色一致） */
   --tag-gmail-bg: #fee2e2;
   --tag-gmail-fg: #b91c1c;
@@ -43,7 +56,6 @@
   --tag-qq-fg: #0369a1;
   --tag-imap-bg: #e2e8f0;
   --tag-imap-fg: #334155;
-
   /* 自定义下拉、右键菜单与 Tooltip 令牌 */
   --bg-popover: #ffffff;
   --border-popover: #e2e7f0;
@@ -81,6 +93,10 @@
   --dur-fast: 150ms;
   --dur-base: 200ms;
   --dur-emphasis: 240ms;
+  /* 主视图互切（收件箱 / 联系人 / Muse / WorkBuddy）专用时长：
+     一次切换要同时跑完旧视图退场与新视图入场，需要比普通强调动效更长才连贯 */
+  --dur-route-exit: 120ms;
+  --dur-route-enter: 320ms;
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
   --ease-enter: cubic-bezier(0.05, 0.7, 0.1, 1);
   --ease-exit: cubic-bezier(0.3, 0, 0.8, 0.15);
@@ -101,6 +117,16 @@
 }
 
 [data-theme="dark"] {
+  --otp-code-ink: #e0e7ff;
+  --otp-exp-bg: #1f2737;
+  --otp-exp-fg: #8292a8;
+  --tag-jmap-bg: #102a43;
+  --tag-jmap-border: #1e4e79;
+  --tag-jmap-fg: #38bdf8;
+  --sse-live-ink: #4ade80;
+  --sse-live-bg: #0f291e;
+  --sse-warn-ink: #fbbf24;
+  --sse-warn-bg: #2b2110;
   color-scheme: dark;
 
   --bg-canvas: #0b0e14;
@@ -126,14 +152,17 @@
   --brand-primary-ink: #0f172a;
   --brand-accent: #60a5fa;
   --brand-ai: #818cf8;
-
+  --compose-cta-bg: #1d4ed8;
+  --compose-cta-hover: #2563eb;
+  --compose-cta-border: rgba(147, 197, 253, 0.28);
+  --compose-cta-ink: #f8fafc;
+  --compose-cta-focus-ring: rgba(96, 165, 250, 0.42);
   --status-success: #4ade80;
   --status-success-bg: #0f291e;
   --status-warning: #fbbf24;
   --status-warning-bg: #2b2110;
   --status-danger: #f87171;
   --status-danger-bg: #2a1619;
-
   --tag-gmail-bg: rgba(248, 113, 113, 0.16);
   --tag-gmail-fg: #fca5a5;
   --tag-outlook-bg: rgba(96, 165, 250, 0.16);
@@ -142,7 +171,6 @@
   --tag-qq-fg: #7dd3fc;
   --tag-imap-bg: rgba(148, 163, 184, 0.16);
   --tag-imap-fg: #cbd5e1;
-
   --bg-popover: #181f2c;
   --border-popover: #333e52;
   --bg-popover-hover: #222b3c;

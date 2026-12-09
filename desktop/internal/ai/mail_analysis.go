@@ -32,7 +32,7 @@ func (g *Gateway) SummarizeMail(callCtx context.Context, sess *profilemgr.Sessio
 	defer done()
 
 	settings := config.LoadProfileSettings(sess.ProfileDir)
-	mail, err := loadGuardedMail(ctx, sess.DB, settings, mailID, options.AutoTriggered)
+	mail, err := loadGuardedMail(ctx, sess.DB, settings, mailID, options.AutoTriggered, options.AllowSensitiveOverride)
 	if err != nil {
 		return AiMailInsight{}, err
 	}
@@ -91,7 +91,7 @@ func (g *Gateway) GenerateReplyDraft(callCtx context.Context, sess *profilemgr.S
 	defer done()
 
 	settings := config.LoadProfileSettings(sess.ProfileDir)
-	mailCtx, err := PrepareMailContext(ctx, sess.DB, settings, mailID, consentConfirmed, false)
+	mailCtx, err := PrepareMailContextWithOverride(ctx, sess.DB, settings, mailID, consentConfirmed, false, options.AllowSensitiveOverride)
 	if err != nil {
 		return AiMailInsight{}, err
 	}

@@ -22,15 +22,22 @@ func isValidLanguage(lang string) bool {
 	return lang == "zh-CN" || lang == "en-US"
 }
 
-func sanitizeUpdateChannel(ch string) string {
+func sanitizeStoredUpdateChannel(ch string) string {
 	low := strings.ToLower(strings.TrimSpace(ch))
-	if low == "beta" {
+	if low == "beta" || low == "stable" {
+		return low
+	}
+	return ""
+}
+
+func sanitizeUpdateChannel(ch string) string {
+	if stored := sanitizeStoredUpdateChannel(ch); stored != "" {
+		return stored
+	}
+	if rel := normalizedReleaseChannel(); rel == "alpha" || rel == "beta" {
 		return "beta"
 	}
-	if low == "stable" {
-		return "stable"
-	}
-	return normalizedReleaseChannel()
+	return "stable"
 }
 
 func resolveEffectiveTheme(themePref string) string {
@@ -54,7 +61,6 @@ func defaultDesktopPreferences() DesktopPreferences {
 		CloseToTray:      true,
 		LaunchAtStartup:  false,
 		AutoCheckUpdates: true,
-		UpdateChannel:    normalizedReleaseChannel(),
 	}
 }
 
@@ -83,7 +89,7 @@ func sanitizePreferences(in DesktopPreferences) (DesktopPreferences, error) {
 		LaunchAtStartup:   in.LaunchAtStartup,
 		SilentStartToTray: in.SilentStartToTray,
 		AutoCheckUpdates:  in.AutoCheckUpdates,
-		UpdateChannel:     sanitizeUpdateChannel(in.UpdateChannel),
+		UpdateChannel:     sanitizeStoredUpdateChannel(in.UpdateChannel),
 		SkippedVersion:    skipped,
 		LastUpdateCheckAt: max(0, in.LastUpdateCheckAt),
 	}, nil
@@ -152,7 +158,7 @@ func splashWindowBackground(theme string) application.RGBA {
 }
 
 func isSilentAutostart(args []string) bool {
-	for _, raw := range args {
+	for _, raw := range desktopLaunchFlags(args) {
 		flag := strings.ToLower(strings.TrimSpace(raw))
 		if flag == "--autostart" || flag == "--silent" || flag == "--silent-tray" || flag == "--minimized" {
 			return true
@@ -163,7 +169,7 @@ func isSilentAutostart(args []string) bool {
 
 func shouldHideMainWindowOnBoot(args []string, prefs DesktopPreferences) bool {
 	hasAutostart := false
-	for _, raw := range args {
+	for _, raw := range desktopLaunchFlags(args) {
 		flag := strings.ToLower(strings.TrimSpace(raw))
 		if flag == "--silent" || flag == "--silent-tray" || flag == "--minimized" {
 			return true
@@ -176,7 +182,7 @@ func shouldHideMainWindowOnBoot(args []string, prefs DesktopPreferences) bool {
 }
 
 func isQuitExistingRequest(args []string) bool {
-	for _, raw := range args {
+	for _, raw := range desktopLaunchFlags(args) {
 		flag := strings.ToLower(strings.TrimSpace(raw))
 		if flag == "--quit-existing" || flag == "--quit" {
 			return true

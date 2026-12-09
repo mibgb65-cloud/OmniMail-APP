@@ -2,6 +2,7 @@ package updater
 
 import (
 	"fmt"
+	"runtime"
 	"strconv"
 	"strings"
 )
@@ -55,17 +56,51 @@ func IsBetaVersion(raw string) bool {
 // InstallerAssetFileName 按规范生成 Windows 安装包标准文件名：
 // OmniMail-windows-Setup-vX.Y.Z.exe / .beta.N.exe / .alpha.N.exe。
 func InstallerAssetFileName(raw string) string {
+	return InstallerAssetFileNameForOS(raw, "windows")
+}
+
+// InstallerAssetFileNameForOS 按目标系统生成标准安装包文件名（windows -> .exe，darwin -> .dmg，linux -> 当前运行时包格式）。
+func InstallerAssetFileNameForOS(raw string, goos string) string {
+	return InstallerAssetFileNameForTarget(raw, goos, runtime.GOARCH)
+}
+
+// InstallerAssetFileNameForTarget 按目标系统与架构生成标准安装包文件名。
+func InstallerAssetFileNameForTarget(raw string, goos string, goarch string) string {
+	return InstallerAssetFileNameForLinuxFormat(raw, goos, goarch, "")
+}
+
+// InstallerAssetFileNameForLinuxFormat 按目标系统、架构与可选 Linux 包格式（deb / archlinux / appimage）生成标准安装包文件名。
+func InstallerAssetFileNameForLinuxFormat(raw string, goos string, goarch string, linuxFormat string) string {
+	cleanOS := strings.ToLower(strings.TrimSpace(goos))
+	prefix := "OmniMail-windows-Setup-"
+	ext := ".exe"
+	switch cleanOS {
+	case "darwin":
+		prefix = "OmniMail-macos-universal-"
+		ext = ".dmg"
+	case "linux":
+		arch := "amd64"
+		if strings.EqualFold(strings.TrimSpace(goarch), "arm64") || strings.EqualFold(strings.TrimSpace(goarch), "aarch64") {
+			arch = "arm64"
+		}
+		prefix = fmt.Sprintf("OmniMail-linux-%s-", arch)
+		resolvedFmt := NormalizeLinuxPackageFormat(linuxFormat)
+		if resolvedFmt == "" {
+			resolvedFmt = DetectRuntimeLinuxPackageFormat()
+		}
+		ext = LinuxPackageExt(resolvedFmt)
+	}
 	p, ok := parseVersion(raw)
 	if !ok {
-		return fmt.Sprintf("OmniMail-windows-Setup-%s.exe", NormalizeVersion(raw))
+		return fmt.Sprintf("%s%s%s", prefix, NormalizeVersion(raw), ext)
 	}
 	switch p.stage {
 	case stageAlpha:
-		return fmt.Sprintf("OmniMail-windows-Setup-v%d.%d.%d.alpha.%d.exe", p.major, p.minor, p.patch, p.pre)
+		return fmt.Sprintf("%sv%d.%d.%d.alpha.%d%s", prefix, p.major, p.minor, p.patch, p.pre, ext)
 	case stageBeta:
-		return fmt.Sprintf("OmniMail-windows-Setup-v%d.%d.%d.beta.%d.exe", p.major, p.minor, p.patch, p.pre)
+		return fmt.Sprintf("%sv%d.%d.%d.beta.%d%s", prefix, p.major, p.minor, p.patch, p.pre, ext)
 	default:
-		return fmt.Sprintf("OmniMail-windows-Setup-v%d.%d.%d.exe", p.major, p.minor, p.patch)
+		return fmt.Sprintf("%sv%d.%d.%d%s", prefix, p.major, p.minor, p.patch, ext)
 	}
 }
 

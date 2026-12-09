@@ -9,6 +9,7 @@ import type {
   MailItem,
   MeetingInvite,
 } from "../types/mail";
+import { parseMailOtp } from "./otpApi";
 
 export function mapAttachment(a: AttachmentDTO): AttachmentItem {
   const kind = (
@@ -85,6 +86,7 @@ export function mapMailDTO(dto: MailItemDTO): MailItem {
         }
       : undefined,
     meetingInvite: dto.meetingInvite as unknown as MeetingInvite | undefined,
+    otp: parseMailOtp(dto.otp),
     attachments: (dto.attachments ?? []).map(mapAttachment),
     messages: (dto.messages ?? []).map((m) => ({
       id: m.id,

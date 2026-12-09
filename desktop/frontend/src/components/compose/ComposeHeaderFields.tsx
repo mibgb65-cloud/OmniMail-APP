@@ -1,9 +1,11 @@
 import { useI18n } from "../../i18n";
 import { useApp } from "../../state/AppContext";
+import { isLocalArchiveAccount } from "../../types/account";
 import { resolveSidebarAccountTitle } from "../../utils/accountDisplay";
 import { CustomSelect } from "../common/CustomSelect";
 import { Icon } from "../common/Icon";
 import { ProviderIcon } from "../common/ProviderIcon";
+import { syncDraftSignatureForAccount } from "./composeSignature";
 import { RecipientInputRow } from "./RecipientInputRow";
 
 export function ComposeHeaderFields() {
@@ -12,8 +14,11 @@ export function ComposeHeaderFields() {
   const draft = composeStore.draft;
   if (!draft) return null;
 
-  const senderOptions = workspace.accounts.length
-    ? workspace.accounts.map((acc) => ({
+  const sendableAccounts = workspace.accounts.filter(
+    (acc) => !isLocalArchiveAccount(acc) || acc.id === draft.accountId,
+  );
+  const senderOptions = sendableAccounts.length
+    ? sendableAccounts.map((acc) => ({
         value: acc.id,
         label:
           resolveSidebarAccountTitle(acc, lang) || t("topbar.accountFallback"),
@@ -30,6 +35,26 @@ export function ComposeHeaderFields() {
     });
   };
 
+  const handleSenderChange = (nextAccountId: string) => {
+    if (nextAccountId === draft.accountId) return;
+    if (!workspace.settings.autoAppendSignature) {
+      composeStore.updateDraft({ accountId: nextAccountId });
+      return;
+    }
+    const nextAcc = workspace.accounts.find((a) => a.id === nextAccountId);
+    const synced = syncDraftSignatureForAccount(
+      draft.body,
+      draft.bodyHtml,
+      nextAcc,
+    );
+    composeStore.updateDraft({
+      accountId: nextAccountId,
+      ...(synced.changed
+        ? { body: synced.body, bodyHtml: synced.bodyHtml }
+        : {}),
+    });
+  };
+
   return (
     <>
       <div className="compose-row">
@@ -43,7 +68,7 @@ export function ComposeHeaderFields() {
             ariaLabel={t("compose.selectSenderAria")}
             minMenuWidth={300}
             style={{ flex: 1, maxWidth: 420 }}
-            onChange={(val) => composeStore.updateDraft({ accountId: val })}
+            onChange={handleSenderChange}
             options={senderOptions}
           />
           {draft.lockedAccount && (

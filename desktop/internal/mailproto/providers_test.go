@@ -7,8 +7,12 @@ import (
 
 func TestProviderPresetsAndEmailResolution(t *testing.T) {
 	presets := ListProviderPresets()
-	if len(presets) != 16 {
-		t.Fatalf("期望内置 16 家服务商预设（9 常规 + 6 企业 + 1 通用 IMAP），实际: %d", len(presets))
+	if len(presets) != 18 {
+		t.Fatalf("期望内置 18 项服务商预设，实际: %d", len(presets))
+	}
+	if preset := ResolveProviderByEmail("user@fastmail.fm"); preset.ID != "fastmail" ||
+		preset.Protocol != "jmap" || preset.DefaultJmapSessionURL != FastmailSessionURL {
+		t.Fatal("Fastmail 预设解析异常")
 	}
 	if presets[len(presets)-1].ID != "imap" {
 		t.Fatalf("末尾兜底预设必须保持为 imap，实际: %s", presets[len(presets)-1].ID)
@@ -111,5 +115,46 @@ func TestDecodeHeaderTextGBK(t *testing.T) {
 	got := DecodeHeaderText("=?GBK?B?1tDOxA==?=")
 	if got != "中文" {
 		t.Fatalf("GBK 邮件头解码失败: got=%q", got)
+	}
+}
+
+func TestOutlookConsumerVsM365OrgSMTPRouting(t *testing.T) {
+	consumerEmails := []string{
+		"user@outlook.com",
+		"user@outlook.jp",
+		"user@outlook.co.uk",
+		"user@hotmail.com",
+		"user@hotmail.fr",
+		"user@live.com",
+		"user@live.cn",
+		"user@msn.com",
+	}
+	for _, em := range consumerEmails {
+		if !IsOutlookConsumerEmail(em) || ResolveOutlookSMTPHost(em) != "smtp-mail.outlook.com" {
+			t.Fatalf("个人版域名 %s 应路由至 smtp-mail.outlook.com，实际: %q", em, ResolveOutlookSMTPHost(em))
+		}
+		preset := ResolveProviderByEmail(em)
+		if preset.ID != "outlook" || preset.DefaultImapHost != "outlook.office365.com" || preset.DefaultImapPort != 993 || preset.DefaultSmtpHost != "smtp-mail.outlook.com" || preset.DefaultSmtpPort != 587 {
+			t.Fatalf("个人版预设解析异常 (%s): %+v", em, preset)
+		}
+	}
+
+	origLookup := lookupMXFn
+	defer func() { lookupMXFn = origLookup }()
+	lookupMXFn = func(domain string) ([]*net.MX, error) {
+		if domain == "contoso.example" {
+			return []*net.MX{{Host: "contoso-example.mail.protection.outlook.com.", Pref: 0}}, nil
+		}
+		return nil, nil
+	}
+
+	for _, orgEmail := range []string{"staff@contoso.onmicrosoft.com", "staff@contoso.example"} {
+		if IsOutlookConsumerEmail(orgEmail) || ResolveOutlookSMTPHost(orgEmail) != "smtp.office365.com" {
+			t.Fatalf("组织域 %s 应路由至 smtp.office365.com，实际: %q", orgEmail, ResolveOutlookSMTPHost(orgEmail))
+		}
+		preset := ResolveProviderByEmail(orgEmail)
+		if preset.ID != "outlook" || preset.DefaultImapHost != "outlook.office365.com" || preset.DefaultSmtpHost != "smtp.office365.com" || preset.DefaultSmtpPort != 587 {
+			t.Fatalf("Microsoft 365 组织域预设解析异常 (%s): %+v", orgEmail, preset)
+		}
 	}
 }

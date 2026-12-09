@@ -28,6 +28,16 @@
   color: var(--brand-ai);
 }
 
+.pill-alpha {
+  background: var(--bg-ai-subtle);
+  color: var(--brand-ai);
+  border: 1px solid var(--border-ai);
+}
+
+[data-theme="dark"] .pill-alpha {
+  color: #a5b4fc;
+}
+
 .pill-success {
   background: var(--status-success-bg);
   color: var(--status-success);

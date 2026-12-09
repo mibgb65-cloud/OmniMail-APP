@@ -7,6 +7,7 @@ import (
 	"encoding/hex"
 	"fmt"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"omnimail/internal/mailproto"
@@ -14,13 +15,21 @@ import (
 	"omnimail/internal/storage"
 )
 
+var messageIDSeq atomic.Uint64
+
 type preparedAttachmentRow struct {
 	id, partID, fn, ext, mime, cid, kind, status, sha, path, prev string
+	remoteBlobID                                                  string
 	inlineInt                                                     int
 	size                                                          int64
 }
 
 func findExistingIngestedMessage(db *sql.DB, in IngestInput, rfcClean string) (string, bool) {
+	if in.RemoteMsgID != "" {
+		var id string
+		err := db.QueryRow(`SELECT id FROM messages WHERE account_id=? AND remote_msg_id=?`, in.AccountID, in.RemoteMsgID).Scan(&id)
+		return id, err == nil
+	}
 	if in.RemoteUID > 0 {
 		var existID string
 		if db.QueryRow(`SELECT id FROM messages WHERE account_id=? AND remote_mailbox_id=? AND remote_uid=?`,
@@ -33,8 +42,23 @@ func findExistingIngestedMessage(db *sql.DB, in IngestInput, rfcClean string) (s
 		var sentID string
 		if db.QueryRow(`SELECT id FROM messages WHERE account_id=? AND folder='sent' AND rfc_message_id=? AND remote_uid=0 LIMIT 1`,
 			in.AccountID, rfcClean).Scan(&sentID) == nil && sentID != "" {
-			_, _ = db.Exec(`UPDATE messages SET remote_mailbox_id=?, remote_uid=? WHERE id=?`,
-				in.RemoteMailboxID, in.RemoteUID, sentID)
+			query := `UPDATE messages SET remote_mailbox_id=?, remote_uid=? WHERE id=? AND remote_uid=0`
+			args := []any{in.RemoteMailboxID, in.RemoteUID, sentID}
+			if in.expectedUIDValidity != nil {
+				query += ` AND EXISTS(SELECT 1 FROM remote_mailboxes WHERE id=? AND uid_validity=?)`
+				args = append(args, in.RemoteMailboxID, *in.expectedUIDValidity)
+			}
+			res, err := db.Exec(query, args...)
+			if err != nil {
+				return "", false
+			}
+			n, err := res.RowsAffected()
+			if err != nil || n != 1 {
+				return "", false
+			}
+			if in.onUpdated != nil {
+				in.onUpdated(sentID)
+			}
 			return sentID, true
 		}
 	}
@@ -51,9 +75,12 @@ func prepareAttachmentRows(blobs *storage.BlobStore, msgID, bodyHTML string, ite
 		st := "remote"
 		var sha, dstPath string
 		sz := int64(len(a.Data))
+		if a.RemoteBlobID != "" && sz == 0 {
+			sz = a.RemoteSize
+		}
 		if sz > 50*1024*1024 {
 			st = "oversized"
-		} else if blobs != nil && sz > 0 {
+		} else if blobs != nil && len(a.Data) > 0 {
 			if s, n, p, putErr := blobs.PutAttachment(bytes.NewReader(a.Data)); putErr == nil {
 				st, sha, sz, dstPath = "ready", s, n, p
 			}
@@ -73,12 +100,22 @@ func prepareAttachmentRows(blobs *storage.BlobStore, msgID, bodyHTML string, ite
 			id: aid, partID: a.PartID, fn: a.Filename, ext: a.Ext, mime: a.MimeType,
 			cid: normCID, kind: a.Kind, status: st, sha: sha, path: dstPath,
 			prev: a.PreviewText, inlineInt: inl, size: sz,
+			remoteBlobID: a.RemoteBlobID,
 		})
 	}
 	return rows, attNames, cidMap
 }
 
 func resolveIngestThread(tx *sql.Tx, in IngestInput, rfcClean string, recvMs int64, snippet string) (string, error) {
+	if in.RemoteThreadID != "" {
+		var id string
+		if err := tx.QueryRow(`SELECT thread_id FROM messages WHERE account_id=? AND remote_thread_id=? LIMIT 1`,
+			in.AccountID, in.RemoteThreadID).Scan(&id); err == nil {
+			return id, nil
+		} else if err != sql.ErrNoRows {
+			return "", err
+		}
+	}
 	var participants []string
 	for _, addr := range append(append([]mailproto.EmailAddress{}, in.Parsed.To...), in.Parsed.Cc...) {
 		participants = append(participants, addr.Email)
@@ -93,9 +130,9 @@ func resolveIngestThread(tx *sql.Tx, in IngestInput, rfcClean string, recvMs int
 func insertIngestedAuxRows(tx *sql.Tx, msgID string, parsed *mailproto.ParsedEmail, attRows []preparedAttachmentRow, attNames, labelIDs []string, nowMs int64) {
 	for _, ar := range attRows {
 		_, _ = tx.Exec(`
-			INSERT INTO attachments(id, message_id, part_id, filename, ext, mime_type, content_id, is_inline, size_bytes, kind, status, blob_sha256, local_path, preview_text, last_access_at)
-			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-		`, ar.id, msgID, ar.partID, ar.fn, ar.ext, ar.mime, ar.cid, ar.inlineInt, ar.size, ar.kind, ar.status, ar.sha, ar.path, ar.prev, nowMs)
+			INSERT INTO attachments(id, message_id, part_id, filename, ext, mime_type, content_id, is_inline, size_bytes, kind, status, blob_sha256, local_path, preview_text, last_access_at, remote_blob_id)
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+		`, ar.id, msgID, ar.partID, ar.fn, ar.ext, ar.mime, ar.cid, ar.inlineInt, ar.size, ar.kind, ar.status, ar.sha, ar.path, ar.prev, nowMs, ar.remoteBlobID)
 	}
 	for _, lid := range labelIDs {
 		_, _ = tx.Exec(`INSERT OR IGNORE INTO message_labels(message_id, label_id) VALUES (?, ?)`, msgID, lid)
@@ -117,7 +154,7 @@ func normalizeMessageTimes(receivedAt, sentAt time.Time) (int64, int64) {
 }
 
 func deriveMessageID(accID, mbID string, uid uint32, rfcID string) string {
-	seed := fmt.Sprintf("%s|%s|%d|%s|%d", accID, mbID, uid, rfcID, time.Now().UnixNano())
+	seed := fmt.Sprintf("%s|%s|%d|%s|%d|%d", accID, mbID, uid, rfcID, time.Now().UnixNano(), messageIDSeq.Add(1))
 	sum := sha256.Sum256([]byte(seed))
 	return "msg-" + hex.EncodeToString(sum[:10])
 }

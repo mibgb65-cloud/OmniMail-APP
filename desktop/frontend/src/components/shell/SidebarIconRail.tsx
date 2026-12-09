@@ -1,76 +1,54 @@
-import { t as defaultT, useI18n, type TranslationKey } from "../../i18n";
+import { Fragment } from "react";
+import { useI18n } from "../../i18n";
 import { useApp } from "../../state/AppContext";
-import { isWailsDesktop } from "../../state/storageHelpers";
-import type { FolderId, MailItem } from "../../types/mail";
-import { Icon, type IconName } from "../common/Icon";
+import { useOptionalChatView } from "../../state/ChatViewContext";
+import { Icon } from "../common/Icon";
+import { CalendarRailEntry } from "./CalendarRailEntry";
 import { Tooltip } from "../common/Tooltip";
+import {
+  MAIN_FOLDERS,
+  countForFolder,
+  getMainFolders,
+  mainFolders,
+  type MainFolderItem,
+} from "./sidebarFolders";
 
-export interface MainFolderItem {
-  id: FolderId;
-  label: string;
-  icon: IconName;
-  shortcut?: string;
-}
+export {
+  MAIN_FOLDERS,
+  countForFolder,
+  getMainFolders,
+  mainFolders,
+  type MainFolderItem,
+};
 
-const FOLDER_DEFS: readonly [FolderId, TranslationKey, IconName, string][] = [
-  ["inbox", "sidebar.unifiedInbox", "inbox", "G I"],
-  ["starred", "sidebar.starred", "star", "G S"],
-  ["snoozed", "sidebar.snoozed", "clock", "G L"],
-  ["sent", "sidebar.sent", "send", "G T"],
-  ["drafts", "sidebar.drafts", "documentText", "G D"],
-  ["archive", "sidebar.archive", "archive", "G A"],
-];
+const NON_CHAT_FOLDERS = ["drafts", "outbox", "scheduled", "spam", "trash"];
 
-export function getMainFolders(
-  translate: (key: TranslationKey) => string = defaultT,
-): MainFolderItem[] {
-  return FOLDER_DEFS.map(([id, key, icon, shortcut]) => ({
-    id,
-    label: translate(key),
-    icon,
-    shortcut,
-  }));
-}
-
-export const MAIN_FOLDERS = getMainFolders();
-export const mainFolders = MAIN_FOLDERS;
-
-export function countForFolder(
-  mails: MailItem[],
-  folder: FolderId,
-  folderCounts?: Record<string, number>,
-): number {
-  if (isWailsDesktop() && folderCounts) {
-    return folderCounts[folder] ?? 0;
-  }
-  if (folder === "inbox") {
-    return mails.filter((m) => m.folder === "inbox" && m.unread).length;
-  }
-  if (folder === "starred") {
-    return mails.filter((m) => m.starred && m.folder !== "trash").length;
-  }
-  if (
-    folder === "snoozed" ||
-    folder === "drafts" ||
-    folder === "outbox" ||
-    folder === "scheduled"
-  ) {
-    return mails.filter((m) => m.folder === folder).length;
-  }
-  return 0;
-}
-
-export function SidebarIconRail() {
+export function SidebarIconRail({
+  onExpand,
+  isMac = false,
+}: { onExpand?: () => void; isMac?: boolean } = {}) {
   const { workspace, mailStore, composeStore, aiStore } = useApp();
+  const chatView = useOptionalChatView();
   const { t, localizeText } = useI18n();
   const { mails, folderCounts, activeFolder, activeLabelId, searchQuery } =
     mailStore;
   const folders = getMainFolders(t);
+  const inMail = workspace.screen === "mail";
+  const isChatMode = chatView?.viewMode === "chat";
+  const inboxCount = countForFolder(mails, "inbox", folderCounts);
 
-  const openLeftDrawer = () => {
+  const openSidebarOrDrawer = () => {
+    if (onExpand) {
+      onExpand();
+      return;
+    }
     aiStore.setAiOpen(false);
     workspace.setLeftNavOpen(true);
   };
+  const toggleTip = onExpand
+    ? t("sidebar.expandTip")
+    : t("sidebar.openDrawerTip");
+  const toggleShortcut = onExpand ? (isMac ? "⌘B" : "Ctrl+B") : undefined;
 
   return (
     <aside
@@ -78,14 +56,14 @@ export function SidebarIconRail() {
       aria-label={t("sidebar.iconRailAria")}
     >
       <div className="icon-rail-stack">
-        <Tooltip label={t("sidebar.openDrawerTip")} placement="right">
+        <Tooltip label={toggleTip} shortcut={toggleShortcut} placement="right">
           <button
             type="button"
             className="icon-rail-btn icon-rail-trigger"
-            onClick={openLeftDrawer}
-            aria-label={t("sidebar.openDrawerTip")}
+            onClick={openSidebarOrDrawer}
+            aria-label={toggleTip}
           >
-            <Icon name="menu" size={15} />
+            <Icon name={onExpand ? "chevronRight" : "menu"} size={15} />
           </button>
         </Tooltip>
 
@@ -108,36 +86,64 @@ export function SidebarIconRail() {
 
         {folders.map((item) => {
           const isActive =
-            workspace.screen === "mail" &&
+            inMail &&
+            !isChatMode &&
             !activeLabelId &&
             !searchQuery &&
             activeFolder === item.id;
           const count = countForFolder(mails, item.id, folderCounts);
           return (
-            <Tooltip
-              key={item.id}
-              label={item.label}
-              badge={count}
-              shortcut={item.shortcut}
-              placement="right"
-            >
-              <button
-                type="button"
-                className={`icon-rail-btn ${isActive ? "active" : ""}`}
-                onClick={() => {
-                  workspace.setScreen("mail");
-                  mailStore.selectFolder(item.id);
-                }}
-                aria-label={item.label}
+            <Fragment key={item.id}>
+              <Tooltip
+                label={item.label}
+                badge={count}
+                shortcut={item.shortcut}
+                placement="right"
               >
-                <Icon name={item.icon} size={15} />
-              </button>
-            </Tooltip>
+                <button
+                  type="button"
+                  className={`icon-rail-btn ${isActive ? "active" : ""}`}
+                  onClick={() => {
+                    chatView?.setViewMode("list");
+                    workspace.setScreen("mail");
+                    mailStore.selectFolder(item.id);
+                  }}
+                  aria-label={item.label}
+                >
+                  <Icon name={item.icon} size={15} />
+                </button>
+              </Tooltip>
+
+              {item.id === "inbox" && chatView && (
+                <Tooltip
+                  label={t("chat.navLabel")}
+                  badge={inboxCount}
+                  shortcut="Alt+V"
+                  placement="right"
+                >
+                  <button
+                    type="button"
+                    className={`icon-rail-btn ${inMail && isChatMode ? "active" : ""}`}
+                    onClick={() => {
+                      workspace.setScreen("mail");
+                      if (NON_CHAT_FOLDERS.includes(activeFolder)) {
+                        mailStore.selectFolder("inbox");
+                      }
+                      chatView.setViewMode("chat");
+                    }}
+                    aria-label={t("chat.navLabel")}
+                  >
+                    <Icon name="chatBubble" size={15} />
+                  </button>
+                </Tooltip>
+              )}
+            </Fragment>
           );
         })}
       </div>
 
       <div className="icon-rail-stack">
+        <CalendarRailEntry />
         {workspace.accounts.length === 0 ? (
           <Tooltip label={t("topbar.addFirstAccountTip")} placement="right">
             <button
@@ -158,7 +164,7 @@ export function SidebarIconRail() {
             <button
               type="button"
               className="icon-rail-accounts-badge"
-              onClick={openLeftDrawer}
+              onClick={openSidebarOrDrawer}
               aria-label={t("sidebar.railSwitchAccountsTip")}
             >
               {t("sidebar.railAccountsCount", {

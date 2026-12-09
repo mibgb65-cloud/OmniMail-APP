@@ -12,9 +12,11 @@
   cursor: pointer;
   flex-shrink: 0;
   overflow: hidden;
+  /* 悬停与选中都用短时长交叉过渡；原先 100ms 近似瞬跳，点选时显得生硬 */
   transition:
-    background var(--dur-instant) var(--ease-standard),
-    border-color var(--dur-instant) var(--ease-standard);
+    background var(--dur-fast) var(--ease-standard),
+    border-color var(--dur-fast) var(--ease-standard),
+    box-shadow var(--dur-fast) var(--ease-standard);
 }
 
 .mail-card:hover {
@@ -106,25 +108,18 @@
 .mail-card-meta-right {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 5px;
   flex-shrink: 0;
-  max-width: 75%;
+  max-width: 56%;
 }
 
 .mail-meta-pill {
-  height: 19px;
+  height: 20px;
   padding: 0 6px;
+  gap: 3px;
   font-size: 11px;
   min-width: 0;
   overflow: hidden;
-}
-
-.mail-summary-badge {
-  flex-shrink: 0;
-  color: var(--brand-ai);
-  font-size: 11px;
-  font-weight: 600;
-  white-space: nowrap;
 }
 
 .source-tag {

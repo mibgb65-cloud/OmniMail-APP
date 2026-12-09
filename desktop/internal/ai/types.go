@@ -27,31 +27,34 @@ type AiDeadlineItem struct {
 }
 
 type AiMailInsight struct {
-	SummaryTitle        string           `json:"summaryTitle"`
-	Summary             string           `json:"summary"`
-	Deadlines           []AiDeadlineItem `json:"deadlines"`
-	DraftTag            string           `json:"draftTag"`
-	DraftReply          string           `json:"draftReply"`
-	SummaryLanguage     string           `json:"summaryLanguage,omitempty"`
-	SourceLanguage      string           `json:"sourceLanguage,omitempty"`
-	DraftLanguage       string           `json:"draftLanguage,omitempty"`
-	DraftTargetLanguage string           `json:"draftTargetLanguage,omitempty"`
-	DraftTone           string           `json:"draftTone,omitempty"`
-	Cached              bool             `json:"cached,omitempty"`
-	ModelName           string           `json:"modelName,omitempty"`
+	SuggestedEvents     []ExtractedCalendarEvent `json:"suggestedEvents,omitempty"`
+	SummaryTitle        string                   `json:"summaryTitle"`
+	Summary             string                   `json:"summary"`
+	Deadlines           []AiDeadlineItem         `json:"deadlines"`
+	DraftTag            string                   `json:"draftTag"`
+	DraftReply          string                   `json:"draftReply"`
+	SummaryLanguage     string                   `json:"summaryLanguage,omitempty"`
+	SourceLanguage      string                   `json:"sourceLanguage,omitempty"`
+	DraftLanguage       string                   `json:"draftLanguage,omitempty"`
+	DraftTargetLanguage string                   `json:"draftTargetLanguage,omitempty"`
+	DraftTone           string                   `json:"draftTone,omitempty"`
+	Cached              bool                     `json:"cached,omitempty"`
+	ModelName           string                   `json:"modelName,omitempty"`
 }
 
 type MailSummaryOptions struct {
-	RequestID      string `json:"requestId"`
-	SourceLanguage string `json:"sourceLanguage"`
-	AutoTriggered  bool   `json:"autoTriggered"`
+	RequestID              string `json:"requestId"`
+	SourceLanguage         string `json:"sourceLanguage"`
+	AutoTriggered          bool   `json:"autoTriggered"`
+	AllowSensitiveOverride bool   `json:"allowSensitiveOverride,omitempty"`
 }
 
 type MailDraftOptions struct {
-	RequestID      string `json:"requestId"`
-	SourceLanguage string `json:"sourceLanguage"`
-	TargetLanguage string `json:"targetLanguage"`
-	Tone           string `json:"tone"`
+	RequestID              string `json:"requestId"`
+	SourceLanguage         string `json:"sourceLanguage"`
+	TargetLanguage         string `json:"targetLanguage"`
+	Tone                   string `json:"tone"`
+	AllowSensitiveOverride bool   `json:"allowSensitiveOverride,omitempty"`
 }
 
 type AiChatTurn struct {
@@ -62,10 +65,11 @@ type AiChatTurn struct {
 }
 
 type AskMailRequest struct {
-	RequestID        string `json:"requestId,omitempty"`
-	MailID           string `json:"mailId"`
-	Question         string `json:"question"`
-	ConsentConfirmed bool   `json:"consentConfirmed"`
+	RequestID              string `json:"requestId,omitempty"`
+	MailID                 string `json:"mailId"`
+	Question               string `json:"question"`
+	ConsentConfirmed       bool   `json:"consentConfirmed"`
+	AllowSensitiveOverride bool   `json:"allowSensitiveOverride,omitempty"`
 }
 
 type ComposeAssistRequest struct {

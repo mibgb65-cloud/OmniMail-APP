@@ -11,6 +11,7 @@ import (
 	"omnimail/internal/ai"
 	"omnimail/internal/contacts"
 	"omnimail/internal/events"
+	"omnimail/internal/mcpserver"
 	"omnimail/internal/musemail"
 	"omnimail/internal/oauth"
 	"omnimail/internal/outbox"
@@ -22,39 +23,63 @@ import (
 
 func main() {
 	args := os.Args[1:]
+	if transferForegroundPermission(args) {
+		return
+	}
 	silent := isSilentAutostart(args)
 	initialIntent := extractLaunchIntent(args)
 
 	store := newDefaultStateStore()
-	_ = ensureDataLayout(store.getDataDir())
 	webviewDir := store.webviewUserDataDir()
-	_ = os.MkdirAll(webviewDir, 0o700)
 
 	bus := events.NewBus()
 	tokenMgr := oauth.NewTokenManager()
 	profMgr := profilemgr.NewManager(store, bus)
+	desktopSvc := NewDesktopService(store, initialIntent)
+	app := newPrimaryDesktopApp(webviewDir, desktopSvc, profMgr)
+	// Wails 在 New 中转发第二实例并退出。此前不能创建数据目录、打开空间或启动后台服务。
+	allowCrossIntegritySingleInstanceMessages()
+	oauth.LoadLocalOAuthEnv()
+	_ = ensureDataLayout(store.getDataDir())
+	_ = os.MkdirAll(webviewDir, 0o700)
+	registerDesktopActivation()
+	stopToastActivator := startDesktopToastActivator(func(invokedArgs string) {
+		desktopSvc.wakeForActivation()
+		if intent := parseToastActivationArg(invokedArgs); intent.OpenMail != nil || intent.WakeOnly {
+			desktopSvc.forwardLaunchIntent(app, intent)
+		}
+	})
 	syncMgr := syncer.NewManager(tokenMgr, bus)
+	syncMgr.SetDiskFreeProbe(func(dir string) uint64 {
+		free, _ := queryVolumeSpace(dir)
+		return free
+	})
 	outboxSched := outbox.NewScheduler(tokenMgr, bus)
 	outboxSched.SetSentHook(contacts.ExtractFromSent)
 
 	pipeline := services.NewMailPipelineCoordinator(profMgr, outboxSched)
+	pipeline.SetCalendarBus(bus)
 	syncMgr.SetPipelineHooks(pipeline)
 	calResponder := services.NewCalendarResponder(outboxSched)
 	aiGateway := ai.NewGateway(bus)
 	musemail.SetEmbeddedAppIconICO(embeddedWindowsICO)
 	museMgr := musemail.NewManager()
 	wbMgr := workbuddymail.NewManager()
+	mcpMgr := mcpserver.NewManager(profMgr, outboxSched, bus)
 
 	profMgr.RegisterHook(syncMgr)
 	profMgr.RegisterHook(outboxSched)
+	profMgr.RegisterHook(&calendarReminderHook{})
 	profMgr.RegisterHook(museMgr)
 	profMgr.RegisterHook(wbMgr)
+	profMgr.RegisterHook(mcpMgr)
 
 	store.SetMigrationHooks(profMgr.PauseForMigration, profMgr.ResumeAfterMigration)
-	_ = profMgr.InitStartup()
 	var closeOnce sync.Once
 	closeAllRuntime := func() {
 		closeOnce.Do(func() {
+			stopToastActivator()
+			mcpMgr.Close()
 			museMgr.Close()
 			wbMgr.Close()
 			profMgr.Close()
@@ -62,11 +87,14 @@ func main() {
 	}
 	defer closeAllRuntime()
 
-	desktopSvc := NewDesktopService(store, initialIntent)
 	desktopSvc.attachUpdaterHooks(bus, closeAllRuntime)
+	bindMcpDesktopRuntime(mcpMgr, desktopSvc, profMgr)
 	profileSvc := services.NewProfileService(profMgr)
 	accountSvc := services.NewAccountService(profMgr, bus, tokenMgr)
 	mailSvc := services.NewMailService(profMgr, bus, tokenMgr)
+	services.RegisterMailImportLifecycleHook(profMgr, mailSvc)
+	otpSvc := services.NewOtpService(mailSvc, app.Clipboard.SetText)
+	services.AttachOtpRuntime(pipeline, bus, app.Clipboard.SetText)
 	composeSvc := services.NewComposeService(profMgr, outboxSched, bus)
 	contactSvc := services.NewContactService(profMgr)
 	ruleSvc := services.NewRuleService(profMgr, bus)
@@ -74,52 +102,28 @@ func main() {
 	diagSvc := services.NewDiagnosticService(profMgr, tokenMgr)
 	museMailSvc := services.NewMuseMailService(profMgr, museMgr)
 	wbMailSvc := services.NewWorkBuddyMailService(profMgr, wbMgr)
+	mcpSvc := services.NewMcpService(profMgr, mcpMgr, bus)
+	agentSvc := services.NewAgentService(profMgr, mcpMgr, bus)
+	services.RegisterAgentLifecycleHook(profMgr, agentSvc)
 
-	var appRef *application.App
-	app := application.New(application.Options{
-		Name:             "OmniMail",
-		Description:      "OmniMail 多源统一邮件桌面工作台",
-		Icon:             embeddedAppIconPNG,
-		FileAssociations: []string{".eml", ".ics"},
-		Assets: application.AssetOptions{
-			Handler: wrapAssetHandler(application.AssetFileServerFS(assets), profMgr),
-		},
-		Services: []application.Service{
-			application.NewService(desktopSvc),
-			application.NewService(profileSvc),
-			application.NewService(accountSvc),
-			application.NewService(mailSvc),
-			application.NewService(composeSvc),
-			application.NewService(contactSvc),
-			application.NewService(ruleSvc),
-			application.NewService(aiSvc),
-			application.NewService(diagSvc),
-			application.NewService(museMailSvc),
-			application.NewService(wbMailSvc),
-		},
-		SingleInstance: &application.SingleInstanceOptions{
-			UniqueID: "com.omnimail.desktop.client",
-			OnSecondInstanceLaunch: func(data application.SecondInstanceData) {
-				if isQuitExistingRequest(data.Args) {
-					desktopSvc.requestQuit()
-					if appRef != nil {
-						appRef.Quit()
-					}
-					return
-				}
-				wakeMainWindow(desktopSvc.mainWindow())
-				emitLaunchIntent(appRef, extractLaunchIntent(data.Args))
-			},
-		},
-		Windows: application.WindowsOptions{
-			DisableQuitOnLastWindowClosed: true,
-			WebviewUserDataPath:           webviewDir,
-		},
-		Mac: application.MacOptions{
-			ApplicationShouldTerminateAfterLastWindowClosed: false,
-		},
-	})
-	appRef = app
+	for _, service := range []application.Service{
+		application.NewService(desktopSvc),
+		application.NewService(profileSvc),
+		application.NewService(accountSvc),
+		application.NewService(mailSvc),
+		application.NewService(otpSvc),
+		application.NewService(composeSvc),
+		application.NewService(contactSvc),
+		application.NewService(ruleSvc),
+		application.NewService(aiSvc),
+		application.NewService(diagSvc),
+		application.NewService(museMailSvc),
+		application.NewService(wbMailSvc),
+		application.NewService(mcpSvc),
+		application.NewService(agentSvc),
+	} {
+		app.RegisterService(service)
+	}
 	bus.BindApp(app)
 
 	prefs := store.readPreferences()
@@ -139,27 +143,37 @@ func main() {
 	desktopSvc.bindRuntime(app, mainWin)
 	services.AttachProfileRuntime(profileSvc, app, mainWin)
 	services.AttachAccountRuntime(accountSvc, app, syncMgr)
+	services.AttachAccountOutbox(accountSvc, outboxSched)
 	services.AttachMailRuntime(mailSvc, app, mainWin, syncMgr, calResponder)
 	services.AttachContactRuntime(contactSvc, app, mainWin)
 	services.AttachDiagnosticRuntime(diagSvc, app, mainWin)
+	services.AttachDiagnosticSnapshots(diagSvc, syncMgr)
 	services.AttachWorkBuddyRuntime(wbMailSvc, app, mainWin)
+	services.AttachAgentRuntime(agentSvc, app, mainWin)
 	attachWindowLifecycle(app, mainWin, desktopSvc, geom, hideBoot)
+	desktopSvc.attachPendingWake(mainWin)
 
 	tray := setupSystemTray(app, desktopSvc, profMgr)
+	shell := newNativeShellCoordinator(app, mainWin, tray, profMgr)
+	profMgr.RegisterHook(shell)
+	shell.AttachEvents(bus, syncMgr)
+	setupPlatformRuntime(app, desktopSvc, shell)
+
+	toastQueue := startSystemToastQueue()
+	defer toastQueue.Stop()
+	services.AttachToastCleaner(mailSvc, toastQueue.ClearPending)
 	bus.Subscribe(func(name string, _ any) {
 		if name == events.ProfileSwitched {
+			toastQueue.ClearPending("")
 			rebuildTrayMenu(app, tray, desktopSvc, profMgr)
 		}
 	})
-	enqueueToast, stopToasts := startSystemToastQueue()
-	defer stopToasts()
-	pipeline.SetNotifier(func(mailID, sender, subject, accountTag string) {
-		enqueueToast("新邮件 · "+sender, accountTag+" · "+subject)
-		bus.Emit(events.DesktopIntent, events.DesktopIntentPayload{Type: "new-mail-toast", Payload: mailID})
-	})
-	syncMgr.SetUnreadCallback(func(unread int) {
-		updateTrayUnreadCount(tray, unread)
-	})
+	pipeline.SetNotifier(toastQueue.NotifyIncoming)
+	if !quitOnly {
+		_ = profMgr.InitStartup()
+		shell.RefreshUnread()
+		rebuildTrayMenu(app, tray, desktopSvc, profMgr)
+	}
 
 	if err := app.Run(); err != nil {
 		log.Fatal(err)

@@ -4,6 +4,7 @@ import { useI18n } from "../../i18n";
 import { parseBackendError } from "../../services/backendClient";
 import { useApp } from "../../state/AppContext";
 import { isWailsDesktop } from "../../state/storageHelpers";
+import { formatPlatformShortcut, isMacClient } from "../../utils/platform";
 import { Icon } from "../common/Icon";
 import { ModalShell } from "../common/ModalShell";
 
@@ -114,7 +115,9 @@ export function DesktopExtrasModal({ tab }: { tab: "tray" | "notifications" }) {
             <span className="row">
               <Icon name="pen" size={14} /> {t("overlays.extrasQuickCompose")}
             </span>
-            <kbd className="kbd">Ctrl N</kbd>
+            <kbd className="kbd">
+              {formatPlatformShortcut("Ctrl N", isMacClient())}
+            </kbd>
           </button>
           <button
             type="button"

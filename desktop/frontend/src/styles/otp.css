@@ -1,0 +1,155 @@
+.otp-actions,
+.otp-floating-header,
+.otp-code-row,
+.otp-quick-copy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.otp-floating-header {
+  flex-wrap: nowrap;
+}
+
+.otp-floating-header .icon-btn {
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+.otp-floating-card {
+  position: fixed;
+  inset: auto 20px 22px auto;
+  z-index: 151;
+  width: min(340px, calc(100vw - 40px));
+  padding: 14px;
+  display: grid;
+  gap: 10px;
+  border: 1px solid var(--border-ai);
+  border-radius: 14px;
+  background: var(--bg-card);
+  box-shadow: var(--shadow-toast);
+  animation: otp-slide 220ms cubic-bezier(0.05, 0.7, 0.1, 1) both;
+}
+
+.otp-floating-card[data-closing="true"] {
+  animation-name: otp-slide-out;
+  pointer-events: none;
+}
+
+@keyframes otp-slide {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes otp-slide-out {
+  to {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+.otp-quick-copy code {
+  font: 700 23px var(--font-mono);
+  color: var(--otp-code-ink);
+  white-space: nowrap;
+}
+
+.otp-quick-copy[data-expired="true"] code {
+  color: var(--text-muted);
+}
+
+.otp-expiry {
+  padding: 3px 7px;
+  border-radius: 999px;
+  color: var(--otp-exp-fg);
+  background: var(--otp-exp-bg);
+  white-space: nowrap;
+  font: 600 11px var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.otp-list {
+  gap: 5px;
+  margin: 4px 0;
+  padding: 3px 6px;
+  border-radius: 8px;
+  width: fit-content;
+  background: var(--bg-ai-surface);
+}
+
+.otp-list[data-expired="true"] {
+  background: var(--bg-subtle);
+}
+
+.otp-list code {
+  font-size: 12px;
+}
+
+.otp-copy-button {
+  transition:
+    color 150ms cubic-bezier(0.2, 0, 0, 1),
+    background-color 150ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.otp-floating {
+  display: grid;
+}
+
+.otp-floating code {
+  font-size: 32px;
+  letter-spacing: 0.03em;
+}
+
+.otp-reader-banner {
+  margin: 10px 0;
+  padding: 8px 12px;
+  background: var(--bg-ai-surface);
+  border: 1px solid var(--border-ai);
+  border-radius: 9px;
+}
+
+.otp-copy-success,
+.otp-copy-error {
+  font-size: 12px;
+  color: var(--status-success);
+}
+
+.otp-copy-error {
+  color: var(--status-danger);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .otp-floating-card {
+    animation: otp-fade-in 100ms linear both;
+  }
+
+  .otp-floating-card[data-closing="true"] {
+    animation: otp-fade-out 100ms linear both;
+  }
+
+  .otp-copy-button {
+    transition: opacity 100ms linear;
+  }
+}
+
+@keyframes otp-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes otp-fade-out {
+  to {
+    opacity: 0;
+  }
+}

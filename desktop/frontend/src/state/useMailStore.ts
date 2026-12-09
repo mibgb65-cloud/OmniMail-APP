@@ -8,16 +8,19 @@ import {
   type AdvancedSearchCriteria,
 } from "./mailFilter";
 import { formatListScopeKey } from "./mailListLoadingPolicy";
-import { previewMail, shouldReloadOnMailDelta } from "./mailReadingPolicy";
+import { useNotificationMailSelection } from "./useNotificationMailSelection";
+import { previewMail } from "./mailReadingPolicy";
 import { isWailsDesktop } from "./storageHelpers";
 import { useMailLabels } from "./useMailLabels";
 import { useMailMutations } from "./useMailMutations";
 import { useMailPages } from "./useMailPages";
+import { useMailReloadEffects } from "./useMailReloadEffects";
 import { useMailReaderEffects } from "./useMailReaderEffects";
+import { createMailScopeActions } from "./mailScopeActions";
 
 export type { AdvancedSearchCriteria };
 
-export function useMailStore(blockRemoteImages: boolean) {
+export function useMailStore(blockRemoteImages: boolean, listActive = true) {
   const [mails, setMails] = useState<MailItem[]>(() =>
     isWailsDesktop() ? [] : INITIAL_MAILS,
   );
@@ -32,76 +35,79 @@ export function useMailStore(blockRemoteImages: boolean) {
     isWailsDesktop() ? "" : "mail-1",
   );
   const [checkedIds, setCheckedIds] = useState<string[]>([]);
-  const labelActions = useMailLabels(mails, setMails, setActiveLabelId);
-
-  const buildQuery = useCallback(
-    (cursor = "") =>
-      buildBackendSearchQuery(
-        {
-          searchQuery,
-          activeFolder,
-          activeAccountId,
-          activeLabelId,
-          filterTab,
-          advSearch,
-        },
-        cursor,
-      ),
-    [
-      activeAccountId,
-      activeFolder,
-      activeLabelId,
-      advSearch,
-      filterTab,
-      searchQuery,
-    ],
-  );
 
   const backfillCtx = useMemo(
     () => ({ activeFolder, activeLabelId, filterTab, searchQuery, advSearch }),
     [activeFolder, activeLabelId, advSearch, filterTab, searchQuery],
   );
+  const buildQuery = useCallback(
+    (cursor = "") =>
+      buildBackendSearchQuery({ ...backfillCtx, activeAccountId }, cursor),
+    [activeAccountId, backfillCtx],
+  );
   const {
     listArrivals: { deferMailDelta, ...listScroll },
     loaded,
     refreshCounts,
+    markListStale,
+    setLabelCounts,
     resetPages,
     ...pageFields
-  } = useMailPages(buildQuery, activeAccountId, backfillCtx, mails, setMails);
-  const { reloadMessages } = pageFields;
-  const [demoRead, setDemoRead] = useState<{
-    scope: typeof buildQuery;
-    ids: Set<string>;
-  }>();
-  const rememberRead = useCallback(
-    (ids: string[]) => {
-      if (isWailsDesktop() || filterTab !== "unread") return;
-      setDemoRead((previous) => ({
-        scope: buildQuery,
-        ids: new Set([
-          ...(previous?.scope === buildQuery ? previous.ids : []),
-          ...ids,
-        ]),
-      }));
-    },
-    [buildQuery, filterTab],
+  } = useMailPages(
+    buildQuery,
+    activeAccountId,
+    backfillCtx,
+    mails,
+    setMails,
+    listActive,
   );
-  const refreshAfterMailDelta = (addedIds: readonly string[] = []) => {
-    const wouldReload = shouldReloadOnMailDelta(filterTab);
-    if (deferMailDelta(addedIds, mails, wouldReload) || !wouldReload)
-      void refreshCounts();
-    else void reloadMessages();
-  };
-  const refreshUnreadView = useCallback(() => {
-    if (filterTab !== "unread") return;
-    setDemoRead(undefined);
-    void reloadMessages();
-  }, [filterTab, reloadMessages]);
+  const labelActions = useMailLabels(
+    mails,
+    setMails,
+    setActiveLabelId,
+    setLabelCounts,
+    refreshCounts,
+  );
+  const { reloadMessages, refreshHistoryWindow } = pageFields;
+  const effects = useMailReloadEffects({
+    buildQuery,
+    activeAccountId,
+    backfillCtx,
+    mails,
+    listActive,
+    markListStale,
+    deferMailDelta,
+    refreshCounts,
+    reloadMessages,
+    refreshHistoryWindow,
+  });
+  const { clearRememberedRead } = effects;
+  const notification = useNotificationMailSelection({
+    mails,
+    loaded,
+    activeFolder,
+    activeAccountId,
+    activeLabelId,
+    filterTab,
+    searchQuery,
+    advSearch,
+    selectedMailId,
+    setActiveFolder,
+    setActiveAccountId,
+    setActiveLabelId,
+    setFilterTab,
+    setSearchQuery,
+    setAdvSearch,
+    setSelectedMailId,
+    setCheckedIds,
+    setMails,
+    resetPages,
+    reloadMessages,
+  });
+  const clearNotification = notification.clear;
 
   const filteredMails = isWailsDesktop()
-    ? loaded
-      ? mails
-      : []
+    ? notification.visibleMails
     : filterMailList({
         mails,
         searchQuery,
@@ -110,15 +116,21 @@ export function useMailStore(blockRemoteImages: boolean) {
         activeLabelId,
         filterTab,
         advSearch,
-        readInView: demoRead?.scope === buildQuery ? demoRead.ids : undefined,
+        readInView: effects.readInView,
       });
 
-  const selectedMail = previewMail(
-    isWailsDesktop() && !loaded ? [] : mails,
-    filteredMails,
-    selectedMailId,
+  const selectedMail = notification.pinned
+    ? filteredMails[0]
+    : previewMail(
+        isWailsDesktop() && !loaded ? [] : mails,
+        filteredMails,
+        selectedMailId,
+      );
+  useMailReaderEffects(
+    notification.pinned ? null : selectedMail,
+    blockRemoteImages,
+    setMails,
   );
-  useMailReaderEffects(selectedMail, blockRemoteImages, setMails);
   const mutations = useMailMutations(
     mails,
     setMails,
@@ -126,12 +138,12 @@ export function useMailStore(blockRemoteImages: boolean) {
     setSelectedMailId,
     activeFolder,
     refreshCounts,
-    rememberRead,
+    effects.rememberRead,
   );
 
   const resetMailState = useCallback(() => {
     setMails(isWailsDesktop() ? [] : INITIAL_MAILS);
-    resetPages();
+    resetPages(true);
     setActiveFolder("inbox");
     setActiveAccountId(null);
     setActiveLabelId(null);
@@ -139,38 +151,21 @@ export function useMailStore(blockRemoteImages: boolean) {
     setFilterTab("all");
     setAdvSearch(EMPTY_ADV_SEARCH);
     setSelectedMailId("");
-    setDemoRead(undefined);
+    clearNotification();
+    clearRememberedRead();
     setCheckedIds([]);
     void labelActions.reloadLabels();
-  }, [labelActions, resetPages]);
-
-  const selectFolder = (f: FolderId) => {
-    setActiveFolder(f);
-    setActiveLabelId(null);
-    setSearchQuery("");
-    setCheckedIds([]);
-  };
-  const selectAccount = (id: string | null) => {
-    setActiveAccountId((p) => (p === id ? null : id));
-    setCheckedIds([]);
-  };
-  const setAccountFilter = (id: string | null) => {
-    setActiveAccountId(id);
-    setCheckedIds([]);
-  };
-  const selectLabel = (id: string) => {
-    setActiveLabelId((p) => (p === id ? null : id));
-    setSearchQuery("");
-    setCheckedIds([]);
-  };
+  }, [labelActions, clearNotification, clearRememberedRead, resetPages]);
 
   return {
     mails,
     setMails,
     ...pageFields,
-    listScopeKey: formatListScopeKey(activeAccountId, backfillCtx),
-    refreshAfterMailDelta,
-    refreshUnreadView,
+    isInitialLoading: pageFields.isInitialLoading && !notification.pinned,
+    notificationActions: notification.actions,
+    listScopeKey: `${formatListScopeKey(activeAccountId, backfillCtx)}|${notification.scrollKey}`,
+    refreshAfterMailDelta: effects.refreshAfterMailDelta,
+    refreshUnreadView: effects.refreshUnreadView,
     resetMailState,
     filteredMails,
     selectedMail,
@@ -188,10 +183,13 @@ export function useMailStore(blockRemoteImages: boolean) {
     listScope: buildQuery,
     listScroll,
     checkedIds,
-    selectFolder,
-    selectAccount,
-    setAccountFilter,
-    selectLabel,
+    ...createMailScopeActions({
+      setActiveFolder,
+      setActiveAccountId,
+      setActiveLabelId,
+      setSearchQuery,
+      setCheckedIds,
+    }),
     ...mutations,
     ...labelActions,
   };

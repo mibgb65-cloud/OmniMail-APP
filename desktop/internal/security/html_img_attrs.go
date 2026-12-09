@@ -109,10 +109,14 @@ func replaceAttrSpan(tag string, start, end int, replacement string) string {
 	return tag[:start] + replacement + tag[end:]
 }
 
-// sanitizeRemoteImageURL 统一解码、剥离首尾异常残留引号并严格校验 http/https 外链 URL。
+// sanitizeRemoteImageURL 对 HTML 属性中的外链图片地址做单次反转义并规范化校验。
 func sanitizeRemoteImageURL(raw string) (string, bool) {
-	s := strings.TrimSpace(html.UnescapeString(raw))
-	s = strings.Trim(s, `"'`)
+	return normalizeDecodedRemoteImageURL(html.UnescapeString(raw))
+}
+
+// normalizeDecodedRemoteImageURL 对已反转义的 http/https 外链图片 URL 做规范化与安全编码（不重复反转义，避免破坏 &reg/&copy 等查询参数）。
+func normalizeDecodedRemoteImageURL(raw string) (string, bool) {
+	s := strings.Trim(strings.TrimSpace(raw), `"'`)
 	s = strings.TrimSpace(s)
 	if s == "" {
 		return "", false
@@ -120,8 +124,14 @@ func sanitizeRemoteImageURL(raw string) (string, bool) {
 	if strings.HasPrefix(s, "//") {
 		s = "https:" + s
 	}
-	if strings.ContainsAny(s, " \t\r\n\"'<>()\\") {
-		return "", false
+	for i := 0; i < len(s); i++ {
+		c := s[i]
+		if c < 0x20 || c == 0x7f || c == '"' || c == '\'' || c == '<' || c == '>' || c == '\\' {
+			return "", false
+		}
+	}
+	if strings.ContainsAny(s, " ()") {
+		s = strings.NewReplacer(" ", "%20", "(", "%28", ")", "%29").Replace(s)
 	}
 	u, err := url.Parse(s)
 	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {

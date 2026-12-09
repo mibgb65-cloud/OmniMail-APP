@@ -1,7 +1,11 @@
 import { useI18n, type TranslationKey } from "../../i18n";
-import { resolveAccountActionOverlay } from "../../state/accountSyncState";
+import {
+  formatAccountSyncReason,
+  isAccountProxyUnreachable,
+  resolveAccountActionOverlay,
+} from "../../state/accountSyncState";
 import { useApp } from "../../state/AppContext";
-import type { EmailAccount } from "../../types/account";
+import { isLocalArchiveAccount, type EmailAccount } from "../../types/account";
 import { resolveSidebarAccountTitle } from "../../utils/accountDisplay";
 import { Icon } from "../common/Icon";
 import { ProviderIcon } from "../common/ProviderIcon";
@@ -35,23 +39,31 @@ export function SidebarAccountRow({
   const isError = acc.status === "error";
   const isAuth = acc.status === "auth-expired";
   const hasIssue = isError || isAuth;
+  const proxyBlocked = isAccountProxyUnreachable(acc);
+  const isLocalArchive = isLocalArchiveAccount(acc);
   const displayTitle = resolveSidebarAccountTitle(acc, lang);
-  const statusLabel = t(STATUS_KEYS[acc.status] ?? "sidebar.statusError");
-  const subText = isAuth
-    ? t("topbar.sidebarSubAuthExpired", {
-        time: formatTime(acc.lastSyncedAt),
-      })
-    : isError
-      ? t("topbar.sidebarSubBlocked", {
-          time: formatTime(acc.lastSyncedAt),
-        })
-      : acc.email;
+  const statusLabel = isLocalArchive
+    ? t("mailImport.localArchiveBadge")
+    : t(STATUS_KEYS[acc.status] ?? "sidebar.statusError");
+  const subText = isLocalArchive
+    ? t("mailImport.localArchiveBadge")
+    : proxyBlocked
+      ? t("networkProxy.accountPaused")
+      : isAuth
+        ? t("topbar.sidebarSubAuthExpired", {
+            time: formatTime(acc.lastSyncedAt),
+          })
+        : isError
+          ? t("topbar.sidebarSubBlocked", {
+              time: formatTime(acc.lastSyncedAt),
+            })
+          : acc.email;
 
   return (
     <Tooltip
       label={
         acc.lastError && hasIssue
-          ? `${displayTitle} · ${acc.lastError}`
+          ? `${displayTitle} · ${formatAccountSyncReason(acc, lang)}`
           : `${displayTitle} · ${acc.email} · ${statusLabel}`
       }
       badge={acc.unreadCount}
@@ -102,19 +114,28 @@ export function SidebarAccountRow({
               e.stopPropagation();
               onNavigate?.();
               workspace.setOverlay(
-                resolveAccountActionOverlay(
-                  acc,
-                  isAuth ? "reauth" : "diagnostics",
-                ),
+                proxyBlocked
+                  ? {
+                      type: "settings",
+                      tab: "accounts",
+                      accountId: acc.id,
+                      focusProxy: true,
+                    }
+                  : resolveAccountActionOverlay(
+                      acc,
+                      isAuth ? "reauth" : "diagnostics",
+                    ),
               );
             }}
           >
             <span className="account-issue-dot" aria-hidden="true" />
             <span>
               {t(
-                isAuth
-                  ? "topbar.sidebarPillReconnect"
-                  : "topbar.sidebarPillDiagnose",
+                proxyBlocked
+                  ? "networkProxy.configureAccountProxy"
+                  : isAuth
+                    ? "topbar.sidebarPillReconnect"
+                    : "topbar.sidebarPillDiagnose",
               )}
             </span>
           </button>

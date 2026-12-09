@@ -19,7 +19,7 @@ func (g *Gateway) ReadMailInsight(ctx context.Context, sess *profilemgr.Session,
 		return nil, nil, apperr.New(apperr.CodeInvalidInput, "邮件 ID 无效")
 	}
 	// 缓存只读不外发，无需确认，但不应展示后来被标记为禁读的邮件结果。
-	if _, err := loadGuardedMail(ctx, sess.DB, config.LoadProfileSettings(sess.ProfileDir), mailID, false); err != nil {
+	if _, err := loadGuardedMail(ctx, sess.DB, config.LoadProfileSettings(sess.ProfileDir), mailID, false, false); err != nil {
 		return nil, nil, err
 	}
 	return g.GetCachedInsight(ctx, sess.DB, mailID)
@@ -40,7 +40,7 @@ func (g *Gateway) GetCachedInsight(ctx context.Context, db *sql.DB, mailID strin
 	var ins AiMailInsight
 	// 只有聊天记录的行使用 {} 占位，不能误判为已生成过摘要。
 	if json.Unmarshal([]byte(insightJ), &ins) != nil ||
-		(ins.SummaryTitle == "" && ins.Summary == "" && ins.DraftReply == "" && len(ins.Deadlines) == 0) {
+		(ins.SummaryTitle == "" && ins.Summary == "" && ins.DraftReply == "" && len(ins.Deadlines) == 0 && len(ins.SuggestedEvents) == 0) {
 		return nil, turns, nil
 	}
 	ins.Cached = true

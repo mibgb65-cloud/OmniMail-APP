@@ -7,50 +7,12 @@ import (
 	"strings"
 )
 
-func GetFolderCounts(db *sql.DB, accountID string) (FolderCounts, error) {
-	out := FolderCounts{Counts: make(map[string]int), Totals: make(map[string]int)}
-	accID := strings.TrimSpace(accountID)
-	accFilter, args := "", []any(nil)
-	if accID != "" {
-		accFilter, args = " WHERE account_id = ?", []any{accID}
-	}
-	rows, err := db.Query(`SELECT folder, COUNT(1) AS total, SUM(CASE WHEN is_unread = 1 THEN 1 ELSE 0 END) AS unread FROM messages`+accFilter+` GROUP BY folder`, args...)
-	if err != nil {
-		return out, err
-	}
-	for rows.Next() {
-		var f string
-		var tot, unr int
-		if rows.Scan(&f, &tot, &unr) == nil {
-			out.Totals[f] = tot
-			if f == "drafts" || f == "outbox" || f == "scheduled" || f == "snoozed" {
-				out.Counts[f] = tot
-			} else {
-				out.Counts[f] = unr
-			}
-		}
-	}
-	_ = rows.Close()
-
-	starSQL := `SELECT COUNT(1) FROM messages WHERE is_starred = 1 AND folder NOT IN ('trash', 'spam')`
-	if accID != "" {
-		starSQL += ` AND account_id = ?`
-	}
-	var starred int
-	_ = db.QueryRow(starSQL, args...).Scan(&starred)
-	out.Counts["starred"], out.Totals["starred"] = starred, starred
-
-	var localDrafts int
-	_ = db.QueryRow(`SELECT COUNT(1) FROM drafts`+accFilter, args...).Scan(&localDrafts)
-	if localDrafts > out.Counts["drafts"] {
-		out.Counts["drafts"] = localDrafts
-	}
-	return out, nil
-}
-
 func buildMessageWhere(q MailSearchQuery) (string, []any) {
 	parsed := ParseKeywordOperators(q.Keyword)
 	ftsExpr, shortTerms := SplitTermsForFTS(parsed.FreeTerms)
+	if q.MetadataOnly {
+		ftsExpr, shortTerms = "", parsed.FreeTerms
+	}
 
 	var wheres []string
 	var args []any
@@ -121,8 +83,14 @@ func buildMessageWhere(q MailSearchQuery) (string, []any) {
 	}
 	for _, st := range shortTerms {
 		like := "%" + st + "%"
-		wheres = append(wheres, "(m.subject LIKE ? OR m.sender_name LIKE ? OR m.sender_email LIKE ? OR m.body_text LIKE ?)")
-		args = append(args, like, like, like, like)
+		if q.MetadataOnly {
+			like = "%" + strings.NewReplacer(`\`, `\\`, "%", `\%`, "_", `\_`).Replace(st) + "%"
+			wheres = append(wheres, `(m.subject LIKE ? ESCAPE '\' OR m.sender_name LIKE ? ESCAPE '\' OR m.sender_email LIKE ? ESCAPE '\')`)
+			args = append(args, like, like, like)
+		} else {
+			wheres = append(wheres, "(m.subject LIKE ? OR m.sender_name LIKE ? OR m.sender_email LIKE ? OR m.body_text LIKE ?)")
+			args = append(args, like, like, like, like)
+		}
 	}
 
 	whereSQL := ""
@@ -135,7 +103,9 @@ func buildMessageWhere(q MailSearchQuery) (string, []any) {
 func ListMessages(db *sql.DB, q MailSearchQuery, blockRemoteImages bool) (MessageListPage, error) {
 	whereSQL, args := buildMessageWhere(q)
 	var total int
-	_ = db.QueryRow("SELECT COUNT(1) FROM messages m"+whereSQL, args...).Scan(&total)
+	if err := db.QueryRow("SELECT COUNT(1) FROM messages m"+whereSQL, args...).Scan(&total); err != nil {
+		return MessageListPage{}, err
+	}
 
 	if parts := strings.SplitN(strings.TrimSpace(q.Cursor), ":", 2); len(parts) == 2 {
 		if curTs, err := strconv.ParseInt(parts[0], 10, 64); err == nil {
@@ -159,18 +129,23 @@ func ListMessages(db *sql.DB, q MailSearchQuery, blockRemoteImages bool) (Messag
 	if err != nil {
 		return MessageListPage{}, err
 	}
+	defer rows.Close()
 	var ids []string
 	var lastTs int64
 	var lastID string
 	for rows.Next() {
 		var id string
 		var ts int64
-		if rows.Scan(&id, &ts) == nil {
-			ids = append(ids, id)
-			if len(ids) <= limit {
-				lastTs, lastID = ts, id
-			}
+		if err := rows.Scan(&id, &ts); err != nil {
+			return MessageListPage{}, err
 		}
+		ids = append(ids, id)
+		if len(ids) <= limit {
+			lastTs, lastID = ts, id
+		}
+	}
+	if err := rows.Err(); err != nil {
+		return MessageListPage{}, err
 	}
 	_ = rows.Close()
 
@@ -179,13 +154,14 @@ func ListMessages(db *sql.DB, q MailSearchQuery, blockRemoteImages bool) (Messag
 		ids = ids[:limit]
 		nextCursor = fmt.Sprintf("%d:%s", lastTs, lastID)
 	}
-	items := make([]MailItemDTO, 0, len(ids))
-	for _, id := range ids {
-		if item, err := GetMessageItem(db, id, false, blockRemoteImages); err == nil {
-			items = append(items, item)
-		}
+	items, err := loadMessageListItems(db, ids, blockRemoteImages)
+	if err != nil {
+		return MessageListPage{}, err
 	}
-	remote := computePageRemoteMore(db, q)
+	remote, err := computePageRemoteMore(db, q)
+	if err != nil {
+		return MessageListPage{}, err
+	}
 	return MessageListPage{
 		Items: items, NextCursor: nextCursor, TotalCount: total,
 		HasRemoteMore: remote.HasRemoteMore, RemoteTotalCount: remote.RemoteTotalCount,

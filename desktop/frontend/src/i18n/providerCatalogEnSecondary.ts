@@ -4,6 +4,21 @@ import type { ProviderLocaleCopy } from "./providerCatalogEnPrimary.ts";
 export const EN_PROVIDERS_SECONDARY: Partial<
   Record<ProviderId, ProviderLocaleCopy>
 > = {
+  jmap: {
+    name: "Custom JMAP server",
+    subtitle: "For Stalwart, Cyrus, and self-hosted mail",
+    domainHint: "JMAP · RFC 8620 / 8621",
+    emailPlaceholder: "name@example.com",
+    badgeText: "JMAP protocol",
+    guideTitle: "Connect a custom JMAP server",
+    guideSummary:
+      "Use the token or username and password provided by your server.",
+    steps: [
+      "Make sure JMAP Mail is enabled on the server.",
+      "Select an authentication method and enter your credentials.",
+      "Leave the endpoint empty for discovery, or enter the server's HTTPS Session URL.",
+    ],
+  },
   nevermail: {
     name: "Naver Mail",
     subtitle: "Naver Mail (@naver.com)",

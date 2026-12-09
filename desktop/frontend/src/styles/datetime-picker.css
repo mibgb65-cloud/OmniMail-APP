@@ -28,7 +28,7 @@
 .dt-picker-popover {
   position: fixed;
   z-index: 125;
-  width: 256px;
+  width: 276px;
   padding: 12px;
   border-radius: 12px;
   background: var(--bg-popover);
@@ -86,33 +86,48 @@
   font-weight: 700;
 }
 
-.dt-time-bar {
+.dt-time-section {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
+  flex-direction: column;
+  gap: 6px;
   padding-top: 8px;
   border-top: 1px solid var(--border-default);
 }
 
-.dt-time-chips {
+.dt-quick-chips {
   display: flex;
-  gap: 4px;
+  gap: 3px;
   flex-wrap: wrap;
 }
 
-.dt-time-chip {
-  height: 24px;
-  padding: 0 7px;
+.dt-slot-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 3px;
+  max-height: 92px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.dt-time-chip,
+.dt-slot-btn {
+  height: 23px;
+  padding: 0 5px;
   border-radius: 6px;
   border: 1px solid var(--border-default);
   background: var(--bg-surface);
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: 10.5px;
   color: var(--text-body);
 }
 
-.dt-time-chip.active {
+.dt-slot-btn:hover,
+.dt-time-chip:hover {
+  background: var(--bg-popover-hover);
+}
+
+.dt-time-chip.active,
+.dt-slot-btn.active {
   background: var(--bg-selected);
   border-color: var(--border-selected);
   color: var(--brand-accent);

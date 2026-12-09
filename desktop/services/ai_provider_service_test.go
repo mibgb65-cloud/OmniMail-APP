@@ -103,4 +103,11 @@ func TestAiProviderSaveIgnoresSuppliedPresetBaseURL(t *testing.T) {
 	if err != nil || res.AiBaseURL != config.AiPresetBaseURL("deepseek") {
 		t.Fatalf("保存官方配置时必须固化官方地址：%v", err)
 	}
+
+	lanRes, err := svc.SaveAiProviderConfig(ai.SaveConfigRequest{
+		Provider: "custom", BaseURL: "http://192.168.1.20:3000/v1/", Model: "qwen2.5:14b", APIKey: "lan-gateway-key",
+	})
+	if err != nil || lanRes.AiBaseURL != "http://192.168.1.20:3000/v1" || lanRes.AiApiKeyMasked == "" {
+		t.Fatalf("非本机 HTTP 自定义网关应支持加密保存 API 密钥：%v %+v", err, lanRes)
+	}
 }

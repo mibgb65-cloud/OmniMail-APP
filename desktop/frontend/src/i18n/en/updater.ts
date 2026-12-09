@@ -1,4 +1,5 @@
 import type { updater as zhUpdater } from "../zh/updater.ts";
+import { updaterLinux } from "./updaterLinux.ts";
 
 export const updater = {
   chipNewVersion: "New {version}",
@@ -80,9 +81,9 @@ export const updater = {
   aboutAutoCheckTitle: "Check for updates automatically on launch",
   aboutAutoCheckDesc:
     "Checks quietly 10s after launch and every 12 hours without interrupting your workflow",
-  aboutChannelTitle: "Update channel preference",
+  aboutChannelTitle: "Update channel preference (GitHub Releases feed)",
   aboutChannelDesc:
-    "Applies to the next scheduled check or manual Check for updates",
+    "Independent of the installed build track above; prerelease builds include Beta by default for smooth upgrades",
   aboutChannelStable: "Stable only",
   aboutChannelBeta: "Include Beta builds",
   aboutSecurityTitle: "Cryptographic verification & silent upgrade",
@@ -91,6 +92,7 @@ export const updater = {
   aboutSecurityBadge: "SHA-256 Enforced",
 
   aboutLinksCardTitle: "Legal, Open Source & Diagnostics",
+  aboutOfficialWebsiteBtn: "Official Website",
   aboutGithubReleasesBtn: "GitHub Releases",
   aboutTermsCleanBtn: "Terms of Service",
   aboutPrivacyCleanBtn: "Privacy Policy",
@@ -100,4 +102,32 @@ export const updater = {
   modalManualInstallBtn: "Interactive Wizard",
   modalOpenDownloadDirBtn: "Open Download Folder",
   modalErrorRetryBtn: "Retry Check",
+
+  macOpenDmgBtn: "Open DMG Installer",
+  macRevealInFinderBtn: "Show in Finder",
+  macReadyStage:
+    "SHA-256 verified — open DMG and drag to Applications to upgrade",
+  macPopSilentHint:
+    "Downloads and verifies SHA-256 in the background, then mounts the DMG so you can drag OmniMail.app to Applications",
+  macChipReadyWide: "Verified · Open DMG",
+  macChipReadyLaptop: "Open DMG",
+  macChipTooltipReady:
+    "{version} passed SHA-256 check · Click to open DMG installer",
+  macToastReadyTitle: "{version} Universal DMG verified",
+  macToastReadyDetail:
+    "Click “Open DMG Installer” in the top bar or About settings and drag to Applications",
+  macAboutStatusReady: "DMG Ready",
+  macAboutCardBannerReady:
+    "{version} passed strict SHA-256 check — open DMG and drag to Applications to upgrade",
+  macAboutSecurityDesc:
+    "Streams Universal DMG over trusted HTTPS and verifies SHA256SUMS.txt; upgrading preserves all local workspaces and Keychain credentials",
+  macUpgradeStepsTitle: "3-Step macOS Upgrade Guide",
+  macUpgradeStep1:
+    "Click “Open DMG Installer” below to mount the verified disk image;",
+  macUpgradeStep2:
+    "Quit OmniMail (⌘Q), then drag OmniMail.app into Applications and choose “Replace”;",
+  macUpgradeStep3:
+    "Relaunch OmniMail — all local workspaces and caches under ~/Library/Application Support/OmniMail remain intact.",
+
+  ...updaterLinux,
 } satisfies typeof zhUpdater;

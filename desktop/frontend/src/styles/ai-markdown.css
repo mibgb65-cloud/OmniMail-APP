@@ -19,6 +19,84 @@
   margin: 0 0 0.55em;
 }
 
+.ai-markdown-table-wrap {
+  max-width: 100%;
+  overflow-x: auto;
+  margin: 0 0 0.65em;
+  border: 1px solid var(--border-default);
+  border-radius: 8px;
+  background: var(--bg-card);
+}
+
+.ai-markdown table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  line-height: 1.5;
+  text-align: left;
+}
+
+.ai-markdown :is(th, td) {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--border-default);
+  border-inline-end: 1px solid
+    color-mix(in srgb, var(--border-default) 70%, transparent);
+  vertical-align: top;
+  overflow-wrap: break-word;
+  min-width: 56px;
+}
+
+.ai-markdown :is(th, td):last-child {
+  border-inline-end: none;
+}
+
+.ai-markdown th {
+  background: var(--bg-surface);
+  font-weight: 600;
+  color: var(--text-ink);
+  white-space: nowrap;
+}
+
+.ai-markdown tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.ai-markdown hr {
+  border: none;
+  border-top: 1px solid var(--border-default);
+  margin: 0.7em 0;
+}
+
+.ai-markdown del {
+  color: var(--text-muted);
+}
+
+.ai-markdown li.task-list-item {
+  list-style: none;
+  margin-inline-start: -1.1em;
+}
+
+.ai-md-task-box {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 13px;
+  height: 13px;
+  margin-inline-end: 6px;
+  border-radius: 3px;
+  border: 1px solid var(--border-strong);
+  font-size: 9px;
+  line-height: 1;
+  vertical-align: -1px;
+  color: transparent;
+}
+
+.ai-md-task-box.is-checked {
+  background: var(--brand-accent);
+  border-color: var(--brand-accent);
+  color: #ffffff;
+}
+
 .ai-markdown > :last-child {
   margin-bottom: 0;
 }

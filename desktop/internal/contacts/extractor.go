@@ -8,26 +8,11 @@ import (
 	"time"
 
 	"omnimail/internal/mailproto"
+	"omnimail/internal/mailsignal"
 )
 
-var automatedPrefixes = []string{
-	"noreply", "no-reply", "no_reply", "donotreply", "do-not-reply",
-	"mailer-daemon", "postmaster", "bounce", "bounces", "notification", "notifications",
-}
-
 func IsAutomatedAddress(email string) bool {
-	low := strings.ToLower(strings.TrimSpace(email))
-	at := strings.IndexByte(low, '@')
-	if at <= 0 {
-		return true
-	}
-	local := low[:at]
-	for _, p := range automatedPrefixes {
-		if local == p || strings.HasPrefix(local, p+"+") || strings.HasPrefix(local, p+"-") {
-			return true
-		}
-	}
-	return false
+	return mailsignal.IsAutomatedAddress(email)
 }
 
 // ExtractFromMessage 从新入库邮件中自动提取往来联系人（绝不覆盖用户手动编辑记录）。

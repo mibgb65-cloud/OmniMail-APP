@@ -33,15 +33,22 @@ type AutoReplyConfig struct {
 }
 
 type AppSettings struct {
+	OtpSettings
+	ProxyMode                  string `json:"proxyMode"`
+	ProxyProtocol              string `json:"proxyProtocol"`
+	ProxyAddress               string `json:"proxyAddress"`
 	Theme                      string `json:"theme"`
 	ThemePreference            string `json:"themePreference"`
 	Language                   string `json:"language"`
 	Density                    string `json:"density"`
+	MailListStyle              string `json:"mailListStyle,omitempty"`
 	FontSize                   string `json:"fontSize"`
 	LaunchAtStartup            bool   `json:"launchAtStartup"`
 	SilentStartToTray          bool   `json:"silentStartToTray"`
 	CloseToTray                bool   `json:"closeToTray"`
 	ShowDesktopNotifications   bool   `json:"showDesktopNotifications"`
+	CalendarReminders          bool   `json:"calendarReminders"`
+	CalendarCountdown          bool   `json:"calendarCountdown"`
 	NotificationPermission     string `json:"notificationPermission"`
 	SyncIntervalMinutes        int    `json:"syncIntervalMinutes"`
 	OfflineRetentionDays       int    `json:"offlineRetentionDays"`
@@ -69,20 +76,40 @@ type AppSettings struct {
 	LocalEncryptionEnabled        bool            `json:"localEncryptionEnabled"`
 	AutoReply                     AutoReplyConfig `json:"autoReply"`
 	AttachmentCacheLimitGb        float64         `json:"attachmentCacheLimitGb"`
+	McpEnabled                    bool            `json:"mcpEnabled"`
+	McpPort                       int             `json:"mcpPort"`
+	McpPaused                     bool            `json:"mcpPaused"`
+	AgentActiveEngine             string          `json:"agentActiveEngine"`
+	AgentDefaultCliEngine         string          `json:"agentDefaultCliEngine"`
+	AgentCredentialMode           string          `json:"agentCredentialMode"`
+	AgentKnowledgeDir             string          `json:"agentKnowledgeDir"`
+	AgentCodexModel               string          `json:"agentCodexModel"`
+	AgentClaudeModel              string          `json:"agentClaudeModel"`
+	AgentAgyModel                 string          `json:"agentAgyModel"`
+	AgentCodebuddyModel           string          `json:"agentCodebuddyModel"`
+	AgentCodebuddyAuthMode        string          `json:"agentCodebuddyAuthMode"`
+	AgentCodebuddyEndpoint        string          `json:"agentCodebuddyEndpoint"`
 	OAuthGoogleClientID           string          `json:"oauthGoogleClientId,omitempty"`
 	OAuthOutlookClientID          string          `json:"oauthOutlookClientId,omitempty"`
 }
 
 type AppSettingsPatch struct {
+	OtpSettingsPatch
+	ProxyMode                     *string          `json:"proxyMode,omitempty"`
+	ProxyProtocol                 *string          `json:"proxyProtocol,omitempty"`
+	ProxyAddress                  *string          `json:"proxyAddress,omitempty"`
 	Theme                         *string          `json:"theme,omitempty"`
 	ThemePreference               *string          `json:"themePreference,omitempty"`
 	Language                      *string          `json:"language,omitempty"`
 	Density                       *string          `json:"density,omitempty"`
+	MailListStyle                 *string          `json:"mailListStyle,omitempty"`
 	FontSize                      *string          `json:"fontSize,omitempty"`
 	LaunchAtStartup               *bool            `json:"launchAtStartup,omitempty"`
 	SilentStartToTray             *bool            `json:"silentStartToTray,omitempty"`
 	CloseToTray                   *bool            `json:"closeToTray,omitempty"`
 	ShowDesktopNotifications      *bool            `json:"showDesktopNotifications,omitempty"`
+	CalendarReminders             *bool            `json:"calendarReminders,omitempty"`
+	CalendarCountdown             *bool            `json:"calendarCountdown,omitempty"`
 	NotificationPermission        *string          `json:"notificationPermission,omitempty"`
 	SyncIntervalMinutes           *int             `json:"syncIntervalMinutes,omitempty"`
 	OfflineRetentionDays          *int             `json:"offlineRetentionDays,omitempty"`
@@ -108,6 +135,19 @@ type AppSettingsPatch struct {
 	LocalEncryptionEnabled        *bool            `json:"localEncryptionEnabled,omitempty"`
 	AutoReply                     *AutoReplyConfig `json:"autoReply,omitempty"`
 	AttachmentCacheLimitGb        *float64         `json:"attachmentCacheLimitGb,omitempty"`
+	McpEnabled                    *bool            `json:"mcpEnabled,omitempty"`
+	McpPort                       *int             `json:"mcpPort,omitempty"`
+	McpPaused                     *bool            `json:"mcpPaused,omitempty"`
+	AgentActiveEngine             *string          `json:"agentActiveEngine,omitempty"`
+	AgentDefaultCliEngine         *string          `json:"agentDefaultCliEngine,omitempty"`
+	AgentCredentialMode           *string          `json:"agentCredentialMode,omitempty"`
+	AgentKnowledgeDir             *string          `json:"agentKnowledgeDir,omitempty"`
+	AgentCodexModel               *string          `json:"agentCodexModel,omitempty"`
+	AgentClaudeModel              *string          `json:"agentClaudeModel,omitempty"`
+	AgentAgyModel                 *string          `json:"agentAgyModel,omitempty"`
+	AgentCodebuddyModel           *string          `json:"agentCodebuddyModel,omitempty"`
+	AgentCodebuddyAuthMode        *string          `json:"agentCodebuddyAuthMode,omitempty"`
+	AgentCodebuddyEndpoint        *string          `json:"agentCodebuddyEndpoint,omitempty"`
 	OAuthGoogleClientID           *string          `json:"oauthGoogleClientId,omitempty"`
 	OAuthOutlookClientID          *string          `json:"oauthOutlookClientId,omitempty"`
 }

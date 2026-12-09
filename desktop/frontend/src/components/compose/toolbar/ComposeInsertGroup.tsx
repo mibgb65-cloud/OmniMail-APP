@@ -1,0 +1,130 @@
+import { useRef } from "react";
+import { useI18n } from "../../../i18n";
+import { useApp } from "../../../state/AppContext";
+import { newInvite } from "../../calendar/calendarDates";
+import { Icon } from "../../common/Icon";
+import { Tooltip } from "../../common/Tooltip";
+import { ComposeLinkPopover } from "../ComposeLinkPopover";
+import { ComposeSignatureButton } from "../ComposeSignatureButton";
+import { FormatGlyph } from "../ComposeToolbarIcons";
+import type { ComposeLinkDraft } from "../editor/composeEditorTypes";
+import { useComposePickers } from "../useComposePickers";
+
+interface ComposeInsertGroupProps {
+  linkActive: boolean;
+  linkPopoverOpen: boolean;
+  linkDraft: ComposeLinkDraft;
+  aiBusy?: boolean;
+  onBeforeOpenLink: () => void;
+  onCloseLinkPopover: () => void;
+  onConfirmLink: (url: string, displayText: string) => void;
+  onRemoveLink: () => void;
+  onInsertInlineImage: (
+    url: string,
+    contentId: string,
+    filename: string,
+  ) => void;
+  onSaveSelection: () => void;
+}
+
+export function ComposeInsertGroup(props: ComposeInsertGroupProps) {
+  const { workspace, composeStore } = useApp();
+  const { t } = useI18n();
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const { handlePickAttachments, handlePickImages, handleBrowserImageFiles } =
+    useComposePickers(
+      fileInputRef,
+      props.onSaveSelection,
+      props.onInsertInlineImage,
+    );
+  const draft = composeStore.draft;
+  if (!draft) return null;
+
+  return (
+    <div className="compose-toolbar-group compose-link-anchor">
+      <Tooltip label={t("compose.fmtLink")} shortcut="Ctrl+K">
+        <button
+          type="button"
+          disabled={props.aiBusy}
+          className={`compose-fmt-btn${props.linkPopoverOpen || props.linkActive ? " active" : ""}`}
+          aria-label={t("compose.fmtLink")}
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={props.onBeforeOpenLink}
+        >
+          <FormatGlyph name="link" />
+        </button>
+      </Tooltip>
+      {props.linkPopoverOpen && !props.aiBusy && (
+        <ComposeLinkPopover
+          initialText={props.linkDraft.text}
+          initialUrl={props.linkDraft.href}
+          editingExisting={props.linkDraft.editingExisting}
+          onConfirm={props.onConfirmLink}
+          onRemove={props.onRemoveLink}
+          onClose={props.onCloseLinkPopover}
+        />
+      )}
+      <Tooltip label={t("compose.fmtImage")}>
+        <button
+          type="button"
+          disabled={props.aiBusy}
+          className="compose-fmt-btn"
+          aria-label={t("compose.fmtImage")}
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={handlePickImages}
+        >
+          <Icon name="image" size={14} />
+        </button>
+      </Tooltip>
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="image/*"
+        multiple
+        hidden
+        onChange={(e) => {
+          handleBrowserImageFiles(e.target.files);
+          e.target.value = "";
+        }}
+      />
+      <Tooltip label={t("compose.addAttachment")}>
+        <button
+          type="button"
+          className="compose-fmt-btn"
+          aria-label={t("compose.addAttachment")}
+          onClick={handlePickAttachments}
+        >
+          <Icon name="paperclip" size={14} />
+        </button>
+      </Tooltip>
+      <ComposeSignatureButton aiBusy={props.aiBusy} />
+      <button
+        type="button"
+        className="btn btn-secondary btn-sm cal-toolbar-invite"
+        aria-pressed={Boolean(draft.calendarInvite?.enabled)}
+        onClick={() =>
+          composeStore.updateDraft({
+            calendarInvite: draft.calendarInvite?.enabled
+              ? undefined
+              : newInvite(),
+          })
+        }
+      >
+        <Icon name="calendar" size={13} /> {t("calendar.invite")}
+      </button>
+      <button
+        type="button"
+        className="btn btn-ghost btn-sm"
+        style={{ height: 26, padding: "0 8px", fontSize: 12 }}
+        onClick={() =>
+          workspace.setOverlay({
+            type: "attachment-transfer",
+            mode: "transfer",
+          })
+        }
+      >
+        {t("compose.transferQueue")}
+      </button>
+    </div>
+  );
+}

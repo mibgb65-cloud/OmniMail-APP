@@ -1,0 +1,100 @@
+.cal-month-weekdays {
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--border-default);
+  text-align: center;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+.cal-month-scroll {
+  background: var(--cal-grid-canvas);
+  --scroll-padding: 8px 10px;
+}
+.cal-month-cell {
+  border: 1px solid var(--border-default);
+  border-radius: 9px;
+  background: var(--bg-card);
+  min-height: 86px;
+  min-width: 0;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.cal-month-cell[data-today="true"] {
+  border-color: var(--cal-event-accepted-border);
+}
+.cal-month-cell[data-other="true"] {
+  opacity: 0.52;
+}
+.cal-month-day-num {
+  font: 600 11px var(--font-mono);
+  padding: 1px 5px;
+  border-radius: 5px;
+}
+.cal-month-cell[data-today="true"] .cal-month-day-num {
+  background: var(--cal-cta);
+  color: #ffffff;
+}
+.cal-cell-add-btn {
+  width: 18px;
+  height: 18px;
+  border-radius: 5px;
+  font-size: 12px;
+  color: var(--text-muted);
+  opacity: 0;
+}
+.cal-month-cell:hover .cal-cell-add-btn {
+  opacity: 1;
+}
+.cal-month-events,
+.cal-agenda-list,
+.cal-agenda-body {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.cal-month-chip {
+  width: 100%;
+  padding: 2px 5px;
+}
+.cal-month-more {
+  font-size: 10.5px;
+  color: var(--text-muted);
+}
+.cal-agenda-scroll {
+  --scroll-padding: 12px 14px;
+}
+.cal-agenda-group + .cal-agenda-group {
+  margin-top: 12px;
+}
+.cal-agenda-head h3 {
+  margin: 0 0 6px;
+  font-size: 12.5px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.cal-today-tag {
+  font-size: 10.5px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--cal-event-accepted);
+  color: var(--cal-event-accepted-ink);
+}
+.cal-agenda-card {
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 10px;
+}
+.cal-agenda-time {
+  font: 600 11px var(--font-mono);
+  color: var(--text-secondary);
+  min-width: 82px;
+}
+.cal-agenda-body {
+  flex: 1;
+}

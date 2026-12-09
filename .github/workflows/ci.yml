@@ -15,6 +15,8 @@ permissions:
 jobs:
   verify:
     runs-on: windows-latest
+    outputs:
+      docs_only: ${{ steps.scope.outputs.docs_only }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -37,7 +39,7 @@ jobs:
           Write-Host "Changed files ($($changed.Count)):"
           $changed | ForEach-Object { Write-Host "  - $_" }
 
-          $docPattern = '^(README\.md|AGENTS\.md|LICENSE|\.gitignore|\.editorconfig|docs/.*\.md)$'
+          $docPattern = '^(README\.md|AGENTS\.md|LICENSE|\.gitignore|\.editorconfig|(desktop|android|ios)/(README|AGENTS)\.md|(docs|(desktop|android|ios)/docs)/.*\.(md|webp|png|svg|jpg|jpeg))$'
           $isDocsOnly = ($changed.Count -gt 0)
           foreach ($f in $changed) {
             if ($f -notmatch $docPattern) {
@@ -72,7 +74,7 @@ jobs:
       - uses: actions/setup-go@v5
         if: steps.scope.outputs.docs_only != 'true'
         with:
-          go-version: '1.26.x'
+          go-version: '1.27.x'
           cache-dependency-path: desktop/go.sum
 
       - uses: actions/setup-node@v4
@@ -94,3 +96,84 @@ jobs:
       - name: 全量代码质量验证
         if: steps.scope.outputs.docs_only != 'true'
         run: task verify
+
+  verify-macos:
+    runs-on: macos-15
+    needs: verify
+    if: needs.verify.outputs.docs_only != 'true'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.27.x'
+          cache-dependency-path: desktop/go.sum
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+
+      - name: 安装构建工具链并生成绑定与前端产物
+        run: |
+          npm install -g pnpm@12.6.0
+          CGO_ENABLED=0 go install github.com/go-task/task/v3/cmd/task@v3.53.1
+          CGO_ENABLED=0 go install -tags "purego" github.com/wailsapp/wails/v3/cmd/wails3@v3.1.0
+          task setup
+          task bindings
+          task frontend:build
+
+      - name: 执行 macOS Go 单测与双架构纯 Go 编译校验
+        working-directory: desktop
+        run: |
+          CGO_ENABLED=0 go vet -tags "purego" ./...
+          CGO_ENABLED=0 go test -tags "purego" ./...
+          CGO_ENABLED=0 GOOS=darwin GOARCH=arm64 go vet -tags "production,purego" ./...
+          CGO_ENABLED=0 GOOS=darwin GOARCH=arm64 go build -tags "production,purego" -o /tmp/omnimail-arm64 .
+          CGO_ENABLED=0 GOOS=darwin GOARCH=amd64 go build -tags "production,purego" -o /tmp/omnimail-amd64 .
+
+  verify-linux:
+    runs-on: ubuntu-latest
+    needs: verify
+    if: needs.verify.outputs.docs_only != 'true'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.27.x'
+          cache-dependency-path: desktop/go.sum
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+
+      - name: 安装构建工具链并验证 Linux 纯 Go 单测与双架构三格式（DEB / Arch / AppImage）打包
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends squashfs-tools zstd
+          npm install -g pnpm@12.6.0
+          CGO_ENABLED=0 go install github.com/go-task/task/v3/cmd/task@v3.53.1
+          CGO_ENABLED=0 go install -tags "purego,gtk3" github.com/wailsapp/wails/v3/cmd/wails3@v3.1.0
+          task setup
+          task bindings
+          task frontend:build
+          (cd desktop && CGO_ENABLED=0 go vet -tags "purego,gtk3" ./...)
+          (cd desktop && CGO_ENABLED=0 go test -tags "purego,gtk3" ./...)
+          bash ./desktop/build/linux/package-linux.sh --version "v0.0.1-alpha.1" --arch "all" --format "all"
+          REL="dist/release/v0.0.1-alpha.1"
+          dpkg-deb --info "$REL/OmniMail-linux-amd64-v0.0.1.alpha.1.deb"
+          dpkg-deb --info "$REL/OmniMail-linux-arm64-v0.0.1.alpha.1.deb"
+          AMD_INFO="$(tar --zstd -xOf "$REL/OmniMail-linux-amd64-v0.0.1.alpha.1.pkg.tar.zst" .PKGINFO)"
+          ARM_INFO="$(tar --zstd -xOf "$REL/OmniMail-linux-arm64-v0.0.1.alpha.1.pkg.tar.zst" .PKGINFO)"
+          printf '%s\n' "$AMD_INFO" | grep -qx "arch = x86_64"
+          printf '%s\n' "$AMD_INFO" | grep -qx "pkgver = 0.0.1alpha1-1"
+          printf '%s\n' "$AMD_INFO" | grep -qx "depend = webkit2gtk-4.1"
+          printf '%s\n' "$ARM_INFO" | grep -qx "arch = aarch64"
+          test -x "$REL/OmniMail-linux-amd64-v0.0.1.alpha.1.AppImage"
+          test -x "$REL/OmniMail-linux-arm64-v0.0.1.alpha.1.AppImage"
+          (cd /tmp && "$GITHUB_WORKSPACE/$REL/OmniMail-linux-amd64-v0.0.1.alpha.1.AppImage" --appimage-extract >/dev/null && test -x /tmp/squashfs-root/AppRun && rm -rf /tmp/squashfs-root)
+          (cd "$REL" && sha256sum -c SHA256SUMS.txt)

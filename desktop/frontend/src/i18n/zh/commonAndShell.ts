@@ -1,4 +1,5 @@
 export const common = {
+  undo: "撤销",
   close: "关闭",
   closeModal: "关闭弹窗",
   modalBody: "弹窗内容",
@@ -127,6 +128,10 @@ export const topbar = {
 };
 
 export const sidebar = {
+  markFolderReadMenu: "全部标为已读",
+  markFolderReadCountMenu: "全部标为已读 ({count})",
+  markAccountReadMenu: "此账户全部标为已读",
+  markAccountReadCountMenu: "全部标为已读 ({count})",
   ariaNav: "邮箱与文件夹导航",
   ariaFolders: "邮件文件夹",
   ariaCoreFolders: "邮件核心文件夹",
@@ -177,7 +182,7 @@ export const sidebar = {
   manageProfilesAria: "切换或管理本地工作空间",
   profilesCountSub: "{count} 个本地空间 · 点击切换",
   pinProtectedSub: "PIN 保护已启用",
-  isolatedProfileSub: "本地物理隔离空间",
+  isolatedProfileSub: "独立本地空间",
   lockProfileNowTip: "立即上锁当前空间",
   lockWorkspaceAria: "锁定工作空间",
 };

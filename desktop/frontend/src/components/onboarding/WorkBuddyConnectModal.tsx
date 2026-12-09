@@ -12,11 +12,7 @@ import {
   type WorkBuddyAuthStage,
   type WorkBuddyMailboxStatus,
 } from "../../types/workbuddy";
-import {
-  AsyncActionButton,
-  waitSuccessHold,
-  type AsyncActionStatus,
-} from "../common/AsyncActionButton";
+import { AsyncActionButton } from "../common/AsyncActionButton";
 import { PreparationGuideCard } from "./ProbeReportList";
 import {
   ProviderConnectShell,
@@ -24,23 +20,39 @@ import {
 } from "./ProviderConnectShell";
 import { WorkBuddyConnectForm } from "./WorkBuddyConnectForm";
 
-export function WorkBuddyConnectModal() {
-  const { workspace, workBuddyStore, toastStore } = useApp();
+export function WorkBuddyConnectModal(props: { restoreTaskId?: string } = {}) {
+  const { restoreTaskId } = props;
+  const { workspace, connectStore } = useApp();
   const { t } = useI18n();
 
-  const [flowId, setFlowId] = useState("");
-  const [stage, setStage] = useState<WorkBuddyAuthStage>("idle");
-  const [mailboxStatus, setMailboxStatus] =
-    useState<WorkBuddyMailboxStatus>("not_bound");
-  const [detectedEmail, setDetectedEmail] = useState("");
-  const [accountName, setAccountName] = useState(() =>
-    t("workbuddy.defaultAccountName"),
+  const rawDraft = restoreTaskId
+    ? connectStore.getTask(restoreTaskId)?.draft
+    : undefined;
+  const restored = rawDraft?.kind === "workbuddy" ? rawDraft : undefined;
+
+  const [flowId, setFlowId] = useState(() => restored?.flowId ?? "");
+  const [stage, setStage] = useState<WorkBuddyAuthStage>(() =>
+    restored?.detectedEmail ? "authorized" : "idle",
+  );
+  const [mailboxStatus, setMailboxStatus] = useState<WorkBuddyMailboxStatus>(
+    () => restored?.mailboxStatus ?? "not_bound",
+  );
+  const [detectedEmail, setDetectedEmail] = useState(
+    () => restored?.detectedEmail ?? "",
+  );
+  const [accountName, setAccountName] = useState(
+    () => restored?.accountName ?? t("workbuddy.defaultAccountName"),
   );
   const [startingAuth, setStartingAuth] = useState(false);
-  const [actionStatus, setActionStatus] = useState<AsyncActionStatus>("idle");
-  const [error, setError] = useState<ParsedBackendError | null>(null);
-
-  const busy = actionStatus === "loading" || actionStatus === "success";
+  const [retryMode, setRetryMode] = useState(() => Boolean(restored));
+  const [error, setError] = useState<ParsedBackendError | null>(() =>
+    restored?.errorMessage
+      ? {
+          code: restored.errorCode || "ERR_WB_GATEWAY_FAILED",
+          message: restored.errorMessage,
+        }
+      : null,
+  );
   const steps = [
     t("workbuddy.prepStep1"),
     t("workbuddy.prepStep2"),
@@ -61,19 +73,14 @@ export function WorkBuddyConnectModal() {
             setDetectedEmail(res.email);
             setError(null);
           } else if (res.stage === "error" || res.stage === "timeout") {
-            setError(
-              parseBackendError(
-                res.errorMessage ||
-                  `[${res.errorCode || "ERR_WB_GATEWAY_FAILED"}]`,
-              ),
-            );
+            const fb = `[${res.errorCode || "ERR_WB_GATEWAY_FAILED"}]`;
+            setError(parseBackendError(res.errorMessage || fb));
           }
         })
         .catch((err) => {
-          if (alive) {
-            setStage("error");
-            setError(parseBackendError(err));
-          }
+          if (!alive) return;
+          setStage("error");
+          setError(parseBackendError(err));
         });
     }, 800);
     return () => {
@@ -83,10 +90,7 @@ export function WorkBuddyConnectModal() {
   }, [flowId, stage]);
 
   const closeModal = (backToPicker: boolean) => {
-    if (busy) return;
-    if (flowId && stage === "polling") {
-      void workBuddyMailApi.cancelAuth(flowId);
-    }
+    if (flowId && stage === "polling") void workBuddyMailApi.cancelAuth(flowId);
     workspace.setOverlay(
       backToPicker ? { type: "add-account" } : { type: "none" },
     );
@@ -96,7 +100,7 @@ export function WorkBuddyConnectModal() {
     setStartingAuth(true);
     setError(null);
     setDetectedEmail("");
-    if (actionStatus === "error") setActionStatus("idle");
+    setRetryMode(false);
     try {
       const started = await workBuddyMailApi.startAuth();
       setFlowId(started.flowId);
@@ -115,49 +119,43 @@ export function WorkBuddyConnectModal() {
     setFlowId("");
   };
 
-  const handleCompleteConnect = async () => {
+  const handleCompleteConnect = () => {
     if (!flowId) return;
-    setError(null);
-    setActionStatus("loading");
-    try {
-      const connected = await workBuddyMailApi.connectAccount(
-        flowId,
-        accountName.trim() || t("workbuddy.defaultAccountName"),
-      );
-      setActionStatus("success");
-      await waitSuccessHold();
-      toastStore.pushToast({
-        tone: "success",
-        title: t("workbuddy.connectedToast", { email: connected.email }),
-      });
-      workspace.setOverlay({ type: "none" });
-      workBuddyStore.applyConnectedAccount(connected);
-    } catch (err) {
-      setError(parseBackendError(err));
-      setActionStatus("error");
-    }
+    connectStore.startWorkBuddyConnect({
+      replaceTaskId: restoreTaskId,
+      flowId,
+      detectedEmail,
+      accountName,
+      mailboxStatus,
+    });
+    workspace.setOverlay({ type: "none" });
+    if (workspace.screen === "onboarding") workspace.setScreen("mail");
   };
 
-  const { canSubmit } = deriveConnectModalState({ stage, detectedEmail, busy });
+  const { canSubmit } = deriveConnectModalState({
+    stage,
+    detectedEmail,
+    busy: false,
+  });
 
   return (
     <ProviderConnectShell
       heading={t("workbuddy.connectHeading")}
       onClose={() => closeModal(false)}
       onBack={() => closeModal(true)}
-      backDisabled={busy}
+      backDisabled={false}
       footerNote={t("workbuddy.footerNote")}
       primaryAction={
         <AsyncActionButton
           className="pcm-btn-connect"
-          status={actionStatus}
+          status={retryMode ? "error" : "idle"}
           disabled={!canSubmit || startingAuth}
           idleIcon="check"
           idleLabel={t("workbuddy.completeConnectBtn")}
           loadingLabel={t("workbuddy.connectingBtn")}
           successLabel={t("workbuddy.connectedBtn")}
           errorLabel={t("workbuddy.retryConnectBtn")}
-          onClick={() => void handleCompleteConnect()}
+          onClick={handleCompleteConnect}
         />
       }
     >
@@ -167,7 +165,6 @@ export function WorkBuddyConnectModal() {
         domainHint={t("workbuddy.providerDomain")}
         pillLabel={t("workbuddy.summaryPill")}
       />
-
       <div className="pcm-columns">
         <PreparationGuideCard
           provider="workbuddy"
@@ -175,18 +172,17 @@ export function WorkBuddyConnectModal() {
           officialGuideUrl={WORKBUDDY_OFFICIAL_GUIDE_URL}
           footnoteText={t("workbuddy.prepFootnote")}
         />
-
         <WorkBuddyConnectForm
           stage={stage}
           mailboxStatus={mailboxStatus}
           detectedEmail={detectedEmail}
           accountName={accountName}
           startingAuth={startingAuth}
-          busy={busy}
+          busy={false}
           error={error}
           onAccountNameChange={(val) => {
             setAccountName(val);
-            if (actionStatus === "error") setActionStatus("idle");
+            setRetryMode(false);
           }}
           onStartAuth={() => void handleStartAuth()}
           onCancelAuth={() => void handleCancelAuth()}

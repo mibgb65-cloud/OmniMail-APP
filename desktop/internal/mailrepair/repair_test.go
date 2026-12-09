@@ -8,6 +8,7 @@ import (
 	"golang.org/x/text/encoding/simplifiedchinese"
 
 	"omnimail/internal/search"
+	"omnimail/internal/security"
 	"omnimail/internal/storage"
 )
 
@@ -159,7 +160,8 @@ func TestLazyRebuildRestoresLegacyInstagramBackgroundImagesFromBlob(t *testing.T
 		t.Fatalf("GetThreadDetail allowed failed: %v", err)
 	}
 	gotHTML := allowedItem.Messages[0].BodyHTML
-	if !strings.Contains(gotHTML, "https://scontent.cdninstagram.com/v/post1.jpg") || !strings.Contains(gotHTML, "no-repeat center / cover") {
-		t.Fatalf("expected legacy Instagram background URL restored from .eml.zst, got: %s", gotHTML)
+	wantProxied := security.BuildProxiedRemoteImageURL("msg-ig", "https://scontent.cdninstagram.com/v/post1.jpg?oe=1&oh=2")
+	if !strings.Contains(gotHTML, wantProxied) || !strings.Contains(gotHTML, "no-repeat center / cover") {
+		t.Fatalf("expected legacy Instagram background URL restored via controlled proxy from .eml.zst, got: %s", gotHTML)
 	}
 }

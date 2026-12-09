@@ -3,6 +3,10 @@ import { t as translateNow } from "../i18n";
 import { parseBackendError, updaterApi } from "../services/backendClient";
 import type { ToastNotice } from "../types/ui";
 import { formatVersionTag } from "../utils/updateFormat";
+import {
+  buildFallbackInstallerAssetName,
+  resolveUpdaterPlatformCopy,
+} from "../utils/updaterPlatformKeys";
 import { openSafeExternalUrl } from "./desktopActions";
 import type { useUpdateStore } from "./useUpdateStore";
 
@@ -13,6 +17,7 @@ export function useUpdateActions(
   pushToast: (notice: Omit<ToastNotice, "id">, durationMs?: number) => string,
 ) {
   const {
+    buildInfo,
     prefs,
     setPrefs,
     checkResult,
@@ -24,6 +29,11 @@ export function useUpdateActions(
     installByPath,
     clearAutoRestart,
   } = core;
+  const platformCopy = resolveUpdaterPlatformCopy(
+    buildInfo.platform,
+    buildInfo.packageType,
+    progress?.filePath || checkResult?.assetName,
+  );
 
   const setAutoCheck = useCallback(
     async (enabled: boolean) => {
@@ -94,15 +104,19 @@ export function useUpdateActions(
         const fallbackVer = formatVersionTag(checkResult.latestVersion)
           .replace(/-beta\./i, ".beta.")
           .replace(/-alpha\./i, ".alpha.");
+        const fallbackAssetName = buildFallbackInstallerAssetName(
+          fallbackVer,
+          buildInfo.platform,
+          buildInfo.arch,
+          buildInfo.packageType,
+        );
         await updaterApi.downloadUpdate({
           version: checkResult.latestVersion,
-          assetName:
-            checkResult.assetName ||
-            `OmniMail-windows-Setup-${fallbackVer}.exe`,
+          assetName: checkResult.assetName || fallbackAssetName,
           assetUrl: checkResult.assetUrl,
           assetSize: checkResult.assetSize || 0,
           sumsUrl: checkResult.sumsUrl,
-          autoInstall,
+          autoInstall: platformCopy.supportsSilentInstall ? autoInstall : false,
         });
       } catch (err) {
         setFlowState("error");
@@ -112,7 +126,16 @@ export function useUpdateActions(
         });
       }
     },
-    [checkResult, clearAutoRestart, pushToast, setFlowState],
+    [
+      buildInfo.arch,
+      buildInfo.packageType,
+      buildInfo.platform,
+      checkResult,
+      clearAutoRestart,
+      platformCopy.supportsSilentInstall,
+      pushToast,
+      setFlowState,
+    ],
   );
 
   const cancelDownload = useCallback(async () => {

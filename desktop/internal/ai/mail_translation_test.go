@@ -81,8 +81,17 @@ func TestTranslationBatchValidation(t *testing.T) {
 	if _, _, err := parseTranslationBatch(`{"source":"en","segments":["仅一个片段"]}`, 2); err == nil {
 		t.Fatal("片段缺失时不应以错位的译文覆盖原文")
 	}
-	if _, err := batchTranslationSegments([]string{strings.Repeat("字", 4801)}); err == nil {
-		t.Fatal("不应无提示截断超长片段")
+	if batches, err := batchTranslationSegments([]string{strings.Repeat("字", 4801)}); err != nil || len(batches) != 1 {
+		t.Fatalf("单条超长段应独立成批交由内部子切分而非整封拒绝: %v", err)
+	}
+	if _, err := batchTranslationSegments([]string{strings.Repeat("字", 100001)}); err == nil {
+		t.Fatal("超过单封最大字数上限时应拒绝")
+	}
+	if canTranslateText(strings.Repeat("A1b2C3d4", 16)) {
+		t.Fatal("超过 120 字符且无空白的追踪串/哈希令牌不应送翻")
+	}
+	if !canTranslateText(strings.Repeat("这是一段没有空格的中文长句测试。", 10)) {
+		t.Fatal("超长无空格中文自然语言段落仍应正常翻译")
 	}
 	got, err := mailTranslationSegments("", "first line\nsecond line\n\nthird line")
 	if err != nil || !reflect.DeepEqual(got, []string{"first line", "second line", "third line"}) {

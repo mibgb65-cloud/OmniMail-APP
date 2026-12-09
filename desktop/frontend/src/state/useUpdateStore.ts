@@ -26,12 +26,8 @@ export function useUpdateStore({
   hasActiveComposeDraft: boolean;
   pushToast: (notice: Omit<ToastNotice, "id">, durationMs?: number) => string;
 }) {
-  const [buildInfo, setBuildInfo] = useState<AppBuildInfo>(
-    updaterApi.defaultBuildInfo,
-  );
-  const [prefs, setPrefs] = useState<UpdatePreferencesDTO>(
-    updaterApi.defaultPrefs,
-  );
+  const [buildInfo, setBuildInfo] = useState(updaterApi.defaultBuildInfo);
+  const [prefs, setPrefs] = useState(updaterApi.defaultPrefs);
   const [checkResult, setCheckResult] = useState<UpdateCheckResult | null>(
     null,
   );
@@ -81,6 +77,8 @@ export function useUpdateStore({
         dispatchReadyAutoInstall({
           ev,
           latestVersion: checkResult?.latestVersion,
+          buildPlatform: buildInfo.platform,
+          packageType: buildInfo.packageType,
           draftOpen: draftOpenRef.current,
           clearAutoRestart,
           scheduleRestart: (fp) => {
@@ -94,6 +92,8 @@ export function useUpdateStore({
       }
     },
     [
+      buildInfo.packageType,
+      buildInfo.platform,
       checkResult?.hasUpdate,
       checkResult?.latestVersion,
       clearAutoRestart,

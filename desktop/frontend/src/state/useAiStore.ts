@@ -1,32 +1,31 @@
 import { useCallback, useState } from "react";
 import { summaryAction } from "../components/ai/aiAnalysisPrompt";
-import type { SourceLanguage } from "../components/mail/translation/translationLanguages";
 import { hasUsableSummary } from "../components/ai/autoMailSummary";
+import type { SourceLanguage } from "../components/mail/translation/translationLanguages";
 import { AI_INSIGHTS_BY_MAIL } from "../data/mails";
-import { t } from "../i18n";
-import { aiApi, parseBackendError } from "../services/backendClient";
+import { parseBackendError } from "../services/backendClient";
 import type { MailItem } from "../types/mail";
 import type { MailAiAction } from "../types/mailAi";
-import type { AiMailInsight, AiRunStatus } from "../types/workspace";
+import type { AiMailInsight } from "../types/workspace";
+import { mapErrorToAiStatus, runMailAiTransport } from "./aiActionRunner";
 import { chatTurnPair } from "./aiChatTurns";
 import { isWailsDesktop } from "./storageHelpers";
 import { useAiMailCache } from "./useAiMailCache";
 import { useAiMailRequest, type AiMailRun } from "./useAiMailRequest";
-
-function mapErrorToAiStatus(code: string, message: string): AiRunStatus {
-  const low = `${code} ${message}`.toLowerCase();
-  if (code === "ERR_AI_SENSITIVE_BLOCKED" || low.includes("sensitive"))
-    return "disabled-sensitive";
-  if (/invalid-key|401|403|api key/.test(low)) return "invalid-key";
-  if (/quota|429/.test(low)) return "quota-exceeded";
-  if (/unavailable|无法连接/.test(low)) return "unavailable";
-  return "error";
-}
+import { useSensitiveGuard } from "./useSensitiveGuard";
 
 export function useAiStore() {
   const [aiOpen, setAiOpen] = useState(false);
   const { insights, chats, loadCachedForMail, saveInsight, addTurns, clear } =
     useAiMailCache();
+  const guard = useSensitiveGuard();
+  const {
+    recordSensitiveBlock,
+    allowSensitiveOnce: allowGuardOnce,
+    revokeSensitiveOverride: revokeGuardOverride,
+    resetSensitiveGuard,
+    isSensitiveOverridden,
+  } = guard;
 
   const saveTurnPair = useCallback(
     (run: AiMailRun, answer: string) => {
@@ -38,8 +37,8 @@ export function useAiStore() {
   const {
     result,
     dismissStatus,
-    sensitive,
     markFailure,
+    clearMailFailure,
     pending,
     getActive,
     begin,
@@ -48,79 +47,70 @@ export function useAiStore() {
     resetRequest,
   } = useAiMailRequest(saveTurnPair);
 
+  const captureSensitiveCode = useCallback(
+    (mailId: string, code: string, message: string) => {
+      if (code === "ERR_AI_SENSITIVE_SOFT_BLOCKED") {
+        recordSensitiveBlock(mailId, "soft", message);
+      } else if (code === "ERR_AI_SENSITIVE_BLOCKED") {
+        recordSensitiveBlock(mailId, "hard", message);
+      }
+    },
+    [recordSensitiveBlock],
+  );
+
   const dispatch = useCallback(
     (
       mailId: string,
       action: MailAiAction,
       confirmed: boolean,
       auto = false,
+      allowSensitiveOverride?: boolean,
     ) => {
       const run = begin(mailId, action, auto);
       if (!run) return;
-
-      const fail = (err: unknown) => {
-        const parsed = parseBackendError(err);
-        settle(
-          run,
-          mapErrorToAiStatus(parsed.code, parsed.message),
-          parsed.message,
-        );
-      };
-      if (!isWailsDesktop()) {
-        const timer = window.setTimeout(() => {
-          if (settle(run, "idle"))
-            saveTurnPair(run, t("ai.previewAnalyzedReply"));
-        }, 450);
-        run.cancel = () => window.clearTimeout(timer);
-      } else if (action.kind !== "chat") {
-        const base = {
-          requestId: run.requestId,
-          sourceLanguage: action.sourceLanguage,
-        };
-        const request =
-          action.kind === "summary"
-            ? aiApi.summarizeMail(
-                mailId,
-                confirmed,
-                Boolean(action.forceRefresh),
-                {
-                  ...base,
-                  autoTriggered: auto,
-                },
-              )
-            : aiApi.generateReplyDraft(mailId, confirmed, {
-                ...base,
-                targetLanguage: action.targetLanguage,
-                tone: action.tone,
-              });
-        run.cancel = () => void request.cancel().catch(() => undefined);
-        void request
-          .then((insight) => {
-            if (settle(run, "idle")) saveInsight(mailId, insight);
-          })
-          .catch(fail);
-      } else {
-        run.cancel = () =>
-          void aiApi.cancelRequest(run.requestId).catch(() => undefined);
-        void aiApi
-          .askMailStream({
-            requestId: run.requestId,
-            mailId,
-            question: action.question,
-            consentConfirmed: confirmed,
-          })
-          .then(() => {
-            if (!getActive(run.requestId, mailId)) run.cancel?.();
-          })
-          .catch(fail);
-      }
+      const override =
+        !auto &&
+        Boolean(allowSensitiveOverride ?? isSensitiveOverridden(mailId));
+      runMailAiTransport({
+        run,
+        mailId,
+        action,
+        confirmed,
+        auto,
+        allowSensitiveOverride: override,
+        getActive,
+        settle,
+        saveInsight,
+        saveTurnPair,
+        onFail: (err) => {
+          const parsed = parseBackendError(err);
+          captureSensitiveCode(mailId, parsed.code, parsed.message);
+          settle(
+            run,
+            mapErrorToAiStatus(parsed.code, parsed.message),
+            parsed.message,
+          );
+        },
+      });
     },
-    [begin, getActive, saveInsight, saveTurnPair, settle],
+    [
+      begin,
+      captureSensitiveCode,
+      getActive,
+      isSensitiveOverridden,
+      saveInsight,
+      saveTurnPair,
+      settle,
+    ],
   );
 
   const runAction = useCallback(
-    (mailId: string, action: MailAiAction, confirmed: boolean) =>
-      dispatch(mailId, action, confirmed),
+    (
+      mailId: string,
+      action: MailAiAction,
+      confirmed: boolean,
+      allowSensitiveOverride?: boolean,
+    ) => dispatch(mailId, action, confirmed, false, allowSensitiveOverride),
     [dispatch],
   );
   const autoSummarize = useCallback(
@@ -131,16 +121,37 @@ export function useAiStore() {
   const onCacheReadFailure = useCallback(
     (mailId: string, err: unknown) => {
       const { code, message } = parseBackendError(err);
-      markFailure(mailId, mapErrorToAiStatus(code, message));
+      captureSensitiveCode(mailId, code, message);
+      if (
+        code === "ERR_AI_SENSITIVE_SOFT_BLOCKED" &&
+        isSensitiveOverridden(mailId)
+      ) {
+        return;
+      }
+      markFailure(mailId);
     },
-    [markFailure],
+    [captureSensitiveCode, isSensitiveOverridden, markFailure],
   );
-
+  const allowSensitiveOnce = useCallback(
+    (mailId: string) => {
+      allowGuardOnce(mailId);
+      clearMailFailure(mailId);
+    },
+    [allowGuardOnce, clearMailFailure],
+  );
+  const revokeSensitiveOverride = useCallback(
+    (mailId: string) => {
+      revokeGuardOverride(mailId);
+      stopGeneration(mailId);
+    },
+    [revokeGuardOverride, stopGeneration],
+  );
   const reset = useCallback(() => {
     resetRequest();
+    resetSensitiveGuard();
     clear();
     setAiOpen(false);
-  }, [clear, resetRequest]);
+  }, [clear, resetRequest, resetSensitiveGuard]);
 
   function getInsight(mail: MailItem | null): AiMailInsight | null {
     if (!mail) return null;
@@ -161,7 +172,14 @@ export function useAiStore() {
     setAiOpen,
     result,
     dismissStatus,
-    sensitive,
+    sensitive: guard.sensitive,
+    sensitiveBlocks: guard.sensitiveBlocks,
+    overriddenSensitiveIds: guard.overriddenSensitiveIds,
+    recordSensitiveBlock,
+    allowSensitiveOnce,
+    revokeSensitiveOverride,
+    isSensitiveOverridden,
+    isSensitiveBlocked: guard.isSensitiveBlocked,
     pendingMailId: pending?.mailId,
     pendingRequestId: pending?.requestId,
     loadCachedForMail,

@@ -18,10 +18,15 @@ export function SidebarLabelSection({
 }) {
   const { workspace, mailStore } = useApp();
   const { t, localizeText } = useI18n();
-  const { labels, activeLabelId, mails } = mailStore;
+  const { labels, activeLabelId, mails, labelCounts } = mailStore;
   const [editing, setEditing] = useState<EditingLabelState | null>(null);
 
-  const usageCounts = useMemo(() => countLabelUsage(mails), [mails]);
+  // 优先读取作用域完整标签计数，仅在未提供 labelCounts 的旧测试 Fixture 中回退到当前已加载列表计数
+  const fallbackCounts = useMemo(
+    () => (labelCounts ? null : countLabelUsage(mails)),
+    [labelCounts, mails],
+  );
+  const usageCounts = labelCounts ?? fallbackCounts ?? {};
 
   return (
     <div className="nav-section">

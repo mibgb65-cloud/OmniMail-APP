@@ -2,45 +2,82 @@ import { useState } from "react";
 import { useI18n } from "../../i18n";
 import {
   accountApi,
-  parseBackendError,
   type ConnectionTestReport,
 } from "../../services/backendClient";
 import { useApp } from "../../state/AppContext";
+import {
+  inheritedProxy,
+  validProxyDraft,
+  type AccountProxy,
+} from "../../services/accountProxyApi";
+import type { ManualImapDraftSnapshot } from "../../state/useAccountConnectStore";
 import type { ProviderId } from "../../types/account";
 import { resolveConciseProviderLabel } from "../../utils/accountDisplay";
-import {
-  waitSuccessHold,
-  type AsyncActionStatus,
-} from "../common/AsyncActionButton";
+import type { AsyncActionStatus } from "../common/AsyncActionButton";
 import type { ManualImapFormState } from "./ManualImapFields";
 import { resolveAccountName } from "./ProviderConnectShell";
 
-export function useManualImapController() {
-  const { workspace, toastStore } = useApp();
-  const { lang, isEn, t } = useI18n();
-  const [form, setForm] = useState<ManualImapFormState>({
-    displayName: "",
-    email: "",
-    password: "",
-    imapHost: "",
-    imapPort: "993",
-    smtpHost: "",
-    smtpPort: "465",
-    security: "SSL/TLS",
-  });
-  const [detectedProvider, setDetectedProvider] = useState<ProviderId>("imap");
-  const [detectedMx, setDetectedMx] = useState<[string, string] | null>(null);
-  const [userEditedName, setUserEditedName] = useState(false);
-  const [pinCert, setPinCert] = useState(false);
-  const [detectedCert, setDetectedCert] = useState("");
-  const [status, setStatus] = useState<AsyncActionStatus>("idle");
+const DEFAULT_MANUAL_FORM: ManualImapFormState = {
+  displayName: "",
+  email: "",
+  password: "",
+  imapHost: "",
+  imapPort: "993",
+  smtpHost: "",
+  smtpPort: "465",
+  security: "SSL/TLS",
+};
+
+export function useManualImapController(
+  restoreTaskId?: string,
+  initialProxy?: AccountProxy,
+) {
+  const { workspace, connectStore } = useApp();
+  const { lang } = useI18n();
+
+  const restored = restoreTaskId
+    ? connectStore.getTask(restoreTaskId)
+    : undefined;
+  const restoredDraft =
+    restored?.draft?.kind === "manual-imap" ? restored.draft : undefined;
+
+  const [form, setForm] = useState<ManualImapFormState>(() =>
+    restoredDraft ? { ...restoredDraft.form } : DEFAULT_MANUAL_FORM,
+  );
+  const [proxy, setProxy] = useState(
+    () => initialProxy ?? restoredDraft?.proxy ?? inheritedProxy,
+  );
+  const [detectedProvider, setDetectedProvider] = useState<ProviderId>(
+    () => restoredDraft?.detectedProvider ?? "imap",
+  );
+  const [detectedMx, setDetectedMx] = useState<[string, string] | null>(
+    () => restoredDraft?.detectedMx ?? null,
+  );
+  const [userEditedName, setUserEditedName] = useState(
+    () => restoredDraft?.userEditedName ?? false,
+  );
+  const [pinCert, setPinCert] = useState(() => restoredDraft?.pinCert ?? false);
+  const [detectedCert] = useState(() => restoredDraft?.detectedCert ?? "");
+  const [status, setStatus] = useState<AsyncActionStatus>(() =>
+    restoredDraft ? "error" : "idle",
+  );
   const [stepLabel, setStepLabel] = useState("");
-  const [report, setReport] = useState<ConnectionTestReport | null>(null);
+  const [report] = useState<ConnectionTestReport | null>(() =>
+    restoredDraft ? (restored?.report ?? null) : null,
+  );
 
   const autoPrefill = async (val: string) => {
-    if (!val.includes("@")) return;
-    const p = await accountApi.resolveProviderByEmail(val).catch(() => null);
+    if (!val.includes("@") || !validProxyDraft(proxy)) return;
+    const p = await accountApi
+      .resolveProviderByEmail(val, proxy)
+      .catch(() => null);
     if (!p) return;
+    if (p.protocol === "jmap") {
+      // 用户主动选择 IMAP 时，不将域名识别到的 JMAP 预设带入提交请求。
+      setDetectedProvider("imap");
+      setDetectedMx(null);
+      return;
+    }
     const matchedId = (p.id || "imap") as ProviderId;
     const concise = resolveConciseProviderLabel(matchedId, val, lang);
     setDetectedProvider(matchedId);
@@ -60,10 +97,8 @@ export function useManualImapController() {
     }));
   };
 
-  const handleSave = async () => {
-    setStatus("loading");
-    setStepLabel("");
-    setReport(null);
+  const handleSave = () => {
+    if (!validProxyDraft(proxy)) return;
     const email = form.email.trim();
     const name = resolveAccountName(
       form.displayName,
@@ -73,7 +108,18 @@ export function useManualImapController() {
     );
     const imapPort = Number(form.imapPort) || 993;
     const smtpPort = Number(form.smtpPort) || 465;
+    const draft: ManualImapDraftSnapshot = {
+      kind: "manual-imap",
+      form: { ...form, email },
+      detectedProvider,
+      detectedMx,
+      userEditedName,
+      pinCert,
+      detectedCert,
+      proxy,
+    };
     const req = {
+      proxy,
       name,
       shortTag: name.slice(0, 10),
       email,
@@ -89,39 +135,22 @@ export function useManualImapController() {
       smtpSecurity: smtpPort === 587 ? "STARTTLS" : form.security,
       certFingerprint: pinCert && detectedCert ? detectedCert : undefined,
     };
-    try {
-      const probe = await accountApi.testConnection(req);
-      setReport(probe);
-      if (!probe.ok) {
-        if (probe.untrustedCertSha256)
-          setDetectedCert(probe.untrustedCertSha256);
-        setStatus("error");
-        return;
-      }
-      const created = await accountApi.addAccount({ ...req, skipProbe: true });
-      setForm((p) => ({ ...p, password: "" }));
-      workspace.addAccount(created);
-      await workspace.refreshProfilesAndAccounts();
-      setStatus("success");
-      await waitSuccessHold(900);
-      workspace.setOverlay({
-        type: "sync-progress",
-        accountId: created.id,
-        accountName: isEn
-          ? `${created.name} (${created.email})`
-          : `${created.name}（${created.email}）`,
-      });
-    } catch (err) {
-      setStatus("error");
-      toastStore.pushToast({
-        tone: "danger",
-        title: t("toasts.saveManualImapFailed"),
-        detail: parseBackendError(err).message,
-      });
+    connectStore.startCredentialConnect({
+      replaceTaskId: restoreTaskId,
+      draft,
+      req,
+      accountName: name,
+    });
+    setForm((p) => ({ ...p, password: "" }));
+    workspace.setOverlay({ type: "none" });
+    if (workspace.screen === "onboarding") {
+      workspace.setScreen("mail");
     }
   };
 
   return {
+    proxy,
+    setProxy,
     form,
     setForm,
     detectedProvider,

@@ -1,27 +1,30 @@
 import type { onboarding as zhOnboarding } from "../zh/onboarding.ts";
+import { connectDock } from "./connectDock.ts";
 
 export const onboarding = {
   pageScrollLabel: "First-run setup guide",
   brandTagline: "Local-first multi-account desktop workspace",
   switchToDark: "Dark mode",
   switchToLight: "Light mode",
-  saveAndEnter: "Save & open workspace",
-  setupHeading: "Preferences & First Account Setup",
+  saveAndEnter: "Open workspace",
+  setupHeading: "Welcome to OmniMail",
   setupDesc:
-    "Confirm your local data directory and desktop preferences. Accepting terms never enables Omni AI automatically — AI stays opt-in inside the workspace.",
-  agreeTermsAria: "Agree to Terms of Service",
-  agreePrivacyAria: "Agree to Privacy Policy",
+    "Choose your interface theme and language to connect your first mailbox. Accepting terms never enables Omni AI automatically — AI stays opt-in inside the workspace.",
+  agreeLegalAria: "Agree to Terms of Service and Privacy Policy",
   readAndAgreePrefix: "I have read and agree to the ",
   termsLink: "Terms of Service",
+  legalAndConj: " and ",
   privacyLink: "Privacy Policy",
+  agreeLegalRequiredToast:
+    "Please agree to the Terms of Service and Privacy Policy first",
   addFirstMailboxBtn: "Add first account",
   manualImapDirectBtn: "Configure manual IMAP / SMTP",
-  versionEncryptedBadge: "v0.1.0 · Encrypted local storage",
+  versionEncryptedBadge: "{version} · Encrypted local storage",
   bottomFootnote:
-    "Supports Browser OAuth, App Passwords, and standard IMAP/SMTP · Migrate data directory or clear cache anytime in Settings",
+    "Supports Browser OAuth, App Passwords, and standard IMAP/SMTP · Tray behavior, login autostart, and data directory migration can be adjusted anytime in Settings",
   saveDataDirFailed: "Failed to initialize data directory",
   checkDirPermFallback: "Check directory permissions and try again",
-  heroPill: "OmniMail 0.1 · Desktop Workspace",
+  heroPill: "OmniMail {version} · Desktop Workspace",
   heroTitleLine1: "Every important inbox,",
   heroTitleLine2: "unified in calm order",
   heroDesc:
@@ -35,10 +38,11 @@ export const onboarding = {
   heroFeat3Title: "Privacy-Clear Omni AI Copilot",
   heroFeat3Desc:
     "On-demand summaries, action items, and reply drafts using message body only — addresses and files never leave your device.",
-  initCardTitle: "Data Directory & Desktop Preferences",
-  initCardIsolatedHint: "Isolated from app install folder",
-  initDataDirAria: "Initial data storage directory",
-  changeDirBtn: "Browse",
+  installReadyTitle: "Setup ready (inherited from installer)",
+  installReadyPath: "Data dir: {dir} · Relocate anytime in Settings",
+  installReadyReadonlyBadge: "Read-only",
+  appearanceLangTitle: "Appearance & Language",
+  appearanceLangHint: "Only items not set in installer",
   initThemeAria: "Initial theme preference",
   themeSystemOpt: "Theme: System",
   themeLightOpt: "Theme: Light",
@@ -46,11 +50,6 @@ export const onboarding = {
   initLangAria: "Initial display language",
   langZhOpt: "Language: 简体中文",
   langEnOpt: "Language: English",
-  closeToTrayAria: "Minimize to system tray when closing main window",
-  closeToTrayLabel:
-    "Minimize to system tray on close (uncheck to quit completely)",
-  launchAtStartupAria: "Launch silently at login",
-  launchAtStartupLabel: "Launch OmniMail at login (start minimized in tray)",
   addAccountHeading: "Add Mail Account",
   addAccountSubtitle:
     "10 built-in provider presets · Credentials encrypted via Windows DPAPI per workspace",
@@ -115,23 +114,10 @@ export const onboarding = {
   smtpServerLabel: "Outgoing server (SMTP)",
   smtpPortLabel: "SMTP port",
   encryptionModeLabel: "Security",
-  syncProgressHeading: "Account Connected & Initial Sync",
-  runInBackgroundBtn: "Run in background",
-  enterUnifiedInboxBtn: "Open Unified Inbox",
-  syncStageSoon: "Starting initial sync…",
-  syncBadgeWaiting: "Queued",
-  syncBadgeSyncing: "Syncing",
-  syncBadgeDone: "Completed",
-  syncBadgePartial: "Partial issue",
-  syncBadgeFailed: "Sync failed",
-  syncProcessedCount: "Processed {current} / {total} inbox messages",
-  syncFailedOrPartialHint:
-    "Open Unified Inbox to read downloaded messages, or retry sync later.",
-  syncOnDemandAttHint:
-    "Attachments download on demand without blocking reading.",
-  dpapiSavedHint: "Credentials encrypted in local DPAPI vault",
+  ...connectDock,
   legalTermsTab: "Terms of Service",
   legalPrivacyTab: "Privacy Policy",
+  legalOpenOnlineBtn: "View Online",
   legalGotItBtn: "Got it",
   legalTermsPledge:
     "MIT Open Source · No Cloud Account · Full Local Data Ownership",

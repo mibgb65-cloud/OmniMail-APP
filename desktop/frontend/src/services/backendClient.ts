@@ -6,6 +6,7 @@ export {
   type FlowStartResult,
   type UpdateRequest,
 } from "./accountApi";
+export { agentApi } from "./agentApi";
 export {
   aiApi,
   type AskMailRequest,
@@ -34,8 +35,32 @@ export {
   type SyncLogFilter,
 } from "./diagnosticApi";
 export { parseBackendError, type ParsedBackendError } from "./errorParser";
-export { mailApi, mapMailDTO, type MailSearchQuery } from "./mailApi";
+export {
+  chatApi,
+  type ChatBubbleHtmlResult,
+  type ChatConversationPageQuery,
+  type ChatConversationPageResult,
+} from "./chatApi";
+export {
+  mailApi,
+  mapMailDTO,
+  type MailSearchQuery,
+  type ScopedMailCounts,
+} from "./mailApi";
+export { mailImportApi } from "./mailImportApi";
+export {
+  buildMcpClientSnippet,
+  mcpApi,
+  normalizeMcpEndpointUrl,
+  type McpSnippetPreset,
+} from "./mcpApi";
 export { museMailApi } from "./museMailApi";
+export type {
+  AccountOAuthProgressEvent,
+  AccountOAuthResultEvent,
+  OAuthActionKind,
+  OAuthFailurePhase,
+} from "./oauthEvents";
 export { updaterApi, type UpdaterProgressEvent } from "./updaterApi";
 export { workBuddyMailApi } from "./workBuddyMailApi";
 export {

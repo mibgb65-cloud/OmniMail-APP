@@ -11,7 +11,22 @@ import (
 	"omnimail/internal/config"
 )
 
+const (
+	maxTranslationSegments   = 800
+	maxTranslationTotalRunes = 100000
+	safeFreeSegmentRunes     = 700
+	safeAISegmentRunes       = 1500
+	minSplitFallbackRunes    = 200
+)
+
 var hiddenMailText = regexp.MustCompile(`(?i)(?:^|;)\s*(?:display\s*:\s*none|visibility\s*:\s*hidden)\b`)
+
+func safeSegmentRunes(provider string) int {
+	if provider == config.TranslationProviderFree {
+		return safeFreeSegmentRunes
+	}
+	return safeAISegmentRunes
+}
 
 func mailTranslationSegments(markup, text string) ([]string, error) {
 	if len(markup) > 2*1024*1024 || len(text) > 2*1024*1024 {
@@ -70,22 +85,30 @@ func batchTranslationSegments(segments []string) ([][]string, error) {
 }
 
 func batchTranslationSegmentsForProvider(segments []string, provider string) ([][]string, error) {
-	if len(segments) > 400 {
+	if len(segments) > maxTranslationSegments {
 		return nil, translationSizeError()
 	}
-	const batchLimit = 4800
-	maxSegments, preferredSize := 45, batchLimit
+	maxSegments, preferredSize := 10, 2400
 	if provider == config.TranslationProviderFree {
-		maxSegments, preferredSize = 12, 1600
+		maxSegments, preferredSize = 6, 1100
 	}
+	singleLimit := safeSegmentRunes(provider)
 	var batches [][]string
 	var batch []string
 	total, size := 0, 0
 	for _, segment := range segments {
 		length := utf8.RuneCountInString(segment)
 		total += length
-		if total > 40000 || length > batchLimit {
+		if total > maxTranslationTotalRunes {
 			return nil, translationSizeError()
+		}
+		if length > singleLimit {
+			if len(batch) > 0 {
+				batches = append(batches, batch)
+				batch, size = nil, 0
+			}
+			batches = append(batches, []string{segment})
+			continue
 		}
 		if len(batch) > 0 && (len(batch) >= maxSegments || size+length > preferredSize) {
 			batches = append(batches, batch)
@@ -97,4 +120,36 @@ func batchTranslationSegmentsForProvider(segments []string, provider string) ([]
 		batches = append(batches, batch)
 	}
 	return batches, nil
+}
+
+func resolveWorkerCount(override int, provider string, batchCount int) int {
+	if override > 0 {
+		return override
+	}
+	if batchCount < 4 {
+		return 1
+	}
+	if provider == config.TranslationProviderFree {
+		return 2
+	}
+	return 3
+}
+
+func buildOutboundBatches(in translationInput, batches [][]string) [][]string {
+	if !in.redact {
+		return batches
+	}
+	safe := make(map[string]string, len(in.all))
+	for i, s := range redactOTPInSegments(in.all) {
+		safe[in.all[i]] = RedactOutgoingPrompt(s)
+	}
+	out := make([][]string, len(batches))
+	for i, batch := range batches {
+		mapped := make([]string, len(batch))
+		for j, s := range batch {
+			mapped[j] = safe[s]
+		}
+		out[i] = mapped
+	}
+	return out
 }

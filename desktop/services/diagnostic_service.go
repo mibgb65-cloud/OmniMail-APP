@@ -2,6 +2,7 @@ package services
 
 import (
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
@@ -9,13 +10,19 @@ import (
 	"omnimail/internal/diagnostics"
 	"omnimail/internal/oauth"
 	"omnimail/internal/profilemgr"
+	"omnimail/internal/syncer"
 )
 
+type WorkerSnapshotSource interface {
+	WorkerSnapshots() []syncer.WorkerSnapshot
+}
+
 type DiagnosticService struct {
-	mgr      *profilemgr.Manager
-	tokenMgr *oauth.TokenManager
-	app      *application.App
-	win      *application.WebviewWindow
+	mgr       *profilemgr.Manager
+	tokenMgr  *oauth.TokenManager
+	app       *application.App
+	win       *application.WebviewWindow
+	snapshots WorkerSnapshotSource
 }
 
 func NewDiagnosticService(mgr *profilemgr.Manager, tm *oauth.TokenManager) *DiagnosticService {
@@ -31,6 +38,12 @@ func AttachDiagnosticRuntime(s *DiagnosticService, app *application.App, win *ap
 	}
 	s.app = app
 	s.win = win
+}
+
+func AttachDiagnosticSnapshots(s *DiagnosticService, src WorkerSnapshotSource) {
+	if s != nil {
+		s.snapshots = src
+	}
 }
 
 func (s *DiagnosticService) RunAccountDiagnostics(accountID string) (diagnostics.DiagnosticReport, error) {
@@ -85,7 +98,16 @@ func (s *DiagnosticService) ExportDiagnosticBundle() (string, error) {
 		if s.win != nil {
 			dlg.AttachToWindow(s.win)
 		}
-		target, _ = dlg.PromptForSingleSelection()
+		picked, pErr := dlg.PromptForSingleSelection()
+		if pErr != nil || strings.TrimSpace(picked) == "" {
+			// 用户在系统另存为对话框点击取消时直接返回空串，绝不静默落盘到内部目录
+			return "", nil
+		}
+		target = picked
 	}
-	return diagnostics.ExportDiagnosticBundle(sess, target)
+	var snaps []syncer.WorkerSnapshot
+	if s.snapshots != nil {
+		snaps = s.snapshots.WorkerSnapshots()
+	}
+	return diagnostics.ExportDiagnosticBundleWithSnapshots(sess, target, snaps)
 }

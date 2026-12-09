@@ -154,6 +154,10 @@
   font-size: 11px;
   line-height: 1.5;
 }
+.handshake-step-detail {
+  margin-top: 4px;
+  overflow-wrap: anywhere;
+}
 .sync-status-chip[data-sync-phase="syncing"] {
   background: var(--bg-selected);
   border-color: var(--border-selected);

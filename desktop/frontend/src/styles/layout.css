@@ -177,11 +177,20 @@
 .route-slot-wrap {
   position: relative;
 }
+/* 主视图切换：新视图按方向轻滑淡入，旧视图同步淡出并在后台加深，
+   形成有层次的空间感；时长与缓动取自 --dur-route-enter / --dur-route-exit。 */
+.route-main-stage {
+  will-change: opacity, transform;
+}
 .route-main-stage[data-dir="fwd"] {
-  animation: omni-route-fwd 180ms var(--ease-standard) both;
+  --route-shift: 18px;
 }
 .route-main-stage[data-dir="back"] {
-  animation: omni-route-back 180ms var(--ease-standard) both;
+  --route-shift: -18px;
+}
+.route-main-stage[data-dir="fwd"],
+.route-main-stage[data-dir="back"] {
+  animation: omni-route-in var(--dur-route-enter) var(--ease-enter) both;
 }
 .route-exit-layer {
   position: absolute;
@@ -191,5 +200,6 @@
   gap: inherit;
   pointer-events: none;
   overflow: hidden;
-  animation: omni-fade-out 80ms var(--ease-exit) both;
+  /* 旧视图留在原位，只做淡出与轻微下沉，避免两层反向平移造成的“发抖” */
+  animation: omni-route-out var(--dur-route-exit) var(--ease-exit) both;
 }

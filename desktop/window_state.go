@@ -4,8 +4,8 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"runtime"
 	"sync"
-	"sync/atomic"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 	"github.com/wailsapp/wails/v3/pkg/events"
@@ -29,23 +29,15 @@ type WindowGeometryState struct {
 
 func normalizeWindowGeometry(in WindowGeometryState) WindowGeometryState {
 	out := in
-	if out.Width < minWindowWidth {
+	if out.Width < minWindowWidth || out.Width > 7680 {
 		out.Width = defaultWindowWidth
 	}
-	if out.Height < minWindowHeight {
-		out.Height = defaultWindowHeight
-	}
-	if out.Width > 7680 {
-		out.Width = defaultWindowWidth
-	}
-	if out.Height > 4320 {
+	if out.Height < minWindowHeight || out.Height > 4320 {
 		out.Height = defaultWindowHeight
 	}
 	// 屏蔽 Windows 最小化时的 -32000 伪坐标与异常离屏位置
 	if out.HasPos && (out.X < -4000 || out.Y < -4000 || out.X > 16000 || out.Y > 16000) {
-		out.HasPos = false
-		out.X = 0
-		out.Y = 0
+		out.HasPos, out.X, out.Y = false, 0, 0
 	}
 	return out
 }
@@ -81,12 +73,18 @@ func (s *DesktopStateStore) saveWindowGeometry(state WindowGeometryState) {
 }
 
 func mainWindowOptions(geom WindowGeometryState, theme string, autostart, hidden bool) application.WebviewWindowOptions {
+	return mainWindowOptionsForOS(runtime.GOOS, geom, theme, autostart, hidden)
+}
+
+func mainWindowOptionsForOS(goos string, geom WindowGeometryState, theme string, autostart, hidden bool) application.WebviewWindowOptions {
 	startURL := "/"
 	if hidden {
 		startURL = "/?silent=1"
 	} else if autostart {
 		startURL = "/?autostart=1"
 	}
+	isMac := goos == "darwin"
+	isLinux := goos == "linux"
 	opts := application.WebviewWindowOptions{
 		Name:             "main",
 		Title:            "OmniMail",
@@ -94,7 +92,7 @@ func mainWindowOptions(geom WindowGeometryState, theme string, autostart, hidden
 		Height:           geom.Height,
 		MinWidth:         minWindowWidth,
 		MinHeight:        minWindowHeight,
-		Frameless:        true,
+		Frameless:        !isMac && !isLinux,
 		Hidden:           hidden,
 		BackgroundColour: splashWindowBackground(theme),
 		URL:              startURL,
@@ -102,6 +100,14 @@ func mainWindowOptions(geom WindowGeometryState, theme string, autostart, hidden
 		InitialPosition:  application.WindowCentered,
 		StartState:       application.WindowStateNormal,
 	}
+	if isMac {
+		applyMacWindowChrome(&opts)
+	} else if isLinux {
+		applyLinuxWindowChrome(&opts)
+	} else if goos == "windows" {
+		applyWindowsWindowChrome(&opts, theme)
+	}
+
 	if geom.HasPos {
 		opts.InitialPosition = application.WindowXY
 		opts.X, opts.Y = geom.X, geom.Y
@@ -111,23 +117,25 @@ func mainWindowOptions(geom WindowGeometryState, theme string, autostart, hidden
 
 func attachWindowLifecycle(app *application.App, win *application.WebviewWindow, svc *DesktopService, cur WindowGeometryState, hidden bool) {
 	var mu sync.Mutex
-	var restoreMaximised atomic.Bool
-	restoreMaximised.Store(cur.Maximised && !hidden)
-
-	var restoreOnce sync.Once
+	restore := newWindowMaximiseRestore(cur.Maximised, hidden)
+	applyRestore := func() {
+		if restore.claim() {
+			// 等初始几何、WebView 和可见性均就绪，避免静默启动时提前显示窗口。
+			win.Maximise()
+			restore.finished()
+		}
+	}
 	win.OnWindowEvent(events.Common.WindowRuntimeReady, func(_ *application.WindowEvent) {
-		restoreOnce.Do(func() {
-			if restoreMaximised.Load() {
-				// Wails Windows 会先应用 StartState，再按普通窗口坐标重新移动窗口。
-				// 等初始几何和 WebView 就绪再最大化，避免窗口处于最大化状态却偏离工作区。
-				win.Maximise()
-				restoreMaximised.Store(false)
-			}
-		})
+		restore.ready.Store(true)
+		applyRestore()
+	})
+	win.OnWindowEvent(events.Common.WindowShow, func(_ *application.WindowEvent) {
+		restore.visible.Store(true)
+		applyRestore()
 	})
 
 	snapshotNormal := func() {
-		if restoreMaximised.Load() || win.IsMaximised() || win.IsMinimised() {
+		if restore.pending.Load() || win.IsMaximised() || win.IsMinimised() {
 			return
 		}
 		b := win.Bounds()
@@ -146,6 +154,9 @@ func attachWindowLifecycle(app *application.App, win *application.WebviewWindow,
 	}
 
 	setMaxState := func(maximised bool) {
+		if !maximised && restore.pending.Load() {
+			return
+		}
 		mu.Lock()
 		cur.Maximised = maximised
 		svc.store.saveWindowGeometry(cur)
@@ -172,7 +183,7 @@ func attachWindowLifecycle(app *application.App, win *application.WebviewWindow,
 
 	win.RegisterHook(events.Common.WindowClosing, func(event *application.WindowEvent) {
 		snapshotNormal()
-		if !win.IsMinimised() && !restoreMaximised.Load() {
+		if !win.IsMinimised() && !restore.pending.Load() {
 			setMaxState(win.IsMaximised())
 		}
 		if !svc.isQuitting() && svc.store.readPreferences().CloseToTray {

@@ -1,20 +1,35 @@
 import { addAccountPicker } from "./en/addAccountPicker.ts";
+import { agentCopilot } from "./en/agentCopilot.ts";
+import { chat } from "./en/chat.ts";
 import { common, sidebar, topbar } from "./en/commonAndShell.ts";
 import { compose } from "./en/compose.ts";
 import { composeInlineAi } from "./en/composeInlineAi.ts";
 import { contacts } from "./en/contacts.ts";
 import { externalLink } from "./en/externalLink.ts";
+import { fullSync } from "./en/fullSync.ts";
 import { imageLightbox } from "./en/imageLightbox.ts";
+import { mailImport } from "./en/mailImport.ts";
 import { labelPopover } from "./en/labelPopover.ts";
+import { jmap, jmapErrors } from "./en/jmap.ts";
 import { mailList, reader, security } from "./en/mailAndSecurity.ts";
 import { mailListBackfill } from "./en/mailListBackfill.ts";
+import { mcp, mcpErrors } from "./en/mcp.ts";
+import { networkProxy } from "./en/networkProxy.ts";
 import { muse, museErrors } from "./en/museMail.ts";
 import { onboarding } from "./en/onboarding.ts";
-import { providerConnect } from "./en/providerConnect.ts";
 import { overlaysPrimary } from "./en/overlaysPrimary.ts";
+import { otp } from "./en/otp.ts";
 import { overlaysSecondary } from "./en/overlaysSecondary.ts";
+import { providerConnect } from "./en/providerConnect.ts";
+import {
+  aiSensitiveGuard,
+  sensitiveGuardErrors,
+  translationSensitiveGuard,
+} from "./en/sensitiveGuard.ts";
 import { settingsAdvanced } from "./en/settingsAdvanced.ts";
 import { settingsGeneral } from "./en/settingsGeneral.ts";
+import { signatureSettings } from "./en/signatureSettings.ts";
+import { sidebarAccounts } from "./en/sidebarAccounts.ts";
 import { syncStatus } from "./en/syncStatus.ts";
 import { errors, toasts } from "./en/toastsAndErrors.ts";
 import { ai, translation } from "./en/translationAndAi.ts";
@@ -22,24 +37,38 @@ import { updater } from "./en/updater.ts";
 import { workbuddy, workbuddyErrors } from "./en/workBuddy.ts";
 import type { zhCN } from "./zhCN.ts";
 
+import { calendarEN } from "./calendar.ts";
+
 export const enUS = {
+  calendar: calendarEN,
   common,
   topbar: {
     ...topbar,
     ...syncStatus,
   },
-  sidebar,
+  sidebar: {
+    ...sidebar,
+    ...sidebarAccounts,
+  },
   mailList: {
     ...mailList,
     ...mailListBackfill,
   },
   reader,
+  chat,
   security,
   externalLink,
   imageLightbox,
   labels: labelPopover,
-  translation,
-  ai,
+  translation: {
+    ...translation,
+    ...translationSensitiveGuard,
+  },
+  ai: {
+    ...ai,
+    ...aiSensitiveGuard,
+  },
+  agentCopilot,
   compose: {
     ...compose,
     ...composeInlineAi,
@@ -48,6 +77,7 @@ export const enUS = {
   settings: {
     ...settingsGeneral,
     ...settingsAdvanced,
+    ...signatureSettings,
   },
   onboarding: {
     ...onboarding,
@@ -60,11 +90,20 @@ export const enUS = {
   },
   muse,
   workbuddy,
+  jmap,
+  mcp,
+  networkProxy,
+  otp,
   updater,
+  fullSync,
+  mailImport,
   toasts,
   errors: {
     ...errors,
+    ...sensitiveGuardErrors,
     ...museErrors,
     ...workbuddyErrors,
+    ...jmapErrors,
+    ...mcpErrors,
   },
 } satisfies typeof zhCN;

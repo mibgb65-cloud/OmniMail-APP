@@ -1,8 +1,11 @@
+import type { ComposeCalendarInput } from "../../bindings/omnimail/internal/mailproto/models";
+
 export type ThemeMode = "light" | "dark";
 export type ThemePreference = ThemeMode | "system";
 export type DarkHtmlMode = "adaptive" | "paper";
 export type LanguageCode = "zh-CN" | "en-US";
 export type DensityMode = "comfortable" | "compact";
+export type MailListStyle = "card" | "divider";
 
 export type SettingsTabId =
   | "general"
@@ -14,6 +17,7 @@ export type SettingsTabId =
   | "auto-reply"
   | "ai"
   | "translation"
+  | "mcp"
   | "privacy"
   | "storage"
   | "shortcuts"
@@ -32,21 +36,47 @@ export interface AutoReplyConfig {
 }
 
 export type TranslationProvider = "bilibili" | "ai";
+export type ProxyMode = "system" | "custom" | "off";
+export type ProxyProtocol = "http" | "socks5";
+export interface ProxySettings {
+  proxyMode: ProxyMode;
+  proxyProtocol: ProxyProtocol;
+  proxyAddress: string;
+}
 
-export interface AppSettings {
+export type OtpSettings = {
+  otpExtractEnabled: boolean;
+  otpEngine: "clairic" | "local";
+  otpCloudflareAccountId: string;
+  otpCloudflareEndpoint: string;
+  otpCloudflareTokenMasked: string;
+  otpShowCodeInSystemToast: boolean;
+  otpAutoCopyToClipboard: boolean;
+  otpMarkReadOnCopy: boolean;
+};
+
+export type OfflineRetentionDays = 0 | 30 | 90 | 180 | 365;
+export type AgentEngineId = "omni" | "codex" | "codebuddy" | "claude" | "agy";
+export type AgentCredentialMode = "reuse_local" | "isolated";
+export type CodebuddyAuthMode = "internal" | "selfhosted" | "ioa" | "external";
+
+export interface AppSettings extends ProxySettings, OtpSettings {
   theme: ThemeMode;
   themePreference: ThemePreference;
   darkHtmlMode?: DarkHtmlMode;
   language: LanguageCode;
   density: DensityMode;
+  mailListStyle?: MailListStyle;
   fontSize: "small" | "standard" | "large";
   launchAtStartup: boolean;
   silentStartToTray?: boolean;
   closeToTray: boolean;
   showDesktopNotifications: boolean;
+  calendarReminders?: boolean;
+  calendarCountdown?: boolean;
   notificationPermission: "granted" | "prompt" | "denied";
   syncIntervalMinutes: number;
-  offlineRetentionDays: 30 | 90 | 180;
+  offlineRetentionDays: OfflineRetentionDays;
   imapIdle?: boolean;
   defaultSendAccountId: string;
   lockReplyToOriginalAccount: boolean;
@@ -70,6 +100,19 @@ export interface AppSettings {
   localEncryptionEnabled: boolean;
   autoReply: AutoReplyConfig;
   attachmentCacheLimitGb: number;
+  mcpEnabled: boolean;
+  mcpPort: number;
+  mcpPaused: boolean;
+  agentActiveEngine: AgentEngineId;
+  agentDefaultCliEngine?: Exclude<AgentEngineId, "omni">;
+  agentCredentialMode: AgentCredentialMode;
+  agentKnowledgeDir: string;
+  agentCodexModel?: string;
+  agentClaudeModel?: string;
+  agentAgyModel?: string;
+  agentCodebuddyModel?: string;
+  agentCodebuddyAuthMode?: CodebuddyAuthMode;
+  agentCodebuddyEndpoint?: string;
   oauthGoogleClientId?: string;
   oauthOutlookClientId?: string;
 }
@@ -103,4 +146,5 @@ export interface ComposeDraftState {
   scheduledAtUnixMs?: number;
   replyToMailId?: string;
   inlineAiOpen?: boolean;
+  calendarInvite?: ComposeCalendarInput;
 }

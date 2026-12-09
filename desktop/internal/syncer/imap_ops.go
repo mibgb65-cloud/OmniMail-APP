@@ -2,30 +2,30 @@ package syncer
 
 import (
 	"database/sql"
-	"strings"
+	"encoding/json"
 	"time"
 
 	"omnimail/internal/mailproto"
 )
 
-func enqueueMessageOps(tx *sql.Tx, mailIDs []string, opType, targetFolder string) {
-	nowMs := time.Now().UnixMilli()
-	for _, mid := range mailIDs {
-		var accID, mbID string
-		var uid int64
-		if tx.QueryRow(`SELECT account_id, remote_mailbox_id, remote_uid FROM messages WHERE id=?`, mid).Scan(&accID, &mbID, &uid) != nil {
-			continue
-		}
-		if uid <= 0 || mbID == "" {
-			continue
-		}
-		remoteName := mbID
-		if idx := strings.IndexByte(mbID, ':'); idx >= 0 && idx < len(mbID)-1 {
-			remoteName = mbID[idx+1:]
-		}
-		_, _ = tx.Exec(`INSERT INTO imap_op_queue(account_id, message_id, remote_mailbox, remote_uid, op_type, target_folder, created_at)
-			VALUES (?, ?, ?, ?, ?, ?, ?)`, accID, mid, remoteName, uid, opType, targetFolder, nowMs)
+func enqueueMessageOps(tx *sql.Tx, mailIDs []string, opType, targetFolder string) error {
+	raw, err := json.Marshal(mailIDs)
+	if err != nil {
+		return err
 	}
+	opposites := map[string]string{"mark_read": "mark_unread", "mark_unread": "mark_read", "star": "unstar", "unstar": "star"}
+	if opposite, ok := opposites[opType]; ok {
+		_, err = tx.Exec(`DELETE FROM imap_op_queue WHERE (account_id,message_id) IN
+		 (SELECT account_id,id FROM messages WHERE id IN (SELECT value FROM json_each(?))) AND op_type IN (?,?)`, string(raw), opType, opposite)
+		if err != nil {
+			return err
+		}
+	}
+	_, err = tx.Exec(`INSERT INTO imap_op_queue(account_id,message_id,remote_mailbox,remote_uid,remote_msg_id,op_type,target_folder,created_at)
+	SELECT account_id,id,substr(remote_mailbox_id,instr(remote_mailbox_id,':')+1),remote_uid,remote_msg_id,?,?,?
+	FROM messages WHERE id IN (SELECT value FROM json_each(?)) AND ((remote_uid>0 AND remote_mailbox_id<>'') OR remote_msg_id<>'')`,
+		opType, targetFolder, time.Now().UnixMilli(), string(raw))
+	return err
 }
 
 func refreshThreadsByMailIDs(tx *sql.Tx, mailIDs []string) {
@@ -50,20 +50,20 @@ func MarkReadLocalAndQueue(db *sql.DB, mailIDs []string, isRead bool) ([]string,
 		unreadVal = 0
 		op = "mark_read"
 	}
-	accSet := make(map[string]bool)
-	for _, id := range mailIDs {
-		_, _ = tx.Exec(`UPDATE messages SET is_unread=? WHERE id=?`, unreadVal, id)
-		var aid string
-		if tx.QueryRow(`SELECT account_id FROM messages WHERE id=?`, id).Scan(&aid) == nil && aid != "" {
-			accSet[aid] = true
-		}
+	defer tx.Rollback()
+	raw, _ := json.Marshal(mailIDs)
+	rows, err := tx.Query(`SELECT id,account_id,thread_id FROM messages WHERE id IN(SELECT value FROM json_each(?))`, string(raw))
+	if err != nil {
+		return nil, err
 	}
-	enqueueMessageOps(tx, mailIDs, op, "")
-	refreshThreadsByMailIDs(tx, mailIDs)
+	_, accs, err := applyReadRows(tx, rows, unreadVal, op)
+	if err != nil {
+		return nil, err
+	}
 	if err := tx.Commit(); err != nil {
 		return nil, err
 	}
-	return mapKeys(accSet), nil
+	return accs, nil
 }
 
 func ToggleStarLocalAndQueue(db *sql.DB, mailIDs []string, isStarred bool) ([]string, error) {
@@ -84,7 +84,10 @@ func ToggleStarLocalAndQueue(db *sql.DB, mailIDs []string, isStarred bool) ([]st
 			accSet[aid] = true
 		}
 	}
-	enqueueMessageOps(tx, mailIDs, op, "")
+	if err := enqueueMessageOps(tx, mailIDs, op, ""); err != nil {
+		tx.Rollback()
+		return nil, err
+	}
 	refreshThreadsByMailIDs(tx, mailIDs)
 	if err := tx.Commit(); err != nil {
 		return nil, err
@@ -105,7 +108,10 @@ func MoveFolderLocalAndQueue(db *sql.DB, mailIDs []string, targetFolder string) 
 			accSet[aid] = true
 		}
 	}
-	enqueueMessageOps(tx, mailIDs, "move", targetFolder)
+	if err := enqueueMessageOps(tx, mailIDs, "move", targetFolder); err != nil {
+		tx.Rollback()
+		return nil, err
+	}
 	refreshThreadsByMailIDs(tx, mailIDs)
 	if err := tx.Commit(); err != nil {
 		return nil, err
@@ -132,7 +138,10 @@ func DeletePermanentlyLocalAndQueue(db *sql.DB, mailIDs []string) ([]string, err
 	}
 	accSet := make(map[string]bool)
 	tids := make(map[string]bool)
-	enqueueMessageOps(tx, mailIDs, "delete_perm", "")
+	if err := enqueueMessageOps(tx, mailIDs, "delete_perm", ""); err != nil {
+		tx.Rollback()
+		return nil, err
+	}
 	for _, id := range mailIDs {
 		var aid, tid string
 		_ = tx.QueryRow(`SELECT account_id, thread_id FROM messages WHERE id=?`, id).Scan(&aid, &tid)
@@ -152,14 +161,6 @@ func DeletePermanentlyLocalAndQueue(db *sql.DB, mailIDs []string) ([]string, err
 		return nil, err
 	}
 	return mapKeys(accSet), nil
-}
-
-func mapKeys(m map[string]bool) []string {
-	out := make([]string, 0, len(m))
-	for k := range m {
-		out = append(out, k)
-	}
-	return out
 }
 
 func wakeDueSnoozed(db *sql.DB) []string {

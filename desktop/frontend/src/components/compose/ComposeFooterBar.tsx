@@ -55,18 +55,22 @@ export function ComposeModalHeader({
 }
 
 interface ComposeFooterBarProps {
+  calendarInvite?: boolean;
   scheduledAt?: string;
   isCompact: boolean;
   aiBusy?: boolean;
+  receiveOnly?: boolean;
   onSend: () => void;
   onSchedule: () => void;
   onDiscard: () => void;
 }
 
 export function ComposeFooterBar({
+  calendarInvite,
   scheduledAt,
   isCompact,
   aiBusy = false,
+  receiveOnly = false,
   onSend,
   onSchedule,
   onDiscard,
@@ -78,34 +82,43 @@ export function ComposeFooterBar({
         <button
           type="button"
           className="btn btn-primary"
-          disabled={aiBusy}
+          disabled={aiBusy || receiveOnly}
           onClick={onSend}
         >
           <span>
             {scheduledAt
               ? t("compose.confirmScheduleSend")
-              : t("compose.sendBtn")}
+              : t(calendarInvite ? "calendar.send" : "compose.sendBtn")}
           </span>
           <Icon name="send" size={13} />
         </button>
         <button
           type="button"
           className="btn btn-secondary"
-          disabled={aiBusy}
+          disabled={aiBusy || receiveOnly}
           onClick={onSchedule}
         >
           <Icon name="clock" size={13} /> {t("compose.scheduleSendBtn")}
         </button>
-        {aiBusy && !isCompact && (
-          <span className="cia-footer-lock-hint truncate">
-            {t("compose.footerSendLockedHint")}
+        {receiveOnly ? (
+          <span className="text-xs text-muted">
+            {t("onboarding.oauthOutlookSendBlocked")}
           </span>
+        ) : (
+          aiBusy &&
+          !isCompact && (
+            <span className="cia-footer-lock-hint truncate">
+              {t("compose.footerSendLockedHint")}
+            </span>
+          )
         )}
       </div>
 
       <div className="row" style={{ gap: 8, flexShrink: 0 }}>
-        <span className={`kbd${aiBusy ? " is-muted" : ""}`}>Ctrl + Enter</span>
-        {!isCompact && !aiBusy && (
+        <span className={`kbd${aiBusy || receiveOnly ? " is-muted" : ""}`}>
+          Ctrl + Enter
+        </span>
+        {!isCompact && !aiBusy && !receiveOnly && (
           <span className="text-xs text-muted">
             {t("compose.quickSendHint")}
           </span>

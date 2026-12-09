@@ -1,25 +1,17 @@
 import { useState, type CSSProperties, type MouseEvent } from "react";
-import { isSyncLabelActive, useI18n, type TranslationKey } from "../../i18n";
+import { isSyncLabelActive, useI18n } from "../../i18n";
 import { useApp } from "../../state/AppContext";
-import type { FolderId, MailFilterTab, MailItem } from "../../types/mail";
-import { Icon } from "../common/Icon";
-import { Tooltip } from "../common/Tooltip";
+import { isFolderHistorySyncRunning } from "../../state/historyMailDelta";
+import { hasActiveSearchCriteria } from "../../state/mailListBackfillPolicy";
+import type { MailFilterTab, MailItem } from "../../types/mail";
+import { AgentInboxFocusBanner } from "./AgentInboxFocusBanner";
 import { MailContextMenu } from "./MailContextMenu";
 import { MailListBatchBar } from "./MailListExtras";
 import { MailListBody } from "./MailListBody";
+import { MailListHeaderActions } from "./MailListHeaderActions";
+import { isWailsDesktop } from "../../state/storageHelpers";
 
-const FOLDER_TITLE_KEYS: Record<FolderId, TranslationKey> = {
-  inbox: "sidebar.unifiedInbox",
-  starred: "sidebar.starred",
-  snoozed: "sidebar.snoozed",
-  sent: "sidebar.sent",
-  drafts: "sidebar.drafts",
-  archive: "sidebar.archive",
-  outbox: "sidebar.outbox",
-  scheduled: "sidebar.scheduled",
-  spam: "sidebar.spam",
-  trash: "sidebar.trash",
-};
+import { folderTitleKey } from "../../state/unreadScope";
 
 export function MailListPane({
   readOnlyExit = false,
@@ -27,7 +19,7 @@ export function MailListPane({
   readOnlyExit?: boolean;
 }) {
   const { t } = useI18n();
-  const { viewport, workspace, mailStore, triggerSyncAll } = useApp();
+  const { viewport, workspace, mailStore, fullSyncStore } = useApp();
   const [menuState, setMenuState] = useState<{
     mail: MailItem;
     x: number;
@@ -52,26 +44,41 @@ export function MailListPane({
     ? t("mailList.searchTitle", { query: searchQuery.trim() })
     : activeLabel
       ? t("mailList.labelTitle", { name: activeLabel.name })
-      : t(FOLDER_TITLE_KEYS[activeFolder]);
+      : t(folderTitleKey(activeFolder));
   const syncing =
     isSyncLabelActive(workspace.syncLabel) ||
     workspace.accounts.some((a) => a.status === "syncing");
   const isBusy =
     mailStore.isInitialLoading || mailStore.isRefreshing || syncing;
   const unreadCount = filteredMails.filter((m) => m.unread).length;
-  const badgeCount = mailStore.folderCounts[activeFolder] ?? unreadCount;
+  const badgeCount = isWailsDesktop()
+    ? (mailStore.folderCounts[activeFolder] ?? unreadCount)
+    : unreadCount;
   const displayTotal = mailStore.totalCount || filteredMails.length;
-  const subtitle = mailStore.isInitialLoading
-    ? t("mailList.loadingEmailsSubtitle")
-    : activeAccount
-      ? t("mailList.accountSubtitle", {
-          tag: activeAccount.shortTag,
-          total: displayTotal,
-        })
-      : t("mailList.unifiedSubtitle", {
-          accounts: workspace.accounts.length,
-          unread: badgeCount,
-        });
+  const backgroundHistorySyncing = isFolderHistorySyncRunning(
+    fullSyncStore?.byAccount,
+    {
+      activeAccountId,
+      activeFolder,
+      activeLabelId,
+      hasSearchCriteria: hasActiveSearchCriteria(
+        searchQuery,
+        mailStore.advSearch,
+      ),
+    },
+  );
+  const subtitle =
+    mailStore.isInitialLoading || workspace.accountsHydrated === false
+      ? t("mailList.loadingEmailsSubtitle")
+      : activeAccount
+        ? t("mailList.accountSubtitle", {
+            tag: activeAccount.shortTag,
+            total: displayTotal,
+          })
+        : t("mailList.unifiedSubtitle", {
+            accounts: workspace.accounts.length,
+            unread: badgeCount,
+          });
   const tabs: Array<{ id: MailFilterTab; label: string }> = [
     { id: "all", label: t("mailList.tabAll") },
     {
@@ -111,49 +118,12 @@ export function MailListPane({
             {!isCompact && <p className="list-subtitle truncate">{subtitle}</p>}
           </div>
 
-          <div className="row" style={{ gap: 5, flexShrink: 0 }}>
-            {activeFolder === "trash" && filteredMails.length > 0 && (
-              <button
-                type="button"
-                className="btn btn-sm btn-danger-soft"
-                onClick={() =>
-                  workspace.setOverlay({
-                    type: "danger-confirm",
-                    kind: "empty-trash",
-                    targetLabel: t("mailList.trashTargetCount", {
-                      count: filteredMails.length,
-                    }),
-                  })
-                }
-              >
-                {t("common.clear")}
-              </button>
-            )}
-            {!isCompact && (
-              <Tooltip label={t("mailList.refreshSyncTip")} shortcut="Ctrl+R">
-                <button
-                  type="button"
-                  className={`icon-btn icon-btn-bordered list-head-icon-btn${isBusy ? " is-spinning" : ""}`}
-                  onClick={triggerSyncAll}
-                  aria-label={t("mailList.refreshSyncTip")}
-                >
-                  <Icon name="refresh" size={13} />
-                </button>
-              </Tooltip>
-            )}
-            <Tooltip label={t("mailList.advancedFilterTip")}>
-              <button
-                type="button"
-                className="icon-btn icon-btn-bordered list-head-icon-btn"
-                onClick={() =>
-                  workspace.setOverlay({ type: "advanced-search" })
-                }
-                aria-label={t("mailList.advancedFilterTip")}
-              >
-                <Icon name="filter" size={13} />
-              </button>
-            </Tooltip>
-          </div>
+          <MailListHeaderActions
+            isBusy={isBusy}
+            isCompact={isCompact}
+            readOnlyExit={readOnlyExit}
+            trashCount={filteredMails.length}
+          />
         </div>
 
         <div
@@ -185,10 +155,12 @@ export function MailListPane({
       </div>
 
       <MailListBatchBar />
+      <AgentInboxFocusBanner />
 
       <MailListBody
         compact={isCompact}
         displayTotal={displayTotal}
+        backgroundHistorySyncing={backgroundHistorySyncing}
         onContextMenu={handleContext}
         readOnlyExit={readOnlyExit}
       />

@@ -9,6 +9,7 @@ import (
 
 	"omnimail/internal/apperr"
 	"omnimail/internal/config"
+	"omnimail/internal/sysproxy"
 )
 
 func NormalizeProviderConfig(cfg ProviderConfig, requireModel bool) (ProviderConfig, error) {
@@ -23,9 +24,6 @@ func NormalizeProviderConfig(cfg ProviderConfig, requireModel bool) (ProviderCon
 	cfg.APIKey = strings.TrimSpace(cfg.APIKey)
 	if strings.IndexFunc(cfg.APIKey, func(r rune) bool { return r < '!' || r > '~' }) >= 0 {
 		return ProviderConfig{}, invalidAPIKey()
-	}
-	if cfg.APIKey != "" && !config.AiEndpointAllowsKey(endpoint) {
-		return ProviderConfig{}, apperr.New(apperr.CodeInvalidInput, "非本机地址使用 API 密钥时必须使用 HTTPS")
 	}
 	cfg.Model = strings.TrimSpace(cfg.Model)
 	if requireModel && (!validModelID(cfg.Model) || (cfg.APIKey != "" && strings.Contains(cfg.Model, cfg.APIKey))) {
@@ -51,9 +49,8 @@ func requireProviderKey(cfg ProviderConfig) error {
 }
 
 func providerHTTPClient(timeout time.Duration) *http.Client {
-	return &http.Client{
-		Timeout: timeout,
-		// 避免跳转到未经用户确认的服务器，尤其是会携带密钥的自定义请求头和查询参数。
-		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
-	}
+	client := sysproxy.NewHTTPClient(timeout)
+	// 避免跳转到未经用户确认的服务器，尤其是会携带密钥的自定义请求头和查询参数。
+	client.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+	return client
 }

@@ -9,6 +9,7 @@ import (
 
 	"omnimail/internal/apperr"
 	"omnimail/internal/events"
+	"omnimail/internal/mailimport"
 	"omnimail/internal/oauth"
 	"omnimail/internal/profilemgr"
 	"omnimail/internal/search"
@@ -22,20 +23,22 @@ type RSVPResponder interface {
 }
 
 type MailService struct {
-	mgr      *profilemgr.Manager
-	bus      *events.Bus
-	tokenMgr *oauth.TokenManager
-	syncer   SyncDriver
-	rsvp     RSVPResponder
-	app      *application.App
-	win      *application.WebviewWindow
+	clearPending func(string)
+	mgr          *profilemgr.Manager
+	bus          *events.Bus
+	tokenMgr     *oauth.TokenManager
+	syncer       SyncDriver
+	rsvp         RSVPResponder
+	importer     *mailimport.Manager
+	app          *application.App
+	win          *application.WebviewWindow
 }
 
 func NewMailService(mgr *profilemgr.Manager, bus *events.Bus, tm *oauth.TokenManager) *MailService {
 	if tm == nil {
 		tm = oauth.NewTokenManager()
 	}
-	return &MailService{mgr: mgr, bus: bus, tokenMgr: tm}
+	return &MailService{mgr: mgr, bus: bus, tokenMgr: tm, importer: mailimport.NewManager(bus)}
 }
 
 func AttachMailRuntime(s *MailService, app *application.App, win *application.WebviewWindow, driver SyncDriver, rsvp RSVPResponder) {
@@ -61,7 +64,7 @@ func (s *MailService) GetFolderCounts(accountID string) (search.FolderCounts, er
 	if err != nil {
 		return search.FolderCounts{}, err
 	}
-	return search.GetFolderCounts(sess.DB, strings.TrimSpace(accountID))
+	return search.GetScopedCounts(sess.DB, strings.TrimSpace(accountID))
 }
 
 func (s *MailService) ListMessages(query search.MailSearchQuery) (search.MessageListPage, error) {
@@ -96,15 +99,16 @@ func (s *MailService) AllowRemoteImages(mailID string) (string, error) {
 		return "", err
 	}
 	id := strings.TrimSpace(mailID)
-	var sanitized, secJSON string
-	if err := sess.DB.QueryRow(`SELECT body_html_sanitized, security_json FROM messages WHERE id=?`, id).Scan(&sanitized, &secJSON); err != nil {
+	var sanitized, level string
+	if err := sess.DB.QueryRow(`SELECT body_html_sanitized, CASE WHEN json_valid(security_json) THEN COALESCE(json_extract(security_json,'$.level'),'') ELSE '' END
+		FROM messages WHERE id=?`, id).Scan(&sanitized, &level); err != nil {
 		return "", apperr.New(apperr.CodeNotFound, "未找到对应的邮件")
 	}
-	if strings.Contains(secJSON, `"danger"`) {
+	if level == "danger" {
 		return "", apperr.New(apperr.CodeInvalidInput, "高风险疑似钓鱼邮件已强制锁定外链图片拦截")
 	}
 	_, _ = sess.DB.Exec(`UPDATE messages SET remote_images_allowed=1 WHERE id=?`, id)
-	return security.RestoreRemoteImages(sanitized), nil
+	return security.RestoreRemoteImagesProxied(sanitized, id), nil
 }
 
 func (s *MailService) MarkRead(mailIDs []string, isRead bool) error {
@@ -191,8 +195,5 @@ func (s *MailService) EmptyTrash() error {
 		}
 	}
 	_ = rows.Close()
-	if len(ids) == 0 {
-		return nil
-	}
 	return s.DeletePermanently(ids)
 }

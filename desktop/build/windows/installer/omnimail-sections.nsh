@@ -54,6 +54,27 @@ Section "$(TITLE_SecProtocols)" SecProtocols
   !insertmacro OMNIMAIL_REGISTER_ASSOCIATIONS
 SectionEnd
 
+; 全新安装时将安装向导的开机自启、静默托盘与界面语言透传为初始 preferences.json（老用户已有文件绝不覆盖）
+Section -WriteInitialPrefs
+  ${IfNot} ${FileExists} "$SelectedDataDir\preferences.json"
+    StrCpy $R3 "false"
+    ${If} ${SectionIsSelected} ${SecAutostart}
+      StrCpy $R3 "true"
+    ${EndIf}
+    StrCpy $R4 "false"
+    ${If} ${SectionIsSelected} ${SecSilentTray}
+      StrCpy $R4 "true"
+    ${EndIf}
+    StrCpy $R5 "zh-CN"
+    ${If} $LANGUAGE == ${LANG_ENGLISH}
+      StrCpy $R5 "en-US"
+    ${EndIf}
+    Push "$SelectedDataDir\preferences.json"
+    Push '{$\r$\n  "themePreference": "system",$\r$\n  "resolvedTheme": "light",$\r$\n  "language": "$R5",$\r$\n  "closeToTray": true,$\r$\n  "launchAtStartup": $R3,$\r$\n  "silentStartToTray": $R4,$\r$\n  "autoCheckUpdates": true$\r$\n}'
+    Call WriteUtf8File
+  ${EndIf}
+SectionEnd
+
 Function .onSelChange
   ${If} $PrevAutostartSel == 1
   ${AndIfNot} ${SectionIsSelected} ${SecAutostart}

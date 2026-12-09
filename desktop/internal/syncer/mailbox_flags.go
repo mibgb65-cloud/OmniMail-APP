@@ -1,16 +1,19 @@
 package syncer
 
 import (
+	"context"
 	"database/sql"
 	"fmt"
-	"slices"
 	"sort"
 
 	"github.com/emersion/go-imap/v2"
 	"github.com/emersion/go-imap/v2/imapclient"
 )
 
-const flagsChunkSize = 50
+const (
+	flagsChunkSize     = 50
+	maxFlagSyncInspect = 240
+)
 
 // buildCompactUIDSet 将离散 UID 列表排序去重并压缩为连续区间集合，大幅缩减 QQ 邮箱等服务端的指令长度。
 func buildCompactUIDSet(uids []imap.UID) imap.UIDSet {
@@ -45,34 +48,52 @@ func buildCompactUIDSet(uids []imap.UID) imap.UIDSet {
 	return set
 }
 
-// syncExistingFlags 按 50 封分片并压缩连续 UID 区间同步已读/星标状态，显式返回协议或连接错误。
+// syncExistingFlags 按 50 封分片并压缩连续 UID 区间同步已读/星标状态，限制单轮历史未读全扫上限并附带命令超时。
 func syncExistingFlags(cli *imapclient.Client, db *sql.DB, accID, mbID string, lastUID uint32) error {
-	rows, err := db.Query(
-		`SELECT id, remote_uid, is_unread, is_starred FROM messages WHERE account_id=? AND remote_mailbox_id=? AND remote_uid > 0 ORDER BY received_at DESC LIMIT 120`,
-		accID, mbID,
-	)
+	return syncExistingFlagsWithContext(context.Background(), cli, db, accID, mbID, lastUID, nil)
+}
+
+// UID 保留为过滤条件，不让 SQLite 用 UID 范围索引替代按接收时间顺序的覆盖扫描。
+const mailboxFlagRangeSQL = `SELECT id,thread_id,remote_uid,is_unread,is_starred FROM messages
+	WHERE account_id=?1 AND remote_mailbox_id=?2 AND +remote_uid BETWEEN 1 AND ?3`
+const mailboxRecentFlagsSQL = mailboxFlagRangeSQL + ` ORDER BY received_at DESC LIMIT 120`
+const mailboxUnreadFlagsSQL = mailboxFlagRangeSQL + ` AND is_unread=1 ORDER BY received_at DESC LIMIT ?4`
+const mailboxFlagsSQL = `WITH recent AS (` + mailboxRecentFlagsSQL + `), unread AS (` + mailboxUnreadFlagsSQL + `)
+	SELECT * FROM recent UNION SELECT * FROM unread`
+
+type localFlagState struct {
+	id, thread   string
+	unread, star bool
+}
+
+func syncExistingFlagsWithContext(ctx context.Context, cli *imapclient.Client, db *sql.DB, accID, mbID string, lastUID uint32, delta *syncMessageChanges) error {
+	rows, err := db.Query(mailboxFlagsSQL, accID, mbID, lastUID, maxFlagSyncInspect)
 	if err != nil {
-		return nil
+		return err
 	}
-	type localState struct {
-		id           string
-		unread, star bool
-	}
-	localMap := make(map[imap.UID]localState)
+	localMap := make(map[imap.UID]localFlagState)
 	var uids []imap.UID
 	for rows.Next() {
-		var id string
+		var id, thread string
 		var uid uint32
 		var uInt, sInt int
-		if rows.Scan(&id, &uid, &uInt, &sInt) == nil && uid <= lastUID {
+		if err := rows.Scan(&id, &thread, &uid, &uInt, &sInt); err != nil {
+			rows.Close()
+			return err
+		}
+		if uid <= lastUID {
 			u := imap.UID(uid)
 			if _, exists := localMap[u]; !exists {
-				localMap[u] = localState{id: id, unread: uInt != 0, star: sInt != 0}
+				localMap[u] = localFlagState{id: id, thread: thread, unread: uInt != 0, star: sInt != 0}
 				uids = append(uids, u)
 			}
 		}
 	}
-	_ = rows.Close()
+	if err := rows.Err(); err != nil {
+		rows.Close()
+		return err
+	}
+	rows.Close()
 	if len(uids) == 0 {
 		return nil
 	}
@@ -81,20 +102,17 @@ func syncExistingFlags(cli *imapclient.Client, db *sql.DB, accID, mbID string, l
 	for offset := 0; offset < len(uids); offset += flagsChunkSize {
 		end := minInt(offset+flagsChunkSize, len(uids))
 		chunkSet := buildCompactUIDSet(uids[offset:end])
-		fetched, fErr := cli.Fetch(chunkSet, &imap.FetchOptions{UID: true, Flags: true}).Collect()
+		fetched, fErr := runIMAPWithTimeout(ctx, cli, imapFlagsCmdTimeout, "FLAGS FETCH", func() ([]*imapclient.FetchMessageBuffer, error) {
+			return cli.Fetch(chunkSet, &imap.FetchOptions{UID: true, Flags: true}).Collect()
+		})
 		if fErr != nil {
+			if err := imapCancellation(ctx, fErr); err != nil {
+				return err
+			}
 			return fmt.Errorf("同步邮件状态标志失败(UID 分片 %d-%d): %w", offset, end, fErr)
 		}
-		for _, fm := range fetched {
-			ls, ok := localMap[fm.UID]
-			if !ok {
-				continue
-			}
-			remUnread := !slices.Contains(fm.Flags, imap.FlagSeen)
-			remStar := slices.Contains(fm.Flags, imap.FlagFlagged)
-			if remUnread != ls.unread || remStar != ls.star {
-				_, _ = db.Exec(`UPDATE messages SET is_unread=?, is_starred=? WHERE id=?`, boolToInt(remUnread), boolToInt(remStar), ls.id)
-			}
+		if err := reconcileFlagChunk(db, accID, mbID, uids[offset:end], localMap, fetched, delta); err != nil {
+			return err
 		}
 	}
 	return nil

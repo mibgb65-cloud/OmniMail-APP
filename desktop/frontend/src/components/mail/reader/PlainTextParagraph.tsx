@@ -1,7 +1,13 @@
-import type { MouseEvent } from "react";
+import {
+  useLayoutEffect,
+  useRef,
+  type MouseEvent,
+  type ReactNode,
+} from "react";
 import { Icon } from "../../common/Icon";
 import {
   translatedSegment,
+  animateTranslation,
   type BodyTranslation,
 } from "../translation/translatedText";
 import { linkifyPlainText } from "./linkifyPlainText";
@@ -62,6 +68,39 @@ function PlainTextWithLinks({
   );
 }
 
+function Paragraph({
+  text,
+  translation,
+  children,
+}: {
+  text?: string;
+  translation?: BodyTranslation;
+  children: ReactNode;
+}) {
+  const ref = useRef<HTMLParagraphElement>(null);
+  const previous = useRef(false);
+  const wasStreaming = useRef(false);
+  useLayoutEffect(() => {
+    if (
+      ref.current &&
+      text &&
+      !previous.current &&
+      translation?.animateNew &&
+      (translation.streaming !== false || wasStreaming.current)
+    ) {
+      animateTranslation(
+        ref.current.querySelector<HTMLElement>(
+          ".reader-translated-paragraph",
+        ) ?? ref.current,
+        translation.mode,
+      );
+    }
+    previous.current = !!text;
+    wasStreaming.current = !!translation?.streaming;
+  }, [text, translation]);
+  return <p ref={ref}>{children}</p>;
+}
+
 export function PlainTextBody({
   paragraphs,
   localizeText,
@@ -84,7 +123,7 @@ export function PlainTextBody({
         const mainText =
           translation?.mode === "translated" && text ? text : displayPara;
         return (
-          <p key={pIdx}>
+          <Paragraph key={pIdx} text={text} translation={translation}>
             <PlainTextWithLinks
               text={mainText}
               onExternalLink={onExternalLink}
@@ -102,7 +141,7 @@ export function PlainTextBody({
                 />
               </span>
             )}
-          </p>
+          </Paragraph>
         );
       })}
     </>

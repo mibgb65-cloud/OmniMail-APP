@@ -131,9 +131,13 @@ func streamOpenAICompatSSE(
 				Delta struct {
 					Content string `json:"content"`
 				} `json:"delta"`
+				FinishReason string `json:"finish_reason"`
 			} `json:"choices"`
 		}
 		if json.Unmarshal([]byte(data), &chunk) == nil && len(chunk.Choices) > 0 {
+			if chunk.Choices[0].FinishReason == "length" {
+				markContextLengthTruncated(ctx)
+			}
 			delta := chunk.Choices[0].Delta.Content
 			if delta != "" {
 				full.WriteString(delta)

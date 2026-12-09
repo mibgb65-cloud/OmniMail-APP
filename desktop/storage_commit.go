@@ -126,13 +126,33 @@ func (s *DesktopStateStore) commitInitialSetup(rawDataDir string, prefs DesktopP
 	}
 	s.mu.Unlock()
 
-	mergedPrefs := mergeGeneralPreferences(s.readPreferences(), prefs)
+	mergedPrefs := mergeOnboardingAppearancePrefs(s.readPreferences(), prefs)
 	savedPrefs, err := s.savePreferences(mergedPrefs)
 	if err != nil {
 		return BootstrapConfig{}, DesktopPreferences{}, err
 	}
-	if afterFn != nil {
+	if !check.SameAsCurrent && afterFn != nil {
 		_ = afterFn()
 	}
 	return nextBoot, savedPrefs, nil
+}
+
+// mergeOnboardingAppearancePrefs 仅用首次引导页确认的外观与语言覆盖，完整保留安装向导已落盘的托盘、自启与更新偏好。
+func mergeOnboardingAppearancePrefs(cur DesktopPreferences, in DesktopPreferences) DesktopPreferences {
+	if strings.TrimSpace(in.ThemePreference) != "" {
+		cur.ThemePreference = in.ThemePreference
+	}
+	if strings.TrimSpace(in.ResolvedTheme) != "" {
+		cur.ResolvedTheme = in.ResolvedTheme
+	}
+	if strings.TrimSpace(in.Language) != "" {
+		cur.Language = in.Language
+	}
+	if in.LaunchAtStartup {
+		cur.LaunchAtStartup = true
+	}
+	if in.SilentStartToTray {
+		cur.SilentStartToTray = true
+	}
+	return cur
 }

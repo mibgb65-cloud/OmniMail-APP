@@ -134,6 +134,7 @@ func TestLiveSmokeSelfSendSingleEmail(t *testing.T) {
 		t.Fatalf("SendDraft failed: %v", err)
 	}
 	sched.processDueJobs(ctx, sess)
+	sched.asyncWG.Wait()
 
 	var state, rfcID, lastErr string
 	_ = db.QueryRow(`SELECT state, rfc_message_id, last_error FROM outbox_jobs WHERE id=?`, job.ID).Scan(&state, &rfcID, &lastErr)

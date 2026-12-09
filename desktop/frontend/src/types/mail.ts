@@ -1,4 +1,5 @@
 import type { ProviderId } from "./account";
+import type { MailSearchQuery } from "../../bindings/omnimail/internal/search/models";
 
 export type FolderId =
   | "inbox"
@@ -13,6 +14,20 @@ export type FolderId =
   | "trash";
 
 export type MailFilterTab = "all" | "unread" | "starred" | "attachments";
+
+export interface MarkAllReadScope {
+  profileId?: string;
+  view?: MailSearchQuery;
+  smallOnly?: boolean;
+  accountId?: string;
+  folder?: FolderId | "all";
+  labelId?: string;
+  mailIds?: string[];
+}
+export interface MarkAllReadResult {
+  updatedCount: number;
+  mailIds: string[];
+}
 
 export interface MailLabel {
   id: string;
@@ -46,6 +61,12 @@ export interface ThreadMessage {
 }
 
 export interface MeetingInvite {
+  method?: string;
+  organizerName?: string;
+  description?: string;
+  timezone?: string;
+  isAllDay?: boolean;
+  prevDateTimeText?: string;
   title: string;
   monthLabel: string;
   dayNumber: string;
@@ -57,10 +78,11 @@ export interface MeetingInvite {
   icsFileName: string;
   attendees: Array<{
     name: string;
+    email?: string;
     role: string;
-    status: "organizer" | "accepted" | "pending" | "declined";
+    status: "organizer" | "accepted" | "tentative" | "pending" | "declined";
   }>;
-  rsvp: "pending" | "accepted" | "tentative" | "declined";
+  rsvp: "organizer" | "pending" | "accepted" | "tentative" | "declined";
 }
 
 export interface MailItem {
@@ -100,7 +122,18 @@ export interface MailItem {
     dmarc: string;
   };
   meetingInvite?: MeetingInvite;
+  otp?: MailOtp;
   attachments: AttachmentItem[];
   messages: ThreadMessage[];
   rawHeaders?: string;
+}
+
+export interface MailOtp {
+  code: string;
+  issuer: string;
+  expiresMinutes?: number;
+  expiresAtUnixMs: number;
+  confidence: number;
+  source: "clairic" | "local";
+  extractedAtMs: number;
 }

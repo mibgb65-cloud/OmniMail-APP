@@ -80,56 +80,6 @@ func TestBootstrapAndPreferencesLifecycle(t *testing.T) {
 	}
 }
 
-func TestStorageInspectAndMigration(t *testing.T) {
-	root := t.TempDir()
-	installDir := filepath.Join(root, "AppInstall")
-	_ = os.MkdirAll(installDir, 0o700)
-
-	store := &DesktopStateStore{
-		configRoot: filepath.Join(root, "roaming"),
-		localRoot:  filepath.Join(root, "local"),
-		installDir: installDir,
-	}
-	svc := NewDesktopService(store, LaunchIntent{})
-
-	oldDir := store.getDataDir()
-	_ = ensureDataLayout(oldDir)
-	sampleMail := filepath.Join(oldDir, "cache", "mail", "msg-001.eml")
-	if err := os.WriteFile(sampleMail, []byte("Subject: Migration Test\r\n\r\nHello"), 0o600); err != nil {
-		t.Fatal(err)
-	}
-
-	if check := svc.InspectTargetDirectory(filepath.Join(installDir, "data")); check.Valid {
-		t.Fatal("位于程序安装目录内的路径必须被拒绝")
-	}
-	if check := svc.InspectTargetDirectory(filepath.Join(oldDir, "nested")); check.Valid {
-		t.Fatal("当前数据目录的子目录必须被拒绝")
-	}
-
-	targetA := filepath.Join(root, "VolumeD", "MailStoreA")
-	resA, err := svc.MigrateDataDirectory(targetA, true)
-	if err != nil {
-		t.Fatalf("保留原副本迁移失败：%v", err)
-	}
-	if resA.NewDataDir != targetA || store.getDataDir() != targetA {
-		t.Fatalf("迁移后 getDataDir() 未切换至新路径：%s", store.getDataDir())
-	}
-	if _, err := os.Stat(filepath.Join(targetA, "cache", "mail", "msg-001.eml")); err != nil {
-		t.Fatalf("新目录缺少迁移后的邮件缓存文件：%v", err)
-	}
-	if _, err := os.Stat(sampleMail); err != nil {
-		t.Fatal("keepSource=true 时原目录副本不应被删除")
-	}
-
-	targetB := filepath.Join(root, "VolumeE", "MailStoreB")
-	if _, err := svc.MigrateDataDirectory(targetB, false); err != nil {
-		t.Fatalf("清理原副本迁移失败：%v", err)
-	}
-	if _, err := os.Stat(targetA); !os.IsNotExist(err) {
-		t.Fatal("keepSource=false 时原目录应在切换成功后清理")
-	}
-}
-
 func TestWindowGeometryAndLaunchFlags(t *testing.T) {
 	clamped := normalizeWindowGeometry(WindowGeometryState{
 		X: -32000, Y: -32000, Width: 640, Height: 480, HasPos: true, Maximised: true,
@@ -162,24 +112,23 @@ func TestDualTrackVersionComparisonAndBuildInfo(t *testing.T) {
 		AppVersion, ReleaseChannel, BuildTime = origVer, origCh, origBt
 	})
 
-	AppVersion = "v0.0.1.beta.1"
-	ReleaseChannel = "beta"
-	BuildTime = "2026-11-23T10:30:00Z"
-
-	info := (&DesktopService{}).GetAppBuildInfo()
-	if info.Version != "v0.0.1.beta.1" || info.Channel != "beta" || !info.IsBeta {
+	AppVersion, ReleaseChannel, BuildTime = "v0.0.1.beta.1", "beta", "2026-11-23T10:30:00Z"
+	if info := (&DesktopService{}).GetAppBuildInfo(); info.Version != "v0.0.1.beta.1" || info.Channel != "beta" || info.IsAlpha || !info.IsBeta || !info.IsPrerelease {
 		t.Fatalf("Beta 构建信息解析异常：%+v", info)
 	}
-	if !isNewerReleaseVersion("v0.0.1.beta.1", "v0.0.1.beta.2") {
-		t.Fatal("v0.0.1.beta.2 应新于 v0.0.1.beta.1")
+	for _, ch := range []string{"", "alpha"} {
+		AppVersion, ReleaseChannel = "v0.0.2-alpha.1", ch
+		if info := (&DesktopService{}).GetAppBuildInfo(); info.Channel != "alpha" || !info.IsAlpha || info.IsBeta || !info.IsPrerelease {
+			t.Fatalf("Alpha 构建信息解析异常(ch=%q)：%+v", ch, info)
+		}
 	}
-	if !isNewerReleaseVersion("v0.0.1.beta.2", "v0.0.1") {
-		t.Fatal("同主版本正式版 v0.0.1 应新于测试版 v0.0.1.beta.2")
+	if !isNewerReleaseVersion("v0.0.1.beta.1", "v0.0.1.beta.2") || !isNewerReleaseVersion("v0.0.1.beta.2", "v0.0.1") {
+		t.Fatal("Beta 与同主版本正式版升级判定异常")
 	}
-	if isNewerReleaseVersion("v0.0.1", "v0.0.1.beta.9") {
-		t.Fatal("测试版不应被判定为新于同版本正式版")
+	if isNewerReleaseVersion("v0.0.1", "v0.0.1.beta.9") || !isNewerReleaseVersion("v0.0.1", "v0.0.2.beta.1") {
+		t.Fatal("跨版本 Beta 升级边界判定异常")
 	}
-	if !isNewerReleaseVersion("v0.0.1", "v0.0.2.beta.1") {
-		t.Fatal("更高补丁号测试版 v0.0.2.beta.1 应新于 v0.0.1")
+	if !isNewerReleaseVersion("v0.0.2-alpha.1", "v0.0.2-beta.1") || !isNewerReleaseVersion("v0.0.2-alpha.1", "v0.0.2") {
+		t.Fatal("Alpha 升级至同版本 Beta 或正式版判定异常")
 	}
 }

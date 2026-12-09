@@ -2,24 +2,33 @@ import { useState } from "react";
 import { useI18n } from "../../i18n";
 import { accountApi, parseBackendError } from "../../services/backendClient";
 import { useApp } from "../../state/AppContext";
+import { isLocalArchiveAccount } from "../../types/account";
 import {
   ACCOUNT_NAME_MAX_LEN,
   resolveConciseProviderLabel,
   resolveSidebarAccountTitle,
 } from "../../utils/accountDisplay";
-import {
-  AsyncActionButton,
-  type AsyncActionStatus,
-} from "../common/AsyncActionButton";
+import type { AsyncActionStatus } from "../common/AsyncActionButton";
 import { Icon } from "../common/Icon";
 import { ProviderIcon } from "../common/ProviderIcon";
+import {
+  AccountConnectionSummary,
+  AccountStatusPill,
+} from "./AccountConnectionSummary";
 import { AccountIdentityFields } from "./AccountIdentityFields";
+import { AccountProxyCard } from "./AccountProxyCard";
+import { FullHistorySyncCard } from "./FullHistorySyncCard";
+import { JmapAccountCard } from "./JmapAccountCard";
+import { RemoveAccountCard } from "./RemoveAccountCard";
+import { StorageImportCard } from "./StorageImportCard";
 
 export function AccountDetailView({
   accountId,
+  focusProxy,
   onBack,
 }: {
   accountId: string;
+  focusProxy?: boolean;
   onBack: () => void;
 }) {
   const { workspace, toastStore } = useApp();
@@ -31,6 +40,9 @@ export function AccountDetailView({
   const [senderName, setSenderName] = useState(detail?.senderName ?? "");
   const [replyTo, setReplyTo] = useState(detail?.replyTo ?? "");
   const [signature, setSignature] = useState(detail?.signature ?? "");
+  const [signatureHtml, setSignatureHtml] = useState(
+    detail?.signatureHtml ?? "",
+  );
   const [saveStatus, setSaveStatus] = useState<AsyncActionStatus>("idle");
 
   if (!detail) return null;
@@ -42,7 +54,7 @@ export function AccountDetailView({
   const pushErr = (err: unknown) =>
     toastStore.pushToast({
       tone: "danger",
-      title: parseBackendError(err).message,
+      title: parseBackendError(err, lang).message,
     });
 
   const saveMeta = async () => {
@@ -57,6 +69,7 @@ export function AccountDetailView({
         senderName,
         replyTo,
         signature,
+        signatureHtml,
       });
       setDisplayName(finalName);
       workspace.updateAccount(detail.id, updated);
@@ -85,16 +98,9 @@ export function AccountDetailView({
     }
   };
 
-  const statusMeta =
-    detail.status === "connected"
-      ? { tone: "pill-success", text: t("settings.statusHealthy") }
-      : detail.status === "auth-expired"
-        ? { tone: "pill-danger", text: t("settings.statusExpired") }
-        : { tone: "pill-warning", text: t("settings.statusSyncing") };
   const openOverlay = workspace.setOverlay;
   const isDefault = workspace.settings.defaultSendAccountId === detail.id;
   const headerTitle = resolveSidebarAccountTitle(detail, lang);
-  const protoLine = `${detail.email} · IMAP: ${detail.imap.host}:${detail.imap.port} · SMTP: ${detail.smtp.host}:${detail.smtp.port}`;
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
@@ -102,7 +108,7 @@ export function AccountDetailView({
         <button type="button" className="btn btn-ghost btn-sm" onClick={onBack}>
           <Icon name="arrowLeft" size={14} /> {t("settings.backToAccountsList")}
         </button>
-        {!isDefault && (
+        {!isDefault && detail.sendMode !== "receive-only" && (
           <button
             type="button"
             className="btn btn-secondary btn-sm"
@@ -119,10 +125,10 @@ export function AccountDetailView({
             <ProviderIcon provider={detail.provider} size={36} />
             <div>
               <div style={{ fontSize: 16, fontWeight: 700 }}>{headerTitle}</div>
-              <div className="text-xs text-muted">{protoLine}</div>
+              <AccountConnectionSummary account={detail} />
             </div>
           </div>
-          <span className={`pill ${statusMeta.tone}`}>{statusMeta.text}</span>
+          <AccountStatusPill account={detail} />
         </div>
 
         <AccountIdentityFields
@@ -132,75 +138,43 @@ export function AccountDetailView({
           senderName={senderName}
           replyTo={replyTo}
           signature={signature}
+          signatureHtml={signatureHtml}
+          saveStatus={saveStatus}
           onDisplayNameChange={setDisplayName}
           onSenderNameChange={setSenderName}
           onReplyToChange={setReplyTo}
-          onSignatureChange={setSignature}
+          onSignatureChange={(next) => {
+            setSignature(next.signature);
+            setSignatureHtml(next.signatureHtml);
+          }}
+          onResetSaveStatus={() => setSaveStatus("idle")}
+          onSave={() => void saveMeta()}
+          onOpenOverlay={openOverlay}
         />
-
-        <div className="row-between" style={{ flexWrap: "wrap", gap: 8 }}>
-          <div className="text-xs text-muted">
-            {t("settings.renameQuickTip")}
-          </div>
-          <div className="row" style={{ gap: 8 }}>
-            <button
-              type="button"
-              className="btn btn-secondary btn-sm"
-              onClick={() =>
-                openOverlay({ type: "account-server", accountId: detail.id })
-              }
-            >
-              {t("settings.editServerParams")}
-            </button>
-            <button
-              type="button"
-              className="btn btn-secondary btn-sm"
-              onClick={() =>
-                openOverlay({ type: "diagnostics", accountId: detail.id })
-              }
-            >
-              {t("settings.connDiagnostics")}
-            </button>
-            <AsyncActionButton
-              size="sm"
-              status={saveStatus}
-              idleLabel={t("settings.saveIdentityIdle")}
-              loadingLabel={t("settings.saveIdentityLoading")}
-              successLabel={t("settings.saveIdentitySuccess")}
-              errorLabel={t("settings.saveIdentityError")}
-              onSuccessHoldEnd={() => setSaveStatus("idle")}
-              onClick={() => void saveMeta()}
-            />
-          </div>
-        </div>
       </div>
 
-      <div className="settings-card">
-        <div className="row-between">
-          <div>
-            <strong style={{ fontSize: 13, color: "var(--status-danger)" }}>
-              {t("settings.removeAccountTitle")}
-            </strong>
-            <div className="text-xs text-muted">
-              {t("settings.removeAccountDesc")}
-            </div>
-          </div>
-          <button
-            type="button"
-            className="btn btn-danger btn-sm"
-            onClick={() =>
-              openOverlay({
-                type: "danger-confirm",
-                kind: "remove-account",
-                targetId: detail.id,
-                targetLabel: headerTitle,
-              })
-            }
-          >
-            {t("settings.removeAccountBtn")}
-          </button>
-        </div>
-      </div>
+      {detail.protocol === "jmap" && <JmapAccountCard account={detail} />}
+      <StorageImportCard accountId={detail.id} />
+      {!isLocalArchiveAccount(detail) && (
+        <>
+          <AccountProxyCard
+            key={detail.id}
+            account={detail}
+            focus={focusProxy}
+          />
+          <FullHistorySyncCard accountId={detail.id} />
+        </>
+      )}
+      <RemoveAccountCard
+        onRemove={() =>
+          openOverlay({
+            type: "danger-confirm",
+            kind: "remove-account",
+            targetId: detail.id,
+            targetLabel: headerTitle,
+          })
+        }
+      />
     </div>
   );
 }

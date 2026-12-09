@@ -19,15 +19,17 @@ type EmailAddress struct {
 }
 
 type ParsedAttachment struct {
-	PartID      string
-	Filename    string
-	Ext         string
-	MimeType    string
-	ContentID   string
-	IsInline    bool
-	Kind        string
-	PreviewText string
-	Data        []byte
+	PartID       string
+	Filename     string
+	Ext          string
+	MimeType     string
+	ContentID    string
+	IsInline     bool
+	Kind         string
+	PreviewText  string
+	Data         []byte
+	RemoteBlobID string
+	RemoteSize   int64
 }
 
 type ParsedEmail struct {
@@ -146,19 +148,21 @@ func readAddressList(h *mail.Header, key, hint string) []EmailAddress {
 
 func consumePart(p *mail.Part, idx int, out *ParsedEmail) {
 	data, _ := io.ReadAll(io.LimitReader(p.Body, 64*1024*1024))
-	ct, _, _ := mime.ParseMediaType(p.Header.Get("Content-Type"))
+	ct, ctParams, _ := mime.ParseMediaType(p.Header.Get("Content-Type"))
 	ctLower := strings.ToLower(strings.TrimSpace(ct))
 	cid := strings.Trim(strings.TrimSpace(p.Header.Get("Content-ID")), "<>")
 
 	switch hdr := p.Header.(type) {
 	case *mail.InlineHeader:
+		_, cdParams, _ := hdr.ContentDisposition()
+		inlineName := firstNonEmptyInlineName(cdParams["filename"], ctParams["name"])
 		switch {
-		case ctLower == "text/plain" && cid == "":
+		case (ctLower == "text/plain" || (ctLower == "" && cid == "")) && (cid == "" || inlineName == ""):
 			if out.BodyText != "" {
 				out.BodyText += "\n"
 			}
 			out.BodyText += string(data)
-		case ctLower == "text/html" && cid == "":
+		case ctLower == "text/html" && (cid == "" || inlineName == ""):
 			out.BodyHTML += string(data)
 		case ctLower == "text/calendar":
 			if out.RawICS == "" {
@@ -166,8 +170,7 @@ func consumePart(p *mail.Part, idx int, out *ParsedEmail) {
 				out.ICSFilename = "invite.ics"
 			}
 		case cid != "" || strings.HasPrefix(ctLower, "image/"):
-			_, params, _ := hdr.ContentDisposition()
-			fn := SanitizeFilename(params["filename"])
+			fn := SanitizeFilename(inlineName)
 			ext, kind := ClassifyAttachmentKind(fn, ctLower)
 			out.Attachments = append(out.Attachments, ParsedAttachment{
 				PartID: strconv.Itoa(idx), Filename: fn, Ext: ext,

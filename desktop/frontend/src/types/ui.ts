@@ -1,15 +1,17 @@
 import type { ProviderId } from "./account";
-import type { AttachmentItem } from "./mail";
+import type { AccountProxy } from "../services/accountProxyApi";
+import type { AttachmentItem, MarkAllReadScope } from "./mail";
 import type { MailAiAction } from "./mailAi";
 import type { SettingsTabId } from "./settings";
 
 export type WorkspaceScreen =
-  "mail" | "contacts" | "onboarding" | "muse" | "workbuddy";
+  "mail" | "contacts" | "onboarding" | "muse" | "workbuddy" | "calendar";
 
 export type RuntimeBannerMode =
   "none" | "offline" | "auth-expired" | "auto-reply" | "partial-sync";
 
 export type DangerConfirmKind =
+  | "mark-all-read"
   | "remove-account"
   | "delete-profile"
   | "empty-trash"
@@ -34,24 +36,32 @@ export interface LightboxImageItem {
 
 export type OverlayModal =
   | { type: "none" }
-  | { type: "settings"; tab: SettingsTabId; accountId?: string }
+  | {
+      type: "settings";
+      tab: SettingsTabId;
+      accountId?: string;
+      focusProxy?: boolean;
+    }
   | { type: "command-palette" }
   | { type: "advanced-search" }
   | { type: "add-account" }
-  | { type: "provider-guide"; provider: ProviderId }
+  | {
+      type: "provider-guide";
+      provider: ProviderId;
+      restoreTaskId?: string;
+      proxy?: AccountProxy;
+    }
   | {
       type: "oauth-flow";
       provider: ProviderId;
       stage: "waiting" | "incomplete";
+      accountId?: string;
+      proxy?: AccountProxy;
+      restoreTaskId?: string;
     }
-  | { type: "manual-imap" }
-  | { type: "muse-connect" }
-  | { type: "workbuddy-connect" }
-  | {
-      type: "sync-progress";
-      accountId: string;
-      accountName: string;
-    }
+  | { type: "manual-imap"; restoreTaskId?: string; proxy?: AccountProxy }
+  | { type: "muse-connect"; restoreTaskId?: string }
+  | { type: "workbuddy-connect"; restoreTaskId?: string }
   | {
       type: "profile-manage";
       mode?: "switch" | "create" | "unlock";
@@ -97,12 +107,14 @@ export type OverlayModal =
   | { type: "account-server"; accountId: string }
   | { type: "diagnostics"; accountId: string }
   | { type: "backup-migration" }
+  | { type: "mail-import"; accountId?: string }
   | { type: "data-dir-migrate" }
   | { type: "contact-edit"; contactId?: string }
   | { type: "contact-duplicates"; mode: "review" | "confirm-all" }
   | {
       type: "danger-confirm";
       kind: DangerConfirmKind;
+      markAllScope?: MarkAllReadScope;
       targetId?: string;
       targetLabel?: string;
     }

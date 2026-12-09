@@ -1,13 +1,16 @@
 package services
 
 import (
+	"context"
 	"database/sql"
 	"encoding/json"
 	"sync"
 
 	"omnimail/internal/config"
 	"omnimail/internal/contacts"
+	"omnimail/internal/events"
 	"omnimail/internal/mailproto"
+	"omnimail/internal/otp"
 	"omnimail/internal/outbox"
 	"omnimail/internal/profilemgr"
 	"omnimail/internal/rules"
@@ -16,22 +19,40 @@ import (
 )
 
 type MailPipelineCoordinator struct {
-	mgr      *profilemgr.Manager
-	sched    *outbox.Scheduler
-	mu       sync.Mutex
-	onNotify func(mailID, sender, subject, accountTag string)
-	lastHits map[string][]string
+	mgr           *profilemgr.Manager
+	sched         *outbox.Scheduler
+	mu            sync.Mutex
+	onNotify      func(NotifyMailEvent)
+	lastHits      map[string][]string
+	calendarBus   *events.Bus
+	otpSlots      chan struct{}
+	otpLocalSlots chan struct{}
+	otpBus        *events.Bus
+	otpCopy       func(string) bool
+}
+
+func (p *MailPipelineCoordinator) SetCalendarBus(bus *events.Bus) {
+	p.calendarBus = bus
 }
 
 func NewMailPipelineCoordinator(mgr *profilemgr.Manager, sched *outbox.Scheduler) *MailPipelineCoordinator {
 	return &MailPipelineCoordinator{
-		mgr:      mgr,
-		sched:    sched,
-		lastHits: make(map[string][]string),
+		mgr:           mgr,
+		sched:         sched,
+		lastHits:      make(map[string][]string),
+		otpSlots:      make(chan struct{}, 4),
+		otpLocalSlots: make(chan struct{}, 4),
 	}
 }
 
-func (p *MailPipelineCoordinator) SetNotifier(fn func(mailID, sender, subject, accountTag string)) {
+type NotifyMailEvent struct {
+	ProfileID, MailID, AccountID, AccountTag, Sender, Subject string
+	Otp                                                       *otp.MailOtpDTO
+	ShowOtpCode, AutoCopied                                   bool
+	SessionContext                                            context.Context
+}
+
+func (p *MailPipelineCoordinator) SetNotifier(fn func(NotifyMailEvent)) {
 	p.mu.Lock()
 	p.onNotify = fn
 	p.mu.Unlock()
@@ -87,9 +108,9 @@ func (p *MailPipelineCoordinator) BeforeMessageInsert(
 	}
 
 	// 3. .ics 日程邀请解析与本地冲突检测
-	if parsed.RawICS != "" {
+	if parsed.RawICS != "" && !blocked && defaultFolder != "spam" && defaultFolder != "trash" && defaultFolder != "drafts" {
 		if inv, err := mailproto.ParseICSInvite(parsed.RawICS, parsed.ICSFilename, accountEmail, parsed.BodyText); err == nil && inv != nil {
-			mailproto.CheckAndUpsertCalendarConflict(tx, accountID, "", inv)
+			mailproto.CheckCalendarConflict(tx, accountID, inv)
 			b, _ := json.Marshal(inv)
 			dec.MeetingJSON = string(b)
 		}
@@ -121,11 +142,15 @@ func (p *MailPipelineCoordinator) AfterMessageCommit(
 	db *sql.DB,
 	accountID, accountEmail, msgID, finalFolder string,
 	parsed *mailproto.ParsedEmail,
-	isNew bool,
+	isNew, finalUnread bool,
+	source syncer.IngestSource,
 	suppressNotify bool,
 ) {
 	if parsed == nil {
 		return
+	}
+	if isNew && parsed.RawICS != "" && finalFolder != "spam" && finalFolder != "trash" && finalFolder != "drafts" {
+		p.commitCalendarMessage(db, accountID, accountEmail, msgID, parsed.Sender.Email)
 	}
 	contacts.ExtractFromMessage(db, accountID, accountEmail, parsed)
 
@@ -139,28 +164,15 @@ func (p *MailPipelineCoordinator) AfterMessageCommit(
 		}
 	}
 
-	sess, err := p.mgr.ActiveSession()
-	if err != nil {
+	if !isNew || source != syncer.IngestSourceIncremental || finalFolder != "inbox" {
 		return
 	}
-	if isNew && finalFolder == "inbox" {
-		rules.MaybeSendAutoReply(sess, p.sched, accountID, accountEmail, parsed, finalFolder)
+	sess, err := p.mgr.ActiveSession()
+	if err != nil || sess.DB != db {
+		return
 	}
-	if isNew && finalFolder == "inbox" && !suppressNotify {
-		settings := config.LoadProfileSettings(sess.ProfileDir)
-		if settings.ShowDesktopNotifications {
-			p.mu.Lock()
-			notifyFn := p.onNotify
-			p.mu.Unlock()
-			if notifyFn != nil {
-				var shortTag string
-				_ = db.QueryRow(`SELECT short_tag FROM accounts WHERE id=?`, accountID).Scan(&shortTag)
-				sender := parsed.Sender.Name
-				if sender == "" {
-					sender = parsed.Sender.Email
-				}
-				notifyFn(msgID, sender, parsed.Subject, shortTag)
-			}
-		}
+	rules.MaybeSendAutoReply(sess, p.sched, accountID, accountEmail, parsed, finalFolder)
+	if !suppressNotify {
+		p.dispatchIncoming(sess, accountID, msgID, parsed, finalUnread)
 	}
 }

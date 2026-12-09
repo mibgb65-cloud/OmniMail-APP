@@ -1,13 +1,17 @@
 import type { overlaysSecondary as zhOverlaysSecondary } from "../zh/overlaysSecondary.ts";
 
 export const overlaysSecondary = {
+  confirmMarkAllReadTitle: "Mark all unread emails as read?",
+  confirmMarkAllReadDesc:
+    "All unread emails in the current scope will be marked as read and synced with the server. You can undo within 6 seconds.",
+  confirmMarkAllReadBtn: "Mark all as read",
   dangerRemoveAccTitle: "Remove this mail account?",
   dangerRemoveAccDesc:
-    "Deletes local mail cache, search index, and DPAPI vault tokens in this workspace. Emails on your remote mail server are never deleted.",
+    "Clears local mail cache and sign-in credentials in this workspace. Emails on your mail server are never deleted.",
   dangerRemoveAccConfirm: "Remove account",
-  dangerDeleteProfTitle: "Delete this local workspace?",
+  dangerDeleteProfTitle: "Delete this workspace?",
   dangerDeleteProfDesc:
-    "Removes workspace registration and wipes its isolated SQLite database, attachment cache, and credential vault.",
+    "Deletes this workspace along with its local mail cache, attachments, and sign-in credentials.",
   dangerDeleteProfConfirm: "Delete workspace",
   dangerEmptyTrashTitle: "Empty Trash permanently?",
   dangerEmptyTrashDesc:
@@ -38,10 +42,10 @@ export const overlaysSecondary = {
   dangerPinPlaceholder: "Workspace PIN required to confirm deletion",
   dangerPinAria: "Workspace deletion PIN",
   profUnlockHeading: "Unlock Workspace with PIN",
-  profCreateHeading: "New Isolated Workspace",
-  profManageHeading: "Local Workspaces",
+  profCreateHeading: "New Workspace",
+  profManageHeading: "Workspaces",
   profSubtitle:
-    "Each workspace maintains a physically isolated SQLite database, cache, and DPAPI vault",
+    "Each workspace keeps its own separate mail data, cache, and sign-in credentials",
   profBackToListBtn: "Back to workspaces",
   profCreateAndSwitchBtn: "Create & switch",
   profUnlockEnterBtn: "Unlock",
@@ -68,9 +72,9 @@ export const overlaysSecondary = {
   profNewPinAria: "New workspace PIN",
   profCustomDirLabel: "Custom folder (optional)",
   profCustomDirPlaceholder: "Defaults to profiles/ under main data directory",
-  migrateHeading: "Migrate Local Data Directory",
+  migrateHeading: "Change Local Data Folder",
   migrateSubtitle:
-    "Safely migrate SQLite DB, mail/attachment cache, search index, and logs, then update bootstrap.json",
+    "Move your local mail data, attachment cache, and logs to a new folder",
   migrateRestartLaterBtn: "Restart later",
   migrateRestartNowBtn: "Restart OmniMail now",
   migrateStartIdle: "Migrate & update bootstrap",

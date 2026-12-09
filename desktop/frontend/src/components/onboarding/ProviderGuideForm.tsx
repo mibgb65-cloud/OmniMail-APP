@@ -1,19 +1,21 @@
-import { useState } from "react";
 import { useI18n } from "../../i18n";
+import type { AccountProxy } from "../../services/accountProxyApi";
 import type { ConnectionTestReport } from "../../services/backendClient";
 import type { ProviderCatalogItem, ProviderId } from "../../types/account";
 import type { AsyncActionStatus } from "../common/AsyncActionButton";
 import { HandshakeSteps } from "../common/HandshakeSteps";
-import { Icon } from "../common/Icon";
 import { PasswordInput } from "../common/PasswordInput";
 import {
   AccountDisplayNameField,
   MxDetectedBanner,
 } from "./AccountNamingWidgets";
+import { AccountProxyCollapsible } from "./AccountProxyCollapsible";
 import {
   ProviderConnectInfoBanner,
   resolveSecretLabelKey,
 } from "./ProviderConnectShell";
+import { ProviderServerConfigCollapsible } from "./ProviderServerConfigCollapsible";
+import { needsProxyAction, ProxyProbeActions } from "./ProxyProbeActions";
 
 export interface ProviderGuideFormProps {
   provider: ProviderId;
@@ -21,6 +23,8 @@ export interface ProviderGuideFormProps {
   email: string;
   accountName: string;
   secret: string;
+  proxy: AccountProxy;
+  proxyOpenSignal?: number;
   imapHost: string;
   imapPort: number;
   smtpHost: string;
@@ -33,41 +37,20 @@ export interface ProviderGuideFormProps {
   onEmailBlur: (next: string) => void;
   onAccountNameChange: (next: string) => void;
   onSecretChange: (next: string) => void;
+  onProxyChange: (next: AccountProxy) => void;
   onImapHostChange: (next: string) => void;
   onImapPortChange: (next: number) => void;
   onSmtpHostChange: (next: string) => void;
   onSmtpPortChange: (next: number) => void;
   onStepLabelChange: (label: string) => void;
+  onConfigureProxy?: () => void;
+  onSwitchOAuth?: () => void;
 }
 
-export function ProviderGuideForm({
-  provider,
-  meta,
-  email,
-  accountName,
-  secret,
-  imapHost,
-  imapPort,
-  smtpHost,
-  smtpPort,
-  detectedMxHost,
-  detectedProviderLabel,
-  status,
-  report,
-  onEmailChange,
-  onEmailBlur,
-  onAccountNameChange,
-  onSecretChange,
-  onImapHostChange,
-  onImapPortChange,
-  onSmtpHostChange,
-  onSmtpPortChange,
-  onStepLabelChange,
-}: ProviderGuideFormProps) {
+export function ProviderGuideForm(p: ProviderGuideFormProps) {
   const { t } = useI18n();
-  const [serverOpen, setServerOpen] = useState(false);
-  const secretLabel = t(resolveSecretLabelKey(provider));
-  const showHandshake = status !== "idle" || Boolean(report);
+  const secretLabel = t(resolveSecretLabelKey(p.provider));
+  const showHandshake = p.status !== "idle" || Boolean(p.report);
 
   return (
     <div className="pcm-form-col">
@@ -76,122 +59,85 @@ export function ProviderGuideForm({
           <label className="pcm-label">
             {t("onboarding.emailAddressLabel")}
           </label>
-          {detectedMxHost && detectedProviderLabel && (
+          {p.detectedMxHost && p.detectedProviderLabel && (
             <MxDetectedBanner
-              mxHost={detectedMxHost}
-              providerLabel={detectedProviderLabel}
+              mxHost={p.detectedMxHost}
+              providerLabel={p.detectedProviderLabel}
             />
           )}
         </div>
         <input
           type="email"
           className="input"
-          value={email}
-          onChange={(e) => onEmailChange(e.target.value)}
-          onBlur={(e) => onEmailBlur(e.target.value)}
+          value={p.email}
+          onChange={(e) => p.onEmailChange(e.target.value)}
+          onBlur={(e) => p.onEmailBlur(e.target.value)}
           placeholder={
-            meta.emailPlaceholder || t("onboarding.fullEmailPlaceholder")
+            p.meta.emailPlaceholder || t("onboarding.fullEmailPlaceholder")
           }
         />
       </div>
 
       <AccountDisplayNameField
-        provider={provider}
-        email={email}
-        value={accountName}
-        onChange={onAccountNameChange}
+        provider={p.provider}
+        email={p.email}
+        value={p.accountName}
+        onChange={p.onAccountNameChange}
       />
 
       <div className="pcm-field">
         <label className="pcm-label">{secretLabel}</label>
         <PasswordInput
-          value={secret}
-          onChange={onSecretChange}
+          value={p.secret}
+          onChange={p.onSecretChange}
           badgeText={t("onboarding.localEncryptedPill")}
           placeholder={t("onboarding.secretInputPlaceholder")}
           ariaLabel={secretLabel}
         />
       </div>
 
-      <div className="pcm-field">
-        <label className="pcm-label">{t("onboarding.serverConfigLabel")}</label>
-        <button
-          type="button"
-          className="pcm-server-toggle"
-          aria-expanded={serverOpen}
-          data-open={serverOpen ? "true" : "false"}
-          onClick={() => setServerOpen((v) => !v)}
-        >
-          <span className="truncate">
-            {t("onboarding.serverConfigToggle", { provider: meta.name })}
-          </span>
-          <span className="pcm-server-chevron" aria-hidden="true">
-            <Icon name="chevronDown" size={15} />
-          </span>
-        </button>
+      <ProviderServerConfigCollapsible
+        meta={p.meta}
+        imapHost={p.imapHost}
+        imapPort={p.imapPort}
+        smtpHost={p.smtpHost}
+        smtpPort={p.smtpPort}
+        onImapHostChange={p.onImapHostChange}
+        onImapPortChange={p.onImapPortChange}
+        onSmtpHostChange={p.onSmtpHostChange}
+        onSmtpPortChange={p.onSmtpPortChange}
+      />
 
-        {serverOpen && (
-          <div className="pcm-server-panel">
-            <div className="pcm-field">
-              <label className="pcm-label">
-                {t("onboarding.imapHostFieldLabel")}
-              </label>
-              <input
-                className="input"
-                value={imapHost}
-                onChange={(e) => onImapHostChange(e.target.value)}
-              />
-            </div>
-            <div className="pcm-field">
-              <label className="pcm-label">
-                {t("onboarding.imapPortLabel")}
-              </label>
-              <input
-                className="input"
-                inputMode="numeric"
-                value={String(imapPort)}
-                onChange={(e) =>
-                  onImapPortChange(Number(e.target.value.trim()) || 993)
-                }
-              />
-            </div>
-            <div className="pcm-field">
-              <label className="pcm-label">
-                {t("onboarding.smtpHostFieldLabel")}
-              </label>
-              <input
-                className="input"
-                value={smtpHost}
-                onChange={(e) => onSmtpHostChange(e.target.value)}
-              />
-            </div>
-            <div className="pcm-field">
-              <label className="pcm-label">
-                {t("onboarding.smtpPortLabel")}
-              </label>
-              <input
-                className="input"
-                inputMode="numeric"
-                value={String(smtpPort)}
-                onChange={(e) =>
-                  onSmtpPortChange(Number(e.target.value.trim()) || 465)
-                }
-              />
-            </div>
-          </div>
-        )}
-      </div>
+      <AccountProxyCollapsible
+        value={p.proxy}
+        openSignal={p.proxyOpenSignal}
+        disabled={p.status === "loading"}
+        onChange={p.onProxyChange}
+      />
 
       {showHandshake ? (
         <HandshakeSteps
-          running={status === "loading"}
-          report={report}
-          endpointHint={`${imapHost.trim()}:${imapPort}`}
-          onStepLabelChange={onStepLabelChange}
+          running={p.status === "loading"}
+          report={p.report}
+          endpointHint={`${p.imapHost.trim()}:${p.imapPort}`}
+          onStepLabelChange={p.onStepLabelChange}
         />
       ) : (
         <ProviderConnectInfoBanner
           description={t("onboarding.namingInfoNote")}
+        />
+      )}
+      {p.status !== "loading" && p.report && !p.report.ok && (
+        <ProxyProbeActions
+          onConfigure={
+            needsProxyAction(p.report) ? p.onConfigureProxy : undefined
+          }
+          onOAuth={
+            p.provider === "gmail" &&
+            p.report.steps?.find((s) => !s.ok)?.stage === "smtp"
+              ? p.onSwitchOAuth
+              : undefined
+          }
         />
       )}
     </div>

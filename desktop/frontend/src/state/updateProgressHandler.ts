@@ -2,10 +2,13 @@ import { t as translateNow } from "../i18n";
 import type { UpdaterProgressEvent } from "../services/backendClient";
 import type { ToastNotice } from "../types/ui";
 import { formatVersionTag, type UpdateFlowState } from "../utils/updateFormat";
+import { resolveUpdaterPlatformCopy } from "../utils/updaterPlatformKeys";
 
 export function dispatchReadyAutoInstall({
   ev,
   latestVersion,
+  buildPlatform,
+  packageType,
   draftOpen,
   clearAutoRestart,
   scheduleRestart,
@@ -13,13 +16,33 @@ export function dispatchReadyAutoInstall({
 }: {
   ev: UpdaterProgressEvent;
   latestVersion?: string;
+  buildPlatform?: string;
+  packageType?: string;
   draftOpen: boolean;
   clearAutoRestart: () => void;
   scheduleRestart: (filePath: string) => void;
   pushToast: (notice: Omit<ToastNotice, "id">, durationMs?: number) => string;
 }) {
-  if (!ev.autoInstall || !ev.filePath) return;
+  if (!ev.filePath) return;
   const ver = formatVersionTag(ev.version || latestVersion);
+  const copy = resolveUpdaterPlatformCopy(
+    buildPlatform,
+    packageType,
+    ev.filePath,
+  );
+  if (copy.toastReadyTitleKey && copy.toastReadyDetailKey) {
+    clearAutoRestart();
+    pushToast(
+      {
+        tone: "success",
+        title: translateNow(copy.toastReadyTitleKey, { version: ver }),
+        detail: translateNow(copy.toastReadyDetailKey),
+      },
+      5200,
+    );
+    return;
+  }
+  if (!ev.autoInstall) return;
   if (draftOpen) {
     pushToast(
       {

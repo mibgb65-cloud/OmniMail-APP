@@ -1,9 +1,8 @@
 package mailproto
 
 import (
-	"fmt"
+	"net/url"
 	"strings"
-	"time"
 
 	"github.com/emersion/go-ical"
 )
@@ -20,57 +19,66 @@ func propText(props ical.Props, name string) string {
 	return strings.TrimSpace(t)
 }
 
-func parseICSTimeFallback(raw string) time.Time {
-	s := strings.TrimSpace(raw)
-	for _, layout := range []string{"20060102T150405Z", "20060102T150405", "20060102"} {
-		loc := time.Local
-		if strings.HasSuffix(layout, "Z") {
-			loc = time.UTC
+func extractMeetingURL(text string, allowOtherHosts bool) string {
+	var fallback string
+	for _, raw := range reMeetingURL.FindAllString(text, 100) {
+		raw = strings.TrimRight(raw, ".,;]}，。；）")
+		u, err := url.Parse(raw)
+		if err != nil || u.Hostname() == "" || u.User != nil || len(raw) > 2048 {
+			continue
 		}
-		if t, err := time.ParseInLocation(layout, s, loc); err == nil {
-			return t
+		host := strings.ToLower(u.Hostname())
+		for _, domain := range []string{"zoom.us", "teams.microsoft.com", "teams.live.com", "meet.google.com",
+			"meeting.tencent.com", "vc.feishu.cn", "vc.larksuite.com", "webex.com"} {
+			if host == domain || strings.HasSuffix(host, "."+domain) {
+				return raw
+			}
+		}
+		if fallback == "" && allowOtherHosts {
+			fallback = raw
 		}
 	}
-	return time.Now()
+	return fallback
 }
 
-func extractMeetingURL(text string) string {
-	matches := reMeetingURL.FindAllString(text, -1)
-	for _, m := range matches {
-		low := strings.ToLower(m)
-		if strings.Contains(low, "zoom.us") || strings.Contains(low, "teams.microsoft") ||
-			strings.Contains(low, "meet.google") || strings.Contains(low, "meeting.tencent") ||
-			strings.Contains(low, "feishu.cn") || strings.Contains(low, "larksuite.com") {
-			return m
-		}
-	}
-	if len(matches) > 0 {
-		return matches[0]
-	}
-	return ""
-}
-
-func parseAttendeesAndOrganizer(ev ical.Event, selfEmail string) (string, []CalendarAttendee, string) {
-	var attendees []CalendarAttendee
-	var orgEmail string
+func parseAttendeesAndOrganizer(ev ical.Event, selfEmail string) (string, string, []CalendarAttendee, string) {
+	attendees := []CalendarAttendee{}
+	var orgEmail, orgName string
 	selfRSVP := "pending"
 	cleanMailto := func(v string) string {
-		return strings.ToLower(strings.TrimSpace(strings.TrimPrefix(strings.TrimPrefix(v, "mailto:"), "MAILTO:")))
+		u, err := url.Parse(strings.TrimSpace(v))
+		if err != nil || !strings.EqualFold(u.Scheme, "mailto") {
+			return ""
+		}
+		addr, err := url.PathUnescape(u.Opaque)
+		if err != nil {
+			return ""
+		}
+		addr, _ = calendarMailbox(addr)
+		return strings.ToLower(addr)
 	}
 
 	if org := ev.Props.Get(ical.PropOrganizer); org != nil {
 		orgEmail = cleanMailto(org.Value)
-		cn := org.Params.Get(ical.ParamCommonName)
-		if cn == "" {
-			cn = orgEmail
+		orgName = org.Params.Get(ical.ParamCommonName)
+		if orgName == "" {
+			orgName = orgEmail
 		}
-		attendees = append(attendees, CalendarAttendee{
-			Name: cn, Email: orgEmail, Role: "发起人", Status: "organizer",
-		})
+		if orgEmail != "" {
+			attendees = append(attendees, CalendarAttendee{
+				Name: orgName, Email: orgEmail, Role: "发起人", Status: "organizer",
+			})
+			if strings.EqualFold(orgEmail, selfEmail) {
+				selfRSVP = "organizer"
+			}
+		}
 	}
 
 	for _, p := range ev.Props.Values(ical.PropAttendee) {
 		addr := cleanMailto(p.Value)
+		if addr == "" || strings.EqualFold(addr, orgEmail) || len(attendees) >= 501 {
+			continue
+		}
 		cn := p.Params.Get(ical.ParamCommonName)
 		if cn == "" {
 			cn = addr
@@ -92,51 +100,5 @@ func parseAttendeesAndOrganizer(ev ical.Event, selfEmail string) (string, []Cale
 			Name: cn, Email: addr, Role: "参会人", Status: st,
 		})
 	}
-	return orgEmail, attendees, selfRSVP
-}
-
-// BuildICSReplyPayload 构造标准 RFC5545 METHOD:REPLY iCalendar 响应体。
-func BuildICSReplyPayload(inv ParsedMeetingInvite, attendeeName, attendeeEmail, rsvp string) string {
-	partStat := "ACCEPTED"
-	switch strings.ToLower(strings.TrimSpace(rsvp)) {
-	case "tentative":
-		partStat = "TENTATIVE"
-	case "declined":
-		partStat = "DECLINED"
-	}
-	seq := inv.Sequence
-	if seq == "" {
-		seq = "0"
-	}
-	uid := inv.UID
-	if uid == "" {
-		uid = fmt.Sprintf("omnimail-evt-%d", time.Now().UnixMilli())
-	}
-	dtStamp := time.Now().UTC().Format("20060102T150405Z")
-	dtStart := time.UnixMilli(inv.StartAtMs).UTC().Format("20060102T150405Z")
-	dtEnd := time.UnixMilli(inv.EndAtMs).UTC().Format("20060102T150405Z")
-	cn := strings.TrimSpace(attendeeName)
-	if cn == "" {
-		cn = attendeeEmail
-	}
-
-	var b strings.Builder
-	b.WriteString("BEGIN:VCALENDAR\r\n")
-	b.WriteString("PRODID:-//OmniMail Desktop//Calendar 1.0//CN\r\n")
-	b.WriteString("VERSION:2.0\r\n")
-	b.WriteString("METHOD:REPLY\r\n")
-	b.WriteString("BEGIN:VEVENT\r\n")
-	b.WriteString(fmt.Sprintf("UID:%s\r\n", uid))
-	b.WriteString(fmt.Sprintf("SEQUENCE:%s\r\n", seq))
-	b.WriteString(fmt.Sprintf("DTSTAMP:%s\r\n", dtStamp))
-	b.WriteString(fmt.Sprintf("DTSTART:%s\r\n", dtStart))
-	b.WriteString(fmt.Sprintf("DTEND:%s\r\n", dtEnd))
-	b.WriteString(fmt.Sprintf("SUMMARY:%s\r\n", inv.Title))
-	if inv.OrganizerEmail != "" {
-		b.WriteString(fmt.Sprintf("ORGANIZER:mailto:%s\r\n", inv.OrganizerEmail))
-	}
-	b.WriteString(fmt.Sprintf("ATTENDEE;CN=%s;PARTSTAT=%s:mailto:%s\r\n", cn, partStat, strings.ToLower(attendeeEmail)))
-	b.WriteString("END:VEVENT\r\n")
-	b.WriteString("END:VCALENDAR\r\n")
-	return b.String()
+	return orgEmail, orgName, attendees, selfRSVP
 }

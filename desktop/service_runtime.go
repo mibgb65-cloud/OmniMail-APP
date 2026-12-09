@@ -32,6 +32,8 @@ type DesktopService struct {
 	updaterMgr    *updater.Manager
 	beforeQuit    func()
 	pendingIntent LaunchIntent
+	bootstrapRead bool
+	pendingWake   bool
 	quitting      atomic.Bool
 }
 

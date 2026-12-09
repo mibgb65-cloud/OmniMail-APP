@@ -1,0 +1,179 @@
+.settings-card.network-proxy {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+  background: var(--bg-card);
+}
+
+.network-proxy[data-highlight] {
+  outline: 1px solid var(--brand-accent);
+  outline-offset: -1px;
+}
+
+.network-proxy-head,
+.network-proxy-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+}
+
+.network-proxy-head h3 {
+  margin: 0;
+  font-size: 14px;
+}
+
+.network-proxy-chip {
+  max-width: 100%;
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: var(--bg-surface);
+  overflow-wrap: anywhere;
+  font-size: 11px;
+}
+
+.network-proxy-chip[data-detected] {
+  color: var(--status-success);
+  background: var(--status-success-bg);
+}
+
+.network-proxy-modes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  width: 100%;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 3px;
+  border: 1px solid var(--border-default);
+  border-radius: 10px;
+  background: var(--bg-surface);
+}
+
+.network-proxy-modes button {
+  display: grid;
+  cursor: pointer;
+  place-items: center;
+  padding: 8px 4px;
+  border-radius: 7px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: center;
+  font-size: 12px;
+  transition: background-color 180ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.network-proxy-modes button[aria-checked="true"] {
+  box-shadow: inset 0 0 0 1px var(--brand-accent);
+  background: var(--bg-card);
+  color: var(--brand-accent);
+  font-weight: 600;
+}
+
+.network-proxy-modes button:focus-visible {
+  outline: 2px solid var(--brand-accent);
+  outline-offset: 2px;
+}
+
+.network-proxy-expand {
+  display: grid;
+  grid-template-rows: 0fr;
+  width: 100%;
+  margin-block-end: -12px;
+  opacity: 0;
+  transition:
+    grid-template-rows 180ms cubic-bezier(0.2, 0, 0, 1),
+    opacity 180ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.network-proxy-expand[data-open="true"] {
+  grid-template-rows: 1fr;
+  margin-block-end: 0;
+  opacity: 1;
+}
+
+.network-proxy-expand > div {
+  overflow: hidden;
+}
+
+.network-proxy-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+  gap: 10px;
+}
+
+.network-proxy-fields .input {
+  width: 100%;
+}
+
+.network-proxy-actions {
+  justify-content: flex-end;
+}
+
+.network-proxy-feedback {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 8px;
+  font-size: 12px;
+  color: var(--status-success);
+  background: var(--status-success-bg);
+  animation: network-proxy-in 150ms cubic-bezier(0.05, 0.7, 0.1, 1);
+}
+
+.network-proxy-feedback[data-tone="error"] {
+  color: var(--status-danger);
+  background: var(--status-danger-bg);
+}
+
+.account-proxy-body,
+.network-proxy-probe {
+  display: grid;
+  gap: 10px;
+  width: 100%;
+}
+
+.network-proxy-chip[data-tone="accent"] {
+  color: var(--brand-accent);
+  background: color-mix(in srgb, var(--brand-accent) 12%, transparent);
+}
+
+.network-proxy-chip[data-tone="danger"] {
+  color: var(--status-danger);
+  background: var(--status-danger-bg);
+}
+
+.account-proxy-auth-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+}
+
+@keyframes network-proxy-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .network-proxy-expand {
+    transition: opacity 100ms;
+  }
+  .network-proxy-modes button {
+    transition: none;
+  }
+  .network-proxy-feedback {
+    animation-duration: 100ms;
+  }
+}

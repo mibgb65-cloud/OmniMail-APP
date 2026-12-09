@@ -1,6 +1,6 @@
 import type {
   ConnectRequest,
-  EmailAccountDTO,
+  CreateLocalArchiveRequest,
   UpdateRequest,
 } from "../../bindings/omnimail/internal/accounts/models";
 import type {
@@ -10,17 +10,21 @@ import type {
 import type { FlowStartResult } from "../../bindings/omnimail/internal/oauth/models";
 import * as AccountService from "../../bindings/omnimail/services/accountservice";
 import { INITIAL_ACCOUNTS } from "../data/accounts";
-import { findProviderCatalogItem, PROVIDER_CATALOG } from "../data/providers";
+import { PROVIDER_CATALOG } from "../data/providers";
 import { getCurrentLanguage } from "../i18n";
 import { isWailsDesktop } from "../state/storageHelpers";
+import { accountFullSyncApi } from "./accountFullSyncApi";
+import { accountOAuthApi } from "./accountOAuthApi";
+import { inheritedProxy, type AccountProxy } from "./accountProxyApi";
+import { mapAccountDTO, mapPresetToCatalog } from "./accountPresetMapper";
 import type {
   AuthMode,
   EmailAccount,
   ProviderCatalogItem,
   ProviderId,
-  ServerEndpoint,
 } from "../types/account";
 
+export { mapAccountDTO };
 export type {
   ConnectRequest,
   ConnectionTestReport,
@@ -28,101 +32,23 @@ export type {
   UpdateRequest,
 };
 
-export function mapAccountDTO(dto: EmailAccountDTO): EmailAccount {
-  const sec = (s: string): ServerEndpoint["security"] =>
-    s === "STARTTLS" || s === "NONE" ? s : "SSL/TLS";
-  const winDays: 30 | 90 | 180 =
-    dto.offlineWindowDays === 30 || dto.offlineWindowDays === 180
-      ? dto.offlineWindowDays
-      : 90;
-  const st: EmailAccount["status"] =
-    dto.status === "syncing" ||
-    dto.status === "auth-expired" ||
-    dto.status === "error"
-      ? dto.status
-      : "connected";
-  return {
-    id: dto.id,
-    name: dto.name,
-    shortTag: dto.shortTag,
-    email: dto.email,
-    provider: (dto.provider || "imap") as ProviderId,
-    providerLabel: dto.providerLabel,
-    authMode: (dto.authMode || "imap") as AuthMode,
-    status: st,
-    lastError: st === "connected" ? "" : (dto.lastError ?? ""),
-    unreadCount: dto.unreadCount ?? 0,
-    lastSyncedAt: dto.lastSyncedAt || "尚未同步",
-    senderName: dto.senderName,
-    replyTo: dto.replyTo,
-    signature: dto.signature,
-    imap: { ...dto.imap, security: sec(dto.imap.security) },
-    smtp: { ...dto.smtp, security: sec(dto.smtp.security) },
-    imapIdle: dto.imapIdle,
-    offlineWindowDays: winDays,
-    indexedEmails: dto.indexedEmails ?? 0,
-    storageMb: dto.storageMb ?? 0,
-    attachmentCacheMb: dto.attachmentCacheMb ?? 0,
-    isDefault: dto.isDefault,
-  };
-}
-
-function mapPresetToCatalog(p: ProviderPreset): ProviderCatalogItem {
-  const base = findProviderCatalogItem(p.id as ProviderId);
-  const tone =
-    p.badgeTone === "blue" ||
-    p.badgeTone === "amber" ||
-    p.badgeTone === "violet"
-      ? p.badgeTone
-      : "neutral";
-  return {
-    ...base,
-    id: p.id as ProviderId,
-    category: base.category,
-    name: base.name || p.name,
-    subtitle: base.subtitle || p.subtitle,
-    badgeText: base.badgeText || p.badgeText,
-    badgeTone: base.badgeTone || tone,
-    authMode: p.authMode as AuthMode,
-    officialIcon: base.officialIcon || p.officialIcon,
-    guideTitle: base.guideTitle || p.guideTitle,
-    guideSummary: base.guideSummary || p.guideSummary,
-    steps: base.steps.length > 0 ? base.steps : (p.steps ?? []),
-    defaultImapHost: p.defaultImapHost,
-    defaultImapPort: p.defaultImapPort,
-    defaultSmtpHost: p.defaultSmtpHost,
-    defaultSmtpPort: p.defaultSmtpPort,
-    note: p.note ?? base.note,
-  };
-}
-
 export const accountApi = {
+  ...accountOAuthApi,
+  ...accountFullSyncApi,
+
   async listProviderPresets(): Promise<ProviderCatalogItem[]> {
     if (!isWailsDesktop()) return PROVIDER_CATALOG;
     const list = await AccountService.ListProviderPresets();
     return (list ?? []).filter((p) => p.id !== "imap").map(mapPresetToCatalog);
   },
 
-  async resolveProviderByEmail(email: string): Promise<ProviderPreset | null> {
+  async resolveProviderByEmail(
+    email: string,
+    proxy?: AccountProxy,
+  ): Promise<ProviderPreset | null> {
     return isWailsDesktop()
-      ? AccountService.ResolveProviderByEmail(email)
+      ? AccountService.ResolveProviderWithProxy(email, proxy ?? inheritedProxy)
       : null;
-  },
-
-  async startOAuthFlow(provider: ProviderId): Promise<FlowStartResult> {
-    if (!isWailsDesktop()) {
-      return {
-        flowId: `preview-${Date.now()}`,
-        authUrl: "https://accounts.example.com/oauth",
-        expiresAt: Date.now() + 300000,
-      };
-    }
-    return AccountService.StartOAuthFlow(provider);
-  },
-
-  async cancelOAuthFlow(flowId: string): Promise<void> {
-    if (isWailsDesktop() && flowId)
-      await AccountService.CancelOAuthFlow(flowId);
   },
 
   async testConnection(req: ConnectRequest): Promise<ConnectionTestReport> {
@@ -166,9 +92,41 @@ export const accountApi = {
         shortTag: req.shortTag || req.provider,
         email: req.email,
         provider: req.provider as ProviderId,
+        protocol: req.protocol === "jmap" ? "jmap" : "imap",
+        authMode: req.authMode as AuthMode,
+        sendMode: req.protocol === "jmap" ? "jmap" : "smtp",
+        jmapSessionUrl: req.jmapSessionUrl,
       };
     }
     return mapAccountDTO(await AccountService.AddAccount(req));
+  },
+
+  async createLocalArchiveAccount(
+    req: CreateLocalArchiveRequest,
+  ): Promise<EmailAccount> {
+    if (!isWailsDesktop()) {
+      const id = `acc-local-${Date.now()}`;
+      return {
+        ...INITIAL_ACCOUNTS[0],
+        id,
+        name: req.name,
+        shortTag: req.name.slice(0, 10),
+        email: req.email?.trim() || `${id}@archive.local`,
+        provider: "local-archive",
+        providerLabel: "本地归档",
+        protocol: "local",
+        authMode: "local",
+        sendMode: "receive-only",
+        status: "connected",
+        unreadCount: 0,
+        indexedEmails: 0,
+        storageMb: 0,
+        attachmentCacheMb: 0,
+        lastSyncedAt: "本地归档",
+        isDefault: false,
+      };
+    }
+    return mapAccountDTO(await AccountService.CreateLocalArchiveAccount(req));
   },
 
   async listAccounts(): Promise<EmailAccount[]> {
@@ -188,6 +146,11 @@ export const accountApi = {
         senderName: req.senderName ?? base.senderName,
         replyTo: req.replyTo ?? base.replyTo,
         signature: req.signature ?? base.signature,
+        signatureHtml: req.signatureHtml ?? base.signatureHtml ?? "",
+        username: req.username ?? base.username,
+        authMode: (req.authMode as AuthMode | undefined) ?? base.authMode,
+        jmapSessionUrl: req.jmapSessionUrl ?? base.jmapSessionUrl,
+        imapIdle: req.imapIdle ?? base.imapIdle,
       };
     }
     return mapAccountDTO(await AccountService.UpdateAccount(req));
@@ -203,5 +166,13 @@ export const accountApi = {
 
   async triggerSync(accountId = ""): Promise<void> {
     if (isWailsDesktop()) await AccountService.TriggerSync(accountId);
+  },
+
+  async reconnectSync(accountId = ""): Promise<void> {
+    if (isWailsDesktop()) await AccountService.ReconnectSync(accountId);
+  },
+
+  async reconnectJmap(accountId: string): Promise<void> {
+    if (isWailsDesktop()) await AccountService.ReconnectJMAP(accountId);
   },
 };

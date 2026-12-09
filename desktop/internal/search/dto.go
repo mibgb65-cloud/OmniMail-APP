@@ -1,5 +1,7 @@
 package search
 
+import "omnimail/internal/otp"
+
 type MailLabelDTO struct {
 	ID    string `json:"id"`
 	Name  string `json:"name"`
@@ -42,22 +44,29 @@ type SecurityWarningDTO struct {
 
 type AttendeeDTO struct {
 	Name   string `json:"name"`
+	Email  string `json:"email,omitempty"`
 	Role   string `json:"role"`
 	Status string `json:"status"`
 }
 
 type MeetingInviteDTO struct {
-	Title          string        `json:"title"`
-	MonthLabel     string        `json:"monthLabel"`
-	DayNumber      string        `json:"dayNumber"`
-	DateTimeText   string        `json:"dateTimeText"`
-	LocationText   string        `json:"locationText"`
-	MeetingLink    string        `json:"meetingLink"`
-	ConflictStatus string        `json:"conflictStatus"`
-	ConflictHint   string        `json:"conflictHint,omitempty"`
-	ICSFileName    string        `json:"icsFileName"`
-	Attendees      []AttendeeDTO `json:"attendees"`
-	RSVP           string        `json:"rsvp"`
+	Method           string        `json:"method,omitempty"`
+	OrganizerName    string        `json:"organizerName,omitempty"`
+	Description      string        `json:"description,omitempty"`
+	IsAllDay         bool          `json:"isAllDay,omitempty"`
+	Timezone         string        `json:"timezone,omitempty"`
+	PrevDateTimeText string        `json:"prevDateTimeText,omitempty"`
+	Title            string        `json:"title"`
+	MonthLabel       string        `json:"monthLabel"`
+	DayNumber        string        `json:"dayNumber"`
+	DateTimeText     string        `json:"dateTimeText"`
+	LocationText     string        `json:"locationText"`
+	MeetingLink      string        `json:"meetingLink"`
+	ConflictStatus   string        `json:"conflictStatus"`
+	ConflictHint     string        `json:"conflictHint,omitempty"`
+	ICSFileName      string        `json:"icsFileName"`
+	Attendees        []AttendeeDTO `json:"attendees"`
+	RSVP             string        `json:"rsvp"`
 }
 
 type MailItemDTO struct {
@@ -90,6 +99,7 @@ type MailItemDTO struct {
 	RemoteImagesAllowed bool                `json:"remoteImagesAllowed,omitempty"`
 	SecurityWarning     *SecurityWarningDTO `json:"securityWarning,omitempty"`
 	MeetingInvite       *MeetingInviteDTO   `json:"meetingInvite,omitempty"`
+	Otp                 *otp.MailOtpDTO     `json:"otp,omitempty"`
 	Attachments         []AttachmentDTO     `json:"attachments"`
 	Messages            []ThreadMessageDTO  `json:"messages"`
 	RawHeaders          string              `json:"rawHeaders,omitempty"`
@@ -97,6 +107,7 @@ type MailItemDTO struct {
 
 type MailSearchQuery struct {
 	Keyword       string   `json:"keyword"`
+	MetadataOnly  bool     `json:"-"`
 	AccountIDs    []string `json:"accountIds,omitempty"`
 	Folder        string   `json:"folder"`
 	Tab           string   `json:"tab"`
@@ -121,4 +132,19 @@ type MessageListPage struct {
 type FolderCounts struct {
 	Counts map[string]int `json:"counts"`
 	Totals map[string]int `json:"totals"`
+	Labels map[string]int `json:"labels"`
+}
+
+type MarkAllReadScope struct {
+	ProfileID string           `json:"profileId,omitempty"`
+	View      *MailSearchQuery `json:"view,omitempty"`
+	SmallOnly bool             `json:"smallOnly,omitempty"`
+	MailIDs   []string         `json:"mailIds,omitempty"`
+	AccountID string           `json:"accountId,omitempty"`
+	Folder    string           `json:"folder,omitempty"`
+	LabelID   string           `json:"labelId,omitempty"`
+}
+type MarkAllReadResult struct {
+	UpdatedCount int      `json:"updatedCount"`
+	MailIDs      []string `json:"mailIds"`
 }

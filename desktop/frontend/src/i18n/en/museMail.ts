@@ -117,6 +117,10 @@ export const muse = {
   stateClearedDesc:
     "Temporary sessions and in-memory messages are cleared automatically when switching workspaces, locking, or disconnecting.",
   connectMuseBtn: "Connect Muse Mail",
+  macWindowsOnlySub:
+    "Currently Windows desktop only (requires isolated WebView2 sign-in host)",
+  macWindowsOnlyBanner:
+    "Windows desktop only: Muse Mail's isolated sign-in window requires the native Windows WebView2 host and is not yet available on macOS or Linux.",
 } satisfies typeof zhMuse;
 
 export const museErrors = {

@@ -1,0 +1,139 @@
+import { useEffect, useState } from "react";
+import { useI18n } from "../../../i18n";
+import { useApp } from "../../../state/AppContext";
+import { useChatView } from "../../../state/ChatViewContext";
+import { Icon } from "../../common/Icon";
+import { FadeScroll } from "../../common/scroll-fade/FadeScroll";
+import { ChatContextIdentitySection } from "./ChatContextIdentitySection";
+import { ChatContextSharedAndPrefs } from "./ChatContextSharedAndPrefs";
+
+export function ChatContextSidebar() {
+  const { t } = useI18n();
+  const app = useApp();
+  const chat = useChatView();
+  const { detail, profileSidebarOpen, setProfileSidebarOpen } = chat;
+  const aiDockedOpen = Boolean(app.aiStore?.aiOpen && app.viewport === "wide");
+  const [winWidth, setWinWidth] = useState(() =>
+    typeof window !== "undefined" ? window.innerWidth : 1680,
+  );
+
+  useEffect(() => {
+    if (!profileSidebarOpen || typeof window === "undefined") return;
+    const onResize = () => setWinWidth(window.innerWidth);
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, [profileSidebarOpen]);
+
+  if (!detail || !profileSidebarOpen) return null;
+  const { conversation, company, title } = detail;
+  const isOverlay =
+    app.viewport !== "wide" || (aiDockedOpen && winWidth < 1640);
+
+  const content = (
+    <aside
+      className={`panel-card chat-context-sidebar${isOverlay ? " is-drawer" : ""}`}
+      aria-label={t("chat.contextAria")}
+    >
+      <div className="chat-ctx-topbar">
+        <h3 className="chat-ctx-topbar-title">{t("chat.contextTitle")}</h3>
+        <button
+          type="button"
+          className="icon-btn chat-ctx-close-btn"
+          aria-label={t("common.close")}
+          onClick={() => setProfileSidebarOpen(false)}
+        >
+          <Icon name="x" size={13} />
+        </button>
+      </div>
+
+      <FadeScroll className="chat-ctx-scroll" label={t("chat.contextTitle")}>
+        <div className="chat-ctx-hero-card">
+          <div className="chat-ctx-avatar-wrap">
+            <div
+              className={`avatar avatar-tone-${conversation.avatarTone} chat-ctx-avatar`}
+            >
+              {conversation.avatarText}
+            </div>
+            <span className="chat-online-dot" aria-hidden="true" />
+          </div>
+          <div className="row" style={{ gap: 6, justifyContent: "center" }}>
+            <h4 className="chat-ctx-name truncate">
+              {conversation.displayName}
+            </h4>
+            {conversation.vip && <span className="chat-vip-tag-pill">VIP</span>}
+          </div>
+          {(title || company) && (
+            <p className="chat-ctx-role truncate">
+              {[company, title].filter(Boolean).join(" · ")}
+            </p>
+          )}
+
+          <div className="chat-ctx-stats-grid">
+            <div className="chat-ctx-stat-cell">
+              <strong>{detail.messages.length}</strong>
+              <span>{t("chat.statMessages")}</span>
+            </div>
+            <div className="chat-ctx-stat-cell">
+              <strong>{detail.sharedAttachments.length}</strong>
+              <span>{t("chat.statAttachments")}</span>
+            </div>
+            <div className="chat-ctx-stat-cell is-accent">
+              <strong>{detail.topics.length}</strong>
+              <span>{t("chat.statTopics")}</span>
+            </div>
+          </div>
+        </div>
+
+        <ChatContextIdentitySection detail={detail} />
+        <ChatContextSharedAndPrefs detail={detail} />
+      </FadeScroll>
+
+      <div className="chat-ctx-prefs-footer">
+        <button
+          type="button"
+          role="switch"
+          aria-checked={chat.vipPinBoost}
+          className="chat-ctx-pref-row"
+          onClick={() => chat.setVipPinBoost(!chat.vipPinBoost)}
+        >
+          <span>{t("chat.prefVipBoost")}</span>
+          <span
+            className={`chat-switch-track is-primary${chat.vipPinBoost ? " is-on" : ""}`}
+            aria-hidden="true"
+          >
+            <span className="chat-switch-thumb" />
+          </span>
+        </button>
+
+        <button
+          type="button"
+          role="switch"
+          aria-checked={chat.stripQuotesEnabled}
+          className="chat-ctx-pref-row"
+          onClick={() => chat.setStripQuotesEnabled(!chat.stripQuotesEnabled)}
+        >
+          <span>{t("chat.prefStripQuotes")}</span>
+          <span
+            className={`chat-switch-track${chat.stripQuotesEnabled ? " is-on" : ""}`}
+            aria-hidden="true"
+          >
+            <span className="chat-switch-thumb" />
+          </span>
+        </button>
+      </div>
+    </aside>
+  );
+
+  if (!isOverlay) return content;
+
+  return (
+    <div className="chat-ctx-drawer-layer">
+      <div
+        className="chat-ctx-backdrop"
+        onClick={() => setProfileSidebarOpen(false)}
+        aria-hidden="true"
+      />
+      {content}
+    </div>
+  );
+}

@@ -2,16 +2,21 @@ package config
 
 import (
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 	"regexp"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"omnimail/internal/apperr"
 )
 
-var safeProfileIDRegex = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{0,47}$`)
+var (
+	safeProfileIDRegex = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{0,47}$`)
+	atomicWriteSeq     atomic.Uint64
+)
 
 func DefaultPersonalProfile() ProfileMeta {
 	now := time.Now().UTC().Format(time.RFC3339)
@@ -101,11 +106,18 @@ func LoadProfileSettings(profileDir string) AppSettings {
 		return def
 	}
 	loaded.AiApiKeyMasked = ""
+	normalizeStoredOtpSettings(&loaded)
 	normalizeStoredTranslationSettings(&loaded)
+	normalizeStoredMcpSettings(&loaded)
+	normalizeStoredAgentSettings(&loaded)
+	normalizeStoredProxySettings(&loaded)
+	if !IsValidMailListStyle(loaded.MailListStyle) {
+		loaded.MailListStyle = def.MailListStyle
+	}
 	if loaded.SyncIntervalMinutes <= 0 {
 		loaded.SyncIntervalMinutes = def.SyncIntervalMinutes
 	}
-	if loaded.OfflineRetentionDays != 30 && loaded.OfflineRetentionDays != 90 && loaded.OfflineRetentionDays != 180 {
+	if !IsValidOfflineRetentionDays(loaded.OfflineRetentionDays) {
 		loaded.OfflineRetentionDays = def.OfflineRetentionDays
 	}
 	if loaded.UndoSendSeconds != 5 && loaded.UndoSendSeconds != 10 && loaded.UndoSendSeconds != 20 {
@@ -119,6 +131,7 @@ func LoadProfileSettings(profileDir string) AppSettings {
 
 func SaveProfileSettings(profileDir string, s AppSettings) error {
 	s.AiApiKeyMasked = ""
+	s.OtpCloudflareTokenMasked = ""
 	if err := os.MkdirAll(profileDir, 0o700); err != nil {
 		return err
 	}
@@ -130,9 +143,17 @@ func writeJSONAtomic(path string, v any) error {
 	if err != nil {
 		return err
 	}
-	tmp := path + ".tmp"
+	tmp := fmt.Sprintf("%s.%d.tmp", path, atomicWriteSeq.Add(1))
 	if err := os.WriteFile(tmp, raw, 0o600); err != nil {
 		return err
 	}
-	return os.Rename(tmp, path)
+	for i := range 5 {
+		err = os.Rename(tmp, path)
+		if err == nil {
+			return nil
+		}
+		time.Sleep(time.Duration(i+1) * 15 * time.Millisecond)
+	}
+	_ = os.Remove(tmp)
+	return err
 }

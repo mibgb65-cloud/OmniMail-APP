@@ -10,43 +10,17 @@ import {
   type MailSearchQuery,
 } from "../services/backendClient";
 import type { MailItem } from "../types/mail";
+import { MAIL_LIST_PAGE_SIZE } from "./mailFilter";
 import {
   buildTailMailCursor,
   canBackfillRemoteFolder,
   mergeOlderMailItems,
   type RemoteBackfillEligibility,
 } from "./mailListBackfillPolicy";
+import { emptyScopeState, type ScopedPageState } from "./mailPageState";
 import { isWailsDesktop } from "./storageHelpers";
 
-export interface ScopedPageState {
-  scope: (cursor?: string) => MailSearchQuery;
-  loaded: boolean;
-  isRefreshing: boolean;
-  listError: string;
-  nextCursor: string;
-  hasRemoteMore: boolean;
-  remoteTotalCount: number;
-  loadingMore: boolean;
-  loadingRemoteOlder: boolean;
-  loadMoreError: string;
-}
-
-export function emptyScopeState(
-  scope: (cursor?: string) => MailSearchQuery,
-): ScopedPageState {
-  return {
-    scope,
-    loaded: false,
-    isRefreshing: false,
-    listError: "",
-    nextCursor: "",
-    hasRemoteMore: false,
-    remoteTotalCount: 0,
-    loadingMore: false,
-    loadingRemoteOlder: false,
-    loadMoreError: "",
-  };
-}
+export { emptyScopeState, type ScopedPageState };
 
 interface UseMailLoadMoreParams {
   buildQuery: (cursor?: string) => MailSearchQuery;
@@ -65,6 +39,8 @@ interface UseMailLoadMoreParams {
   setTotalCount: Dispatch<SetStateAction<number>>;
   patchScopeState: (patch: Partial<Omit<ScopedPageState, "scope">>) => void;
   refreshCounts: () => Promise<void>;
+  onRetryLocalRefresh?: () => Promise<void>;
+  onPagingFinished?: () => void;
 }
 
 export function useMailLoadMore({
@@ -82,6 +58,8 @@ export function useMailLoadMore({
   setTotalCount,
   patchScopeState,
   refreshCounts,
+  onRetryLocalRefresh,
+  onPagingFinished,
 }: UseMailLoadMoreParams) {
   return useCallback(
     async (manual = false) => {
@@ -103,6 +81,7 @@ export function useMailLoadMore({
         try {
           const page = await mailApi.listMessages(buildQuery(nextCursor));
           if (seq !== listSeqRef.current) return;
+          mailsRef.current = mergeOlderMailItems(mailsRef.current, page.items);
           setMails((prev) => mergeOlderMailItems(prev, page.items));
           setTotalCount(page.totalCount);
           patchScopeState({
@@ -119,12 +98,18 @@ export function useMailLoadMore({
             });
           }
         } finally {
-          if (pagingRef.current === ticket) pagingRef.current = null;
+          if (pagingRef.current === ticket) {
+            pagingRef.current = null;
+            if (seq === listSeqRef.current) onPagingFinished?.();
+          }
         }
         return;
       }
 
       if (!hasRemoteMore || !canBackfillRemoteFolder(backfillCtx, manual)) {
+        if (manual && loadMoreError && onRetryLocalRefresh) {
+          await onRetryLocalRefresh();
+        }
         return;
       }
       pagingRef.current = ticket;
@@ -133,7 +118,7 @@ export function useMailLoadMore({
         const res = await mailApi.loadOlderMessages(
           accountId ?? "",
           backfillCtx.activeFolder,
-          50,
+          MAIL_LIST_PAGE_SIZE,
         );
         if (seq !== listSeqRef.current) return;
         const tailCursor = buildTailMailCursor(mailsRef.current);
@@ -143,13 +128,14 @@ export function useMailLoadMore({
         ]);
         if (seq !== listSeqRef.current) return;
         if (page.items.length > 0) {
+          mailsRef.current = mergeOlderMailItems(mailsRef.current, page.items);
           setMails((prev) => mergeOlderMailItems(prev, page.items));
         }
         setTotalCount(page.totalCount);
         patchScopeState({
           nextCursor: page.nextCursor,
-          hasRemoteMore: res.hasRemoteMore,
-          remoteTotalCount: Math.max(res.remoteTotal, page.remoteTotalCount),
+          hasRemoteMore: page.hasRemoteMore,
+          remoteTotalCount: page.remoteTotalCount || res.remoteTotal,
           loadingRemoteOlder: false,
           loadMoreError: "",
         });
@@ -161,7 +147,10 @@ export function useMailLoadMore({
           });
         }
       } finally {
-        if (pagingRef.current === ticket) pagingRef.current = null;
+        if (pagingRef.current === ticket) {
+          pagingRef.current = null;
+          if (seq === listSeqRef.current) onPagingFinished?.();
+        }
       }
     },
     [
@@ -174,6 +163,8 @@ export function useMailLoadMore({
       loadMoreError,
       mailsRef,
       nextCursor,
+      onPagingFinished,
+      onRetryLocalRefresh,
       pagingRef,
       patchScopeState,
       refreshCounts,

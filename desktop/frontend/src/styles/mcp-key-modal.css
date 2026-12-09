@@ -1,0 +1,168 @@
+/* 新建/编辑本地接入密钥双栏工作台（对齐 OmniMail 轻薄分层与双色表面令牌） */
+.mcp-key-modal-backdrop {
+  z-index: 95;
+}
+
+.modal-card.mcp-key-editor {
+  height: min(556px, calc(100vh - 64px));
+}
+
+.mcp-key-editor .modal-header,
+.mcp-created-dialog .modal-header {
+  padding: 15px 20px;
+}
+
+.mcp-workspace-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-default);
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.mcp-key-workbench {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1.04fr) minmax(0, 1fr);
+  overflow: hidden;
+}
+
+.mcp-key-pane-left {
+  background: var(--bg-card);
+  border-right: 1px solid var(--border-default);
+  --scroll-padding: 16px 20px 18px;
+}
+
+.mcp-key-left-stack,
+.mcp-key-section {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.mcp-key-left-stack {
+  gap: 18px;
+}
+
+.mcp-key-section {
+  gap: 10px;
+}
+
+.mcp-key-section-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+}
+
+.mcp-key-section-label {
+  flex: 1;
+  min-width: 0;
+}
+
+.mcp-key-section-label h3 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-ink);
+  line-height: 1.35;
+}
+
+.mcp-key-section-label p {
+  margin: 2px 0 0;
+  line-height: 1.45;
+}
+
+.mcp-field {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+
+.mcp-field-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.mcp-key-editor .switch-btn {
+  width: 34px;
+  height: 19px;
+}
+
+.mcp-key-editor .switch-knob {
+  width: 15px;
+  height: 15px;
+}
+
+.mcp-key-editor .switch-btn.on .switch-knob {
+  transform: translateX(15px);
+}
+
+.mcp-snippet-footer {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.mcp-editor-status,
+.mcp-editor-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.mcp-editor-status {
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+
+.mcp-editor-status.is-missing {
+  color: var(--text-secondary);
+}
+
+.mcp-editor-status.is-warn {
+  color: var(--status-warning);
+}
+
+.mcp-editor-actions {
+  flex-shrink: 0;
+}
+
+@media (max-width: 720px) {
+  .modal-card.mcp-key-editor {
+    height: auto;
+    max-height: calc(100vh - 48px);
+  }
+  .mcp-key-editor .modal-header {
+    flex-wrap: wrap;
+  }
+  .mcp-key-workbench {
+    grid-template-columns: minmax(0, 1fr);
+    overflow-y: auto;
+  }
+  .mcp-key-pane-left {
+    flex: 0 0 auto;
+    border-right: none;
+    border-bottom: 1px solid var(--border-default);
+    --scroll-padding: 14px 16px 16px;
+  }
+  .mcp-editor-footer {
+    flex-wrap: wrap;
+  }
+  .mcp-editor-actions {
+    margin-inline-start: auto;
+  }
+}

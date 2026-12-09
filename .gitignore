@@ -10,5 +10,7 @@
 .env.*
 !.env.example
 *.log
+# macOS 访达在仓库内留下的元数据文件，不应进入版本库
+.DS_Store
 *.pfx
 *.p12

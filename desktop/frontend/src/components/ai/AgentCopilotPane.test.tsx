@@ -1,0 +1,197 @@
+import { act, createContext, useContext, useState } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { INITIAL_SETTINGS } from "../../data/settingsDefaults";
+import { setCurrentLanguage } from "../../i18n";
+import {
+  AGENT_EVENT_TOOL_TRACE,
+  AGENT_EVENT_TURN_DELTA,
+  emitAgentEvent,
+} from "../../state/agentEventDispatch";
+import { useAgentStore } from "../../state/useAgentStore";
+import type { AppSettings } from "../../types/settings";
+import { AgentCopilotPane } from "./AgentCopilotPane";
+import {
+  installResizeObserverStub,
+  MOCK_AGENT_ENGINES,
+  MOCK_KB_SCAN,
+  MOCK_RUNNING_TURN_RESULT,
+  setNativeInputValue,
+} from "./agentCopilotTestFixture";
+
+const TestCtx = createContext<unknown>(null);
+const RESIZE_STUB = {
+  min: 280,
+  max: 640,
+  width: 400,
+  onResize: vi.fn(),
+  onDragging: vi.fn(),
+};
+
+const mocks = vi.hoisted(() => ({
+  probe: vi.fn(),
+  inspectKb: vi.fn(),
+  sendTurn: vi.fn(),
+  cancelTurn: vi.fn().mockResolvedValue(undefined),
+  openDraft: vi.fn(),
+  focusApproval: vi.fn(),
+}));
+
+vi.mock("../../services/backendClient", () => ({
+  agentApi: {
+    probeEngines: mocks.probe,
+    inspectKnowledgeDirectory: mocks.inspectKb,
+    listSessions: vi.fn().mockResolvedValue([]),
+    getSessionTurns: vi.fn().mockResolvedValue([]),
+    createSession: vi.fn(),
+    sendTurn: mocks.sendTurn,
+    cancelTurn: mocks.cancelTurn,
+    pickKnowledgeDirectory: vi.fn(),
+    startEngineLogin: vi.fn(),
+  },
+  profileApi: { updateAppSettings: vi.fn().mockResolvedValue(undefined) },
+  parseBackendError: (err: unknown) => ({ message: String(err) }),
+}));
+
+vi.mock("./OmniAiSingleMailSection", () => ({
+  OmniAiSingleMailSection: () => (
+    <div data-testid="omni-single-mail">Omni 单邮件摘要视图</div>
+  ),
+}));
+
+vi.mock("../../state/AppContext", () => ({
+  useApp: () => useContext(TestCtx),
+}));
+
+function Harness() {
+  const [settings, setSettings] = useState<AppSettings>({
+    ...INITIAL_SETTINGS,
+    agentActiveEngine: "omni",
+  });
+  const applySettingsFromBackend = (patch: Partial<AppSettings>) =>
+    setSettings((prev) => ({ ...prev, ...patch }));
+  const agentStore = useAgentStore({
+    activeProfileId: "work",
+    settings,
+    aiOpen: true,
+    applySettingsFromBackend,
+    pushToast: vi.fn(),
+  });
+  return (
+    <TestCtx.Provider
+      value={{
+        workspace: {
+          screen: "mail",
+          settings,
+          setOverlay: vi.fn(),
+          applySettingsFromBackend,
+        },
+        agentStore,
+        composeStore: { openSavedDraft: mocks.openDraft },
+        mcpStore: { setFocusedApprovalId: mocks.focusApproval },
+      }}
+    >
+      <AgentCopilotPane
+        isDrawer={false}
+        open={true}
+        onClose={vi.fn()}
+        resize={RESIZE_STUB}
+      />
+    </TestCtx.Provider>
+  );
+}
+
+let root: Root;
+
+beforeEach(() => {
+  installResizeObserverStub();
+  vi.clearAllMocks();
+  setCurrentLanguage("zh-CN");
+  mocks.probe.mockResolvedValue(MOCK_AGENT_ENGINES);
+  mocks.inspectKb.mockResolvedValue(MOCK_KB_SCAN);
+  document.body.innerHTML = "<div id='mount'></div>";
+  root = createRoot(document.getElementById("mount")!);
+});
+
+afterEach(async () => {
+  await act(async () => root.unmount());
+});
+
+it("支持四引擎切换、/ 技能菜单、推理折叠、MCP 轨迹实时更新与中断本轮", async () => {
+  await act(async () => root.render(<Harness />));
+  expect(
+    document.querySelector('[data-testid="omni-single-mail"]'),
+  ).not.toBeNull();
+
+  await act(async () =>
+    document
+      .querySelector<HTMLButtonElement>('button[data-engine="codex"]')!
+      .click(),
+  );
+  expect(document.body.textContent).toContain("知识库：报价库 (只读)");
+
+  const input = document.querySelector<HTMLTextAreaElement>(
+    ".agent-composer-textarea",
+  )!;
+  await act(async () => setNativeInputValue(input, "/rep"));
+  expect(document.querySelector(".agent-slash-menu")?.textContent).toContain(
+    "/reply-with-kb",
+  );
+  await act(async () =>
+    document.querySelector<HTMLButtonElement>(".agent-slash-item")!.click(),
+  );
+  expect(
+    document.querySelector(".agent-active-skill-chip")?.textContent,
+  ).toContain("/reply-with-kb");
+
+  mocks.sendTurn.mockResolvedValueOnce(MOCK_RUNNING_TURN_RESULT);
+  await act(async () => setNativeInputValue(input, "回复陈总"));
+  await act(async () =>
+    document
+      .querySelector<HTMLButtonElement>(".ai-composer .btn-primary")!
+      .click(),
+  );
+  expect(document.body.textContent).toContain("正在检索 SLA 条款…");
+  const rToggle = document.querySelector<HTMLButtonElement>(
+    ".agent-reasoning-toggle",
+  )!;
+  await act(async () => rToggle.click());
+  expect(rToggle.getAttribute("aria-expanded")).toBe("false");
+
+  await act(async () => {
+    emitAgentEvent(AGENT_EVENT_TOOL_TRACE, {
+      profileId: "work",
+      sessionId: "s1",
+      turnId: "a1",
+      engine: "codex",
+      toolName: "ui_open_compose_prefill",
+      summary: "已弹出写信窗草稿",
+      status: "allowed",
+      durationMs: 36,
+      draftId: "draft-88",
+      createdAt: Date.now(),
+    });
+    emitAgentEvent(AGENT_EVENT_TURN_DELTA, {
+      profileId: "work",
+      sessionId: "s1",
+      turnId: "a1",
+      engine: "codex",
+      status: "running",
+      contentDelta: "已为您填入企业版报价。",
+    });
+  });
+
+  expect(document.body.textContent).toContain("ui_open_compose_prefill");
+  await act(async () =>
+    [...document.querySelectorAll("button")]
+      .find((b) => b.textContent?.includes("已展开草稿"))!
+      .click(),
+  );
+  expect(mocks.openDraft).toHaveBeenCalledWith("draft-88");
+
+  await act(async () =>
+    document.querySelector<HTMLButtonElement>(".agent-interrupt-btn")!.click(),
+  );
+  expect(mocks.cancelTurn).toHaveBeenCalledWith("a1");
+  expect(document.body.textContent).toContain("已中断本轮执行");
+});

@@ -1,6 +1,7 @@
 import { useI18n } from "../../i18n";
 import { useApp } from "../../state/AppContext";
 import { formatByteSize, formatSpeedBps } from "../../utils/updateFormat";
+import { resolveUpdaterPlatformCopy } from "../../utils/updaterPlatformKeys";
 import { Icon } from "../common/Icon";
 import { FadeScroll } from "../common/scroll-fade/FadeScroll";
 
@@ -13,8 +14,13 @@ export function UpdateFlowModalBody({
 }) {
   const { updateStore } = useApp();
   const { t } = useI18n();
-  const { checkResult, checking, checkError, flowState, progress } =
+  const { buildInfo, checkResult, checking, checkError, flowState, progress } =
     updateStore;
+  const platformCopy = resolveUpdaterPlatformCopy(
+    buildInfo.platform,
+    buildInfo.packageType,
+    progress?.filePath || checkResult?.assetName,
+  );
 
   const isDownloading =
     flowState === "downloading" || flowState === "verifying";
@@ -69,7 +75,7 @@ export function UpdateFlowModalBody({
               {flowState === "verifying"
                 ? t("updater.popVerifyingStage")
                 : isReady
-                  ? t("updater.popReadyStage")
+                  ? t(platformCopy.readyStageKey)
                   : t("updater.popDownloadingStage", { percent: pct })}
             </span>
             <span className="tup-speed">
@@ -89,6 +95,20 @@ export function UpdateFlowModalBody({
               })}
             </div>
           )}
+        </div>
+      )}
+
+      {platformCopy.upgradeSteps && isReady && (
+        <div className="ufm-mac-steps-box">
+          <div className="ufm-mac-steps-title">
+            <Icon name="shield" size={14} />
+            <span>{t(platformCopy.upgradeSteps.titleKey)}</span>
+          </div>
+          <ol className="ufm-mac-steps-list">
+            <li>{t(platformCopy.upgradeSteps.step1Key)}</li>
+            <li>{t(platformCopy.upgradeSteps.step2Key)}</li>
+            <li>{t(platformCopy.upgradeSteps.step3Key)}</li>
+          </ol>
         </div>
       )}
 

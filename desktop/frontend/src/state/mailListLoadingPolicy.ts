@@ -15,6 +15,7 @@ export function formatListScopeKey(
     ctx.advSearch.from,
     ctx.advSearch.to,
     ctx.advSearch.subject,
+    ctx.advSearch.accountId,
     ctx.advSearch.hasAttachment ? "1" : "0",
     ctx.advSearch.dateRange,
   ].join("|");
@@ -35,10 +36,16 @@ export function getListReloadDelayMs(
 
 export function resolveMailListViewPhase(params: {
   accountCount: number;
+  accountsHydrated?: boolean;
   isInitialLoading: boolean;
   listError: string;
   itemCount: number;
 }): MailListViewPhase {
+  if (params.accountsHydrated === false) {
+    return !params.isInitialLoading && params.itemCount > 0
+      ? "ready"
+      : "loading";
+  }
   if (params.accountCount === 0) return "no-accounts";
   if (params.isInitialLoading) return "loading";
   if (params.listError && params.itemCount === 0) return "error";
@@ -48,10 +55,12 @@ export function resolveMailListViewPhase(params: {
 
 export function resolveReaderViewPhase(params: {
   accountCount: number;
+  accountsHydrated?: boolean;
   isInitialLoading: boolean;
   hasSelectedMail: boolean;
 }): MailReaderViewPhase {
   if (params.hasSelectedMail) return "ready";
+  if (params.accountsHydrated === false) return "loading";
   if (params.accountCount === 0) return "no-accounts";
   if (params.isInitialLoading) return "loading";
   return "empty";

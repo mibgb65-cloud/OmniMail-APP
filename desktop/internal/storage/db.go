@@ -13,11 +13,13 @@ import (
 
 func buildSQLiteDSN(dbPath string) string {
 	q := url.Values{}
+	q.Add("_txlock", "immediate")
 	q.Add("_pragma", "journal_mode(WAL)")
 	q.Add("_pragma", "synchronous(NORMAL)")
 	q.Add("_pragma", "foreign_keys(ON)")
 	q.Add("_pragma", "busy_timeout(5000)")
 	q.Add("_pragma", "temp_store(MEMORY)")
+	q.Add("_pragma", "cache_size(-16000)")
 	return dbPath + "?" + q.Encode()
 }
 
@@ -34,13 +36,13 @@ func OpenProfileDB(profileDir string) (*sql.DB, error) {
 	db.SetMaxOpenConns(4)
 	db.SetMaxIdleConns(2)
 	db.SetConnMaxLifetime(30 * time.Minute)
-
 	pragmas := []string{
 		"PRAGMA journal_mode = WAL;",
 		"PRAGMA synchronous = NORMAL;",
 		"PRAGMA foreign_keys = ON;",
 		"PRAGMA busy_timeout = 5000;",
 		"PRAGMA temp_store = MEMORY;",
+		"PRAGMA cache_size = -16000;",
 	}
 	for _, stmt := range pragmas {
 		if _, err := db.Exec(stmt); err != nil {
@@ -48,7 +50,6 @@ func OpenProfileDB(profileDir string) (*sql.DB, error) {
 			return nil, fmt.Errorf("初始化 SQLite PRAGMA 失败: %w", err)
 		}
 	}
-
 	if err := RunMigrations(db); err != nil {
 		_ = db.Close()
 		return nil, err
@@ -108,7 +109,90 @@ func RunMigrations(db *sql.DB) error {
 		}
 	}
 	if !hasMigrationVersion(db, 4) {
-		return migrateDraftInlineImages(db)
+		if err := migrateDraftInlineImages(db); err != nil {
+			return err
+		}
+	}
+	if err := ensureMailTranslationMigration(db); err != nil {
+		return err
+	}
+	if !hasMigrationVersion(db, 6) {
+		if err := migrateUnreadScopeIndexes(db); err != nil {
+			return err
+		}
+	}
+	if !hasMigrationVersion(db, 7) {
+		if err := migrateAccountSendMode(db); err != nil {
+			return err
+		}
+	}
+	if !hasMigrationVersion(db, 8) {
+		if err := migrateMcpTables(db); err != nil {
+			return err
+		}
+	}
+	if !hasMigrationVersion(db, 9) {
+		if err := migrateMcpClientDetectedPeer(db); err != nil {
+			return err
+		}
+	}
+	if !hasMigrationVersion(db, 10) {
+		if err := migrateJMAPProtocol(db); err != nil {
+			return err
+		}
+	}
+	if !hasMigrationVersion(db, 11) {
+		if err := migrateGmailAPISendMode(db); err != nil {
+			return err
+		}
+	}
+	if !hasMigrationVersion(db, otpMigrationVersion) {
+		if err := migrateOtpExtraction(db); err != nil {
+			return err
+		}
+	}
+	if !hasMigrationVersion(db, chatParticipantsMigrationVersion) {
+		if err := migrateChatParticipants(db); err != nil {
+			return err
+		}
+	}
+	if !hasMigrationVersion(db, fullSyncJobsMigrationVersion) {
+		if err := migrateFullSyncJobs(db); err != nil {
+			return err
+		}
+	}
+	if !hasMigrationVersion(db, labelIndexMigrationVersion) {
+		if err := migrateLabelIndex(db); err != nil {
+			return err
+		}
+	}
+	if !hasMigrationVersion(db, chatPerfMigrationVersion) {
+		if err := migrateChatPerf(db); err != nil {
+			return err
+		}
+	}
+	if !hasMigrationVersion(db, mcpAccessMigrationVersion) {
+		if err := migrateMcpAccess(db); err != nil {
+			return err
+		}
+	}
+	tailMigrations := []struct {
+		ver int
+		fn  func(*sql.DB) error
+	}{
+		{accountProxyMigrationVersion, migrateAccountProxy},
+		{calendarHubMigrationVersion, migrateCalendarHubAfterProxy},
+		{agentHarnessMigrationVersion, migrateAgentHarness},
+		{accountSizeCoverMigrationVersion, migrateAccountSizeCoverIndexes},
+		{mailImportMigrationVersion, migrateMailImportIndexes},
+		{signatureHTMLMigrationVersion, migrateAccountSignatureHTML},
+	}
+	for _, m := range tailMigrations {
+		if !hasMigrationVersion(db, m.ver) {
+			if err := m.fn(db); err != nil {
+				return err
+			}
+		}
 	}
 	return nil
 }

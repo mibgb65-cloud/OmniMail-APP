@@ -4,10 +4,12 @@ import { localizeProviderPreset, useI18n } from "../../i18n";
 import { accountApi } from "../../services/backendClient";
 import { useApp } from "../../state/AppContext";
 import type { ProviderCatalogItem } from "../../types/account";
+import { isNonWindowsDesktop } from "../../utils/platform";
 import { Icon } from "../common/Icon";
 import { ModalShell } from "../common/ModalShell";
 import { Tooltip } from "../common/Tooltip";
 import {
+  adaptPickerPresetsForPlatform,
   countProvidersByCategory,
   filterPickerDirectory,
   resolveProviderTargetOverlay,
@@ -17,8 +19,9 @@ import { AddAccountDirectory } from "./AddAccountDirectory";
 import { AddAccountSidebar } from "./AddAccountSidebar";
 
 export function AddAccountModal() {
-  const { workspace } = useApp();
+  const { workspace, updateStore } = useApp();
   const { lang, t } = useI18n();
+  const isNonWindows = isNonWindowsDesktop(updateStore.buildInfo.platform);
 
   const [standardPresets, setStandardPresets] =
     useState<ProviderCatalogItem[]>(PROVIDER_CATALOG);
@@ -41,10 +44,14 @@ export function AddAccountModal() {
 
   const localizedPresets = useMemo(
     () =>
-      mergePickerPresets(standardPresets).map((item) =>
-        localizeProviderPreset(item, lang),
+      adaptPickerPresetsForPlatform(
+        mergePickerPresets(standardPresets).map((item) =>
+          localizeProviderPreset(item, lang),
+        ),
+        isNonWindows,
+        t("muse.macWindowsOnlySub"),
       ),
-    [lang, standardPresets],
+    [isNonWindows, lang, standardPresets, t],
   );
 
   const counts = useMemo(

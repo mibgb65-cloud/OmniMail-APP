@@ -1,30 +1,28 @@
 import {
   useCallback,
-  useEffect,
   useLayoutEffect,
   useRef,
   useState,
   type Dispatch,
   type SetStateAction,
 } from "react";
-import {
-  mailApi,
-  parseBackendError,
-  type MailSearchQuery,
-} from "../services/backendClient";
+import type { MailSearchQuery } from "../services/backendClient";
 import type { MailItem } from "../types/mail";
 import {
   canBackfillRemoteFolder,
   type RemoteBackfillEligibility,
 } from "./mailListBackfillPolicy";
-import { getListReloadDelayMs } from "./mailListLoadingPolicy";
 import { isWailsDesktop } from "./storageHelpers";
+import { useMailHistoryRefresh } from "./useMailHistoryRefresh";
 import { useMailListArrivals } from "./useMailListArrivals";
+import { useMailListSyncEffect } from "./useMailListSyncEffect";
 import {
   emptyScopeState,
   useMailLoadMore,
   type ScopedPageState,
 } from "./useMailLoadMore";
+import { useMailReloadAction } from "./useMailReloadAction";
+import { useMailScopedCounts } from "./useMailScopedCounts";
 
 export function useMailPages(
   buildQuery: (cursor?: string) => MailSearchQuery,
@@ -32,20 +30,27 @@ export function useMailPages(
   backfillCtx: RemoteBackfillEligibility,
   mails: MailItem[],
   setMails: Dispatch<SetStateAction<MailItem[]>>,
+  listActive = true,
 ) {
-  const [folderCounts, setFolderCounts] = useState<Record<string, number>>({});
   const [totalCount, setTotalCount] = useState(0);
   const [pageState, setPageState] = useState<ScopedPageState>();
   const [revision, setRevision] = useState(0);
   const listSeq = useRef(0);
-  const countSeq = useRef(0);
   const paging = useRef<object | null>(null);
   const activeQuery = useRef<typeof buildQuery | null>(null);
-  const lastSearchRef = useRef(backfillCtx.searchQuery);
+  const revisionRef = useRef(revision);
   const mailsRef = useRef<MailItem[]>(mails);
+  const markFreshRef = useRef<(scope: typeof buildQuery, rev: number) => void>(
+    () => undefined,
+  );
+  const flushPendingRef = useRef<() => void>(() => undefined);
   useLayoutEffect(() => {
     mailsRef.current = mails;
-  }, [mails]);
+    revisionRef.current = revision;
+  }, [mails, revision]);
+
+  const counts = useMailScopedCounts(buildQuery, accountId, activeQuery, mails);
+  const { invalidateCounts, refreshCounts, resetCounts } = counts;
 
   const current =
     pageState?.scope === buildQuery ? pageState : emptyScopeState(buildQuery);
@@ -66,55 +71,25 @@ export function useMailPages(
 
   const invalidateRequests = useCallback(() => {
     listSeq.current++;
-    countSeq.current++;
+    invalidateCounts();
     paging.current = null;
-  }, []);
+  }, [invalidateCounts]);
 
-  const refreshCounts = useCallback(async () => {
-    if (activeQuery.current !== buildQuery) return;
-    const seq = ++countSeq.current;
-    const counts = await mailApi
-      .getFolderCounts(accountId ?? "")
-      .catch(() => null);
-    if (counts && seq === countSeq.current) setFolderCounts(counts);
-  }, [accountId, buildQuery]);
-
-  const reloadMessages = useCallback(
-    async (retryFromEmpty = false) => {
-      if (!isWailsDesktop() || activeQuery.current !== buildQuery) return;
-      const seq = ++listSeq.current;
-      paging.current = null;
-      setPageState((prev) => {
-        if (retryFromEmpty) return emptyScopeState(buildQuery);
-        if (prev?.scope === buildQuery && prev.loaded) {
-          return { ...prev, isRefreshing: true, listError: "" };
-        }
-        return prev;
-      });
-      void refreshCounts();
-      try {
-        const page = await mailApi.listMessages(buildQuery());
-        if (seq !== listSeq.current) return;
-        setMails(page.items);
-        setTotalCount(page.totalCount);
-        setPageState({
-          ...emptyScopeState(buildQuery),
-          loaded: true,
-          nextCursor: page.nextCursor,
-          hasRemoteMore: page.hasRemoteMore,
-          remoteTotalCount: page.remoteTotalCount,
-        });
-      } catch (err) {
-        if (seq !== listSeq.current) return;
-        patchScopeState({
-          loaded: true,
-          isRefreshing: false,
-          listError: parseBackendError(err).message,
-        });
-      }
-    },
-    [buildQuery, patchScopeState, refreshCounts, setMails],
-  );
+  const reloadMessages = useMailReloadAction({
+    buildQuery,
+    listSeqRef: listSeq,
+    pagingRef: paging,
+    activeQueryRef: activeQuery,
+    revisionRef,
+    markFreshRef,
+    mailsRef,
+    onPagingFinishedRef: flushPendingRef,
+    setMails,
+    setTotalCount,
+    setPageState,
+    patchScopeState,
+    refreshCounts,
+  });
 
   const listArrivals = useMailListArrivals(
     buildQuery,
@@ -130,28 +105,35 @@ export function useMailPages(
     };
   }, [buildQuery, revision, invalidateRequests]);
 
-  useEffect(() => {
-    const delay = getListReloadDelayMs(
-      lastSearchRef.current,
-      backfillCtx.searchQuery,
-    );
-    lastSearchRef.current = backfillCtx.searchQuery;
-    let cancelled = false;
-    const run = () => {
-      if (!cancelled) void reloadMessages();
-    };
-    if (delay > 0) {
-      const timer = window.setTimeout(run, delay);
-      return () => {
-        cancelled = true;
-        window.clearTimeout(timer);
-      };
-    }
-    void Promise.resolve().then(run);
-    return () => {
-      cancelled = true;
-    };
-  }, [backfillCtx.searchQuery, reloadMessages, revision]);
+  const { markListStale, markListFresh } = useMailListSyncEffect({
+    buildQuery,
+    searchQuery: backfillCtx.searchQuery,
+    revision,
+    listActive,
+    reloadMessages,
+    refreshCounts,
+  });
+  useLayoutEffect(() => {
+    markFreshRef.current = markListFresh;
+  }, [markListFresh]);
+
+  const { refreshHistoryWindow, flushPendingHistoryRefresh } =
+    useMailHistoryRefresh({
+      buildQuery,
+      listSeqRef: listSeq,
+      pagingRef: paging,
+      activeQueryRef: activeQuery,
+      mailsRef,
+      setMails,
+      setTotalCount,
+      patchScopeState,
+      refreshCounts,
+      markListFresh,
+      revisionRef,
+    });
+  useLayoutEffect(() => {
+    flushPendingRef.current = flushPendingHistoryRefresh;
+  }, [flushPendingHistoryRefresh]);
 
   const loadMore = useMailLoadMore({
     buildQuery,
@@ -168,21 +150,28 @@ export function useMailPages(
     setTotalCount,
     patchScopeState,
     refreshCounts,
+    onRetryLocalRefresh: refreshHistoryWindow,
+    onPagingFinished: flushPendingHistoryRefresh,
   });
 
-  const resetPages = useCallback(() => {
-    invalidateRequests();
-    setFolderCounts({});
-    setPageState(undefined);
-    setTotalCount(0);
-    setRevision((value) => value + 1);
-  }, [invalidateRequests]);
+  const resetPages = useCallback(
+    (clearCounts = false) => {
+      invalidateRequests();
+      if (clearCounts) resetCounts();
+      setPageState(undefined);
+      setTotalCount(0);
+      setRevision((value) => value + 1);
+    },
+    [invalidateRequests, resetCounts],
+  );
 
   const { scope: _scope, ...scopedFields } = current;
   void _scope;
   return {
     listArrivals,
-    folderCounts,
+    folderCounts: counts.folderCounts,
+    labelCounts: counts.labelCounts,
+    setLabelCounts: counts.setLabelCounts,
     totalCount,
     ...scopedFields,
     isInitialLoading,
@@ -191,7 +180,9 @@ export function useMailPages(
     canManualBackfill,
     loadMore,
     reloadMessages,
+    refreshHistoryWindow,
     refreshCounts,
+    markListStale,
     resetPages,
   };
 }

@@ -8,21 +8,13 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/application"
 
 	"omnimail/internal/accounts"
-	"omnimail/internal/apperr"
 	"omnimail/internal/config"
 	"omnimail/internal/events"
 	"omnimail/internal/mailproto"
 	"omnimail/internal/oauth"
+	"omnimail/internal/outbox"
 	"omnimail/internal/profilemgr"
-	"omnimail/internal/syncer"
 )
-
-type SyncDriver interface {
-	StartAccount(accountID string)
-	StopAccount(accountID string)
-	TriggerSync(accountID string) error
-	LoadOlderMessages(ctx context.Context, accountID string, folder string, limit int) (syncer.LoadOlderResult, error)
-}
 
 type AccountService struct {
 	mgr      *profilemgr.Manager
@@ -30,6 +22,7 @@ type AccountService struct {
 	oauthMgr *oauth.Manager
 	tokenMgr *oauth.TokenManager
 	syncer   SyncDriver
+	outbox   *outbox.Scheduler
 	app      *application.App
 }
 
@@ -37,12 +30,7 @@ func NewAccountService(mgr *profilemgr.Manager, bus *events.Bus, tm *oauth.Token
 	if tm == nil {
 		tm = oauth.NewTokenManager()
 	}
-	return &AccountService{
-		mgr:      mgr,
-		bus:      bus,
-		oauthMgr: oauth.NewManager(),
-		tokenMgr: tm,
-	}
+	return &AccountService{mgr: mgr, bus: bus, oauthMgr: oauth.NewManager(), tokenMgr: tm}
 }
 
 func AttachAccountRuntime(s *AccountService, app *application.App, driver SyncDriver) {
@@ -62,7 +50,7 @@ func (s *AccountService) ListProviderPresets() ([]mailproto.ProviderPreset, erro
 }
 
 func (s *AccountService) ResolveProviderByEmail(email string) (mailproto.ProviderPreset, error) {
-	return mailproto.ResolveProviderByEmail(email), nil
+	return s.ResolveProviderWithProxy(email, config.AccountProxy{Mode: config.AccountProxyInherit})
 }
 
 func (s *AccountService) TestConnection(req accounts.ConnectRequest) (mailproto.ConnectionTestReport, error) {
@@ -70,13 +58,32 @@ func (s *AccountService) TestConnection(req accounts.ConnectRequest) (mailproto.
 	if err != nil {
 		return mailproto.ConnectionTestReport{}, err
 	}
+	if req.ID == "" {
+		if err := ensureNewMailAddress(sess, req.Email); err != nil {
+			return mailproto.ConnectionTestReport{}, err
+		}
+	}
+	if accounts.IsJMAPRequest(req) {
+		return testJMAPConnection(sess, req)
+	}
+	if req.Protocol != "" && req.Protocol != "imap" {
+		return mailproto.ConnectionTestReport{}, invalidAccountProtocol()
+	}
+	if req.ID != "" && strings.TrimSpace(req.Secret) == "" && strings.TrimSpace(req.ImapHost) == "" && strings.TrimSpace(req.SmtpHost) == "" {
+		return s.probeExistingAccountWithProxy(sess, req.ID, req.Proxy)
+	}
+	p, err := accounts.ResolveDraftProxy(sess.DB, sess.Vault, req.ID, req.Proxy)
+	if err != nil {
+		return mailproto.ConnectionTestReport{}, err
+	}
+	req.Proxy = &p
 	cfg := buildEndpointFromConnect(req)
 	if strings.TrimSpace(cfg.Secret) == "" && req.ID != "" && sess.Vault != nil {
 		if saved, ok := sess.Vault.Get(accounts.VaultImapPassKey(req.ID)); ok {
 			cfg.Secret = saved
 		}
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 35*time.Second)
+	ctx, cancel := context.WithTimeout(sess.Ctx, 35*time.Second)
 	defer cancel()
 	return mailproto.TestConnection(ctx, cfg), nil
 }
@@ -86,19 +93,7 @@ func (s *AccountService) AddAccount(req accounts.ConnectRequest) (accounts.Email
 	if err != nil {
 		return accounts.EmailAccountDTO{}, err
 	}
-	if !req.SkipProbe {
-		ctx, cancel := context.WithTimeout(context.Background(), 35*time.Second)
-		report := mailproto.TestConnection(ctx, buildEndpointFromConnect(req))
-		cancel()
-		if !report.OK {
-			code := report.ErrorCode
-			if code == "" {
-				code = apperr.CodeConnFailed
-			}
-			return accounts.EmailAccountDTO{}, apperr.New(code, report.Summary)
-		}
-	}
-	created, err := accounts.Create(sess.DB, sess.Vault, req)
+	created, err := createMailAccount(sess, req)
 	if err != nil {
 		return accounts.EmailAccountDTO{}, err
 	}
@@ -124,6 +119,18 @@ func (s *AccountService) UpdateAccount(req accounts.UpdateRequest) (accounts.Ema
 	sess, err := s.mgr.ActiveSession()
 	if err != nil {
 		return accounts.EmailAccountDTO{}, err
+	}
+	if needsProtocolUpdate(req) {
+		current, err := accounts.GetByID(sess.DB, sess.Vault, req.ID)
+		if err != nil {
+			return accounts.EmailAccountDTO{}, err
+		}
+		if current.Protocol == "jmap" {
+			return s.updateJMAPAccount(sess, current, req)
+		}
+		if req.JmapSessionURL != nil || req.AuthMode != nil || req.Username != nil {
+			return accounts.EmailAccountDTO{}, invalidAccountProtocol()
+		}
 	}
 	updated, err := accounts.Update(sess.DB, sess.Vault, req)
 	if err != nil {
@@ -161,6 +168,7 @@ func (s *AccountService) RemoveAccount(accountID string) error {
 	if err := accounts.Remove(sess.DB, sess.Vault, id); err != nil {
 		return err
 	}
+	accounts.RevokeProxy(sess.DB, id)
 	go func() {
 		_, _ = sess.Blobs.CleanOrphanBlobs(sess.DB)
 	}()

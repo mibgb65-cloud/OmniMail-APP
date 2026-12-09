@@ -10,7 +10,7 @@ import {
 import { FadeScroll } from "../../common/scroll-fade/FadeScroll";
 import { useTranslation } from "../translation/TranslationContext";
 import { TranslationBanner } from "../translation/TranslationBanner";
-import { MeetingInviteCard } from "./MeetingInviteCard";
+import { ReaderCalendarCard } from "./ReaderCalendarCard";
 import { QuickReplyBox } from "./QuickReplyBox";
 import { ReaderAttachmentsSection } from "./ReaderAttachmentsSection";
 import { ReaderSecurityBanners } from "./ReaderSecurityBanners";
@@ -53,9 +53,15 @@ export function MailReaderPane() {
   const translation = useMemo(
     () =>
       content && t.mode !== "original"
-        ? { mode: t.mode, segments: content.segments, target: content.target }
+        ? {
+            mode: t.mode,
+            segments: content.segments,
+            target: content.target,
+            animateNew: t.animateNew,
+            streaming: t.pending,
+          }
         : undefined,
-    [content, t.mode],
+    [content, t.mode, t.animateNew, t.pending],
   );
 
   useLayoutEffect(() => {
@@ -66,6 +72,7 @@ export function MailReaderPane() {
     return (
       <ReaderEmptyOrSkeleton
         accountCount={workspace.accounts.length}
+        accountsHydrated={workspace.accountsHydrated ?? true}
         isInitialLoading={mailStore.isInitialLoading}
       />
     );
@@ -136,12 +143,7 @@ export function MailReaderPane() {
               targetLanguage={content?.target}
             />
             <ReaderSecurityBanners mail={selectedMail} />
-            {selectedMail.meetingInvite && (
-              <MeetingInviteCard
-                mailId={selectedMail.id}
-                invite={selectedMail.meetingInvite}
-              />
-            )}
+            <ReaderCalendarCard key={selectedMail.id} mail={selectedMail} />
             {selectedMail.messages.map((msg, idx) => {
               const isLatest = idx === selectedMail.messages.length - 1;
               const isExpanded =

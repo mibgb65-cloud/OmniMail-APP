@@ -4,15 +4,20 @@ import "time"
 
 func DefaultAppSettings() AppSettings {
 	return AppSettings{
+		ProxyMode:                     ProxyModeSystem,
+		ProxyProtocol:                 ProxyProtoHTTP,
+		OtpSettings:                   OtpSettings{OtpEngine: OtpEngineClairic, OtpShowCodeInSystemToast: true, OtpMarkReadOnCopy: true},
 		Theme:                         "light",
 		ThemePreference:               "system",
 		Language:                      "zh-CN",
 		Density:                       "comfortable",
+		MailListStyle:                 MailListStyleCard,
 		FontSize:                      "standard",
 		LaunchAtStartup:               false,
 		SilentStartToTray:             false,
 		CloseToTray:                   true,
 		ShowDesktopNotifications:      true,
+		CalendarCountdown:             true,
 		NotificationPermission:        "granted",
 		SyncIntervalMinutes:           5,
 		OfflineRetentionDays:          90,
@@ -38,22 +43,26 @@ func DefaultAppSettings() AppSettings {
 		PhishingCheckEnabled:          true,
 		LocalEncryptionEnabled:        true,
 		AutoReply: AutoReplyConfig{
-			Enabled:                   false,
-			AccountID:                 "all",
-			StartTime:                 time.Now().Format("2006-01-02"),
-			EndTime:                   time.Now().Add(72 * time.Hour).Format("2006-01-02"),
-			ContactsAndSameDomainOnly: true,
-			LimitOncePer4Days:         true,
-			Subject:                   "自动回复：当前暂时离开，稍后统一回复",
-			Body:                      "您好，我已收到您的邮件，将在返回工作台后第一时间处理并回复。",
-			RepliedCount:              0,
+			AccountID: "all", StartTime: time.Now().Format("2006-01-02"), EndTime: time.Now().Add(72 * time.Hour).Format("2006-01-02"),
+			ContactsAndSameDomainOnly: true, LimitOncePer4Days: true,
+			Subject: "自动回复：当前暂时离开，稍后统一回复",
+			Body:    "您好，我已收到您的邮件，将在返回工作台后第一时间处理并回复。",
 		},
 		AttachmentCacheLimitGb: 2.0,
+		McpEnabled:             false,
+		McpPort:                DefaultMcpPort,
+		McpPaused:              false,
+		AgentActiveEngine:      AgentEngineOmni,
+		AgentDefaultCliEngine:  AgentEngineCodex,
+		AgentCredentialMode:    AgentCredentialReuseLocal,
+		AgentKnowledgeDir:      "",
+		AgentCodebuddyAuthMode: CodebuddyAuthInternal,
 	}
 }
 
 func ApplySettingsPatch(cur AppSettings, p AppSettingsPatch) AppSettings {
 	out := cur
+	out.OtpSettings.apply(p.OtpSettingsPatch)
 	if p.Theme != nil && (*p.Theme == "light" || *p.Theme == "dark") {
 		out.Theme = *p.Theme
 	}
@@ -66,6 +75,7 @@ func ApplySettingsPatch(cur AppSettings, p AppSettingsPatch) AppSettings {
 	if p.Density != nil && (*p.Density == "comfortable" || *p.Density == "compact") {
 		out.Density = *p.Density
 	}
+	applyMailListStylePatch(&out, p)
 	if p.FontSize != nil && (*p.FontSize == "small" || *p.FontSize == "standard" || *p.FontSize == "large") {
 		out.FontSize = *p.FontSize
 	}
@@ -81,13 +91,19 @@ func ApplySettingsPatch(cur AppSettings, p AppSettingsPatch) AppSettings {
 	if p.ShowDesktopNotifications != nil {
 		out.ShowDesktopNotifications = *p.ShowDesktopNotifications
 	}
+	if p.CalendarReminders != nil {
+		out.CalendarReminders = *p.CalendarReminders
+	}
+	if p.CalendarCountdown != nil {
+		out.CalendarCountdown = *p.CalendarCountdown
+	}
 	if p.NotificationPermission != nil {
 		out.NotificationPermission = *p.NotificationPermission
 	}
 	if p.SyncIntervalMinutes != nil && *p.SyncIntervalMinutes >= 1 && *p.SyncIntervalMinutes <= 120 {
 		out.SyncIntervalMinutes = *p.SyncIntervalMinutes
 	}
-	if p.OfflineRetentionDays != nil && (*p.OfflineRetentionDays == 30 || *p.OfflineRetentionDays == 90 || *p.OfflineRetentionDays == 180) {
+	if p.OfflineRetentionDays != nil && IsValidOfflineRetentionDays(*p.OfflineRetentionDays) {
 		out.OfflineRetentionDays = *p.OfflineRetentionDays
 	}
 	if p.ImapIdle != nil {
@@ -154,16 +170,25 @@ func ApplySettingsPatch(cur AppSettings, p AppSettingsPatch) AppSettings {
 	}
 	if p.AutoReply != nil {
 		nextAR := *p.AutoReply
+		nextAR.EnabledAtUnixMs = cur.AutoReply.EnabledAtUnixMs
 		if nextAR.Enabled && !cur.AutoReply.Enabled {
 			nextAR.EnabledAtUnixMs = time.Now().UnixMilli()
-		} else {
-			nextAR.EnabledAtUnixMs = cur.AutoReply.EnabledAtUnixMs
 		}
 		out.AutoReply = nextAR
 	}
 	if p.AttachmentCacheLimitGb != nil && *p.AttachmentCacheLimitGb >= 0.2 && *p.AttachmentCacheLimitGb <= 100 {
 		out.AttachmentCacheLimitGb = *p.AttachmentCacheLimitGb
 	}
+	if p.McpEnabled != nil {
+		out.McpEnabled = *p.McpEnabled
+	}
+	if p.McpPort != nil && ValidateMcpPort(*p.McpPort) == nil {
+		out.McpPort = *p.McpPort
+	}
+	if p.McpPaused != nil {
+		out.McpPaused = *p.McpPaused
+	}
+	applyAgentSettingsPatch(&out, p)
 	if p.OAuthGoogleClientID != nil {
 		out.OAuthGoogleClientID = *p.OAuthGoogleClientID
 	}

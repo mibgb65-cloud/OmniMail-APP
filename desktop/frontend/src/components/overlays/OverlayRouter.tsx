@@ -5,18 +5,12 @@ import { AiConsentModal } from "../ai/AiConsentModal";
 import { ScheduleSendModal } from "../compose/ScheduleSendModal";
 import { ContactEditModal } from "../contacts/ContactEditModal";
 import { DuplicateModal } from "../contacts/duplicates/DuplicateModal";
-import { AddAccountModal } from "../onboarding/AddAccountModal";
 import {
   isConnectSuiteOverlay,
   resolveConnectSuiteStageKey,
 } from "../onboarding/addAccountCatalog";
+import { ConnectSuiteOverlay } from "../onboarding/ConnectSuiteOverlay";
 import { LegalDocModal } from "../onboarding/LegalDocModal";
-import { ManualImapModal } from "../onboarding/ManualImapModal";
-import { MuseConnectModal } from "../onboarding/MuseConnectModal";
-import { OAuthFlowModal } from "../onboarding/OAuthFlowModal";
-import { ProviderGuideModal } from "../onboarding/ProviderGuideModal";
-import { SyncProgressModal } from "../onboarding/SyncProgressModal";
-import { WorkBuddyConnectModal } from "../onboarding/WorkBuddyConnectModal";
 import { SettingsModal } from "../settings/SettingsModal";
 import { AdvancedSearchModal } from "./AdvancedSearchModal";
 import {
@@ -31,6 +25,7 @@ import { DesktopExtrasModal } from "./DesktopExtrasModal";
 import { ExternalLinkConfirmModal } from "./ExternalLinkConfirmModal";
 import { ImageLightboxModal } from "./lightbox/ImageLightboxModal";
 import { LabelManageModal } from "./LabelManageModal";
+import { MailImportModal } from "./mail-import/MailImportModal";
 import { MailSourceModal, PrintExportModal } from "./MailMetaModals";
 import { MoveFolderModal } from "./MoveFolderModal";
 import { AccountServerModal, DiagnosticsModal } from "./OpsModals";
@@ -43,37 +38,27 @@ function renderModal(
   ov: Exclude<OverlayModal, { type: "none" }>,
   closing: boolean,
 ) {
+  if (isConnectSuiteOverlay(ov)) {
+    return <ConnectSuiteOverlay overlay={ov} />;
+  }
   switch (ov.type) {
     case "settings":
       return (
-        <SettingsModal initialTab={ov.tab} initialAccountId={ov.accountId} />
+        <SettingsModal
+          key={`${ov.tab}:${ov.accountId ?? ""}:${ov.focusProxy ? "1" : "0"}`}
+          initialTab={ov.tab}
+          initialAccountId={ov.accountId}
+          focusProxy={ov.focusProxy}
+        />
       );
     case "command-palette":
       return <CommandPaletteModal />;
     case "advanced-search":
       return <AdvancedSearchModal />;
-    case "add-account":
-      return <AddAccountModal />;
-    case "provider-guide":
-      return <ProviderGuideModal provider={ov.provider} />;
-    case "oauth-flow":
-      return <OAuthFlowModal provider={ov.provider} stage={ov.stage} />;
-    case "manual-imap":
-      return <ManualImapModal />;
-    case "muse-connect":
-      return <MuseConnectModal />;
-    case "workbuddy-connect":
-      return <WorkBuddyConnectModal />;
-    case "sync-progress":
-      return (
-        <SyncProgressModal
-          accountId={ov.accountId}
-          accountName={ov.accountName}
-        />
-      );
     case "profile-manage":
       return (
         <ProfileManageModal
+          key={ov.targetProfileId ?? "current"}
           initialMode={ov.mode}
           targetProfileId={ov.targetProfileId}
         />
@@ -134,6 +119,8 @@ function renderModal(
       return <DiagnosticsModal accountId={ov.accountId} />;
     case "backup-migration":
       return <BackupMigrationModal />;
+    case "mail-import":
+      return <MailImportModal initialAccountId={ov.accountId} />;
     case "data-dir-migrate":
       return <DataDirMigrateModal />;
     case "contact-edit":
@@ -144,6 +131,7 @@ function renderModal(
       return (
         <DangerConfirmModal
           kind={ov.kind}
+          markAllScope={ov.markAllScope}
           targetId={ov.targetId}
           targetLabel={ov.targetLabel}
         />
@@ -156,13 +144,11 @@ function renderModal(
 }
 
 export const OVERLAY_EXIT_MS = 180;
-
 export function OverlayRouter() {
   const { workspace } = useApp();
   const active = workspace.overlay.type === "none" ? null : workspace.overlay;
   const { rendered, closing } = useValuePresence(active, OVERLAY_EXIT_MS);
   if (!rendered) return null;
-
   const isConnectSuite = isConnectSuiteOverlay(rendered);
   const rootKey = isConnectSuite ? "connect-suite" : rendered.type;
   const stageDir =

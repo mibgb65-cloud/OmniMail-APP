@@ -64,12 +64,10 @@ func repairLegacyInlineCIDHTML(db *sql.DB, msgID, htmlBody string) string {
 }
 
 func needsLegacyHTMLBlobRebuild(htmlBody string) bool {
-	if !strings.Contains(strings.ToLower(htmlBody), "<style") {
-		return true
+	if strings.Contains(htmlBody, "data-omnimail-bg=") || strings.Contains(htmlBody, "omnimail-css-url:") {
+		return false
 	}
-	return !strings.Contains(htmlBody, "data-omnimail-bg=") &&
-		!strings.Contains(htmlBody, "omnimail-css-url:") &&
-		reLegacyStrippedBg.MatchString(htmlBody)
+	return reLegacyStrippedBg.MatchString(htmlBody)
 }
 
 func loadMessageCIDMap(db *sql.DB, msgID string) map[string]string {

@@ -15,6 +15,7 @@ import {
   BellIcon,
   BoltIcon,
   CalendarIcon,
+  ChatBubbleLeftRightIcon,
   CheckCircleIcon,
   CheckIcon,
   ChevronDownIcon,
@@ -40,9 +41,11 @@ import {
   GlobeAltIcon,
   InboxIcon,
   LanguageIcon,
+  ListBulletIcon,
   InformationCircleIcon,
   LockClosedIcon,
   MagnifyingGlassIcon,
+  MapPinIcon,
   MinusIcon,
   MoonIcon,
   NoSymbolIcon,
@@ -68,6 +71,8 @@ import {
   XMarkIcon,
 } from "@heroicons/react/24/outline";
 
+import { CheckCheckIcon } from "./CheckCheckIcon.ts";
+import { PlugIcon } from "./PlugIcon.ts";
 // 语义名称供应用复用；组件对应设计稿里的 heroicons:<name> 图层。
 export const appIcons = {
   inbox: InboxIcon,
@@ -103,6 +108,7 @@ export const appIcons = {
   square: StopIcon,
   plus: PlusIcon,
   check: CheckIcon,
+  checkCheck: CheckCheckIcon,
   chevronUp: ChevronUpIcon,
   chevronDown: ChevronDownIcon,
   chevronRight: ChevronRightIcon,
@@ -127,6 +133,7 @@ export const appIcons = {
   code: CodeBracketIcon,
   folder: FolderIcon,
   mail: EnvelopeIcon,
+  mapPin: MapPinIcon,
   zap: BoltIcon,
   ban: NoSymbolIcon,
   wifiOff: SignalSlashIcon,
@@ -141,4 +148,7 @@ export const appIcons = {
   arrowRight: ArrowRightIcon,
   arrowLeft: ArrowLeftIcon,
   arrowUp: ArrowUpIcon,
+  plug: PlugIcon,
+  chatBubble: ChatBubbleLeftRightIcon,
+  listBullet: ListBulletIcon,
 };

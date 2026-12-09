@@ -1,15 +1,13 @@
 package updater
 
 import (
-	"crypto/sha256"
-	"encoding/hex"
 	"errors"
 	"fmt"
-	"io"
 	"net"
 	"net/url"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 )
 
@@ -67,8 +65,36 @@ func isTrustedGitHubHost(host string) bool {
 	return strings.HasSuffix(host, ".githubusercontent.com")
 }
 
-// SanitizeAssetFileName 校验并返回安全的 Windows 安装包文件名（禁止路径穿越且必须为 .exe）。
+func expectedInstallerExt(goos string) string {
+	switch resolveTargetOS(goos) {
+	case "darwin":
+		return ".dmg"
+	case "linux":
+		return LinuxPackageExt(DetectRuntimeLinuxPackageFormat())
+	default:
+		return ".exe"
+	}
+}
+
+func isAllowedInstallerFileForOS(fileName string, goos string) (string, bool) {
+	switch resolveTargetOS(goos) {
+	case "darwin":
+		return ".dmg", strings.EqualFold(filepath.Ext(fileName), ".dmg") && len(fileName) > len(".dmg")
+	case "linux":
+		_, _, ok := HasValidLinuxInstallerExt(fileName)
+		return ".deb / .pkg.tar.zst / .AppImage", ok
+	default:
+		return ".exe", strings.EqualFold(filepath.Ext(fileName), ".exe") && len(fileName) > len(".exe")
+	}
+}
+
+// SanitizeAssetFileName 校验并返回当前运行平台合法的安装包文件名（禁止路径穿越）。
 func SanitizeAssetFileName(name string) (string, error) {
+	return SanitizeAssetFileNameForOS(name, runtime.GOOS)
+}
+
+// SanitizeAssetFileNameForOS 按指定平台校验安装包后缀（windows -> .exe，darwin -> .dmg，linux -> .deb/.pkg.tar.zst/.AppImage）。
+func SanitizeAssetFileNameForOS(name string, goos string) (string, error) {
 	trimmed := strings.TrimSpace(name)
 	base := filepath.Base(trimmed)
 	if base == "" || base == "." || base == ".." || base != trimmed {
@@ -77,74 +103,20 @@ func SanitizeAssetFileName(name string) (string, error) {
 	if strings.ContainsAny(base, `/\:*?"<>|`) {
 		return "", errors.New("更新安装包文件名包含非法字符")
 	}
-	if !strings.EqualFold(filepath.Ext(base), ".exe") {
-		return "", errors.New("更新安装包必须为 .exe 可执行文件")
+	wantDesc, ok := isAllowedInstallerFileForOS(base, goos)
+	if !ok {
+		return "", fmt.Errorf("更新安装包必须为 %s 格式", wantDesc)
 	}
 	return base, nil
 }
 
-// ParseSHA256Sums 从 SHA256SUMS.txt 内容中解析指定资产名（或唯一 .exe 项）的 64 位十六进制摘要。
-func ParseSHA256Sums(content string, assetName string) (string, error) {
-	target := strings.TrimSpace(assetName)
-	type entry struct {
-		hash string
-		file string
-	}
-	var entries []entry
-	for _, rawLine := range strings.Split(content, "\n") {
-		line := strings.TrimSpace(strings.TrimPrefix(rawLine, "\uFEFF"))
-		if line == "" || strings.HasPrefix(line, "#") {
-			continue
-		}
-		fields := strings.Fields(line)
-		if len(fields) < 2 {
-			continue
-		}
-		h := strings.ToLower(strings.TrimSpace(fields[0]))
-		if !isHexSHA256(h) {
-			continue
-		}
-		rest := strings.TrimSpace(line[len(fields[0]):])
-		rest = strings.TrimPrefix(rest, "*")
-		rest = strings.TrimSpace(rest)
-		fileBase := filepath.Base(strings.ReplaceAll(rest, "\\", "/"))
-		entries = append(entries, entry{hash: h, file: fileBase})
-	}
-	for _, e := range entries {
-		if target != "" && strings.EqualFold(e.file, target) {
-			return e.hash, nil
-		}
-	}
-	if len(entries) == 1 && (target == "" || strings.HasSuffix(strings.ToLower(entries[0].file), ".exe")) {
-		return entries[0].hash, nil
-	}
-	return "", errors.New("SHA256SUMS.txt 中未找到对应安装包的 SHA-256 校验值")
-}
-
-func isHexSHA256(s string) bool {
-	if len(s) != 64 {
-		return false
-	}
-	_, err := hex.DecodeString(s)
-	return err == nil
-}
-
-// ComputeFileSHA256 计算本地文件的 SHA-256 小写十六进制摘要。
-func ComputeFileSHA256(filePath string) (string, error) {
-	f, err := os.Open(filePath)
-	if err != nil {
-		return "", err
-	}
-	defer f.Close()
-	sum := sha256.New()
-	if _, err := io.Copy(sum, f); err != nil {
-		return "", err
-	}
-	return hex.EncodeToString(sum.Sum(nil)), nil
-}
-
-// ValidateInstallerInTempDir 校验目标路径严格位于 UpdatesTempDir() 直接子级且为存在的 .exe 文件。
+// ValidateInstallerInTempDir 校验目标路径严格位于 UpdatesTempDir() 直接子级且符合当前平台安装包后缀。
 func ValidateInstallerInTempDir(filePath string) (string, error) {
+	return ValidateInstallerInTempDirForOS(filePath, runtime.GOOS)
+}
+
+// ValidateInstallerInTempDirForOS 按指定平台校验受控临时目录内的更新安装包路径与扩展名。
+func ValidateInstallerInTempDirForOS(filePath string, goos string) (string, error) {
 	trimmed := strings.TrimSpace(filePath)
 	if trimmed == "" {
 		return "", errors.New("更新安装包路径为空")
@@ -154,8 +126,9 @@ func ValidateInstallerInTempDir(filePath string) (string, error) {
 	if !strings.EqualFold(filepath.Dir(cleanPath), cleanBase) {
 		return "", errors.New("拒绝执行非受控更新目录外的安装程序")
 	}
-	if !strings.EqualFold(filepath.Ext(cleanPath), ".exe") {
-		return "", errors.New("目标更新文件不是有效的 .exe 安装程序")
+	wantDesc, ok := isAllowedInstallerFileForOS(filepath.Base(cleanPath), goos)
+	if !ok {
+		return "", fmt.Errorf("目标更新文件不是有效的 %s 安装包", wantDesc)
 	}
 	st, err := os.Stat(cleanPath)
 	if err != nil || st.IsDir() || st.Size() <= 0 {

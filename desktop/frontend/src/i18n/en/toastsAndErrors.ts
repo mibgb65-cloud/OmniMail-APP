@@ -4,10 +4,17 @@ import type {
 } from "../zh/toastsAndErrors.ts";
 
 export const toasts = {
+  markedAllReadCount: "Marked {count} emails as read",
+  undoMarkAllReadDetail: "Undo within 6s to restore unread state",
+  restoredUnreadCount: "Restored {count} emails to unread",
   syncAllDone: "Synced {count, plural, one {# account} other {# accounts}}",
   syncProblem: "Problem encountered while syncing mail",
   externalFileReceived: "Opened external file: {name}",
   externalFileReadonlyDetail: "Loaded in local read-only view",
+  previousDraftSavedToFolder: "Previous draft saved to Drafts",
+  mailtoRequiresAccountTitle: "Add an email account before composing",
+  mailtoRequiresAccountDetail:
+    "Your prefilled draft will open automatically once an account is linked",
   mailDelivered: "Email delivered",
   mailSendFailedOutbox: "Delivery failed — moved to Outbox",
   queuedScheduledPreview: "Scheduled for {time}",

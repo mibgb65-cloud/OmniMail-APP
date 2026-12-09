@@ -1,0 +1,139 @@
+/* 左二栏：极简双行对话列表、VIP 纯头像环与轻量降噪筛选弹出菜单 */
+.chat-list-header-slim {
+  padding-bottom: 12px;
+}
+
+.chat-filter-menu-anchor {
+  position: relative;
+}
+
+.chat-filter-popover {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 40;
+  min-width: 196px;
+  padding: 5px;
+  border-radius: 11px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-strong);
+  box-shadow: 0 10px 26px rgba(15, 23, 42, 0.14);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.chat-filter-menu-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  padding: 7px 10px;
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-body);
+  text-align: left;
+  transition: background-color 120ms ease;
+}
+
+.chat-filter-menu-item:hover {
+  background: var(--bg-surface);
+}
+
+.chat-filter-menu-item.is-active {
+  background: var(--bg-selected);
+  color: var(--brand-accent);
+  font-weight: 600;
+}
+
+.chat-filter-menu-count {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.chat-filter-menu-item.is-active .chat-filter-menu-count {
+  color: var(--brand-accent);
+}
+
+.chat-vip-strip {
+  padding: 9px 14px;
+  border-bottom: 1px solid var(--border-default);
+  background: color-mix(in srgb, var(--bg-surface) 55%, var(--bg-card));
+}
+
+.chat-vip-scroll {
+  display: flex;
+  gap: 11px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+}
+
+.chat-vip-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: 52px;
+  flex-shrink: 0;
+}
+
+.chat-vip-ring {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 999px;
+  border: 2px solid var(--border-default);
+  transition: border-color 140ms ease;
+}
+
+.chat-vip-ring.has-unread,
+.chat-vip-item.is-active .chat-vip-ring {
+  border-color: var(--chat-vip-ring);
+}
+
+.chat-vip-avatar {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.chat-vip-unread-dot {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--brand-accent);
+  color: #ffffff;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 700;
+  line-height: 16px;
+}
+
+.chat-vip-name {
+  max-width: 52px;
+  font-size: 11px;
+  color: var(--text-body);
+}
+
+.chat-vip-item.is-active .chat-vip-name {
+  font-weight: 600;
+  color: var(--text-ink);
+}
+
+.chat-conv-list-scroll {
+  flex: 1;
+  overflow-y: auto;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}

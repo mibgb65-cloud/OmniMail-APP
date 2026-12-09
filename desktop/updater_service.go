@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"os"
+	"runtime"
 	"strings"
 	"time"
 
@@ -15,11 +16,20 @@ type UpdatePreferencesDTO = updater.UpdatePreferencesDTO
 type UpdateDownloadRequest = updater.UpdateDownloadRequest
 
 // GetUpdatePreferences 返回持久化的自动更新检测、渠道与跳过版本配置。
+// 用户首次运行未显式指定渠道偏好时，预发布构建（Alpha / Beta）默认跟随 beta 更新流。
 func (s *DesktopService) GetUpdatePreferences() UpdatePreferencesDTO {
 	prefs := s.ensureStore().readPreferences()
+	ch := sanitizeStoredUpdateChannel(prefs.UpdateChannel)
+	if ch == "" {
+		if rel := normalizedReleaseChannel(); rel == "alpha" || rel == "beta" {
+			ch = "beta"
+		} else {
+			ch = "stable"
+		}
+	}
 	return UpdatePreferencesDTO{
 		AutoCheckUpdates:  prefs.AutoCheckUpdates,
-		UpdateChannel:     sanitizeUpdateChannel(prefs.UpdateChannel),
+		UpdateChannel:     ch,
 		SkippedVersion:    prefs.SkippedVersion,
 		LastUpdateCheckAt: prefs.LastUpdateCheckAt,
 	}
@@ -84,9 +94,6 @@ func (s *DesktopService) CheckForUpdates(channel string, manual bool) (UpdateChe
 	nowMs := time.Now().UnixMilli()
 	latestPrefs := store.readPreferences()
 	latestPrefs.LastUpdateCheckAt = nowMs
-	if manual && res.HasUpdate && strings.EqualFold(res.LatestVersion, latestPrefs.SkippedVersion) {
-		// 手动主动检查时保留 Skipped 标记供前端提示，但不静默屏蔽
-	}
 	_, _ = store.savePreferences(latestPrefs)
 
 	res.CheckedAtUnix = nowMs
@@ -112,7 +119,7 @@ func (s *DesktopService) CancelUpdateDownload() error {
 	return nil
 }
 
-// InstallDownloadedUpdate 严格复核已下载安装包哈希，唤起 NSIS 静默覆盖安装并优雅退出当前进程。
+// InstallDownloadedUpdate 复核安装包 SHA-256，在 Windows 执行 NSIS 静默覆盖，在 macOS/Linux 打开 DMG/DEB 安装包。
 func (s *DesktopService) InstallDownloadedUpdate(filePath string, silent bool) error {
 	mgr := s.ensureUpdater()
 	cleanPath, shaHex, err := mgr.EnsureVerified(filePath)
@@ -123,7 +130,17 @@ func (s *DesktopService) InstallDownloadedUpdate(filePath string, silent bool) e
 	exePath, _ := os.Executable()
 	installInfo := updater.DetectLocalInstall(exePath)
 
-	// 若当前运行于未安装的开发目录或便携副本，降级为交互式安装或定位目录，避免误覆盖开发目录
+	if runtime.GOOS == "darwin" || runtime.GOOS == "linux" {
+		mgr.EmitStage(updater.ProgressPayload{Stage: "installing", SHA256: shaHex, FilePath: cleanPath, Percent: 100})
+		if err := updater.LaunchInstaller(cleanPath, installInfo, false); err != nil {
+			errMsg := "打开更新安装包失败：" + err.Error()
+			mgr.EmitStage(updater.ProgressPayload{Stage: "error", SHA256: shaHex, FilePath: cleanPath, Error: errMsg})
+			return apperr.Wrap(apperr.CodeInternal, "打开安装包失败，可在下载目录中手动执行安装", err)
+		}
+		mgr.EmitStage(updater.ProgressPayload{Stage: "ready", SHA256: shaHex, FilePath: cleanPath, Percent: 100})
+		return nil
+	}
+
 	if !installInfo.IsInstalled && silent {
 		if err := updater.LaunchInstaller(cleanPath, updater.LocalInstallInfo{InstallMode: "CurrentUser"}, false); err != nil {
 			_ = updater.RevealInstallerInExplorer(cleanPath)
@@ -133,20 +150,9 @@ func (s *DesktopService) InstallDownloadedUpdate(filePath string, silent bool) e
 		return nil
 	}
 
-	mgr.EmitStage(updater.ProgressPayload{
-		Stage:    "installing",
-		SHA256:   shaHex,
-		FilePath: cleanPath,
-		Percent:  100,
-	})
-
+	mgr.EmitStage(updater.ProgressPayload{Stage: "installing", SHA256: shaHex, FilePath: cleanPath, Percent: 100})
 	if err := updater.LaunchInstaller(cleanPath, installInfo, silent); err != nil {
-		mgr.EmitStage(updater.ProgressPayload{
-			Stage:    "error",
-			SHA256:   shaHex,
-			FilePath: cleanPath,
-			Error:    "启动安装程序失败：" + err.Error(),
-		})
+		mgr.EmitStage(updater.ProgressPayload{Stage: "error", SHA256: shaHex, FilePath: cleanPath, Error: "启动安装程序失败：" + err.Error()})
 		return apperr.Wrap(apperr.CodeInternal, "启动更新安装程序失败，可打开目录手动安装", err)
 	}
 
@@ -154,7 +160,7 @@ func (s *DesktopService) InstallDownloadedUpdate(filePath string, silent bool) e
 	return nil
 }
 
-// OpenUpdateDownloadDir 在系统资源管理器中定位已下载的更新安装包。
+// OpenUpdateDownloadDir 在系统资源管理器或 Finder 中定位已下载的更新安装包。
 func (s *DesktopService) OpenUpdateDownloadDir(filePath string) error {
 	trimmed := strings.TrimSpace(filePath)
 	if trimmed != "" {

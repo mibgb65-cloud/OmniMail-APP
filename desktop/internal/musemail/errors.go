@@ -55,6 +55,10 @@ func errStageGatewayTimeout(stage string) error {
 	return apperr.New(apperr.CodeMuseGatewayTimeout, prefixStageTag(stage, "连接 Muse 邮件服务响应超时，请检查网络后重试"))
 }
 
+func errWebViewInitTimeout() error {
+	return apperr.New(apperr.CodeMuseGatewayTimeout, prefixStageTag("webview2_init", "启动独立 WebView2 登录窗口超时，请稍后重试"))
+}
+
 func errGatewayFailed(msg string) error {
 	return errStageGatewayFailed("", msg)
 }

@@ -33,7 +33,7 @@ export const PROVIDERS_PRIMARY: ProviderCatalogItem[] = [
   {
     id: "outlook",
     name: "Outlook",
-    subtitle: "Microsoft 365 / Hotmail · 浏览器 OAuth 授权",
+    subtitle: "Microsoft 365 / Hotmail · 浏览器 OAuth 2.0 授权",
     domainHint: "outlook.com / hotmail.com / Microsoft 365",
     officialGuideUrl:
       "https://support.microsoft.com/office/pop-imap-and-smtp-settings-for-outlook-com-d088b986-291d-42b8-9564-9c414e2aa040",
@@ -44,16 +44,16 @@ export const PROVIDERS_PRIMARY: ProviderCatalogItem[] = [
     officialIcon: true,
     guideTitle: "Outlook · 浏览器 OAuth 2.0 授权",
     guideSummary:
-      "通过 Microsoft 官方授权页完成 PKCE 登录，不触碰账户明文密码。",
+      "通过 Microsoft Entra 公开桌面客户端 PKCE S256 完成授权，自动区分个人版与 Microsoft 365 发件节点。",
     steps: [
-      "确认 Microsoft / Outlook 账户已开启客户端 IMAP/SMTP 访问权限。",
-      "在 Microsoft 账户安全中心生成独立的应用专用密码，勿填登录主密码。",
-      "回到这里填写邮箱地址与专用凭据，再分别测试收信和发信连接。",
+      "点击授权按钮在系统默认浏览器中登录个人 Outlook / Hotmail 或 Microsoft 365 组织账户。",
+      "确认收件、发件与离线访问权限；若 SMTP 被禁用，OmniMail 将尝试用 Microsoft Graph 发信。",
+      "若使用本地自编译版本，可在「设置 → 邮箱账户」填写自建 Azure 公开客户端 Client ID。",
     ],
     oauthSteps: [
-      "在系统默认浏览器中登录 Microsoft / Outlook 账户并确认邮件同步范围。",
-      "若组织或个人账户启用了应用密码，也可切换至应用专用密码直接连接。",
-      "验证通过后将令牌加密写入当前本地空间凭据库。",
+      "在系统浏览器登录 Microsoft / Outlook，并允许收件与代你发送邮件。",
+      "通过 localhost 环回安全接收 PKCE 凭证，个人域与 Microsoft 365 组织域自动路由对应 SMTP 节点。",
+      "若未预置内置 Client ID，可点击下方按钮前往「设置 → 邮箱账户」配置自建 Azure Client ID。",
     ],
     defaultImapHost: "outlook.office365.com",
     defaultImapPort: 993,

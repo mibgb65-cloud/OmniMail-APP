@@ -15,16 +15,23 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "lint": "eslint .",
-    "test": "node --experimental-strip-types --test",
+    "test": "node --experimental-strip-types --test && vitest run --config vitest.config.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@heroicons/react": "2.2.0",
+    "@tiptap/extension-image": "3.35.1",
+    "@tiptap/extension-text-align": "3.35.1",
+    "@tiptap/extension-text-style": "3.35.1",
+    "@tiptap/pm": "3.35.1",
+    "@tiptap/react": "3.35.1",
+    "@tiptap/starter-kit": "3.35.1",
     "@wailsio/runtime": "3.1.0",
     "franc-min": "6.2.0",
     "react": "19.3.0",
     "react-dom": "19.3.0",
-    "react-markdown": "10.1.0"
+    "react-markdown": "10.1.0",
+    "remark-gfm": "4.0.1"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
@@ -34,9 +41,11 @@
     "@vitejs/plugin-react": "6.1.1",
     "eslint": "10.11.0",
     "eslint-plugin-react-hooks": "7.1.1",
+    "jsdom": "^26.1.0",
     "prettier": "3.9.8",
     "typescript": "5.9.3",
     "typescript-eslint": "8.70.1",
-    "vite": "8.3.0"
+    "vite": "8.3.0",
+    "vitest": "^4.1.12"
   }
 }

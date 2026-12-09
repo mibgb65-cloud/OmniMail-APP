@@ -22,7 +22,11 @@ test("所有 UI 图标均输出 24×24、1.5 描边和无填充的官方轮廓",
   for (const [name, glyph] of Object.entries(appIcons)) {
     const html = renderToStaticMarkup(createElement(glyph));
     assert.match(html, /viewBox="0 0 24 24"/, name);
-    assert.match(html, /stroke-width="1\.5"/, name);
+    assert.match(
+      html,
+      name === "checkCheck" ? /stroke-width="1\.8"/ : /stroke-width="1\.5"/,
+      name,
+    );
     assert.match(html, /stroke="currentColor"/, name);
     assert.match(html, /fill="none"/, name);
     assert.match(html, /aria-hidden="true"/, name);

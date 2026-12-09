@@ -26,7 +26,11 @@ func (s *MailService) RespondMeetingInvite(mailID string, rsvp string) (search.M
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
-	return s.rsvp.RespondInvite(ctx, sess, strings.TrimSpace(mailID), strings.TrimSpace(rsvp))
+	dto, err := s.rsvp.RespondInvite(ctx, sess, strings.TrimSpace(mailID), strings.TrimSpace(rsvp))
+	if err == nil && s.bus != nil {
+		s.bus.Emit(events.CalendarChanged, events.CalendarChangedPayload{ProfileID: sess.Meta.ID, MessageID: strings.TrimSpace(mailID)})
+	}
+	return dto, err
 }
 
 func (s *MailService) ExportMeetingICS(mailID string) (string, error) {
@@ -40,8 +44,10 @@ func (s *MailService) ExportMeetingICS(mailID string) (string, error) {
 		if s.win != nil {
 			dlg.AttachToWindow(s.win)
 		}
-		if picked, pErr := dlg.PromptForSingleSelection(); pErr == nil {
+		if picked, pErr := dlg.PromptForSingleSelection(); pErr == nil && picked != "" {
 			target = picked
+		} else {
+			return "", nil
 		}
 	}
 	if s.rsvp != nil {
@@ -135,6 +141,7 @@ func (s *MailService) ExportFolderMBOX(folder string) (string, error) {
 
 func (s *MailService) kickSyncAndEmitDelta(sess *profilemgr.Session, accs, updatedIDs, removedIDs []string) {
 	if s.syncer != nil {
+		s.syncer.RefreshUnreadCount()
 		for _, aid := range accs {
 			_ = s.syncer.TriggerSync(aid)
 		}

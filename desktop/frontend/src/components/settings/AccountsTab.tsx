@@ -1,19 +1,24 @@
 import { useI18n } from "../../i18n";
 import { useApp } from "../../state/AppContext";
+import { isLocalArchiveAccount } from "../../types/account";
 import { resolveSidebarAccountTitle } from "../../utils/accountDisplay";
 import { Icon } from "../common/Icon";
 import { ProviderIcon } from "../common/ProviderIcon";
 import { AccountDetailView } from "./AccountDetailView";
+import { MuseAccountsSection } from "./MuseAccountsSection";
+import { OAuthClientIdCard } from "./OAuthClientIdCard";
 import { WorkBuddyAccountsSection } from "./WorkBuddyAccountsSection";
 
 export function AccountsTab({
   selectedAccountId,
+  focusProxy,
   onSelectAccount,
 }: {
   selectedAccountId?: string;
+  focusProxy?: boolean;
   onSelectAccount: (id?: string) => void;
 }) {
-  const { workspace, museStore } = useApp();
+  const { workspace } = useApp();
   const { lang, t, formatTime } = useI18n();
 
   if (
@@ -23,6 +28,7 @@ export function AccountsTab({
     return (
       <AccountDetailView
         accountId={selectedAccountId}
+        focusProxy={focusProxy}
         onBack={() => onSelectAccount(undefined)}
       />
     );
@@ -63,9 +69,47 @@ export function AccountsTab({
                   <strong style={{ fontSize: 14 }}>
                     {resolveSidebarAccountTitle(acc, lang)}
                   </strong>
-                  {workspace.settings.defaultSendAccountId === acc.id && (
-                    <span className="pill pill-accent">
-                      {t("settings.defaultSendBadge")}
+                  {isLocalArchiveAccount(acc) ? (
+                    <span className="pill pill-neutral">
+                      {t("mailImport.localArchiveBadge")}
+                    </span>
+                  ) : acc.sendMode === "receive-only" ? (
+                    <span className="pill pill-warning">
+                      {t(
+                        acc.protocol === "jmap"
+                          ? "jmap.receiveOnlyBadge"
+                          : "onboarding.oauthOutlookReceiveOnlyBadge",
+                      )}
+                    </span>
+                  ) : (
+                    workspace.settings.defaultSendAccountId === acc.id && (
+                      <span className="pill pill-accent">
+                        {t("settings.defaultSendBadge")}
+                      </span>
+                    )
+                  )}
+                  {acc.sendMode === "graph" && (
+                    <span className="pill pill-neutral">
+                      {t("onboarding.oauthOutlookGraphBadge")}
+                    </span>
+                  )}
+                  {acc.proxyMode === "custom" && (
+                    <span className="pill pill-neutral">
+                      {t("networkProxy.accountCustom")}
+                    </span>
+                  )}
+                  {acc.proxyMode === "off" && (
+                    <span className="pill pill-neutral">
+                      {t("networkProxy.accountOff")}
+                    </span>
+                  )}
+                  {acc.status === "error" && (
+                    <span className="pill pill-danger">
+                      {t(
+                        acc.lastError?.includes("[ERR_PROXY_UNREACHABLE]")
+                          ? "networkProxy.accountPaused"
+                          : "sidebar.statusError",
+                      )}
                     </span>
                   )}
                 </div>
@@ -78,20 +122,42 @@ export function AccountsTab({
                 </div>
               </div>
             </div>
-            <div className="row">
-              <button
-                type="button"
-                className="btn btn-secondary btn-sm"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  workspace.setOverlay({
-                    type: "diagnostics",
-                    accountId: acc.id,
-                  });
-                }}
-              >
-                {t("settings.diagnoseBtn")}
-              </button>
+            <div className="row" style={{ gap: 6 }}>
+              {acc.authMode === "oauth" &&
+                (acc.status === "auth-expired" ||
+                  acc.sendMode === "receive-only" ||
+                  acc.sendMode === "graph") && (
+                  <button
+                    type="button"
+                    className="btn btn-primary btn-sm"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      workspace.setOverlay({
+                        type: "oauth-flow",
+                        provider: acc.provider,
+                        stage: "waiting",
+                        accountId: acc.id,
+                      });
+                    }}
+                  >
+                    {t("settings.reauthorizeOAuthBtn")}
+                  </button>
+                )}
+              {!isLocalArchiveAccount(acc) && (
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    workspace.setOverlay({
+                      type: "diagnostics",
+                      accountId: acc.id,
+                    });
+                  }}
+                >
+                  {t("settings.diagnoseBtn")}
+                </button>
+              )}
               <Icon name="chevronRight" size={15} />
             </div>
           </div>
@@ -99,51 +165,10 @@ export function AccountsTab({
       ))}
 
       <WorkBuddyAccountsSection />
-
-      {museStore.status.bound && museStore.status.verifiedEmail && (
-        <div className="settings-card">
-          <div className="row-between">
-            <div className="row" style={{ gap: 12 }}>
-              <ProviderIcon provider="muse" size={30} />
-              <div>
-                <div className="row" style={{ gap: 6 }}>
-                  <strong style={{ fontSize: 14 }}>
-                    {museStore.status.accountName ||
-                      t("muse.settingsCardTitle")}
-                  </strong>
-                  <span className="pill pill-accent">
-                    {t("muse.addModalCardBadge")}
-                  </span>
-                </div>
-                <div className="text-xs text-muted">
-                  {t("muse.settingsCardSub", {
-                    email: museStore.status.verifiedEmail,
-                  })}
-                </div>
-              </div>
-            </div>
-            <div className="row" style={{ gap: 8 }}>
-              <button
-                type="button"
-                className="btn btn-secondary btn-sm"
-                onClick={() => {
-                  workspace.setOverlay({ type: "none" });
-                  workspace.setScreen("muse");
-                }}
-              >
-                {t("muse.openViewBtn")}
-              </button>
-              <button
-                type="button"
-                className="btn btn-ghost btn-sm"
-                onClick={() => void museStore.disconnect()}
-              >
-                {t("muse.disconnectBtn")}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <OAuthClientIdCard
+        key={`${workspace.settings.oauthOutlookClientId ?? ""}|${workspace.settings.oauthGoogleClientId ?? ""}`}
+      />
+      <MuseAccountsSection />
     </div>
   );
 }

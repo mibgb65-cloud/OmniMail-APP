@@ -3,43 +3,31 @@ import type { LoadOlderResult } from "../../bindings/omnimail/internal/syncer/mo
 import * as MailService from "../../bindings/omnimail/services/mailservice";
 import { INITIAL_LABELS } from "../data/accounts";
 import { INITIAL_MAILS } from "../data/mails";
+import type { NotificationMailIntent } from "../state/notificationMailIntent";
 import { isWailsDesktop } from "../state/storageHelpers";
 import type {
   AttachmentItem,
   FolderId,
   MailItem,
   MailLabel,
-  MeetingInvite,
 } from "../types/mail";
 import { mapAttachment, mapMailDTO } from "./mailMapper";
+import { mailCountsApi, type ScopedMailCounts } from "./mailCountsApi";
+import { mailExportApi } from "./mailExportApi";
+import { markNotificationRead } from "./notificationMailApi";
+import { unreadScopeApi } from "./unreadScopeApi";
 
-export {
-  mapAttachment,
-  mapMailDTO,
-  type LoadOlderResult,
-  type MailSearchQuery,
-};
+export { mapAttachment, mapMailDTO };
+export type { LoadOlderResult, MailSearchQuery, ScopedMailCounts };
 
 export const mailApi = {
+  ...unreadScopeApi,
+  ...mailCountsApi,
+  ...mailExportApi,
   async matchMailIds(query: MailSearchQuery, ids: string[]): Promise<string[]> {
     return isWailsDesktop()
       ? ((await MailService.MatchMailIDs(query, ids)) ?? [])
       : [];
-  },
-
-  async getFolderCounts(accountId = ""): Promise<Record<string, number>> {
-    if (!isWailsDesktop()) {
-      return {
-        inbox: INITIAL_MAILS.filter((m) => m.unread && m.folder === "inbox")
-          .length,
-      };
-    }
-    const res = await MailService.GetFolderCounts(accountId);
-    const out: Record<string, number> = {};
-    for (const [k, v] of Object.entries(res.counts ?? {})) {
-      if (typeof v === "number") out[k] = v;
-    }
-    return out;
   },
 
   async listMessages(query: MailSearchQuery): Promise<{
@@ -90,13 +78,20 @@ export const mailApi = {
     };
   },
 
-  async getThreadDetail(idOrThreadId: string): Promise<MailItem | null> {
+  async getThreadDetail(
+    idOrThreadId: string,
+    notification?: NotificationMailIntent,
+  ): Promise<MailItem | null> {
     if (!isWailsDesktop()) {
       return INITIAL_MAILS.find((m) => m.id === idOrThreadId) ?? null;
     }
-    const dto = await MailService.GetThreadDetail(idOrThreadId);
+    const dto = notification
+      ? await MailService.GetNotificationMail(notification)
+      : await MailService.GetThreadDetail(idOrThreadId);
     return mapMailDTO(dto);
   },
+
+  markNotificationRead,
 
   async allowRemoteImages(mailId: string): Promise<string> {
     if (!isWailsDesktop()) return "";
@@ -173,28 +168,5 @@ export const mailApi = {
   ): Promise<string> {
     if (!isWailsDesktop()) return "";
     return MailService.SaveImageDataAs(filename, dataOrBase64);
-  },
-
-  async respondMeetingInvite(
-    mailId: string,
-    rsvp: string,
-  ): Promise<MeetingInvite> {
-    const dto = await MailService.RespondMeetingInvite(mailId, rsvp);
-    return dto as unknown as MeetingInvite;
-  },
-
-  async exportMeetingICS(mailId: string): Promise<string> {
-    if (!isWailsDesktop()) return "invite.ics";
-    return MailService.ExportMeetingICS(mailId);
-  },
-
-  async exportMessageEML(mailId: string): Promise<string> {
-    if (!isWailsDesktop()) return "mail.eml";
-    return MailService.ExportMessageEML(mailId);
-  },
-
-  async exportFolderMBOX(folder: FolderId): Promise<string> {
-    if (!isWailsDesktop()) return `${folder}.mbox`;
-    return MailService.ExportFolderMBOX(folder);
   },
 };

@@ -86,6 +86,20 @@ func matchByAttr(name string, attrs []imap.MailboxAttr) string {
 	return "custom"
 }
 
+// FolderForJMAPRole 优先采用 RFC JMAP 的 role，未知角色按内置多语言名称映射。
+func FolderForJMAPRole(role, name string) string {
+	switch role {
+	case "inbox", "sent", "drafts", "archive", "trash":
+		return role
+	case "junk":
+		return "spam"
+	}
+	if strings.EqualFold(strings.TrimSpace(name), "inbox") {
+		return "inbox"
+	}
+	return matchByNameFallback(name)
+}
+
 func matchByNameFallback(remoteName string) string {
 	norm := strings.ToLower(strings.TrimSpace(remoteName))
 	// 取最后一级路径名兼容 INBOX.Sent / [Gmail]/Sent Mail

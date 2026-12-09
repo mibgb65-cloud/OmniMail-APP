@@ -5,7 +5,9 @@ import (
 	"fmt"
 	"net/url"
 	"os"
+	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 
 	"omnimail/internal/apperr"
@@ -45,10 +47,21 @@ func (s *DesktopService) OpenExternalURL(rawURL string) error {
 		return apperr.New(apperr.CodeInvalidInput, "仅允许在系统浏览器打开 http/https/mailto 安全链接")
 	}
 	app, _ := s.runtimeHandles()
-	if app == nil {
-		return nil
+	if app != nil {
+		if err := app.Browser.OpenURL(trimmed); err == nil {
+			return nil
+		}
 	}
-	return app.Browser.OpenURL(trimmed)
+	var cmd *exec.Cmd
+	switch runtime.GOOS {
+	case "windows":
+		cmd = exec.Command("rundll32", "url.dll,FileProtocolHandler", trimmed)
+	case "darwin":
+		cmd = exec.Command("open", trimmed)
+	default:
+		cmd = exec.Command("xdg-open", trimmed)
+	}
+	return cmd.Start()
 }
 
 func (s *DesktopService) PickLocalFiles(title string, multi bool) ([]PickedFileInfo, error) {
@@ -95,7 +108,7 @@ func (s *DesktopService) PickLocalFiles(title string, multi bool) ([]PickedFileI
 }
 
 func (s *DesktopService) SendTestNotification(ctx context.Context) error {
-	return showPrivacySystemToast(ctx, "OmniMail · 测试通知", "这是一条 Windows 系统通知，不会显示邮件正文。")
+	return showPrivacySystemToast(ctx, "OmniMail · 测试通知", "这是一条 OmniMail 系统桌面通知，绝不包含邮件正文。")
 }
 
 func formatHumanBytes(b int64) string {

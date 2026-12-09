@@ -2,6 +2,7 @@
 @media (max-width: 1439px) {
   .workspace-stage {
     --workspace-column-gap: 8px;
+    --mail-sidebar-width: 196px;
   }
 
   .panel-card {
@@ -9,8 +10,6 @@
   }
 
   .sidebar-pane {
-    width: 196px;
-    min-width: 196px;
     padding: 10px;
     gap: 8px;
   }

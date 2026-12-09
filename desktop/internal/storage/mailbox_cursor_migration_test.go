@@ -18,7 +18,7 @@ func TestRemoteMailboxHistoryCursorIdempotentMigration(t *testing.T) {
 	// 模拟 v2 老库：remote_mailboxes 尚未包含 oldest_uid / history_exhausted 列。
 	legacyDDL := []string{
 		`CREATE TABLE schema_migrations (version INTEGER PRIMARY KEY, applied_at INTEGER NOT NULL);`,
-		`CREATE TABLE accounts (id TEXT PRIMARY KEY, name TEXT NOT NULL);`,
+		`CREATE TABLE accounts (` + accountsColumns + `);`,
 		`CREATE TABLE remote_mailboxes (
 			id TEXT PRIMARY KEY,
 			account_id TEXT NOT NULL,
@@ -32,13 +32,23 @@ func TestRemoteMailboxHistoryCursorIdempotentMigration(t *testing.T) {
 			updated_at INTEGER NOT NULL
 		);`,
 		`CREATE TABLE messages (
+			is_unread INTEGER DEFAULT 1, folder TEXT DEFAULT 'inbox',
 			id TEXT PRIMARY KEY,
 			account_id TEXT NOT NULL,
 			remote_mailbox_id TEXT NOT NULL DEFAULT '',
-			remote_uid INTEGER NOT NULL DEFAULT 0
+			remote_uid INTEGER NOT NULL DEFAULT 0,
+			sent_at INTEGER, received_at INTEGER, snooze_until INTEGER,
+			is_starred INTEGER, has_attachments INTEGER, thread_id TEXT,
+			sender_email TEXT, sender_name TEXT, to_json TEXT, cc_json TEXT,
+			body_text TEXT, body_html_sanitized TEXT, raw_headers TEXT, snippet TEXT
 		);`,
+		`CREATE TABLE imap_op_queue(account_id TEXT,message_id TEXT,op_type TEXT);`,
+		`CREATE TABLE attachments(id TEXT PRIMARY KEY);`,
+		labelsTableDDL,
+		messageLabelsTableDDL,
 		`INSERT INTO schema_migrations(version, applied_at) VALUES (1, 1), (2, 2);`,
-		`INSERT INTO accounts(id, name) VALUES ('acc-1', 'Work');`,
+		`INSERT INTO accounts(id,name,short_tag,email,provider,provider_label,auth_mode,imap_host,imap_port,imap_security,smtp_host,smtp_port,smtp_security,created_at)
+		  VALUES ('acc-1','Work','Work','work@example.com','imap','IMAP','password','imap.example.com',993,'SSL/TLS','smtp.example.com',465,'SSL/TLS',1);`,
 		`INSERT INTO remote_mailboxes(id, account_id, remote_name, local_folder, uid_validity, last_uid, total_count, updated_at)
 		 VALUES ('acc-1:INBOX', 'acc-1', 'INBOX', 'inbox', 7, 500, 320, 100);`,
 		`INSERT INTO messages(id, account_id, remote_mailbox_id, remote_uid) VALUES

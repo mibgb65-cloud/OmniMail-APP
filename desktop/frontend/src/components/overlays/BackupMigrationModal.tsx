@@ -170,6 +170,23 @@ export function BackupMigrationModal() {
           onClick={() => void handleExportMbox()}
         />
       </div>
+
+      <div className="settings-card">
+        <strong style={{ fontSize: 14 }}>
+          {t("mailImport.entryCardTitle")}
+        </strong>
+        <div className="text-xs text-muted">
+          {t("mailImport.entryCardDesc")}
+        </div>
+        <button
+          type="button"
+          className="btn btn-primary btn-sm"
+          style={{ alignSelf: "flex-start" }}
+          onClick={() => workspace.setOverlay({ type: "mail-import" })}
+        >
+          {t("mailImport.entryCardBtn")}
+        </button>
+      </div>
     </ModalShell>
   );
 }

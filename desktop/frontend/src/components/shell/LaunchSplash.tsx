@@ -6,6 +6,7 @@ interface LaunchSplashProps {
   progress: number;
   isSlowLoad: boolean;
   statusText: string;
+  version?: string;
 }
 
 export function LaunchSplash({
@@ -14,8 +15,15 @@ export function LaunchSplash({
   progress,
   isSlowLoad,
   statusText,
+  version,
 }: LaunchSplashProps) {
   const { t } = useI18n();
+  const displayVer =
+    version && version !== "dev"
+      ? version.startsWith("v")
+        ? version
+        : `v${version}`
+      : "OmniMail";
 
   return (
     <div
@@ -103,7 +111,7 @@ export function LaunchSplash({
       </div>
 
       <div className="splash-footer" aria-hidden="true">
-        <span>v0.1.0 · Cold Launch</span>
+        <span>{displayVer} · Cold Launch</span>
         <span>Local-First Encrypted</span>
       </div>
     </div>

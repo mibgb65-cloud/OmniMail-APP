@@ -39,3 +39,43 @@ func TestThreeTrackVersionOrderingAndInstallerNames(t *testing.T) {
 		t.Fatal("v1.2.0-beta.1 应推导为 beta 通道")
 	}
 }
+
+func TestInstallerAssetFileNameForOS(t *testing.T) {
+	cases := []struct {
+		ver  string
+		goos string
+		arch string
+		want string
+	}{
+		{"v0.2.0", "darwin", "arm64", "OmniMail-macos-universal-v0.2.0.dmg"},
+		{"v0.2.0-beta.3", "darwin", "amd64", "OmniMail-macos-universal-v0.2.0.beta.3.dmg"},
+		{"v0.2.0-alpha.2", "darwin", "arm64", "OmniMail-macos-universal-v0.2.0.alpha.2.dmg"},
+		{"v0.2.0", "windows", "amd64", "OmniMail-windows-Setup-v0.2.0.exe"},
+		{"v0.2.0-beta.3", "windows", "amd64", "OmniMail-windows-Setup-v0.2.0.beta.3.exe"},
+		{"v0.2.0-alpha.2", "windows", "amd64", "OmniMail-windows-Setup-v0.2.0.alpha.2.exe"},
+		{"v0.2.0", "linux", "amd64", "OmniMail-linux-amd64-v0.2.0.AppImage"},
+		{"v0.2.0-beta.3", "linux", "arm64", "OmniMail-linux-arm64-v0.2.0.beta.3.AppImage"},
+		{"v0.2.0-alpha.2", "linux", "amd64", "OmniMail-linux-amd64-v0.2.0.alpha.2.AppImage"},
+	}
+	for _, tc := range cases {
+		if got := InstallerAssetFileNameForTarget(tc.ver, tc.goos, tc.arch); got != tc.want {
+			t.Fatalf("InstallerAssetFileNameForTarget(%q, %q, %q) = %q, want %q", tc.ver, tc.goos, tc.arch, got, tc.want)
+		}
+	}
+
+	linuxFmtCases := []struct {
+		ver  string
+		arch string
+		fmt  string
+		want string
+	}{
+		{"v0.2.0-beta.5", "amd64", "deb", "OmniMail-linux-amd64-v0.2.0.beta.5.deb"},
+		{"v0.2.0-beta.5", "arm64", "archlinux", "OmniMail-linux-arm64-v0.2.0.beta.5.pkg.tar.zst"},
+		{"v0.2.0-beta.5", "amd64", "appimage", "OmniMail-linux-amd64-v0.2.0.beta.5.AppImage"},
+	}
+	for _, tc := range linuxFmtCases {
+		if got := InstallerAssetFileNameForLinuxFormat(tc.ver, "linux", tc.arch, tc.fmt); got != tc.want {
+			t.Fatalf("InstallerAssetFileNameForLinuxFormat(%q, %q, %q) = %q, want %q", tc.ver, tc.arch, tc.fmt, got, tc.want)
+		}
+	}
+}
