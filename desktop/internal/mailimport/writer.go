@@ -110,13 +110,13 @@ func insertImportedRow(tx *sql.Tx, accountID, threadID, folder string, unreadInt
 	_, err := tx.Exec(`
 		INSERT INTO messages (
 			id, account_id, thread_id, remote_mailbox_id, remote_uid, rfc_message_id, in_reply_to, references_json,
-			folder, sender_name, sender_email, to_json, cc_json, subject, snippet, body_text, body_html_sanitized,
+			folder, sender_name, sender_email, to_json, cc_json, bcc_json, subject, snippet, body_text, body_html_sanitized,
 			raw_blob_sha256, raw_headers, sent_at, received_at, is_unread, is_starred, has_attachments,
 			has_remote_images, security_json, meeting_invite_json, size_bytes, remote_msg_id, remote_blob_id, remote_thread_id
-		) VALUES (?, ?, ?, '', 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, '', '', '')
+		) VALUES (?, ?, ?, '', 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, '', '', '')
 	`,
 		item.msgID, accountID, threadID, item.rfcClean, item.inReplyTo, item.refsJSON,
-		folder, item.parsed.Sender.Name, item.parsed.Sender.Email, item.toJSON, item.ccJSON,
+		folder, item.parsed.Sender.Name, item.parsed.Sender.Email, item.toJSON, item.ccJSON, item.bccJSON,
 		item.parsed.Subject, item.snippet, item.parsed.BodyText, item.sanitized,
 		item.rawSHA, item.parsed.RawHeaders, item.sentMs, item.recvMs, unreadInt, hasAtt,
 		hasRemote, item.securityJSON, item.meetingJSON, item.sizeBytes,

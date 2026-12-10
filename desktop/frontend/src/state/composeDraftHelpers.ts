@@ -9,6 +9,7 @@ import { composeApi } from "../services/backendClient";
 import type { EmailAccount } from "../types/account";
 import type { MailItem } from "../types/mail";
 import type { ComposeDraftState } from "../types/settings";
+import { splitRecipientTokens } from "../utils/recipientList";
 import { draftContentFingerprint } from "./draftContentFingerprint";
 import { isWailsDesktop } from "./storageHelpers";
 
@@ -183,10 +184,7 @@ export function buildBrowserReplyDraft(
     accountId: mail.accountId,
     lockedAccount: lockOriginal,
     to: mode === "forward" ? [] : [`${mail.senderName} <${mail.senderEmail}>`],
-    cc:
-      mode === "reply-all" && mail.cc
-        ? mail.cc.split(",").map((s) => s.trim())
-        : [],
+    cc: mode === "reply-all" && mail.cc ? splitRecipientTokens(mail.cc) : [],
     bcc: [],
     showCcBcc: mode === "reply-all",
     subject: `${prefix}${cleanSub}`,

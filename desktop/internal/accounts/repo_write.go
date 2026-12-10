@@ -187,6 +187,8 @@ func Remove(db *sql.DB, vault *security.Vault, accountID string) error {
 		_ = vault.DeletePrefix("account:" + accountID + ":")
 	}
 	_, _ = db.Exec(`DELETE FROM messages_fts WHERE message_id IN (SELECT id FROM messages WHERE account_id = ?)`, accountID)
+	_, _ = db.Exec(`DELETE FROM draft_inline_images WHERE draft_id IN (SELECT id FROM drafts WHERE account_id = ?)`, accountID)
+	_, _ = db.Exec(`DELETE FROM drafts WHERE account_id = ?`, accountID)
 	_, err := db.Exec(`DELETE FROM accounts WHERE id = ?`, accountID)
 	return err
 }

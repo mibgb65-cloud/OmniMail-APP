@@ -35,12 +35,23 @@
   font-size: 12px;
 }
 
+.compose-row-recipients {
+  align-items: flex-start;
+}
+
+.compose-row-recipients .compose-row-label {
+  padding-top: 5px;
+}
+
 .recipient-chips {
   flex: 1;
   min-width: 0;
+  max-height: 96px;
+  overflow-y: auto;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  align-content: flex-start;
   gap: 6px;
 }
 
@@ -57,6 +68,18 @@
   font-size: 12px;
   font-weight: 500;
   max-width: 100%;
+  min-width: 0;
+}
+
+.recipient-chip-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.recipient-chip > button {
+  flex-shrink: 0;
 }
 
 .recipient-chip.invalid {

@@ -9,6 +9,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strconv"
 	"strings"
 	"sync"
@@ -71,8 +72,14 @@ func buildEngineEnv(credMode, profileDir, engine string) ([]string, string, erro
 	xdgCfg := filepath.Join(isoHome, ".config")
 	_ = os.MkdirAll(xdgCfg, 0o700)
 	base := []string{}
+	if pathVal, hasPath := os.LookupEnv("PATH"); hasPath || runtime.GOOS != "windows" {
+		resolvedPath := buildChildEnvPath(runtime.GOOS, pathVal, resolveRealUserHomeDir())
+		if resolvedPath != "" || hasPath {
+			base = append(base, "PATH="+resolvedPath)
+		}
+	}
 	for _, key := range []string{
-		"PATH", "USER", "LOGNAME", "USERNAME", "SystemRoot", "WINDIR",
+		"USER", "LOGNAME", "USERNAME", "SystemRoot", "WINDIR",
 		"PROGRAMDATA", "TEMP", "TMP", "TMPDIR", "LANG", "LC_ALL",
 		"DBUS_SESSION_BUS_ADDRESS", "SSL_CERT_FILE", "SSL_CERT_DIR", "HTTPS_PROXY", "HTTP_PROXY",
 		"GO_AGENTHARNESS_MOCK_MODE", "MOCK_CODEX_SLOW", "MOCK_CBC_UNAUTH", "MOCK_CBC_HANG_AUTH", "MOCK_STREAM_PERM_REQ",
