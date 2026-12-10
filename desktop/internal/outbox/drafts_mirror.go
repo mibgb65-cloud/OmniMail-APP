@@ -98,7 +98,7 @@ func upsertDraftPreviewMessage(db *sql.DB, draft ComposeDraftState, nowMs int64)
 	if _, err := tx.Exec(`
 		INSERT INTO threads(id, account_id, subject, snippet, last_msg_at, msg_count, unread_count, has_star, has_attachment)
 		VALUES (?, ?, ?, ?, ?, 1, 0, 0, ?)
-		ON CONFLICT(id) DO UPDATE SET subject=excluded.subject, snippet=excluded.snippet, last_msg_at=excluded.last_msg_at, has_attachment=excluded.has_attachment
+		ON CONFLICT(id) DO UPDATE SET account_id=excluded.account_id, subject=excluded.subject, snippet=excluded.snippet, last_msg_at=excluded.last_msg_at, has_attachment=excluded.has_attachment
 	`, tid, draft.AccountID, subj, snippet, nowMs, hasAtt); err != nil {
 		return
 	}
@@ -110,7 +110,7 @@ func upsertDraftPreviewMessage(db *sql.DB, draft ComposeDraftState, nowMs int64)
 			is_unread, is_starred, has_attachments, size_bytes
 		) VALUES (?, ?, ?, 'drafts', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, ?, ?)
 		ON CONFLICT(id) DO UPDATE SET
-			account_id=excluded.account_id, sender_name=excluded.sender_name, sender_email=excluded.sender_email,
+			account_id=excluded.account_id, folder='drafts', snooze_until=0, sender_name=excluded.sender_name, sender_email=excluded.sender_email,
 			to_json=excluded.to_json, cc_json=excluded.cc_json, subject=excluded.subject, snippet=excluded.snippet,
 			body_text=excluded.body_text, body_html_sanitized=excluded.body_html_sanitized, raw_headers=excluded.raw_headers,
 			sent_at=excluded.sent_at, received_at=excluded.received_at, has_attachments=excluded.has_attachments, size_bytes=excluded.size_bytes

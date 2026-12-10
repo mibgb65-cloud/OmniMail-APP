@@ -119,18 +119,6 @@ func MoveFolderLocalAndQueue(db *sql.DB, mailIDs []string, targetFolder string) 
 	return mapKeys(accSet), nil
 }
 
-func SnoozeLocal(db *sql.DB, mailIDs []string, wakeUpUnixMs int64) error {
-	tx, err := db.Begin()
-	if err != nil {
-		return err
-	}
-	for _, id := range mailIDs {
-		_, _ = tx.Exec(`UPDATE messages SET folder='snoozed', snooze_until=? WHERE id=?`, wakeUpUnixMs, id)
-	}
-	refreshThreadsByMailIDs(tx, mailIDs)
-	return tx.Commit()
-}
-
 func DeletePermanentlyLocalAndQueue(db *sql.DB, mailIDs []string) ([]string, error) {
 	tx, err := db.Begin()
 	if err != nil {
@@ -153,6 +141,7 @@ func DeletePermanentlyLocalAndQueue(db *sql.DB, mailIDs []string) ([]string, err
 		}
 		_, _ = tx.Exec(`DELETE FROM messages_fts WHERE message_id=?`, id)
 		_, _ = tx.Exec(`DELETE FROM messages WHERE id=?`, id)
+		deleteLocalDraftRecord(tx, id)
 	}
 	for tid := range tids {
 		_ = mailproto.RefreshThreadStats(tx, tid)
@@ -161,36 +150,4 @@ func DeletePermanentlyLocalAndQueue(db *sql.DB, mailIDs []string) ([]string, err
 		return nil, err
 	}
 	return mapKeys(accSet), nil
-}
-
-func wakeDueSnoozed(db *sql.DB) []string {
-	nowMs := time.Now().UnixMilli()
-	rows, err := db.Query(`SELECT id, thread_id FROM messages WHERE folder='snoozed' AND snooze_until > 0 AND snooze_until <= ?`, nowMs)
-	if err != nil {
-		return nil
-	}
-	var ids, tids []string
-	for rows.Next() {
-		var id, tid string
-		if rows.Scan(&id, &tid) == nil {
-			ids = append(ids, id)
-			tids = append(tids, tid)
-		}
-	}
-	_ = rows.Close()
-	if len(ids) == 0 {
-		return nil
-	}
-	tx, err := db.Begin()
-	if err != nil {
-		return nil
-	}
-	for _, id := range ids {
-		_, _ = tx.Exec(`UPDATE messages SET folder='inbox', is_unread=1, snooze_until=0 WHERE id=?`, id)
-	}
-	for _, tid := range tids {
-		_ = mailproto.RefreshThreadStats(tx, tid)
-	}
-	_ = tx.Commit()
-	return ids
 }

@@ -13,6 +13,7 @@ import {
   type OpenPrefilledResult,
 } from "./composeDraftHelpers";
 import { draftContentFingerprint } from "./draftContentFingerprint";
+import { useCloseEvictedDraft } from "./draftEviction";
 import { isWailsDesktop } from "./storageHelpers";
 
 export type { ComposePrefillInput, OpenPrefilledResult };
@@ -163,16 +164,15 @@ export function useComposeStore(
     () => applyActiveDraft(null),
     [applyActiveDraft],
   );
+  useCloseEvictedDraft(draftRef, closeDraft);
 
-  const discardDraft = useCallback(() => {
-    setDraft((prev) => {
-      if (prev && isWailsDesktop()) {
-        void composeApi.deleteDraft(prev.id).catch(() => undefined);
-      }
-      draftRef.current = null;
-      return null;
-    });
-  }, []);
+  const discardDraft = useCallback(async () => {
+    const prev = draftRef.current;
+    applyActiveDraft(null);
+    if (prev && isWailsDesktop()) {
+      await composeApi.deleteDraft(prev.id).catch(() => undefined);
+    }
+  }, [applyActiveDraft]);
 
   return {
     draft,
