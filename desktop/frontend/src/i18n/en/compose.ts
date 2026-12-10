@@ -57,6 +57,8 @@ export const compose = {
   compressAndRetry: "Compress & retry",
   removeAttachmentAria: "Remove attachment {name}",
   invalidEmailTip: "Email format looks invalid — check before sending",
+  invalidRecipientAddress:
+    "Please enter a valid recipient email address before sending",
   removeRecipientAria: "Remove {token}",
   recipientPlaceholder: "Enter name or email, press Enter…",
   scheduleHeading: "Schedule Send",

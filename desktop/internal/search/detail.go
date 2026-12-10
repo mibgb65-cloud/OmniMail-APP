@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/url"
+	"strings"
 	"time"
 
 	"omnimail/internal/mailproto"
@@ -61,6 +62,7 @@ func getMessageItem(db *sql.DB, msgID string, includeThread, blockRemoteImages b
 	m.Recipients = formatAddrJSON(toJ)
 	m.Cc = formatAddrJSON(ccJ)
 	m.Bcc = formatAddrJSON(bccJ)
+	m.ReplyTo = strings.Join(mailproto.FormatReplyTargetList(mailproto.ParseReplyToHeader(m.RawHeaders)), ", ")
 	m.TimeText, m.FullTimeText = formatMailTimes(m.ReceivedAtUnixMs)
 	if snoozeMs > 0 {
 		m.SnoozeUntil = time.UnixMilli(snoozeMs).Format("01-02 15:04")

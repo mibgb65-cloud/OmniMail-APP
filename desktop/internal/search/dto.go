@@ -79,6 +79,7 @@ type MailItemDTO struct {
 	Folder              string              `json:"folder"`
 	SenderName          string              `json:"senderName"`
 	SenderEmail         string              `json:"senderEmail"`
+	ReplyTo             string              `json:"replyTo,omitempty"`
 	AvatarText          string              `json:"avatarText"`
 	AvatarTone          string              `json:"avatarTone"`
 	Recipients          string              `json:"recipients"`

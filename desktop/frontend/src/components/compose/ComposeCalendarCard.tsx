@@ -1,6 +1,7 @@
 import { useI18n } from "../../i18n";
 import { useApp } from "../../state/AppContext";
 import type { ComposeDraftState } from "../../types/settings";
+import { validateRecipientTokens } from "../../utils/replyTarget";
 import { CalendarEventFields } from "../calendar/CalendarEventFields";
 import { useCalendarConflictCheck } from "../calendar/useCalendarConflictCheck";
 import "../calendar/calendar.css";
@@ -8,15 +9,35 @@ import "../calendar/calendar-cards.css";
 import "../calendar/calendar-form.css";
 
 export function composeRecipientOrCalendarIssue(draft: ComposeDraftState) {
+  const toVal = validateRecipientTokens(draft.to);
+  const ccVal = validateRecipientTokens(draft.cc);
+  const bccVal = validateRecipientTokens(draft.bcc);
+  const hasAnyToken =
+    toVal.allTokens.length > 0 ||
+    ccVal.allTokens.length > 0 ||
+    bccVal.allTokens.length > 0;
+  const hasInvalid =
+    toVal.invalid.length > 0 ||
+    ccVal.invalid.length > 0 ||
+    bccVal.invalid.length > 0;
+  const validTotal =
+    toVal.valid.length + ccVal.valid.length + bccVal.valid.length;
+
   const invite = draft.calendarInvite;
   if (!invite?.enabled) {
-    if (!draft.to.length && !draft.cc.length && !draft.bcc.length)
-      return "toasts.addRecipientFirst";
+    if (!hasAnyToken) return "toasts.addRecipientFirst";
+    if (hasInvalid || validTotal === 0) {
+      return "compose.invalidRecipientAddress";
+    }
     return;
   }
   if (!invite.startAtMs || invite.endAtMs <= invite.startAtMs)
     return "calendar.invalidTime";
-  if (!draft.to.length && !draft.cc.length) return "calendar.missingTo";
+  if (toVal.allTokens.length === 0 && ccVal.allTokens.length === 0)
+    return "calendar.missingTo";
+  if (hasInvalid || toVal.valid.length + ccVal.valid.length === 0) {
+    return "compose.invalidRecipientAddress";
+  }
 }
 
 export function ComposeCalendarCard() {

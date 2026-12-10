@@ -44,6 +44,7 @@ import "./styles/translation-progress.css";
 import "./styles/translation-text-motion.css";
 import "./styles/mail-translation-guard.css";
 import "./styles/mail-reader-extras.css";
+import "./styles/quick-reply-target.css";
 import "./styles/reader-html-theme.css";
 import "./styles/chat-tokens.css";
 import "./styles/chat-list.css";

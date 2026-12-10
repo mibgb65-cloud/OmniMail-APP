@@ -95,6 +95,7 @@ export interface MailItem {
   folder: FolderId;
   senderName: string;
   senderEmail: string;
+  replyTo?: string;
   avatarText: string;
   avatarTone: "blue" | "indigo" | "emerald" | "amber" | "slate" | "rose";
   recipients: string;

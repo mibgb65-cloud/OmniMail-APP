@@ -53,6 +53,7 @@ export const compose = {
   compressAndRetry: "压缩重试",
   removeAttachmentAria: "移除附件 {name}",
   invalidEmailTip: "邮箱格式可能不正确，发送前请检查",
+  invalidRecipientAddress: "存在无效收件人邮箱地址，请修正后再发送",
   removeRecipientAria: "移除 {token}",
   recipientPlaceholder: "输入姓名或邮箱，回车添加…",
   scheduleHeading: "选择定时发送时间",

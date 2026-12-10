@@ -4,14 +4,9 @@ import { contactApi } from "../../services/backendClient";
 import { isWailsDesktop } from "../../state/storageHelpers";
 import type { ContactItem } from "../../types/workspace";
 import { splitRecipientTokens } from "../../utils/recipientList";
+import { isValidRecipientToken } from "../../utils/replyTarget";
 import { Icon } from "../common/Icon";
 import { Tooltip } from "../common/Tooltip";
-
-function isValidEmailToken(raw: string): boolean {
-  const match = raw.match(/<([^>]+)>/);
-  const email = (match ? match[1] : raw).trim();
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
-}
 
 export function RecipientInputRow({
   label,
@@ -89,7 +84,7 @@ export function RecipientInputRow({
       <span className="compose-row-label">{label}</span>
       <div ref={chipsRef} className="recipient-chips">
         {values.map((token) => {
-          const invalid = !isValidEmailToken(token);
+          const invalid = !isValidRecipientToken(token);
           return (
             <Tooltip
               key={token}
