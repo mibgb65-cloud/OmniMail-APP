@@ -33,7 +33,9 @@ func setupPlatformRuntime(app *application.App, svc *DesktopService, shell *nati
 		return
 	}
 	win := svc.mainWindow()
+	installWindowsFileDropTarget(win)
 	win.OnWindowEvent(events.Common.WindowRuntimeReady, func(_ *application.WindowEvent) {
+		installWindowsFileDropTarget(win)
 		shell.OnRuntimeReady()
 	})
 	for _, ev := range []events.WindowEventType{

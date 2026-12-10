@@ -151,6 +151,7 @@ func main() {
 	services.AttachWorkBuddyRuntime(wbMailSvc, app, mainWin)
 	services.AttachAgentRuntime(agentSvc, app, mainWin)
 	attachWindowLifecycle(app, mainWin, desktopSvc, geom, hideBoot)
+	attachWindowFileDropBridge(mainWin, bus)
 	desktopSvc.attachPendingWake(mainWin)
 
 	tray := setupSystemTray(app, desktopSvc, profMgr)

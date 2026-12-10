@@ -102,6 +102,29 @@ export const composeMediaApi = {
     return results;
   },
 
+  async saveDraftInlineImageFromPath(
+    draftId: string,
+    filePath: string,
+  ): Promise<DraftInlineImageResult> {
+    if (!isWailsDesktop()) {
+      const id = `dimg-path-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+      const filename = filePath.split(/[\\/]/).pop() || "inline-image.png";
+      return {
+        attachmentId: id,
+        contentId: `${id}@omnimail.local`,
+        url: `/omnimail-cid/${id}`,
+        filename,
+        mimeType: "image/png",
+        sizeBytes: 0,
+      };
+    }
+    const saved = await ComposeService.SaveDraftInlineImageFromPath(
+      draftId,
+      filePath,
+    );
+    return mapInlineDto(saved);
+  },
+
   async saveDraftAttachmentFile(
     draftId: string,
     file: File,

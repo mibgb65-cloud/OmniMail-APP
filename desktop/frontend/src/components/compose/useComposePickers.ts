@@ -24,18 +24,22 @@ export function useComposePickers(
 
   const handlePickAttachments = () => {
     if (!draft) return;
+    const targetDraftId = draft.id;
     if (!isWailsDesktop()) {
-      composeStore.updateDraft({
-        attachments: [...draft.attachments, buildDemoDraftAttachment(false)],
-      });
+      composeStore.appendDraftAttachments(
+        [buildDemoDraftAttachment(false)],
+        targetDraftId,
+      );
       return;
     }
     void composeApi
       .pickAttachments()
       .then((picked) => {
         if (!picked.length) return;
-        const merged = [...draft.attachments, ...picked];
-        const total = merged.reduce((s, a) => s + (a.sizeBytes ?? 0), 0);
+        const total = composeStore.appendDraftAttachments(
+          picked,
+          targetDraftId,
+        );
         if (total > MAX_TOTAL_ATTACHMENTS_BYTES) {
           toastStore.pushToast({
             tone: "warning",
@@ -43,7 +47,6 @@ export function useComposePickers(
             detail: t("toasts.attExceeds25MbDetail"),
           });
         }
-        composeStore.updateDraft({ attachments: merged });
       })
       .catch((err) =>
         toastStore.pushToast({

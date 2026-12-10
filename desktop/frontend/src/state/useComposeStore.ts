@@ -4,10 +4,11 @@ import type { EmailAccount } from "../types/account";
 import type { MailItem } from "../types/mail";
 import type { ComposeDraftState } from "../types/settings";
 import {
+  appendAttachmentsToDraftRef,
   buildBrowserNewDraft,
   buildBrowserReplyDraft,
   classifyCreateDraftFailure,
-  hasMeaningfulDraftContent,
+  flushDraftSnapshotBeforeReplace,
   useComposeAutoSave,
   type ComposePrefillInput,
   type OpenPrefilledResult,
@@ -45,20 +46,11 @@ export function useComposeStore(
 
   useComposeAutoSave(draft, lastSavedFpRef, setDraft);
 
-  const flushPreviousDraft = useCallback(async (): Promise<boolean> => {
-    const prev = draftRef.current;
-    if (!prev) return false;
-    const meaningful = hasMeaningfulDraftContent(prev);
-    if (!isWailsDesktop()) return meaningful;
-    if (meaningful) {
-      if (draftContentFingerprint(prev) !== lastSavedFpRef.current) {
-        await composeApi.saveDraft(prev).catch(() => undefined);
-      }
-      return true;
-    }
-    void composeApi.deleteDraft(prev.id).catch(() => undefined);
-    return false;
-  }, []);
+  const flushPreviousDraft = useCallback(
+    () =>
+      flushDraftSnapshotBeforeReplace(draftRef.current, lastSavedFpRef.current),
+    [],
+  );
 
   const openPrefilledCompose = useCallback(
     async (input?: ComposePrefillInput): Promise<OpenPrefilledResult> => {
@@ -160,6 +152,12 @@ export function useComposeStore(
     });
   }, []);
 
+  const appendDraftAttachments = useCallback(
+    (incoming: ComposeDraftState["attachments"], targetDraftId?: string) =>
+      appendAttachmentsToDraftRef(draftRef, setDraft, incoming, targetDraftId),
+    [],
+  );
+
   const closeDraft = useCallback(
     () => applyActiveDraft(null),
     [applyActiveDraft],
@@ -182,6 +180,7 @@ export function useComposeStore(
     openReplyCompose,
     openSavedDraft,
     updateDraft,
+    appendDraftAttachments,
     closeDraft,
     discardDraft,
     quickReplyText,

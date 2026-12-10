@@ -1,21 +1,23 @@
 import { useCallback, useRef, useState } from "react";
 import { useI18n } from "../../i18n";
-import { parseBackendError } from "../../services/backendClient";
-import {
-  composeMediaApi,
-  MAX_INLINE_IMAGE_BYTES,
-  MAX_TOTAL_ATTACHMENTS_BYTES,
-} from "../../services/composeMediaApi";
+import { isWailsDesktop } from "../../state/storageHelpers";
+import { useNativeFileDropSurface } from "../../state/useNativeFileDropSurface";
 import type { ComposeDraftState } from "../../types/settings";
+import {
+  applyNativeDroppedFilesToCompose,
+  uploadComposeBrowserAttachmentFiles,
+  uploadComposeInlineImageFile,
+  type ComposeDropToast,
+} from "./composeDropUpload";
 
 interface UseComposeDropZoneArgs {
   draft: ComposeDraftState | null;
-  updateDraft: (patch: Partial<ComposeDraftState>) => void;
-  pushToast: (toast: {
-    tone: "info" | "success" | "warning" | "danger";
-    title: string;
-    detail?: string;
-  }) => void;
+  aiBusy?: boolean;
+  appendAttachments: (
+    incoming: ComposeDraftState["attachments"],
+    targetDraftId?: string,
+  ) => number;
+  pushToast: (toast: ComposeDropToast) => void;
   onInsertInlineImage: (
     url: string,
     contentId: string,
@@ -30,54 +32,71 @@ function hasFileTransfer(dt: DataTransfer | null): boolean {
 
 export function useComposeDropZone({
   draft,
-  updateDraft,
+  aiBusy = false,
+  appendAttachments,
   pushToast,
   onInsertInlineImage,
 }: UseComposeDropZoneArgs) {
   const { t } = useI18n();
   const dragDepthRef = useRef(0);
-  const [dragging, setDragging] = useState(false);
-  const [shiftInline, setShiftInline] = useState(false);
+  const [domDragging, setDomDragging] = useState(false);
+  const [domShift, setDomShift] = useState(false);
+
+  const { setDropTargetEl, nativeDragging, nativeShift, clearNativeDrag } =
+    useNativeFileDropSurface("compose", (payload, shiftHeld) => {
+      dragDepthRef.current = 0;
+      setDomDragging(false);
+      setDomShift(false);
+      if (!draft || draft.minimized || aiBusy) return;
+      applyNativeDroppedFilesToCompose(draft.id, payload.files, shiftHeld, {
+        t,
+        pushToast,
+        appendAttachments,
+        onInsertInlineImage,
+      });
+    });
+
+  const dragging = (domDragging || nativeDragging) && !aiBusy;
+  const shiftInline = domShift || nativeShift;
 
   const uploadInlineImageFile = useCallback(
     (file: File) => {
-      if (!draft) return;
-      if (file.size > MAX_INLINE_IMAGE_BYTES) {
-        pushToast({
-          tone: "warning",
-          title: t("compose.inlineImageTooLarge"),
-        });
-        return;
-      }
-      void composeMediaApi
-        .saveDraftInlineImage(draft.id, file)
-        .then((res) =>
-          onInsertInlineImage(res.url, res.contentId, res.filename),
-        )
-        .catch((err) =>
-          pushToast({
-            tone: "warning",
-            title: t("compose.inlineImageUploadFailed"),
-            detail: parseBackendError(err).message,
-          }),
-        );
+      if (!draft || aiBusy) return;
+      uploadComposeInlineImageFile(draft.id, file, {
+        t,
+        pushToast,
+        onInsertInlineImage,
+      });
     },
-    [draft, onInsertInlineImage, pushToast, t],
+    [aiBusy, draft, onInsertInlineImage, pushToast, t],
+  );
+
+  const uploadAttachmentFiles = useCallback(
+    (files: File[]) => {
+      if (!draft || aiBusy || files.length === 0) return;
+      void uploadComposeBrowserAttachmentFiles(draft.id, files, {
+        t,
+        pushToast,
+        appendAttachments,
+        onInsertInlineImage,
+      });
+    },
+    [aiBusy, appendAttachments, draft, onInsertInlineImage, pushToast, t],
   );
 
   const onDragEnter = useCallback((e: React.DragEvent) => {
     if (!hasFileTransfer(e.dataTransfer)) return;
     e.preventDefault();
     dragDepthRef.current += 1;
-    setDragging(true);
-    setShiftInline(e.shiftKey);
+    setDomDragging(true);
+    setDomShift(e.shiftKey);
   }, []);
 
   const onDragOver = useCallback((e: React.DragEvent) => {
     if (!hasFileTransfer(e.dataTransfer)) return;
     e.preventDefault();
     e.dataTransfer.dropEffect = "copy";
-    setShiftInline(e.shiftKey);
+    setDomShift(e.shiftKey);
   }, []);
 
   const onDragLeave = useCallback((e: React.DragEvent) => {
@@ -85,69 +104,53 @@ export function useComposeDropZone({
     e.preventDefault();
     dragDepthRef.current = Math.max(0, dragDepthRef.current - 1);
     if (dragDepthRef.current === 0) {
-      setDragging(false);
-      setShiftInline(false);
+      setDomDragging(false);
+      setDomShift(false);
     }
   }, []);
 
   const onDrop = useCallback(
     (e: React.DragEvent) => {
       dragDepthRef.current = 0;
-      setDragging(false);
-      setShiftInline(false);
-      if (!hasFileTransfer(e.dataTransfer) || !draft) return;
+      setDomDragging(false);
+      setDomShift(false);
+      clearNativeDrag();
+      if (!hasFileTransfer(e.dataTransfer)) return;
       e.preventDefault();
+      if (!draft || aiBusy || isWailsDesktop()) return;
 
       const files = Array.from(e.dataTransfer.files ?? []);
       if (files.length === 0) return;
-
       const inlineTargets = e.shiftKey
         ? files.filter((f) => f.type.startsWith("image/"))
         : [];
       const attachmentTargets = e.shiftKey
         ? files.filter((f) => !f.type.startsWith("image/"))
         : files;
-
       inlineTargets.forEach(uploadInlineImageFile);
-      if (attachmentTargets.length === 0) return;
-
-      void (async () => {
-        const added: ComposeDraftState["attachments"] = [];
-        for (const file of attachmentTargets) {
-          try {
-            const saved = await composeMediaApi.saveDraftAttachmentFile(
-              draft.id,
-              file,
-            );
-            added.push(saved);
-          } catch (err) {
-            pushToast({
-              tone: "danger",
-              title: t("compose.dropAttachmentFailed"),
-              detail: parseBackendError(err).message,
-            });
-          }
-        }
-        if (added.length === 0) return;
-        const merged = [...draft.attachments, ...added];
-        const total = merged.reduce((sum, a) => sum + (a.sizeBytes ?? 0), 0);
-        if (total > MAX_TOTAL_ATTACHMENTS_BYTES) {
-          pushToast({
-            tone: "warning",
-            title: t("toasts.attExceeds25MbTitle"),
-            detail: t("toasts.attExceeds25MbDetail"),
-          });
-        }
-        updateDraft({ attachments: merged });
-      })();
+      uploadAttachmentFiles(attachmentTargets);
     },
-    [draft, pushToast, t, updateDraft, uploadInlineImageFile],
+    [
+      aiBusy,
+      clearNativeDrag,
+      draft,
+      uploadAttachmentFiles,
+      uploadInlineImageFile,
+    ],
   );
 
   return {
     dragging,
     shiftInline,
     uploadInlineImageFile,
-    dragHandlers: { onDragEnter, onDragOver, onDragLeave, onDrop },
+    uploadAttachmentFiles,
+    dropZoneProps: {
+      ref: setDropTargetEl,
+      "data-file-drop-target": "compose",
+      onDragEnter,
+      onDragOver,
+      onDragLeave,
+      onDrop,
+    },
   };
 }

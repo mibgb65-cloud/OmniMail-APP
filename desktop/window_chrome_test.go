@@ -32,11 +32,17 @@ func assertMacWindowShell(t *testing.T, opts application.WebviewWindowOptions) {
 
 func TestMacMainWindowUsesNativeTrafficLights(t *testing.T) {
 	opts := mainWindowOptionsForOS("darwin", WindowGeometryState{Width: 1280, Height: 760}, "light", false, false)
+	if !opts.EnableFileDrop {
+		t.Fatal("macOS 主窗口应启用 EnableFileDrop 以支持写信与对话拖拽附件")
+	}
 	assertMacWindowShell(t, opts)
 }
 
 func TestWindowsMainWindowKeepsFramelessChrome(t *testing.T) {
 	opts := mainWindowOptionsForOS("windows", WindowGeometryState{Width: 1280, Height: 760}, "light", false, false)
+	if !opts.EnableFileDrop {
+		t.Fatal("Windows 主窗口应启用 EnableFileDrop 以支持写信与对话拖拽附件")
+	}
 	if !opts.Frameless {
 		t.Fatal("Windows 主窗口应保持无边框一体式顶栏")
 	}
@@ -82,6 +88,9 @@ func TestMacWindowKeepsOpaquePageForClearText(t *testing.T) {
 
 func TestLinuxMainWindowUsesNativeChromeAndOnDemandGPU(t *testing.T) {
 	opts := mainWindowOptionsForOS("linux", WindowGeometryState{Width: 1280, Height: 760}, "dark", false, false)
+	if !opts.EnableFileDrop {
+		t.Fatal("Linux 主窗口应启用 EnableFileDrop 以支持写信与对话拖拽附件")
+	}
 	if opts.Frameless {
 		t.Fatal("Linux 主窗口应使用系统原生窗口框架，避免 Wayland/GTK 无边框缩放缺失")
 	}
