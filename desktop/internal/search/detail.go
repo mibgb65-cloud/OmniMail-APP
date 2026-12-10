@@ -21,13 +21,13 @@ func GetMessageItem(db *sql.DB, msgID string, includeThread bool, blockRemoteIma
 func getMessageItem(db *sql.DB, msgID string, includeThread, blockRemoteImages bool, accountID string) (MailItemDTO, error) {
 	mailrepair.EnsureLegacyMailRepaired(db)
 	var m MailItemDTO
-	var toJ, ccJ, secJ, icsJ, otpJ, bodyText, bodyHTML string
+	var toJ, ccJ, bccJ, secJ, icsJ, otpJ, bodyText, bodyHTML string
 	var unreadInt, starInt, remImgInt, remAllowInt, aiSumInt int
 	var snoozeMs, schedMs int64
 
 	err := db.QueryRow(`
 		SELECT m.id, m.thread_id, m.account_id, COALESCE(a.short_tag, ''), COALESCE(a.provider, 'imap'),
-		       m.folder, m.sender_name, m.sender_email, m.to_json, m.cc_json, m.subject, m.snippet,
+		       m.folder, m.sender_name, m.sender_email, m.to_json, m.cc_json, m.bcc_json, m.subject, m.snippet,
 		       m.body_text, m.body_html_sanitized, m.raw_headers, m.received_at,
 		       m.is_unread, m.is_starred, m.has_remote_images, m.remote_images_allowed,
 		       m.snooze_until, m.scheduled_at, m.outbox_error, m.security_json, m.meeting_invite_json, m.otp_json,
@@ -43,7 +43,7 @@ func getMessageItem(db *sql.DB, msgID string, includeThread, blockRemoteImages b
 		WHERE m.id = ? AND (? = '' OR m.account_id = ?)
 	`, msgID, accountID, accountID).Scan(
 		&m.ID, &m.ThreadID, &m.AccountID, &m.AccountTag, &m.Provider,
-		&m.Folder, &m.SenderName, &m.SenderEmail, &toJ, &ccJ, &m.Subject, &m.Snippet,
+		&m.Folder, &m.SenderName, &m.SenderEmail, &toJ, &ccJ, &bccJ, &m.Subject, &m.Snippet,
 		&bodyText, &bodyHTML, &m.RawHeaders, &m.ReceivedAtUnixMs,
 		&unreadInt, &starInt, &remImgInt, &remAllowInt,
 		&snoozeMs, &schedMs, &m.OutboxError, &secJ, &icsJ, &otpJ, &aiSumInt,
@@ -60,6 +60,7 @@ func getMessageItem(db *sql.DB, msgID string, includeThread, blockRemoteImages b
 	m.AvatarTone = avatarTones[int(hashStr(m.SenderEmail))%len(avatarTones)]
 	m.Recipients = formatAddrJSON(toJ)
 	m.Cc = formatAddrJSON(ccJ)
+	m.Bcc = formatAddrJSON(bccJ)
 	m.TimeText, m.FullTimeText = formatMailTimes(m.ReceivedAtUnixMs)
 	if snoozeMs > 0 {
 		m.SnoozeUntil = time.UnixMilli(snoozeMs).Format("01-02 15:04")
@@ -77,19 +78,19 @@ func getMessageItem(db *sql.DB, msgID string, includeThread, blockRemoteImages b
 	highRisk := m.SecurityWarning != nil && m.SecurityWarning.Level == "danger"
 	m.RemoteImagesAllowed = (!blockRemoteImages || remAllowInt != 0) && !highRisk
 	if !includeThread {
-		m.Messages = []ThreadMessageDTO{buildSingleThreadMsg(db, m.ID, m.SenderName, m.SenderEmail, m.Recipients, m.Cc, m.FullTimeText, bodyText, bodyHTML, m.RemoteImagesAllowed, false)}
+		m.Messages = []ThreadMessageDTO{buildSingleThreadMsg(db, m.ID, m.SenderName, m.SenderEmail, m.Recipients, m.Cc, m.Bcc, m.FullTimeText, bodyText, bodyHTML, m.RemoteImagesAllowed, false)}
 		m.RawHeaders = ""
 		return m, nil
 	}
 
 	tRows, err := db.Query(`
 		SELECT id, folder, rfc_message_id, raw_blob_sha256,
-		       sender_name, sender_email, to_json, cc_json, sent_at, received_at,
+		       sender_name, sender_email, to_json, cc_json, bcc_json, sent_at, received_at,
 		       body_text, body_html_sanitized, remote_images_allowed, security_json
 		FROM messages WHERE thread_id = ? AND (? = '' OR account_id = ?) ORDER BY sent_at ASC, received_at ASC, rowid ASC
 	`, m.ThreadID, accountID, accountID)
 	if err != nil {
-		m.Messages = []ThreadMessageDTO{buildSingleThreadMsg(db, m.ID, m.SenderName, m.SenderEmail, m.Recipients, m.Cc, m.FullTimeText, bodyText, bodyHTML, m.RemoteImagesAllowed, false)}
+		m.Messages = []ThreadMessageDTO{buildSingleThreadMsg(db, m.ID, m.SenderName, m.SenderEmail, m.Recipients, m.Cc, m.Bcc, m.FullTimeText, bodyText, bodyHTML, m.RemoteImagesAllowed, false)}
 		return m, nil
 	}
 	defer tRows.Close()
@@ -99,7 +100,7 @@ func getMessageItem(db *sql.DB, msgID string, includeThread, blockRemoteImages b
 		var r rawThreadMsgRow
 		if tRows.Scan(
 			&r.id, &r.folder, &r.rfcMsgID, &r.rawBlobSHA,
-			&r.senderName, &r.senderMail, &r.toJSON, &r.ccJSON, &r.sentAt, &r.receivedAt,
+			&r.senderName, &r.senderMail, &r.toJSON, &r.ccJSON, &r.bccJSON, &r.sentAt, &r.receivedAt,
 			&r.bodyText, &r.bodyHTML, &r.allowInt, &r.securityJ,
 		) == nil {
 			rawRows = append(rawRows, r)
@@ -114,7 +115,7 @@ func getMessageItem(db *sql.DB, msgID string, includeThread, blockRemoteImages b
 		msgAllow := (!blockRemoteImages || r.allowInt != 0) && !highRisk && (warning == nil || warning.Level != "danger")
 		list = append(list, buildSingleThreadMsg(
 			db, r.id, r.senderName, r.senderMail,
-			formatAddrJSON(r.toJSON), formatAddrJSON(r.ccJSON),
+			formatAddrJSON(r.toJSON), formatAddrJSON(r.ccJSON), formatAddrJSON(r.bccJSON),
 			fullT, r.bodyText, r.bodyHTML, msgAllow, true,
 		))
 	}
@@ -133,7 +134,7 @@ func decodeSecurityWarning(raw string) *SecurityWarningDTO {
 	return nil
 }
 
-func buildSingleThreadMsg(db *sql.DB, id, sName, sEmail, to, cc, timeTxt, bodyTxt, bodyHTML string, allowRemote, collapsed bool) ThreadMessageDTO {
+func buildSingleThreadMsg(db *sql.DB, id, sName, sEmail, to, cc, bcc, timeTxt, bodyTxt, bodyHTML string, allowRemote, collapsed bool) ThreadMessageDTO {
 	renderedHTML := security.RewriteLegacyColorSchemeHTML(repairLegacyInlineCIDHTML(db, id, bodyHTML))
 	if allowRemote && renderedHTML != "" {
 		renderedHTML = security.RestoreRemoteImagesProxied(renderedHTML, id)
@@ -143,7 +144,7 @@ func buildSingleThreadMsg(db *sql.DB, id, sName, sEmail, to, cc, timeTxt, bodyTx
 		paras = splitParagraphs(mailproto.StripHTMLToText(renderedHTML))
 	}
 	return ThreadMessageDTO{
-		ID: id, SenderName: sName, SenderEmail: sEmail, Recipients: to, Cc: cc,
+		ID: id, SenderName: sName, SenderEmail: sEmail, Recipients: to, Cc: cc, Bcc: bcc,
 		TimeText: timeTxt, BodyParagraphs: paras, BodyHTML: renderedHTML, Collapsed: collapsed,
 	}
 }

@@ -1,0 +1,176 @@
+/* 阅读器头部多收件人折叠胶囊、展开详情列表与限高滚动区 */
+.reader-recipient-summary-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  margin-top: 2px;
+}
+
+.reader-recipient-summary-text {
+  font-size: 12px;
+  color: var(--text-secondary);
+  min-width: 0;
+}
+
+.reader-recipient-summary-text.is-interactive {
+  cursor: pointer;
+}
+
+.reader-recipient-summary-text.is-interactive:hover {
+  color: var(--text-ink);
+}
+
+.reader-recipient-count-pill {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  height: 19px;
+  padding: 0 7px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-default);
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.reader-recipient-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex-shrink: 0;
+  padding: 1px 6px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--brand-accent);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.4;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-fast) var(--ease-standard),
+    border-color var(--dur-fast) var(--ease-standard),
+    color var(--dur-fast) var(--ease-standard);
+}
+
+.reader-recipient-toggle.has-count {
+  padding: 1px 8px;
+  background: var(--bg-selected);
+  border-color: color-mix(in srgb, var(--border-selected) 55%, transparent);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.reader-recipient-toggle:hover {
+  background: var(--bg-selected);
+  border-color: var(--border-selected);
+}
+
+.reader-recipient-toggle:focus-visible {
+  outline: 2px solid var(--brand-accent);
+  outline-offset: 1px;
+}
+
+.thread-detail-headers.reader-detail-headers-wrap {
+  padding: 0;
+}
+
+.reader-detail-headers-scroll {
+  flex: 0 0 auto;
+  max-height: 220px;
+  --scroll-padding: 10px 14px;
+}
+
+.reader-detail-headers-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+}
+
+.reader-header-meta-row {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  align-items: start;
+  gap: 8px;
+  min-width: 0;
+}
+
+:root[lang="en-US"] .reader-header-meta-row {
+  grid-template-columns: 72px minmax(0, 1fr);
+}
+
+.reader-header-meta-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding-top: 2px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.reader-header-meta-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 16px;
+  padding: 0 5px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+  font-size: 10.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.reader-recipient-chip-list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+
+.reader-recipient-chip {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px;
+  max-width: 100%;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-default);
+  font-size: 12px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.reader-recipient-name {
+  color: var(--text-ink);
+  font-weight: 500;
+}
+
+.reader-recipient-email {
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+}
+
+.reader-recipient-empty,
+.reader-security-meta-text {
+  padding-top: 2px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}

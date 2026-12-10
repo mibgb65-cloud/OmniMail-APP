@@ -26,7 +26,7 @@ func loadMessageListItems(db *sql.DB, ids []string, blockRemoteImages bool) ([]M
 
 	rows, err := db.Query(`
 		SELECT m.id, m.thread_id, m.account_id, COALESCE(a.short_tag, ''), COALESCE(a.provider, 'imap'),
-		       m.folder, m.sender_name, m.sender_email, m.to_json, m.cc_json, m.subject, m.snippet,
+		       m.folder, m.sender_name, m.sender_email, m.to_json, m.cc_json, m.bcc_json, m.subject, m.snippet,
 		       m.received_at, m.is_unread, m.is_starred, m.has_attachments, m.has_remote_images, m.remote_images_allowed,
 		       m.snooze_until, m.scheduled_at, m.outbox_error, m.security_json, m.meeting_invite_json, m.otp_json,
 		       CASE WHEN m.ai_summarized != 0 THEN 1 ELSE EXISTS (
@@ -49,12 +49,12 @@ func loadMessageListItems(db *sql.DB, ids []string, blockRemoteImages bool) ([]M
 	var attMsgIDs []any
 	for rows.Next() {
 		var m MailItemDTO
-		var toJ, ccJ, secJ, icsJ, otpJ string
+		var toJ, ccJ, bccJ, secJ, icsJ, otpJ string
 		var unreadInt, starInt, hasAttInt, remImgInt, remAllowInt, aiSumInt int
 		var snoozeMs, schedMs int64
 		if err := rows.Scan(
 			&m.ID, &m.ThreadID, &m.AccountID, &m.AccountTag, &m.Provider,
-			&m.Folder, &m.SenderName, &m.SenderEmail, &toJ, &ccJ, &m.Subject, &m.Snippet,
+			&m.Folder, &m.SenderName, &m.SenderEmail, &toJ, &ccJ, &bccJ, &m.Subject, &m.Snippet,
 			&m.ReceivedAtUnixMs, &unreadInt, &starInt, &hasAttInt, &remImgInt, &remAllowInt,
 			&snoozeMs, &schedMs, &m.OutboxError, &secJ, &icsJ, &otpJ, &aiSumInt,
 		); err != nil {
@@ -68,6 +68,7 @@ func loadMessageListItems(db *sql.DB, ids []string, blockRemoteImages bool) ([]M
 		m.AvatarTone = avatarTones[int(hashStr(m.SenderEmail))%len(avatarTones)]
 		m.Recipients = formatAddrJSON(toJ)
 		m.Cc = formatAddrJSON(ccJ)
+		m.Bcc = formatAddrJSON(bccJ)
 		m.TimeText, m.FullTimeText = formatMailTimes(m.ReceivedAtUnixMs)
 		if snoozeMs > 0 {
 			m.SnoozeUntil = time.UnixMilli(snoozeMs).Format("01-02 15:04")
@@ -83,7 +84,7 @@ func loadMessageListItems(db *sql.DB, ids []string, blockRemoteImages bool) ([]M
 		m.Attachments = []AttachmentDTO{}
 		m.Messages = []ThreadMessageDTO{{
 			ID: m.ID, SenderName: m.SenderName, SenderEmail: m.SenderEmail,
-			Recipients: m.Recipients, Cc: m.Cc, TimeText: m.FullTimeText,
+			Recipients: m.Recipients, Cc: m.Cc, Bcc: m.Bcc, TimeText: m.FullTimeText,
 			BodyParagraphs: splitParagraphs(m.Snippet),
 		}}
 		if hasAttInt != 0 {

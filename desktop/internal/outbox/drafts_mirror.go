@@ -81,10 +81,9 @@ func upsertDraftPreviewMessage(db *sql.DB, draft ComposeDraftState, nowMs int64)
 	snippet := mailproto.MakeSnippet(draft.Body, draft.BodyHTML, 120)
 	htmlBody := sanitizeJobHTML(draft.Body, draft.BodyHTML)
 	digest := mailsignal.ComputeDigest(senderEmail, snippet, "", draft.Body, htmlBody)
-	toAddrs := stringsToEmailAddrs(draft.To)
-	ccAddrs := stringsToEmailAddrs(draft.Cc)
-	toJ, _ := json.Marshal(toAddrs)
-	ccJ, _ := json.Marshal(ccAddrs)
+	toJ, _ := json.Marshal(stringsToEmailAddrs(draft.To))
+	ccJ, _ := json.Marshal(stringsToEmailAddrs(draft.Cc))
+	bccJ, _ := json.Marshal(stringsToEmailAddrs(draft.Bcc))
 	hasAtt := 0
 	if len(draft.Attachments) > 0 {
 		hasAtt = 1
@@ -105,16 +104,16 @@ func upsertDraftPreviewMessage(db *sql.DB, draft ComposeDraftState, nowMs int64)
 
 	if _, err := tx.Exec(`
 		INSERT INTO messages (
-			id, account_id, thread_id, folder, sender_name, sender_email, to_json, cc_json,
+			id, account_id, thread_id, folder, sender_name, sender_email, to_json, cc_json, bcc_json,
 			subject, snippet, body_text, body_html_sanitized, sent_at, received_at,
 			is_unread, is_starred, has_attachments, size_bytes
-		) VALUES (?, ?, ?, 'drafts', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, ?, ?)
+		) VALUES (?, ?, ?, 'drafts', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, ?, ?)
 		ON CONFLICT(id) DO UPDATE SET
 			account_id=excluded.account_id, folder='drafts', snooze_until=0, sender_name=excluded.sender_name, sender_email=excluded.sender_email,
-			to_json=excluded.to_json, cc_json=excluded.cc_json, subject=excluded.subject, snippet=excluded.snippet,
+			to_json=excluded.to_json, cc_json=excluded.cc_json, bcc_json=excluded.bcc_json, subject=excluded.subject, snippet=excluded.snippet,
 			body_text=excluded.body_text, body_html_sanitized=excluded.body_html_sanitized, raw_headers=excluded.raw_headers,
 			sent_at=excluded.sent_at, received_at=excluded.received_at, has_attachments=excluded.has_attachments, size_bytes=excluded.size_bytes
-	`, msgID, draft.AccountID, tid, senderName, senderEmail, string(toJ), string(ccJ),
+	`, msgID, draft.AccountID, tid, senderName, senderEmail, string(toJ), string(ccJ), string(bccJ),
 		subj, snippet, draft.Body, htmlBody, nowMs, nowMs, hasAtt, int64(len(draft.Body))); err != nil {
 		return
 	}
@@ -155,9 +154,12 @@ func appendUniqueRecipient(list []string, item string) []string {
 func stringsToEmailAddrs(items []string) []mailproto.EmailAddress {
 	out := make([]mailproto.EmailAddress, 0, len(items))
 	for _, s := range items {
-		s = strings.TrimSpace(s)
-		if s != "" {
-			out = append(out, mailproto.EmailAddress{Email: s})
+		if s = strings.TrimSpace(s); s != "" {
+			if parsed := mailproto.ParseAddressHeader(s, ""); len(parsed) > 0 {
+				out = append(out, parsed...)
+			} else {
+				out = append(out, mailproto.EmailAddress{Email: s})
+			}
 		}
 	}
 	return out

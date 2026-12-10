@@ -1,8 +1,9 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useI18n } from "../../i18n";
 import { contactApi } from "../../services/backendClient";
 import { isWailsDesktop } from "../../state/storageHelpers";
 import type { ContactItem } from "../../types/workspace";
+import { splitRecipientTokens } from "../../utils/recipientList";
 import { Icon } from "../common/Icon";
 import { Tooltip } from "../common/Tooltip";
 
@@ -28,7 +29,16 @@ export function RecipientInputRow({
   const { t } = useI18n();
   const [text, setText] = useState("");
   const [remoteSuggestions, setRemoteSuggestions] = useState<ContactItem[]>([]);
+  const chipsRef = useRef<HTMLDivElement | null>(null);
+  const prevLenRef = useRef(values.length);
   const query = text.trim().toLowerCase();
+
+  useEffect(() => {
+    if (values.length > prevLenRef.current && chipsRef.current) {
+      chipsRef.current.scrollTop = chipsRef.current.scrollHeight;
+    }
+    prevLenRef.current = values.length;
+  }, [values.length]);
 
   useEffect(() => {
     if (!query || !isWailsDesktop()) return;
@@ -60,17 +70,24 @@ export function RecipientInputRow({
           .slice(0, 6);
 
   const commitValue = (val: string) => {
-    const clean = val.trim();
-    if (!clean) return;
-    if (!values.includes(clean)) onChange([...values, clean]);
+    const tokens = splitRecipientTokens(val);
+    if (tokens.length === 0) return;
+    const next = [...values];
+    for (const tk of tokens) {
+      if (!next.includes(tk)) next.push(tk);
+    }
+    if (next.length !== values.length) onChange(next);
     setText("");
     setRemoteSuggestions([]);
   };
 
   return (
-    <div className="compose-row" style={{ position: "relative" }}>
+    <div
+      className="compose-row compose-row-recipients"
+      style={{ position: "relative" }}
+    >
       <span className="compose-row-label">{label}</span>
-      <div className="recipient-chips">
+      <div ref={chipsRef} className="recipient-chips">
         {values.map((token) => {
           const invalid = !isValidEmailToken(token);
           return (
@@ -80,7 +97,7 @@ export function RecipientInputRow({
               placement="top"
             >
               <span className={`recipient-chip${invalid ? " invalid" : ""}`}>
-                <span>{token}</span>
+                <span className="recipient-chip-text">{token}</span>
                 <button
                   type="button"
                   aria-label={t("compose.removeRecipientAria", { token })}
@@ -96,6 +113,13 @@ export function RecipientInputRow({
           type="text"
           value={text}
           onChange={(e) => setText(e.target.value)}
+          onPaste={(e) => {
+            const pasted = e.clipboardData?.getData("text") ?? "";
+            if (/[,;\r\n]/.test(pasted)) {
+              e.preventDefault();
+              commitValue(text.trim() ? `${text}, ${pasted}` : pasted);
+            }
+          }}
           onKeyDown={(e) => {
             if (e.key === "Enter" || e.key === ",") {
               e.preventDefault();

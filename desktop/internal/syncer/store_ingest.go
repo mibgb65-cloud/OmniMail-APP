@@ -109,18 +109,19 @@ func IngestMessage(db *sql.DB, blobs *storage.BlobStore, hooks PipelineHooks, in
 
 	toJ, _ := json.Marshal(in.Parsed.To)
 	ccJ, _ := json.Marshal(in.Parsed.Cc)
+	bccJ, _ := json.Marshal(in.Parsed.Bcc)
 	refsJ, _ := json.Marshal(in.Parsed.References)
 	_, err = tx.Exec(`
 		INSERT INTO messages (
 			id, account_id, thread_id, remote_mailbox_id, remote_uid, rfc_message_id, in_reply_to, references_json,
-			folder, sender_name, sender_email, to_json, cc_json, subject, snippet, body_text, body_html_sanitized,
+			folder, sender_name, sender_email, to_json, cc_json, bcc_json, subject, snippet, body_text, body_html_sanitized,
 			raw_blob_sha256, raw_headers, sent_at, received_at, is_unread, is_starred, has_attachments,
 			has_remote_images, security_json, meeting_invite_json, size_bytes, remote_msg_id, remote_blob_id, remote_thread_id
-		) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+		) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 	`,
 		msgID, in.AccountID, tid, in.RemoteMailboxID, in.RemoteUID, rfcClean,
 		strings.Trim(in.Parsed.InReplyTo, "<>"), string(refsJ), finalFolder,
-		in.Parsed.Sender.Name, in.Parsed.Sender.Email, string(toJ), string(ccJ),
+		in.Parsed.Sender.Name, in.Parsed.Sender.Email, string(toJ), string(ccJ), string(bccJ),
 		in.Parsed.Subject, snippet, in.Parsed.BodyText, sanitizedHTML,
 		rawSHA, in.Parsed.RawHeaders, sentMs, recvMs, unreadInt, starInt, boolToInt(len(attNames) > 0),
 		boolToInt(hasRemoteImg), decision.SecurityJSON, decision.MeetingJSON, in.SizeBytes,

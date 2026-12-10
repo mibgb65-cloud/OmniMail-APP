@@ -11,6 +11,7 @@ type rawThreadMsgRow struct {
 	senderMail string
 	toJSON     string
 	ccJSON     string
+	bccJSON    string
 	sentAt     int64
 	receivedAt int64
 	bodyText   string

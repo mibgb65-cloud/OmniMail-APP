@@ -27,6 +27,7 @@ type ThreadMessageDTO struct {
 	SenderEmail    string   `json:"senderEmail"`
 	Recipients     string   `json:"recipients"`
 	Cc             string   `json:"cc,omitempty"`
+	Bcc            string   `json:"bcc,omitempty"`
 	TimeText       string   `json:"timeText"`
 	BodyParagraphs []string `json:"bodyParagraphs"`
 	BodyHTML       string   `json:"bodyHtml,omitempty"`
@@ -82,6 +83,7 @@ type MailItemDTO struct {
 	AvatarTone          string              `json:"avatarTone"`
 	Recipients          string              `json:"recipients"`
 	Cc                  string              `json:"cc,omitempty"`
+	Bcc                 string              `json:"bcc,omitempty"`
 	Subject             string              `json:"subject"`
 	Snippet             string              `json:"snippet"`
 	TimeText            string              `json:"timeText"`
