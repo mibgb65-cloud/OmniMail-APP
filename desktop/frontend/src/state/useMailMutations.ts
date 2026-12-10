@@ -1,6 +1,7 @@
 import { useCallback, type Dispatch, type SetStateAction } from "react";
 import { mailApi } from "../services/backendClient";
 import type { FolderId, MailItem, MarkAllReadScope } from "../types/mail";
+import { notifyDraftMailIdsEvicted } from "./draftEviction";
 import { openedUnreadId } from "./mailReadingPolicy";
 import { isWailsDesktop } from "./storageHelpers";
 
@@ -47,6 +48,7 @@ export function useMailMutations(
 
   const moveMails = useCallback(
     (mailIds: string[], target: FolderId, extra?: Partial<MailItem>) => {
+      if (target !== "drafts") notifyDraftMailIdsEvicted(mailIds);
       setMails((prev) =>
         isWailsDesktop() && target !== activeFolder
           ? prev.filter((m) => !mailIds.includes(m.id))
@@ -64,6 +66,7 @@ export function useMailMutations(
 
   const permanentDelete = useCallback(
     (mailIds: string[]) => {
+      notifyDraftMailIdsEvicted(mailIds);
       setMails((prev) => prev.filter((m) => !mailIds.includes(m.id)));
       setCheckedIds((prev) => prev.filter((id) => !mailIds.includes(id)));
       void mailApi.deletePermanently(mailIds).then(() => refreshCounts());
@@ -72,10 +75,13 @@ export function useMailMutations(
   );
 
   const emptyTrash = useCallback(() => {
+    notifyDraftMailIdsEvicted(
+      mails.filter((m) => m.folder === "trash").map((m) => m.id),
+    );
     setMails((prev) => prev.filter((m) => m.folder !== "trash"));
     setCheckedIds([]);
     void mailApi.emptyTrash().then(() => refreshCounts());
-  }, [refreshCounts, setCheckedIds, setMails]);
+  }, [mails, refreshCounts, setCheckedIds, setMails]);
 
   const updateMail = useCallback(
     (id: string, patch: Partial<MailItem>) =>

@@ -26,8 +26,8 @@ func resolveTrustedNpmCommand() (string, []string, bool) {
 		}
 	}
 	if runtime.GOOS != "windows" {
-		if p, err := exec.LookPath("npm"); err == nil && filepath.IsAbs(p) {
-			return filepath.Clean(p), nil, true
+		if p, err := ResolveTrustedBinary("", "npm"); err == nil {
+			return p, nil, true
 		}
 	}
 	return "", nil, false

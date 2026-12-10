@@ -17,6 +17,10 @@ var reSubjectPrefix = regexp.MustCompile(`^(?i:\s*(?:re|fwd|fw|回复|答复|转
 
 func GetDraft(db *sql.DB, draftID string) (ComposeDraftState, error) {
 	cleanID := strings.TrimPrefix(strings.TrimSpace(draftID), "draftmsg-")
+	var msgFolder string
+	if err := db.QueryRow(`SELECT folder FROM messages WHERE id = ?`, DraftMessageID(cleanID)).Scan(&msgFolder); err == nil && msgFolder != "drafts" {
+		return ComposeDraftState{}, apperr.New(apperr.CodeNotFound, "草稿已移出草稿箱")
+	}
 	var d ComposeDraftState
 	var lockedInt int
 	var toJ, ccJ, bccJ, attJ, calJ string
@@ -58,7 +62,12 @@ func GetDraft(db *sql.DB, draftID string) (ComposeDraftState, error) {
 }
 
 func ListDrafts(db *sql.DB) ([]ComposeDraftState, error) {
-	rows, err := db.Query(`SELECT id FROM drafts ORDER BY updated_at DESC LIMIT 200`)
+	rows, err := db.Query(`
+		SELECT d.id FROM drafts d
+		JOIN messages m ON m.id = 'draftmsg-' || d.id
+		WHERE m.folder = 'drafts'
+		ORDER BY d.updated_at DESC LIMIT 200
+	`)
 	if err != nil {
 		return nil, err
 	}

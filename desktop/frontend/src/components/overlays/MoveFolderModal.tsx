@@ -15,9 +15,20 @@ const TARGET_FOLDERS: Array<{
   { id: "trash", labelKey: "sidebar.trash", icon: "trash" },
 ];
 
+const DRAFT_RESTORE_FOLDER: {
+  id: FolderId;
+  labelKey: TranslationKey;
+  icon: IconName;
+} = { id: "drafts", labelKey: "sidebar.drafts", icon: "documentText" };
+
 export function MoveFolderModal({ mailIds }: { mailIds: string[] }) {
   const { workspace, mailStore, toastStore } = useApp();
   const { t } = useI18n();
+  const isLocalDraftBatch =
+    mailIds.length > 0 && mailIds.every((id) => id.startsWith("draftmsg-"));
+  const folders = isLocalDraftBatch
+    ? [DRAFT_RESTORE_FOLDER, ...TARGET_FOLDERS]
+    : TARGET_FOLDERS;
 
   return (
     <ModalShell
@@ -26,7 +37,7 @@ export function MoveFolderModal({ mailIds }: { mailIds: string[] }) {
       maxWidth={420}
       onClose={() => workspace.setOverlay({ type: "none" })}
     >
-      {TARGET_FOLDERS.map((item) => {
+      {folders.map((item) => {
         const label = t(item.labelKey);
         return (
           <button

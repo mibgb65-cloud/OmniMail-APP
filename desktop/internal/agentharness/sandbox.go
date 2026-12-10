@@ -75,6 +75,11 @@ func ResolveTrustedBinary(overridePath string, baseName string) (string, error) 
 		}
 		return filepath.Clean(path), nil
 	}
+	if runtime.GOOS != "windows" {
+		if path, ok := resolveUnixFallbackBinary(runtime.GOOS, resolveRealUserHomeDir(), baseName, os.Stat); ok {
+			return path, nil
+		}
+	}
 	return "", ErrMissingExecutable
 }
 
@@ -127,8 +132,14 @@ func DisplayBinaryPath(resolvedBin string) string {
 
 func BuildSanitizedEnv(extra ...string) []string {
 	env := make([]string, 0, 28+len(extra))
+	if pathVal, hasPath := os.LookupEnv("PATH"); hasPath || runtime.GOOS != "windows" {
+		resolvedPath := buildChildEnvPath(runtime.GOOS, pathVal, resolveRealUserHomeDir())
+		if resolvedPath != "" || hasPath {
+			env = append(env, "PATH="+resolvedPath)
+		}
+	}
 	for _, key := range []string{
-		"PATH", "HOME", "USER", "LOGNAME", "USERPROFILE", "USERNAME", "SystemRoot", "WINDIR",
+		"HOME", "USER", "LOGNAME", "USERPROFILE", "USERNAME", "SystemRoot", "WINDIR",
 		"APPDATA", "LOCALAPPDATA", "PROGRAMDATA", "TEMP", "TMP", "TMPDIR", "LANG", "LC_ALL",
 		"XDG_CONFIG_HOME", "XDG_STATE_HOME", "XDG_DATA_HOME", "XDG_RUNTIME_DIR",
 		"DBUS_SESSION_BUS_ADDRESS", "SSL_CERT_FILE", "SSL_CERT_DIR", "HTTPS_PROXY", "HTTP_PROXY",
