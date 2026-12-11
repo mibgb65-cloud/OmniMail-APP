@@ -5,6 +5,10 @@ import type {
   ChatGroupSuggestion,
 } from "../types/chat";
 import type { ComposeDraftState } from "../types/settings";
+import {
+  formatRecipientDisplay,
+  validateRecipientTokens,
+} from "../utils/replyTarget";
 import type { CapsuleScheduleItem } from "./useChatCapsuleMedia";
 import type { useComposeStore } from "./useComposeStore";
 import type { FullSendPayload } from "./useSendMailAction";
@@ -17,20 +21,27 @@ export function resolveChatComposeTargets(
   newTopicSubject: string,
 ): { to: string[]; cc: string[]; subject: string } {
   if (!detail) return { to: [], cc: [], subject: "" };
-  const to =
+  const rawTo =
     detail.conversation.kind === "group"
       ? detail.participants
           .filter((p) => !p.isSelf && p.email)
-          .map((p) => `${p.name} <${p.email}>`)
+          .map((p) => formatRecipientDisplay(p.name, p.email))
+          .filter(Boolean)
       : anchorBubble?.direction === "in" && anchorBubble.senderEmail
-        ? [`${anchorBubble.senderName} <${anchorBubble.senderEmail}>`]
+        ? [
+            formatRecipientDisplay(
+              anchorBubble.senderName,
+              anchorBubble.senderEmail,
+            ),
+          ].filter(Boolean)
         : [
-            `${detail.conversation.displayName} <${detail.conversation.primaryEmail}>`,
-          ];
-  const cc = ccInput
-    .split(/[,;，]/)
-    .map((s) => s.trim())
-    .filter((s) => s.includes("@"));
+            formatRecipientDisplay(
+              detail.conversation.displayName,
+              detail.conversation.primaryEmail,
+            ),
+          ].filter(Boolean);
+  const to = validateRecipientTokens(rawTo).valid;
+  const cc = validateRecipientTokens(ccInput.replace(/，/g, ",")).valid;
   const baseSub =
     anchorBubble?.normalizedTopic ||
     detail.conversation.latestSubject ||

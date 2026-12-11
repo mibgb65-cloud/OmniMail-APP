@@ -119,26 +119,25 @@ func populateReplyOrForwardDraft(db *sql.DB, settings config.AppSettings, origMa
 		draft.Subject = "Re: " + cleanSub
 	}
 
-	replyTarget := extractHeaderValue(rawHeaders, "Reply-To")
-	if replyTarget == "" {
-		replyTarget = formatAddrDisplay(senderName, senderEmail)
-	}
+	replyTargets := mailproto.FormatReplyTargetList(mailproto.ResolveReplyTargets(rawHeaders, senderName, senderEmail))
 	if mode == "reply" {
-		draft.To = []string{replyTarget}
+		if len(mailproto.ParseValidRecipients(draft.To)) == 0 {
+			draft.To = replyTargets
+		}
 	} else if mode == "reply-all" {
 		var origTo, origCc []mailproto.EmailAddress
 		_ = json.Unmarshal([]byte(toJ), &origTo)
 		_ = json.Unmarshal([]byte(ccJ), &origCc)
-		toSet := []string{replyTarget}
+		toSet := append([]string{}, replyTargets...)
 		for _, a := range origTo {
-			if !strings.EqualFold(a.Email, selfEmail) && a.Email != "" {
-				toSet = appendUniqueRecipient(toSet, formatAddrDisplay(a.Name, a.Email))
+			if !strings.EqualFold(a.Email, selfEmail) && mailproto.IsValidEmailAddress(a.Email) {
+				toSet = appendUniqueRecipient(toSet, mailproto.FormatRecipientDisplay(a.Name, a.Email))
 			}
 		}
-		var ccSet []string
+		ccSet := make([]string, 0, len(origCc))
 		for _, a := range origCc {
-			if !strings.EqualFold(a.Email, selfEmail) && a.Email != "" {
-				ccSet = appendUniqueRecipient(ccSet, formatAddrDisplay(a.Name, a.Email))
+			if !strings.EqualFold(a.Email, selfEmail) && mailproto.IsValidEmailAddress(a.Email) {
+				ccSet = appendUniqueRecipient(ccSet, mailproto.FormatRecipientDisplay(a.Name, a.Email))
 			}
 		}
 		draft.To = toSet

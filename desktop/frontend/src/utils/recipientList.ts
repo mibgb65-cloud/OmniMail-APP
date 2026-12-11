@@ -81,7 +81,11 @@ function splitAddressString(raw: string): string[] {
       continue;
     }
     if (pendingNameParts.length > 0) {
-      merged.push(`${pendingNameParts.join(", ")}, ${seg}`);
+      if (seg.includes("<") && seg.includes(">")) {
+        merged.push(`${pendingNameParts.join(", ")}, ${seg}`);
+      } else {
+        merged.push(...pendingNameParts, seg);
+      }
       pendingNameParts = [];
     } else {
       merged.push(seg);

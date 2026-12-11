@@ -54,11 +54,9 @@ func BuildRFC5322(in BuildMessageInput) (*BuiltMessage, error) {
 	if !strings.Contains(fromAddr, "@") {
 		return nil, apperr.New(apperr.CodeInvalidInput, "发件人邮箱地址无效")
 	}
-	toList := parseRecipientStrings(in.To)
-	ccList := parseRecipientStrings(in.Cc)
-	bccList := parseRecipientStrings(in.Bcc)
-	if len(toList)+len(ccList)+len(bccList) == 0 {
-		return nil, apperr.New(apperr.CodeInvalidInput, "请至少填写一位有效收件人")
+	toList, ccList, bccList, err := ValidateOutgoingRecipients(in.To, in.Cc, in.Bcc)
+	if err != nil {
+		return nil, err
 	}
 
 	domain := fromAddr[strings.LastIndexByte(fromAddr, '@')+1:]

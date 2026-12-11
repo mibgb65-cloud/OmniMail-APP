@@ -122,16 +122,6 @@ func upsertDraftPreviewMessage(db *sql.DB, draft ComposeDraftState, nowMs int64)
 	}
 }
 
-func extractHeaderValue(rawHeaders, key string) string {
-	prefix := strings.ToLower(key) + ":"
-	for _, line := range strings.Split(strings.ReplaceAll(rawHeaders, "\r\n", "\n"), "\n") {
-		if strings.HasPrefix(strings.ToLower(strings.TrimSpace(line)), prefix) {
-			return strings.TrimSpace(line[strings.IndexByte(line, ':')+1:])
-		}
-	}
-	return ""
-}
-
 func formatAddrDisplay(name, email string) string {
 	email = strings.TrimSpace(email)
 	name = strings.TrimSpace(name)
@@ -142,13 +132,24 @@ func formatAddrDisplay(name, email string) string {
 }
 
 func appendUniqueRecipient(list []string, item string) []string {
-	low := strings.ToLower(item)
+	item = strings.TrimSpace(item)
+	if item == "" {
+		return list
+	}
+	key := recipientDedupKey(item)
 	for _, x := range list {
-		if strings.ToLower(x) == low {
+		if recipientDedupKey(x) == key {
 			return list
 		}
 	}
 	return append(list, item)
+}
+
+func recipientDedupKey(raw string) string {
+	if parsed := mailproto.ParseValidRecipients([]string{raw}); len(parsed) > 0 {
+		return strings.ToLower(strings.TrimSpace(parsed[0].Address))
+	}
+	return strings.ToLower(strings.TrimSpace(raw))
 }
 
 func stringsToEmailAddrs(items []string) []mailproto.EmailAddress {

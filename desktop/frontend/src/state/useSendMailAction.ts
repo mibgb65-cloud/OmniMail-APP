@@ -3,6 +3,7 @@ import { t } from "../i18n";
 import { composeApi, parseBackendError } from "../services/backendClient";
 import type { EmailAccount } from "../types/account";
 import type { ComposeDraftState } from "../types/settings";
+import { validateRecipientTokens } from "../utils/replyTarget";
 import { createSentMailItem, type SendMailPayload } from "./mailFactory";
 import { isWailsDesktop } from "./storageHelpers";
 import type { useComposeStore } from "./useComposeStore";
@@ -23,6 +24,18 @@ export function useSendMailAction(
 ) {
   return useCallback(
     (payload: FullSendPayload) => {
+      const recipientsCheck = validateRecipientTokens([
+        ...(payload.draft?.to ?? payload.to ?? []),
+        ...(payload.draft?.cc ?? payload.cc ?? []),
+        ...(payload.draft?.bcc ?? []),
+      ]);
+      if (recipientsCheck.valid.length === 0) {
+        toastStore.pushToast({
+          tone: "warning",
+          title: t("compose.invalidRecipientAddress"),
+        });
+        return;
+      }
       const account =
         accounts.find((a) => a.id === payload.accountId) ?? accounts[0];
       if (!isWailsDesktop()) {
@@ -68,6 +81,7 @@ export function useSendMailAction(
             if (!init) return;
             targetDraft = {
               ...init,
+              to: payload.to.length ? payload.to : init.to,
               cc: payload.cc?.length ? payload.cc : init.cc,
               body: payload.body,
               subject: payload.subject,

@@ -5,8 +5,40 @@ import (
 	"time"
 
 	"omnimail/internal/apperr"
+	"omnimail/internal/mailproto"
 	"omnimail/internal/profilemgr"
 )
+
+// prepareDraftForSend 在落盘草稿与入队发件箱前统一校验发件身份锁和收件人有效性。
+func prepareDraftForSend(sess *profilemgr.Session, req SendDraftRequest) (ComposeDraftState, error) {
+	if req.Draft != nil {
+		cp := *req.Draft
+		if req.DraftID != "" {
+			cp.ID = req.DraftID
+		}
+		if req.UnlockIdentity {
+			cp.UnlockIdentity = true
+		}
+		if err := VerifyDraftIdentityLock(sess.DB, cp.ID, cp.AccountID, cp.UnlockIdentity); err != nil {
+			return ComposeDraftState{}, err
+		}
+		if _, _, _, err := mailproto.ValidateOutgoingRecipients(cp.To, cp.Cc, cp.Bcc); err != nil {
+			return ComposeDraftState{}, err
+		}
+		return SaveDraft(sess.DB, cp)
+	}
+	draft, err := GetDraft(sess.DB, req.DraftID)
+	if err != nil {
+		return ComposeDraftState{}, err
+	}
+	if err := VerifyDraftIdentityLock(sess.DB, draft.ID, draft.AccountID, req.UnlockIdentity); err != nil {
+		return ComposeDraftState{}, err
+	}
+	if _, _, _, err := mailproto.ValidateOutgoingRecipients(draft.To, draft.Cc, draft.Bcc); err != nil {
+		return ComposeDraftState{}, err
+	}
+	return draft, nil
+}
 
 // UndoSend 在 undo_pending 窗口内原子取消发送并还原回草稿状态（零网络请求）。
 func (s *Scheduler) UndoSend(sess *profilemgr.Session, jobID string) (ComposeDraftState, error) {
