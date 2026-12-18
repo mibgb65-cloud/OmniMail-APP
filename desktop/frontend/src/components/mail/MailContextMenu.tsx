@@ -90,7 +90,22 @@ export function MailContextMenu({ state, onClose }: MailContextMenuProps) {
       label: t("mailList.ctxMoveToFolder"),
       icon: "folder",
       onSelect: () =>
-        workspace.setOverlay({ type: "move-folder", mailIds: [mail.id] }),
+        workspace.setOverlay({
+          type: "move-folder",
+          mailIds: mailStore.checkedIds.includes(mail.id)
+            ? mailStore.checkedIds
+            : [mail.id],
+        }),
+    },
+    {
+      label: t("folders.quick"),
+      icon: "rule",
+      disabled: !mail.senderEmail,
+      onSelect: () =>
+        workspace.setOverlay({
+          type: "rule-editor",
+          seed: { accountId: mail.accountId, sender: mail.senderEmail },
+        }),
     },
     { type: "divider" },
     {

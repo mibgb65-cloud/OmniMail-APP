@@ -105,7 +105,7 @@ export function usePaletteCommands(
           ? t("overlays.cmdAiHideTitle")
           : t("overlays.cmdAiShowTitle"),
         hint: t("overlays.cmdAiHint"),
-        shortcut: "Alt A",
+        shortcut: "Ctrl J",
         run: closeRun(() => aiStore.setAiOpen((v) => !v)),
       },
       {

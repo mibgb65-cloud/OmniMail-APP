@@ -1,3 +1,4 @@
+import { Button } from "../ui/button";
 import { useI18n } from "../../i18n";
 import { useApp } from "../../state/AppContext";
 import { Icon } from "../common/Icon";
@@ -39,8 +40,8 @@ export function ComposeSignatureButton({ aiBusy }: { aiBusy?: boolean }) {
 
   return (
     <Tooltip label={label}>
-      <button
-        type="button"
+      <Button
+        variant="plain"
         disabled={aiBusy}
         className={`compose-fmt-btn${hasSigBlock ? " active" : ""}`}
         aria-label={label}
@@ -49,7 +50,7 @@ export function ComposeSignatureButton({ aiBusy }: { aiBusy?: boolean }) {
         onClick={handleClick}
       >
         <Icon name="pen" size={14} />
-      </button>
+      </Button>
     </Tooltip>
   );
 }

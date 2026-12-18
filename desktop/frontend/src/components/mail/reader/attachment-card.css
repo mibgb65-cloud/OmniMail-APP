@@ -1,0 +1,108 @@
+.attachment-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  min-width: 0;
+}
+
+.attachment-card {
+  container: attachment / inline-size;
+  flex: 1 1 310px;
+  max-width: 100%;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-default);
+}
+
+.attachment-card:hover {
+  border-color: var(--border-strong);
+}
+
+.attachment-open {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  text-align: start;
+  flex: 1 1 125px;
+}
+.attachment-open .truncate {
+  display: block;
+}
+.attachment-open[aria-busy="true"] {
+  cursor: progress;
+}
+.attachment-icon {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  display: inline-grid;
+  place-items: center;
+  border-radius: var(--radius-sm);
+  background: var(--bg-selected);
+  color: var(--brand-accent);
+}
+.attachment-card[data-att-phase="just-ready"] .attachment-icon {
+  color: var(--status-success);
+}
+.attachment-details {
+  min-width: 0;
+  flex: 1;
+  color: var(--text-muted);
+  font-size: var(--ui-text-sm);
+}
+.attachment-details strong {
+  color: var(--text-ink);
+  font-size: var(--ui-text-md);
+  font-weight: 600;
+}
+.attachment-actions {
+  margin-inline-start: auto;
+  display: flex;
+  flex: none;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+}
+.attachment-actions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: var(--ui-control-sm);
+  padding: 0 9px;
+  color: var(--text-secondary);
+  font-size: var(--ui-text-sm);
+  font-weight: 500;
+  white-space: nowrap;
+  border-radius: var(--radius-sm);
+}
+.attachment-actions button:is(:hover, :focus-visible):not(:disabled) {
+  background: var(--bg-subtle);
+  color: var(--text-ink);
+}
+.attachment-actions button[data-added="true"] {
+  color: var(--brand-accent);
+}
+@container attachment (width > 540px) {
+  .attachment-actions .agent-add-reference {
+    min-width: calc(6.5em + 38px);
+  }
+}
+@container attachment (width <= 540px) {
+  .attachment-actions button {
+    width: var(--ui-control-sm);
+    padding: 0;
+  }
+  .attachment-actions button > span {
+    display: none;
+  }
+}

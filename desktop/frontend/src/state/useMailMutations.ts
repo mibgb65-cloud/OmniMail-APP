@@ -46,7 +46,7 @@ export function useMailMutations(
     [refreshCounts, rememberRead, setMails],
   );
 
-  const moveMails = useCallback(
+  const applyMove = useCallback(
     (mailIds: string[], target: FolderId, extra?: Partial<MailItem>) => {
       if (target !== "drafts") notifyDraftMailIdsEvicted(mailIds);
       setMails((prev) =>
@@ -57,11 +57,24 @@ export function useMailMutations(
             ),
       );
       setCheckedIds((prev) => prev.filter((id) => !mailIds.includes(id)));
-      if (target !== "snoozed") {
-        void mailApi.moveToFolder(mailIds, target).then(() => refreshCounts());
-      }
     },
-    [activeFolder, refreshCounts, setCheckedIds, setMails],
+    [activeFolder, setCheckedIds, setMails],
+  );
+  const moveMails = useCallback(
+    (ids: string[], target: FolderId, extra?: Partial<MailItem>) => {
+      applyMove(ids, target, extra);
+      if (target !== "snoozed")
+        void mailApi.moveToFolder(ids, target).then(() => refreshCounts());
+    },
+    [applyMove, refreshCounts],
+  );
+  const moveToFolder = useCallback(
+    async (ids: string[], target: FolderId) => {
+      await mailApi.moveToFolder(ids, target);
+      applyMove(ids, target);
+      void refreshCounts();
+    },
+    [applyMove, refreshCounts],
   );
 
   const permanentDelete = useCallback(
@@ -133,6 +146,7 @@ export function useMailMutations(
     toggleStar,
     markRead,
     moveMails,
+    moveToFolder,
     permanentDelete,
     emptyTrash,
     updateMail,

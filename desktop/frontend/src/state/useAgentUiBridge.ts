@@ -72,15 +72,18 @@ export function useAgentUiBridge(deps: {
 
   const getWorkspaceSnapshot = useCallback(() => {
     const cur = depsRef.current;
+    const inChat = cur.screen === "mail" && cur.mailViewMode === "chat";
     return {
-      screen:
-        cur.screen === "mail" && cur.mailViewMode === "chat"
-          ? "chat"
-          : cur.screen,
-      activeFolder: cur.activeFolder,
-      selectedMailId: cur.selectedMailId ?? "",
-      selectedPeerEmail,
-      selectedCalendarDate,
+      screen: inChat ? "chat" : cur.screen,
+      profileId: cur.activeProfileId,
+      activeFolder: cur.screen === "mail" ? cur.activeFolder : "",
+      selectedMailId:
+        cur.screen === "mail" && !inChat ? (cur.selectedMailId ?? "") : "",
+      selectedPeerEmail: inChat ? selectedPeerEmail : "",
+      selectedCalendarDate:
+        cur.screen === "calendar" || cur.screen === "todo"
+          ? selectedCalendarDate
+          : "",
     };
   }, [selectedCalendarDate, selectedPeerEmail]);
 
@@ -185,5 +188,7 @@ export function useAgentUiBridge(deps: {
     highlightedIdSet,
     clearHighlight,
     getWorkspaceSnapshot,
+    selectedPeerEmail,
+    selectedCalendarDate,
   };
 }

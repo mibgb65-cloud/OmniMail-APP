@@ -57,7 +57,7 @@ func (s *Scheduler) UndoSend(sess *profilemgr.Session, jobID string) (ComposeDra
 	_ = sess.DB.QueryRow(`SELECT account_id, draft_id, message_id FROM outbox_jobs WHERE id=?`, jobID).Scan(&accID, &draftID, &msgID)
 	deleteJobMirrorMessage(sess.DB, msgID)
 	s.removeQueuedCalendar(sess, accID, msgID)
-	s.emitOutboxAndDelta(sess.DB, accID, jobID, "canceled", nowMs, "")
+	defer s.emitOutboxAndDelta(sess.DB, accID, jobID, "canceled", nowMs, "")
 	if draftID == "" {
 		return ComposeDraftState{}, nil
 	}

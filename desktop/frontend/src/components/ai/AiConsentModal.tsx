@@ -1,11 +1,11 @@
+import { Button } from "../ui/button";
 import { useState } from "react";
 import { useI18n } from "../../i18n";
 import { useApp } from "../../state/AppContext";
 import { profileApi } from "../../services/backendClient";
 import type { MailAiAction } from "../../types/mailAi";
-import { mailAiScope } from "./aiPrivacyScope";
+import { AiConsentScope } from "./AiConsentScope";
 import { Checkbox } from "../common/Checkbox";
-import { Icon } from "../common/Icon";
 import { ModalShell } from "../common/ModalShell";
 
 export function AiConsentModal({
@@ -19,19 +19,16 @@ export function AiConsentModal({
   mailId: string;
   profileId: string;
 }) {
-  const { lang, isEn, t } = useI18n();
+  const { t } = useI18n();
   const { workspace, mailStore, aiStore, toastStore } = useApp();
   const [rememberChoice, setRememberChoice] = useState(false);
   const mail = mailStore.selectedMail;
-  const scope = mailAiScope(
-    workspace.settings.aiIncludeSenderAndAttachments,
-    lang,
-  );
-  const isChat = action.kind === "chat";
   const canConfirm =
     mail?.id === mailId &&
     workspace.activeProfileId === profileId &&
+    workspace.screen === "mail" &&
     workspace.settings.aiEnabled &&
+    aiStore.result.status !== "processing" &&
     !aiStore.isSensitiveBlocked(mail);
 
   const handleConfirm = () => {
@@ -51,9 +48,6 @@ export function AiConsentModal({
         );
     }
   };
-  const modelText = isEn
-    ? `${workspace.settings.aiProvider} (${workspace.settings.aiModel})`
-    : `${workspace.settings.aiProvider}（${workspace.settings.aiModel}）`;
 
   return (
     <ModalShell
@@ -63,61 +57,29 @@ export function AiConsentModal({
       onClose={() => workspace.setOverlay({ type: "none" })}
       footer={
         <>
-          <button
-            type="button"
-            className="btn btn-ghost"
+          <Button
+            variant="ghost"
             onClick={() =>
               workspace.setOverlay({ type: "settings", tab: "ai" })
             }
           >
             {t("ai.consentGoSettings")}
-          </button>
+          </Button>
           <div className="row">
-            <button
-              type="button"
-              className="btn btn-secondary"
+            <Button
+              variant="secondary"
               onClick={() => workspace.setOverlay({ type: "none" })}
             >
               {t("common.cancel")}
-            </button>
-            <button
-              type="button"
-              className="btn btn-primary"
-              disabled={!canConfirm}
-              onClick={handleConfirm}
-            >
+            </Button>
+            <Button disabled={!canConfirm} onClick={handleConfirm}>
               {t("ai.consentConfirmBtn")}
-            </button>
+            </Button>
           </div>
         </>
       }
     >
-      <div className="settings-card">
-        <div
-          className="row"
-          style={{ color: "var(--brand-ai)", fontWeight: 700 }}
-        >
-          <Icon name="shield" size={16} />
-          <span>{t("ai.consentScopeHeading")}</span>
-        </div>
-        <ul
-          style={{ margin: 0, paddingLeft: 18, fontSize: 13, lineHeight: 1.75 }}
-        >
-          <li>
-            <strong>{t("ai.consentIncludedLabel")}</strong>
-            {scope.mailContent}
-            {isChat ? t("ai.consentChatExtra") : ""}
-          </li>
-          <li>
-            <strong>{t("ai.consentExcludedLabel")}</strong>
-            {scope.notShared}
-          </li>
-          <li>
-            <strong>{t("ai.consentModelLabel")}</strong>
-            {modelText}
-          </li>
-        </ul>
-      </div>
+      <AiConsentScope action={action.kind} />
 
       <Checkbox
         checked={rememberChoice}

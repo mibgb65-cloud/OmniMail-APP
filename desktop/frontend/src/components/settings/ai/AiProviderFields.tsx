@@ -1,33 +1,12 @@
+import { ListModelsButton } from "./ListModelsButton";
+import { Button } from "../../ui/button";
+import { Input } from "../../ui/input";
+import { Label } from "../../ui/label";
 import { useI18n } from "../../../i18n";
-import { AsyncActionButton } from "../../common/AsyncActionButton";
 import { CustomSelect } from "../../common/CustomSelect";
 import { PasswordInput } from "../../common/PasswordInput";
 import type { AiProviderOption } from "./providerOptions";
 import type { AiProviderForm } from "./useAiProviderForm";
-
-function ListModelsButton({
-  form,
-  preset,
-}: {
-  form: AiProviderForm;
-  preset: boolean;
-}) {
-  const { t } = useI18n();
-  const label = preset
-    ? t("settings.aiFetchModelsPreset")
-    : t("settings.aiFetchModelsCustom");
-  return (
-    <AsyncActionButton
-      variant={preset ? "primary" : "secondary"}
-      status={form.busy === "fetch" ? "loading" : "idle"}
-      disabled={Boolean(form.busy) || !form.canFetch}
-      idleIcon="refresh"
-      idleLabel={label}
-      loadingLabel={t("settings.aiFetchingModels")}
-      onClick={() => void form.run("fetch")}
-    />
-  );
-}
 
 export function AiProviderFields({
   provider,
@@ -51,10 +30,12 @@ export function AiProviderFields({
     : t("settings.aiModelName");
   const pickLabel = t("settings.aiPickFetchedModel");
   const customPlaceholder =
-    provider.defaultBaseUrl || "https://your-gateway.example.com/v1";
-  const keyPlaceholder = preset
-    ? t("settings.aiApiKeyPresetPlaceholder", { provider: provider.label })
-    : t("settings.aiApiKeyCustomPlaceholder");
+    provider.defaultBaseUrl || "https://api.example.com/v1";
+  const keyPlaceholder = form.keyMask
+    ? t("settings.savedKeyPlaceholder")
+    : preset
+      ? t("settings.aiApiKeyPresetPlaceholder", { provider: provider.label })
+      : t("settings.aiApiKeyCustomPlaceholder");
   const presetDesc = form.models?.length
     ? t("settings.aiModelsLoadedDesc", {
         provider: provider.label,
@@ -71,15 +52,15 @@ export function AiProviderFields({
   return (
     <>
       {!preset && (
-        <label className="ai-provider-field">
+        <Label className="ai-provider-field">
           <span>
             {t("settings.aiCustomBaseUrlLabel")}
             {provider.mode === "custom"
               ? t("settings.aiCustomBaseUrlRequired")
               : ""}
           </span>
-          <input
-            className="input ai-provider-mono"
+          <Input
+            className="ai-provider-mono"
             value={form.baseUrl}
             maxLength={2048}
             disabled={locked}
@@ -89,7 +70,7 @@ export function AiProviderFields({
           <span className="text-xs text-muted">
             {t("settings.aiHttpsRequiredHint")}
           </span>
-        </label>
+        </Label>
       )}
       <div className="ai-provider-field">
         <div className="ai-provider-key-label">
@@ -119,18 +100,19 @@ export function AiProviderFields({
           {preset && <ListModelsButton form={form} preset />}
         </div>
         {form.keyMask && (
-          <button
-            type="button"
-            className="btn btn-ghost btn-sm ai-provider-clear"
+          <Button
+            variant="ghost"
+            size="sm"
+            className="ai-provider-clear"
             disabled={locked}
             onClick={() => void form.run("clear")}
           >
             {t("settings.aiClearSavedKey")}
-          </button>
+          </Button>
         )}
       </div>
       {preset ? (
-        <div className="ai-provider-row">
+        <div className="settings-row">
           <div className="ai-provider-caption">
             <strong>{modelLabel}</strong>
             <span className="text-xs text-muted">{presetDesc}</span>
@@ -150,13 +132,13 @@ export function AiProviderFields({
         </div>
       ) : (
         <div className="ai-provider-field">
-          <label htmlFor="ai-manual-model">
+          <Label htmlFor="ai-manual-model">
             {t("settings.aiManualModelLabel", { label: modelLabel })}
-          </label>
+          </Label>
           <div className="ai-provider-input-row">
-            <input
+            <Input
               id="ai-manual-model"
-              className="input ai-provider-mono"
+              className="ai-provider-mono"
               value={form.model}
               maxLength={256}
               disabled={locked}

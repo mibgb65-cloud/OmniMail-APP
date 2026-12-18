@@ -41,13 +41,22 @@ func TestCalendarExtractionIsGuardedAndCached(t *testing.T) {
 	if calls.Load() != 0 {
 		t.Fatal("用户确认前触发了模型请求")
 	}
+	if cached, err := gw.GetCachedCalendarSuggestion(t.Context(), sess, "mail-a", "Asia/Singapore"); err != nil || cached != nil || calls.Load() != 0 {
+		t.Fatalf("被动缓存未命中应返回空结果，不请求模型: %v", err)
+	}
 	first, err := gw.ExtractCalendarSuggestion(t.Context(), sess, "mail-a", "Asia/Singapore", true)
 	if err != nil || first == nil || first.Saved || first.Event.StartAtMs != time.Date(2026, 12, 8, 6, 0, 0, 0, time.UTC).UnixMilli() {
 		t.Fatalf("提取结果不正确：%+v (%v)", first, err)
 	}
-	cached, err := gw.ExtractCalendarSuggestion(t.Context(), sess, "mail-a", "Asia/Singapore", false)
+	cached, err := gw.GetCachedCalendarSuggestion(t.Context(), sess, "mail-a", "Asia/Singapore")
 	if err != nil || cached == nil || cached.Event != first.Event || calls.Load() != 1 {
 		t.Fatalf("本地缓存不应重复调用模型：%+v (%v)", cached, err)
+	}
+	if _, err := sess.DB.Exec(`UPDATE messages SET ai_blocked=1 WHERE id='mail-a'`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := gw.GetCachedCalendarSuggestion(t.Context(), sess, "mail-a", "Asia/Singapore"); apperr.CodeOf(err) != apperr.CodeAiSensitiveBlocked {
+		t.Fatalf("被标记敏感的缓存应继续受到保护: %v", err)
 	}
 	var events int
 	if err := sess.DB.QueryRow(`SELECT count(*) FROM calendar_events`).Scan(&events); err != nil || events != 0 {

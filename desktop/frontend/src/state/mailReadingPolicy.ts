@@ -1,5 +1,13 @@
 import type { MailFilterTab, MailItem } from "../types/mail";
 
+export function selectedThreadMessage(mail: MailItem) {
+  // 早期演示数据的列表和正文分别生成 ID，缺少对应项时沿用最新正文。
+  return (
+    mail.messages.find((message) => message.id === mail.id) ??
+    mail.messages.at(-1)
+  );
+}
+
 // 自动预览只决定右侧显示哪一封；未读状态由显式打开动作更新。
 export function previewMail<T extends { id: string }>(
   mails: readonly T[],

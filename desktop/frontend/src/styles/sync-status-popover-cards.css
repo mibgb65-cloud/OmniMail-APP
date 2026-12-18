@@ -9,7 +9,7 @@
   flex-direction: column;
   gap: 10px;
   padding: 12px;
-  border-radius: 11px;
+  border-radius: var(--corner-11);
   background: #fffbeb;
   border: 1px solid #fcd34d;
 }
@@ -40,7 +40,7 @@
 .ssp-provider-box {
   width: 32px;
   height: 32px;
-  border-radius: 8px;
+  border-radius: var(--corner-8);
   background: #ffffff;
   border: 1px solid #fcd34d;
   display: inline-flex;
@@ -100,7 +100,7 @@
 }
 .ssp-reason-box {
   padding: 7px 10px;
-  border-radius: 8px;
+  border-radius: var(--corner-8);
   background: #ffffff;
   border: 1px solid #fde68a;
   color: #92400e;
@@ -128,20 +128,6 @@
   gap: 10px;
   flex-wrap: wrap;
 }
-.ssp-card-hint {
-  font-size: 11px;
-  color: #92400e;
-  flex: 1 1 160px;
-}
-.ssp-card-hint[data-status="auth-expired"] {
-  color: #991b1b;
-}
-[data-theme="dark"] .ssp-card-hint {
-  color: #fcd34d;
-}
-[data-theme="dark"] .ssp-card-hint[data-status="auth-expired"] {
-  color: #fca5a5;
-}
 .ssp-btn-group {
   display: inline-flex;
   align-items: center;
@@ -151,7 +137,7 @@
 .ssp-btn-secondary {
   height: 28px;
   padding: 0 11px;
-  border-radius: 7px;
+  border-radius: var(--corner-7);
   font-size: 11.5px;
   font-weight: 500;
   background: #ffffff;
@@ -166,15 +152,10 @@
 .ssp-btn-primary {
   height: 28px;
   padding: 0 11px;
-  border-radius: 7px;
+  border-radius: var(--corner-7);
   font-size: 11.5px;
   font-weight: 500;
-  background: #141e2e;
-  border: 1px solid #141e2e;
-  color: #ffffff;
-}
-[data-theme="dark"] .ssp-btn-primary {
-  background: #f1f5f9;
-  border-color: #f1f5f9;
-  color: #0f172a;
+  background: var(--brand-primary);
+  border: 1px solid var(--brand-primary);
+  color: var(--brand-primary-ink);
 }

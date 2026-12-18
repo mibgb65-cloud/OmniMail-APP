@@ -19,11 +19,11 @@ import (
 )
 
 type MailPipelineCoordinator struct {
+	agentTasks    *AgentService
 	mgr           *profilemgr.Manager
 	sched         *outbox.Scheduler
 	mu            sync.Mutex
 	onNotify      func(NotifyMailEvent)
-	lastHits      map[string][]string
 	calendarBus   *events.Bus
 	otpSlots      chan struct{}
 	otpLocalSlots chan struct{}
@@ -39,7 +39,6 @@ func NewMailPipelineCoordinator(mgr *profilemgr.Manager, sched *outbox.Scheduler
 	return &MailPipelineCoordinator{
 		mgr:           mgr,
 		sched:         sched,
-		lastHits:      make(map[string][]string),
 		otpSlots:      make(chan struct{}, 4),
 		otpLocalSlots: make(chan struct{}, 4),
 	}
@@ -63,6 +62,7 @@ func (p *MailPipelineCoordinator) BeforeMessageInsert(
 	accountID, accountEmail string,
 	parsed *mailproto.ParsedEmail,
 	defaultFolder string,
+	source syncer.IngestSource,
 ) syncer.PreIngestDecision {
 	var dec syncer.PreIngestDecision
 	if parsed == nil {
@@ -118,7 +118,7 @@ func (p *MailPipelineCoordinator) BeforeMessageInsert(
 
 	// 4. 本地自动化规则引擎（仅对首次同步进入收件箱且未命中黑名单的邮件生效）
 	if defaultFolder == "inbox" && !blocked {
-		outcome := rules.EvaluateOnIncoming(tx, accountID, parsed)
+		outcome := rules.EvaluateForSource(tx, accountID, parsed, source == syncer.IngestSourceIncremental)
 		if outcome.OverrideFolder != "" {
 			dec.OverrideFolder = outcome.OverrideFolder
 		}
@@ -129,11 +129,7 @@ func (p *MailPipelineCoordinator) BeforeMessageInsert(
 			dec.MarkStarred = true
 		}
 		dec.AddLabelIDs = outcome.AddLabelIDs
-		if len(outcome.HitRuleIDs) > 0 && parsed.RFCMessageID != "" {
-			p.mu.Lock()
-			p.lastHits[parsed.RFCMessageID] = outcome.HitRuleIDs
-			p.mu.Unlock()
-		}
+		dec.HitRuleIDs = outcome.HitRuleIDs
 	}
 	return dec
 }
@@ -153,16 +149,6 @@ func (p *MailPipelineCoordinator) AfterMessageCommit(
 		p.commitCalendarMessage(db, accountID, accountEmail, msgID, parsed.Sender.Email)
 	}
 	contacts.ExtractFromMessage(db, accountID, accountEmail, parsed)
-
-	if parsed.RFCMessageID != "" {
-		p.mu.Lock()
-		hits := p.lastHits[parsed.RFCMessageID]
-		delete(p.lastHits, parsed.RFCMessageID)
-		p.mu.Unlock()
-		if len(hits) > 0 {
-			rules.RecordRuleHits(db, msgID, hits)
-		}
-	}
 
 	if !isNew || source != syncer.IngestSourceIncremental || finalFolder != "inbox" {
 		return

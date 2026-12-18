@@ -9,6 +9,7 @@ import (
 )
 
 type DiscoveredMailbox struct {
+	Delimiter   string             `json:"delimiter"`
 	RemoteName  string             `json:"remoteName"`
 	LocalFolder string             `json:"localFolder"`
 	NoSelect    bool               `json:"noSelect"`
@@ -42,7 +43,12 @@ func DiscoverMailboxes(client *imapclient.Client) ([]DiscoveredMailbox, error) {
 		} else if local != "inbox" {
 			local = "custom"
 		}
+		var delimiter string
+		if item.Delim != 0 {
+			delimiter = string(item.Delim)
+		}
 		out = append(out, DiscoveredMailbox{
+			Delimiter:   delimiter,
 			RemoteName:  item.Mailbox,
 			LocalFolder: local,
 			NoSelect:    noSelect,
@@ -55,13 +61,37 @@ func DiscoverMailboxes(client *imapclient.Client) ([]DiscoveredMailbox, error) {
 		if out[i].NoSelect || out[i].LocalFolder != "custom" {
 			continue
 		}
+		// PST 中的 Sent、Trash 等目录是历史邮件，不能成为系统移动目标。
+		if strings.HasPrefix(strings.ToLower(out[i].RemoteName), "outlook - ") {
+			continue
+		}
 		fallback := matchByNameFallback(out[i].RemoteName)
 		if fallback != "custom" && !assigned[fallback] {
 			assigned[fallback] = true
 			out[i].LocalFolder = fallback
 		}
 	}
+	// 部分邮箱使用“垃圾箱”和“已删除”。只用顶层别名补缺，不能覆盖明确的 Junk 或用户子目录。
+	for i, box := range out {
+		if box.NoSelect || box.LocalFolder != "custom" || matchByAttr(box.RemoteName, box.Attrs) != "custom" {
+			continue
+		}
+		if alias := IMAPRootAlias(box.RemoteName); alias != "" && !assigned[alias] {
+			out[i].LocalFolder = alias
+			assigned[alias] = true
+		}
+	}
 	return out, nil
+}
+
+func IMAPRootAlias(name string) string {
+	switch strings.TrimSpace(name) {
+	case "垃圾箱":
+		return "spam"
+	case "回收站", "已删除邮件":
+		return "trash"
+	}
+	return ""
 }
 
 func matchByAttr(name string, attrs []imap.MailboxAttr) string {

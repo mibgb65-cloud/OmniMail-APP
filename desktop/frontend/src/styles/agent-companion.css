@@ -1,0 +1,110 @@
+.agent-companion {
+  position: fixed;
+  right: max(16px, calc(50vw - 176px));
+  bottom: 24px;
+  width: min(352px, calc(100vw - 24px));
+  max-height: calc(100dvh - 80px);
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-popover);
+  color: var(--text-ink);
+  border: 1px solid var(--border-popover);
+  border-radius: 24px;
+  z-index: 44;
+  box-shadow: var(--shadow-popover), var(--shadow-card);
+  overflow: hidden;
+  font: 400 var(--ui-text-md)/1.5 var(--font-sans);
+}
+.agent-companion[data-expanded="true"] {
+  width: min(386px, calc(100vw - 24px));
+  border-radius: 19px;
+}
+.agent-companion button,
+.companion-reopen {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-sm);
+  color: var(--text-secondary);
+}
+.agent-companion button:hover,
+.companion-reopen:hover {
+  background: var(--bg-popover-hover);
+  color: var(--text-ink);
+}
+.agent-companion button:focus-visible,
+.companion-reopen:focus-visible {
+  outline: 2px solid var(--brand-accent);
+  outline-offset: -2px;
+}
+.companion-head {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 7px 9px;
+  flex: none;
+}
+.agent-companion .companion-grip {
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  width: 30px;
+  height: 30px;
+  flex: none;
+}
+.agent-companion .companion-grip:active {
+  cursor: grabbing;
+}
+.companion-reopen {
+  width: 28px;
+  height: 28px;
+  flex: none;
+}
+.agent-context-bar .companion-reopen {
+  margin-left: auto;
+}
+.agent-context-bar:has(.companion-reopen) .agent-composer-guard {
+  margin-left: 0;
+}
+.companion-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 5px;
+  flex: none;
+  padding: 8px 11px 10px;
+  border-top: 1px solid var(--border-default);
+}
+.companion-actions button {
+  font-size: var(--ui-text-sm);
+  padding: 6px 9px;
+}
+.companion-actions button:last-child {
+  margin-left: auto;
+  color: var(--brand-accent);
+  font-weight: 550;
+}
+@media (max-width: 680px) {
+  .agent-companion {
+    right: 12px;
+    bottom: 14px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .agent-companion {
+    animation: companion-appear var(--dur-fast) var(--ease-enter);
+  }
+}
+@keyframes companion-appear {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}

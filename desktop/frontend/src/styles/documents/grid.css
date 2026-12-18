@@ -1,0 +1,119 @@
+.doc-viewport[data-kind="sheet"] {
+  padding: 0;
+  background: var(--bg-card);
+}
+.doc-grid,
+.doc-paper table {
+  border-collapse: separate;
+  border-spacing: 0;
+  color: var(--text-body);
+  line-height: 1.55;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+.doc-grid {
+  font-size: calc(13px * var(--doc-size));
+  min-width: 100%;
+  width: max-content;
+}
+.doc-grid :is(td, th),
+.doc-paper :is(td, th) {
+  border-bottom: 1px solid var(--border-default);
+  border-right: 1px solid var(--border-default);
+  padding: 0.55em 1em;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  vertical-align: top;
+}
+.doc-grid td {
+  min-width: 8em;
+  max-width: 32em;
+}
+.doc-grid th {
+  position: sticky;
+  min-width: 3.6em;
+  background: var(--bg-surface);
+  color: var(--text-muted);
+  font-size: 0.9em;
+  font-weight: 550;
+  text-align: center;
+  left: 0;
+  z-index: 1;
+}
+.doc-grid thead th {
+  height: 2.8em;
+  top: 0;
+  left: auto;
+  z-index: 4;
+}
+.doc-grid thead th:first-child {
+  left: 0;
+  z-index: 5;
+}
+.doc-freeze {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 550;
+  white-space: nowrap;
+  border-radius: var(--radius-sm);
+  padding: 6px 10px;
+}
+.doc-freeze:hover {
+  background: var(--bg-surface);
+}
+.doc-freeze[aria-pressed="true"] {
+  color: var(--brand-accent);
+  background: var(--bg-selected);
+}
+.doc-viewport[data-freeze="true"] .doc-grid tbody tr:first-child > * {
+  position: sticky;
+  top: calc(13px * var(--doc-size) * 2.52);
+  background: var(--bg-surface);
+  font-weight: 600;
+  z-index: 2;
+  box-shadow:
+    0 1px 0 var(--border-strong),
+    0 3px 6px rgb(15 23 42 / 0.04);
+}
+.doc-viewport[data-freeze="true"] .doc-grid tbody tr:first-child th {
+  z-index: 3;
+}
+@container (max-width:550px) {
+  .doc-toolbar:has(.doc-freeze) .doc-find {
+    flex: 1 0 100%;
+  }
+}
+.doc-grid tbody tr:hover {
+  background: var(--bg-selected);
+}
+.doc-grid tr:hover th {
+  color: var(--brand-accent);
+}
+.doc-grid [data-number],
+.doc-table [data-number] {
+  text-align: right;
+}
+.doc-table-wrap,
+.doc-paper .ai-markdown-table-wrap {
+  max-width: 100%;
+  overflow: auto;
+  margin: 1.1em 0;
+}
+.doc-paper table {
+  border-left: 1px solid var(--border-default);
+  border-top: 1px solid var(--border-default);
+  width: 100%;
+  font-size: 0.9em;
+}
+.doc-paper th,
+.doc-document .doc-table tr:first-child {
+  background: var(--bg-surface);
+  color: var(--text-ink);
+  font-weight: 600;
+}
+.doc-archive {
+  padding: 2em;
+  width: 100%;
+}

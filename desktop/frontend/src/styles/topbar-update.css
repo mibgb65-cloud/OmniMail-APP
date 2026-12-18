@@ -1,4 +1,4 @@
-/* 顶栏更新入口四档响应式胶囊、设置按钮红点与 <=1280px 搜索框防挤压保护 */
+/* 顶栏更新入口四档响应式胶囊与 <=1280px 搜索框防挤压保护 */
 .topbar-update-chip {
   height: 30px;
   padding: 0 9px 0 10px;
@@ -84,7 +84,7 @@
   width: 32px;
   height: 32px;
   padding: 0;
-  border-radius: 8px;
+  border-radius: var(--corner-8);
   justify-content: center;
   max-width: 32px;
 }
@@ -96,42 +96,6 @@
   font-family: var(--font-mono);
 }
 
-.topbar-lang-btn,
-.topbar-settings-btn {
-  width: 32px;
-  height: 32px;
-  border-radius: 8px;
-  background: var(--bg-surface);
-}
-.topbar-settings-btn {
-  position: relative;
-}
-.theme-segmented {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  padding: 2px;
-  height: 32px;
-  border-radius: 8px;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-default);
-  gap: 2px;
-}
-.theme-seg-btn {
-  position: relative;
-  z-index: 1;
-  width: 26px;
-  height: 26px;
-  border-radius: 6px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--text-muted);
-}
-html:not([data-theme="dark"]) .theme-seg-btn[data-seg-theme="light"],
-html[data-theme="dark"] .theme-seg-btn[data-seg-theme="dark"] {
-  color: var(--text-ink);
-}
 .win-controls {
   display: inline-flex;
   align-items: center;
@@ -144,27 +108,11 @@ html[data-theme="dark"] .theme-seg-btn[data-seg-theme="dark"] {
 .win-controls .icon-btn {
   width: 28px;
   height: 28px;
-  border-radius: 6px;
+  border-radius: var(--corner-6);
 }
 .win-close-btn:hover {
   background: var(--status-danger-bg);
   color: var(--status-danger);
-}
-
-.topbar-settings-update-dot {
-  display: none;
-  position: absolute;
-  top: 4px;
-  right: 4px;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--brand-accent);
-  box-shadow: 0 0 0 1.5px var(--bg-surface);
-}
-
-.topbar-settings-update-dot[data-tone="ready"] {
-  background: var(--status-success);
 }
 
 @media (max-width: 1280px) {
@@ -180,9 +128,5 @@ html[data-theme="dark"] .theme-seg-btn[data-seg-theme="dark"] {
 @media (max-width: 859px) {
   .topbar-update-chip {
     display: none;
-  }
-
-  .topbar-settings-update-dot {
-    display: block;
   }
 }

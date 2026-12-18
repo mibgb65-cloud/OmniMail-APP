@@ -1,0 +1,132 @@
+.mail-question,
+.mail-question-restore {
+  position: absolute;
+  z-index: 22;
+  right: 14px;
+  bottom: 12px;
+  border: 1px solid var(--border-ai);
+  background: var(--bg-card);
+  box-shadow: var(--shadow-drawer);
+  border-radius: var(--radius-lg);
+  color: var(--text-ink);
+  animation: omni-popover-up-in var(--dur-fast) var(--ease-enter) both;
+}
+.mail-question-restore {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 34px;
+  padding: 0 12px;
+  color: var(--brand-ai);
+  font-size: var(--ui-text-md);
+  font-weight: 600;
+}
+.mail-question-restore:hover {
+  background: var(--bg-ai-subtle);
+}
+.mail-question:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  width: min(410px, calc(100% - 28px));
+  max-height: calc(100% - 24px);
+  overflow: hidden;
+}
+.mail-question-head {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 7px;
+  padding: 10px 12px;
+  background: var(--bg-ai-surface);
+  border-bottom: 1px solid var(--border-ai);
+  color: var(--brand-ai);
+  font-size: var(--ui-text-md);
+}
+.mail-question-head > strong {
+  white-space: nowrap;
+}
+.mail-question-head > .truncate {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--ui-text-sm);
+  color: var(--text-secondary);
+}
+.mail-question-head .btn-icon {
+  flex: none;
+  color: var(--text-secondary);
+}
+.mail-question-history {
+  --scroll-padding: 14px;
+  --scroll-gap: 12px;
+  flex: 0 1 auto;
+  max-height: min(340px, 42vh);
+  min-height: 0;
+}
+.mail-question-history:not(:has(.fade-scroll-content > *)) {
+  display: none;
+}
+.mail-question-history .ai-chat-bubble {
+  flex-shrink: 0;
+  font-size: var(--ui-text-md);
+}
+.mail-question-history .ai-chat-bubble.user {
+  color: var(--text-ink);
+  background: var(--bg-ai-subtle);
+}
+.mail-question-history .ai-chat-bubble.assistant {
+  border: 0;
+  padding: 2px;
+}
+.mail-question-form {
+  display: flex;
+  flex: none;
+  align-items: flex-end;
+  gap: 8px;
+  border: 1px solid var(--border-strong);
+  padding: 8px;
+  margin: 10px;
+  border-radius: var(--radius-md);
+}
+.mail-question-form:focus-within {
+  border-color: var(--brand-ai);
+}
+.mail-question-form .fade-textarea {
+  flex: 1;
+  min-width: 0;
+}
+.mail-question-text {
+  width: 100%;
+  line-height: 1.5;
+  padding: 2px 4px;
+  background: transparent;
+  outline: none;
+  border: 0;
+  font-size: var(--ui-text-lg);
+  color: var(--text-ink);
+  resize: none;
+}
+.mail-question-text::placeholder {
+  color: var(--text-secondary);
+  opacity: 1;
+}
+.mail-question-send {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: var(--radius-sm);
+  background: var(--brand-primary);
+  color: var(--brand-primary-ink);
+}
+.mail-question-send:disabled {
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+  opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .mail-question,
+  .mail-question-restore {
+    animation: none;
+  }
+}

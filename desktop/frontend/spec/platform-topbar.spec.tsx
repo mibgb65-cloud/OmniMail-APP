@@ -8,7 +8,9 @@ import {
   formatPlatformShortcut,
 } from "../src/utils/platform";
 
+const sidebar = { collapsed: false, toggleCollapsed: vi.fn() };
 let currentPlatform = "windows";
+let currentEngine = "codex";
 
 vi.mock("@wailsio/runtime", () => ({
   Window: {
@@ -30,6 +32,7 @@ vi.mock("../src/components/shell/TopBarUpdateChip", () => ({
 vi.mock("../src/state/AppContext", () => ({
   useApp: () => ({
     viewport: "wide",
+    agentStore: { activeEngine: currentEngine },
     workspace: {
       screen: "mail",
       settings: { language: "zh-CN", theme: "light", density: "comfortable" },
@@ -90,14 +93,14 @@ it("verifies platform detection and shortcut formatting on darwin vs windows", (
 it("hides WindowControls and renders ⌘K on darwin while keeping WindowControls and Ctrl K on windows", async () => {
   currentPlatform = "darwin";
   await act(async () => {
-    root.render(<TopBar />);
+    root.render(<TopBar sidebar={sidebar} />);
   });
   expect(document.querySelector(".win-controls")).toBeNull();
   expect(document.querySelector(".topbar-kbd")?.textContent?.trim()).toBe("⌘K");
 
   currentPlatform = "windows";
   await act(async () => {
-    root.render(<TopBar />);
+    root.render(<TopBar sidebar={sidebar} />);
   });
   expect(document.querySelector(".win-controls")).not.toBeNull();
   expect(document.querySelector(".topbar-kbd")?.textContent?.trim()).toBe(
@@ -106,8 +109,34 @@ it("hides WindowControls and renders ⌘K on darwin while keeping WindowControls
   expect(document.querySelector(".topbar-mcp-live-chip")).toBeNull();
   expect(
     document.getElementById("global-agent-toggle")?.textContent?.trim(),
-  ).toBe("");
-  expect(document.querySelector(".topbar-lang-btn")?.textContent?.trim()).toBe(
-    "",
-  );
+  ).toBe("Codex");
+  expect(
+    document.querySelector(".topbar-lang-btn, .theme-segmented"),
+  ).toBeNull();
+  expect(document.querySelector(".topbar-settings-btn")).toBeNull();
+  const nav = document.querySelector<HTMLButtonElement>(
+    ".topbar-left .topbar-nav-toggle",
+  )!;
+  expect(nav.getAttribute("aria-expanded")).toBe("true");
+  await act(async () => nav.click());
+  expect(sidebar.toggleCollapsed).toHaveBeenCalledOnce();
+});
+
+it("顶栏入口显示当前引擎的名称和图标", async () => {
+  for (const [id, label] of [
+    ["codex", "Codex"],
+    ["codebuddy", "WorkBuddy"],
+    ["claude", "Claude"],
+    ["agy", "Antigravity"],
+  ]) {
+    currentEngine = id;
+    await act(async () => root.render(<TopBar sidebar={sidebar} />));
+    const button = document.getElementById("global-agent-toggle")!;
+    expect(button.textContent).toBe(label);
+    expect(
+      button.querySelector(".agent-logo")?.getAttribute("data-engine"),
+    ).toBe(id);
+    expect(button.querySelector("img")?.getAttribute("src")).toBeTruthy();
+  }
+  currentEngine = "codex";
 });

@@ -1,3 +1,5 @@
+import { SettingsGroup } from "./SettingsGroup";
+import { SettingsChoice } from "./SettingsChoice";
 import { useState } from "react";
 import { useI18n } from "../../i18n";
 import { accountApi, parseBackendError } from "../../services/backendClient";
@@ -12,6 +14,7 @@ import { CustomSelect } from "../common/CustomSelect";
 import { ToggleSwitch } from "../common/ModalShell";
 import { ProviderIcon } from "../common/ProviderIcon";
 import { SignatureEditor } from "./SignatureEditor";
+import { SettingDescription } from "./SettingDescription";
 import { SwitchRow } from "./SwitchRow";
 
 function ComposeSignatureCard({ activeAcc }: { activeAcc: EmailAccount }) {
@@ -47,9 +50,9 @@ function ComposeSignatureCard({ activeAcc }: { activeAcc: EmailAccount }) {
   };
 
   return (
-    <div className="settings-card">
-      <div className="row-between">
-        <strong style={{ fontSize: 14 }}>
+    <div className="settings-card compose-signature-card">
+      <div className="settings-row">
+        <strong className="settings-section-title">
           {t("settings.defaultAccountSignatureHeading", {
             tag: resolveSidebarAccountTitle(activeAcc, lang),
           })}
@@ -71,7 +74,7 @@ function ComposeSignatureCard({ activeAcc }: { activeAcc: EmailAccount }) {
           if (saveStatus !== "idle") setSaveStatus("idle");
         }}
       />
-      <div style={{ alignSelf: "flex-end" }}>
+      <div className="settings-actions settings-save-bar">
         <AsyncActionButton
           size="sm"
           status={saveStatus}
@@ -90,32 +93,38 @@ function ComposeSignatureCard({ activeAcc }: { activeAcc: EmailAccount }) {
 export function ComposeTab() {
   const { workspace } = useApp();
   const { lang, t } = useI18n();
-  const s = workspace.settings;
+  const { settings: s, updateSettings } = workspace;
   const activeAcc =
     workspace.accounts.find((a) => a.id === s.defaultSendAccountId) ??
     workspace.accounts[0];
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+    <>
       <div className="settings-card">
-        <strong style={{ fontSize: 14 }}>
+        <SettingsChoice
+          title={t("settings.composeDisplayMode")}
+          value={s.composeDisplayMode ?? "pane"}
+          choices={[
+            { value: "pane", label: t("settings.composeDisplayPane") },
+            { value: "popup", label: t("settings.composeDisplayPopup") },
+          ]}
+          onChange={(mode) => updateSettings({ composeDisplayMode: mode })}
+        />
+      </div>
+      <div className="settings-card">
+        <strong className="settings-section-title">
           {t("settings.composeSafetyHeading")}
         </strong>
         <div className="settings-row">
-          <div>
-            <div style={{ fontSize: 13, fontWeight: 600 }}>
-              {t("settings.defaultSendAccountTitle")}
-            </div>
-            <div className="text-xs text-muted">
-              {t("settings.defaultSendAccountDesc")}
-            </div>
-          </div>
+          <SettingDescription
+            heading={t("settings.defaultSendAccountTitle")}
+            desc={t("settings.defaultSendAccountDesc")}
+          />
           <CustomSelect
             showSublabelInTrigger
             value={s.defaultSendAccountId}
             ariaLabel={t("settings.defaultSendAccountTitle")}
             minMenuWidth={280}
-            style={{ maxWidth: 360 }}
             options={workspace.accounts
               .filter((acc) => acc.sendMode !== "receive-only")
               .map((acc) => ({
@@ -124,9 +133,7 @@ export function ComposeTab() {
                 sublabel: acc.email,
                 icon: <ProviderIcon provider={acc.provider} size={18} />,
               }))}
-            onChange={(val) =>
-              workspace.updateSettings({ defaultSendAccountId: val })
-            }
+            onChange={(val) => updateSettings({ defaultSendAccountId: val })}
           />
         </div>
 
@@ -134,20 +141,14 @@ export function ComposeTab() {
           heading={t("settings.lockReplyAccountTitle")}
           desc={t("settings.lockReplyAccountDesc")}
           checked={s.lockReplyToOriginalAccount}
-          onChange={(v) =>
-            workspace.updateSettings({ lockReplyToOriginalAccount: v })
-          }
+          onChange={(v) => updateSettings({ lockReplyToOriginalAccount: v })}
         />
 
         <div className="settings-row">
-          <div>
-            <div style={{ fontSize: 13, fontWeight: 600 }}>
-              {t("settings.undoWindowTitle")}
-            </div>
-            <div className="text-xs text-muted">
-              {t("settings.undoWindowDesc")}
-            </div>
-          </div>
+          <SettingDescription
+            heading={t("settings.undoWindowTitle")}
+            desc={t("settings.undoWindowDesc")}
+          />
           <CustomSelect
             value={s.undoSendSeconds}
             ariaLabel={t("settings.undoWindowTitle")}
@@ -161,7 +162,7 @@ export function ComposeTab() {
               { value: 20, label: t("settings.sec20") },
             ]}
             onChange={(val) =>
-              workspace.updateSettings({
+              updateSettings({
                 undoSendSeconds: Number(val) as 5 | 10 | 20,
               })
             }
@@ -170,11 +171,17 @@ export function ComposeTab() {
       </div>
 
       {activeAcc && (
-        <ComposeSignatureCard
-          key={`${activeAcc.id}:${activeAcc.signature}:${activeAcc.signatureHtml ?? ""}`}
-          activeAcc={activeAcc}
-        />
+        <SettingsGroup
+          title={t("settings.signatureGroup")}
+          icon="pencil"
+          summary={resolveSidebarAccountTitle(activeAcc, lang)}
+        >
+          <ComposeSignatureCard
+            key={`${activeAcc.id}:${activeAcc.signature}:${activeAcc.signatureHtml ?? ""}`}
+            activeAcc={activeAcc}
+          />
+        </SettingsGroup>
       )}
-    </div>
+    </>
   );
 }

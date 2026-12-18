@@ -86,7 +86,7 @@
   max-width: 280px;
   height: 26px;
   padding: 0 9px;
-  border-radius: 7px;
+  border-radius: var(--corner-7);
   background: var(--bg-card);
   border: 1px solid var(--border-default);
   font-size: 12px;

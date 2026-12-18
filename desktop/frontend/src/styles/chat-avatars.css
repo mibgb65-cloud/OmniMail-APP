@@ -1,0 +1,166 @@
+/* 阅读器和对话共用发件人色板。 */
+:is(.sender-avatar, .chat-bubble-group-sender)[data-tone="blue"] {
+  --person-bg: #deebff;
+  --person-ink: #2456ae;
+}
+:is(.sender-avatar, .chat-bubble-group-sender)[data-tone="emerald"] {
+  --person-bg: #d6f3ec;
+  --person-ink: #086955;
+}
+:is(.sender-avatar, .chat-bubble-group-sender)[data-tone="indigo"] {
+  --person-bg: #ebe4ff;
+  --person-ink: #6042ac;
+}
+:is(.sender-avatar, .chat-bubble-group-sender)[data-tone="amber"] {
+  --person-bg: #ffead6;
+  --person-ink: #914318;
+}
+:is(.sender-avatar, .chat-bubble-group-sender)[data-tone="rose"] {
+  --person-bg: #ffe3ea;
+  --person-ink: #a13458;
+}
+:is(.sender-avatar, .chat-bubble-group-sender)[data-tone="slate"] {
+  --person-bg: #e1ebf1;
+  --person-ink: #375a71;
+}
+[data-theme="dark"]
+  :is(.sender-avatar, .chat-bubble-group-sender)[data-tone="blue"] {
+  --person-bg: #253e64;
+  --person-ink: #adcfff;
+}
+[data-theme="dark"]
+  :is(.sender-avatar, .chat-bubble-group-sender)[data-tone="emerald"] {
+  --person-bg: #173f3c;
+  --person-ink: #8ee4cf;
+}
+[data-theme="dark"]
+  :is(.sender-avatar, .chat-bubble-group-sender)[data-tone="indigo"] {
+  --person-bg: #3e335c;
+  --person-ink: #d2c0ff;
+}
+[data-theme="dark"]
+  :is(.sender-avatar, .chat-bubble-group-sender)[data-tone="amber"] {
+  --person-bg: #543222;
+  --person-ink: #ffca92;
+}
+[data-theme="dark"]
+  :is(.sender-avatar, .chat-bubble-group-sender)[data-tone="rose"] {
+  --person-bg: #542d40;
+  --person-ink: #ffb7cf;
+}
+[data-theme="dark"]
+  :is(.sender-avatar, .chat-bubble-group-sender)[data-tone="slate"] {
+  --person-bg: #293b50;
+  --person-ink: #c0d7f1;
+}
+.sender-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  line-height: 1;
+  white-space: nowrap;
+  font-weight: 650;
+  letter-spacing: -0.2px;
+  background: var(--person-bg, var(--bg-subtle));
+  color: var(--person-ink, var(--text-ink));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 12%, transparent);
+}
+.sender-avatar[data-length="2"] {
+  font-size: 12px;
+}
+.reader-sender-avatar.sender-avatar,
+.chat-vip-avatar.sender-avatar,
+.chat-bubble-avatar.sender-avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  font-size: 13px;
+}
+.reader-sender-avatar[data-length="2"],
+.chat-vip-avatar[data-length="2"],
+.chat-bubble-avatar[data-length="2"] {
+  font-size: 11.5px;
+}
+.chat-ctx-avatar.sender-avatar[data-length="2"] {
+  font-size: 16px;
+}
+.chat-group-avatar-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  grid-auto-rows: 1fr;
+  gap: 2px;
+  padding: 1px;
+  background: var(--bg-card);
+  border-radius: 12px;
+  box-shadow: inset 0 0 0 1px var(--border-default);
+  overflow: hidden;
+}
+.chat-group-mini-avatar {
+  width: 19px;
+  height: 19px;
+  border-radius: 6px;
+  font-size: 11px;
+}
+.chat-group-avatar-grid .chat-group-mini-avatar {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  font-size: 11.5px;
+  box-shadow: none;
+}
+.chat-group-avatar-grid[data-members="2"] .chat-group-mini-avatar {
+  height: 60%;
+  align-self: center;
+}
+.chat-group-avatar-grid[data-members="3"] .chat-group-mini-avatar:first-child {
+  grid-row: span 2;
+}
+.chat-group-avatar-grid:is([data-members="0"], [data-members="1"]) {
+  display: grid;
+  grid-template-columns: 1fr;
+  place-items: center;
+  color: var(--brand-accent);
+  background: var(--bg-selected);
+}
+.chat-ctx-avatar .chat-group-mini-avatar {
+  font-size: 12px;
+}
+.chat-message-meta {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  min-width: 0;
+}
+.chat-bubble-group-sender {
+  color: var(--person-ink, var(--text-secondary));
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+.chat-bubble-time-ext {
+  font-family: var(--font-sans);
+  font-size: 11px;
+  line-height: 1.4;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.chat-bubble-attachments {
+  max-width: 100%;
+}
+.chat-bubble-stack {
+  max-width: min(100%, 740px);
+}
+.chat-bubble-card {
+  overflow-wrap: anywhere;
+}
+.chat-bubble-line {
+  min-width: 0;
+}
+.chat-bubble-topic-lead {
+  min-width: 0;
+}
+.chat-ctx-name {
+  max-width: 100%;
+}

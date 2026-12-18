@@ -9,20 +9,23 @@ export function AgentCollapseChevron({ open }: { open: boolean }) {
       data-open={open ? "true" : "false"}
       aria-hidden="true"
     >
-      <Icon name="chevronRight" size={12} />
+      <Icon name={open ? "chevronDown" : "chevronRight"} size={12} />
     </span>
   );
 }
 
 export function AgentCollapsePanel({
   open,
+  id,
   children,
 }: {
   open: boolean;
+  id: string;
   children: ReactNode;
 }) {
   return (
     <div
+      id={id}
       className="agent-collapse-shell"
       data-open={open ? "true" : "false"}
       aria-hidden={!open}

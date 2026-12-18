@@ -1,0 +1,70 @@
+.ed-tree {
+  padding: 0 10px 12px;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: var(--bg-surface);
+  border-inline-end: 1px solid var(--border-default);
+}
+.ed-tree h3 {
+  margin: 0;
+  padding: 0 10px;
+  color: var(--text-secondary);
+  font-size: var(--ui-text-sm);
+  font-weight: 600;
+  line-height: 44px;
+}
+.ed-branch,
+.ed-dept,
+.ed-toggle,
+.ed-leaf {
+  display: flex;
+  align-items: center;
+}
+.ed-branch {
+  padding-inline: 4px 8px;
+  border-radius: var(--corner-7);
+  color: var(--text-body);
+  margin-bottom: 2px;
+}
+.ed-branch:hover {
+  background: var(--bg-subtle);
+}
+.ed-branch[data-active="true"] {
+  background: var(--bg-selected);
+  color: var(--brand-accent);
+  font-weight: 600;
+}
+.ed-dept {
+  flex: 1;
+  min-width: 0;
+  gap: 6px;
+  justify-content: space-between;
+  padding: 0 0 0 4px;
+  height: 34px;
+  font-size: 13px;
+  color: inherit;
+}
+.ed-dept > span:last-child {
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+}
+.ed-toggle,
+.ed-leaf {
+  justify-content: center;
+  width: 24px;
+  height: 30px;
+  color: inherit;
+}
+.ed-toggle:hover {
+  color: var(--brand-accent);
+}
+.ed-dept-mobile {
+  display: none;
+  margin: 8px 12px;
+  min-width: 0;
+}
+.enterprise-modal .ed-dept-mobile .custom-select-trigger {
+  max-width: 100%;
+}

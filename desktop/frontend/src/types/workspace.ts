@@ -49,6 +49,7 @@ export interface ContactItem {
   vip: boolean;
   blocked: boolean;
   mailCount: number;
+  lastContactAt?: number;
   lastContactText: string;
   phone?: string;
   note?: string;
@@ -64,6 +65,9 @@ export interface BlacklistEntry {
 }
 
 export interface InboxRule {
+  priority?: number;
+  conditions?: { field: string; operator: string; value: string }[];
+  actions?: { type: string; target: string }[];
   id: string;
   name: string;
   enabled: boolean;

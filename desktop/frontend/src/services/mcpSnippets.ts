@@ -101,20 +101,12 @@ export function buildMcpClientSnippet(
   }
   if (kind === "codex") {
     return {
-      comment: "// Codex / OpenAI Agents Streamable HTTP MCP",
-      json: JSON.stringify(
-        {
-          mcpServers: {
-            omnimail: {
-              transport: "streamable-http",
-              url: safeUrl,
-              headers: { Authorization: bearer },
-            },
-          },
-        },
-        null,
-        2,
-      ),
+      comment: "# ~/.codex/config.toml",
+      json: [
+        "[mcp_servers.omnimail]",
+        "url = " + JSON.stringify(safeUrl),
+        'bearer_token_env_var = "OMNIMAIL_MCP_TOKEN"',
+      ].join("\n"),
     };
   }
   return {

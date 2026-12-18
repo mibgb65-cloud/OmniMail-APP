@@ -1,0 +1,147 @@
+.space-trigger,
+.space-option,
+.space-manage-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  min-width: 0;
+}
+.space-trigger,
+.space-option {
+  width: 100%;
+  min-height: 36px;
+  padding: 7px 10px;
+  color: var(--text-body);
+  font-size: var(--ui-text-md);
+  font-weight: 500;
+  text-align: start;
+  border-radius: var(--radius-sm);
+  transition:
+    background-color var(--dur-instant),
+    color var(--dur-instant);
+}
+.space-trigger {
+  font-weight: 550;
+  padding: 6px 8px;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text-ink);
+}
+.space-symbol {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  flex: none;
+  border-radius: 50%;
+  font-size: var(--ui-text-sm);
+  font-weight: 600;
+  color: var(--text-ink);
+}
+.space-popup .space-symbol {
+  width: 29px;
+  height: 29px;
+}
+.space-trigger .truncate,
+.space-option .truncate {
+  flex: 1;
+  min-width: 0;
+}
+.space-lock {
+  color: var(--text-secondary);
+  display: inline-flex;
+}
+.space-chevron {
+  color: var(--text-muted);
+  transition: transform var(--dur-fast) var(--ease-standard);
+}
+.space-trigger[aria-expanded="true"] .space-chevron {
+  transform: rotate(180deg);
+}
+.rail-space-trigger {
+  width: 38px;
+  min-height: 30px;
+  justify-content: center;
+  padding: 0;
+}
+.space-trigger:hover,
+.space-option:hover:not(:disabled),
+.space-option:focus-visible {
+  color: var(--control-ink);
+  background-color: var(--control-hover);
+}
+.space-trigger[aria-expanded="true"]:enabled {
+  background: var(--control-hover);
+}
+
+.space-option[aria-current="true"] {
+  font-weight: 600;
+  color: var(--nav-ink);
+  background-color: var(--nav-selected);
+}
+.space-check {
+  color: var(--brand-accent);
+  stroke-width: 2;
+}
+.space-option[aria-current="true"]:hover {
+  background-color: color-mix(
+    in srgb,
+    var(--nav-selected),
+    var(--brand-accent) 6%
+  );
+}
+.space-trigger:enabled:active,
+.space-option:enabled:active {
+  background-color: var(--control-pressed);
+}
+button:is(.space-trigger, .space-option):focus-visible {
+  outline-offset: -2px;
+}
+.space-divider {
+  height: 1px;
+  background: var(--border-default);
+  margin: 4px 6px;
+  flex: none;
+}
+.space-manage-row .space-option {
+  flex: 1;
+}
+.space-manage-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.space-manage-list .space-divider {
+  margin: 9px 0;
+}
+.space-manage-list .checkbox-row {
+  align-self: flex-end;
+  padding: 3px 0;
+}
+.space-manage-modal .modal-footer {
+  justify-content: flex-end;
+}
+.space-manage-row > .icon-btn {
+  color: var(--text-muted);
+}
+.space-manage-row > .icon-btn:hover:enabled {
+  color: var(--status-danger);
+  background: var(--status-danger-bg);
+}
+.space-field {
+  display: grid;
+  gap: 6px;
+  font-size: var(--ui-text-sm);
+  font-weight: 500;
+  color: var(--text-body);
+}
+.space-field .input {
+  min-width: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .space-trigger,
+  .space-option,
+  .space-chevron {
+    transition: none;
+  }
+}

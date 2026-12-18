@@ -4,6 +4,10 @@
   --scroll-gap: 0px;
 }
 
+.app-shell[data-mail-list-style="divider"] .mail-list-cards-stage {
+  gap: var(--scroll-gap);
+}
+
 .app-shell[data-mail-list-style="divider"] .list-group-head {
   padding: 8px 14px 6px;
   border-bottom: 1px solid var(--border-default);
@@ -33,12 +37,12 @@ html[data-platform="darwin"]
   .app-shell[data-mail-list-style="divider"]
   .mail-card.selected {
   background: var(--bg-selected);
-  border-bottom-color: var(--border-selected);
-  box-shadow: inset 3px 0 0 var(--brand-accent);
+  border-bottom-color: var(--border-default);
+  box-shadow: none;
 }
 
 .app-shell[data-mail-list-style="divider"] .mail-card.agent-highlighted {
-  box-shadow: inset 3px 0 0 var(--brand-ai);
+  background: var(--bg-ai-subtle);
 }
 
 .app-shell[data-mail-list-style="divider"] .mail-card-bottom {

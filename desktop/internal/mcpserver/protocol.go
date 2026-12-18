@@ -1,8 +1,6 @@
 package mcpserver
 
 import (
-	"crypto/rand"
-	"encoding/hex"
 	"encoding/json"
 	"io"
 	"net/http"
@@ -40,8 +38,10 @@ type mcpToolCallParams struct {
 }
 
 type mcpContentBlock struct {
-	Type string `json:"type"`
-	Text string `json:"text"`
+	Type     string `json:"type"`
+	Text     string `json:"text,omitempty"`
+	Data     string `json:"data,omitempty"`
+	MimeType string `json:"mimeType,omitempty"`
 }
 
 type mcpToolCallResult struct {
@@ -83,6 +83,8 @@ func (m *Manager) serveMcpEndpoint(w http.ResponseWriter, r *http.Request, bound
 }
 
 func (m *Manager) handleJSONRPCPost(w http.ResponseWriter, r *http.Request, gctx *GuardContext) {
+	cleanup := gctx.bindRequest(r.Context())
+	defer cleanup()
 	raw, err := io.ReadAll(r.Body)
 	if err != nil || strings.TrimSpace(string(raw)) == "" {
 		writeJSONRPCError(w, http.StatusBadRequest, -32700, "读取请求体失败或请求体为空")
@@ -191,10 +193,4 @@ func fallbackID(id json.RawMessage) json.RawMessage {
 		return json.RawMessage("null")
 	}
 	return id
-}
-
-func newSessionID() string {
-	b := make([]byte, 16)
-	_, _ = rand.Read(b)
-	return "om-sess-" + hex.EncodeToString(b)
 }

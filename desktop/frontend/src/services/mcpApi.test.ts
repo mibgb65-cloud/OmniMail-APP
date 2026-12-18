@@ -34,7 +34,7 @@ test("强制将非回环或非法端口归一化至 127.0.0.1 安全端点", () 
   assert.equal(normalizeMcpEndpointUrl(80), "http://127.0.0.1:42891/mcp");
 });
 
-test("生成 Claude Code / Codex / Cursor / 通用 HTTP 四类合法 JSON 接入片段", () => {
+test("生成 Claude Code / Codex / Cursor / 通用 HTTP 四类合法接入片段", () => {
   const token = "om_mcp_personal.8f3a1122334492c4";
 
   const claude = buildMcpClientSnippet(
@@ -71,11 +71,10 @@ test("生成 Claude Code / Codex / Cursor / 通用 HTTP 四类合法 JSON 接入
     "http://127.0.0.1:42899/mcp",
     token,
   );
-  const codexObj = JSON.parse(codex.json) as {
-    mcpServers: { omnimail: { transport: string; url: string } };
-  };
-  assert.equal(codexObj.mcpServers.omnimail.transport, "streamable-http");
-  assert.equal(codexObj.mcpServers.omnimail.url, "http://127.0.0.1:42899/mcp");
+  assert.match(codex.json, /\[mcp_servers\.omnimail\]/);
+  assert.ok(codex.json.includes('url = "http://127.0.0.1:42899/mcp"'));
+  assert.ok(codex.json.includes('bearer_token_env_var = "OMNIMAIL_MCP_TOKEN"'));
+  assert.equal(codex.json.includes(token), false);
 
   const cursor = buildMcpClientSnippet(
     "cursor",

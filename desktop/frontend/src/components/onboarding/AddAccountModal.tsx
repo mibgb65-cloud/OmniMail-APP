@@ -1,3 +1,4 @@
+import { Button } from "../ui/button";
 import { useEffect, useMemo, useState } from "react";
 import { mergePickerPresets, PROVIDER_CATALOG } from "../../data/providers";
 import { localizeProviderPreset, useI18n } from "../../i18n";
@@ -77,50 +78,37 @@ export function AddAccountModal() {
       cardClassName="pcm-modal-card aam-modal-card"
       onClose={handleClose}
       footer={
-        <>
-          <span className="pcm-footer-note">
-            {t("onboarding.pickerFooterNote")}
-          </span>
-          <div className="pcm-footer-actions">
-            <button
-              type="button"
-              className="btn pcm-btn-back"
-              onClick={handleManualImap}
-            >
-              <Icon name="server" size={14} />
-              <span>{t("onboarding.pickerManualBtn")}</span>
-            </button>
-            <button
-              type="button"
-              className="btn btn-ghost aam-btn-close"
-              onClick={handleClose}
-            >
-              {t("common.close")}
-            </button>
-          </div>
-        </>
+        <div className="pcm-footer-actions">
+          <Button
+            variant="base"
+            className="pcm-btn-back"
+            onClick={handleManualImap}
+          >
+            <Icon name="server" size={14} />
+            <span>{t("onboarding.pickerManualBtn")}</span>
+          </Button>
+          <Button
+            variant="ghost"
+            className="aam-btn-close"
+            onClick={handleClose}
+          >
+            {t("common.close")}
+          </Button>
+        </div>
       }
     >
       <div className="pcm-header">
-        <div style={{ minWidth: 0 }}>
-          <div className="pcm-title-row">
-            <h2 className="pcm-title">{headingText}</h2>
-            <span className="pcm-existing-pill">
-              {t("onboarding.pickerPresetBadge", { count: counts.total })}
-            </span>
-          </div>
-          <p className="pcm-subtitle">{t("onboarding.pickerSubtitle")}</p>
-        </div>
+        <h2 className="pcm-title">{headingText}</h2>
 
         <Tooltip label={t("common.closeModal")} shortcut="Esc">
-          <button
-            type="button"
-            className="icon-btn pcm-close-btn"
+          <Button
+            variant="icon"
+            className="pcm-close-btn"
             onClick={handleClose}
             aria-label={t("common.closeModal")}
           >
             <Icon name="x" size={15} />
-          </button>
+          </Button>
         </Tooltip>
       </div>
 

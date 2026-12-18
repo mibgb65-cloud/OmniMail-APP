@@ -118,11 +118,10 @@ func getMessageItem(db *sql.DB, msgID string, includeThread, blockRemoteImages b
 		list = append(list, buildSingleThreadMsg(
 			db, r.id, r.senderName, r.senderMail,
 			formatAddrJSON(r.toJSON), formatAddrJSON(r.ccJSON), formatAddrJSON(r.bccJSON),
-			fullT, r.bodyText, r.bodyHTML, msgAllow, true,
+			fullT, r.bodyText, r.bodyHTML, msgAllow, r.id != m.ID,
 		))
 	}
 	if len(list) > 0 {
-		list[len(list)-1].Collapsed = false
 		m.Messages = list
 	}
 	return m, nil

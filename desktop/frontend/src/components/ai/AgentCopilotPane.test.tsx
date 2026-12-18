@@ -53,12 +53,6 @@ vi.mock("../../services/backendClient", () => ({
   parseBackendError: (err: unknown) => ({ message: String(err) }),
 }));
 
-vi.mock("./OmniAiSingleMailSection", () => ({
-  OmniAiSingleMailSection: () => (
-    <div data-testid="omni-single-mail">Omni 单邮件摘要视图</div>
-  ),
-}));
-
 vi.mock("../../state/AppContext", () => ({
   useApp: () => useContext(TestCtx),
 }));
@@ -91,12 +85,7 @@ function Harness() {
         mcpStore: { setFocusedApprovalId: mocks.focusApproval },
       }}
     >
-      <AgentCopilotPane
-        isDrawer={false}
-        open={true}
-        onClose={vi.fn()}
-        resize={RESIZE_STUB}
-      />
+      <AgentCopilotPane onClose={vi.fn()} resize={RESIZE_STUB} />
     </TestCtx.Provider>
   );
 }
@@ -117,16 +106,10 @@ afterEach(async () => {
   await act(async () => root.unmount());
 });
 
-it("支持四引擎切换、/ 技能菜单、推理折叠、MCP 轨迹实时更新与中断本轮", async () => {
+it("支持首选智能体、/ 技能菜单、推理折叠、MCP 轨迹实时更新与中断本轮", async () => {
   await act(async () => root.render(<Harness />));
-  expect(
-    document.querySelector('[data-testid="omni-single-mail"]'),
-  ).not.toBeNull();
-
-  await act(async () =>
-    document
-      .querySelector<HTMLButtonElement>('button[data-engine="codex"]')!
-      .click(),
+  expect(document.querySelector(".agent-copilot-header")?.textContent).toBe(
+    "Codex",
   );
   expect(document.body.textContent).toContain("知识库：报价库 (只读)");
 
@@ -151,12 +134,14 @@ it("支持四引擎切换、/ 技能菜单、推理折叠、MCP 轨迹实时更�
       .querySelector<HTMLButtonElement>(".ai-composer .btn-primary")!
       .click(),
   );
-  expect(document.body.textContent).toContain("正在检索 SLA 条款…");
+  expect(document.body.textContent).toContain("思考中");
   const rToggle = document.querySelector<HTMLButtonElement>(
     ".agent-reasoning-toggle",
   )!;
-  await act(async () => rToggle.click());
   expect(rToggle.getAttribute("aria-expanded")).toBe("false");
+  await act(async () => rToggle.click());
+  expect(rToggle.getAttribute("aria-expanded")).toBe("true");
+  expect(document.body.textContent).toContain("正在检索 SLA 条款…");
 
   await act(async () => {
     emitAgentEvent(AGENT_EVENT_TOOL_TRACE, {
@@ -181,10 +166,15 @@ it("支持四引擎切换、/ 技能菜单、推理折叠、MCP 轨迹实时更�
     });
   });
 
-  expect(document.body.textContent).toContain("ui_open_compose_prefill");
+  const trace = document.querySelector<HTMLButtonElement>(".agent-trace-head")!;
+  expect(trace.getAttribute("aria-expanded")).toBe("false");
+  await act(async () => trace.click());
+  const step = document.querySelector<HTMLElement>(".agent-trace-row")!;
+  expect(step.title).toContain("ui_open_compose_prefill");
+  expect(step.textContent).toContain("起草并打开写信窗口");
   await act(async () =>
     [...document.querySelectorAll("button")]
-      .find((b) => b.textContent?.includes("已展开草稿"))!
+      .find((b) => b.textContent?.includes("查看草稿"))!
       .click(),
   );
   expect(mocks.openDraft).toHaveBeenCalledWith("draft-88");

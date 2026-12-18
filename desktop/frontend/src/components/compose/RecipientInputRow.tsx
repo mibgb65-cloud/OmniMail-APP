@@ -1,69 +1,90 @@
-import { useEffect, useRef, useState } from "react";
+import { RecipientSuggestions } from "./RecipientSuggestions";
+import { Button } from "../ui/button";
+import { Input } from "../ui/input";
+import { useId, useLayoutEffect, useRef, useState } from "react";
 import { useI18n } from "../../i18n";
-import { contactApi } from "../../services/backendClient";
+import { useApp } from "../../state/AppContext";
+import {
+  recipientValue,
+  type Recipient,
+  type RecipientField,
+} from "../contacts/enterprise/recipients";
+import { useRecipientOptions } from "../contacts/enterprise/useRecipientSuggestions";
+import type { GroupSuggestion } from "../contacts/enterprise/localDirectory";
+import { supportsDirectory } from "../contacts/enterprise/mailbox";
 import { isWailsDesktop } from "../../state/storageHelpers";
 import type { ContactItem } from "../../types/workspace";
 import { splitRecipientTokens } from "../../utils/recipientList";
 import { isValidRecipientToken } from "../../utils/replyTarget";
 import { Icon } from "../common/Icon";
-import { Tooltip } from "../common/Tooltip";
+import { RecipientChips } from "./RecipientChips";
 
 export function RecipientInputRow({
+  field,
   label,
   values,
   contacts,
   onChange,
   trailing,
 }: {
+  field: RecipientField;
   label: string;
   values: string[];
   contacts: ContactItem[];
   onChange: (next: string[]) => void;
   trailing?: React.ReactNode;
 }) {
-  const { t } = useI18n();
+  const { t, localizeGroup } = useI18n();
   const [text, setText] = useState("");
-  const [remoteSuggestions, setRemoteSuggestions] = useState<ContactItem[]>([]);
-  const chipsRef = useRef<HTMLDivElement | null>(null);
-  const prevLenRef = useRef(values.length);
+  const { workspace, composeStore } = useApp();
+  const draft = composeStore.draft;
+  const enterprise =
+    draft &&
+    isWailsDesktop() &&
+    workspace.accounts?.some(
+      (a) => a.id === draft.accountId && supportsDirectory(a),
+    );
+  const openDirectory = () => {
+    if (draft)
+      workspace.setOverlay({
+        type: "enterprise-directory",
+        draftId: draft.id,
+        field,
+      });
+  };
   const query = text.trim().toLowerCase();
+  const recipients = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    if (values.length > prevLenRef.current && chipsRef.current) {
-      chipsRef.current.scrollTop = chipsRef.current.scrollHeight;
+  const previousLength = useRef(values.length);
+  useLayoutEffect(() => {
+    const list = recipients.current;
+    if (list && values.length > previousLength.current) {
+      list.scrollTop = list.scrollHeight;
     }
-    prevLenRef.current = values.length;
+    previousLength.current = values.length;
   }, [values.length]);
 
-  useEffect(() => {
-    if (!query || !isWailsDesktop()) return;
-    let active = true;
-    const timer = window.setTimeout(() => {
-      void contactApi
-        .suggestRecipients(query)
-        .then((rows) => {
-          if (active) setRemoteSuggestions(rows.slice(0, 6));
-        })
-        .catch(() => undefined);
-    }, 120);
-    return () => {
-      active = false;
-      window.clearTimeout(timer);
-    };
-  }, [query]);
+  const used = draft ? [...draft.to, ...draft.cc, ...draft.bcc] : values;
+  const { people, suggestions } = useRecipientOptions(
+    workspace.activeProfileId,
+    enterprise ? draft.accountId : "",
+    query,
+    contacts,
+    used,
+    workspace.blacklist,
+    localizeGroup,
+  );
+  const menuId = useId();
+  const [highlight, setHighlight] = useState(-1);
+  const active = highlight < suggestions.length ? highlight : -1;
+  const picker = t("enterprise.picker", { field: label });
 
-  const suggestions = !query
-    ? []
-    : isWailsDesktop() && remoteSuggestions.length > 0
-      ? remoteSuggestions
-      : contacts
-          .filter(
-            (c) =>
-              c.name.toLowerCase().includes(query) ||
-              c.email.toLowerCase().includes(query),
-          )
-          .slice(0, 6);
-
+  const select = (item: Recipient | GroupSuggestion) => {
+    const selected = "group" in item ? item.members : [item];
+    onChange([...values, ...selected.map(recipientValue)]);
+    setHighlight(-1);
+    setText("");
+  };
   const commitValue = (val: string) => {
     const tokens = splitRecipientTokens(val);
     if (tokens.length === 0) return;
@@ -72,8 +93,8 @@ export function RecipientInputRow({
       if (!next.includes(tk)) next.push(tk);
     }
     if (next.length !== values.length) onChange(next);
+    setHighlight(-1);
     setText("");
-    setRemoteSuggestions([]);
   };
 
   return (
@@ -81,42 +102,64 @@ export function RecipientInputRow({
       className="compose-row compose-row-recipients"
       style={{ position: "relative" }}
     >
-      <span className="compose-row-label">{label}</span>
-      <div ref={chipsRef} className="recipient-chips">
-        {values.map((token) => {
-          const invalid = !isValidRecipientToken(token);
-          return (
-            <Tooltip
-              key={token}
-              label={invalid ? t("compose.invalidEmailTip") : token}
-              placement="top"
-            >
-              <span className={`recipient-chip${invalid ? " invalid" : ""}`}>
-                <span className="recipient-chip-text">{token}</span>
-                <button
-                  type="button"
-                  aria-label={t("compose.removeRecipientAria", { token })}
-                  onClick={() => onChange(values.filter((v) => v !== token))}
-                >
-                  <Icon name="x" size={12} />
-                </button>
-              </span>
-            </Tooltip>
-          );
-        })}
-        <input
+      {draft ? (
+        <Button
+          variant="plain"
+          className="compose-row-label ed-open"
+          title={picker}
+          onClick={openDirectory}
+        >
+          {label}
+        </Button>
+      ) : (
+        <span className="compose-row-label">{label}</span>
+      )}
+      <div className="recipient-chips" ref={recipients}>
+        <RecipientChips values={values} onChange={onChange} />
+        <Input
+          variant="plain"
           type="text"
           value={text}
-          onChange={(e) => setText(e.target.value)}
+          role="combobox"
+          aria-label={label}
+          aria-expanded={suggestions.length > 0}
+          aria-autocomplete="list"
+          aria-controls={suggestions.length ? menuId : undefined}
+          aria-activedescendant={
+            active >= 0 ? menuId + "-" + active : undefined
+          }
+          onChange={(e) => {
+            setText(e.target.value);
+            setHighlight(-1);
+          }}
           onPaste={(e) => {
-            const pasted = e.clipboardData?.getData("text") ?? "";
-            if (/[,;\r\n]/.test(pasted)) {
+            const pasted = e.clipboardData.getData("text");
+            if (splitRecipientTokens(pasted).length > 1) {
               e.preventDefault();
-              commitValue(text.trim() ? `${text}, ${pasted}` : pasted);
+              commitValue([text, pasted].filter(Boolean).join(", "));
             }
           }}
           onKeyDown={(e) => {
-            if (e.key === "Enter" || e.key === ",") {
+            if (e.nativeEvent.isComposing) return;
+            if (
+              suggestions.length &&
+              (e.key === "ArrowDown" || e.key === "ArrowUp")
+            ) {
+              e.preventDefault();
+              const last = suggestions.length - 1;
+              if (e.key === "ArrowDown")
+                setHighlight(active === last ? 0 : active + 1);
+              else setHighlight(active <= 0 ? last : active - 1);
+            } else if (
+              suggestions.length &&
+              e.key === "Enter" &&
+              (active >= 0 || !isValidRecipientToken(text))
+            ) {
+              e.preventDefault();
+              if (active >= 0) select(suggestions[active]);
+              else if (people.length) select(people[0]);
+              else setHighlight(0);
+            } else if (e.key === "Enter" || e.key === ",") {
               e.preventDefault();
               commitValue(text);
             } else if (e.key === "Backspace" && !text && values.length > 0) {
@@ -127,48 +170,29 @@ export function RecipientInputRow({
             if (text.trim()) commitValue(text);
           }}
           placeholder={t("compose.recipientPlaceholder")}
-          style={{
-            flex: 1,
-            minWidth: 140,
-            border: "none",
-            background: "transparent",
-            outline: "none",
-            color: "var(--text-ink)",
-            fontSize: 13,
-          }}
+          className="recipient-query"
         />
       </div>
+      {draft && (
+        <Button
+          variant="icon"
+          aria-label={picker}
+          title={picker}
+          onClick={openDirectory}
+        >
+          <Icon name="users" size={15} />
+        </Button>
+      )}
       {trailing}
 
       {suggestions.length > 0 && (
-        <div
-          className="context-menu"
-          style={{
-            position: "absolute",
-            top: "100%",
-            left: 74,
-            width: 300,
-            zIndex: 70,
-          }}
-        >
-          {suggestions.map((c) => (
-            <button
-              key={c.id}
-              type="button"
-              className="context-menu-item"
-              onMouseDown={(e) => {
-                e.preventDefault();
-                commitValue(`${c.name} <${c.email}>`);
-              }}
-            >
-              <div>
-                <div style={{ fontWeight: 600 }}>{c.name}</div>
-                <div className="text-xs text-muted">{c.email}</div>
-              </div>
-              {c.vip && <span className="pill pill-warning">VIP</span>}
-            </button>
-          ))}
-        </div>
+        <RecipientSuggestions
+          anchor={recipients}
+          id={menuId}
+          items={suggestions}
+          index={active}
+          select={select}
+        />
       )}
     </div>
   );

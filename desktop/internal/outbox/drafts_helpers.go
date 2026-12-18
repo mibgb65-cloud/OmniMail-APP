@@ -119,30 +119,17 @@ func populateReplyOrForwardDraft(db *sql.DB, settings config.AppSettings, origMa
 		draft.Subject = "Re: " + cleanSub
 	}
 
-	replyTargets := mailproto.FormatReplyTargetList(mailproto.ResolveReplyTargets(rawHeaders, senderName, senderEmail))
+	targets := mailproto.ResolveReplyTargets(rawHeaders, senderName, senderEmail)
 	if mode == "reply" {
 		if len(mailproto.ParseValidRecipients(draft.To)) == 0 {
-			draft.To = replyTargets
+			draft.To = mailproto.FormatReplyTargetList(targets)
 		}
 	} else if mode == "reply-all" {
 		var origTo, origCc []mailproto.EmailAddress
 		_ = json.Unmarshal([]byte(toJ), &origTo)
 		_ = json.Unmarshal([]byte(ccJ), &origCc)
-		toSet := append([]string{}, replyTargets...)
-		for _, a := range origTo {
-			if !strings.EqualFold(a.Email, selfEmail) && mailproto.IsValidEmailAddress(a.Email) {
-				toSet = appendUniqueRecipient(toSet, mailproto.FormatRecipientDisplay(a.Name, a.Email))
-			}
-		}
-		ccSet := make([]string, 0, len(origCc))
-		for _, a := range origCc {
-			if !strings.EqualFold(a.Email, selfEmail) && mailproto.IsValidEmailAddress(a.Email) {
-				ccSet = appendUniqueRecipient(ccSet, mailproto.FormatRecipientDisplay(a.Name, a.Email))
-			}
-		}
-		draft.To = toSet
-		draft.Cc = ccSet
-		draft.ShowCcBcc = len(ccSet) > 0
+		draft.To, draft.Cc = replyAllRecipients(selfEmail, append(targets, origTo...), origCc)
+		draft.ShowCcBcc = len(draft.Cc) > 0
 	} else if mode == "forward" {
 		srcText := strings.TrimSpace(bodyText)
 		if srcText == "" {
@@ -158,4 +145,22 @@ func populateReplyOrForwardDraft(db *sql.DB, settings config.AppSettings, origMa
 		draft.Attachments = copyReadyAttachments(db, origMailID)
 	}
 	return nil
+}
+
+func replyAllRecipients(self string, to, cc []mailproto.EmailAddress) ([]string, []string) {
+	seen := map[string]bool{strings.ToLower(strings.TrimSpace(self)): true}
+	collect := func(addresses []mailproto.EmailAddress) []string {
+		result := []string{}
+		for _, addr := range addresses {
+			key := strings.ToLower(strings.TrimSpace(addr.Email))
+			formatted := mailproto.FormatRecipientDisplay(addr.Name, key)
+			if formatted == "" || seen[key] {
+				continue
+			}
+			seen[key] = true
+			result = append(result, formatted)
+		}
+		return result
+	}
+	return collect(to), collect(cc)
 }

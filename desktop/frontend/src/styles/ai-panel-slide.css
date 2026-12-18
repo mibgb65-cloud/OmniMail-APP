@@ -33,7 +33,7 @@
 }
 
 .ai-slide-layer[data-placement="drawer"] .ai-slide-panel {
-  border-radius: 14px;
+  border-radius: var(--corner-14);
   border-color: var(--border-ai);
   background: var(--bg-ai-surface);
   box-shadow: var(--shadow-drawer);
@@ -77,7 +77,8 @@
   width: 2px;
   height: 32px;
   border-radius: 2px;
-  background: var(--border-strong);
+  background: transparent;
+  transition: background var(--dur-fast);
 }
 
 .ai-resize-handle:hover::before,

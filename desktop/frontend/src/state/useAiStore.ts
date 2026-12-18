@@ -33,13 +33,14 @@ export function useAiStore() {
     },
     [addTurns],
   );
-
   const {
     result,
     dismissStatus,
     markFailure,
     clearMailFailure,
     pending,
+    analysis,
+    saveResponse,
     getActive,
     begin,
     settle,
@@ -57,7 +58,6 @@ export function useAiStore() {
     },
     [recordSensitiveBlock],
   );
-
   const dispatch = useCallback(
     (
       mailId: string,
@@ -81,15 +81,17 @@ export function useAiStore() {
         getActive,
         settle,
         saveInsight,
-        saveTurnPair,
+        saveResponse,
         onFail: (err) => {
           const parsed = parseBackendError(err);
-          captureSensitiveCode(mailId, parsed.code, parsed.message);
-          settle(
-            run,
-            mapErrorToAiStatus(parsed.code, parsed.message),
-            parsed.message,
-          );
+          if (
+            settle(
+              run,
+              mapErrorToAiStatus(parsed.code, parsed.message),
+              parsed.message,
+            )
+          )
+            captureSensitiveCode(mailId, parsed.code, parsed.message);
         },
       });
     },
@@ -99,11 +101,10 @@ export function useAiStore() {
       getActive,
       isSensitiveOverridden,
       saveInsight,
-      saveTurnPair,
+      saveResponse,
       settle,
     ],
   );
-
   const runAction = useCallback(
     (
       mailId: string,
@@ -168,6 +169,7 @@ export function useAiStore() {
   }
 
   return {
+    analysis,
     aiOpen,
     setAiOpen,
     result,

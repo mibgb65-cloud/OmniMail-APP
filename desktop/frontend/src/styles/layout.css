@@ -94,10 +94,35 @@
   overflow: hidden;
 }
 
-.sidebar-pane {
+.sidebar-frame {
+  display: flex;
+  flex: none;
   width: var(--mail-sidebar-width);
-  min-width: var(--mail-sidebar-width);
-  flex-shrink: 0;
+}
+
+.sidebar-frame > .panel-card {
+  width: 100%;
+  min-width: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .workspace-stage[data-sidebar-resizing="false"] .sidebar-frame {
+    transition: width 230ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .sidebar-frame > .panel-card {
+    animation: sidebar-reveal 180ms ease-out;
+  }
+}
+
+@keyframes sidebar-reveal {
+  from {
+    opacity: 0.45;
+    translate: -4px 0;
+  }
+}
+
+.sidebar-pane {
   padding: 12px;
   gap: 10px;
   justify-content: space-between;
@@ -121,50 +146,6 @@
   background: var(--bg-card);
 }
 
-/* 工作区内浮层抽屉与遮罩（不挤压底层三栏，仅覆盖在顶栏下方） */
-.workspace-drawer-layer {
-  position: absolute;
-  inset: 0;
-  z-index: 32;
-  pointer-events: auto;
-  overflow: hidden;
-}
-
-.drawer-scrim,
-.ai-slide-scrim {
-  position: absolute;
-  inset: 0;
-  background: var(--drawer-scrim);
-  border-radius: 14px;
-}
-
-.left-nav-drawer {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  width: 228px;
-  min-width: 228px;
-  padding: 10px;
-  gap: 8px;
-  justify-content: space-between;
-  border-radius: 14px;
-  border-color: var(--border-strong);
-  box-shadow: var(--shadow-drawer);
-}
-
-.ai-drawer {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  right: 0;
-  width: 320px;
-  min-width: 320px;
-  border-radius: 14px;
-  background: var(--bg-ai-surface);
-  border-color: var(--border-ai);
-  box-shadow: var(--shadow-drawer);
-}
 .route-slot-wrap,
 .route-main-stage {
   flex: 1;

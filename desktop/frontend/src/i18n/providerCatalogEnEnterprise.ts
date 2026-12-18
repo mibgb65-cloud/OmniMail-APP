@@ -33,18 +33,17 @@ export const EN_PROVIDERS_ENTERPRISE: Partial<
     steps: [
       "Open Alibaba Mail web settings and navigate to Account & Security.",
       "Enable IMAP/SMTP access and generate a third-party client security password.",
-      "Enter your full work email, display name, and security password to verify.",
+      "Enter your work email and security password, then test the connection.",
     ],
   },
   netease_exmail: {
     name: "NetEase Exmail",
-    subtitle: "East/North nodes · Built-in RFC2971 ID",
+    subtitle: "Automatic server selection by region",
     domainHint: "imaphz.qiye.163.com / imap.qiye.163.com · Auto node routing",
     emailPlaceholder: "name@your-company.com",
     badgeText: "Auth Code",
-    guideTitle: "NetEase Exmail · Auto Node & RFC2971 ID",
-    guideSummary:
-      "Matches East or North China nodes via MX and sends RFC2971 IMAP ID automatically.",
+    guideTitle: "NetEase Exmail · Client password",
+    guideSummary: "Your email domain determines which regional server to use.",
     steps: [
       "Open NetEase Enterprise Mail web portal and enter Settings → Client Setup.",
       "Enable IMAP / SMTP service and generate a client authorization password.",

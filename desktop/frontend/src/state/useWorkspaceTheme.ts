@@ -2,6 +2,7 @@ import {
   startTransition,
   useCallback,
   useEffect,
+  useLayoutEffect,
   type Dispatch,
   type SetStateAction,
 } from "react";
@@ -19,6 +20,9 @@ export function useWorkspaceThemeSettings(
   settings: AppSettings,
   setSettings: Dispatch<SetStateAction<AppSettings>>,
 ) {
+  useLayoutEffect(() => {
+    document.documentElement.dataset.radius = settings.cornerRadius ?? "medium";
+  }, [settings.cornerRadius]);
   useEffect(() => {
     const root = document.documentElement;
     if (root.getAttribute("data-theme") !== settings.theme) {

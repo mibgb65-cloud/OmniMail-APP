@@ -70,7 +70,6 @@ export function MuseConnectModal({
       onClose={() => cleanupUnboundAndClose(false)}
       onBack={() => cleanupUnboundAndClose(true)}
       backDisabled={flow.busy}
-      footerNote={t("muse.footerNote")}
       primaryAction={
         <AsyncActionButton
           className="pcm-btn-connect"

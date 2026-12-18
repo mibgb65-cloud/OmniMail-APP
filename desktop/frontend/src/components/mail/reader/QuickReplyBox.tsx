@@ -1,8 +1,8 @@
+import { Button } from "../../ui/button";
 import { useEffect, useRef, useState } from "react";
 import { useI18n } from "../../../i18n";
 import { useApp } from "../../../state/AppContext";
 import type { MailItem } from "../../../types/mail";
-import { originalReplyAction } from "../../ai/aiAnalysisPrompt";
 import { Icon } from "../../common/Icon";
 import { FadeTextarea } from "../../common/scroll-fade/FadeTextarea";
 import { Tooltip } from "../../common/Tooltip";
@@ -11,7 +11,6 @@ import { QuickReplyTargetBar } from "./QuickReplyTargetBar";
 import { useQuickReplyTarget } from "./useQuickReplyTarget";
 
 const iconBtnStyle = { width: 26, height: 26, flexShrink: 0 };
-const aiBtnStyle = { width: 26, height: 26, color: "var(--brand-ai)" };
 
 export function QuickReplyBox({ mail }: { mail: MailItem }) {
   const { t } = useI18n();
@@ -71,7 +70,6 @@ export function QuickReplyBox({ mail }: { mail: MailItem }) {
   };
 
   const fullComposeTip = t("reader.quickReplyFullComposeTip");
-  const aiDraftTip = t("reader.quickReplyAiDraftTip");
 
   return (
     <div className="quick-reply-wrap">
@@ -126,57 +124,36 @@ export function QuickReplyBox({ mail }: { mail: MailItem }) {
             <div className="row-between" style={{ gap: 8 }}>
               <div className="row" style={{ gap: 6, minWidth: 0 }}>
                 <Tooltip label={fullComposeTip} placement="top">
-                  <button
-                    type="button"
-                    className="icon-btn"
+                  <Button
+                    variant="icon"
                     style={iconBtnStyle}
                     aria-label={fullComposeTip}
                     onMouseDown={(e) => e.preventDefault()}
                     onClick={handleOpenFullCompose}
                   >
                     <Icon name="paperclip" size={14} />
-                  </button>
+                  </Button>
                 </Tooltip>
-                <Tooltip label={aiDraftTip} placement="top">
-                  <button
-                    type="button"
-                    className="icon-btn"
-                    style={aiBtnStyle}
-                    aria-label={aiDraftTip}
-                    onMouseDown={(e) => e.preventDefault()}
-                    onClick={() =>
-                      app.requestAiAction(
-                        t("ai.generateReplyDraft"),
-                        originalReplyAction(),
-                      )
-                    }
-                  >
-                    <Icon name="sparkle" size={14} />
-                  </button>
-                </Tooltip>
-                <span className="text-xs text-muted truncate">
-                  {t(
-                    receiveOnly
-                      ? "onboarding.oauthOutlookSendBlocked"
-                      : "reader.quickReplyLockHint",
-                  )}
-                </span>
+                {receiveOnly && (
+                  <span className="text-xs text-muted truncate">
+                    {t("onboarding.oauthOutlookSendBlocked")}
+                  </span>
+                )}
               </div>
 
               <div className="row" style={{ gap: 8, flexShrink: 0 }}>
                 {viewport === "wide" && (
                   <span className="kbd">Ctrl + Enter</span>
                 )}
-                <button
-                  type="button"
-                  className="btn btn-sm btn-primary"
+                <Button
+                  size="sm"
                   disabled={!hasText || receiveOnly || !target.canSendTarget}
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={handleSend}
                 >
                   <span>{t("reader.sendBtn")}</span>
                   <Icon name="send" size={13} />
-                </button>
+                </Button>
               </div>
             </div>
           </div>

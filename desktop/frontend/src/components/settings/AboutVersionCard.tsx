@@ -1,3 +1,5 @@
+import { Badge } from "../ui/badge";
+import { Button } from "../ui/button";
 import { formatUnixTimestamp, useI18n } from "../../i18n";
 import { useApp } from "../../state/AppContext";
 import {
@@ -23,12 +25,8 @@ export function AboutVersionCard() {
 
   const curVer = formatVersionTag(buildInfo.version);
   const ch = resolveBuildChannel(buildInfo.channel, buildInfo.version);
-  const channelBadgeClass =
-    ch === "alpha"
-      ? "pill pill-alpha"
-      : ch === "beta"
-        ? "pill pill-warning"
-        : "pill pill-accent";
+  const channelVariant =
+    ch === "alpha" ? "alpha" : ch === "beta" ? "warning" : "accent";
   const channelBadgeLabel =
     ch === "alpha"
       ? t("settings.aboutAlphaBadge")
@@ -61,11 +59,11 @@ export function AboutVersionCard() {
   const isError = flowState === "error";
   const showSubBanner = hasAvail || isDownloading || isReady || isError;
 
-  const statusPillClass = isReady
-    ? "pill pill-success"
+  const statusVariant = isReady
+    ? "success"
     : isDownloading || hasAvail
-      ? "pill pill-accent"
-      : "pill pill-neutral";
+      ? "accent"
+      : "default";
   const statusPillLabel = isReady
     ? t(platformCopy.aboutStatusReadyKey)
     : isDownloading
@@ -99,14 +97,14 @@ export function AboutVersionCard() {
 
   return (
     <div className="settings-card about-hero-card">
-      <div className="row-between" style={{ gap: 12, alignItems: "center" }}>
-        <div className="row" style={{ gap: 12, flex: "1 1 auto", minWidth: 0 }}>
-          <BrandLogo size={42} showWordmark={false} />
+      <div className="settings-row">
+        <div className="row settings-copy about-identity">
+          <BrandLogo size={32} showWordmark={false} />
           <div style={{ minWidth: 0 }}>
-            <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
+            <div className="settings-item-title">
               <span className="about-product-title">OmniMail Desktop</span>
-              <span className={channelBadgeClass}>{channelBadgeLabel}</span>
-              <span className={statusPillClass}>{statusPillLabel}</span>
+              <Badge variant={channelVariant}>{channelBadgeLabel}</Badge>
+              <Badge variant={statusVariant}>{statusPillLabel}</Badge>
             </div>
             <div className="text-xs text-muted" style={{ marginTop: 3 }}>
               {t("settings.aboutVersionRow", { version: curVer, builtAt })}
@@ -116,9 +114,9 @@ export function AboutVersionCard() {
             </div>
           </div>
         </div>
-        <button
-          type="button"
-          className="btn btn-secondary btn-sm"
+        <Button
+          variant="secondary"
+          size="sm"
           style={{ flexShrink: 0 }}
           disabled={checking}
           onClick={() =>
@@ -131,7 +129,7 @@ export function AboutVersionCard() {
               ? t("updater.aboutCheckingBtn")
               : t("updater.aboutCheckNowBtn")}
           </span>
-        </button>
+        </Button>
       </div>
 
       {showSubBanner && (
@@ -143,10 +141,10 @@ export function AboutVersionCard() {
             <Icon name={bannerIcon} size={15} />
             <span>{bannerText}</span>
           </div>
-          <div className="row" style={{ gap: 8, flexShrink: 0 }}>
-            <button
-              type="button"
-              className="btn btn-secondary btn-sm"
+          <div className="settings-actions">
+            <Button
+              variant="secondary"
+              size="sm"
               onClick={() =>
                 workspace.setOverlay({
                   type: "update-flow",
@@ -155,19 +153,19 @@ export function AboutVersionCard() {
               }
             >
               {t("updater.aboutViewChangelogBtn")}
-            </button>
+            </Button>
             {isDownloading ? (
-              <button
-                type="button"
-                className="btn btn-secondary btn-sm"
+              <Button
+                variant="secondary"
+                size="sm"
                 onClick={() => void updateStore.cancelDownload()}
               >
                 {t("updater.popCancelDownloadBtn")}
-              </button>
+              </Button>
             ) : isReady ? (
-              <button
-                type="button"
-                className="btn btn-primary btn-sm tup-btn-ready"
+              <Button
+                size="sm"
+                className="tup-btn-ready"
                 disabled={flowState === "installing"}
                 onClick={() =>
                   void updateStore.installReadyUpdate(
@@ -176,15 +174,14 @@ export function AboutVersionCard() {
                 }
               >
                 {t(platformCopy.readyBtnKey)}
-              </button>
+              </Button>
             ) : (
-              <button
-                type="button"
-                className="btn btn-primary btn-sm"
+              <Button
+                size="sm"
                 onClick={() => void updateStore.startSilentUpdate(true)}
               >
                 {t("updater.popSilentUpdateBtn")}
-              </button>
+              </Button>
             )}
           </div>
         </div>

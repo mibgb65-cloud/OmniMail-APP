@@ -7,6 +7,8 @@ import (
 
 	"github.com/emersion/go-imap/v2/imapclient"
 
+	"omnimail/internal/events"
+	"omnimail/internal/mailfolders"
 	"omnimail/internal/mailproto"
 )
 
@@ -102,12 +104,16 @@ func (w *SyncWorker) resolveCycleMailboxes(
 		return []mailproto.DiscoveredMailbox{{RemoteName: "INBOX", LocalFolder: "inbox"}}, nil
 	}
 	w.emitSyncProgress("syncing", "正在读取邮件文件夹…")
-	boxes, err := runIMAPWithTimeout(ctx, workConn, imapControlCmdTimeout, "LIST", func() ([]mailproto.DiscoveredMailbox, error) {
-		return mailproto.DiscoverMailboxes(workConn)
-	})
+	started := time.Now()
+	boxes, err := listIMAPFolders(ctx, workConn)
 	if err != nil {
 		return nil, err
 	}
+	updated, err := mailfolders.ReconcileWithUpdates(ctx, w.sess.DB, w.accountID, boxes, started)
+	if err != nil {
+		return nil, err
+	}
+	emitSyncMailDelta(w.bus, w.sess.DB, events.MailDeltaPayload{AccountID: w.accountID, UpdatedIDs: updated})
 	w.pruneIMAPBodyFailures(boxes)
 	sort.SliceStable(boxes, func(i, j int) bool {
 		return folderPriority(boxes[i].LocalFolder) < folderPriority(boxes[j].LocalFolder)

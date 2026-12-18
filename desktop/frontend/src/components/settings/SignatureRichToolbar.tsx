@@ -1,3 +1,4 @@
+import { Button } from "../ui/button";
 import { useState } from "react";
 import { useI18n } from "../../i18n";
 import { Icon } from "../common/Icon";
@@ -54,8 +55,8 @@ export function SignatureRichToolbar(props: SignatureToolbarProps) {
           const label = t(btn.labelKey);
           return (
             <Tooltip key={btn.cmd} label={label} shortcut={btn.shortcut}>
-              <button
-                type="button"
+              <Button
+                variant="plain"
                 className={`compose-fmt-btn${isActive ? " active" : ""}`}
                 aria-label={label}
                 aria-pressed={activeKey ? isActive : undefined}
@@ -63,7 +64,7 @@ export function SignatureRichToolbar(props: SignatureToolbarProps) {
                 onClick={() => props.onFormat(cmd)}
               >
                 <FormatGlyph name={btn.glyph} />
-              </button>
+              </Button>
             </Tooltip>
           );
         })}
@@ -77,9 +78,9 @@ export function SignatureRichToolbar(props: SignatureToolbarProps) {
         aria-label={t("settings.signatureColorLabel")}
       >
         {COLOR_SWATCHES.map((hex) => (
-          <button
+          <Button
+            variant="plain"
             key={hex}
-            type="button"
             className="sig-color-dot"
             style={{ backgroundColor: hex }}
             aria-label={`${t("settings.signatureColorLabel")} ${hex}`}
@@ -98,15 +99,15 @@ export function SignatureRichToolbar(props: SignatureToolbarProps) {
       >
         {SIZE_OPTIONS.map(([size, key, glyph]) => (
           <Tooltip key={size} label={t(key)}>
-            <button
-              type="button"
+            <Button
+              variant="plain"
               className="compose-fmt-btn sig-size-btn"
               aria-label={t(key)}
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => props.onFontSize(size)}
             >
               {glyph}
-            </button>
+            </Button>
           </Tooltip>
         ))}
       </div>
@@ -115,8 +116,8 @@ export function SignatureRichToolbar(props: SignatureToolbarProps) {
 
       <div className="compose-toolbar-group compose-link-anchor">
         <Tooltip label={t("compose.fmtLink")}>
-          <button
-            type="button"
+          <Button
+            variant="plain"
             className={`compose-fmt-btn${props.linkOpen ? " active" : ""}`}
             aria-label={t("compose.fmtLink")}
             onMouseDown={(e) => e.preventDefault()}
@@ -126,7 +127,7 @@ export function SignatureRichToolbar(props: SignatureToolbarProps) {
             }}
           >
             <FormatGlyph name="link" />
-          </button>
+          </Button>
         </Tooltip>
         {props.linkOpen && (
           <ComposeLinkPopover
@@ -137,8 +138,8 @@ export function SignatureRichToolbar(props: SignatureToolbarProps) {
         )}
 
         <Tooltip label={t("settings.signatureInsertImageUrl")}>
-          <button
-            type="button"
+          <Button
+            variant="plain"
             className={`compose-fmt-btn${imgOpen ? " active" : ""}`}
             aria-label={t("settings.signatureInsertImageUrl")}
             onMouseDown={(e) => e.preventDefault()}
@@ -148,7 +149,7 @@ export function SignatureRichToolbar(props: SignatureToolbarProps) {
             }}
           >
             <Icon name="image" size={14} />
-          </button>
+          </Button>
         </Tooltip>
         {imgOpen && (
           <SignatureImageUrlPopover
@@ -158,15 +159,15 @@ export function SignatureRichToolbar(props: SignatureToolbarProps) {
         )}
 
         <Tooltip label={t("compose.fmtClear")}>
-          <button
-            type="button"
+          <Button
+            variant="plain"
             className="compose-fmt-btn"
             aria-label={t("compose.fmtClear")}
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => props.onFormat("removeFormat")}
           >
             <FormatGlyph name="clear" />
-          </button>
+          </Button>
         </Tooltip>
       </div>
     </div>

@@ -24,45 +24,72 @@ type preparedAttachmentRow struct {
 	size                                                          int64
 }
 
-func findExistingIngestedMessage(db *sql.DB, in IngestInput, rfcClean string) (string, bool) {
+func findExistingIngestedMessage(db *sql.DB, in IngestInput, rfcClean string) (string, error) {
 	if in.RemoteMsgID != "" {
 		var id string
 		err := db.QueryRow(`SELECT id FROM messages WHERE account_id=? AND remote_msg_id=?`, in.AccountID, in.RemoteMsgID).Scan(&id)
-		return id, err == nil
+		if err == sql.ErrNoRows {
+			return "", nil
+		}
+		return id, err
 	}
 	if in.RemoteUID > 0 {
 		var existID string
-		if db.QueryRow(`SELECT id FROM messages WHERE account_id=? AND remote_mailbox_id=? AND remote_uid=?`,
-			in.AccountID, in.RemoteMailboxID, in.RemoteUID).Scan(&existID) == nil && existID != "" {
-			return existID, true
+		if err := db.QueryRow(`SELECT id FROM messages WHERE account_id=? AND remote_mailbox_id=? AND remote_uid=?`,
+			in.AccountID, in.RemoteMailboxID, in.RemoteUID).Scan(&existID); err != sql.ErrNoRows {
+			return existID, err
 		}
 	}
-	// Sent 去重：若本地发信队列已提前写入同 rfc_message_id 的已发送记录，直接绑定远端 UID
-	if in.Folder == "sent" && rfcClean != "" && in.RemoteUID > 0 {
-		var sentID string
-		if db.QueryRow(`SELECT id FROM messages WHERE account_id=? AND folder='sent' AND rfc_message_id=? AND remote_uid=0 LIMIT 1`,
-			in.AccountID, rfcClean).Scan(&sentID) == nil && sentID != "" {
+	// 本地已发送记录和服务器未返回 COPYUID 的移动记录在首次发现目标 UID 时复用原邮件。
+	if in.RemoteUID > 0 && in.RemoteMailboxID != "" {
+		if rfcClean != "" {
+			if id, err := bindPendingPST(db, in, rfcClean); err != nil || id != "" {
+				return id, err
+			}
+		}
+		boundID, err := pendingIMAPMessage(db, in, rfcClean)
+		if err != nil {
+			return "", err
+		}
+		if boundID != "" {
 			query := `UPDATE messages SET remote_mailbox_id=?, remote_uid=? WHERE id=? AND remote_uid=0`
-			args := []any{in.RemoteMailboxID, in.RemoteUID, sentID}
+			args := []any{in.RemoteMailboxID, in.RemoteUID, boundID}
 			if in.expectedUIDValidity != nil {
 				query += ` AND EXISTS(SELECT 1 FROM remote_mailboxes WHERE id=? AND uid_validity=?)`
 				args = append(args, in.RemoteMailboxID, *in.expectedUIDValidity)
 			}
-			res, err := db.Exec(query, args...)
+			tx, err := db.Begin()
 			if err != nil {
-				return "", false
+				return "", err
+			}
+			defer tx.Rollback()
+			res, err := tx.Exec(query, args...)
+			if err != nil {
+				return "", err
 			}
 			n, err := res.RowsAffected()
-			if err != nil || n != 1 {
-				return "", false
+			if err != nil {
+				return "", err
+			}
+			if n != 1 {
+				return "", errBackfillMailboxChanged
+			}
+			if _, err = tx.Exec(`UPDATE imap_op_queue SET remote_uid=? WHERE message_id=? AND remote_uid=0`, in.RemoteUID, boundID); err != nil {
+				return "", err
+			}
+			if err = fileSentMirror(tx, in, boundID); err != nil {
+				return "", err
+			}
+			if err = tx.Commit(); err != nil {
+				return "", err
 			}
 			if in.onUpdated != nil {
-				in.onUpdated(sentID)
+				in.onUpdated(boundID)
 			}
-			return sentID, true
+			return boundID, nil
 		}
 	}
-	return "", false
+	return "", nil
 }
 
 func prepareAttachmentRows(blobs *storage.BlobStore, msgID, bodyHTML string, items []mailproto.ParsedAttachment) ([]preparedAttachmentRow, []string, map[string]string) {

@@ -1,3 +1,5 @@
+import { Button } from "../ui/button";
+import { Input } from "../ui/input";
 import { useRef, useState, type CSSProperties } from "react";
 import { useI18n } from "../../i18n";
 import {
@@ -58,20 +60,20 @@ export function WorkBuddyListHeader({
 
         <div className="row" style={{ gap: 5, flexShrink: 0 }}>
           <Tooltip label={t("workbuddy.refreshBtn")}>
-            <button
-              type="button"
-              className={`icon-btn icon-btn-bordered list-head-icon-btn${listLoading ? " is-spinning" : ""}`}
+            <Button
+              variant="iconOutline"
+              className={`list-head-icon-btn${listLoading ? " is-spinning" : ""}`}
               disabled={listLoading}
               onClick={onRefresh}
               aria-label={t("workbuddy.refreshBtn")}
             >
               <Icon name="refresh" size={13} />
-            </button>
+            </Button>
           </Tooltip>
           <Tooltip label={t("workbuddy.toggleSearchTip")}>
-            <button
-              type="button"
-              className={`icon-btn icon-btn-bordered list-head-icon-btn${showSearchBox ? " is-active" : ""}`}
+            <Button
+              variant="iconOutline"
+              className={`list-head-icon-btn${showSearchBox ? " is-active" : ""}`}
               aria-pressed={showSearchBox}
               aria-label={t("workbuddy.toggleSearchTip")}
               onClick={() => {
@@ -85,7 +87,7 @@ export function WorkBuddyListHeader({
               }}
             >
               <Icon name="search" size={13} />
-            </button>
+            </Button>
           </Tooltip>
         </div>
       </div>
@@ -93,7 +95,8 @@ export function WorkBuddyListHeader({
       {showSearchBox && (
         <div className="wb-list-search-row">
           <Icon name="search" size={13} />
-          <input
+          <Input
+            variant="plain"
             ref={searchInputRef}
             className="wb-search-input"
             value={searchQuery}
@@ -101,14 +104,14 @@ export function WorkBuddyListHeader({
             placeholder={t("workbuddy.searchPlaceholder")}
           />
           {searchQuery && (
-            <button
-              type="button"
-              className="icon-btn wb-search-clear"
+            <Button
+              variant="icon"
+              className="wb-search-clear"
               aria-label={t("workbuddy.clearSearchAria")}
               onClick={() => onChangeSearch("")}
             >
               <Icon name="x" size={12} />
-            </button>
+            </Button>
           )}
         </div>
       )}
@@ -120,16 +123,16 @@ export function WorkBuddyListHeader({
       >
         <span className="filter-tabs-indicator" aria-hidden="true" />
         {(["inbox", "sent"] as const).map((id) => (
-          <button
+          <Button
+            variant="plain"
             key={id}
-            type="button"
             role="tab"
             aria-selected={dir === id}
             className={`filter-tab ${dir === id ? "active" : ""}`}
             onClick={() => onChangeDir(id)}
           >
             {t(id === "inbox" ? "workbuddy.inboxTab" : "workbuddy.sentTab")}
-          </button>
+          </Button>
         ))}
       </div>
 

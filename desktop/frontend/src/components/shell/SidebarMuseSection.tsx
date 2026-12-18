@@ -1,3 +1,4 @@
+import { Button } from "../ui/button";
 import { useI18n } from "../../i18n";
 import { useApp } from "../../state/AppContext";
 import { resolveConciseAgentTitle } from "../../utils/agentMailFormat";
@@ -32,8 +33,8 @@ export function SidebarMuseSection({
           label={`${displayName} · ${status.verifiedEmail}`}
           placement="right"
         >
-          <button
-            type="button"
+          <Button
+            variant="plain"
             className={`account-row muse-sidebar-row ${active ? "active" : ""}`}
             aria-pressed={active}
             aria-label={t("muse.sidebarEntryAria", { name: displayName })}
@@ -52,7 +53,7 @@ export function SidebarMuseSection({
                 {status.verifiedEmail}
               </span>
             </div>
-          </button>
+          </Button>
         </Tooltip>
       </div>
     </>

@@ -106,7 +106,7 @@ func mainWindowOptionsForOS(goos string, geom WindowGeometryState, theme string,
 	} else if isLinux {
 		applyLinuxWindowChrome(&opts)
 	} else if goos == "windows" {
-		applyWindowsWindowChrome(&opts, theme)
+		applyWindowsWindowChrome(&opts, theme, hasWindowsTouchscreen())
 	}
 
 	if geom.HasPos {

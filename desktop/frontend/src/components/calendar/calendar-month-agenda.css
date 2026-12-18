@@ -12,7 +12,7 @@
 }
 .cal-month-cell {
   border: 1px solid var(--border-default);
-  border-radius: 9px;
+  border-radius: var(--corner-9);
   background: var(--bg-card);
   min-height: 86px;
   min-width: 0;
@@ -30,7 +30,7 @@
 .cal-month-day-num {
   font: 600 11px var(--font-mono);
   padding: 1px 5px;
-  border-radius: 5px;
+  border-radius: var(--corner-5);
 }
 .cal-month-cell[data-today="true"] .cal-month-day-num {
   background: var(--cal-cta);
@@ -39,7 +39,7 @@
 .cal-cell-add-btn {
   width: 18px;
   height: 18px;
-  border-radius: 5px;
+  border-radius: var(--corner-5);
   font-size: 12px;
   color: var(--text-muted);
   opacity: 0;

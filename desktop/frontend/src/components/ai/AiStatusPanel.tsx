@@ -1,8 +1,8 @@
+import { Button } from "../ui/button";
 import { useI18n, type TranslationKey } from "../../i18n";
 import { useApp } from "../../state/AppContext";
 import type { AiRunStatus } from "../../types/workspace";
 import { Icon } from "../common/Icon";
-import { AgentThinkingWave } from "./AgentThinkingIndicator";
 
 const STATUS_META: Record<
   Exclude<AiRunStatus, "idle" | "processing">,
@@ -59,28 +59,23 @@ export function AiStatusPanel({
 
   if (status === "processing") {
     return (
-      <div className="agent-thinking-pulse" role="status">
-        <span className="agent-thinking-orb" aria-hidden="true">
-          <Icon name="sparkle" size={13} />
-        </span>
-        <div className="agent-thinking-copy">
-          <div className="agent-thinking-title-row">
-            <span className="truncate">{t("ai.processingTitle")}</span>
-            <AgentThinkingWave />
-          </div>
-          <span className="agent-thinking-sub truncate">
-            {t("ai.processingPrivacyHint")}
+      <div className="ai-processing-row">
+        <div className="ai-processing-copy" role="status">
+          <span className="agent-thinking-label">
+            {t("ai.processingTitle")}
           </span>
+          <div className="ai-processing-hint">
+            {t("ai.processingPrivacyHint")}
+          </div>
         </div>
-        <button
-          type="button"
-          className="btn btn-ghost btn-sm"
+        <Button
+          variant="ghost"
+          size="sm"
           style={{ flexShrink: 0 }}
           onClick={() => aiStore.stopGeneration()}
         >
           {t("ai.stopGenerating")}
-        </button>
-        <span className="agent-thinking-sweep-bar" aria-hidden="true" />
+        </Button>
       </div>
     );
   }
@@ -98,9 +93,9 @@ export function AiStatusPanel({
         {status === "error" && detail ? detail : t(meta.detailKey)}
       </div>
       <div className="row">
-        <button
-          type="button"
-          className="btn btn-secondary btn-sm"
+        <Button
+          variant="secondary"
+          size="sm"
           onClick={() => {
             if (status === "invalid-key" || status === "quota-exceeded") {
               workspace.setOverlay({ type: "settings", tab: "ai" });
@@ -114,14 +109,10 @@ export function AiStatusPanel({
           }}
         >
           {t(meta.actionKey)}
-        </button>
-        <button
-          type="button"
-          className="btn btn-ghost btn-sm"
-          onClick={aiStore.dismissStatus}
-        >
+        </Button>
+        <Button variant="ghost" size="sm" onClick={aiStore.dismissStatus}>
           {t("ai.dismissBtn")}
-        </button>
+        </Button>
       </div>
     </div>
   );

@@ -48,8 +48,8 @@ vi.mock("../src/services/backendClient", () => ({
 
 vi.mock("../src/state/AppContext", () => ({
   useApp: () => ({
-    workspace: { setOverlay: mocks.setOverlay },
-    mailStore: { moveMails: mocks.appMoveMails },
+    workspace: { setOverlay: mocks.setOverlay, accounts: [], folders: [] },
+    mailStore: { mails: [], moveToFolder: mocks.appMoveMails },
     toastStore: { pushToast: mocks.pushToast },
   }),
 }));
@@ -184,13 +184,13 @@ describe("草稿移至回收站与恢复的前端状态一致性 (#118)", () => 
       root.render(<MoveFolderModal mailIds={["draftmsg-draft-118"]} />),
     );
     const draftButtons = Array.from(
-      document.querySelectorAll("button.provider-card"),
+      document.querySelectorAll("button.filing-choice"),
     ).map((b) => b.textContent ?? "");
     expect(draftButtons.some((txt) => txt.includes("草稿箱"))).toBe(true);
 
     act(() => root.render(<MoveFolderModal mailIds={["msg-inbox-1"]} />));
     const regularButtons = Array.from(
-      document.querySelectorAll("button.provider-card"),
+      document.querySelectorAll("button.filing-choice"),
     ).map((b) => b.textContent ?? "");
     expect(regularButtons.some((txt) => txt.includes("草稿箱"))).toBe(false);
   });

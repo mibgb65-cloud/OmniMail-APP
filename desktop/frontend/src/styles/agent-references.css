@@ -1,0 +1,152 @@
+.agent-references {
+  position: relative;
+  min-width: 0;
+}
+.agent-reference-strip,
+.agent-reference-choose,
+.agent-reference-auto,
+.agent-reference-chip,
+.agent-add-reference {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 6px;
+}
+.agent-reference-strip {
+  align-items: flex-start;
+  gap: 4px;
+}
+.agent-reference-choose,
+.agent-reference-chip,
+.agent-add-reference {
+  color: var(--text-secondary);
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-pill);
+  padding: 4px 8px;
+  font-size: var(--ui-text-sm);
+}
+.agent-reference-choose,
+.agent-reference-chip {
+  min-height: 28px;
+  max-width: 100%;
+  line-height: 18px;
+}
+.agent-reference-choose {
+  padding: 0 9px 0 5px;
+  gap: 5px;
+  background: var(--bg-surface);
+}
+.agent-reference-choose:not(:only-child) {
+  flex: none;
+  width: 28px;
+  justify-content: center;
+  padding: 0;
+}
+.agent-reference-mode {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  gap: 9px;
+  font-weight: 500;
+}
+.agent-reference-mode::after {
+  content: "";
+  width: 1px;
+  height: 12px;
+  background: var(--border-strong);
+  margin-inline-end: 2px;
+}
+.agent-reference-strip svg,
+.agent-add-reference svg {
+  flex: none;
+}
+.agent-reference-auto .truncate {
+  color: var(--text-body);
+}
+.agent-reference-chips {
+  display: flex;
+  min-width: 0;
+  gap: 4px;
+  flex-wrap: wrap;
+  max-height: 92px;
+  overflow: auto;
+}
+.agent-reference-chip {
+  background: var(--bg-subtle);
+  color: var(--text-body);
+}
+.agent-reference-strip button:hover,
+.agent-reference-strip button[aria-expanded="true"],
+.agent-add-reference:hover {
+  background: var(--bg-popover-hover);
+  color: var(--text-ink);
+}
+.agent-reference-strip .agent-reference-chip:hover {
+  background: var(--bg-selected);
+  color: var(--brand-accent);
+}
+.agent-reference-menu {
+  position: absolute;
+  inset: auto -4px calc(100% + 9px);
+  z-index: 26;
+  max-height: min(310px, 43vh);
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: var(--bg-popover);
+  border: 1px solid var(--border-popover);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-popover);
+  padding: 5px;
+}
+.agent-reference-menu button {
+  display: grid;
+  grid-template-columns: 18px 1fr auto;
+  align-items: center;
+  gap: 9px;
+  text-align: start;
+  width: 100%;
+  min-height: 37px;
+  border-radius: var(--radius-sm);
+  font-size: var(--ui-text-md);
+  padding: 7px 9px;
+  background: transparent;
+  border: 0;
+  color: var(--text-body);
+}
+.agent-reference-menu button[aria-selected="true"],
+.agent-reference-menu button:hover {
+  background: var(--bg-popover-hover);
+  color: var(--text-ink);
+}
+.agent-reference-menu small,
+.agent-reference-menu [role="status"] {
+  font-size: var(--ui-text-sm);
+  color: var(--text-muted);
+}
+.agent-reference-menu [role="status"] {
+  display: block;
+  padding: 10px;
+}
+.agent-option-text {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+}
+.reader-badges-tail {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.agent-add-reference {
+  min-height: 27px;
+  white-space: nowrap;
+}
+.agent-add-reference[data-compact="true"] {
+  width: 28px;
+  height: 28px;
+  justify-content: center;
+  padding: 0;
+}

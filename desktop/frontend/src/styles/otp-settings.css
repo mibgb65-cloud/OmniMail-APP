@@ -3,13 +3,6 @@
   gap: 12px;
 }
 
-.otp-card-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
 .otp-engine-block {
   display: flex;
   flex-direction: column;
@@ -18,48 +11,8 @@
   border-top: 1px solid var(--border-default);
 }
 
-.otp-engine-segment {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  padding: 3px;
-  width: fit-content;
-  max-width: 100%;
-  border-radius: 9px;
-  background: var(--bg-subtle);
-  border: 1px solid var(--border-default);
-}
-
-.otp-seg-btn {
-  height: 28px;
-  padding: 0 11px;
-  border-radius: 6px;
-  border: 1px solid transparent;
-  background: transparent;
-  color: var(--text-secondary);
-  font-size: 12px;
-  font-weight: 500;
-  white-space: nowrap;
-  transition:
-    background var(--dur-fast) var(--ease-standard),
-    color var(--dur-fast) var(--ease-standard),
-    box-shadow var(--dur-fast) var(--ease-standard);
-}
-
-.otp-seg-btn:hover:not(:disabled):not(.is-active) {
-  color: var(--text-ink);
-}
-
-.otp-seg-btn.is-active {
-  background: var(--bg-card);
-  color: var(--text-ink);
-  font-weight: 600;
-  border-color: var(--border-default);
-  box-shadow: 0 1px 2px rgb(15 23 42 / 6%);
-}
-
-[data-theme="dark"] .otp-seg-btn.is-active {
-  box-shadow: 0 1px 3px rgb(0 0 0 / 28%);
+.otp-engine-block > .settings-choice {
+  align-self: flex-end;
 }
 
 .otp-engine-note {
@@ -80,23 +33,8 @@
   min-width: 0;
 }
 
-.otp-cloud-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-}
-
-@media (max-width: 720px) {
-  .otp-cloud-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-.otp-field {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  min-width: 0;
+.otp-cloud-fields .settings-row > :last-child {
+  width: var(--settings-control-width);
 }
 
 .otp-field-head {
@@ -104,19 +42,6 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-}
-
-.otp-field-label {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--text-body);
-}
-
-.otp-cloud-fields .field-input,
-.otp-cloud-fields .input {
-  width: 100%;
-  height: 34px;
-  padding-block: 6px;
 }
 
 .otp-cloud-footer {
@@ -133,7 +58,7 @@
   align-items: center;
   gap: 4px;
   padding: 4px 6px 4px 2px;
-  border-radius: 6px;
+  border-radius: var(--corner-6);
   font-size: 12px;
   font-weight: 500;
   color: var(--text-secondary);

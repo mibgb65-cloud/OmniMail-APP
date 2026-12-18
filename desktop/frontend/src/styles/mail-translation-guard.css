@@ -4,18 +4,15 @@
   --tr-guard-soft-bg: #fffbeb;
   --tr-guard-soft-border: #fde68a;
   --tr-guard-soft-ink: #92400e;
-  --tr-guard-soft-cta-bg: #0f172a;
-  --tr-guard-soft-cta-hover: #1e293b;
-  --tr-guard-soft-cta-ink: #ffffff;
+  --tr-guard-soft-cta-bg: var(--brand-primary);
+  --tr-guard-soft-cta-hover: var(--action-hover);
+  --tr-guard-soft-cta-ink: var(--brand-primary-ink);
 }
 
 [data-theme="dark"] {
   --tr-guard-soft-bg: #261d0f;
   --tr-guard-soft-border: #854d0e;
   --tr-guard-soft-ink: #fde68a;
-  --tr-guard-soft-cta-bg: #d97706;
-  --tr-guard-soft-cta-hover: #b45309;
-  --tr-guard-soft-cta-ink: #ffffff;
 }
 
 .translation-banner.is-sensitive-soft {

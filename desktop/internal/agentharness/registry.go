@@ -6,9 +6,11 @@ import (
 	"strings"
 
 	"omnimail/internal/config"
+	"omnimail/internal/documentread"
 )
 
 type SkillMetaDTO struct {
+	Disabled    bool   `json:"disabled,omitempty"`
 	ID          string `json:"id"`
 	Slash       string `json:"slash"`
 	Title       string `json:"title"`
@@ -105,6 +107,10 @@ func ScanKnowledgeDirectory(rawDir string) (KnowledgeScanDTO, error) {
 		case ".csv":
 			res.CsvCount++
 			res.DocCount++
+		default:
+			if documentread.Supported(d.Name()) {
+				res.DocCount++
+			}
 		}
 		return nil
 	})

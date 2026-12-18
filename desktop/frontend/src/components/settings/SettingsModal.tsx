@@ -1,12 +1,13 @@
+import { DialogOverlay, DialogContent } from "../ui/dialog";
+import { SettingsPage } from "./SettingsPage";
 import { useState } from "react";
 import { useI18n } from "../../i18n";
 import { useApp } from "../../state/AppContext";
 import type { SettingsTabId } from "../../types/settings";
-import { Icon } from "../common/Icon";
-import { FadeScroll } from "../common/scroll-fade/FadeScroll";
 import { AccountsTab } from "./AccountsTab";
 import { AiSettingsModeBadge, AiSettingsTab } from "./AiSettingsTab";
 import { AutoReplyTab } from "./AutoReplyTab";
+import { AutomationTab } from "./automation/AutomationTab";
 import { ComposeTab } from "./ComposeTab";
 import { GeneralTab } from "./GeneralTab";
 import { PrivacyTab } from "./PrivacyTab";
@@ -22,10 +23,14 @@ import { getSettingsNav } from "./settingsNav";
 export function SettingsModal({
   initialTab,
   initialAccountId,
+  automationSender,
+  automationHistory,
   focusProxy,
 }: {
   initialTab: SettingsTabId;
   initialAccountId?: string;
+  automationSender?: string;
+  automationHistory?: boolean;
   focusProxy?: boolean;
 }) {
   const { workspace } = useApp();
@@ -36,12 +41,20 @@ export function SettingsModal({
   const [accountId, setAccountId] = useState<string | undefined>(
     initialAccountId,
   );
+  const [aiTarget, setAiTarget] = useState<"otp" | "model">();
+  const [sender, setSender] = useState(automationSender);
   const [query, setQuery] = useState("");
   const navItems = getSettingsNav(t);
   const visibleTabs = navItems.filter((item) =>
-    item.label.toLowerCase().includes(query.trim().toLowerCase()),
+    [item.label, ...(item.keywords ?? [])].some((label) =>
+      label.toLowerCase().includes(query.trim().toLowerCase()),
+    ),
   );
   const activeMeta = navItems.find((item) => item.id === tab) ?? navItems[0];
+
+  const accountSelected =
+    tab === "accounts" &&
+    workspace.accounts.some((account) => account.id === accountId);
 
   const renderTabBody = () => {
     switch (tab) {
@@ -51,9 +64,9 @@ export function SettingsModal({
       case "account-detail":
         return (
           <AccountsTab
-            selectedAccountId={accountId}
+            selectedAccountId={accountSelected ? accountId : undefined}
             focusProxy={focusProxy}
-            onSelectAccount={(id) => setAccountId(id)}
+            onSelectAccount={setAccountId}
           />
         );
       case "sync":
@@ -65,15 +78,23 @@ export function SettingsModal({
       case "auto-reply":
         return <AutoReplyTab />;
       case "ai":
-        return <AiSettingsTab />;
+        return <AiSettingsTab initialSection={aiTarget} />;
       case "translation":
-        return <TranslationSettingsTab onOpenAi={() => setTab("ai")} />;
+        return (
+          <TranslationSettingsTab
+            onOpenAi={() => {
+              setAiTarget("model");
+              setTab("ai");
+            }}
+          />
+        );
       case "mcp":
         return <McpSettingsTab />;
       case "privacy":
         return (
           <PrivacyTab
             openOtp={() => {
+              setAiTarget("otp");
               setTab("ai");
               requestAnimationFrame(() =>
                 document
@@ -93,17 +114,9 @@ export function SettingsModal({
   };
 
   return (
-    <div
-      className="modal-backdrop"
-      onMouseDown={(e) => {
-        if (e.target === e.currentTarget)
-          workspace.setOverlay({ type: "none" });
-      }}
-    >
-      <div
-        className="modal-card settings-shell"
-        role="dialog"
-        aria-modal="true"
+    <DialogOverlay onDismiss={() => workspace.setOverlay({ type: "none" })}>
+      <DialogContent
+        className="settings-shell"
         aria-label={t("settings.modalAria")}
       >
         <SettingsSidebarNav
@@ -112,62 +125,42 @@ export function SettingsModal({
           visibleTabs={visibleTabs}
           onQueryChange={setQuery}
           onSelectTab={(nextTab) => {
+            setSender(undefined);
+            setAiTarget(undefined);
             setTab(nextTab);
             if (nextTab !== "accounts") setAccountId(undefined);
           }}
         />
 
-        <section className="settings-content">
-          <div className="modal-header">
-            <div style={{ minWidth: 0 }}>
-              <div className="row" style={{ gap: 8 }}>
-                <h2 className="modal-title truncate">{activeMeta.label}</h2>
-                {tab === "ai" && <AiSettingsModeBadge />}
-                {tab === "mcp" && <McpHeaderStatusBadge />}
-              </div>
-              <div className="modal-sub truncate">
-                {tab === "ai"
-                  ? t("settings.headerSubAi")
-                  : tab === "mcp"
-                    ? t("settings.headerSubMcp")
-                    : tab === "about"
-                      ? t("updater.aboutHeaderSub")
-                      : t("settings.headerSubDefault")}
-              </div>
-            </div>
-            <div className="row" style={{ gap: 8, flexShrink: 0 }}>
-              <button
-                type="button"
-                className="icon-btn icon-btn-bordered"
-                style={{ width: 30, height: 30, flexShrink: 0 }}
-                aria-label={t("settings.closeSettingsAria")}
-                onClick={() => workspace.setOverlay({ type: "none" })}
-              >
-                <Icon name="x" size={14} />
-              </button>
-            </div>
-          </div>
-          <FadeScroll className="modal-body" label={activeMeta.label}>
-            <div key={tab} className="settings-tab-stage">
-              {renderTabBody()}
-            </div>
-          </FadeScroll>
-          <div className="modal-footer settings-modal-footer">
-            <span className="row" style={{ gap: 6, fontSize: 12 }}>
-              <span className="status-dot" />
-              <span className="text-muted">
-                {t("settings.changesApplyInstantly")}
-              </span>
-            </span>
-            <span
-              className="text-xs text-muted"
-              style={{ fontFamily: "var(--font-mono)" }}
-            >
-              {t("settings.escToClose")}
-            </span>
-          </div>
-        </section>
-      </div>
-    </div>
+        {tab === "automation" ? (
+          <AutomationTab
+            key={workspace.activeProfileId}
+            sender={sender}
+            initialHistory={automationHistory}
+            accountId={initialAccountId}
+            onConnect={() => {
+              setSender(undefined);
+              setTab("mcp");
+            }}
+          />
+        ) : (
+          <SettingsPage
+            key={accountSelected ? `account-${accountId}` : tab}
+            title={activeMeta.label}
+            onBack={accountSelected ? () => setAccountId(undefined) : undefined}
+            backLabel={t("settings.backToAccountsList")}
+            badge={
+              tab === "ai" ? (
+                <AiSettingsModeBadge />
+              ) : tab === "mcp" ? (
+                <McpHeaderStatusBadge />
+              ) : undefined
+            }
+          >
+            {renderTabBody()}
+          </SettingsPage>
+        )}
+      </DialogContent>
+    </DialogOverlay>
   );
 }

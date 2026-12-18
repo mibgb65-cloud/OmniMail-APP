@@ -1,5 +1,6 @@
 import { Events } from "@wailsio/runtime";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { cancelImagePeek } from "./imagePeek";
 import { useI18n } from "../../../i18n";
 import { mailApi, parseBackendError } from "../../../services/backendClient";
 import { useApp } from "../../../state/AppContext";
@@ -26,6 +27,13 @@ export function ReaderAttachmentsSection({
   const { workspace, mailStore, toastStore } = useApp();
   const [phases, setPhases] = useState<Record<string, AttPhase>>({});
   const [progMap, setProgMap] = useState<Record<string, number>>({});
+  const request = useRef(0);
+  useEffect(
+    () => () => {
+      request.current++;
+    },
+    [workspace.activeProfileId],
+  );
 
   useEffect(() => {
     if (!isWailsDesktop()) return;
@@ -48,12 +56,23 @@ export function ReaderAttachmentsSection({
   };
 
   const handlePreview = async (att: AttachmentItem) => {
+    cancelImagePeek();
+    if (phases[att.id] === "downloading") return;
+    const id = ++request.current;
     if (att.status === "oversized") {
       workspace.setOverlay({ type: "attachment-transfer", mode: "oversized" });
       return;
     }
-    if (phases[att.id] === "downloading") return;
-
+    if (att.kind !== "image") {
+      workspace.setOverlay({
+        type: "attachment-preview",
+        profileId: workspace.activeProfileId,
+        attachment: att,
+        attachments,
+        mailSubject,
+      });
+      return;
+    }
     let readyAtt = att;
     if (att.status !== "ready") {
       setAttPhase(att.id, "downloading");
@@ -73,6 +92,7 @@ export function ReaderAttachmentsSection({
         return;
       }
     }
+    if (id !== request.current) return;
     if (readyAtt.kind === "image") {
       const updatedAtts = attachments.map((item) =>
         item.id === readyAtt.id ? readyAtt : item,
@@ -108,6 +128,8 @@ export function ReaderAttachmentsSection({
     }
     workspace.setOverlay({
       type: "attachment-preview",
+      profileId: workspace.activeProfileId,
+      attachments,
       attachment: readyAtt,
       mailSubject,
     });

@@ -8,6 +8,11 @@ import (
 	"omnimail/internal/mailproto"
 )
 
+// COPY 或 MOVE 成功但未返回新 UID 时，操作先排队，目标目录回读后再执行。
+const hasIMAPBinding = `(remote_mailbox_id<>'' AND (remote_uid>0 OR
+ (remote_uid=0 AND remote_msg_id='' AND (rfc_message_id<>'' OR raw_blob_sha256<>'') AND EXISTS (
+ SELECT 1 FROM remote_mailboxes b WHERE b.id=messages.remote_mailbox_id AND b.account_id=messages.account_id))))`
+
 func enqueueMessageOps(tx *sql.Tx, mailIDs []string, opType, targetFolder string) error {
 	raw, err := json.Marshal(mailIDs)
 	if err != nil {
@@ -23,8 +28,9 @@ func enqueueMessageOps(tx *sql.Tx, mailIDs []string, opType, targetFolder string
 	}
 	_, err = tx.Exec(`INSERT INTO imap_op_queue(account_id,message_id,remote_mailbox,remote_uid,remote_msg_id,op_type,target_folder,created_at)
 	SELECT account_id,id,substr(remote_mailbox_id,instr(remote_mailbox_id,':')+1),remote_uid,remote_msg_id,?,?,?
-	FROM messages WHERE id IN (SELECT value FROM json_each(?)) AND ((remote_uid>0 AND remote_mailbox_id<>'') OR remote_msg_id<>'')`,
-		opType, targetFolder, time.Now().UnixMilli(), string(raw))
+	FROM messages WHERE id IN (SELECT value FROM json_each(?)) AND (remote_msg_id<>'' OR
+	 (`+hasIMAPBinding+` AND (remote_uid>0 OR ?<>'delete_perm')))`,
+		opType, targetFolder, time.Now().UnixMilli(), string(raw), opType)
 	return err
 }
 
@@ -100,23 +106,12 @@ func MoveFolderLocalAndQueue(db *sql.DB, mailIDs []string, targetFolder string) 
 	if err != nil {
 		return nil, err
 	}
-	accSet := make(map[string]bool)
-	for _, id := range mailIDs {
-		_, _ = tx.Exec(`UPDATE messages SET folder=?, snooze_until=0 WHERE id=?`, targetFolder, id)
-		var aid string
-		if tx.QueryRow(`SELECT account_id FROM messages WHERE id=?`, id).Scan(&aid) == nil && aid != "" {
-			accSet[aid] = true
-		}
-	}
-	if err := enqueueMessageOps(tx, mailIDs, "move", targetFolder); err != nil {
-		tx.Rollback()
+	defer tx.Rollback()
+	accs, err := MoveMessagesTx(tx, mailIDs, targetFolder)
+	if err != nil {
 		return nil, err
 	}
-	refreshThreadsByMailIDs(tx, mailIDs)
-	if err := tx.Commit(); err != nil {
-		return nil, err
-	}
-	return mapKeys(accSet), nil
+	return accs, tx.Commit()
 }
 
 func DeletePermanentlyLocalAndQueue(db *sql.DB, mailIDs []string) ([]string, error) {

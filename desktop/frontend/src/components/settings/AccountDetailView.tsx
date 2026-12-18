@@ -1,3 +1,5 @@
+import { SettingsGroup } from "./SettingsGroup";
+import { Button } from "../ui/button";
 import { useState } from "react";
 import { useI18n } from "../../i18n";
 import { accountApi, parseBackendError } from "../../services/backendClient";
@@ -9,7 +11,6 @@ import {
   resolveSidebarAccountTitle,
 } from "../../utils/accountDisplay";
 import type { AsyncActionStatus } from "../common/AsyncActionButton";
-import { Icon } from "../common/Icon";
 import { ProviderIcon } from "../common/ProviderIcon";
 import {
   AccountConnectionSummary,
@@ -25,11 +26,9 @@ import { StorageImportCard } from "./StorageImportCard";
 export function AccountDetailView({
   accountId,
   focusProxy,
-  onBack,
 }: {
   accountId: string;
   focusProxy?: boolean;
-  onBack: () => void;
 }) {
   const { workspace, toastStore } = useApp();
   const { lang, t } = useI18n();
@@ -103,32 +102,28 @@ export function AccountDetailView({
   const headerTitle = resolveSidebarAccountTitle(detail, lang);
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-      <div className="row-between">
-        <button type="button" className="btn btn-ghost btn-sm" onClick={onBack}>
-          <Icon name="arrowLeft" size={14} /> {t("settings.backToAccountsList")}
-        </button>
-        {!isDefault && detail.sendMode !== "receive-only" && (
-          <button
-            type="button"
-            className="btn btn-secondary btn-sm"
-            onClick={() => void makeDefault()}
-          >
-            {t("settings.setAsDefaultSender")}
-          </button>
-        )}
-      </div>
-
+    <>
       <div className="settings-card">
-        <div className="row-between">
-          <div className="row" style={{ gap: 12 }}>
-            <ProviderIcon provider={detail.provider} size={36} />
+        <div className="settings-row">
+          <div className="row settings-copy">
+            <ProviderIcon provider={detail.provider} size={26} />
             <div>
-              <div style={{ fontSize: 16, fontWeight: 700 }}>{headerTitle}</div>
+              <div className="settings-section-title">{headerTitle}</div>
               <AccountConnectionSummary account={detail} />
             </div>
           </div>
-          <AccountStatusPill account={detail} />
+          <div className="settings-actions">
+            <AccountStatusPill account={detail} />
+            {!isDefault && detail.sendMode !== "receive-only" && (
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => void makeDefault()}
+              >
+                {t("settings.setAsDefaultSender")}
+              </Button>
+            )}
+          </div>
         </div>
 
         <AccountIdentityFields
@@ -157,12 +152,21 @@ export function AccountDetailView({
       <StorageImportCard accountId={detail.id} />
       {!isLocalArchiveAccount(detail) && (
         <>
-          <AccountProxyCard
+          <SettingsGroup
             key={detail.id}
-            account={detail}
-            focus={focusProxy}
-          />
-          <FullHistorySyncCard accountId={detail.id} />
+            title={t("settings.proxyGroup")}
+            icon="globe"
+            defaultOpen={focusProxy}
+          >
+            <AccountProxyCard
+              key={detail.id}
+              account={detail}
+              focus={focusProxy}
+            />
+          </SettingsGroup>
+          <SettingsGroup title={t("settings.historyGroup")} icon="clock">
+            <FullHistorySyncCard accountId={detail.id} />
+          </SettingsGroup>
         </>
       )}
       <RemoveAccountCard
@@ -175,6 +179,6 @@ export function AccountDetailView({
           })
         }
       />
-    </div>
+    </>
   );
 }

@@ -1,3 +1,4 @@
+import { Button } from "../ui/button";
 import { useI18n } from "../../i18n";
 import { CalendarEventChip } from "./CalendarEventChip";
 import { dayKey, utcOffsetLabels } from "./calendarDates";
@@ -60,8 +61,8 @@ export function CalendarWeekHeader({
             const key = dayKey(day);
             const isToday = key === nowKey;
             return (
-              <button
-                type="button"
+              <Button
+                variant="plain"
                 key={key}
                 className="cal-weekday-pill"
                 data-today={isToday}
@@ -73,7 +74,7 @@ export function CalendarWeekHeader({
                 {isToday && (
                   <em className="cal-weekday-today">· {t("calendar.today")}</em>
                 )}
-              </button>
+              </Button>
             );
           })}
         </div>

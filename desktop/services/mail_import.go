@@ -12,6 +12,7 @@ import (
 	"omnimail/internal/apperr"
 	"omnimail/internal/mailimport"
 	"omnimail/internal/profilemgr"
+	"omnimail/internal/syncer"
 )
 
 func RegisterMailImportLifecycleHook(mgr *profilemgr.Manager, s *MailService) {
@@ -26,10 +27,10 @@ func (s *MailService) PickMailImportFiles() (mailimport.ScanSummary, error) {
 		return mailimport.ScanSummary{}, apperr.New(apperr.CodeInternal, "当前不处于桌面窗口环境")
 	}
 	dlg := s.app.Dialog.OpenFile().
-		SetTitle("选择要导入的邮件文件（.eml / .mbox）").
+		SetTitle("选择要导入的邮件文件（.eml / .mbox / .pst）").
 		CanChooseFiles(true).
 		CanChooseDirectories(false).
-		AddFilter("邮件文件 (*.eml;*.mbox;*.mbx)", "*.eml;*.mbox;*.mbx")
+		AddFilter("邮件文件 (*.eml;*.mbox;*.mbx;*.pst)", "*.eml;*.mbox;*.mbx;*.pst")
 	if s.win != nil {
 		dlg.AttachToWindow(s.win)
 	}
@@ -45,7 +46,7 @@ func (s *MailService) PickMailImportDirectory() (mailimport.ScanSummary, error) 
 		return mailimport.ScanSummary{}, apperr.New(apperr.CodeInternal, "当前不处于桌面窗口环境")
 	}
 	dlg := s.app.Dialog.OpenFile().
-		SetTitle("选择包含 .eml / .mbox 邮件的文件夹").
+		SetTitle("选择包含 .eml / .mbox / .pst 邮件的文件夹").
 		CanChooseFiles(false).
 		CanChooseDirectories(true)
 	if s.win != nil {
@@ -96,7 +97,12 @@ func (s *MailService) StartMailImport(req mailimport.ImportRequest) (mailimport.
 	if len(req.Paths) == 0 {
 		return mailimport.JobSnapshot{}, apperr.New(apperr.CodeInvalidInput, "请先选择要导入的邮件文件或文件夹")
 	}
-	return s.importer.Start(sess, acc.Email, req)
+	if req.UploadPST && (acc.Protocol != "imap" || accounts.IsLocalArchive(acc)) {
+		return mailimport.JobSnapshot{}, apperr.New(apperr.CodeInvalidInput, "请选择 IMAP 邮箱上传 PST")
+	}
+	return s.importer.Start(sess, acc.Email, req, func(ctx context.Context, account, job string, report func(syncer.PSTProgress)) error {
+		return syncer.UploadPST(ctx, sess, s.tokenMgr, account, job, report)
+	})
 }
 
 func (s *MailService) CancelMailImport(jobID string) (mailimport.JobSnapshot, error) {
@@ -134,7 +140,7 @@ func (s *MailService) ExportMailImportFailures() (string, error) {
 	}
 	var sb strings.Builder
 	fmt.Fprintf(&sb, "OmniMail 批量邮件导入失败清单 (%s)\r\n", time.Now().Format("2006-01-02 15:04:05"))
-	fmt.Fprintf(&sb, "总失败数: %d（以下列出前 %d 条）\r\n\r\n", st.FailedCount, len(st.Failures))
+	fmt.Fprintf(&sb, "总失败数: %d（以下列出前 %d 条）\r\n\r\n", st.FailedCount+st.UploadFailed, len(st.Failures))
 	for i, f := range st.Failures {
 		fmt.Fprintf(&sb, "%d. %s\r\n   原因: %s\r\n", i+1, f.Source, f.Reason)
 	}

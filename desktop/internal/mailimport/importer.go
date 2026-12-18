@@ -12,6 +12,7 @@ import (
 )
 
 type rawWorkItem struct {
+	pst         *pstSource
 	sourceLabel string
 	raw         []byte
 	modTime     time.Time
@@ -30,6 +31,7 @@ type preparedWork struct {
 }
 
 type RunDeps struct {
+	UploadPST       PSTUpload
 	DB              *sql.DB
 	Blobs           *storage.BlobStore
 	AccountEmail    string
@@ -40,14 +42,15 @@ type RunDeps struct {
 	OnBatchImported func(accountID string, addedIDs []string)
 }
 
-// RunImport 执行一次可取消、可断点续导的批量 .eml/.mbox 导入任务。
+// RunImport 执行一次可取消、可断点续导的批量 EML/MBOX/PST 导入任务。
 func RunImport(ctx context.Context, jobID string, req ImportRequest, deps RunDeps) JobSnapshot {
 	snap := JobSnapshot{
-		JobID:        jobID,
-		Status:       StatusScanning,
-		AccountID:    strings.TrimSpace(req.AccountID),
-		TargetFolder: AllowedTargetFolder(strings.TrimSpace(req.TargetFolder)),
-		StartedAtMs:  time.Now().UnixMilli(),
+		JobID:           jobID,
+		UploadRequested: req.UploadPST,
+		Status:          StatusScanning,
+		AccountID:       strings.TrimSpace(req.AccountID),
+		TargetFolder:    AllowedTargetFolder(strings.TrimSpace(req.TargetFolder)),
+		StartedAtMs:     time.Now().UnixMilli(),
 	}
 	emitProgress(deps.OnProgress, snap)
 
@@ -58,10 +61,13 @@ func RunImport(ctx context.Context, jobID string, req ImportRequest, deps RunDep
 	snap.TotalFiles = summary.TotalFiles
 	snap.TotalBytes = summary.TotalBytes
 	if len(files) == 0 {
-		return finalizeSnapshot(snap, StatusFailed, "所选路径中未找到 .eml 或 .mbox 邮件文件", deps.OnProgress)
+		return finalizeSnapshot(snap, StatusFailed, "所选路径中未找到 .eml、.mbox 或 .pst 邮件文件", deps.OnProgress)
 	}
 
-	dedup, err := loadDedupIndex(deps.DB, snap.AccountID, req.SkipDuplicates)
+	if req.UploadPST && (summary.PSTCount == 0 || deps.UploadPST == nil || !canUploadPST(deps.DB, snap.AccountID)) {
+		return finalizeSnapshot(snap, StatusFailed, "请选择 PST 文件和 IMAP 邮箱后再上传", deps.OnProgress)
+	}
+	dedup, err := loadDedupIndex(deps.DB, snap.AccountID, req.SkipDuplicates || req.UploadPST)
 	if err != nil {
 		return finalizeSnapshot(snap, StatusFailed, "加载去重索引失败: "+err.Error(), deps.OnProgress)
 	}
@@ -98,8 +104,9 @@ func RunImport(ctx context.Context, jobID string, req ImportRequest, deps RunDep
 	runCtx, runCancel := context.WithCancel(ctx)
 	defer runCancel()
 
-	workCh := make(chan rawWorkItem, workerCount*4)
-	prepCh := make(chan preparedWork, workerCount*4)
+	// 解析器空闲时才接收下一份原件，避免多封大附件排队占用内存。
+	workCh := make(chan rawWorkItem)
+	prepCh := make(chan preparedWork, workerCount)
 
 	var prodWG sync.WaitGroup
 	prodWG.Add(1)
@@ -125,6 +132,9 @@ func RunImport(ctx context.Context, jobID string, req ImportRequest, deps RunDep
 	prodWG.Wait()
 	workerWG.Wait()
 
+	if ctx.Err() == nil && req.UploadPST && snap.Status == StatusRunning && snap.PSTFolders > 0 {
+		uploadPST(ctx, &snap, deps)
+	}
 	if ctx.Err() != nil && snap.Status == StatusRunning {
 		return finalizeSnapshot(snap, StatusCancelled, "", deps.OnProgress)
 	}
@@ -150,6 +160,8 @@ func runPrepareWorker(
 		}
 		var out preparedWork
 		switch {
+		case item.pst != nil && (item.pst.folder || item.pst.skip):
+			out.msg.sourceLabel = item.sourceLabel
 		case item.readErr != nil:
 			out = preparedWork{
 				msg:       preparedMessage{sourceLabel: item.sourceLabel, err: item.readErr},
@@ -170,6 +182,10 @@ func runPrepareWorker(
 				fileDone:  item.fileDone,
 				fileBytes: item.fileBytes,
 			}
+		}
+		out.msg.pst = item.pst
+		if item.pst != nil && !item.pst.received.IsZero() {
+			out.msg.recvMs = item.pst.received.UnixMilli()
 		}
 		select {
 		case prepCh <- out:

@@ -1,3 +1,6 @@
+import { Button } from "../ui/button";
+import { Input } from "../ui/input";
+import { Label } from "../ui/label";
 import { useEffect, useState } from "react";
 import { useI18n } from "../../i18n";
 import { parseBackendError } from "../../services/backendClient";
@@ -131,13 +134,13 @@ export function DataDirMigrateModal() {
           {storage.dataDir}
         </div>
 
-        <label style={{ fontSize: 13, fontWeight: 600 }}>
+        <Label style={{ fontSize: 13, fontWeight: 600 }}>
           {t("overlays.migrateChooseNewLabel")}
-        </label>
+        </Label>
         <div className="row">
-          <input
+          <Input
             type="text"
-            className="input"
+
             style={{ flex: 1, fontFamily: "var(--font-mono)", fontSize: 12 }}
             value={targetPath}
             disabled={busyOrDone}
@@ -147,14 +150,13 @@ export function DataDirMigrateModal() {
             }}
             placeholder={t("overlays.migratePathPlaceholder")}
           />
-          <button
-            type="button"
-            className="btn btn-secondary"
+          <Button
+            variant="secondary"
             disabled={busyOrDone}
             onClick={() => void handleBrowse()}
           >
             <Icon name="folder" size={14} /> {t("overlays.migrateBrowseBtn")}
-          </button>
+          </Button>
         </div>
 
         {check && !doneResult && (

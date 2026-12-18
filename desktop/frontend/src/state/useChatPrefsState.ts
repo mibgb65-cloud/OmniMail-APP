@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useState } from "react";
 import type { ChatViewMode } from "../types/chat";
-import type { WorkspaceScreen } from "../types/ui";
+import type { AppContextValue } from "./AppContext";
 
 const PREFS_KEY = "omnimail.chat.prefs.v1";
 
@@ -43,7 +43,8 @@ export function readInitialChatViewMode(): ChatViewMode {
 }
 
 export function useChatPrefsState(
-  screen: WorkspaceScreen,
+  { screen, setScreen }: AppContextValue["workspace"],
+  { activeFolder, selectFolder }: AppContextValue["mailStore"],
   externalView?: {
     mode: ChatViewMode;
     setMode: (next: ChatViewMode) => void;
@@ -75,16 +76,38 @@ export function useChatPrefsState(
     [externalSetMode],
   );
 
+  const openChatInbox = useCallback(() => {
+    setScreen("mail");
+    if (
+      [
+        "starred",
+        "snoozed",
+        "drafts",
+        "outbox",
+        "scheduled",
+        "spam",
+        "trash",
+      ].includes(activeFolder)
+    ) {
+      selectFolder("inbox");
+    }
+    setViewMode("chat");
+  }, [activeFolder, selectFolder, setScreen, setViewMode]);
+
+  const toggleView = useEffectEvent(() => {
+    if (viewMode === "chat") setViewMode("list");
+    else openChatInbox();
+  });
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.altKey && e.key.toLowerCase() === "v" && screen === "mail") {
         e.preventDefault();
-        setViewMode(viewMode === "chat" ? "list" : "chat");
+        toggleView();
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [screen, setViewMode, viewMode]);
+  }, [screen]);
 
   const setDefaultViewMode = useCallback(
     (next: ChatViewMode) => {
@@ -98,6 +121,7 @@ export function useChatPrefsState(
     prefs,
     viewMode,
     setViewMode,
+    openChatInbox,
     defaultViewMode: prefs.defaultViewMode,
     setDefaultViewMode,
     setStripQuotesEnabled: (v: boolean) =>

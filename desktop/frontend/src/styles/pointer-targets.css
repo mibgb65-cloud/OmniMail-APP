@@ -1,0 +1,66 @@
+/* 利用相邻控件留白扩展命中范围，避免挤压三栏与编辑区。 */
+@media (any-pointer: coarse) {
+  :is(
+    .mail-card,
+    .chat-bubble-line,
+    .context-menu,
+    .compose-toolbar,
+    .reader-toolbar,
+    .filter-tabs,
+    .nav-item
+  ) {
+    touch-action: manipulation;
+  }
+
+  :is(
+    .reader-icon-btn,
+    .reader-act-btn,
+    .list-head-icon-btn,
+    .compose-fmt-btn,
+    .chat-hover-icon-btn,
+    .chat-att-save-btn,
+    .thread-star-btn,
+    .topbar-nav-toggle,
+    .mail-card-sender .checkbox-box
+  ) {
+    position: relative;
+  }
+
+  :is(
+    .reader-icon-btn,
+    .reader-act-btn,
+    .list-head-icon-btn,
+    .thread-star-btn,
+    .topbar-nav-toggle
+  )::after {
+    content: "";
+    position: absolute;
+    inset: -5px -2px;
+  }
+
+  :is(.compose-fmt-btn, .chat-hover-icon-btn, .chat-att-save-btn)::after {
+    content: "";
+    position: absolute;
+    inset: -3px -1px;
+  }
+
+  .mail-card-more::after {
+    content: "";
+    position: absolute;
+    inset: -7px 0 -1px;
+  }
+
+  .batch-actions .btn {
+    min-height: 36px;
+  }
+
+  .batch-actions .btn-danger-soft {
+    margin-inline-start: 4px;
+  }
+
+  .mail-card-sender .checkbox-box::after {
+    content: "";
+    position: absolute;
+    inset: -9px;
+  }
+}

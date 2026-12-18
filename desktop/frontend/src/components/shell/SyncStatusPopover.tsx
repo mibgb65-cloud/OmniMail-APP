@@ -1,9 +1,9 @@
+import { Button } from "../ui/button";
 import { useRef, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { useI18n } from "../../i18n";
 import { deriveAccountSyncState } from "../../state/accountSyncState";
 import { useApp } from "../../state/AppContext";
-import { Icon } from "../common/Icon";
 import { FadeScroll } from "../common/scroll-fade/FadeScroll";
 import { FullSyncPopoverSection } from "./FullSyncPopoverSection";
 import { SyncIssueAccountCard } from "./SyncIssueAccountCard";
@@ -23,7 +23,7 @@ export function SyncStatusPopover({
   onClose,
 }: SyncStatusPopoverProps) {
   const { workspace, desktopBridge, triggerSyncAll } = useApp();
-  const { lang, t, formatTime, localizeText } = useI18n();
+  const { t } = useI18n();
   const popRef = useRef<HTMLDivElement | null>(null);
   const coords = useSyncPopoverOverlay(open, anchorRef, popRef, onClose);
 
@@ -49,12 +49,7 @@ export function SyncStatusPopover({
         ? "warning"
         : syncingCount > 0
           ? "syncing"
-          : "healthy";
-  const sampleNames = healthyAccounts
-    .slice(0, 3)
-    .map((a) => localizeText(a.providerLabel || a.name))
-    .filter(Boolean)
-    .join(lang === "en-US" ? ", " : "、");
+          : "connected";
 
   return createPortal(
     <div
@@ -62,29 +57,33 @@ export function SyncStatusPopover({
       role="dialog"
       aria-label={t("topbar.popTitle")}
       className="sync-status-popover"
-      style={{ top: coords.top, left: coords.left, width: coords.width }}
+      style={{
+        top: coords.top,
+        left: coords.left,
+        width: coords.width,
+        maxHeight: `calc(100vh - ${coords.top + 12}px)`,
+      }}
     >
       <div className="ssp-head">
-        <div className="ssp-head-left">
-          <div className="ssp-title-row">
-            <span className="ssp-title">{t("topbar.popTitle")}</span>
-            <span className="ssp-badge" data-tone={badgeTone}>
-              {issueCount > 0
-                ? t("topbar.popIssueBadge", { count: issueCount })
-                : syncingCount > 0
-                  ? t("topbar.popSyncingBadge", { count: syncingCount })
-                  : t("topbar.popHealthyBadge")}
-            </span>
-          </div>
-          <span className="ssp-subtitle">{t("topbar.popSubtitle")}</span>
+        <div className="ssp-title-row">
+          <span className="ssp-title">{t("topbar.popTitle")}</span>
+          <span className="ssp-badge" data-tone={badgeTone}>
+            {issueCount > 0
+              ? t("topbar.popIssueBadge", { count: issueCount })
+              : syncingCount > 0
+                ? t("topbar.popSyncingBadge", { count: syncingCount })
+                : t("topbar.popConnectedBadge", {
+                    count: healthyAccounts.length,
+                  })}
+          </span>
         </div>
-        <button
-          type="button"
+        <Button
+          variant="plain"
           className="ssp-retry-all-btn"
           onClick={() => triggerSyncAll()}
         >
           {issueCount > 0 ? t("topbar.popRetryAll") : t("topbar.popSyncAll")}
-        </button>
+        </Button>
       </div>
 
       {syncingCount > 0 && (
@@ -95,7 +94,7 @@ export function SyncStatusPopover({
         />
       )}
 
-      {issueCount > 0 ? (
+      {issueCount > 0 && (
         <FadeScroll className="ssp-card-list" style={{ maxHeight: 332 }}>
           {issueAccounts.map((acc) => (
             <SyncIssueAccountCard
@@ -105,17 +104,7 @@ export function SyncStatusPopover({
             />
           ))}
         </FadeScroll>
-      ) : syncingCount === 0 ? (
-        <div className="ssp-all-healthy-card">
-          <div className="ssp-healthy-title-row">
-            <Icon name="checkCircle" size={16} />
-            <strong>{t("topbar.popAllHealthyTitle")}</strong>
-          </div>
-          <p className="ssp-healthy-desc">
-            {t("topbar.popAllHealthySub", { count: workspace.accounts.length })}
-          </p>
-        </div>
-      ) : null}
+      )}
 
       {jmapAccounts.length > 0 && (
         <FadeScroll className="ssp-card-list" style={{ maxHeight: 160 }}>
@@ -125,26 +114,6 @@ export function SyncStatusPopover({
         </FadeScroll>
       )}
       <FullSyncPopoverSection />
-      {issueCount > 0 && healthyAccounts.length > 0 && (
-        <div className="ssp-healthy-summary">
-          <span className="ssp-healthy-left truncate">
-            <span className="ssp-healthy-dot" aria-hidden="true" />
-            <span className="truncate">
-              {sampleNames
-                ? t("topbar.popHealthyOthersWithSample", {
-                    count: healthyAccounts.length,
-                    sample: sampleNames,
-                  })
-                : t("topbar.popHealthyOthers", {
-                    count: healthyAccounts.length,
-                  })}
-            </span>
-          </span>
-          <span className="ssp-healthy-time">
-            {formatTime(healthyAccounts[0].lastSyncedAt)}
-          </span>
-        </div>
-      )}
     </div>,
     document.body,
   );

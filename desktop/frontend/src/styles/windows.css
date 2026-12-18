@@ -32,10 +32,6 @@ html[data-platform="windows"]
   background: var(--bg-card);
 }
 
-html[data-platform="windows"] .topbar .theme-segmented {
-  background: color-mix(in srgb, var(--bg-card) 65%, var(--bg-canvas));
-}
-
 html[data-platform="windows"] .topbar-right {
   height: 100%;
   gap: 6px;

@@ -1,3 +1,5 @@
+import { Badge } from "../ui/badge";
+import { Button } from "../ui/button";
 import { useState, type MouseEvent } from "react";
 import { useI18n } from "../../i18n";
 import { useApp } from "../../state/AppContext";
@@ -95,7 +97,7 @@ export function ContactsTableRows({ contacts, selectedId, onSelect }: Props) {
           <div style={{ minWidth: 0, flex: 1 }}>
             <div className="row" style={{ gap: 6, minWidth: 0 }}>
               <strong className="truncate">{c.name}</strong>
-              {c.vip && <span className="pill pill-warning">VIP</span>}
+              {c.vip && <Badge variant="warning">VIP</Badge>}
             </div>
             <div className="text-xs text-muted truncate">{c.email}</div>
           </div>
@@ -109,19 +111,16 @@ export function ContactsTableRows({ contacts, selectedId, onSelect }: Props) {
           </div>
         </div>
         <div style={{ minWidth: 0 }}>
-          <span
-            className="pill pill-neutral"
-            style={{ maxWidth: "100%", overflow: "hidden" }}
-          >
+          <Badge style={{ maxWidth: "100%", overflow: "hidden" }}>
             <span className="truncate">{localizeText(c.sourceTag)}</span>
-          </span>
+          </Badge>
         </div>
         {!compact && (
           <div className="row" style={{ gap: 4, overflow: "hidden" }}>
             {c.groups.slice(0, 2).map((g) => (
-              <span key={g} className="pill pill-accent truncate">
+              <Badge variant="accent" key={g} className="truncate">
                 {localizeGroup(g)}
-              </span>
+              </Badge>
             ))}
           </div>
         )}
@@ -134,9 +133,9 @@ export function ContactsTableRows({ contacts, selectedId, onSelect }: Props) {
           </div>
         </div>
         <div className="row" style={{ justifyContent: "flex-end", gap: 5 }}>
-          <button
-            type="button"
-            className="btn btn-secondary btn-sm"
+          <Button
+            variant="secondary"
+            size="sm"
             style={{ height: 26, padding: "0 9px" }}
             onClick={(e) => {
               e.stopPropagation();
@@ -146,17 +145,16 @@ export function ContactsTableRows({ contacts, selectedId, onSelect }: Props) {
             {t(
               compact ? "contacts.writeMailCompact" : "contacts.writeMailFull",
             )}
-          </button>
+          </Button>
           <Tooltip label={moreTip}>
-            <button
-              type="button"
-              className="icon-btn icon-btn-bordered"
+            <Button
+              variant="iconOutline"
               style={{ width: 26, height: 26 }}
               aria-label={moreTip}
               onClick={(e) => openMoreMenu(e, c)}
             >
               <Icon name="more" size={13} />
-            </button>
+            </Button>
           </Tooltip>
         </div>
       </div>

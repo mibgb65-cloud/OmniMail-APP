@@ -1,4 +1,4 @@
-/* 左侧导航栏手动折叠按钮与右边缘无障碍拖拽调宽手柄 */
+/* 顶栏导航开关与侧栏调宽手柄 */
 .sidebar-pane {
   position: relative;
 }
@@ -15,16 +15,28 @@
   min-width: 0;
 }
 
-.sidebar-collapse-btn {
-  width: 34px;
-  height: 40px;
-  border-radius: 10px;
-  flex-shrink: 0;
-  color: var(--text-muted);
+.topbar-nav-toggle {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  flex: none;
+  color: var(--text-secondary);
+  border-radius: var(--radius-sm);
+  transition:
+    background-color var(--dur-instant),
+    color var(--dur-instant);
 }
-
-.sidebar-collapse-btn:hover {
+.topbar-nav-toggle:hover {
   color: var(--text-ink);
+  background: var(--control-hover);
+}
+.topbar-nav-toggle:active {
+  background: var(--control-pressed);
+}
+.topbar-nav-toggle:focus-visible {
+  outline: 2px solid var(--brand-accent);
+  outline-offset: -2px;
 }
 
 .sidebar-resize-handle {
@@ -52,14 +64,6 @@
 .sidebar-resize-handle:focus-visible::before,
 .workspace-stage[data-sidebar-resizing="true"] .sidebar-resize-handle::before {
   background: var(--brand-accent);
-}
-
-@media (max-width: 1439px) {
-  .sidebar-collapse-btn {
-    width: 32px;
-    height: 36px;
-    border-radius: 9px;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {

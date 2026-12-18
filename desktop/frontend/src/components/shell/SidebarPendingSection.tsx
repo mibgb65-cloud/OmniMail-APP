@@ -1,3 +1,5 @@
+import { Badge } from "../ui/badge";
+import { Button } from "../ui/button";
 import { useI18n } from "../../i18n";
 import { useApp } from "../../state/AppContext";
 import { useOptionalChatView } from "../../state/ChatViewContext";
@@ -37,8 +39,8 @@ export function SidebarPendingSection({
 
   return (
     <div className="nav-section">
-      <button
-        type="button"
+      <Button
+        variant="plain"
         className={`${itemClass}${canHighlight && activeFolder === "outbox" ? " active" : ""}`}
         onClick={() => openFolder("outbox")}
       >
@@ -46,15 +48,15 @@ export function SidebarPendingSection({
           <Icon name="upload" size={iconSize} />
           <span className="nav-item-label">{t("sidebar.outbox")}</span>
         </span>
-        <span
-          className="pill pill-danger"
+        <Badge
+          variant="destructive"
           style={{ height: 18, padding: "0 6px", fontSize: 11 }}
         >
           {outboxCount}
-        </span>
-      </button>
-      <button
-        type="button"
+        </Badge>
+      </Button>
+      <Button
+        variant="plain"
         className={`${itemClass}${canHighlight && activeFolder === "scheduled" ? " active" : ""}`}
         onClick={() => openFolder("scheduled")}
       >
@@ -63,7 +65,7 @@ export function SidebarPendingSection({
           <span className="nav-item-label">{t("sidebar.scheduled")}</span>
         </span>
         <span className="nav-count">{scheduledCount}</span>
-      </button>
+      </Button>
     </div>
   );
 }

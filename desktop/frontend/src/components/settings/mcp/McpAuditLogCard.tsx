@@ -1,3 +1,4 @@
+import { Button } from "../../ui/button";
 import { useState } from "react";
 import { useI18n } from "../../../i18n";
 import { useApp } from "../../../state/AppContext";
@@ -15,9 +16,7 @@ export function McpAuditLogCard() {
   const { workspace, mcpStore } = useApp();
   const { t } = useI18n();
   const st = mcpStore.status;
-  const [manualExpanded, setManualExpanded] = useState<boolean | null>(null);
-
-  const expanded = manualExpanded ?? st.pendingApprovalCount > 0;
+  const [expanded, setExpanded] = useState(false);
   const guardedCount = st.guardedTodayCount ?? st.hardBlockedTodayCount;
 
   const resolveSingleStatus = (log: McpAuditLog) => {
@@ -47,9 +46,9 @@ export function McpAuditLogCard() {
 
   return (
     <div className="settings-card mcp-audit-card">
-      <div className="mcp-card-head">
+      <div className="settings-row">
         <div className="mcp-audit-head-left">
-          <strong className="mcp-card-title">
+          <strong className="settings-section-title">
             {t("mcp.auditSectionTitle")}
           </strong>
           <span className="mcp-audit-inline-stats">
@@ -63,7 +62,7 @@ export function McpAuditLogCard() {
         <div className="mcp-audit-filters">
           {expanded && (
             <>
-              <div className="mcp-filter-group">
+              <div className="settings-choice">
                 {(
                   [
                     ["all", t("mcp.filterAll")],
@@ -79,39 +78,40 @@ export function McpAuditLogCard() {
                     ],
                   ] as const
                 ).map(([id, label]) => (
-                  <button
+                  <Button
+                    variant="plain"
                     key={id}
-                    type="button"
-                    className={`mcp-filter-item ${mcpStore.auditFilter === id ? "is-active" : ""}`}
+                    className="settings-choice-item"
+                    aria-pressed={mcpStore.auditFilter === id}
                     onClick={() => void mcpStore.changeAuditFilter(id)}
                   >
                     {label}
-                  </button>
+                  </Button>
                 ))}
               </div>
               {mcpStore.auditLogs.length > 0 && (
-                <button
-                  type="button"
+                <Button
+                  variant="plain"
                   className="mcp-inline-copy-btn"
                   onClick={() => void mcpStore.clearLogs()}
                 >
                   {t("mcp.clearAuditBtn")}
-                </button>
+                </Button>
               )}
             </>
           )}
 
-          <button
-            type="button"
+          <Button
+            variant="plain"
             className="mcp-audit-toggle-btn"
             aria-expanded={expanded}
-            onClick={() => setManualExpanded(!expanded)}
+            onClick={() => setExpanded(!expanded)}
           >
             <span>
               {expanded ? t("mcp.collapseAuditBtn") : t("mcp.expandAuditBtn")}
             </span>
             <Icon name={expanded ? "chevronUp" : "chevronDown"} size={12} />
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -154,13 +154,13 @@ export function McpAuditLogCard() {
 
                     <div className="mcp-audit-right">
                       {isPending ? (
-                        <button
-                          type="button"
+                        <Button
+                          variant="plain"
                           className="mcp-jump-approve-btn"
                           onClick={() => handleJumpToApproval(log.approvalId)}
                         >
                           {t("mcp.goToApproveBtn")}
-                        </button>
+                        </Button>
                       ) : (
                         <span className={`mcp-audit-status ${rightSt.cls}`}>
                           {rightSt.text}

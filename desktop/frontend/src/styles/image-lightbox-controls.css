@@ -1,151 +1,31 @@
-/* Lightbox 左右切换箭头、底部悬浮控制胶囊与多图缩略条 */
-.lightbox-nav-btn {
-  position: absolute;
-  top: 50%;
-  transform: translateY(-50%);
-  z-index: 4;
-  width: 42px;
-  height: 42px;
-  border-radius: 999px;
-  border: 1px solid var(--lb-pill-border);
-  background: var(--lb-pill-bg);
-  box-shadow: var(--lb-pill-shadow);
-  color: var(--lb-ink);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  transition:
-    background-color 150ms ease,
-    border-color 150ms ease,
-    color 150ms ease;
-}
-.lightbox-nav-btn:hover {
-  background: var(--lb-primary-bg);
-  border-color: var(--lb-primary-bg);
-  color: #ffffff;
-}
-.lightbox-nav-btn.prev {
-  left: 20px;
-}
-.lightbox-nav-btn.next {
-  right: 20px;
-}
 .lightbox-bottom-dock {
-  flex-shrink: 0;
-  padding: 6px 20px 18px;
+  align-self: center;
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-  z-index: 5;
+  justify-content: center;
+  padding: 14px 0 20px;
+  max-width: 100%;
 }
 .lightbox-control-capsule {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  height: 46px;
-  padding: 0 10px;
-  border-radius: 16px;
-  background: var(--lb-pill-bg);
-  border: 1px solid var(--lb-pill-border);
-  box-shadow: var(--lb-pill-shadow);
-  backdrop-filter: blur(14px);
-}
-.lightbox-ctrl-btn,
-.lightbox-ctrl-text-btn {
-  height: 30px;
-  border-radius: 9px;
-  border: 1px solid transparent;
-  background: transparent;
-  color: var(--lb-ink);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  cursor: pointer;
-  font-size: 12px;
-  font-weight: 500;
-  transition:
-    background-color 140ms ease,
-    color 140ms ease;
-}
-.lightbox-ctrl-btn {
-  width: 30px;
-  background: var(--lb-chip-bg);
-}
-.lightbox-ctrl-text-btn {
-  padding: 0 11px;
-}
-.lightbox-ctrl-btn:hover,
-.lightbox-ctrl-text-btn:hover {
-  background: var(--lb-hover-bg);
-}
-.lightbox-ctrl-text-btn.active {
-  background: var(--lb-active-bg);
-  border-color: var(--lb-active-border);
-  color: var(--lb-active-fg);
-}
-.lightbox-ctrl-text-btn.primary {
-  background: var(--lb-primary-bg);
-  color: #ffffff;
-}
-.lightbox-ctrl-text-btn.primary:hover {
-  background: var(--lb-primary-hover);
-}
-.lightbox-ctrl-text-btn:disabled {
-  opacity: 0.55;
-  cursor: wait;
-}
-.lightbox-zoom-pct {
-  min-width: 46px;
-  text-align: center;
-  font-size: 12.5px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-.lightbox-ctrl-sep {
-  width: 1px;
-  height: 18px;
-  background: var(--lb-sep);
-  margin: 0 3px;
-}
-.lightbox-thumb-strip {
   display: flex;
   align-items: center;
-  gap: 8px;
-  max-width: min(88vw, 720px);
-  overflow-x: auto;
-  padding: 6px;
-  border-radius: 12px;
-  background: var(--lb-pill-bg);
-  border: 1px solid var(--lb-pill-border);
+  gap: 4px;
+  max-width: calc(100vw - 32px);
+  flex-wrap: wrap;
+  justify-content: center;
 }
-.lightbox-thumb-item {
-  width: 54px;
-  height: 38px;
-  padding: 0;
-  border-radius: 7px;
-  overflow: hidden;
-  border: 2px solid var(--lb-pill-border);
-  background: var(--lb-chip-bg);
-  opacity: 0.68;
-  cursor: pointer;
-  flex-shrink: 0;
-  transition:
-    opacity 140ms ease,
-    border-color 140ms ease;
+.lightbox-ctrl-sep {
+  height: 16px;
+  width: 1px;
+  background: rgb(255 255 255 / 25%);
+  margin-inline: 6px;
 }
-.lightbox-thumb-item:hover {
-  opacity: 0.94;
+.lightbox-ctrl-text-btn {
+  font-size: 12px;
+  padding-inline: 10px;
 }
-.lightbox-thumb-item.active {
-  opacity: 1;
-  border-color: #3b82f6;
-}
-.lightbox-thumb-item img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
+.lightbox-zoom-pct {
+  font-size: 12px;
+  min-width: 46px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
 }

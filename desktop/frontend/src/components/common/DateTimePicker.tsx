@@ -1,3 +1,4 @@
+import { Button } from "../ui/button";
 import {
   useCallback,
   useMemo,
@@ -53,7 +54,7 @@ export function DateTimePicker({
     const el = btnRef.current;
     if (!el) return;
     setViewYm({ year: parsed.year, month: parsed.month });
-    setGeo(computePopoverGeometry(el, mode === "date" ? 268 : 352, 276));
+    setGeo(computePopoverGeometry(el, mode === "date" ? 268 : 352, 276, 420));
   };
 
   const days = useMemo(
@@ -80,9 +81,9 @@ export function DateTimePicker({
 
   return (
     <>
-      <button
+      <Button
+        variant="plain"
         ref={btnRef}
-        type="button"
         data-open={isOpen ? "true" : "false"}
         className="dt-picker-trigger"
         style={style}
@@ -94,7 +95,7 @@ export function DateTimePicker({
           <span className="truncate">{displayText}</span>
         </span>
         <Icon name="chevronDown" size={13} className="select-chevron" />
-      </button>
+      </Button>
 
       {activeGeo &&
         createPortal(
@@ -109,6 +110,7 @@ export function DateTimePicker({
               left: activeGeo.left,
               top: activeGeo.top,
               bottom: activeGeo.bottom,
+              maxHeight: activeGeo.maxHeight,
             }}
           >
             <div className="row-between">
@@ -119,24 +121,22 @@ export function DateTimePicker({
                 })}
               </strong>
               <div className="row" style={{ gap: 4 }}>
-                <button
-                  type="button"
-                  className="icon-btn icon-btn-bordered"
+                <Button
+                  variant="iconOutline"
                   style={{ width: 24, height: 24 }}
                   onClick={() => shiftMonth(-1)}
                   aria-label={t("common.prevMonth")}
                 >
                   <Icon name="chevronLeft" size={12} />
-                </button>
-                <button
-                  type="button"
-                  className="icon-btn icon-btn-bordered"
+                </Button>
+                <Button
+                  variant="iconOutline"
                   style={{ width: 24, height: 24 }}
                   onClick={() => shiftMonth(1)}
                   aria-label={t("common.nextMonth")}
                 >
                   <Icon name="chevronRight" size={12} />
-                </button>
+                </Button>
               </div>
             </div>
 
@@ -157,9 +157,9 @@ export function DateTimePicker({
                   c.m === now.getMonth() &&
                   c.d === now.getDate();
                 return (
-                  <button
+                  <Button
+                    variant="plain"
                     key={`${c.y}-${c.m}-${c.d}`}
-                    type="button"
                     className={`dt-day-btn${c.muted ? " muted" : ""}${isToday && !isSel ? " today" : ""}${isSel ? " selected" : ""}`}
                     onClick={() => {
                       commit(c.y, c.m, c.d, parsed.time);
@@ -167,7 +167,7 @@ export function DateTimePicker({
                     }}
                   >
                     {pad2(c.d)}
-                  </button>
+                  </Button>
                 );
               })}
             </div>

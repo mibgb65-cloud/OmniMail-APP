@@ -4,14 +4,12 @@ export const workbuddy = {
   addModalCardSub: "浏览器授权接入 · 智能体邮箱",
   addModalCardBadge: "官方授权",
   connectHeading: "连接 WorkBuddy 邮箱",
-  summaryPill: "浏览器授权 · 仅客户端接入",
+  summaryPill: "浏览器授权",
 
-  prepStep1: "确认你的腾讯 WorkBuddy 账号已开通智能体邮箱服务。",
-  prepStep2: "点击右侧「前往浏览器授权」，在官方页面完成账号登录并确认授权。",
-  prepStep3: "授权通过后将自动识别绑定的智能体邮箱地址，确认即可开始查阅邮件。",
-  prepFootnote: "不同服务商的登录与安全流程可能变化，请以其官方说明为准。",
-  footerNote:
-    "授权令牌经本机加密存储于当前空间凭据库，支持随时在设置中解绑移除。",
+  prepStep1: "请先在 WorkBuddy 开通智能体邮箱。",
+  prepStep2: "在浏览器中登录 WorkBuddy 并授权。",
+  prepStep3: "核对自动识别的邮箱地址，确认后连接。",
+  footerNote: "登录信息加密保存在当前空间，可在设置中解绑。",
 
   authFieldLabel: "浏览器授权登录",
   authCardTitle: "腾讯 WorkBuddy 官方授权",
@@ -19,12 +17,9 @@ export const workbuddy = {
   authStagePolling: "等待授权中",
   authStageAuthorized: "已完成授权",
   authStageNotBound: "尚未开通邮箱",
-  authCardDescIdle:
-    "跳转系统默认浏览器完成腾讯 WorkBuddy 登录与授权，无需输入账号密码。",
-  authCardDescPolling:
-    "已在系统浏览器打开官方授权页，请在网页中确认登录，完成后将自动同步状态…",
-  authCardDescAuthorized:
-    "已完成官方账号核验并识别绑定的智能体邮箱别名，可直接完成接入。",
+  authCardDescIdle: "请在浏览器中登录 WorkBuddy 并授权。",
+  authCardDescPolling: "请在浏览器中确认授权，完成后此处会自动更新。",
+  authCardDescAuthorized: "已授权，请核对邮箱地址后连接。",
 
   notBoundTitle: "当前账号尚未开通智能体邮箱",
   notBoundDesc:
@@ -38,22 +33,19 @@ export const workbuddy = {
   reauthorizeBtn: "重新授权",
 
   detectedEmailLabel: "已识别邮箱地址",
-  detectedEmailPlaceholder: "完成浏览器授权后自动识别主别名邮箱",
+  detectedEmailPlaceholder: "授权后自动填入邮箱地址",
   authVerifiedPill: "授权已核验",
 
   accountNameLabel: "账户名称",
-  accountNamePlaceholder: "例如：WorkBuddy 智能体邮箱",
+  accountNamePlaceholder: "输入邮箱显示名称",
   defaultAccountName: "WorkBuddy 智能体邮箱",
 
   connectionModeLabel: "连接方式",
-  connectionModeValue:
-    "内置原生 REST 网关（HTTPS 自动续期 · 收发记录与附件下载）",
+  connectionModeValue: "查看收发记录和下载附件",
 
-  infoBannerTitle: "连接前将自动验证令牌状态与智能体邮箱别名",
-  infoBannerDesc:
-    "授权令牌经本机加密存储于当前空间凭据库，支持随时在设置中解绑移除。",
-  infoBannerReadyDesc:
-    "已识别主别名 {email}，点击下方「完成并接入」即可开始查阅收发记录。",
+  infoBannerTitle: "连接前将核对授权和邮箱地址",
+  infoBannerDesc: "可在设置中解除绑定。",
+  infoBannerReadyDesc: "已识别 {email}，连接后可查看收发记录。",
 
   completeConnectBtn: "完成并接入",
   connectingBtn: "正在接入…",
@@ -72,7 +64,7 @@ export const workbuddy = {
 
   inboxTab: "收件箱",
   sentTab: "已发送",
-  searchPlaceholder: "搜索邮件主题、往来地址或正文关键词…",
+  searchPlaceholder: "搜索邮件",
   clearSearchAria: "清空搜索关键词",
   refreshBtn: "刷新",
   refreshingBtn: "刷新中…",
@@ -93,9 +85,8 @@ export const workbuddy = {
   copyMailboxBtn: "复制邮箱地址",
   copiedMailboxToast: "已复制智能体邮箱地址：{email}",
   replyViaRegularBtn: "用常规邮箱写信回复",
-  footerSyncedStatus:
-    "WorkBuddy 智能体邮箱 · 最近同步于 {time}（由本机加密通道直连）",
-  footerIdleStatus: "WorkBuddy 智能体邮箱 · 由本机加密通道直连",
+  footerSyncedStatus: "WorkBuddy 邮箱 · 上次同步 {time}",
+  footerIdleStatus: "WorkBuddy 智能体邮箱",
 
   listCountLabel: "{count} 封邮件",
   loadMoreBtn: "加载更多",
@@ -103,10 +94,8 @@ export const workbuddy = {
   emptyInboxTitle: "收件箱暂无邮件",
   emptySentTitle: "暂无已发送记录",
   emptySearchTitle: "未找到匹配的邮件",
-  emptyListDesc:
-    "新收发的智能体邮件同步后将在此处展示，可点击顶部「刷新」立即拉取。",
-  selectMessageTitle: "选择一封邮件查看正文",
-  selectMessageDesc: "在左侧列表中点击任意邮件，即可安全查阅正文与下载附件。",
+  emptyListDesc: "点击“刷新”检查新邮件。",
+  selectMessageTitle: "选择一封邮件",
   noSubject: "（无主题）",
   senderLabel: "发件人",
   recipientsLabel: "收件人",
@@ -122,8 +111,7 @@ export const workbuddy = {
   deleteBtn: "删除",
 
   deleteModalTitle: "确认删除邮件？",
-  deleteModalDesc:
-    "即将从 WorkBuddy 智能体邮箱中永久删除「{subject}」，删除后不可恢复。",
+  deleteModalDesc: "将从 WorkBuddy 邮箱永久删除“{subject}”，删除后无法恢复。",
   confirmDeleteBtn: "确认永久删除",
   deletingBtn: "正在删除…",
   deletedToast: "邮件已删除",
@@ -136,7 +124,7 @@ export const workbuddyErrors = {
   ERR_WB_SUSPENDED: "当前智能体邮箱账号受限或已被冻结",
   ERR_WB_QUOTA_EXCEEDED: "今日智能体邮箱操作配额已用完",
   ERR_WB_RATE_LIMITED: "请求过于频繁，请稍后再试",
-  ERR_WB_ATTACHMENT_TOO_LARGE: "附件体积超过 25MB 下载上限",
+  ERR_WB_ATTACHMENT_TOO_LARGE: "附件超过 25 MB，无法下载",
   ERR_WB_GATEWAY_FAILED: "连接 WorkBuddy 邮箱服务失败，请稍后重试",
   ERR_WB_CANCELLED: "已取消 WorkBuddy 浏览器授权",
 };

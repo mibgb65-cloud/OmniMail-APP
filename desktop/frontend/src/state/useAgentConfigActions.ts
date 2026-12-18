@@ -1,20 +1,15 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback } from "react";
 import {
   agentApi,
   parseBackendError,
   profileApi,
 } from "../services/backendClient";
 import { emptyKnowledgeScan } from "../services/agentMockData";
-import { isLocalCliEngine } from "./agentTurnMerge";
+import { useAgentProbe } from "./useAgentProbe";
 import { useAgentLoginState } from "./useAgentLoginState";
-import type {
-  AgentEngineStatus,
-  AgentKnowledgeScan,
-  LocalCliEngineId,
-} from "../types/agent";
+import type { AgentWorkspaceSnapshot, LocalCliEngineId } from "../types/agent";
 import type {
   AgentCredentialMode,
-  AgentEngineId,
   AppSettings,
   CodebuddyAuthMode,
 } from "../types/settings";
@@ -30,11 +25,17 @@ export interface AgentConfigDeps {
   }) => void;
 }
 
-export function useAgentConfigActions(deps: AgentConfigDeps) {
-  const [engines, setEngines] = useState<AgentEngineStatus[]>([]);
-  const [probing, setProbing] = useState(false);
-  const [kbScan, setKbScan] = useState<AgentKnowledgeScan>(emptyKnowledgeScan);
+export interface AgentStoreDeps extends AgentConfigDeps {
+  aiOpen?: boolean;
+  getWorkspaceSnapshot?: () => AgentWorkspaceSnapshot;
+}
 
+export function useAgentConfigActions(deps: AgentStoreDeps) {
+  const { setKbScan, ...probe } = useAgentProbe(
+    deps.activeProfileId,
+    deps.aiOpen,
+  );
+  const { refreshProbe } = probe;
   const warnErr = useCallback(
     (err: unknown) =>
       deps.pushToast({
@@ -46,7 +47,7 @@ export function useAgentConfigActions(deps: AgentConfigDeps) {
 
   const login = useAgentLoginState({
     activeProfileId: deps.activeProfileId,
-    onEnginesUpdated: setEngines,
+    onAuthenticated: refreshProbe,
     onError: warnErr,
   });
 
@@ -55,54 +56,23 @@ export function useAgentConfigActions(deps: AgentConfigDeps) {
       deps.applySettingsFromBackend(patch);
       try {
         await profileApi.updateAppSettings(patch);
-        if (reprobe) setEngines(await agentApi.probeEngines());
+        if (reprobe) await refreshProbe();
         return true;
       } catch (err) {
         warnErr(err);
         return false;
       }
     },
-    [deps, warnErr],
-  );
-
-  const refreshProbe = useCallback(async () => {
-    setProbing(true);
-    try {
-      const [probed, kb] = await Promise.all([
-        agentApi.probeEngines(),
-        agentApi.inspectKnowledgeDirectory(),
-      ]);
-      setEngines(probed);
-      setKbScan(kb);
-    } catch {
-      // PIN 未解锁或初始化阶段保持安全默认态
-    } finally {
-      setProbing(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    void Promise.resolve().then(() => refreshProbe());
-  }, [deps.activeProfileId, refreshProbe]);
-
-  const setActiveEngine = useCallback(
-    (engine: AgentEngineId) =>
-      persistPatch(
-        isLocalCliEngine(engine)
-          ? { agentActiveEngine: engine, agentDefaultCliEngine: engine }
-          : { agentActiveEngine: engine },
-      ),
-    [persistPatch],
+    [deps, warnErr, refreshProbe],
   );
 
   const setDefaultCliEngine = useCallback(
     (engine: LocalCliEngineId) =>
-      persistPatch(
-        isLocalCliEngine(deps.settings.agentActiveEngine)
-          ? { agentDefaultCliEngine: engine, agentActiveEngine: engine }
-          : { agentDefaultCliEngine: engine },
-      ),
-    [deps.settings.agentActiveEngine, persistPatch],
+      persistPatch({
+        agentDefaultCliEngine: engine,
+        agentActiveEngine: engine,
+      }),
+    [persistPatch],
   );
 
   const setCredentialMode = useCallback(
@@ -129,13 +99,13 @@ export function useAgentConfigActions(deps: AgentConfigDeps) {
     } catch (err) {
       warnErr(err);
     }
-  }, [deps, warnErr]);
+  }, [deps, warnErr, setKbScan]);
 
   const clearKnowledgeDir = useCallback(async () => {
     if (await persistPatch({ agentKnowledgeDir: "" })) {
       setKbScan(emptyKnowledgeScan());
     }
-  }, [persistPatch]);
+  }, [persistPatch, setKbScan]);
 
   const setEngineModel = useCallback(
     (engine: LocalCliEngineId, model: string) => {
@@ -154,13 +124,9 @@ export function useAgentConfigActions(deps: AgentConfigDeps) {
   );
 
   return {
-    engines,
-    probing,
+    ...probe,
     loggingInEngine: login.loggingInEngine,
     loginAuthUrl: login.loginAuthUrl,
-    kbScan,
-    refreshProbe,
-    setActiveEngine,
     setDefaultCliEngine,
     setCredentialMode,
     setCodebuddyAuthConfig,

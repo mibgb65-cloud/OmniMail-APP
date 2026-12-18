@@ -1,8 +1,13 @@
+import { Button } from "../ui/button";
 import { useCallback, useId, useState } from "react";
 import { useI18n } from "../../i18n";
 import { useApp } from "../../state/AppContext";
 import type { EmailAccount } from "../../types/account";
+import { resolveSidebarAccountTitles } from "../../utils/accountDisplay";
 import { Icon } from "../common/Icon";
+import { canUseFolders } from "../../state/cloudFolders";
+import { FolderLoadStatus } from "../folders/FolderSection";
+import { useAccountFolders } from "../folders/useAccountFolders";
 import { AccountRenamePopover } from "./AccountRenamePopover";
 import { SidebarAccountContextMenu } from "./SidebarAccountContextMenu";
 import { SidebarAccountRow } from "./SidebarAccountRow";
@@ -11,6 +16,7 @@ import {
   SidebarAccountSkeleton,
 } from "./SidebarAccountSectionHeader";
 import { useSidebarAccountsCollapse } from "./useSidebarAccountsCollapse";
+import { useAccountFolderExpansion } from "./useAccountFolderExpansion";
 import { isWailsDesktop } from "../../state/storageHelpers";
 
 export function SidebarAccountSection({
@@ -19,7 +25,7 @@ export function SidebarAccountSection({
   onNavigate?: () => void;
 }) {
   const { workspace, mailStore } = useApp();
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const accounts = isWailsDesktop()
     ? workspace.accounts
     : workspace.accounts.map((a) => ({
@@ -28,7 +34,9 @@ export function SidebarAccountSection({
           (m) => m.accountId === a.id && m.folder === "inbox" && m.unread,
         ).length,
       }));
+  const titles = resolveSidebarAccountTitles(accounts, lang);
   const listId = useId();
+  const folderGroups = useAccountFolders(workspace.folders);
   const [renaming, setRenaming] = useState<{
     account: EmailAccount;
     rect: DOMRect;
@@ -40,13 +48,21 @@ export function SidebarAccountSection({
     rowRect: DOMRect;
   } | null>(null);
 
-  const handleCollapsedChange = useCallback((collapsed: boolean) => {
-    if (collapsed) {
-      setCtxMenu(null);
-      setRenaming(null);
-    }
-  }, []);
+  const handleCollapsedChange = useCallback(
+    (collapsed: boolean) => {
+      if (collapsed) {
+        setCtxMenu(null);
+        setRenaming(null);
+      }
+    },
+    [setCtxMenu, setRenaming],
+  );
   const { activeAccountId } = mailStore;
+  const tree = useAccountFolderExpansion(
+    workspace.activeProfileId,
+    activeAccountId,
+    mailStore.activeFolder,
+  );
   const { isCollapsed, toggleCollapsed } = useSidebarAccountsCollapse(
     workspace.activeProfileId,
     handleCollapsedChange,
@@ -54,39 +70,36 @@ export function SidebarAccountSection({
   const accountsHydrated = workspace.accountsHydrated ?? true;
   const hasAccounts = accounts.length > 0;
   const effectiveCollapsed = hasAccounts && isCollapsed;
-  const hasIssueAccount = accounts.some(
-    (a) => a.status === "error" || a.status === "auth-expired",
-  );
-  const activeAccount =
-    workspace.screen === "mail" && activeAccountId !== null
-      ? (accounts.find((a) => a.id === activeAccountId) ?? null)
-      : null;
+
+  function createFolder(accountId: string) {
+    tree.setExpanded(accountId, true);
+    onNavigate?.();
+    workspace.setOverlay({ type: "create-folder", accountId });
+  }
 
   return (
-    <div className="nav-section">
+    <div className="nav-section account-section">
       <SidebarAccountSectionHeader
         listId={listId}
         accountCount={accounts.length}
         accountsHydrated={accountsHydrated}
         collapsed={effectiveCollapsed}
-        hasIssueAccount={hasIssueAccount}
-        activeAccount={activeAccount}
+        hasIssueAccount={accounts.some(
+          (a) => a.status === "error" || a.status === "auth-expired",
+        )}
+        showRules={accounts.some(canUseFolders)}
         onToggleCollapsed={toggleCollapsed}
         onAddAccount={() => {
           onNavigate?.();
           workspace.setOverlay({ type: "add-account" });
-        }}
-        onClearAccountFilter={() => {
-          mailStore.selectAccount(null);
-          onNavigate?.();
         }}
       />
 
       {!hasAccounts && !accountsHydrated ? (
         <SidebarAccountSkeleton />
       ) : !hasAccounts ? (
-        <button
-          type="button"
+        <Button
+          variant="plain"
           className="account-empty-card"
           onClick={() => {
             onNavigate?.();
@@ -109,13 +122,21 @@ export function SidebarAccountSection({
           <span className="account-empty-cta">
             <Icon name="plus" size={12} /> {t("sidebar.addFirstAccount")}
           </span>
-        </button>
+        </Button>
       ) : !effectiveCollapsed ? (
         <div id={listId} className="nav-section-list">
-          {accounts.map((acc) => (
+          <FolderLoadStatus />
+          {accounts.map((acc, index) => (
             <SidebarAccountRow
-              key={acc.id}
+              key={JSON.stringify([workspace.activeProfileId, acc.id])}
               account={acc}
+              displayTitle={titles[index]}
+              folders={folderGroups.get(acc.id)}
+              expanded={!tree.collapsed.has(acc.id)}
+              onCreateFolder={
+                canUseFolders(acc) ? () => createFolder(acc.id) : undefined
+              }
+              onExpand={(expanded) => tree.setExpanded(acc.id, expanded)}
               active={workspace.screen === "mail" && activeAccountId === acc.id}
               isRenaming={renaming?.account.id === acc.id}
               onNavigate={onNavigate}
@@ -134,6 +155,7 @@ export function SidebarAccountSection({
           x={ctxMenu.x}
           y={ctxMenu.y}
           onClose={() => setCtxMenu(null)}
+          onCreateFolder={() => createFolder(ctxMenu.account.id)}
           onRename={() =>
             setRenaming({
               account: ctxMenu.account,

@@ -1,3 +1,4 @@
+import { Button } from "../ui/button";
 import { useI18n } from "../../i18n";
 import { Icon } from "../common/Icon";
 import { LABEL_PRESET_SWATCHES } from "./labelPopoverLogic";
@@ -29,14 +30,14 @@ export function LabelPickerCreateFooter({
 
   if (!canCreateNew) {
     return (
-      <button
-        type="button"
+      <Button
+        variant="plain"
         className="lpp-quick-new-btn"
         onClick={onFocusInput}
       >
         <Icon name="plus" size={12} />
         <span>{t("labels.quickNewAndApplyBtn")}</span>
-      </button>
+      </Button>
     );
   }
 
@@ -45,8 +46,8 @@ export function LabelPickerCreateFooter({
       className={`lpp-create-bar${isFocused ? " is-focused" : ""}`}
       onMouseEnter={onFocusCreate}
     >
-      <button
-        type="button"
+      <Button
+        variant="plain"
         className="lpp-create-main"
         disabled={creating}
         onClick={onCreateAndApply}
@@ -55,16 +56,16 @@ export function LabelPickerCreateFooter({
         <span className="truncate">
           {t("labels.createAndApplyBtn", { name: trimmedQuery })}
         </span>
-      </button>
+      </Button>
       <div
         className="lpp-mini-swatches"
         role="radiogroup"
         aria-label={t("labels.labelColorField")}
       >
         {LABEL_PRESET_SWATCHES.map((hex) => (
-          <button
+          <Button
+            variant="plain"
             key={hex}
-            type="button"
             role="radio"
             aria-checked={newColor === hex}
             aria-label={t("overlays.labelColorSwatchAria", { hex })}

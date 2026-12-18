@@ -11,14 +11,14 @@
   --pcm-info-bg: #edf4ff;
   --pcm-info-bd: #93c5fd;
   --pcm-info-fg: #2563eb;
-  --pcm-primary-bg: #141e2e;
-  --pcm-primary-fg: #ffffff;
+  --pcm-primary-bg: var(--brand-primary);
+  --pcm-primary-fg: var(--brand-primary-ink);
 
   width: min(980px, calc(100vw - 40px));
   max-width: min(980px, calc(100vw - 40px));
   height: min(760px, calc(100vh - 36px));
   max-height: calc(100vh - 36px);
-  border-radius: 16px;
+  border-radius: var(--corner-16);
   background: var(--pcm-card-bg);
   border: 1px solid var(--pcm-card-bd);
 }
@@ -31,8 +31,6 @@
   --pcm-info-bg: #1b2842;
   --pcm-info-bd: #3b82f6;
   --pcm-info-fg: #60a5fa;
-  --pcm-primary-bg: #f1f5f9;
-  --pcm-primary-fg: #0f172a;
 }
 
 .pcm-header {
@@ -83,7 +81,7 @@
 .pcm-close-btn {
   width: 32px;
   height: 32px;
-  border-radius: 8px;
+  border-radius: var(--corner-8);
   background: var(--pcm-card-bg);
   border: 1px solid var(--pcm-div);
   color: var(--text-secondary);
@@ -118,7 +116,7 @@
   gap: 12px;
   flex-wrap: wrap;
   padding: 12px 16px;
-  border-radius: 12px;
+  border-radius: var(--corner-12);
   background: var(--pcm-surf);
   border: 1px solid var(--pcm-div);
 }
@@ -133,7 +131,7 @@
 .pcm-summary-badge {
   width: 40px;
   height: 40px;
-  border-radius: 9px;
+  border-radius: var(--corner-9);
   background: #ffffff;
   border: 1px solid var(--pcm-div);
   color: #334155;

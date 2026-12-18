@@ -1,5 +1,7 @@
 import { useI18n } from "../../i18n";
-import { Icon, type IconName } from "../common/Icon";
+import { Icon } from "../common/Icon";
+import { Button } from "../ui/button";
+import flight from "../../assets/brand/agent-flight.svg";
 
 export function AgentEmptyWelcome({
   onQuickPrompt,
@@ -7,68 +9,56 @@ export function AgentEmptyWelcome({
   onQuickPrompt?: (prompt: string, skillId?: string) => void;
 }) {
   const { t } = useI18n();
-  const cards: Array<{
-    icon: IconName;
-    title: string;
-    desc: string;
-    prompt: string;
-    skillId?: string;
-  }> = [
+  const prompts = [
     {
       icon: "mail",
       title: t("agentCopilot.quickReadMailTitle"),
-      desc: t("agentCopilot.quickReadMailDesc"),
       prompt: t("agentCopilot.quickReadMailPrompt"),
+      skillId: undefined,
     },
     {
       icon: "inbox",
       title: t("agentCopilot.quickTriageTitle"),
-      desc: t("agentCopilot.quickTriageDesc"),
       prompt: t("agentCopilot.quickTriagePrompt"),
       skillId: "triage",
     },
     {
       icon: "calendar",
       title: t("agentCopilot.quickScheduleTitle"),
-      desc: t("agentCopilot.quickScheduleDesc"),
       prompt: t("agentCopilot.quickSchedulePrompt"),
       skillId: "schedule",
     },
     {
-      icon: "folder",
+      icon: "pen",
       title: t("agentCopilot.quickReplyKbTitle"),
-      desc: t("agentCopilot.quickReplyKbDesc"),
       prompt: t("agentCopilot.quickReplyKbPrompt"),
       skillId: "reply-with-kb",
     },
-  ];
+  ] as const;
 
   return (
     <div className="agent-welcome-wrap">
-      <div className="agent-welcome-hero">
-        <div className="agent-welcome-icon" aria-hidden="true">
-          <Icon name="sparkle" size={18} />
-        </div>
-        <div>
-          <strong>{t("agentCopilot.emptySessionTitle")}</strong>
-          <p>{t("agentCopilot.emptySessionDesc")}</p>
-        </div>
-      </div>
-
-      <div className="agent-welcome-grid">
-        {cards.map((card) => (
-          <button
-            key={card.title}
-            type="button"
+      <img
+        className="agent-welcome-flight"
+        src={flight}
+        width={220}
+        height={106}
+        alt=""
+        draggable={false}
+      />
+      <h2>{t("codexUi.task")}</h2>
+      <div className="agent-welcome-prompts">
+        {prompts.map(({ icon, title, prompt, skillId }) => (
+          <Button
+            key={icon}
+            variant="plain"
             className="agent-starter-card"
-            onClick={() => onQuickPrompt?.(card.prompt, card.skillId)}
+            onClick={() => onQuickPrompt?.(prompt, skillId)}
           >
-            <div className="agent-starter-head">
-              <Icon name={card.icon} size={13} />
-              <strong className="truncate">{card.title}</strong>
-            </div>
-            <span>{card.desc}</span>
-          </button>
+            <Icon name={icon} size={18} />
+            <span>{title}</span>
+            <Icon name="arrowRight" size={15} className="agent-starter-arrow" />
+          </Button>
         ))}
       </div>
     </div>

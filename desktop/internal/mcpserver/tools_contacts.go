@@ -2,30 +2,34 @@ package mcpserver
 
 import (
 	"encoding/json"
-	"fmt"
 
 	"omnimail/internal/apperr"
-	"omnimail/internal/contacts"
 )
 
 func (m *Manager) toolSearchContacts(gctx *GuardContext, raw json.RawMessage) (toolOutcome, error) {
-	var in struct{ Query, Keyword string }
-	if (len(raw) > 0 && json.Unmarshal(raw, &in) != nil) || !validInputText(in.Query, 256) || !validInputText(in.Keyword, 256) {
+	var input struct {
+		readPageInput
+		Query, Keyword string
+	}
+	if (len(raw) > 0 && json.Unmarshal(raw, &input) != nil) || !validInputText(input.Query, 256) || !validInputText(input.Keyword, 256) {
 		return toolOutcome{}, apperr.New(apperr.CodeInvalidInput, "无效的通讯录检索参数")
 	}
-	kw := firstNonEmpty(in.Query, in.Keyword)
-	all, err := contacts.ListContacts(gctx.Session.DB, contacts.ContactQuery{Keyword: kw})
+	if input.PageSize == 0 {
+		input.PageSize = 30
+	}
+	params, _ := json.Marshal(map[string]any{"resource": "contacts", "query": firstNonEmpty(input.Query, input.Keyword), "cursor": input.Cursor, "pageSize": input.PageSize})
+	outcome, err := m.toolReadBusinessData(gctx, params)
 	if err != nil {
-		return toolOutcome{}, err
+		return outcome, err
 	}
-	if len(all) > 30 {
-		all = all[:30]
+	data := outcome.Data.(map[string]any)
+	items := data["items"].([]map[string]any)
+	if !internalAgentRead(gctx) && !clientHasScope(gctx.Client, ScopeReadBusiness) {
+		for i, item := range items {
+			items[i] = map[string]any{"id": item["id"], "name": item["name"], "email": item["email"], "alternateEmails": item["alternateEmails"], "company": item["company"], "title": item["title"]}
+		}
 	}
-	items := make([]map[string]any, 0, len(all))
-	for _, c := range all {
-		items = append(items, map[string]any{
-			"id": c.ID, "name": c.Name, "email": c.Email, "alternateEmails": c.AlternateEmails, "company": c.Company, "title": c.Title,
-		})
-	}
-	return toolOutcome{Data: map[string]any{"contacts": items}, Summary: fmt.Sprintf("检索通讯录 · 返回 %d 条", len(items))}, nil
+	data["contacts"] = items
+	delete(data, "items")
+	return outcome, nil
 }

@@ -1,3 +1,4 @@
+import { Button } from "../ui/button";
 import { useI18n } from "../../i18n";
 import type {
   AgentPermissionDecision,
@@ -43,27 +44,26 @@ export function AgentPermissionCard({
       <div className="agent-perm-hint">{t("agentCopilot.permCardHint")}</div>
 
       <div className="agent-perm-actions">
-        <button
-          type="button"
-          className="btn btn-primary btn-sm"
+        <Button
+          size="sm"
           onClick={() => onResolve(request.requestId, "allow_once")}
         >
           {t("agentCopilot.permAllowOnceBtn")}
-        </button>
-        <button
-          type="button"
-          className="btn btn-secondary btn-sm"
+        </Button>
+        <Button
+          variant="secondary"
+          size="sm"
           onClick={() => onResolve(request.requestId, "allow_session")}
         >
           {t("agentCopilot.permAllowSessionBtn")}
-        </button>
-        <button
-          type="button"
-          className="btn btn-ghost btn-sm"
+        </Button>
+        <Button
+          variant="ghost"
+          size="sm"
           onClick={() => onResolve(request.requestId, "deny")}
         >
           {t("agentCopilot.permDenyBtn")}
-        </button>
+        </Button>
       </div>
     </div>
   );

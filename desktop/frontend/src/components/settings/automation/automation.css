@@ -1,0 +1,36 @@
+.automation-template {
+  position: relative;
+}
+/* 按下时保持整行点击区域以模板行为定位基准。 */
+.automation-template .btn:active:not(:disabled) {
+  transform: none;
+}
+.automation-template button::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+}
+.automation-task-title {
+  font: inherit;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  text-align: start;
+}
+.automation-template:hover .settings-field-title,
+.automation-task-title:is(:hover, :focus-visible) {
+  color: var(--brand-accent);
+}
+.automation-editor textarea.input {
+  height: auto;
+  resize: vertical;
+  padding: 10px 12px;
+  min-height: 100px;
+  line-height: 1.65;
+}
+.automation-remove-hint {
+  flex: 1 1 180px;
+}
+.automation-remove {
+  color: var(--status-danger);
+  margin-inline-end: auto;
+}

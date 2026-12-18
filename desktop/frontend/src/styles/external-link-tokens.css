@@ -20,7 +20,7 @@
   --el-err-ink: #991b1b;
   --el-err-fg: #b91c1c;
   --el-err-x: #ffffff;
-  border-radius: 14px;
+  border-radius: var(--corner-14);
   border-color: var(--el-bd);
   background: var(--el-bg);
   box-shadow: 0 16px 36px rgba(15, 23, 42, 0.14);
@@ -84,7 +84,7 @@
 .ext-link-badge {
   width: 36px;
   height: 36px;
-  border-radius: 10px;
+  border-radius: var(--corner-10);
   flex-shrink: 0;
   display: inline-flex;
   align-items: center;
@@ -126,7 +126,7 @@
 .ext-link-close {
   width: 28px;
   height: 28px;
-  border-radius: 7px;
+  border-radius: var(--corner-7);
   flex-shrink: 0;
   background: var(--el-surf);
   border: 1px solid var(--el-bd);

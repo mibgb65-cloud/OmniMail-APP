@@ -24,7 +24,7 @@
   overflow-x: auto;
   margin: 0 0 0.65em;
   border: 1px solid var(--border-default);
-  border-radius: 8px;
+  border-radius: var(--corner-8);
   background: var(--bg-card);
 }
 
@@ -83,7 +83,7 @@
   width: 13px;
   height: 13px;
   margin-inline-end: 6px;
-  border-radius: 3px;
+  border-radius: var(--corner-3);
   border: 1px solid var(--border-strong);
   font-size: 9px;
   line-height: 1;
@@ -125,7 +125,7 @@
 
 .ai-markdown :is(pre, code) {
   background: var(--bg-surface);
-  border-radius: 5px;
+  border-radius: var(--corner-5);
 }
 
 .ai-markdown code {

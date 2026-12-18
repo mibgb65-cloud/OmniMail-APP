@@ -12,7 +12,7 @@
   padding: 0 14px;
   background: var(--bg-card);
   border: 1px solid var(--border-default);
-  border-radius: 12px;
+  border-radius: var(--corner-12);
   box-shadow: var(--shadow-card);
   overflow: hidden;
   --wails-draggable: drag;
@@ -55,7 +55,6 @@
 
 .topbar :is(button, input),
 .topbar-search-wrap,
-.theme-segmented,
 .win-controls,
 .window-drag-region :is(button, input, a, label) {
   --wails-draggable: no-drag;
@@ -97,7 +96,7 @@
   border-radius: var(--radius-pill);
   background: var(--bg-surface);
   border: 1px solid var(--border-default);
-  font-size: 12px;
+  font-size: var(--ui-text-sm);
   font-weight: 500;
   color: var(--text-secondary);
   max-width: 160px;
@@ -145,7 +144,7 @@
   gap: 8px;
   height: 34px;
   padding: 0 10px 0 12px;
-  border-radius: 9px;
+  border-radius: var(--corner-9);
   background: var(--bg-surface);
   border: 1px solid var(--border-default);
   color: var(--text-muted);
@@ -164,7 +163,7 @@
   border: none;
   background: transparent;
   color: var(--text-ink);
-  font-size: 13px;
+  font-size: var(--ui-text-md);
   outline: none;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -179,5 +178,10 @@
   flex-shrink: 0;
   height: 20px;
   padding: 0 6px;
-  font-size: 11px;
+  font-size: var(--ui-text-xs);
+}
+.topbar-search-wrap .topbar-search-input::placeholder,
+.settings-nav-top .input::placeholder {
+  color: var(--text-secondary);
+  opacity: 1;
 }

@@ -1,37 +1,14 @@
+import { Badge } from "../../ui/badge";
+import { Button } from "../../ui/button";
 import { useI18n } from "../../../i18n/index.ts";
 import { TranslationStatusBadge } from "./TranslationStatusBadge";
 import { progressNote, retryLabel } from "./bannerProgress.ts";
 import { TranslationTrack } from "./TranslationTrack.tsx";
-import { getLanguages, type SourceLanguage } from "./translationLanguages.ts";
-import {
-  getTranslationModes,
-  type TranslationMode,
-  type TranslationResult,
-} from "./translationTypes.ts";
+import { getLanguages } from "./translationLanguages.ts";
+import { getTranslationModes } from "./translationTypes.ts";
 
-export interface TranslationBannerViewProps {
-  result?: TranslationResult;
-  language: SourceLanguage;
-  pending: boolean;
-  partial: boolean;
-  hasTranslation: boolean;
-  failed: boolean;
-  disabled: boolean;
-  completedSegments: number;
-  totalSegments: number;
-  failedSegments?: number;
-  cached: boolean;
-  onCancel: () => void;
-  error?: string;
-  errorCode?: string;
-  isSensitiveOverridden: boolean;
-  mode: TranslationMode;
-  onSetMode: (mode: TranslationMode) => void;
-  onRetry: () => void;
-  onTranslateAnyway: () => void;
-  onRevokeOverride: () => void;
-  onOpenSettings: () => void;
-}
+import type { TranslationBannerViewProps } from "./translationBannerProps";
+export type { TranslationBannerViewProps };
 
 export function TranslationBannerView(props: TranslationBannerViewProps) {
   const { lang, t: tr } = useI18n();
@@ -107,21 +84,22 @@ export function TranslationBannerView(props: TranslationBannerViewProps) {
           </small>
         )}
         {showOverrideTag && (
-          <span className="pill translation-override-pill">
+          <Badge variant="base" className="translation-override-pill">
             <span className="ai-override-dot" aria-hidden="true" />
             {tr("translation.overriddenBadge")}
-          </span>
+          </Badge>
         )}
       </div>
       <div className="translation-banner-actions">
         {showOverrideTag && (
-          <button
-            type="button"
-            className="btn btn-ghost btn-sm translation-override-revoke"
+          <Button
+            variant="ghost"
+            size="sm"
+            className="translation-override-revoke"
             onClick={props.onRevokeOverride}
           >
             {tr("translation.revokeOverrideBtn")}
-          </button>
+          </Button>
         )}
         {value && (pending || partial || hasTranslation) && (
           <div
@@ -130,58 +108,57 @@ export function TranslationBannerView(props: TranslationBannerViewProps) {
             aria-label={tr("translation.bannerModesAria")}
           >
             {modes.map(({ id, label }) => (
-              <button
-                type="button"
+              <Button
+                variant="plain"
                 key={id}
                 aria-pressed={props.mode === id}
                 onClick={() => props.onSetMode(id)}
               >
                 {label}
-              </button>
+              </Button>
             ))}
           </div>
         )}
         {isSoftBlocked && (
-          <button
-            type="button"
-            className="btn btn-sm translation-override-cta"
+          <Button
+            variant="base"
+            size="sm"
+            className="translation-override-cta"
             disabled={props.disabled}
             onClick={props.onTranslateAnyway}
           >
             {tr("translation.translateAnywayBtn")}
-          </button>
+          </Button>
         )}
         {failed && result && !isSoftBlocked && !isHardBlocked && (
-          <button
-            type="button"
-            className="btn translation-retry btn-sm"
+          <Button
+            variant="base"
+            size="sm"
+            className="translation-retry"
             disabled={props.disabled}
             onClick={props.onRetry}
           >
             {retryLabel(tr, partial, done, total, failedSegments)}
-          </button>
+          </Button>
         )}
         {pending && (
-          <button className="btn btn-ghost btn-sm" onClick={props.onCancel}>
+          <Button variant="ghost" size="sm" onClick={props.onCancel}>
             {tr("translation.stop")}
-          </button>
+          </Button>
         )}
         {phase === "complete" && (
-          <button
-            className="btn btn-ghost btn-sm"
+          <Button
+            variant="ghost"
+            size="sm"
             disabled={props.disabled}
             onClick={props.onRetry}
           >
             {tr("translation.refresh")}
-          </button>
+          </Button>
         )}
-        <button
-          type="button"
-          className="btn btn-ghost btn-sm"
-          onClick={props.onOpenSettings}
-        >
+        <Button variant="ghost" size="sm" onClick={props.onOpenSettings}>
           {tr("translation.bannerSettingsShort")}
-        </button>
+        </Button>
       </div>
       {!toneClass && (
         <TranslationTrack

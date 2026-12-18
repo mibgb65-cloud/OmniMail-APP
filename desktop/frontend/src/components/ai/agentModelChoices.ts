@@ -41,11 +41,21 @@ export function buildAgentModelChoices(
   t: Translate,
 ): AgentModelChoice[] {
   const trimmedVal = value.trim();
+  const seen = new Set<string>();
+  const duplicates = new Set<string>();
+  for (const model of models) {
+    const label = (model.label || model.id).toLowerCase();
+    if (seen.has(label)) duplicates.add(label);
+    seen.add(label);
+  }
   const base: AgentModelChoice[] = [
     {
       value: "",
       label: t("agentCopilot.modelFollowDefault"),
-      sublabel: defaultModel || undefined,
+      sublabel:
+        models.find((model) => model.id === defaultModel)?.label ||
+        defaultModel ||
+        undefined,
     },
   ];
   if (trimmedVal && !models.some((m) => m.id === trimmedVal)) {
@@ -57,7 +67,7 @@ export function buildAgentModelChoices(
     base.push({
       value: m.id,
       label,
-      sublabel: label !== m.id ? m.id : undefined,
+      sublabel: duplicates.has(label.toLowerCase()) ? m.id : undefined,
       badge: isDef ? t("agentCopilot.modelDefaultBadge") : undefined,
     });
   }
@@ -65,23 +75,26 @@ export function buildAgentModelChoices(
   const q = rawTrim.toLowerCase();
   const filtered = q
     ? base.filter((c) =>
-        [c.label, c.sublabel, c.value].some((f) =>
+        [c.label, c.sublabel, c.value || defaultModel].some((f) =>
           f?.toLowerCase().includes(q),
         ),
       )
     : base;
+  const exact = filtered.findIndex(
+    (choice) => choice.value.toLowerCase() === q,
+  );
+  if (exact > 0) filtered.unshift(...filtered.splice(exact, 1));
   const validCustom =
     rawTrim.length > 0 &&
     rawTrim.length <= 128 &&
     !rawTrim.startsWith("-") &&
-    !base.some((c) => c.value.toLowerCase() === q);
+    exact < 0;
   return validCustom
     ? [
         ...filtered,
         {
           value: rawTrim,
           label: t("agentCopilot.modelUseCustom", { model: rawTrim }),
-          sublabel: rawTrim,
           isCustom: true,
         },
       ]

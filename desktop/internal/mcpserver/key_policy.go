@@ -38,6 +38,9 @@ func normalizeKeyRequest(db *sql.DB, req *CreateClientKeyRequest, retainDirect b
 		}
 		seen[scope] = true
 	}
+	if seen[ScopeReadAttachments] && !seen[ScopeReadBody] {
+		return apperr.New(apperr.CodeInvalidInput, "读取附件内容需要同时授权邮件正文")
+	}
 	if !seen[ScopeSendMail] {
 		if req.SendPolicy != "" && req.SendPolicy != SendPolicyDisabled {
 			return apperr.New(apperr.CodeInvalidInput, "必须显式授予发信权限才能设置发信策略")
@@ -61,9 +64,9 @@ func allowedKeyScope(req *CreateClientKeyRequest, scope string) bool {
 	switch scope {
 	case ScopeReadMeta, ScopeReadBody:
 		return true
-	case ScopeReadContacts:
+	case ScopeReadContacts, ScopeReadKnowledge, ScopeReadBusiness:
 		return req.Transport == TransportMCP && req.AllAccounts
-	case ScopeWriteDraft, ScopeSendMail, ScopeReadFolders, ScopeUIControl, ScopeReadCalendar, ScopeWriteCalendar:
+	case ScopeReadAttachments, ScopeWriteDraft, ScopeSendMail, ScopeReadFolders, ScopeUIControl, ScopeReadCalendar, ScopeWriteCalendar, ScopeProposeAutomation:
 		return req.Transport == TransportMCP
 	default:
 		return false

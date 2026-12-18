@@ -1,3 +1,6 @@
+import { LinkedMailReference } from "../ai/references/AddToConversation";
+import { Badge } from "../ui/badge";
+import { WorkBuddyReaderSkeleton } from "./WorkBuddyReaderSkeleton";
 import { useI18n } from "../../i18n";
 import { useApp } from "../../state/AppContext";
 import {
@@ -15,6 +18,7 @@ import {
 import { Icon } from "../common/Icon";
 import { ProviderIcon } from "../common/ProviderIcon";
 import { FadeScroll } from "../common/scroll-fade/FadeScroll";
+import { ZoomableReader } from "../mail/reader/zoom/ZoomableReader";
 import {
   WorkBuddyReaderFooter,
   WorkBuddyReaderToolbar,
@@ -71,33 +75,14 @@ export function WorkBuddyReaderPane(props: WorkBuddyReaderPaneProps) {
       t("workbuddy.copiedMailboxToast", { email: mailboxEmail }),
     );
 
-  if (loading && !detail) {
+  if (loading && !detail)
     return (
-      <section className="panel-card mail-reader-pane wb-reader-pane">
-        <div className="wb-reader-skeleton" aria-busy="true">
-          <span
-            className="omni-shimmer-bar"
-            style={{ width: "56%", height: 20 }}
-          />
-          <span
-            className="omni-shimmer-bar"
-            style={{ width: "38%", height: 13 }}
-          />
-          <span
-            className="omni-shimmer-bar"
-            style={{ width: "92%", height: 120 }}
-          />
-        </div>
-        <WorkBuddyReaderFooter
-          lastSyncedAt={lastSyncedAt}
-          canCopyMailbox={Boolean(mailboxEmail)}
-          canReply={false}
-          onCopyMailbox={copyMailbox}
-          onReplyViaRegular={() => undefined}
-        />
-      </section>
+      <WorkBuddyReaderSkeleton
+        lastSyncedAt={lastSyncedAt}
+        canCopyMailbox={Boolean(mailboxEmail)}
+        onCopyMailbox={copyMailbox}
+      />
     );
-  }
 
   if (!detail) {
     return (
@@ -109,7 +94,6 @@ export function WorkBuddyReaderPane(props: WorkBuddyReaderPaneProps) {
           <strong className="wb-empty-title">
             {t("workbuddy.selectMessageTitle")}
           </strong>
-          <p className="wb-empty-desc">{t("workbuddy.selectMessageDesc")}</p>
         </div>
         <WorkBuddyReaderFooter
           lastSyncedAt={lastSyncedAt}
@@ -153,7 +137,7 @@ export function WorkBuddyReaderPane(props: WorkBuddyReaderPaneProps) {
         onNavigate={onNavigate}
       />
 
-      <div className="reader-body">
+      <ZoomableReader className="reader-body">
         <FadeScroll
           key={detail.messageId}
           className="reader-scroll selectable"
@@ -161,27 +145,30 @@ export function WorkBuddyReaderPane(props: WorkBuddyReaderPaneProps) {
         >
           <div className="reader-badges-row">
             <div className="reader-badges-chips">
-              <span className="pill pill-neutral reader-account-pill">
+              <Badge className="reader-account-pill">
                 <ProviderIcon provider="workbuddy" size={16} />
                 <span>
                   {mailboxEmail ? `WorkBuddy · ${mailboxEmail}` : "WorkBuddy"}
                 </span>
-              </span>
-              <span className="pill wb-dir-pill">
+              </Badge>
+              <Badge variant="base" className="wb-dir-pill">
                 {t(dir === "sent" ? "workbuddy.sentTab" : "workbuddy.inboxTab")}
-              </span>
+              </Badge>
               {showQuota && (
-                <span className="pill pill-neutral">
+                <Badge>
                   {t("workbuddy.dailyQuotaBadge", {
                     remaining: dailyQuota.remaining,
                     limit: dailyQuota.limit,
                   })}
-                </span>
+                </Badge>
               )}
             </div>
-            <span className="reader-thread-meta">
-              {t("workbuddy.singleThreadMeta")}
-            </span>
+            <LinkedMailReference
+              kind="workbuddy"
+              id={detail.messageId}
+              label={subjectText}
+              accountId={account?.accountId}
+            />
           </div>
 
           <h2 className="reader-subject">{subjectText}</h2>
@@ -192,7 +179,7 @@ export function WorkBuddyReaderPane(props: WorkBuddyReaderPaneProps) {
             onSaveAttachment={onSaveAttachment}
           />
         </FadeScroll>
-      </div>
+      </ZoomableReader>
 
       <WorkBuddyReaderFooter
         lastSyncedAt={lastSyncedAt}

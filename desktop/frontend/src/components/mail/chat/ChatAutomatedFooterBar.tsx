@@ -1,3 +1,4 @@
+import { Button } from "../../ui/button";
 import { useI18n } from "../../../i18n";
 import { useChatView } from "../../../state/ChatViewContext";
 import { Icon } from "../../common/Icon";
@@ -27,22 +28,22 @@ export function ChatAutomatedFooterBar() {
         <span className="truncate">{t("chat.automatedReadonlyHint")}</span>
       </div>
       <div className="chat-automated-footer-actions">
-        <button
-          type="button"
+        <Button
+          variant="plain"
           className="chat-auto-bar-btn"
           onClick={() => void chat.switchPeerCategory(peerKey, "direct")}
         >
           <Icon name="chatBubble" size={12} />
           <span>{t("chat.moveToDirect")}</span>
-        </button>
-        <button
-          type="button"
+        </Button>
+        <Button
+          variant="plain"
           className="chat-auto-bar-btn is-primary"
           onClick={() => chat.expandAutomatedComposer(peerKey)}
         >
           <Icon name="reply" size={12} />
           <span>{t("chat.expandReplyComposerBtn")}</span>
-        </button>
+        </Button>
       </div>
     </div>
   );

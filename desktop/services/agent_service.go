@@ -2,11 +2,13 @@ package services
 
 import (
 	"context"
+	"database/sql"
 	"sync"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 
 	"omnimail/internal/agentharness"
+	"omnimail/internal/apperr"
 	"omnimail/internal/config"
 	"omnimail/internal/events"
 	"omnimail/internal/mcpserver"
@@ -14,11 +16,13 @@ import (
 )
 
 type SendAgentTurnRequest struct {
+	Effort           string                         `json:"effort,omitempty"`
 	SessionID        string                         `json:"sessionId"`
 	Engine           string                         `json:"engine"`
 	Model            string                         `json:"model,omitempty"`
 	Prompt           string                         `json:"prompt"`
 	SkillID          string                         `json:"skillId,omitempty"`
+	PinWorkspace     bool                           `json:"pinWorkspace,omitempty"`
 	WorkspaceContext *mcpserver.WorkspaceContextDTO `json:"workspaceContext,omitempty"`
 }
 
@@ -34,14 +38,19 @@ type EngineLoginStartDTO struct {
 }
 
 type AgentService struct {
-	mgr     *profilemgr.Manager
-	mcpMgr  *mcpserver.Manager
-	bus     *events.Bus
-	app     *application.App
-	win     *application.WebviewWindow
-	drivers map[string]agentharness.Driver
+	automationDB   *sql.DB
+	automationWake chan struct{}
+	maintenance    map[string]bool
+	mgr            *profilemgr.Manager
+	mcpMgr         *mcpserver.Manager
+	bus            *events.Bus
+	app            *application.App
+	win            *application.WebviewWindow
+	drivers        map[string]agentharness.Driver
 
 	mu            sync.Mutex
+	controls      map[string]turnControl
+	submitMu      sync.Mutex
 	turnCancels   map[string]context.CancelFunc
 	logins        map[string]activeLoginEntry
 	traceBufs     map[string][]agentharness.ToolTraceItem
@@ -51,15 +60,17 @@ type AgentService struct {
 
 func NewAgentService(mgr *profilemgr.Manager, mcpMgr *mcpserver.Manager, bus *events.Bus) *AgentService {
 	svc := &AgentService{
-		mgr:    mgr,
-		mcpMgr: mcpMgr,
-		bus:    bus,
+		maintenance: map[string]bool{},
+		mgr:         mgr,
+		mcpMgr:      mcpMgr,
+		bus:         bus,
 		drivers: map[string]agentharness.Driver{
 			"codex":     agentharness.NewCodexDriver(),
 			"codebuddy": agentharness.NewCodeBuddyDriver(),
 			"claude":    agentharness.NewClaudeDriver(),
 			"agy":       agentharness.NewAntigravityDriver(),
 		},
+		controls:      make(map[string]turnControl),
 		turnCancels:   make(map[string]context.CancelFunc),
 		logins:        make(map[string]activeLoginEntry),
 		traceBufs:     make(map[string][]agentharness.ToolTraceItem),
@@ -83,6 +94,7 @@ type agentLifecycleHook struct{ svc *AgentService }
 func (h agentLifecycleHook) OnSessionOpened(sess *profilemgr.Session) {
 	if sess != nil && sess.DB != nil {
 		agentharness.CleanupOrphanRunningTurns(sess.DB)
+		h.svc.startAutomations(sess)
 	}
 }
 func (h agentLifecycleHook) OnSessionClosing(_ *profilemgr.Session) {
@@ -104,6 +116,7 @@ func (s *AgentService) abortAllActive() {
 	for id, fn := range s.turnCancels {
 		cancels = append(cancels, fn)
 		delete(s.turnCancels, id)
+		delete(s.controls, id)
 	}
 	logins := make([]agentharness.LoginHandle, 0, len(s.logins))
 	for id, entry := range s.logins {
@@ -145,7 +158,14 @@ func (s *AgentService) ProbeEngines(ctx context.Context) ([]agentharness.EngineS
 }
 
 func (s *AgentService) SyncWorkspaceContext(ctxSnapshot mcpserver.WorkspaceContextDTO) error {
+	if err := ctxSnapshot.Validate(); err != nil {
+		return err
+	}
 	if sess, err := s.mgr.ActiveSession(); err == nil && s.mcpMgr != nil {
+		if ctxSnapshot.ProfileID != "" && ctxSnapshot.ProfileID != sess.Meta.ID {
+			return apperr.New(apperr.CodeMcpProfileInactive, "工作空间已切换")
+		}
+		ctxSnapshot.References = nil
 		s.mcpMgr.SyncWorkspaceContext(sess.Meta.ID, ctxSnapshot)
 	}
 	return nil

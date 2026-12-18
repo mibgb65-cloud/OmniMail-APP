@@ -10,7 +10,7 @@
   flex-direction: column;
   gap: 9px;
   padding: 12px;
-  border-radius: 12px;
+  border-radius: var(--corner-12);
   border: 1px solid var(--ai-guard-soft-border);
   background: var(--ai-guard-soft-bg);
   font-size: 12px;
@@ -20,13 +20,6 @@
 .ai-sensitive-card.is-hard {
   border-color: var(--ai-guard-hard-border);
   background: var(--ai-guard-hard-bg);
-}
-
-.ai-sensitive-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
 }
 
 .ai-sensitive-title {
@@ -43,32 +36,12 @@
   color: var(--ai-guard-hard-title);
 }
 
-.ai-sensitive-pill {
-  display: inline-flex;
-  align-items: center;
-  padding: 2px 7px;
-  border-radius: 999px;
-  font-size: 10.5px;
-  font-weight: 600;
-  white-space: nowrap;
-  flex-shrink: 0;
-  background: var(--ai-guard-soft-pill-bg);
-  color: var(--ai-guard-soft-pill-ink);
-  border: 1px solid var(--ai-guard-soft-border);
-}
-
-.ai-sensitive-pill.is-hard {
-  background: var(--ai-guard-hard-pill-bg);
-  color: var(--ai-guard-hard-pill-ink);
-  border-color: var(--ai-guard-hard-border);
-}
-
 .ai-sensitive-evidence {
   display: flex;
   flex-direction: column;
   gap: 3px;
   padding: 8px 10px;
-  border-radius: 8px;
+  border-radius: var(--corner-8);
   background: var(--ai-guard-soft-box-bg);
   border: 1px solid var(--ai-guard-soft-border);
 }
@@ -76,12 +49,6 @@
 .ai-sensitive-evidence.is-hard {
   background: var(--ai-guard-hard-box-bg);
   border-color: var(--ai-guard-hard-border);
-}
-
-.ai-sensitive-evidence-label {
-  font-size: 10.5px;
-  font-weight: 600;
-  color: var(--text-muted);
 }
 
 .ai-sensitive-evidence-text {
@@ -106,7 +73,7 @@
   gap: 6px;
   height: 34px;
   padding: 0 12px;
-  border-radius: 8px;
+  border-radius: var(--corner-8);
   border: none;
   background: var(--ai-guard-soft-cta-bg);
   color: var(--ai-guard-soft-cta-ink);
@@ -132,19 +99,11 @@
 }
 
 .ai-sensitive-locked-bar {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  height: 32px;
-  padding: 0 10px;
-  border-radius: 8px;
+  padding: 7px 10px;
+  border-radius: var(--corner-8);
   background: var(--ai-guard-hard-lock-bg);
-  border: 1px solid var(--ai-guard-hard-border);
   color: var(--ai-guard-hard-title);
   font-size: 11.5px;
-  font-weight: 600;
-  user-select: none;
 }
 
 .ai-sensitive-override-bar {
@@ -153,7 +112,7 @@
   justify-content: space-between;
   gap: 8px;
   padding: 5px 9px;
-  border-radius: 8px;
+  border-radius: var(--corner-8);
   background: var(--ai-guard-override-bg);
   border: 1px solid var(--ai-guard-override-border);
   color: var(--ai-guard-override-ink);

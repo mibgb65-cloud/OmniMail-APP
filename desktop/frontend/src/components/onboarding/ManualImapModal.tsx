@@ -40,7 +40,6 @@ export function ManualImapModal({
   return (
     <ProviderConnectShell
       heading={t("onboarding.manualHeading")}
-      footerNote={t("onboarding.manualFooterHint")}
       backDisabled={c.status === "loading" || c.status === "success"}
       onClose={() => workspace.setOverlay({ type: "none" })}
       onBack={() => workspace.setOverlay({ type: "add-account" })}

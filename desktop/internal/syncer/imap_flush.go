@@ -5,16 +5,19 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"slices"
+
 	"github.com/emersion/go-imap/v2"
 	"github.com/emersion/go-imap/v2/imapclient"
-	"omnimail/internal/security"
-	"slices"
+
+	"omnimail/internal/events"
 )
 
 type queuedOp struct {
 	id             int64
 	mb, op, target string
 	uid            imap.UID
+	retry          bool
 }
 
 func FlushOpQueue(db *sql.DB, client *imapclient.Client, accountID string) {
@@ -22,8 +25,18 @@ func FlushOpQueue(db *sql.DB, client *imapclient.Client, accountID string) {
 }
 
 // FlushOpQueueWithContext 返回已清理的成功写回项数。本地邮件已乐观更新，队列确认本身不发 MailDelta。
-func FlushOpQueueWithContext(ctx context.Context, db *sql.DB, client *imapclient.Client, accountID string) (confirmed int64) {
-	rows, err := db.Query(`SELECT id,remote_mailbox,remote_uid,op_type,target_folder FROM imap_op_queue WHERE account_id=? ORDER BY id LIMIT 500`, accountID)
+func FlushOpQueueWithContext(ctx context.Context, db *sql.DB, client *imapclient.Client, accountID string) int64 {
+	return flushIMAPOps(ctx, db, client, accountID, nil)
+}
+
+func flushIMAPOps(ctx context.Context, db *sql.DB, client *imapclient.Client, accountID string, bus *events.Bus) (confirmed int64) {
+	finish := func(ops []queuedOp, err error) int64 {
+		n, restored := finishFlush(db, ops, err)
+		emitSyncMailDelta(bus, db, events.MailDeltaPayload{AccountID: accountID, UpdatedIDs: restored})
+		return n
+	}
+	rows, err := db.Query(`SELECT id,remote_mailbox,remote_uid,op_type,target_folder,retry_count>0 FROM imap_op_queue q WHERE account_id=? AND remote_uid>0
+ AND NOT EXISTS (SELECT 1 FROM imap_op_queue p WHERE p.account_id=q.account_id AND p.message_id=q.message_id AND p.op_type='move' AND p.id<q.id) ORDER BY id LIMIT 500`, accountID)
 	if err != nil {
 		return
 	}
@@ -31,7 +44,7 @@ func FlushOpQueueWithContext(ctx context.Context, db *sql.DB, client *imapclient
 	var order []string
 	for rows.Next() {
 		var o queuedOp
-		if err := rows.Scan(&o.id, &o.mb, &o.uid, &o.op, &o.target); err != nil {
+		if err := rows.Scan(&o.id, &o.mb, &o.uid, &o.op, &o.target, &o.retry); err != nil {
 			rows.Close()
 			return
 		}
@@ -54,7 +67,7 @@ func FlushOpQueueWithContext(ctx context.Context, db *sql.DB, client *imapclient
 			return client.Select(mb, nil).Wait()
 		})
 		if err != nil {
-			finishFlush(db, ops, err)
+			finish(ops, err)
 			if isConnectionLevelError(err) {
 				return
 			}
@@ -67,19 +80,32 @@ func FlushOpQueueWithContext(ctx context.Context, db *sql.DB, client *imapclient
 			return
 		}
 		if validity != 0 && sel.UIDValidity != 0 && validity != sel.UIDValidity {
-			finishFlush(db, ops, nil)
+			finish(ops, nil)
 			continue
 		}
 		for _, group := range groupMailboxOps(ops) {
 			for batch := range slices.Chunk(group, 200) {
-				uids := make([]imap.UID, len(batch))
-				for i, o := range batch {
-					uids[i] = o.uid
+				if batch[0].op == "move" && slices.ContainsFunc(batch, func(o queuedOp) bool { return o.retry }) {
+					pending, removed, retryErr := checkMoveRetry(ctx, db, client, accountID, batch)
+					if retryErr != nil {
+						err = retryErr
+						break
+					}
+					emitSyncMailDelta(bus, db, events.MailDeltaPayload{AccountID: accountID, RemovedIDs: removed})
+					confirmed += int64(len(batch) - len(pending))
+					batch = pending
+					if len(batch) == 0 {
+						continue
+					}
 				}
 				err = runIMAPActionWithTimeout(ctx, client, imapFlushCmdTimeout, "FLUSH "+batch[0].op, func() error {
-					return executeUIDGroup(db, client, accountID, batch, buildCompactUIDSet(uids))
+					return executeUIDGroup(db, client, accountID, batch, queuedUIDs(batch))
 				})
-				confirmed += finishFlush(db, batch, err)
+				n := finish(batch, err)
+				if err == nil && n == 0 && batch[0].op == "move" {
+					n = int64(len(batch))
+				}
+				confirmed += n
 				if err != nil {
 					break
 				}
@@ -122,29 +148,7 @@ func queueIDs(ops []queuedOp) string {
 	raw, _ := json.Marshal(ids)
 	return string(raw)
 }
-func finishFlush(db *sql.DB, ops []queuedOp, opErr error) int64 {
-	raw := queueIDs(ops)
-	const which = ` WHERE id IN (SELECT value FROM json_each(?))`
-	if opErr == nil {
-		if res, err := db.Exec(`DELETE FROM imap_op_queue`+which, raw); err == nil {
-			n, _ := res.RowsAffected()
-			return n
-		}
-		return 0
-	}
-	tx, err := db.Begin()
-	if err != nil {
-		return 0
-	}
-	defer tx.Rollback()
-	if _, err = tx.Exec(`UPDATE imap_op_queue SET retry_count=retry_count+1,last_error=?`+which, security.RedactSensitive(opErr.Error()), string(raw)); err != nil {
-		return 0
-	}
-	if _, err = tx.Exec(`DELETE FROM imap_op_queue`+which+` AND retry_count>=3`, string(raw)); err == nil {
-		_ = tx.Commit()
-	}
-	return 0
-}
+
 func executeUIDGroup(db *sql.DB, c *imapclient.Client, account string, batch []queuedOp, set imap.UIDSet) error {
 	o := batch[0]
 	store := func(flag imap.Flag, op imap.StoreFlagsOp) error {
@@ -160,34 +164,22 @@ func executeUIDGroup(db *sql.DB, c *imapclient.Client, account string, batch []q
 	case "unstar":
 		return store(imap.FlagFlagged, imap.StoreFlagsDel)
 	case "move":
-		var dest string
-		if err := db.QueryRow(`SELECT remote_name FROM remote_mailboxes WHERE account_id=? AND local_folder=? LIMIT 1`, account, o.target).Scan(&dest); err != nil {
-			return err
-		}
-		if dest == o.mb {
-			return nil
-		}
-		if c.Caps().Has(imap.CapMove) || c.Caps().Has(imap.CapIMAP4rev2) {
-			_, err := c.Move(set, dest).Wait()
-			return err
-		}
-		if !c.Caps().Has(imap.CapUIDPlus) {
-			return errors.New("服务器不支持安全的区间移动")
-		}
-		if _, err := c.Copy(set, dest).Wait(); err != nil {
-			return err
-		}
-		// COPY 已获确认；之后若 STORE/EXPUNGE 失败，重试只清理源邮件，不再重复复制。
-		if _, err := db.Exec(`UPDATE imap_op_queue SET op_type='delete_perm' WHERE id IN(SELECT value FROM json_each(?))`, queueIDs(batch)); err != nil {
+		cleanup, err := moveUIDs(db, c, account, batch, set)
+		if err != nil || !cleanup {
 			return err
 		}
 		fallthrough
-	case "delete_perm":
-		if !c.Caps().Has(imap.CapUIDPlus) && !c.Caps().Has(imap.CapIMAP4rev2) {
+	case "move_cleanup", "delete_perm":
+		canExpunge := c.Caps().Has(imap.CapUIDPlus) || c.Caps().Has(imap.CapIMAP4rev2)
+		if !canExpunge && o.op == "delete_perm" {
 			return errors.New("服务器不支持按 UID 安全清除邮件")
 		}
 		if err := store(imap.FlagDeleted, imap.StoreFlagsAdd); err != nil {
 			return err
+		}
+		// 基础 IMAP 只能按 UID 标记删除。普通 EXPUNGE 和 CLOSE 会误清别的客户端标记的邮件。
+		if !canExpunge {
+			return nil
 		}
 		return c.UIDExpunge(set).Close()
 	}

@@ -1,6 +1,6 @@
 /* 密钥弹窗左栏：单列细分割线权限列表与敏感子选项 */
 .mcp-perm-list {
-  border-radius: 10px;
+  border-radius: var(--corner-10);
   background: var(--bg-surface);
   border: 1px solid var(--border-default);
   overflow: hidden;
@@ -41,7 +41,7 @@
   align-items: center;
   gap: 7px;
   padding: 8px 10px;
-  border-radius: 8px;
+  border-radius: var(--corner-8);
   line-height: 1.45;
   border: 1px solid var(--border-default);
 }
@@ -59,7 +59,7 @@
 
 .mcp-perm-extra-card {
   padding: 10px 12px;
-  border-radius: 10px;
+  border-radius: var(--corner-10);
   background: var(--bg-surface);
   border: 1px solid var(--border-default);
 }

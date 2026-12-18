@@ -1,3 +1,7 @@
+import { DialogOverlay, DialogContent } from "../ui/dialog";
+import { Button } from "../ui/button";
+import { Input } from "../ui/input";
+import { Kbd } from "../ui/kbd";
 import { useCallback, useState } from "react";
 import { useI18n, type TranslationKey } from "../../i18n";
 import { useApp } from "../../state/AppContext";
@@ -26,23 +30,19 @@ export function CommandPaletteModal() {
   const commands = usePaletteCommands(query, category, close);
 
   return (
-    <div
-      className="modal-backdrop"
+    <DialogOverlay
       style={{ alignItems: "flex-start", paddingTop: 70 }}
-      onMouseDown={(e) => {
-        if (e.target === e.currentTarget) close();
-      }}
+      onDismiss={close}
     >
-      <div
-        className="modal-card"
+      <DialogContent
         style={{ maxWidth: "min(620px, calc(100vw - 48px))" }}
-        role="dialog"
-        aria-modal="true"
+
         aria-label={t("overlays.paletteAria")}
       >
         <div className="compose-row" style={{ padding: "12px 16px" }}>
           <Icon name="command" size={16} />
-          <input
+          <Input
+            variant="plain"
             autoFocus
             type="text"
             value={query}
@@ -57,7 +57,7 @@ export function CommandPaletteModal() {
               fontSize: 14,
             }}
           />
-          <kbd className="kbd">Esc</kbd>
+          <Kbd>Esc</Kbd>
         </div>
 
         <div
@@ -69,14 +69,14 @@ export function CommandPaletteModal() {
           }}
         >
           {CATEGORIES.map(([id, labelKey]) => (
-            <button
+            <Button
+              variant={category === id ? "default" : "ghost"}
+              size="sm"
               key={id}
-              type="button"
-              className={`btn btn-sm ${category === id ? "btn-primary" : "btn-ghost"}`}
               onClick={() => setCategory(id)}
             >
               {t(labelKey)}
-            </button>
+            </Button>
           ))}
         </div>
 
@@ -85,9 +85,9 @@ export function CommandPaletteModal() {
           label={t("overlays.paletteResultsLabel")}
         >
           {commands.map((cmd) => (
-            <button
+            <Button
+              variant="plain"
               key={cmd.id}
-              type="button"
               className="context-menu-item"
               onClick={cmd.run}
             >
@@ -98,8 +98,8 @@ export function CommandPaletteModal() {
                   <div className="text-xs text-muted">{cmd.hint}</div>
                 </span>
               </span>
-              {cmd.shortcut && <kbd className="kbd">{cmd.shortcut}</kbd>}
-            </button>
+              {cmd.shortcut && <Kbd>{cmd.shortcut}</Kbd>}
+            </Button>
           ))}
           {commands.length === 0 && (
             <div
@@ -110,7 +110,7 @@ export function CommandPaletteModal() {
             </div>
           )}
         </FadeScroll>
-      </div>
-    </div>
+      </DialogContent>
+    </DialogOverlay>
   );
 }

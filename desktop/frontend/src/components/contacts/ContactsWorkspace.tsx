@@ -6,17 +6,25 @@ import { FadeScroll } from "../common/scroll-fade/FadeScroll";
 import { BlacklistManagerView } from "./BlacklistManagerView";
 import { ContactDetailPanel } from "./ContactDetailPanel";
 import { ContactsDirectoryHeader } from "./ContactsDirectoryHeader";
-import type { ContactNavFilter } from "./ContactsSidebar";
+import { viewLabels, isFrequent, type ContactNavFilter } from "./contactViews";
 import { ContactsTableRows } from "./ContactsTableRows";
 
 export function useContactsNavState() {
+  const { workspace } = useApp();
   const [navFilter, setNavFilter] = useState<ContactNavFilter>("all");
-  const [groupFilter, setGroupFilter] = useState<string | null>(null);
+  const { groupFilter, setGroupFilter } = workspace;
   const [accountFilter, setAccountFilter] = useState<string | null>(null);
   return {
     navFilter,
     groupFilter,
     accountFilter,
+    openView: (view: ContactNavFilter, group: string | null = null) => {
+      setNavFilter(view);
+      setGroupFilter(group);
+      setAccountFilter(null);
+      workspace.setLeftNavOpen(false);
+      workspace.setScreen("contacts");
+    },
     onSelectNav: setNavFilter,
     onSelectGroup: setGroupFilter,
     onSelectAccount: setAccountFilter,
@@ -61,7 +69,7 @@ export function ContactsWorkspace({
     return workspace.contacts
       .filter((c) => {
         if (navFilter === "vip" && !c.vip) return false;
-        if (navFilter === "frequent" && c.mailCount < 20) return false;
+        if (navFilter === "frequent" && !isFrequent(c)) return false;
         if (groupFilter && !c.groups.includes(groupFilter)) return false;
         if (accountFilter && c.sourceAccountId !== accountFilter) return false;
         if (
@@ -77,7 +85,11 @@ export function ContactsWorkspace({
         }
         return true;
       })
-      .sort((a, b) => b.mailCount - a.mailCount);
+      .sort((a, b) =>
+        navFilter === "recent"
+          ? (b.lastContactAt ?? 0) - (a.lastContactAt ?? 0)
+          : b.mailCount - a.mailCount,
+      );
   }, [workspace.contacts, navFilter, groupFilter, accountFilter, query]);
 
   const selectedContact =
@@ -105,7 +117,9 @@ export function ContactsWorkspace({
                 ? t("contacts.headingGroup", {
                     group: localizeGroup(groupFilter),
                   })
-                : t("contacts.headingAll")
+                : navFilter === "all"
+                  ? t("contacts.headingAll")
+                  : t(viewLabels[navFilter])
           }
           blacklist={navFilter === "blacklist"}
           compact={isCompact}

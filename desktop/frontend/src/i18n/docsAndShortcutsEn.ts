@@ -39,7 +39,8 @@ const SHORTCUT_GROUPS_EN: typeof SHORTCUT_GROUPS = [
     items: [
       { keys: ["Ctrl", "Enter"], desc: "Send email / Quick Reply" },
       { keys: ["Esc"], desc: "Close dialog or minimize draft" },
-      { keys: ["Alt", "A"], desc: "Show or hide Omni AI panel" },
+      { keys: ["Alt", "A"], desc: "Toggle Ask Omni for the current email" },
+      { keys: ["Ctrl", "J"], desc: "Show or hide agent sidebar" },
     ],
   },
 ];

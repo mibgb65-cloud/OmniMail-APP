@@ -25,7 +25,7 @@ function splitAddressString(raw: string): string[] {
   if (!trimmed.includes("@")) {
     if (/[：:·]/.test(trimmed)) return [trimmed];
     return trimmed
-      .split(/[,;，、\r\n]+/)
+      .split(/[,;，；、\r\n]+/)
       .map((s) => s.trim())
       .filter(Boolean);
   }
@@ -59,10 +59,7 @@ function splitAddressString(raw: string): string[] {
         angleDepth--;
         continue;
       }
-      if (
-        angleDepth === 0 &&
-        (ch === "," || ch === ";" || ch === "\n" || ch === "\r")
-      ) {
+      if (angleDepth === 0 && ",;，；、\n\r".includes(ch)) {
         const piece = trimmed.slice(start, i).trim();
         if (piece) rawSegments.push(piece);
         start = i + 1;

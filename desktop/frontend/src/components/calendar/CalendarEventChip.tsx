@@ -1,3 +1,4 @@
+import { Button } from "../ui/button";
 import type { CSSProperties } from "react";
 import { useI18n } from "../../i18n";
 import { eventTime } from "./calendarDates";
@@ -24,7 +25,7 @@ export function CalendarEventChip({
   const src = sourceLabel?.(event) ?? "";
   const rsvpText =
     event.method === "CANCEL"
-      ? "METHOD:CANCEL"
+      ? t("calendar.cancelled")
       : event.conflict
         ? `${t("calendar.conflict")} · ${t(`calendar.${event.rsvp === "pending" ? "pending" : "tentative"}`)}`
         : [
@@ -41,9 +42,11 @@ export function CalendarEventChip({
             .join(" · ");
 
   return (
-    <button
-      type="button"
+    <Button
+      variant="plain"
       className={`cal-item ${allDayChip ? "cal-allday-chip" : ""}`}
+      data-done={Boolean(event.completedAtMs)}
+      title={event.title}
       data-status={st}
       aria-pressed={isSelected}
       onClick={(e) => {
@@ -55,6 +58,7 @@ export function CalendarEventChip({
       <span className="cal-item-head">
         <strong className="truncate">
           {event.method === "CANCEL" && `[${t("calendar.cancelled")}] `}
+          {event.completedAtMs ? "✓ " : ""}
           {event.title}
         </strong>
         {isSelected && !allDayChip && (
@@ -69,6 +73,6 @@ export function CalendarEventChip({
       {!allDayChip && rsvpText && (
         <span className="cal-item-meta truncate">{rsvpText}</span>
       )}
-    </button>
+    </Button>
   );
 }

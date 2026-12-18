@@ -9,13 +9,10 @@ export const muse = {
   addModalCardSub: "@muse.ai · Isolated web sign-in",
   addModalCardBadge: "Web Sign-In",
   connectHeading: "Connect Muse Mail",
-  summaryPill: "Isolated web sign-in · Client access only",
-  prepStep1:
-    "Confirm you already have a Meta Muse account with an active @muse.ai mailbox.",
-  prepStep2:
-    "Click “Open Muse Sign-In Window” on the right to complete official sign-in and 2FA.",
-  prepStep3:
-    "Return here to verify the connection and confirm the detected @muse.ai address.",
+  summaryPill: "Web sign-in · Read only",
+  prepStep1: "Set up an @muse.ai mailbox in Muse first.",
+  prepStep2: "Open the Muse sign-in window and complete verification.",
+  prepStep3: "Return here to verify the connection and confirm the address.",
   prepFootnote:
     "Completed entirely on official sign-in pages — OmniMail never autofills passwords.",
   webLoginFieldLabel: "Official Web Sign-In",
@@ -23,36 +20,29 @@ export const muse = {
   loginStageIdle: "Not signed in",
   loginStageOpen: "Signing in",
   loginStageDone: "Signed in",
-  loginCardDesc:
-    "Authenticate on muse.ai in an isolated window — no manual cookie copying",
+  loginCardDesc: "Sign in to muse.ai in a separate window.",
   openLoginWindowBtn: "Open Muse Sign-In Window",
   reopenLoginWindowBtn: "Reopen Sign-In Window",
   verifiedEmailLabel: "Verified Email Address",
-  verifiedEmailPlaceholder:
-    "Your verified @muse.ai address appears here after verification",
+  verifiedEmailPlaceholder: "Filled in after verification",
   sessionVerifiedPill: "Session verified",
   accountNameLabel: "Account Name",
-  accountNamePlaceholder: "e.g. Muse Personal",
+  accountNamePlaceholder: "Enter a display name",
   connectionModeLabel: "Connection Mode",
-  connectionModeValue:
-    "Built-in native gateway (automatic handshake · read-only mail)",
-  infoBannerTitle:
-    "OmniMail verifies the @muse.ai mailbox bound to this sign-in session",
+  connectionModeValue: "Read-only mailbox",
+  infoBannerTitle: "Your @muse.ai address will be verified before connecting",
   infoBannerDesc:
-    "Once confirmed, browse conversations in OmniMail and disconnect anytime in Settings.",
-  footerNote:
-    "Provider sign-in and security steps may change — refer to official documentation.",
+    "Read mail and conversations after connecting. Disconnect anytime in Settings.",
   verifyAndConnectBtn: "Verify & Connect",
   verifyingBtn: "Verifying session…",
   confirmBindBtn: "Confirm & Open",
   bindingSuccessBtn: "Connected",
   verifyRetryBtn: "Retry Verification",
-  verifiedReadyHint:
-    "Verified {email}. Review the address and click below to finish binding.",
+  verifiedReadyHint: "Verified {email}. Check the address before connecting.",
   sidebarSectionTitle: "Muse Mail",
   sidebarEntryAria: "Open Muse Mail read-only view: {name}",
   settingsCardTitle: "Muse Mail Session",
-  settingsCardSub: "{email} · In-memory read-only session in this workspace",
+  settingsCardSub: "{email} · Temporary, read-only access in this workspace",
   openViewBtn: "Open View",
   disconnectBtn: "Disconnect",
   disconnectedToast:
@@ -72,8 +62,7 @@ export const muse = {
   copyMailboxBtn: "Copy Address",
   copiedMailboxToast: "Copied Muse Mail address: {email}",
   readOnlyModeBadge: "Read-only",
-  footerSyncedStatus:
-    "Muse Mail · Refreshed at {time} (In-memory read-only session)",
+  footerSyncedStatus: "Last refreshed {time} · Read only",
   footerIdleStatus: "Muse Mail · In-memory read-only session",
   loadMoreBtn: "Load more",
   loadingMoreBtn: "Loading more…",
@@ -83,44 +72,39 @@ export const muse = {
   messageCountBadge: "{count, plural, one {# msg} other {# msgs}}",
   selectThreadHintTitle: "Select a conversation to read",
   selectThreadHintDesc:
-    "Messages render as escaped plain text without loading remote resources.",
+    "Messages appear as plain text. External content is blocked by default.",
   directionInbound: "Inbound",
   directionOutbound: "Outbound",
   directionUnknown: "Unknown direction",
   serverTimeSemanticNote:
-    "Timestamps reflect Muse server created_at records rather than raw MIME Date headers.",
+    "Times shown are from Muse and may differ from the original send time.",
   fromLabel: "From",
   toLabel: "To",
   ccLabel: "Cc",
   museVerdictBadge: "Provided by Muse: {verdict}",
-  emptyBodyPlaceholder: "(No plain-text body in this message)",
-  attachmentsMetaLabel: "Attachments (metadata only in this release)",
+  emptyBodyPlaceholder: "(No plain text)",
+  attachmentsMetaLabel: "Attachment details (downloads unavailable)",
   stateEmptyTitle: "No conversations in this mailbox",
-  stateEmptyDesc:
-    "No email threads were returned for {email}. You can refresh manually anytime.",
+  stateEmptyDesc: "No mail for {email}. Try refreshing later.",
   stateNotEnabledTitle: "@muse.ai mailbox is not enabled",
-  stateNotEnabledDesc:
-    "This Meta Muse account has not enabled Muse Mail yet. OmniMail will not create a mailbox automatically — enable it on muse.ai first.",
+  stateNotEnabledDesc: "Set up your mailbox in Muse before connecting.",
   stateAuthExpiredTitle: "Muse sign-in session expired",
-  stateAuthExpiredDesc:
-    "Your current session is no longer valid. Reopen the dedicated sign-in window to re-authenticate.",
+  stateAuthExpiredDesc: "Open the Muse sign-in window and sign in again.",
   stateIdentityChangedTitle: "Bound mailbox identity changed",
   stateIdentityChangedDesc:
-    "The active sign-in session resolved to a different @muse.ai address. Previous content was cleared — please verify and confirm again.",
+    "You signed in to a different mailbox. The view was cleared. Verify your email address again.",
   stateGatewayErrorTitle: "Unable to reach Muse Mail service",
   stateGatewayErrorDesc: "{message}",
   errorCodeLabel: "Code: {code}",
   retryBtn: "Retry",
   reverifyBtn: "Verify Again",
   backToMailBtn: "Back to Mail",
-  stateClearedTitle: "No active Muse session in this workspace",
+  stateClearedTitle: "Reconnect to Muse",
   stateClearedDesc:
-    "Temporary sessions and in-memory messages are cleared automatically when switching workspaces, locking, or disconnecting.",
+    "Switching workspaces, locking the screen or disconnecting clears temporary sessions and messages. Verify again to continue.",
   connectMuseBtn: "Connect Muse Mail",
-  macWindowsOnlySub:
-    "Currently Windows desktop only (requires isolated WebView2 sign-in host)",
-  macWindowsOnlyBanner:
-    "Windows desktop only: Muse Mail's isolated sign-in window requires the native Windows WebView2 host and is not yet available on macOS or Linux.",
+  macWindowsOnlySub: "Windows only",
+  macWindowsOnlyBanner: "Connect to Muse Mail in OmniMail for Windows.",
 } satisfies typeof zhMuse;
 
 export const museErrors = {

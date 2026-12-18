@@ -1,13 +1,15 @@
+import { useId } from "react";
+import type { FolderNode } from "../../state/cloudFolders";
+import { FolderBranch } from "../folders/FolderBranch";
+import { SidebarAccountActions } from "./SidebarAccountActions";
+import { Button } from "../ui/button";
 import { useI18n, type TranslationKey } from "../../i18n";
 import {
   formatAccountSyncReason,
   isAccountProxyUnreachable,
-  resolveAccountActionOverlay,
 } from "../../state/accountSyncState";
 import { useApp } from "../../state/AppContext";
 import { isLocalArchiveAccount, type EmailAccount } from "../../types/account";
-import { resolveSidebarAccountTitle } from "../../utils/accountDisplay";
-import { Icon } from "../common/Icon";
 import { ProviderIcon } from "../common/ProviderIcon";
 import { Tooltip } from "../common/Tooltip";
 
@@ -20,55 +22,58 @@ const STATUS_KEYS: Record<EmailAccount["status"], TranslationKey> = {
 
 export function SidebarAccountRow({
   account: acc,
+  displayTitle,
   active,
   isRenaming,
+  folders,
+  expanded,
+  onExpand,
+  onCreateFolder,
   onNavigate,
   onOpenRename,
   onOpenContextMenu,
 }: {
   account: EmailAccount;
+  displayTitle: string;
   active: boolean;
   isRenaming: boolean;
+  folders?: FolderNode[];
+  expanded: boolean;
+  onCreateFolder?: () => void;
+  onExpand: (expanded: boolean) => void;
   onNavigate?: () => void;
   onOpenRename: (rect: DOMRect) => void;
   onOpenContextMenu: (x: number, y: number, rowRect: DOMRect) => void;
 }) {
   const { workspace, mailStore } = useApp();
-  const { lang, t, formatTime } = useI18n();
+  const { lang, t } = useI18n();
 
-  const isError = acc.status === "error";
-  const isAuth = acc.status === "auth-expired";
-  const hasIssue = isError || isAuth;
+  const groupId = useId();
+  const hasIssue = acc.status === "error" || acc.status === "auth-expired";
   const proxyBlocked = isAccountProxyUnreachable(acc);
   const isLocalArchive = isLocalArchiveAccount(acc);
-  const displayTitle = resolveSidebarAccountTitle(acc, lang);
   const statusLabel = isLocalArchive
     ? t("mailImport.localArchiveBadge")
     : t(STATUS_KEYS[acc.status] ?? "sidebar.statusError");
-  const subText = isLocalArchive
-    ? t("mailImport.localArchiveBadge")
-    : proxyBlocked
-      ? t("networkProxy.accountPaused")
-      : isAuth
-        ? t("topbar.sidebarSubAuthExpired", {
-            time: formatTime(acc.lastSyncedAt),
-          })
-        : isError
-          ? t("topbar.sidebarSubBlocked", {
-              time: formatTime(acc.lastSyncedAt),
-            })
-          : acc.email;
-
+  const detail =
+    hasIssue && acc.lastError
+      ? formatAccountSyncReason(acc, lang)
+      : statusLabel;
+  const info = [
+    acc.email,
+    proxyBlocked ? t("networkProxy.accountPaused") : detail,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  const icon = <ProviderIcon provider={acc.provider} size={16} bare />;
+  const toggleLabel = t(
+    expanded
+      ? "sidebar.collapseAccountFolders"
+      : "sidebar.expandAccountFolders",
+    { name: displayTitle },
+  );
   return (
-    <Tooltip
-      label={
-        acc.lastError && hasIssue
-          ? `${displayTitle} · ${formatAccountSyncReason(acc, lang)}`
-          : `${displayTitle} · ${acc.email} · ${statusLabel}`
-      }
-      badge={acc.unreadCount}
-      placement="right"
-    >
+    <div className="account-branch">
       <div
         className={`account-row ${active ? "active" : ""} ${isRenaming ? "is-renaming" : ""}`}
         data-status={acc.status}
@@ -81,91 +86,83 @@ export function SidebarAccountRow({
           );
         }}
       >
-        <button
-          type="button"
-          className="account-row-main-btn"
-          aria-pressed={active}
-          aria-label={t("sidebar.accountUnreadAria", {
-            name: displayTitle,
-            status: statusLabel,
-            count: acc.unreadCount,
-          })}
-          onClick={() => {
-            workspace.setScreen("mail");
-            mailStore.selectAccount(acc.id);
-            onNavigate?.();
-          }}
+        {folders?.length ? (
+          <Tooltip label={toggleLabel} placement="right">
+            <Button
+              variant="plain"
+              className="account-expander"
+              aria-expanded={expanded}
+              aria-controls={groupId}
+              aria-label={toggleLabel}
+              onClick={() => onExpand(!expanded)}
+            >
+              {icon}
+            </Button>
+          </Tooltip>
+        ) : null}
+        <Tooltip
+          label={
+            displayTitle === acc.email ? info : displayTitle + " · " + info
+          }
+          delayMs={650}
+          badge={acc.unreadCount}
+          placement="right"
         >
-          <ProviderIcon provider={acc.provider} size={28} />
-          <div className="account-row-meta">
-            <span className="account-row-name truncate">{displayTitle}</span>
-            <span className="account-row-sub truncate" data-status={acc.status}>
-              {subText}
-            </span>
-          </div>
-        </button>
-
-        {hasIssue ? (
-          <button
-            type="button"
-            className="account-issue-pill"
-            data-status={acc.status}
-            onClick={(e) => {
-              e.stopPropagation();
+          <Button
+            variant="plain"
+            className="account-row-main-btn"
+            aria-pressed={active}
+            aria-description={
+              active ? t("sidebar.clearAccountFilterAria") : undefined
+            }
+            aria-label={t("sidebar.accountUnreadAria", {
+              name: displayTitle,
+              status: statusLabel,
+              count: acc.unreadCount,
+            })}
+            onClick={() => {
+              if (!active && folders?.length && !expanded) onExpand(true);
+              workspace.setScreen("mail");
+              mailStore.selectAccount(acc.id);
               onNavigate?.();
-              workspace.setOverlay(
-                proxyBlocked
-                  ? {
-                      type: "settings",
-                      tab: "accounts",
-                      accountId: acc.id,
-                      focusProxy: true,
-                    }
-                  : resolveAccountActionOverlay(
-                      acc,
-                      isAuth ? "reauth" : "diagnostics",
-                    ),
-              );
             }}
           >
-            <span className="account-issue-dot" aria-hidden="true" />
-            <span>
-              {t(
-                proxyBlocked
-                  ? "networkProxy.configureAccountProxy"
-                  : isAuth
-                    ? "topbar.sidebarPillReconnect"
-                    : "topbar.sidebarPillDiagnose",
-              )}
-            </span>
-          </button>
-        ) : (
-          <div className="account-row-tail">
-            <div className="account-row-stats">
-              <span className="account-status-line">
-                <span
-                  className="account-status-dot"
-                  data-status={acc.status}
-                  aria-hidden="true"
-                />
-              </span>
-              <span className="account-unread-count">{acc.unreadCount}</span>
-            </div>
-            <button
-              type="button"
-              className="account-rename-btn"
-              aria-label={t("sidebar.renameAccountBtn")}
-              onClick={(e) => {
-                e.stopPropagation();
-                const row = e.currentTarget.closest(".account-row");
-                if (row) onOpenRename(row.getBoundingClientRect());
-              }}
-            >
-              <Icon name="pencil" size={12} />
-            </button>
-          </div>
-        )}
+            {!folders?.length && (
+              <span className="account-provider">{icon}</span>
+            )}
+            <span className="account-row-name truncate">{displayTitle}</span>
+            {active && (
+              <span className="account-selected-dot" aria-hidden="true" />
+            )}
+          </Button>
+        </Tooltip>
+        <SidebarAccountActions
+          account={acc}
+          displayTitle={displayTitle}
+          onCreate={onCreateFolder}
+          onRename={onOpenRename}
+          onNavigate={onNavigate}
+        />
       </div>
-    </Tooltip>
+      {folders?.length ? (
+        <div
+          id={groupId}
+          role="group"
+          aria-label={displayTitle}
+          className="account-folders"
+          hidden={!expanded}
+        >
+          {expanded &&
+            folders.map((node) => (
+              <FolderBranch
+                key={node.folder.id}
+                node={node}
+                depth={0}
+                onNavigate={onNavigate}
+              />
+            ))}
+        </div>
+      ) : null}
+    </div>
   );
 }

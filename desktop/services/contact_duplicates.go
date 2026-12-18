@@ -30,7 +30,7 @@ func (s *ContactService) ListContactsForProfile(profileID string) ([]contacts.Co
 	if err != nil {
 		return nil, err
 	}
-	return contacts.ListContacts(sess.DB, contacts.ContactQuery{})
+	return contacts.Directory(sess.DB)
 }
 
 func (s *ContactService) BatchMergeContacts(profileID string, plans []contacts.ContactMergeGroup) (contacts.ContactMergeResult, error) {

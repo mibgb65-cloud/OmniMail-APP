@@ -42,12 +42,17 @@ export default defineConfig([
     },
   },
   {
-    files: [
-      "src/components/common/Checkbox.tsx",
-      "src/components/common/CustomSelect*.tsx",
-    ],
+    files: ["src/components/**/*.tsx"],
+    ignores: ["src/components/ui/**", "**/*.test.tsx", "**/*.spec.tsx"],
     rules: {
-      "no-restricted-syntax": "off",
+      "no-restricted-syntax": [
+        ...noNativeControlsRule,
+        {
+          selector:
+            "JSXOpeningElement[name.name=/^(button|label|input|textarea|kbd)$/]",
+          message: "请从 components/ui 使用对应的基础控件。",
+        },
+      ],
     },
   },
 ]);

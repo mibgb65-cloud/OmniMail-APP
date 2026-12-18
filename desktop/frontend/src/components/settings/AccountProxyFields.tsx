@@ -1,3 +1,5 @@
+import { Input } from "../ui/input";
+import { Label } from "../ui/label";
 import { useEffect, useId, useRef } from "react";
 import { useI18n } from "../../i18n";
 import {
@@ -20,11 +22,13 @@ function dropCopyRef(next: AccountProxy): AccountProxy {
 export function AccountProxyFields({
   value,
   excludeAccountId,
+  inSettings,
   onChange,
   disabled,
 }: {
   value: AccountProxy;
   excludeAccountId?: string;
+  inSettings?: boolean;
   onChange: (next: AccountProxy) => void;
   disabled?: boolean;
 }) {
@@ -76,6 +80,7 @@ export function AccountProxyFields({
   return (
     <div className="account-proxy-body">
       <AccountProxyMode
+        inSettings={inSettings}
         value={mode}
         disabled={disabled}
         onChange={handleModeChange}
@@ -118,10 +123,9 @@ export function AccountProxyFields({
                 }
               />
             </div>
-            <label className="pcm-field">
+            <Label className="pcm-field">
               <span className="pcm-label">{t("networkProxy.address")}</span>
-              <input
-                className="input"
+              <Input
                 value={value.address}
                 onChange={(e) => handleAddressInput(e.target.value)}
                 aria-describedby={hintId}
@@ -137,7 +141,7 @@ export function AccountProxyFields({
                 maxLength={512}
                 disabled={disabled}
               />
-            </label>
+            </Label>
           </div>
 
           <AccountProxyAuthFields

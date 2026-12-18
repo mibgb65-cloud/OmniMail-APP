@@ -1,7 +1,7 @@
 .cal-detail-card,
 .cal-attendees {
   border: 1px solid var(--border-default);
-  border-radius: 12px;
+  border-radius: var(--corner-12);
   padding: 11px 12px;
   background: var(--cal-grid-canvas);
   overflow-wrap: anywhere;
@@ -13,7 +13,7 @@
 }
 .cal-date-leaf {
   width: 46px;
-  border-radius: 10px;
+  border-radius: var(--corner-10);
   overflow: hidden;
   border: 1px solid
     color-mix(
@@ -59,7 +59,7 @@
 .cal-conflict-banner {
   margin-top: 9px;
   padding: 6px 9px;
-  border-radius: 8px;
+  border-radius: var(--corner-8);
   background: var(--cal-event-conflict);
   border: 1px solid var(--cal-event-conflict-border);
   color: var(--cal-event-conflict-ink);

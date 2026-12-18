@@ -1,3 +1,5 @@
+import { Badge } from "../ui/badge";
+import { Button } from "../ui/button";
 import { useI18n } from "../../i18n";
 import { useApp } from "../../state/AppContext";
 import { engineDisplayLabel } from "../../state/agentTurnMerge";
@@ -20,18 +22,18 @@ export function AgentInboxFocusBanner() {
             reason: hi.reason,
           })}
         </span>
-        <span className="pill pill-neutral" style={{ flexShrink: 0 }}>
+        <Badge style={{ flexShrink: 0 }}>
           {t("agentCopilot.inboxFocusBadge", { count: hi.mailIds.length })}
-        </span>
+        </Badge>
       </div>
-      <button
-        type="button"
-        className="btn btn-ghost btn-sm"
+      <Button
+        variant="ghost"
+        size="sm"
         style={{ height: 20, padding: "0 6px", fontSize: 10, flexShrink: 0 }}
         onClick={agentBridge.clearHighlight}
       >
         {t("agentCopilot.inboxFocusClear")}
-      </button>
+      </Button>
     </div>
   );
 }

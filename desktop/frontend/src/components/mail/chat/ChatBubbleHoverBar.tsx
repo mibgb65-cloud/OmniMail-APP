@@ -1,3 +1,4 @@
+import { Button } from "../../ui/button";
 import { useI18n } from "../../../i18n";
 import { useApp } from "../../../state/AppContext";
 import { useChatView } from "../../../state/ChatViewContext";
@@ -45,20 +46,20 @@ export function ChatBubbleHoverBar({
   return (
     <div className="chat-bubble-hover-bar">
       <Tooltip label={t("chat.actionQuoteReply")}>
-        <button
-          type="button"
+        <Button
+          variant="plain"
           className="chat-hover-icon-btn"
           aria-label={t("chat.actionQuoteReply")}
           onClick={() => chat.quoteReplyBubble(bubble)}
         >
           <Icon name="reply" size={12} />
-        </button>
+        </Button>
       </Tooltip>
 
       {!isOut && (
         <Tooltip label={t("chat.actionTranslateShort")}>
-          <button
-            type="button"
+          <Button
+            variant="plain"
             className={`chat-hover-icon-btn${trActive ? " is-active" : ""}`}
             aria-label={t("chat.actionTranslateShort")}
             onClick={() => chat.toggleBubbleTranslation(bubble)}
@@ -69,7 +70,7 @@ export function ChatBubbleHoverBar({
                 ? t("chat.translatingShort")
                 : t("chat.actionTranslateShort")}
             </span>
-          </button>
+          </Button>
         </Tooltip>
       )}
 
@@ -81,8 +82,8 @@ export function ChatBubbleHoverBar({
               : t("chat.showTrimmedQuotes")
           }
         >
-          <button
-            type="button"
+          <Button
+            variant="plain"
             className={`chat-hover-icon-btn${quoteExpanded ? " is-active" : ""}`}
             aria-label={
               quoteExpanded
@@ -92,7 +93,7 @@ export function ChatBubbleHoverBar({
             onClick={() => chat.toggleExpandedQuote(bubble.id)}
           >
             <Icon name="chevronDown" size={12} />
-          </button>
+          </Button>
         </Tooltip>
       )}
 
@@ -104,8 +105,8 @@ export function ChatBubbleHoverBar({
               : t("chat.expandOriginalHtml")
           }
         >
-          <button
-            type="button"
+          <Button
+            variant="plain"
             className={`chat-hover-icon-btn${isRichMode ? " is-active" : ""}`}
             aria-label={
               isRichMode
@@ -120,33 +121,33 @@ export function ChatBubbleHoverBar({
                 ? t("chat.togglePlainTextShort")
                 : t("chat.toggleRichHtmlShort")}
             </span>
-          </button>
+          </Button>
         </Tooltip>
       )}
 
       {canExtractSchedule && (
         <Tooltip label={t("calendar.extract")}>
-          <button
-            type="button"
+          <Button
+            variant="plain"
             className={`chat-hover-icon-btn${extractEntry.active ? " is-active" : ""}`}
             aria-label={t("calendar.extract")}
             disabled={extractEntry.busy}
             onClick={() => requestMailScheduleExtraction(bubble.id)}
           >
             <Icon name="calendar" size={12} />
-          </button>
+          </Button>
         </Tooltip>
       )}
 
       <Tooltip label={t("chat.viewFullOriginalMail")}>
-        <button
-          type="button"
+        <Button
+          variant="plain"
           className="chat-hover-icon-btn"
           aria-label={t("chat.viewFullOriginalMail")}
           onClick={onOpenOriginal}
         >
           <Icon name="external" size={12} />
-        </button>
+        </Button>
       </Tooltip>
     </div>
   );

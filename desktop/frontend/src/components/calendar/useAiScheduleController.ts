@@ -20,6 +20,7 @@ export function useAiScheduleController(mailId: string) {
   const { t } = useI18n();
   const busEntry = useMailScheduleExtractEntry(mailId);
   const userActedRef = useRef(false);
+  const operation = useRef({ active: false, extracting: false });
   const [editing, setEditing] = useState(false);
   const [extracting, setExtracting] = useState(false);
   const [acting, setActing] = useState(false);
@@ -37,13 +38,16 @@ export function useAiScheduleController(mailId: string) {
   useEffect(() => {
     if (!enabled) return;
     let alive = true;
-    void AiService.ExtractCalendarSuggestion(mailId, browserZone(), false)
+    operation.current.active = true;
+    const current = operation.current;
+    void AiService.GetCachedCalendarSuggestion(mailId, browserZone())
       .then((cached) => {
         if (alive && !userActedRef.current && cached) setSuggestion(cached);
       })
       .catch(() => undefined);
     return () => {
       alive = false;
+      current.active = false;
       setMailScheduleConsent(mailId, false);
     };
   }, [enabled, mailId]);
@@ -62,13 +66,23 @@ export function useAiScheduleController(mailId: string) {
     });
 
   const extract = () => {
+    const current = operation.current;
+    if (!enabled || !current.active || current.extracting) return;
+    current.extracting = true;
     userActedRef.current = true;
     setConsent(false);
     setExtracting(true);
     void AiService.ExtractCalendarSuggestion(mailId, browserZone(), true)
-      .then(setSuggestion)
-      .catch(reportError)
-      .finally(() => setExtracting(false));
+      .then((next) => {
+        if (current.active) setSuggestion(next);
+      })
+      .catch((err) => {
+        if (current.active) reportError(err);
+      })
+      .finally(() => {
+        current.extracting = false;
+        if (current.active) setExtracting(false);
+      });
   };
 
   const save = () => {

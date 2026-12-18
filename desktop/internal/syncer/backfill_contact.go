@@ -142,7 +142,7 @@ func backfillContactAccountIMAP(
 			for i, fm := range fetched {
 				raw := fm.FindBodySection(bodySec)
 				fetched[i] = nil
-				if len(raw) == 0 {
+				if len(raw) == 0 || slices.Contains(fm.Flags, imap.FlagDeleted) {
 					continue
 				}
 				// 定向补齐只幂等入库，不推进 oldest_uid，防止全量回填跳过中间邮件。

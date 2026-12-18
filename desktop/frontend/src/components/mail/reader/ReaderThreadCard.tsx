@@ -1,3 +1,5 @@
+import { SenderAvatar } from "../SenderAvatar";
+import { Button } from "../../ui/button";
 import { useState } from "react";
 import { useI18n } from "../../../i18n";
 import { useApp } from "../../../state/AppContext";
@@ -34,9 +36,7 @@ interface ReaderThreadCardProps {
   msg: ThreadMessage;
   theme: ThemeMode;
   htmlThemeMode: DarkHtmlMode;
-  isLatest: boolean;
-  isExpanded: boolean;
-  onExpand: () => void;
+  isSelected: boolean;
   translation?: BodyTranslation;
 }
 
@@ -45,13 +45,13 @@ export function ReaderThreadCard({
   msg,
   theme,
   htmlThemeMode,
-  isLatest,
-  isExpanded,
-  onExpand,
+  isSelected,
   translation,
 }: ReaderThreadCardProps) {
   const { t, formatTime, localizeText } = useI18n();
   const { mailStore } = useApp();
+  const [opened, setOpened] = useState(false);
+  const isExpanded = isSelected || opened;
   const [showDetailHeaders, setShowDetailHeaders] = useState(false);
   const { onMailto, onExternalLink } = useReaderLinkHandlers(
     mail.securityWarning?.level === "danger",
@@ -69,13 +69,16 @@ export function ReaderThreadCard({
   return (
     <article
       className={`thread-card ${isExpanded ? "" : "collapsed"}`}
-      onClick={() => !isExpanded && onExpand()}
+      aria-current={isSelected || undefined}
+      onClick={() => !isExpanded && setOpened(true)}
     >
       <div className="thread-card-head">
         <div style={headLeftStyle}>
-          <div className="avatar-circle" data-tone={mail.avatarTone}>
-            {msg.senderName.slice(0, 1)}
-          </div>
+          <SenderAvatar
+            name={msg.senderName}
+            email={msg.senderEmail}
+            className="reader-sender-avatar"
+          />
           <div style={{ minWidth: 0, flex: 1 }}>
             <div className="row" style={{ gap: 6, minWidth: 0 }}>
               <strong
@@ -104,10 +107,10 @@ export function ReaderThreadCard({
           <span style={{ ...mutedMetaStyle, whiteSpace: "nowrap" }}>
             {formatTime(msg.timeText)}
           </span>
-          {isLatest && (
-            <button
-              type="button"
-              className="icon-btn thread-star-btn"
+          {isSelected && (
+            <Button
+              variant="icon"
+              className="thread-star-btn"
               aria-pressed={mail.starred}
               onClick={(e) => {
                 e.stopPropagation();
@@ -118,7 +121,7 @@ export function ReaderThreadCard({
               )}
             >
               <Icon name="star" size={15} />
-            </button>
+            </Button>
           )}
         </div>
       </div>

@@ -141,7 +141,7 @@ func (w *SyncWorker) runSyncCycleWithMode(mode triggerMode, source string) error
 	defer func() { closeIMAPQuietly(workConn, false) }()
 
 	w.state.updateStage("正在同步离线操作队列…", "")
-	FlushOpQueueWithContext(cycleCtx, w.sess.DB, workConn, w.accountID)
+	flushIMAPOps(cycleCtx, w.sess.DB, workConn, w.accountID, w.bus)
 
 	boxes, err := w.resolveCycleMailboxes(cycleCtx, workConn, mode)
 	if err != nil {
@@ -157,6 +157,10 @@ func (w *SyncWorker) runSyncCycleWithMode(mode triggerMode, source string) error
 	var changes syncMessageChanges
 	allAdded, syncedBox, failedBox, folderErrors, finalConn := w.syncBoxesWithReconnect(cycleCtx, workConn, accDTO, boxes, reconnect, &changes)
 	workConn = finalConn
+	// IDLE 只同步收件箱，规则移动也应在这次连接上及时写回。
+	if workConn != nil && len(allAdded) > 0 {
+		flushIMAPOps(cycleCtx, w.sess.DB, workConn, w.accountID, w.bus)
+	}
 	if baseCtx.Err() != nil {
 		return baseCtx.Err()
 	}

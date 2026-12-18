@@ -4,22 +4,31 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"sync"
 	"time"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 
 	"omnimail/internal/contacts"
+	"omnimail/internal/contacts/enterprise"
+	"omnimail/internal/oauth"
 	"omnimail/internal/profilemgr"
 )
 
 type ContactService struct {
-	mgr *profilemgr.Manager
-	app *application.App
-	win *application.WebviewWindow
+	auto      contactAutoSync
+	backupMu  sync.Mutex
+	tokenMgr  *oauth.TokenManager
+	directory directorySync
+	mgr       *profilemgr.Manager
+	app       *application.App
+	win       *application.WebviewWindow
 }
 
 func NewContactService(mgr *profilemgr.Manager) *ContactService {
-	return &ContactService{mgr: mgr}
+	return &ContactService{mgr: mgr, tokenMgr: oauth.NewTokenManager(), directory: directorySync{
+		jobs: make(map[directoryKey]*directoryJob), fetch: enterprise.FetchEADirectory,
+	}}
 }
 
 func AttachContactRuntime(s *ContactService, app *application.App, win *application.WebviewWindow) {
@@ -34,6 +43,9 @@ func (s *ContactService) ListContacts(query contacts.ContactQuery) ([]contacts.C
 	sess, err := s.mgr.ActiveSession()
 	if err != nil {
 		return nil, err
+	}
+	if query == (contacts.ContactQuery{}) {
+		return contacts.Directory(sess.DB)
 	}
 	return contacts.ListContacts(sess.DB, query)
 }
@@ -67,6 +79,17 @@ func (s *ContactService) ImportVCard() (contacts.VCardImportResult, error) {
 	if err != nil {
 		return contacts.VCardImportResult{}, err
 	}
+	return s.importContacts(sess.Meta.ID, "")
+}
+
+func (s *ContactService) ImportVCardToGroup(profileID, group string) (contacts.VCardImportResult, error) {
+	if _, err := s.requireContactProfile(profileID); err != nil {
+		return contacts.VCardImportResult{}, err
+	}
+	return s.importContacts(profileID, group)
+}
+
+func (s *ContactService) importContacts(profileID, group string) (contacts.VCardImportResult, error) {
 	if s.app == nil {
 		return contacts.VCardImportResult{}, nil
 	}
@@ -78,16 +101,23 @@ func (s *ContactService) ImportVCard() (contacts.VCardImportResult, error) {
 		dlg.AttachToWindow(s.win)
 	}
 	chosen, dErr := dlg.PromptForSingleSelection()
-	if dErr != nil || chosen == "" {
+	if dErr != nil {
+		return contacts.VCardImportResult{}, dErr
+	}
+	if chosen == "" {
 		return contacts.VCardImportResult{}, nil
 	}
 	raw, rErr := os.ReadFile(chosen)
 	if rErr != nil {
 		return contacts.VCardImportResult{}, rErr
 	}
+	sess, err := s.requireContactProfile(profileID)
+	if err != nil {
+		return contacts.VCardImportResult{}, err
+	}
 	var defAccID string
 	_ = sess.DB.QueryRow(`SELECT id FROM accounts ORDER BY is_default DESC, created_at ASC LIMIT 1`).Scan(&defAccID)
-	res, iErr := contacts.ImportVCardContent(sess.DB, defAccID, string(raw))
+	res, iErr := contacts.ImportVCardIntoGroup(sess.DB, defAccID, string(raw), group)
 	res.FilePath = chosen
 	return res, iErr
 }

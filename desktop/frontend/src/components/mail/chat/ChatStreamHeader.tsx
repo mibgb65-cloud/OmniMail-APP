@@ -1,3 +1,6 @@
+import { ConversationAvatar } from "./ChatAvatar";
+import { Button } from "../../ui/button";
+import { Input } from "../../ui/input";
 import { useI18n } from "../../../i18n";
 import { useChatView } from "../../../state/ChatViewContext";
 import type { ChatConversationDetail } from "../../../types/chat";
@@ -19,10 +22,15 @@ export function ChatStreamHeader({
   ].filter(Boolean);
   const aliasTotal = allEmails.length;
 
+  const memberNames =
+    conversation.groupAvatars
+      ?.slice(0, 3)
+      .map((m) => m.name || m.email)
+      .filter(Boolean) ?? [];
   const subtitleText = isGroup
     ? [
         t("chat.groupMembersBadge", { count: conversation.participantCount }),
-        conversation.subtitle,
+        memberNames.join(t("chat.memberSeparator")),
       ]
         .filter(Boolean)
         .join(" · ")
@@ -38,31 +46,17 @@ export function ChatStreamHeader({
       <div className="chat-stream-header-top">
         <div className="chat-stream-identity">
           <div className="chat-stream-avatar-wrap">
-            {isGroup &&
-            conversation.groupAvatars &&
-            conversation.groupAvatars.length > 1 ? (
-              <div className="chat-group-avatar-grid" aria-hidden="true">
-                {conversation.groupAvatars.slice(0, 4).map((m) => (
-                  <span
-                    key={m.email}
-                    className={`chat-group-mini-avatar avatar-tone-${m.avatarTone}`}
-                  >
-                    {m.avatarText}
-                  </span>
-                ))}
-              </div>
-            ) : (
-              <div
-                className={`avatar avatar-tone-${conversation.avatarTone} chat-stream-avatar`}
-              >
-                {conversation.avatarText}
-              </div>
-            )}
+            <ConversationAvatar
+              item={conversation}
+              className="chat-stream-avatar"
+            />
           </div>
-
           <div className="chat-stream-title-block">
             <div className="row" style={{ gap: 7, minWidth: 0 }}>
-              <h2 className="chat-stream-title truncate">
+              <h2
+                className="chat-stream-title truncate"
+                title={conversation.displayName}
+              >
                 {conversation.displayName}
               </h2>
               {conversation.vip && (
@@ -70,7 +64,12 @@ export function ChatStreamHeader({
               )}
             </div>
             {subtitleText && (
-              <p className="chat-stream-subtitle truncate">{subtitleText}</p>
+              <p
+                className="chat-stream-subtitle truncate"
+                title={conversation.subtitle}
+              >
+                {subtitleText}
+              </p>
             )}
           </div>
         </div>
@@ -81,7 +80,8 @@ export function ChatStreamHeader({
       {chat.inChatSearchOpen && (
         <div className="chat-in-search-row">
           <Icon name="search" size={13} />
-          <input
+          <Input
+            variant="plain"
             type="text"
             className="chat-in-search-input"
             value={chat.inChatQuery}
@@ -90,14 +90,13 @@ export function ChatStreamHeader({
             autoFocus
           />
           {chat.inChatQuery && (
-            <button
-              type="button"
-              className="icon-btn"
+            <Button
+              variant="icon"
               onClick={() => chat.setInChatQuery("")}
               aria-label={t("common.clear")}
             >
               <Icon name="x" size={13} />
-            </button>
+            </Button>
           )}
         </div>
       )}

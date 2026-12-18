@@ -48,7 +48,7 @@ func (g *Gateway) SummarizeMail(callCtx context.Context, sess *profilemgr.Sessio
 			return *cached, nil
 		}
 	}
-	mailCtx, err := mail.prepare(settings, consentConfirmed, options.AutoTriggered)
+	mailCtx, err := mail.prepare(ctx, sess.DB, settings, consentConfirmed, options.AutoTriggered)
 	if err != nil {
 		return AiMailInsight{}, err
 	}

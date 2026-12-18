@@ -1,3 +1,4 @@
+import { Button } from "../ui/button";
 import { useI18n } from "../../i18n";
 import { Icon } from "../common/Icon";
 import { FadeScroll } from "../common/scroll-fade/FadeScroll";
@@ -63,10 +64,12 @@ export function CalendarAgendaView({
                             ? ev.rsvp
                             : "accepted";
                     return (
-                      <button
-                        type="button"
+                      <Button
+                        variant="plain"
                         key={eventKey(ev)}
                         className="cal-item cal-agenda-card"
+                        data-done={Boolean(ev.completedAtMs)}
+                        title={ev.title}
                         data-status={st}
                         aria-pressed={selected === eventKey(ev)}
                         onClick={() => onPick(ev)}
@@ -80,6 +83,7 @@ export function CalendarAgendaView({
                           <strong className="truncate">
                             {ev.method === "CANCEL" &&
                               `[${t("calendar.cancelled")}] `}
+                            {ev.completedAtMs ? "✓ " : ""}
                             {ev.title}
                           </strong>
                           <small className="truncate">
@@ -91,7 +95,7 @@ export function CalendarAgendaView({
                         <span className="cal-inline-status" data-status={st}>
                           {t(`calendar.${statusKey}`)}
                         </span>
-                      </button>
+                      </Button>
                     );
                   })}
                 </div>

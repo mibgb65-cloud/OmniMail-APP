@@ -3,13 +3,13 @@ package mailproto
 import (
 	"database/sql"
 	"encoding/json"
-	"fmt"
 	"strconv"
 	"strings"
 	"time"
 )
 
 type calendarDB interface {
+	Query(string, ...any) (*sql.Rows, error)
 	QueryRow(string, ...any) *sql.Row
 	Exec(string, ...any) (sql.Result, error)
 }
@@ -22,25 +22,6 @@ func CheckAndUpsertCalendarConflict(q calendarDB, accountID, msgID string, inv *
 	CheckCalendarConflict(q, accountID, inv)
 	if msgID != "" {
 		_, _, _ = SaveCalendarInvite(q, accountID, msgID, "ics", inv)
-	}
-}
-
-func CheckCalendarConflict(q calendarDB, accountID string, inv *ParsedMeetingInvite) {
-	if inv.Method == "CANCEL" || inv.Method == "REPLY" || inv.EndAtMs <= inv.StartAtMs {
-		return
-	}
-	var title string
-	var start, end int64
-	err := q.QueryRow(`SELECT title, start_at, end_at FROM calendar_events
-		WHERE NOT (uid=? AND account_id=?) AND method != 'CANCEL'
-		  AND rsvp_status IN ('accepted', 'tentative', 'organizer')
-		  AND is_all_day=? AND start_at < ? AND end_at > ?
-		ORDER BY start_at LIMIT 1`, inv.UID, accountID, inv.IsAllDay, inv.EndAtMs, inv.StartAtMs).Scan(&title, &start, &end)
-	inv.ConflictStatus, inv.ConflictHint = "free", ""
-	if err == nil {
-		inv.ConflictStatus = "conflict"
-		inv.ConflictHint = fmt.Sprintf("与「%s」(%s-%s) 时间重叠", title,
-			time.UnixMilli(start).Format("15:04"), time.UnixMilli(end).Format("15:04"))
 	}
 }
 
@@ -102,18 +83,20 @@ func SaveCalendarInvite(q calendarDB, accountID, msgID, source string, inv *Pars
 	}
 	_, err = q.Exec(`INSERT INTO calendar_events(uid,account_id,message_id,title,start_at,end_at,rsvp_status,
 		organizer_name,organizer_email,location,meeting_link,description,is_all_day,timezone,sequence,
-		method,source,attendees_json,prev_start_at,prev_end_at,updated_at)
-		VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+		method,source,attendees_json,prev_start_at,prev_end_at,updated_at,schedule_json)
+		VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
 		ON CONFLICT(uid,account_id) DO UPDATE SET message_id=excluded.message_id,title=excluded.title,
 		start_at=excluded.start_at,end_at=excluded.end_at,rsvp_status=excluded.rsvp_status,
 		organizer_name=excluded.organizer_name,organizer_email=excluded.organizer_email,location=excluded.location,
 		meeting_link=excluded.meeting_link,description=excluded.description,is_all_day=excluded.is_all_day,
 		timezone=excluded.timezone,sequence=excluded.sequence,method=excluded.method,source=excluded.source,
 		attendees_json=excluded.attendees_json,prev_start_at=excluded.prev_start_at,prev_end_at=excluded.prev_end_at,
-		reminded_at=CASE WHEN calendar_events.start_at=excluded.start_at THEN calendar_events.reminded_at ELSE 0 END,
+		schedule_json=excluded.schedule_json,
+		reminded_at=CASE WHEN calendar_events.start_at=excluded.start_at AND calendar_events.schedule_json=excluded.schedule_json
+			THEN calendar_events.reminded_at ELSE 0 END,
 		updated_at=excluded.updated_at`, inv.UID, accountID, msgID, inv.Title, inv.StartAtMs, inv.EndAtMs, inv.RSVP,
 		inv.OrganizerName, inv.OrganizerEmail, inv.LocationText, inv.MeetingLink, inv.Description, inv.IsAllDay,
-		inv.Timezone, sequence, inv.Method, source, string(attendees), prevStart, prevEnd, time.Now().UnixMilli())
+		inv.Timezone, sequence, inv.Method, source, string(attendees), prevStart, prevEnd, time.Now().UnixMilli(), inv.Schedule.JSON())
 	return err == nil, oldID, err
 }
 

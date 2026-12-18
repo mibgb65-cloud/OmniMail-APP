@@ -17,13 +17,17 @@ func consumePreparedStream(
 	deps RunDeps,
 ) {
 	batch := make([]preparedMessage, 0, batchSize)
+	const maxBatchTextBytes = 16 << 20
+	batchTextBytes := 0
 	pendingDelta := make([]string, 0, 500)
 	lastEmit := time.Now()
 
 	flushBatch := func(forceDelta bool) bool {
 		if len(batch) > 0 {
 			res, err := commitPreparedBatch(deps.DB, snap.AccountID, snap.TargetFolder, markAsRead, batch, dedup, labels)
+			clear(batch)
 			batch = batch[:0]
+			batchTextBytes = 0
 			if err != nil {
 				snap.Status = StatusFailed
 				snap.ErrorMessage = "批量写入数据库失败: " + err.Error()
@@ -58,13 +62,27 @@ func consumePreparedStream(
 			snap.ProcessedBytes += item.fileBytes
 		}
 		if !item.markerOnly {
-			snap.DiscoveredMails++
+			switch p := item.msg.pst; {
+			case p != nil && p.skip:
+				snap.SkippedNonMail++
+				continue
+			case p != nil && p.folder:
+				snap.PSTFolders++
+			default:
+				snap.DiscoveredMails++
+			}
+			if p := item.msg.pst; p != nil {
+				p.job = snap.JobID
+			}
 			snap.CurrentSource = item.msg.sourceLabel
 			batch = append(batch, item.msg)
+			if parsed := item.msg.parsed; parsed != nil {
+				batchTextBytes += len(parsed.BodyText) + len(parsed.RawHeaders) + len(item.msg.sanitized)
+			}
 		} else {
 			snap.CurrentSource = item.sourceLabel
 		}
-		if len(batch) >= batchSize {
+		if len(batch) >= batchSize || batchTextBytes >= maxBatchTextBytes {
 			if !flushBatch(false) {
 				cancel()
 				break

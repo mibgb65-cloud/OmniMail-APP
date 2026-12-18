@@ -68,13 +68,14 @@ test("CustomSelect 无 sublabel 选项（如「全部账户」）不会渲染多
   assert.match(selectSrc, /custom-select-trigger-sublabel/);
 });
 
-test("全站 5 处邮箱账户下拉选择器统一接入 showSublabelInTrigger 与 resolveSidebarAccountTitle", () => {
+test("邮箱账户下拉选择器统一接入 showSublabelInTrigger 与 resolveSidebarAccountTitle", () => {
   const targets = [
     "src/components/compose/ComposeHeaderFields.tsx",
     "src/components/settings/ComposeTab.tsx",
     "src/components/settings/AutoReplyTab.tsx",
     "src/components/overlays/AdvancedSearchModal.tsx",
-    "src/components/overlays/RuleEditorModal.tsx",
+    "src/components/folders/RuleAccountSelect.tsx",
+    "src/components/folders/CreateFolderModal.tsx",
   ];
 
   for (const rel of targets) {

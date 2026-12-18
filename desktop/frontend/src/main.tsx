@@ -1,148 +1,55 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
+import "./styles/ui.css";
+import "./styles/corners.css";
 import "./styles/tokens.css";
 import "./styles/jmap.css";
 import "./styles/base.css";
 import "./styles/fade-scroll.css";
 import "./styles/buttons.css";
 import "./styles/controls.css";
-import "./styles/custom-controls.css";
-import "./styles/tooltip.css";
-import "./styles/datetime-picker.css";
-import "./styles/layout.css";
-import "./styles/topbar.css";
-import "./styles/topbar-update.css";
-import "./styles/topbar-update-popover.css";
-import "./styles/sync-status-popover.css";
-import "./styles/sync-status-popover-cards.css";
-import "./styles/sync-status-popover-healthy.css";
-import "./styles/full-sync.css";
-import "./styles/mail-import.css";
-import "./styles/sidebar.css";
-import "./styles/sidebar-resize.css";
-import "./styles/sidebar-accounts.css";
-import "./styles/sidebar-accounts-collapse.css";
-import "./styles/sidebar-account-row.css";
-import "./styles/account-rename-popover.css";
-import "./styles/label-popover.css";
-import "./styles/label-edit-popover.css";
-import "./styles/label-triggers.css";
-import "./styles/mail-list.css";
-import "./styles/mail-list-return-top.css";
-import "./styles/mail-list-footer-tokens.css";
-import "./styles/mail-list-footer.css";
-import "./styles/mail-list-skeleton.css";
-import "./styles/reader-skeleton.css";
-import "./styles/mail-card.css";
-import "./styles/mail-card-badges.css";
-import "./styles/mail-reader.css";
-import "./styles/mail-reader-recipients.css";
-import "./styles/mail-security-banner.css";
-import "./styles/mail-translation.css";
-import "./styles/mark-all-read.css";
-import "./styles/translation-progress.css";
-import "./styles/translation-text-motion.css";
-import "./styles/mail-translation-guard.css";
-import "./styles/mail-reader-extras.css";
-import "./styles/quick-reply-target.css";
-import "./styles/reader-html-theme.css";
-import "./styles/chat-tokens.css";
-import "./styles/chat-list.css";
-import "./styles/chat-list-extras.css";
-import "./styles/chat-stream.css";
-import "./styles/chat-bubbles.css";
-import "./styles/chat-attachments.css";
-import "./styles/chat-pending.css";
-import "./styles/chat-composer.css";
-import "./styles/chat-phase2.css";
-import "./styles/chat-phase3.css";
-import "./styles/chat-context.css";
-import "./styles/chat-context-extras.css";
-import "./styles/zero-account-guide.css";
-import "./styles/ai-pane.css";
-import "./styles/ai-sensitive-guard-tokens.css";
-import "./styles/ai-sensitive-guard.css";
-import "./styles/ai-draft.css";
-import "./styles/ai-markdown.css";
-import "./styles/ai-panel-slide.css";
-import "./styles/agent-copilot.css";
-import "./styles/agent-copilot-cards.css";
-import "./styles/agent-copilot-composer.css";
-import "./styles/agent-copilot-extras.css";
-import "./styles/agent-model-picker.css";
-import "./styles/agent-thinking-motion.css";
-import "./styles/agent-collapse-motion.css";
-import "./styles/modals.css";
-import "./styles/provider-connect-modal.css";
-import "./styles/provider-connect-form.css";
-import "./styles/provider-connect-extras.css";
-import "./styles/account-naming.css";
-import "./styles/add-account-modal.css";
-import "./styles/add-account-directory.css";
-import "./styles/add-account-cards.css";
-import "./styles/muse-mail.css";
-import "./styles/muse-mail-reader.css";
-import "./styles/muse-mail-states.css";
-import "./styles/workbuddy-mail.css";
-import "./styles/workbuddy-mail-list.css";
-import "./styles/workbuddy-mail-reader.css";
-import "./styles/external-link-tokens.css";
-import "./styles/external-link-modal.css";
-import "./styles/image-lightbox.css";
-import "./styles/image-lightbox-stage.css";
-import "./styles/image-lightbox-controls.css";
-import "./styles/image-lightbox-motion.css";
-import "./styles/handshake.css";
-import "./styles/compose.css";
-import "./styles/connect-sync-dock.css";
-import "./styles/connect-sync-dock-cards.css";
-import "./styles/connect-sync-dock-actions.css";
-import "./styles/compose-inline-ai.css";
-import "./styles/compose-inline-ai-preview.css";
-import "./styles/compose-inline-ai-card.css";
-import "./styles/compose-rich-editor.css";
-import "./styles/compose-rich-toolbar.css";
-import "./styles/compose-rich-overlays.css";
-import "./styles/compose-drop-zone.css";
-import "./styles/settings.css";
-import "./styles/signature-editor.css";
-import "./styles/about-updater.css";
-import "./styles/ai-provider-settings.css";
-import "./styles/otp.css";
-import "./styles/otp-settings.css";
-import "./styles/translation-settings.css";
-import "./styles/mcp-settings.css";
-import "./styles/mcp-settings-cards.css";
-import "./styles/mcp-audit.css";
-import "./styles/mcp-key-modal.css";
-import "./styles/mcp-approval-dock.css";
-import "./styles/mcp-approval-card.css";
-import "./styles/pages.css";
-import "./styles/contact-directory-table.css";
-import "./styles/contact-directory-toolbar.css";
-import "./styles/contact-duplicate-review.css";
-import "./styles/drawers.css";
-import "./styles/keyframes.css";
-import "./styles/motion.css";
-import "./styles/motion-theme.css";
-import "./styles/splash.css";
-import "./styles/splash-motion.css";
-import App from "./App";
+import "./styles/switch.css";
+import "./styles/groups/workspace.css";
+import "./styles/groups/mail.css";
+import "./styles/groups/conversation.css";
+import "./styles/groups/assistant.css";
+import "./styles/groups/overlays.css";
+import "./styles/groups/integrations.css";
+import "./styles/groups/media.css";
+import "./styles/groups/composer.css";
+import "./styles/groups/settings.css";
+import "./styles/groups/directory.css";
+import "./styles/groups/motion.css";
 import { t } from "./i18n";
-import "./styles/i18n-layout.css";
-import "./styles/responsive-laptop.css";
-import "./styles/responsive.css";
-import "./styles/macos.css";
-import "./styles/windows.css";
-import "./styles/mail-list-divider.css";
+import "./styles/interaction.css";
+import "./styles/groups/platform.css";
 
 const root = document.getElementById("root");
 if (!root) {
   throw new Error(t("common.missingRoot"));
 }
 
-createRoot(root).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-);
+const surface = createRoot(root);
+if (
+  new URLSearchParams(window.location.search).get("window") ===
+  "agent-companion"
+) {
+  document.documentElement.dataset.window = "agent-companion";
+  void import("./components/ai/collaboration/NativeCompanion").then(
+    ({ NativeCompanion }) => {
+      surface.render(
+        <StrictMode>
+          <NativeCompanion />
+        </StrictMode>,
+      );
+    },
+  );
+} else {
+  void import("./App").then(({ default: App }) => {
+    surface.render(
+      <StrictMode>
+        <App />
+      </StrictMode>,
+    );
+  });
+}

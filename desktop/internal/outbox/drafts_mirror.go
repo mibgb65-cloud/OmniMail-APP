@@ -131,27 +131,6 @@ func formatAddrDisplay(name, email string) string {
 	return fmt.Sprintf("%s <%s>", name, email)
 }
 
-func appendUniqueRecipient(list []string, item string) []string {
-	item = strings.TrimSpace(item)
-	if item == "" {
-		return list
-	}
-	key := recipientDedupKey(item)
-	for _, x := range list {
-		if recipientDedupKey(x) == key {
-			return list
-		}
-	}
-	return append(list, item)
-}
-
-func recipientDedupKey(raw string) string {
-	if parsed := mailproto.ParseValidRecipients([]string{raw}); len(parsed) > 0 {
-		return strings.ToLower(strings.TrimSpace(parsed[0].Address))
-	}
-	return strings.ToLower(strings.TrimSpace(raw))
-}
-
 func stringsToEmailAddrs(items []string) []mailproto.EmailAddress {
 	out := make([]mailproto.EmailAddress, 0, len(items))
 	for _, s := range items {

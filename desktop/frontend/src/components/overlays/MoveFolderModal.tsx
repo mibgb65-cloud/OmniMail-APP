@@ -1,3 +1,9 @@
+import { useState } from "react";
+import { folderPath, canUseFolders } from "../../state/cloudFolders";
+import { Input } from "../ui/input";
+import { useFiling } from "../folders/useFiling";
+import { CreateFolderModal } from "../folders/CreateFolderModal";
+import { Button } from "../ui/button";
 import { useI18n, type TranslationKey } from "../../i18n";
 import { useApp } from "../../state/AppContext";
 import type { FolderId } from "../../types/mail";
@@ -22,48 +28,118 @@ const DRAFT_RESTORE_FOLDER: {
 } = { id: "drafts", labelKey: "sidebar.drafts", icon: "documentText" };
 
 export function MoveFolderModal({ mailIds }: { mailIds: string[] }) {
-  const { workspace, mailStore, toastStore } = useApp();
+  const { workspace, mailStore } = useApp();
   const { t } = useI18n();
+  const { move } = useFiling();
+  const [search, setSearch] = useState("");
+  const [creating, setCreating] = useState(false);
+  const [pending, setPending] = useState(false);
+  const selection = new Set(mailIds);
+  const items = mailStore.mails.filter((m) => selection.has(m.id));
+  const scope = new Set(items.map((m) => m.accountId));
+  const account =
+    items.length === mailIds.length && scope.size === 1
+      ? workspace.accounts.find(
+          (a) => a.id === items[0]?.accountId && canUseFolders(a),
+        )
+      : undefined;
+  const folders = (workspace.folders ?? []).filter(
+    (f) => f.accountId === account?.id && f.selectable && f.present,
+  );
+  const matches = (label: string) =>
+    label.toLowerCase().includes(search.trim().toLowerCase());
+  const filtered = folders.filter((f) => matches(folderPath(f)));
   const isLocalDraftBatch =
     mailIds.length > 0 && mailIds.every((id) => id.startsWith("draftmsg-"));
-  const folders = isLocalDraftBatch
+  const targets = isLocalDraftBatch
     ? [DRAFT_RESTORE_FOLDER, ...TARGET_FOLDERS]
     : TARGET_FOLDERS;
-
+  const standard = targets.filter((it) => matches(t(it.labelKey)));
+  function close() {
+    workspace.setOverlay({ type: "none" });
+  }
+  async function choose(id: FolderId, label: string) {
+    if (pending) return;
+    setPending(true);
+    if (await move(mailIds, id, label, account?.id)) close();
+    else setPending(false);
+  }
+  if (creating && account)
+    return (
+      <CreateFolderModal
+        accountId={account.id}
+        onCancel={() => setCreating(false)}
+        onCreated={(f) => {
+          setCreating(false);
+          setSearch("");
+          void choose(f.id, folderPath(f));
+        }}
+      />
+    );
+  function choice(id: FolderId, label: string, icon: IconName) {
+    const current = items.length > 0 && items.every((m) => m.folder === id);
+    return (
+      <Button
+        key={id}
+        variant="plain"
+        className="filing-choice"
+        title={label}
+        disabled={pending || current}
+        onClick={() => void choose(id, label)}
+      >
+        <Icon name={icon} size={16} />
+        <span className="truncate">{label}</span>
+        <Icon name={current ? "check" : "chevronRight"} size={14} />
+      </Button>
+    );
+  }
   return (
     <ModalShell
       heading={t("overlays.moveHeading")}
       subtitle={t("overlays.moveSubtitle", { count: mailIds.length })}
-      maxWidth={420}
-      onClose={() => workspace.setOverlay({ type: "none" })}
+      maxWidth={444}
+      onClose={() => {
+        if (!pending) close();
+      }}
     >
-      {folders.map((item) => {
-        const label = t(item.labelKey);
-        return (
-          <button
-            key={item.id}
-            type="button"
-            className="provider-card"
-            onClick={() => {
-              mailStore.moveMails(mailIds, item.id);
-              workspace.setOverlay({ type: "none" });
-              toastStore.pushToast({
-                tone: "success",
-                title: t("toasts.movedMailsToFolder", {
-                  count: mailIds.length,
-                  folder: label,
-                }),
-              });
-            }}
-          >
-            <span className="row">
-              <Icon name={item.icon} size={15} />
-              <strong>{label}</strong>
+      {folders.length > 0 && (
+        <Input
+          autoFocus
+          value={search}
+          aria-label={t("folders.find")}
+          placeholder={t("folders.find")}
+          onChange={(e) => setSearch(e.target.value)}
+        />
+      )}
+      <div className="filing-list">
+        {account && (
+          <div className="filing-head">
+            <span className="truncate filing-muted" title={account.email}>
+              {account.email}
             </span>
-            <Icon name="chevronRight" size={14} />
-          </button>
-        );
-      })}
+            <Button
+              variant="plain"
+              disabled={pending}
+              className="filing-add"
+              onClick={() => setCreating(true)}
+            >
+              <Icon name="plus" size={15} />
+              {t("folders.new")}
+            </Button>
+          </div>
+        )}
+        {scope.size > 1 && (
+          <div className="filing-muted">{t("folders.mixed")}</div>
+        )}
+        {filtered.map((f) => choice(f.id, folderPath(f), "folder"))}
+        {filtered.length > 0 && standard.length > 0 && (
+          <div className="filing-separator" />
+        )}
+        {standard.map((f) => choice(f.id, t(f.labelKey), f.icon))}
+        {!filtered.length && !standard.length && (
+          <div className="filing-muted">{t("folders.emptySearch")}</div>
+        )}
+      </div>
     </ModalShell>
   );
 }

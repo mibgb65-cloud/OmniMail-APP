@@ -40,10 +40,6 @@ vi.mock("../src/services/backendClient", () => ({
   parseBackendError: (err: unknown) => ({ message: String(err) }),
 }));
 
-vi.mock("../src/components/ai/OmniAiSingleMailSection", () => ({
-  OmniAiSingleMailSection: () => <div data-testid="omni-pane" />,
-}));
-
 vi.mock("../src/state/AppContext", () => ({
   useApp: () => useContext(TestCtx),
 }));
@@ -78,8 +74,6 @@ function SwitcherHarness() {
       }}
     >
       <AgentCopilotPane
-        isDrawer={false}
-        open={true}
         onClose={vi.fn()}
         resize={{
           min: 280,
@@ -122,7 +116,25 @@ it("支持侧栏与设置页搜索切换预设模型、输入自定义模型 ID�
   const searchInput = document.querySelector<HTMLInputElement>(
     ".agent-model-search",
   )!;
-  await act(async () => setNativeInputValue(searchInput, "mini"));
+  await act(async () => setNativeInputValue(searchInput, "gpt-5.4"));
+  const focused = searchInput.getAttribute("aria-activedescendant");
+  expect(document.getElementById(focused!)?.getAttribute("title")).toBe(
+    "gpt-5.4",
+  );
+  await act(async () => {
+    searchInput.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
+    );
+  });
+  expect(mocks.updateSettings).toHaveBeenCalledWith({
+    agentCodexModel: "gpt-5.4",
+  });
+  await act(async () => sidebarTrigger.click());
+  const reopened = document.querySelector<HTMLInputElement>(
+    ".agent-model-search",
+  )!;
+  expect(reopened.value).toBe("");
+  await act(async () => setNativeInputValue(reopened, "mini"));
   const miniOpt = [
     ...document.querySelectorAll<HTMLButtonElement>('[role="option"]'),
   ].find((el) => el.textContent?.includes("GPT-5.4 Mini"))!;

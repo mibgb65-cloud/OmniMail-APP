@@ -22,6 +22,7 @@ const (
 type SourceKind string
 
 const (
+	SourcePST  SourceKind = "pst"
 	SourceEML  SourceKind = "eml"
 	SourceMBOX SourceKind = "mbox"
 )
@@ -35,6 +36,7 @@ type DiscoveredFile struct {
 }
 
 type ScanSummary struct {
+	PSTCount        int      `json:"pstCount"`
 	RootPaths       []string `json:"rootPaths"`
 	EMLCount        int      `json:"emlCount"`
 	MBOXCount       int      `json:"mboxCount"`
@@ -46,6 +48,7 @@ type ScanSummary struct {
 }
 
 type ImportRequest struct {
+	UploadPST          bool     `json:"uploadPst"`
 	AccountID          string   `json:"accountId"`
 	TargetFolder       string   `json:"targetFolder"`
 	Paths              []string `json:"paths"`
@@ -61,6 +64,15 @@ type FailedItem struct {
 }
 
 type JobSnapshot struct {
+	PSTFolders       int          `json:"pstFolders"`
+	SkippedNonMail   int          `json:"skippedNonMail"`
+	UploadRequested  bool         `json:"uploadRequested"`
+	Uploading        bool         `json:"uploading"`
+	UploadTotal      int          `json:"uploadTotal"`
+	UploadedCount    int          `json:"uploadedCount"`
+	AlreadyRemote    int          `json:"alreadyRemote"`
+	UploadFailed     int          `json:"uploadFailed"`
+	CloudFolders     int          `json:"cloudFolders"`
 	JobID            string       `json:"jobId"`
 	Status           JobStatus    `json:"status"`
 	AccountID        string       `json:"accountId"`

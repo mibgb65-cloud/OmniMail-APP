@@ -1,0 +1,58 @@
+.contacts-nav-trigger[aria-expanded="true"]:enabled {
+  background-color: var(--nav-selected);
+  color: var(--nav-ink);
+}
+.contacts-nav-trigger[aria-expanded="true"] .nav-count {
+  color: inherit;
+}
+/* 展开期间新出现的通知也要让出菜单的点击区域。 */
+.contacts-nav-popup {
+  z-index: 152;
+}
+.contacts-nav-popup[data-side="right"] {
+  transform-origin: left center;
+}
+.contacts-nav-popup[data-side="right"]::before {
+  height: 100%;
+}
+.contacts-nav-views {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  gap: 2px;
+}
+.contacts-nav-groups {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 2px;
+}
+.contacts-nav-groups .sidebar-section-head {
+  padding: 2px 10px;
+}
+.contacts-nav-views .contacts-nav-option {
+  flex: none;
+  height: 34px;
+  font-size: var(--ui-text-md);
+  border-radius: var(--corner-9);
+}
+.contacts-nav-divider {
+  flex: none;
+  height: 1px;
+  margin: 4px 8px;
+  background-color: var(--border-default);
+}
+.contacts-nav-views .contacts-nav-option:is(:hover, :focus-visible):enabled {
+  color: var(--nav-ink);
+  background-color: var(--nav-selected);
+  border-color: transparent;
+  outline-offset: -2px;
+}
+.contacts-nav-option:is(:hover, :focus-visible) .nav-count {
+  color: inherit;
+}
+.contacts-nav-views .contacts-nav-option:active:enabled {
+  background-color: var(--control-pressed);
+}

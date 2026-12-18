@@ -1,3 +1,4 @@
+import { Button } from "../../ui/button";
 import { FadeScroll } from "../../common/scroll-fade/FadeScroll";
 import { useI18n } from "../../../i18n";
 import { useApp } from "../../../state/AppContext";
@@ -67,46 +68,45 @@ export function ReaderZeroAccountGuide() {
           aria-label={t("reader.zeroGuideProvidersAria")}
         >
           {quickProviders.map((chip) => (
-            <button
+            <Button
+              variant="plain"
               key={chip.id}
-              type="button"
               className="zero-guide-chip"
               onClick={() => handleQuickChip(chip.id, chip.action)}
             >
               <ProviderIcon provider={chip.id} size={18} />
               <span className="truncate">{chip.label}</span>
-            </button>
+            </Button>
           ))}
         </div>
 
         <div className="zero-guide-actions">
-          <button
-            type="button"
-            className="btn btn-primary zero-guide-primary-btn"
+          <Button
+            className="zero-guide-primary-btn"
             onClick={() => workspace.setOverlay({ type: "add-account" })}
           >
             <Icon name="plus" size={13} /> {t("reader.zeroGuideAddBtn")}
-          </button>
-          <button
-            type="button"
-            className="btn btn-secondary zero-guide-secondary-btn"
+          </Button>
+          <Button
+            variant="secondary"
+            className="zero-guide-secondary-btn"
             onClick={() => workspace.setOverlay({ type: "manual-imap" })}
           >
             {t("reader.zeroGuideManualBtn")}
-          </button>
+          </Button>
         </div>
 
         <p className="zero-guide-footnote">
           {t("reader.zeroGuideFootnotePrefix")}
-          <button
-            type="button"
+          <Button
+            variant="plain"
             className="zero-guide-inline-link"
             onClick={() =>
               workspace.setOverlay({ type: "profile-manage", mode: "switch" })
             }
           >
             {t("reader.zeroGuideSwitchLink")}
-          </button>
+          </Button>
         </p>
       </div>
     </FadeScroll>

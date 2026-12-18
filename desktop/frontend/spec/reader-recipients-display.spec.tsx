@@ -78,9 +78,7 @@ it("单收件人邮件默认展示简洁详情按钮，展开后完整显示收�
         msg={msg}
         theme="light"
         htmlThemeMode="adaptive"
-        isLatest
-        isExpanded
-        onExpand={vi.fn()}
+        isSelected
       />,
     ),
   );
@@ -121,9 +119,7 @@ it("百人级 To/Cc/Bcc 邮件支持 +N 展开与收起、限高滚动并兼容�
         msg={msg}
         theme="dark"
         htmlThemeMode="adaptive"
-        isLatest={false}
-        isExpanded
-        onExpand={vi.fn()}
+        isSelected
       />,
     );
 
@@ -163,6 +159,7 @@ it("写信收件人栏支持多地址批量粘贴拆分，且全部回复不拆�
   await act(async () =>
     root.render(
       <RecipientInputRow
+        field="to"
         label="收件人"
         values={["first@corp.example"]}
         contacts={[]}

@@ -1,0 +1,15 @@
+@import "../settings.css";
+@import "../settings-groups.css";
+@import "../settings-layout.css";
+@import "../signature-editor.css";
+@import "../about-updater.css";
+@import "../ai-provider-settings.css";
+@import "../otp.css";
+@import "../otp-settings.css";
+@import "../translation-settings.css";
+@import "../mcp-settings.css";
+@import "../mcp-settings-cards.css";
+@import "../mcp-audit.css";
+@import "../mcp-key-modal.css";
+@import "../mcp-approval-dock.css";
+@import "../mcp-approval-card.css";

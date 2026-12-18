@@ -1,3 +1,4 @@
+import { Button } from "../ui/button";
 import type { KeyboardEvent } from "react";
 import { useI18n } from "../../i18n";
 import type { AccountConnectTask } from "../../state/useAccountConnectStore";
@@ -89,8 +90,8 @@ export function ConnectSyncDockCard(p: ConnectSyncDockCardProps) {
               {t("onboarding.connectDockIssueBadge")}
             </span>
           )}
-          <button
-            type="button"
+          <Button
+            variant="plain"
             className="csd-close-btn"
             aria-label={t("onboarding.connectDockCloseAria", {
               name: task.accountName,
@@ -101,7 +102,7 @@ export function ConnectSyncDockCard(p: ConnectSyncDockCardProps) {
             }}
           >
             <Icon name="x" size={14} />
-          </button>
+          </Button>
         </div>
       </div>
 

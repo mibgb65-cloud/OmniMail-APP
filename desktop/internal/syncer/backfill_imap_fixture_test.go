@@ -120,7 +120,7 @@ func runHistoryFixture(sess *profilemgr.Session, mb backfillMailboxRow, cli *ima
 
 type routeHistoryToArchive struct{}
 
-func (routeHistoryToArchive) BeforeMessageInsert(*sql.Tx, string, string, *mailproto.ParsedEmail, string) PreIngestDecision {
+func (routeHistoryToArchive) BeforeMessageInsert(*sql.Tx, string, string, *mailproto.ParsedEmail, string, IngestSource) PreIngestDecision {
 	return PreIngestDecision{OverrideFolder: "archive"}
 }
 

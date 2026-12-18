@@ -38,10 +38,6 @@ vi.mock("../src/services/backendClient", () => ({
   parseBackendError: (err: unknown) => ({ message: String(err) }),
 }));
 
-vi.mock("../src/components/ai/OmniAiSingleMailSection", () => ({
-  OmniAiSingleMailSection: () => <div data-testid="omni-pane" />,
-}));
-
 vi.mock("../src/state/AppContext", () => ({
   useApp: () => useContext(TestCtx),
 }));
@@ -77,8 +73,6 @@ function EnterpriseHarness() {
       }}
     >
       <AgentCopilotPane
-        isDrawer={false}
-        open={true}
         onClose={vi.fn()}
         resize={{
           min: 280,
@@ -124,7 +118,7 @@ it("识别本机已装 WorkBuddy 桌面端时展示清晰引导，并支持切�
   await act(async () => root.render(<EnterpriseHarness />));
 
   expect(document.body.textContent).toContain(
-    "已检测到本机 WorkBuddy · 需启用协同组件",
+    "已安装 WorkBuddy，还需添加连接组件",
   );
   expect(document.body.textContent).toContain("待启用组件");
 
@@ -144,7 +138,7 @@ it("识别本机已装 WorkBuddy 桌面端时展示清晰引导，并支持切�
     agentCodebuddyAuthMode: "selfhosted",
   });
 
-  // 输入企业域名后直接点击「一键安装并扫码授权」，确保域名先落盘再触发登录
+  // 输入企业域名后点击「安装并扫码授权」，确保先保存域名再登录
   const urlInput = document.querySelector<HTMLInputElement>(
     "aside#mail-ai-pane input[type='url']",
   )!;
@@ -162,7 +156,7 @@ it("识别本机已装 WorkBuddy 桌面端时展示清晰引导，并支持切�
     ...document.querySelectorAll<HTMLButtonElement>(
       "aside#mail-ai-pane button",
     ),
-  ].find((b) => b.textContent?.includes("一键安装并扫码授权"))!;
+  ].find((b) => b.textContent?.includes("安装并扫码授权"))!;
   await act(async () => loginBtn.click());
 
   expect(mocks.updateSettings).toHaveBeenCalledWith({

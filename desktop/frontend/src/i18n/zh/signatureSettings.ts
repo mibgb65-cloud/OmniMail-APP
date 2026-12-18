@@ -1,12 +1,10 @@
 export const signatureSettings = {
   signatureModeRich: "富文本",
   signatureModeHtml: "HTML 源码",
-  signatureRichPlaceholder:
-    "输入邮件签名…支持加粗、配色、超链接或直接从其他客户端粘贴签名卡片。",
-  signatureHtmlPlaceholder:
-    "粘贴标准 HTML 签名代码（支持 <table>、内联 style、超链接与 https:// 图片）…",
+  signatureRichPlaceholder: "输入或粘贴邮件签名",
+  signatureHtmlPlaceholder: "粘贴签名的 HTML 代码",
   signaturePreviewLabel: "实时安全预览",
-  signaturePreviewEmpty: "输入 HTML 签名后将在此显示安全清洗后的实际渲染效果",
+  signaturePreviewEmpty: "在此预览签名",
   signatureColorLabel: "文字颜色",
   signatureSizeLabel: "字号",
   signatureSizeSmall: "小号",

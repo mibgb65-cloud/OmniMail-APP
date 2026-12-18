@@ -90,7 +90,7 @@ test("仅有 Yandex 报错时：TopBar 胶囊与异常列表仅包含 Yandex，�
     lang: "zh-CN",
   });
   assert.equal(chipZh.tone, "warning");
-  assert.equal(chipZh.text, "1 个邮箱同步受阻");
+  assert.equal(chipZh.text, "1 个邮箱同步失败");
   assert.equal(chipZh.showChevron, true);
   assert.equal(chipZh.opensPopover, true);
 
@@ -102,7 +102,7 @@ test("仅有 Yandex 报错时：TopBar 胶囊与异常列表仅包含 Yandex，�
     showJustDone: false,
     lang: "en-US",
   });
-  assert.equal(chipEn.text, "1 account sync issue(s)");
+  assert.equal(chipEn.text, "1 sync issue");
 
   // 点击「运行连接诊断」严格传入 Yandex 的真实 accountId
   const diagOverlay = resolveAccountActionOverlay(
@@ -114,9 +114,9 @@ test("仅有 Yandex 报错时：TopBar 胶囊与异常列表仅包含 Yandex，�
     accountId: "acc-yandex",
   });
 
-  assert.match(
+  assert.equal(
     formatAccountSyncReason(derived.issueAccounts[0], "zh-CN"),
-    /unexpected EOF/,
+    "与邮件服务器的连接已中断",
   );
 });
 

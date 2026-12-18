@@ -1,0 +1,77 @@
+.mail-image-peek {
+  position: fixed;
+  z-index: 950;
+  pointer-events: none;
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: min(540px, 54vw);
+  max-height: min(460px, 56vh);
+  object-fit: contain;
+  border-radius: var(--radius-sm);
+  filter: drop-shadow(0 6px 16px rgb(0 0 0 / 16%));
+}
+.mail-image-peek[data-visible="true"] {
+  animation: image-peek-in 180ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.mail-image-peek[data-visible="false"] {
+  animation: image-peek-out 110ms ease-out both;
+}
+@keyframes image-peek-in {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@keyframes image-peek-out {
+  to {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+.chat-image-thumb,
+.attachment-card [data-image],
+.chat-ctx-file-open[data-image] {
+  cursor: zoom-in;
+}
+.chat-image-thumb {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: min(100%, 190px);
+  max-height: 142px;
+  border-radius: var(--radius-sm);
+  object-fit: contain;
+  transition: transform var(--dur-fast) var(--ease-standard);
+}
+.chat-image-thumb:only-child {
+  max-width: min(100%, 320px);
+  max-height: 216px;
+}
+.chat-image-thumb:hover {
+  transform: scale(1.025);
+}
+.chat-image-thumb:active {
+  transform: scale(0.985);
+}
+.chat-image-thumb:focus-visible {
+  outline: 2px solid var(--brand-accent);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .mail-image-peek[data-visible],
+  .chat-image-thumb,
+  .lightbox-backdrop,
+  .lightbox-backdrop * {
+    animation: none !important;
+    transition: none !important;
+  }
+  .chat-image-thumb:hover,
+  .chat-image-thumb:active {
+    transform: none;
+  }
+}

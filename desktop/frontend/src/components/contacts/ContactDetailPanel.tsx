@@ -1,3 +1,6 @@
+import { AddContactToConversation } from "../ai/references/AddToConversation";
+import { Badge } from "../ui/badge";
+import { Button } from "../ui/button";
 import { createPortal } from "react-dom";
 import { useI18n } from "../../i18n";
 import { useApp } from "../../state/AppContext";
@@ -30,15 +33,15 @@ export function ContactDetailPanel({
     >
       <div className="ai-header">
         <strong style={{ fontSize: 14 }}>{t("contacts.detailAria")}</strong>
+        <AddContactToConversation
+          contact={contact}
+          closing={closing}
+          onAdded={isDrawer ? onClose : undefined}
+        />
         <Tooltip label={closeTip} shortcut="Esc">
-          <button
-            type="button"
-            className="btn-icon"
-            onClick={onClose}
-            aria-label={closeTip}
-          >
+          <Button variant="iconCompact" onClick={onClose} aria-label={closeTip}>
             <Icon name="x" size={14} />
-          </button>
+          </Button>
         </Tooltip>
       </div>
 
@@ -59,7 +62,7 @@ export function ContactDetailPanel({
               <strong style={{ fontSize: 16, color: "var(--text-ink)" }}>
                 {contact.name}
               </strong>
-              {contact.vip && <span className="pill pill-warning">VIP</span>}
+              {contact.vip && <Badge variant="warning">VIP</Badge>}
             </div>
             <div className="text-xs text-muted truncate">{contact.email}</div>
             {(contact.company || contact.title) && (
@@ -73,9 +76,8 @@ export function ContactDetailPanel({
         </div>
 
         <div className="row">
-          <button
-            type="button"
-            className="btn btn-primary btn-sm"
+          <Button
+            size="sm"
             style={{ flex: 1 }}
             onClick={() => {
               workspace.setScreen("mail");
@@ -85,20 +87,20 @@ export function ContactDetailPanel({
             }}
           >
             <Icon name="pen" size={13} /> {t("contacts.writeMailFull")}
-          </button>
-          <button
-            type="button"
-            className="btn btn-secondary btn-sm"
+          </Button>
+          <Button
+            variant="secondary"
+            size="sm"
             onClick={() => workspace.toggleContactVip(contact.id)}
           >
             <Icon name="star" size={13} />{" "}
             {contact.vip
               ? t("contacts.unsetVipShort")
               : t("contacts.setVipShort")}
-          </button>
-          <button
-            type="button"
-            className="btn btn-secondary btn-sm"
+          </Button>
+          <Button
+            variant="secondary"
+            size="sm"
             onClick={() =>
               workspace.setOverlay({
                 type: "contact-edit",
@@ -107,7 +109,7 @@ export function ContactDetailPanel({
             }
           >
             {t("common.edit")}
-          </button>
+          </Button>
         </div>
 
         <div className="settings-card">
@@ -115,13 +117,9 @@ export function ContactDetailPanel({
             {t("contacts.groupsAndSourceLabel")}
           </div>
           <div className="row" style={{ flexWrap: "wrap", gap: 6 }}>
-            <span className="pill pill-accent">
-              {localizeText(contact.sourceTag)}
-            </span>
+            <Badge variant="accent">{localizeText(contact.sourceTag)}</Badge>
             {contact.groups.map((g) => (
-              <span key={g} className="pill pill-neutral">
-                {localizeGroup(g)}
-              </span>
+              <Badge key={g}>{localizeGroup(g)}</Badge>
             ))}
           </div>
           {contact.phone && (
@@ -139,9 +137,9 @@ export function ContactDetailPanel({
         <ContactMailHistoryCard contact={contact} />
 
         <div className="row" style={{ gap: 8 }}>
-          <button
-            type="button"
-            className="btn btn-ghost btn-sm"
+          <Button
+            variant="ghost"
+            size="sm"
             style={{ color: "var(--status-danger)" }}
             onClick={() => {
               workspace.addBlacklist({
@@ -160,10 +158,10 @@ export function ContactDetailPanel({
             }}
           >
             <Icon name="ban" size={14} /> {t("contacts.blockSenderBtn")}
-          </button>
-          <button
-            type="button"
-            className="btn btn-ghost btn-sm"
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
             style={{ color: "var(--status-danger)" }}
             onClick={() => {
               workspace.deleteContact(contact.id);
@@ -175,7 +173,7 @@ export function ContactDetailPanel({
             }}
           >
             <Icon name="trash" size={14} /> {t("contacts.deleteContactBtn")}
-          </button>
+          </Button>
         </div>
       </FadeScroll>
     </aside>

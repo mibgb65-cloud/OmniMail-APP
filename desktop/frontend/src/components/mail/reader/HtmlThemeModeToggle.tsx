@@ -1,3 +1,4 @@
+import { Button } from "../../ui/button";
 import { useI18n } from "../../../i18n";
 import type { DarkHtmlMode } from "../../../types/settings";
 import { Icon } from "../../common/Icon";
@@ -21,8 +22,8 @@ export function HtmlThemeModeToggle({
       aria-label={t("reader.htmlThemeToggleAria")}
     >
       <Tooltip label={t("reader.htmlThemeAdaptiveTip")}>
-        <button
-          type="button"
+        <Button
+          variant="plain"
           className={`reader-html-mode-btn${mode === "adaptive" ? " active" : ""}`}
           aria-pressed={mode === "adaptive"}
           aria-label={t("reader.htmlThemeAdaptive")}
@@ -30,11 +31,11 @@ export function HtmlThemeModeToggle({
         >
           <Icon name="moon" size={12} />
           {!iconOnly && <span>{t("reader.htmlThemeAdaptive")}</span>}
-        </button>
+        </Button>
       </Tooltip>
       <Tooltip label={t("reader.htmlThemePaperTip")}>
-        <button
-          type="button"
+        <Button
+          variant="plain"
           className={`reader-html-mode-btn${mode === "paper" ? " active" : ""}`}
           aria-pressed={mode === "paper"}
           aria-label={t("reader.htmlThemePaper")}
@@ -42,7 +43,7 @@ export function HtmlThemeModeToggle({
         >
           <Icon name="sun" size={12} />
           {!iconOnly && <span>{t("reader.htmlThemePaper")}</span>}
-        </button>
+        </Button>
       </Tooltip>
     </div>
   );

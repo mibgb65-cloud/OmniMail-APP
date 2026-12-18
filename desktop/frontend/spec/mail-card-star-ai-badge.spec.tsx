@@ -57,6 +57,7 @@ afterEach(async () => {
 it("将 AI 已摘要左置与来源标签归组，不再遮蔽右下角星标或附件胶囊，且点星标不误触打开邮件", async () => {
   const onSelect = vi.fn();
   const onToggleStar = vi.fn();
+  const onContextMenu = vi.fn();
   const mail = createFixtureMail({
     starred: true,
     attachments: [
@@ -93,7 +94,7 @@ it("将 AI 已摘要左置与来源标签归组，不再遮蔽右下角星标或
         onSelect={onSelect}
         onToggleCheck={vi.fn()}
         onToggleStar={onToggleStar}
-        onContextMenu={vi.fn()}
+        onContextMenu={onContextMenu}
       />,
     ),
   );
@@ -125,6 +126,11 @@ it("将 AI 已摘要左置与来源标签归组，不再遮蔽右下角星标或
   // 3. 点击卡片右下角星标仅切换星标，不冒泡触发卡片打开
   await act(async () => starBtn.click());
   expect(onToggleStar).toHaveBeenCalledOnce();
+  expect(onSelect).not.toHaveBeenCalled();
+
+  const more = document.querySelector<HTMLButtonElement>(".mail-card-more")!;
+  await act(async () => more.click());
+  expect(onContextMenu).toHaveBeenCalledOnce();
   expect(onSelect).not.toHaveBeenCalled();
 });
 

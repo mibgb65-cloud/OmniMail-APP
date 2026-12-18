@@ -1,0 +1,38 @@
+.companion-info {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
+  min-height: 31px;
+  padding: 3px 5px;
+  gap: 8px;
+}
+.companion-label {
+  font-weight: 600;
+  color: var(--text-ink);
+  flex-shrink: 0;
+  max-width: 58%;
+}
+.companion-state {
+  color: var(--text-muted);
+  font-size: var(--ui-text-sm);
+}
+.companion-toggle,
+.companion-close,
+.agent-companion .companion-stop {
+  width: 28px;
+  height: 28px;
+  flex: none;
+}
+.agent-companion .companion-stop {
+  border-radius: 50%;
+  color: var(--brand-primary-ink);
+  background: var(--brand-primary);
+}
+.agent-companion .companion-stop:hover {
+  background: var(--action-hover);
+  color: var(--brand-primary-ink);
+}
+.companion-stop svg {
+  fill: currentColor;
+}

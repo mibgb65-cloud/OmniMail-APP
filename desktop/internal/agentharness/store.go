@@ -13,6 +13,7 @@ import (
 )
 
 type AgentSessionDTO struct {
+	Archived        bool   `json:"archived"`
 	ID              string `json:"id"`
 	Engine          string `json:"engine"`
 	Title           string `json:"title"`
@@ -23,6 +24,7 @@ type AgentSessionDTO struct {
 }
 
 type AgentTurnDTO struct {
+	Progress      *CodexProgress  `json:"progress,omitempty"`
 	ID            string          `json:"id"`
 	SessionID     string          `json:"sessionId"`
 	Role          string          `json:"role"`
@@ -42,13 +44,13 @@ func newPrefixedID(prefix string) string {
 
 func ListSessions(db *sql.DB, engine string) ([]AgentSessionDTO, error) {
 	eng := strings.TrimSpace(engine)
-	query := `SELECT id, engine, title, remote_session_id, kb_dir, created_at, updated_at FROM agent_sessions`
+	query := `SELECT id, engine, title, remote_session_id, kb_dir, created_at, updated_at,archived FROM agent_sessions`
 	var args []any
 	if eng != "" {
 		query += ` WHERE engine = ?`
 		args = append(args, eng)
 	}
-	query += ` ORDER BY updated_at DESC LIMIT 100`
+	query += ` ORDER BY updated_at DESC, rowid DESC`
 	rows, err := db.Query(query, args...)
 	if err != nil {
 		return nil, err
@@ -57,7 +59,7 @@ func ListSessions(db *sql.DB, engine string) ([]AgentSessionDTO, error) {
 	out := make([]AgentSessionDTO, 0)
 	for rows.Next() {
 		var s AgentSessionDTO
-		if err := rows.Scan(&s.ID, &s.Engine, &s.Title, &s.RemoteSessionID, &s.KbDir, &s.CreatedAt, &s.UpdatedAt); err != nil {
+		if err := rows.Scan(&s.ID, &s.Engine, &s.Title, &s.RemoteSessionID, &s.KbDir, &s.CreatedAt, &s.UpdatedAt, &s.Archived); err != nil {
 			return nil, err
 		}
 		out = append(out, s)
@@ -65,7 +67,7 @@ func ListSessions(db *sql.DB, engine string) ([]AgentSessionDTO, error) {
 	return out, rows.Err()
 }
 
-func CreateSession(db *sql.DB, engine, title, kbDir string) (AgentSessionDTO, error) {
+func CreateSession(db turnWriter, engine, title, kbDir string) (AgentSessionDTO, error) {
 	now := time.Now().UnixMilli()
 	if strings.TrimSpace(title) == "" {
 		title = "新建智能体会话"
@@ -82,8 +84,8 @@ func CreateSession(db *sql.DB, engine, title, kbDir string) (AgentSessionDTO, er
 
 func GetSession(db *sql.DB, sessionID string) (AgentSessionDTO, error) {
 	var s AgentSessionDTO
-	err := db.QueryRow(`SELECT id, engine, title, remote_session_id, kb_dir, created_at, updated_at FROM agent_sessions WHERE id = ?`,
-		strings.TrimSpace(sessionID)).Scan(&s.ID, &s.Engine, &s.Title, &s.RemoteSessionID, &s.KbDir, &s.CreatedAt, &s.UpdatedAt)
+	err := db.QueryRow(`SELECT id, engine, title, remote_session_id, kb_dir, created_at, updated_at,archived FROM agent_sessions WHERE id = ?`,
+		strings.TrimSpace(sessionID)).Scan(&s.ID, &s.Engine, &s.Title, &s.RemoteSessionID, &s.KbDir, &s.CreatedAt, &s.UpdatedAt, &s.Archived)
 	if err == sql.ErrNoRows {
 		return AgentSessionDTO{}, apperr.New(apperr.CodeNotFound, "未找到对应的智能体会话")
 	}
@@ -102,7 +104,13 @@ func DeleteSession(db *sql.DB, sessionID string) error {
 	return err
 }
 
-func InsertTurn(db *sql.DB, in AgentTurnDTO) (AgentTurnDTO, error) {
+func InsertTurn(db *sql.DB, in AgentTurnDTO) (AgentTurnDTO, error) { return insertTurn(db, in) }
+
+type turnWriter interface {
+	Exec(string, ...any) (sql.Result, error)
+}
+
+func insertTurn(db turnWriter, in AgentTurnDTO) (AgentTurnDTO, error) {
 	if in.ID == "" {
 		in.ID = newPrefixedID("agturn")
 	}
@@ -136,7 +144,7 @@ func UpdateTurnOutcome(db *sql.DB, turnID, content, reasoning string, traces []T
 }
 
 func GetSessionTurns(db *sql.DB, sessionID string) ([]AgentTurnDTO, error) {
-	rows, err := db.Query(`SELECT id, session_id, role, skill_id, content, reasoning_text, tool_traces_json, status, created_at
+	rows, err := db.Query(`SELECT id, session_id, role, skill_id, content, reasoning_text, tool_traces_json, status, created_at,progress_json
 		FROM agent_turns WHERE session_id = ? ORDER BY created_at ASC, rowid ASC`, strings.TrimSpace(sessionID))
 	if err != nil {
 		return nil, err
@@ -145,41 +153,17 @@ func GetSessionTurns(db *sql.DB, sessionID string) ([]AgentTurnDTO, error) {
 	out := make([]AgentTurnDTO, 0)
 	for rows.Next() {
 		var t AgentTurnDTO
-		var rawTraces string
-		if err := rows.Scan(&t.ID, &t.SessionID, &t.Role, &t.SkillID, &t.Content, &t.ReasoningText, &rawTraces, &t.Status, &t.CreatedAt); err != nil {
+		var rawTraces, rawProgress string
+		if err := rows.Scan(&t.ID, &t.SessionID, &t.Role, &t.SkillID, &t.Content, &t.ReasoningText, &rawTraces, &t.Status, &t.CreatedAt, &rawProgress); err != nil {
 			return nil, err
 		}
 		if json.Unmarshal([]byte(rawTraces), &t.ToolTraces) != nil || t.ToolTraces == nil {
 			t.ToolTraces = []ToolTraceItem{}
 		}
+		if rawProgress != "" {
+			_ = json.Unmarshal([]byte(rawProgress), &t.Progress)
+		}
 		out = append(out, t)
 	}
 	return out, rows.Err()
-}
-
-func CleanupOrphanRunningTurns(db *sql.DB) {
-	_, _ = db.Exec(`UPDATE agent_turns SET status = 'interrupted' WHERE status = 'running'`)
-}
-
-func InterruptRunningTurnsInSession(db *sql.DB, sessionID string) []string {
-	sid := strings.TrimSpace(sessionID)
-	if sid == "" {
-		return nil
-	}
-	rows, err := db.Query(`SELECT id FROM agent_turns WHERE session_id = ? AND status = 'running'`, sid)
-	if err != nil {
-		return nil
-	}
-	var ids []string
-	for rows.Next() {
-		var id string
-		if rows.Scan(&id) == nil && id != "" {
-			ids = append(ids, id)
-		}
-	}
-	_ = rows.Close()
-	if len(ids) > 0 {
-		_, _ = db.Exec(`UPDATE agent_turns SET status = 'interrupted' WHERE session_id = ? AND status = 'running'`, sid)
-	}
-	return ids
 }

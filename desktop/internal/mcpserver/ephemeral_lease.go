@@ -1,6 +1,7 @@
 package mcpserver
 
 import (
+	"context"
 	"crypto/rand"
 	"database/sql"
 	"encoding/hex"
@@ -16,6 +17,9 @@ import (
 const ephemeralTokenPrefix = "om_mcp_ephemeral."
 
 type ephemeralLease struct {
+	ctx             context.Context
+	cancel          context.CancelFunc
+	PinnedWorkspace *WorkspaceContextDTO
 	LeaseID         string
 	ProfileID       string
 	EngineName      string
@@ -43,7 +47,7 @@ func (m *Manager) hasActiveEphemeralLeases() bool {
 
 func (m *Manager) clearEphemeralLeases() {
 	m.ephemeralKeys.Range(func(k, _ any) bool {
-		m.ephemeralKeys.Delete(k)
+		m.dropLease(k)
 		return true
 	})
 }
@@ -88,6 +92,11 @@ func (m *Manager) IssueInternalAgentLease(sess *profilemgr.Session, engineName s
 }
 
 func (m *Manager) IssueInternalAgentTurnLease(sess *profilemgr.Session, engineName, agentSessionID, agentTurnID string) (endpointURL, bearerToken, leaseID string, revoke func(), err error) {
+	return m.IssueWorkspaceLease(sess, engineName, agentSessionID, agentTurnID, nil)
+}
+
+// IssueWorkspaceLease 将排队时的选中项绑定到单次调用，其他连接继续读取当前视图。
+func (m *Manager) IssueWorkspaceLease(sess *profilemgr.Session, engineName, agentSessionID, agentTurnID string, workspace *WorkspaceContextDTO) (endpointURL, bearerToken, leaseID string, revoke func(), err error) {
 	if sess == nil || sess.DB == nil {
 		return "", "", "", nil, apperr.New(apperr.CodeMcpProfileInactive, "当前工作空间未就绪")
 	}
@@ -111,21 +120,25 @@ func (m *Manager) IssueInternalAgentTurnLease(sess *profilemgr.Session, engineNa
 		LeaseID: leaseID, ProfileID: profID, EngineName: strings.ToLower(strings.TrimSpace(engineName)),
 		AgentSessionID: strings.TrimSpace(agentSessionID), AgentTurnID: strings.TrimSpace(agentTurnID),
 		TokenHash: HashToken(bearerToken), ShadowClientID: shadowID, EffectiveName: display, CreatedAtUnixMs: now,
-		Client: ClientKeyDTO{
-			ID: shadowID, Name: display, Preset: preset, TokenPrefix: "om_mcp_ephemeral***",
-			AllAccounts: true, AllowedAccountIDs: []string{}, Transport: TransportMCP,
-			AllowOTPPlaintext: false, SendPolicy: SendPolicyApproval, HourlySendLimit: 10,
-			Scopes: []string{
-				ScopeReadMeta, ScopeReadBody, ScopeReadFolders, ScopeReadContacts,
-				ScopeWriteDraft, ScopeSendMail, ScopeUIControl, ScopeReadCalendar, ScopeWriteCalendar,
-			},
-			CreatedAt: now, UpdatedAt: now,
-		},
+		Client: internalAgentClient(shadowID, display, preset, now),
 	}
+	if workspace != nil {
+		if err := workspace.Validate(); err != nil {
+			return "", "", "", nil, err
+		}
+		if workspace.ProfileID != "" && workspace.ProfileID != sess.Meta.ID {
+			return "", "", "", nil, apperr.New(apperr.CodeMcpProfileInactive, "引用来自其他工作空间")
+		}
+		snapshot := *workspace
+		snapshot.References = append([]WorkspaceReference(nil), workspace.References...)
+		lease.PinnedWorkspace = &snapshot
+		lease.Client.automated = workspace.Automated
+	}
+	lease.ctx, lease.cancel = context.WithCancel(sess.Ctx)
 	m.ephemeralKeys.Store(leaseID, lease)
 	port, lErr := m.ensureInternalListener(sess)
 	if lErr != nil {
-		m.ephemeralKeys.Delete(leaseID)
+		m.dropLease(leaseID)
 		return "", "", "", nil, lErr
 	}
 	endpointURL = m.EndpointURL(port)
@@ -138,7 +151,7 @@ func (m *Manager) RevokeInternalAgentLease(leaseID string) {
 	if strings.TrimSpace(leaseID) == "" {
 		return
 	}
-	m.ephemeralKeys.Delete(strings.TrimSpace(leaseID))
+	m.dropLease(strings.TrimSpace(leaseID))
 	sess, _, locked := m.profMgr.InspectActiveState()
 	if locked || sess == nil {
 		m.stopListener()
@@ -149,4 +162,14 @@ func (m *Manager) RevokeInternalAgentLease(leaseID string) {
 		m.stopListener()
 	}
 	m.emitStatusChanged()
+}
+
+func (m *Manager) dropLease(key any) {
+	value, ok := m.ephemeralKeys.LoadAndDelete(key)
+	if !ok {
+		return
+	}
+	if lease, ok := value.(ephemeralLease); ok && lease.cancel != nil {
+		lease.cancel()
+	}
 }

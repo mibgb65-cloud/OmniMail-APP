@@ -1,9 +1,9 @@
+import { Button } from "../ui/button";
 import { useEffect, useId, useRef, useState } from "react";
 import { useI18n } from "../../i18n";
 import { parseBackendError } from "../../services/errorParser";
 import { profileApi } from "../../services/profileApi";
 import type { ProxySettings } from "../../types/settings";
-import { Icon } from "../common/Icon";
 import { NetworkProxyFields } from "./NetworkProxyFields";
 import { NetworkProxyMode } from "./NetworkProxyMode";
 import "./networkProxyCard.css";
@@ -110,55 +110,59 @@ export function NetworkProxyCard({
       aria-labelledby={`${id}-title`}
       data-highlight={focus || undefined}
     >
-      <div className="network-proxy-head">
-        <div className="row" style={{ gap: 8 }}>
-          <Icon name="globe" size={18} />
-          <h3 id={`${id}-title`} tabIndex={-1} ref={heading}>
+      <div className="settings-row">
+        <div className="settings-copy">
+          <h3
+            className="settings-field-title"
+            id={`${id}-title`}
+            tabIndex={-1}
+            ref={heading}
+          >
             {t("networkProxy.title")}
           </h3>
+          <div className="text-xs text-muted">{t("networkProxy.scope")}</div>
         </div>
-        <span className="network-proxy-chip">{t("networkProxy.scope")}</span>
+        <div
+          className="network-proxy-chip"
+          data-detected={system?.systemProxyEnabled || undefined}
+        >
+          {system?.systemProxyEnabled
+            ? t("networkProxy.systemDetected", {
+                address: system.detectedSystemProxy,
+              })
+            : system === null
+              ? t("networkProxy.systemUnknown")
+              : system
+                ? t("networkProxy.systemMissing")
+                : "…"}
+        </div>
       </div>
-      <div
-        className="network-proxy-chip"
-        data-detected={system?.systemProxyEnabled || undefined}
-      >
-        {system?.systemProxyEnabled
-          ? t("networkProxy.systemDetected", {
-              address: system.detectedSystemProxy,
-            })
-          : system === null
-            ? t("networkProxy.systemUnknown")
-            : system
-              ? t("networkProxy.systemMissing")
-              : "…"}
+      <div className="settings-row">
+        <span className="settings-field-title">{t("networkProxy.mode")}</span>
+        <NetworkProxyMode
+          value={draft.proxyMode}
+          disabled={busy !== null}
+          onChange={(proxyMode) => edit({ proxyMode })}
+        />
       </div>
-
-      <NetworkProxyMode
-        value={draft.proxyMode}
-        disabled={busy !== null}
-        onChange={(proxyMode) => edit({ proxyMode })}
-      />
-
       <NetworkProxyFields draft={draft} disabled={busy !== null} edit={edit} />
 
       <div className="network-proxy-actions">
-        <button
-          type="button"
-          className="btn btn-secondary btn-sm"
+        <Button
+          variant="secondary"
+          size="sm"
           disabled={busy !== null || (custom && !draft.proxyAddress)}
           onClick={() => void test()}
         >
           {t(busy === "test" ? "networkProxy.testing" : "networkProxy.test")}
-        </button>
-        <button
-          type="button"
-          className="btn btn-primary btn-sm"
+        </Button>
+        <Button
+          size="sm"
           disabled={busy !== null || !dirty || (custom && !draft.proxyAddress)}
           onClick={() => void save()}
         >
           {t(busy === "save" ? "networkProxy.saving" : "networkProxy.save")}
-        </button>
+        </Button>
       </div>
       {result && (
         <div

@@ -1,3 +1,6 @@
+import { SettingsGroup } from "./SettingsGroup";
+import { SettingDescription } from "./SettingDescription";
+import { Button } from "../ui/button";
 import { useState } from "react";
 import { useI18n } from "../../i18n";
 import { diagnosticApi, parseBackendError } from "../../services/backendClient";
@@ -50,36 +53,22 @@ export function SyncTab({ focusProxy }: { focusProxy?: boolean }) {
   };
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-      <NetworkProxyCard
-        key={workspace.activeProfileId}
-        settings={s}
-        focus={focusProxy}
-        updateSettings={updateProxySettings}
-      />
+    <>
       <div className="settings-card">
-        <div className="row-between">
-          <strong style={{ fontSize: 14 }}>
+        <div className="settings-row">
+          <strong className="settings-section-title">
             {t("settings.syncStrategyHeading")}
           </strong>
-          <button
-            type="button"
-            className="btn btn-primary btn-sm"
-            onClick={triggerSyncAll}
-          >
+          <Button size="sm" onClick={triggerSyncAll}>
             <Icon name="refresh" size={13} /> {t("settings.syncAllNowBtn")}
-          </button>
+          </Button>
         </div>
 
         <div className="settings-row">
-          <div>
-            <div style={{ fontSize: 13, fontWeight: 600 }}>
-              {t("settings.pollIntervalTitle")}
-            </div>
-            <div className="text-xs text-muted">
-              {t("settings.pollIntervalDesc")}
-            </div>
-          </div>
+          <SettingDescription
+            heading={t("settings.pollIntervalTitle")}
+            desc={t("settings.pollIntervalDesc")}
+          />
           <CustomSelect
             value={s.syncIntervalMinutes}
             ariaLabel={t("settings.pollIntervalTitle")}
@@ -100,14 +89,10 @@ export function SyncTab({ focusProxy }: { focusProxy?: boolean }) {
         </div>
 
         <div className="settings-row">
-          <div>
-            <div style={{ fontSize: 13, fontWeight: 600 }}>
-              {t("settings.offlineWindowTitle")}
-            </div>
-            <div className="text-xs text-muted">
-              {t("settings.offlineWindowDesc")}
-            </div>
-          </div>
+          <SettingDescription
+            heading={t("settings.offlineWindowTitle")}
+            desc={t("settings.offlineWindowDesc")}
+          />
           <CustomSelect
             value={s.offlineRetentionDays}
             ariaLabel={t("settings.offlineWindowTitle")}
@@ -131,43 +116,57 @@ export function SyncTab({ focusProxy }: { focusProxy?: boolean }) {
         </div>
       </div>
 
-      <FullHistorySyncCard />
+      <SettingsGroup
+        title={t("settings.proxyGroup")}
+        icon="globe"
+        defaultOpen={focusProxy}
+        summary={
+          s.proxyMode === "system"
+            ? t("settings.proxyInherit")
+            : s.proxyMode === "off"
+              ? t("settings.replyOff")
+              : (s.proxyProtocol ?? "http").toUpperCase()
+        }
+      >
+        <NetworkProxyCard
+          key={workspace.activeProfileId}
+          settings={s}
+          focus={focusProxy}
+          updateSettings={updateProxySettings}
+        />
+      </SettingsGroup>
+      <SettingsGroup title={t("settings.historyGroup")} icon="clock">
+        <FullHistorySyncCard />
+      </SettingsGroup>
 
       <div className="settings-card">
-        <div
-          className="settings-row"
-          style={{ borderTop: "none", paddingTop: 0 }}
-        >
-          <div>
-            <div style={{ fontSize: 13, fontWeight: 600 }}>
-              {t("settings.syncDiagHeading")}
-            </div>
-            <div className="text-xs text-muted">
-              {t("settings.syncDiagDesc")}
-            </div>
-          </div>
-          <div className="row" style={{ gap: 8, flexShrink: 0 }}>
-            <button
-              type="button"
-              className="btn btn-secondary btn-sm"
+        <div className="settings-row">
+          <SettingDescription
+            heading={t("settings.syncDiagHeading")}
+            desc={t("settings.syncDiagDesc")}
+          />
+          <div className="settings-actions">
+            <Button
+              variant="secondary"
+              size="sm"
               onClick={() =>
                 workspace.setOverlay({ type: "diagnostics", accountId: "" })
               }
             >
               {t("settings.openDiagModalBtn")}
-            </button>
-            <button
-              type="button"
-              className="btn btn-secondary btn-sm"
+            </Button>
+            <Button
+              variant="secondary"
+              size="sm"
               disabled={exportingDiag}
               onClick={() => void handleExportDiagnostics()}
             >
               <Icon name="download" size={13} />{" "}
               {t("settings.exportDiagBundleBtn")}
-            </button>
+            </Button>
           </div>
         </div>
       </div>
-    </div>
+    </>
   );
 }

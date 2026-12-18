@@ -1,9 +1,10 @@
-import { useRef, useState } from "react";
+import { Button } from "../../ui/button";
+import { Input } from "../../ui/input";
+import { useRef } from "react";
 import { useI18n } from "../../../i18n";
 import { useApp } from "../../../state/AppContext";
 import { useChatView } from "../../../state/ChatViewContext";
-import { isWailsDesktop } from "../../../state/storageHelpers";
-import { useNativeFileDropSurface } from "../../../state/useNativeFileDropSurface";
+import { useChatFileDrop } from "./useChatFileDrop";
 import { CustomSelect } from "../../common/CustomSelect";
 import { Icon } from "../../common/Icon";
 import { ProviderIcon } from "../../common/ProviderIcon";
@@ -19,12 +20,7 @@ export function ChatComposerCapsule() {
   const { workspace, viewport } = useApp();
   const chat = useChatView();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
-  const [dragOver, setDragOver] = useState(false);
-  const { setDropTargetEl, nativeDragging, clearNativeDrag } =
-    useNativeFileDropSurface("chat-capsule", (payload) => {
-      setDragOver(false);
-      chat.mergeNativeDroppedCapsuleFiles(payload.files);
-    });
+  const drop = useChatFileDrop();
 
   const accountOptions = workspace.accounts.map((acc) => ({
     value: acc.id,
@@ -54,7 +50,8 @@ export function ChatComposerCapsule() {
 
   return (
     <div className="chat-composer-shell">
-      <input
+      <Input
+        variant="plain"
         ref={fileInputRef}
         type="file"
         multiple
@@ -67,29 +64,7 @@ export function ChatComposerCapsule() {
         }}
       />
 
-      <div
-        ref={setDropTargetEl}
-        data-file-drop-target="chat-capsule"
-        className={`chat-composer-capsule${dragOver || nativeDragging ? " is-drag-over" : ""}`}
-        onDragOver={(e) => {
-          if (e.dataTransfer?.types?.includes("Files")) {
-            e.preventDefault();
-            e.dataTransfer.dropEffect = "copy";
-            setDragOver(true);
-          }
-        }}
-        onDragLeave={() => setDragOver(false)}
-        onDrop={(e) => {
-          setDragOver(false);
-          clearNativeDrag();
-          if (e.dataTransfer?.files?.length) {
-            e.preventDefault();
-            if (!isWailsDesktop()) {
-              void chat.uploadCapsuleFiles(e.dataTransfer.files, false);
-            }
-          }
-        }}
-      >
+      <div {...drop}>
         <div className="chat-composer-meta-bar">
           <div className="chat-reply-context">
             <Icon name="reply" size={12} />
@@ -99,7 +74,8 @@ export function ChatComposerCapsule() {
               </span>
             )}
             {chat.newTopicMode ? (
-              <input
+              <Input
+                variant="plain"
                 type="text"
                 className="chat-new-topic-input"
                 value={chat.newTopicSubject}
@@ -117,22 +93,22 @@ export function ChatComposerCapsule() {
           </div>
 
           <div className="row" style={{ gap: 5, flexShrink: 0 }}>
-            <button
-              type="button"
+            <Button
+              variant="plain"
               className={`chat-meta-pill-btn${chat.ccOpen ? " is-active" : ""}`}
               onClick={() => chat.setCcOpen(!chat.ccOpen)}
             >
               {t("chat.ccToggle")}
-            </button>
-            <button
-              type="button"
+            </Button>
+            <Button
+              variant="plain"
               className={`chat-meta-pill-btn${chat.newTopicMode ? " is-active" : ""}`}
               onClick={() => chat.setNewTopicMode(!chat.newTopicMode)}
             >
               {chat.newTopicMode
                 ? t("chat.replyModeToggle")
                 : t("chat.newTopicToggle")}
-            </button>
+            </Button>
             {accountOptions.length > 0 && (
               <CustomSelect
                 compact
@@ -147,8 +123,9 @@ export function ChatComposerCapsule() {
 
         {chat.ccOpen && (
           <div className="chat-composer-cc-row">
-            <span>Cc</span>
-            <input
+            <span>{t("compose.ccLabel")}</span>
+            <Input
+              variant="plain"
               type="text"
               className="chat-cc-input"
               value={chat.ccInput}

@@ -1,3 +1,6 @@
+import { Button } from "../../ui/button";
+import { Input } from "../../ui/input";
+import { Label } from "../../ui/label";
 import { useI18n } from "../../../i18n";
 import type { McpTransport } from "../../../types/mcp";
 import { CustomSelect } from "../../common/CustomSelect";
@@ -34,16 +37,16 @@ export function McpTransportSegmented({
       {(["mcp", "api"] as const).map((item) => {
         const active = transport === item;
         return (
-          <button
+          <Button
+            variant="plain"
             key={item}
-            type="button"
             className={`mcp-transport-seg-btn${active ? " is-active" : ""}`}
             aria-pressed={active}
             disabled={submitting}
             onClick={() => onChange(item)}
           >
             {item === "mcp" ? t("mcp.transportMcp") : t("mcp.transportApi")}
-          </button>
+          </Button>
         );
       })}
     </div>
@@ -92,18 +95,18 @@ export function McpKeyConnectionFields({
             />
           </div>
         )}
-        <label className="mcp-field">
+        <Label className="mcp-field">
           <span className="mcp-field-label">{t("mcp.clientNameLabel")}</span>
-          <input
+          <Input
             type="text"
-            className="input"
+
             value={form.name}
             maxLength={64}
             disabled={submitting}
             placeholder={t("mcp.clientNamePlaceholder")}
             onChange={(e) => onPatch({ name: e.target.value })}
           />
-        </label>
+        </Label>
       </div>
       {!isMcp && (
         <p className="mcp-perm-callout is-info text-xs">

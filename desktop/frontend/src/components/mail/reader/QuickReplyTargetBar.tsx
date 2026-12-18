@@ -1,3 +1,5 @@
+import { Button } from "../../ui/button";
+import { Input } from "../../ui/input";
 import { useEffect, useRef } from "react";
 import { useI18n } from "../../../i18n";
 import { Icon } from "../../common/Icon";
@@ -58,7 +60,8 @@ export function QuickReplyTargetBar({
             <span className="quick-reply-target-label">
               {t("reader.quickReplyTargetLabel")}
             </span>
-            <input
+            <Input
+              variant="plain"
               ref={inputRef}
               type="text"
               className="quick-reply-target-input"
@@ -76,22 +79,24 @@ export function QuickReplyTargetBar({
                 }
               }}
             />
-            <button
-              type="button"
-              className="btn btn-primary btn-sm quick-reply-target-link"
+            <Button
+              variant="default"
+              size="sm"
+              className="quick-reply-target-link"
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => void commitEdit()}
             >
               {t("reader.quickReplyTargetConfirm")}
-            </button>
-            <button
-              type="button"
-              className="btn btn-ghost btn-sm quick-reply-target-link"
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="quick-reply-target-link"
               onMouseDown={(e) => e.preventDefault()}
               onClick={cancelEdit}
             >
               {t("reader.quickReplyTargetCancel")}
-            </button>
+            </Button>
           </div>
           {editError && (
             <div className="quick-reply-target-error" role="alert">
@@ -117,22 +122,24 @@ export function QuickReplyTargetBar({
             <span>{warnMessage}</span>
           </span>
           <span className="quick-reply-target-actions">
-            <button
-              type="button"
-              className="btn btn-secondary btn-sm quick-reply-target-link"
+            <Button
+              variant="secondary"
+              size="sm"
+              className="quick-reply-target-link"
               onMouseDown={(e) => e.preventDefault()}
               onClick={startEdit}
             >
               {t("reader.quickReplyFillRecipientBtn")}
-            </button>
-            <button
-              type="button"
-              className="btn btn-ghost btn-sm quick-reply-target-link"
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="quick-reply-target-link"
               onMouseDown={(e) => e.preventDefault()}
               onClick={onOpenFullCompose}
             >
               {t("reader.quickReplyOpenFullBtn")}
-            </button>
+            </Button>
           </span>
         </div>
       </div>
@@ -162,24 +169,26 @@ export function QuickReplyTargetBar({
       </div>
       <div className="quick-reply-target-actions">
         {canReset && (
-          <button
-            type="button"
-            className="btn btn-ghost btn-sm quick-reply-target-link"
+          <Button
+            variant="ghost"
+            size="sm"
+            className="quick-reply-target-link"
             onMouseDown={(e) => e.preventDefault()}
             onClick={resetTarget}
           >
             {t("reader.quickReplyTargetReset")}
-          </button>
+          </Button>
         )}
-        <button
-          type="button"
-          className="btn btn-ghost btn-sm quick-reply-target-link"
+        <Button
+          variant="ghost"
+          size="sm"
+          className="quick-reply-target-link"
           aria-label={t("reader.quickReplyEditTargetAria")}
           onMouseDown={(e) => e.preventDefault()}
           onClick={startEdit}
         >
           {t("reader.quickReplyEditTargetBtn")}
-        </button>
+        </Button>
       </div>
     </div>
   );

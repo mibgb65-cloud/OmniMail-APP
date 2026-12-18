@@ -1,3 +1,6 @@
+import { Button } from "../ui/button";
+import { Input } from "../ui/input";
+import { Label } from "../ui/label";
 import { useState } from "react";
 import { useI18n } from "../../i18n";
 import { useApp } from "../../state/AppContext";
@@ -53,30 +56,26 @@ export function AdvancedSearchModal() {
       onClose={() => workspace.setOverlay({ type: "none" })}
       footer={
         <>
-          <button type="button" className="btn btn-ghost" onClick={reset}>
+          <Button variant="ghost" onClick={reset}>
             {t("overlays.advResetAllBtn")}
-          </button>
+          </Button>
           <div className="row">
-            <button
-              type="button"
-              className="btn btn-secondary"
+            <Button
+              variant="secondary"
               onClick={() => workspace.setOverlay({ type: "none" })}
             >
               {t("common.cancel")}
-            </button>
-            <button type="button" className="btn btn-primary" onClick={apply}>
-              {t("overlays.advSearchNowBtn")}
-            </button>
+            </Button>
+            <Button onClick={apply}>{t("overlays.advSearchNowBtn")}</Button>
           </div>
         </>
       }
     >
       <div>
-        <label className="text-xs text-muted">
+        <Label className="text-xs text-muted">
           {t("overlays.advFromLabel")}
-        </label>
-        <input
-          className="input"
+        </Label>
+        <Input
           style={{ marginTop: 4 }}
           value={from}
           onChange={(e) => setFrom(e.target.value)}
@@ -85,11 +84,10 @@ export function AdvancedSearchModal() {
       </div>
 
       <div>
-        <label className="text-xs text-muted">
+        <Label className="text-xs text-muted">
           {t("overlays.advSubjectLabel")}
-        </label>
-        <input
-          className="input"
+        </Label>
+        <Input
           style={{ marginTop: 4 }}
           value={subject}
           onChange={(e) => setSubject(e.target.value)}
@@ -99,9 +97,9 @@ export function AdvancedSearchModal() {
 
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
         <div>
-          <label className="text-xs text-muted">
+          <Label className="text-xs text-muted">
             {t("overlays.advAccountScopeLabel")}
-          </label>
+          </Label>
           <CustomSelect
             fullWidth
             showSublabelInTrigger
@@ -122,9 +120,9 @@ export function AdvancedSearchModal() {
           />
         </div>
         <div>
-          <label className="text-xs text-muted">
+          <Label className="text-xs text-muted">
             {t("overlays.advDateRangeLabel")}
-          </label>
+          </Label>
           <CustomSelect
             fullWidth
             style={{ marginTop: 4 }}

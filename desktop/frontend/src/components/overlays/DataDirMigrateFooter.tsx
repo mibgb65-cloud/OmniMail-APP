@@ -1,3 +1,4 @@
+import { Button } from "../ui/button";
 import { useI18n } from "../../i18n";
 import {
   AsyncActionButton,
@@ -26,25 +27,20 @@ export function DataDirMigrateFooter({
   if (done) {
     return (
       <>
-        <button type="button" className="btn btn-secondary" onClick={onBack}>
+        <Button variant="secondary" onClick={onBack}>
           {t("overlays.migrateRestartLaterBtn")}
-        </button>
-        <button type="button" className="btn btn-primary" onClick={onRestart}>
+        </Button>
+        <Button onClick={onRestart}>
           <Icon name="refresh" size={14} /> {t("overlays.migrateRestartNowBtn")}
-        </button>
+        </Button>
       </>
     );
   }
   return (
     <>
-      <button
-        type="button"
-        className="btn btn-secondary"
-        disabled={busyOrDone}
-        onClick={onBack}
-      >
+      <Button variant="secondary" disabled={busyOrDone} onClick={onBack}>
         {t("common.cancel")}
-      </button>
+      </Button>
       <AsyncActionButton
         status={status}
         disabled={!checkValid}

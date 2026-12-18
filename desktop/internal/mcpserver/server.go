@@ -12,12 +12,18 @@ import (
 	"omnimail/internal/apperr"
 	"omnimail/internal/config"
 	"omnimail/internal/events"
+	"omnimail/internal/musemail"
+	"omnimail/internal/oauth"
 	"omnimail/internal/outbox"
 	"omnimail/internal/profilemgr"
+	"omnimail/internal/workbuddymail"
 )
 
 type Manager struct {
 	mu            sync.Mutex
+	mailTokens    *oauth.TokenManager
+	museMail      *musemail.Manager
+	workBuddyMail *workbuddymail.Manager
 	bgWG          sync.WaitGroup
 	profMgr       *profilemgr.Manager
 	scheduler     *outbox.Scheduler
@@ -40,18 +46,6 @@ type Manager struct {
 
 func NewManager(profMgr *profilemgr.Manager, scheduler *outbox.Scheduler, bus *events.Bus) *Manager {
 	return &Manager{profMgr: profMgr, scheduler: scheduler, bus: bus}
-}
-
-func (m *Manager) SetWindowWakeCallback(fn func()) {
-	m.mu.Lock()
-	m.wakeWindowFn = fn
-	m.mu.Unlock()
-}
-
-func (m *Manager) SetNotificationCallback(fn func(title, subtitle string)) {
-	m.mu.Lock()
-	m.notifyFn = fn
-	m.mu.Unlock()
 }
 
 func (m *Manager) EndpointURL(port int) string {
@@ -179,7 +173,7 @@ func (m *Manager) bindListenerLocked(sess *profilemgr.Session, addr string, requ
 	srv := &http.Server{
 		Addr: addr, Handler: m.buildHTTPHandler(actualPort),
 		ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 15 * time.Second,
-		WriteTimeout: 30 * time.Second, IdleTimeout: 60 * time.Second,
+		WriteTimeout: 3 * time.Minute, IdleTimeout: 60 * time.Second,
 	}
 	m.listener, m.srv, m.boundPort, m.internalOnly, m.running = ln, srv, actualPort, internalOnly, true
 	m.lastErr, m.lastErrCode = "", ""

@@ -1,183 +1,140 @@
 import { useI18n } from "../../i18n";
 import { useApp } from "../../state/AppContext";
 import { useOptionalChatView } from "../../state/ChatViewContext";
-import { CustomSelect } from "../common/CustomSelect";
-import { Icon } from "../common/Icon";
+import { SettingsChoice } from "./SettingsChoice";
+import { SettingsGroup } from "./SettingsGroup";
 
-const THEME_OPTIONS = [
-  ["light", "sun", "settings.themeLight"],
-  ["dark", "moon", "settings.themeDark"],
-  ["system", "sliders", "settings.themeSystem"],
-] as const;
-
-const DARK_HTML_OPTIONS = [
-  ["adaptive", "moon", "reader.htmlThemeAdaptive"],
-  ["paper", "sun", "reader.htmlThemePaper"],
-] as const;
-
-const MAIL_LIST_STYLE_OPTIONS = [
-  ["card", "folder", "settings.mailListStyleCard"],
-  ["divider", "listBullet", "settings.mailListStyleDivider"],
+const languages = [
+  { value: "zh-CN", lang: "zh-CN", label: "简体中文" },
+  { value: "en-US", lang: "en-US", label: "English" },
 ] as const;
 
 export function AppearanceCard() {
   const { workspace } = useApp();
+  const { settings: s, updateSettings } = workspace;
   const chatView = useOptionalChatView();
   const { t } = useI18n();
-  const s = workspace.settings;
-  const defMailView = chatView?.defaultViewMode ?? "list";
-
+  const style = s.mailListStyle ?? "card";
+  const styleLabel = t(
+    style === "card"
+      ? "settings.mailListStyleCard"
+      : "settings.mailListStyleDivider",
+  );
+  const densityLabel = t(
+    s.density === "compact"
+      ? "settings.densityCompact"
+      : "settings.densityComfortable",
+  );
   return (
-    <div className="settings-card">
-      <strong style={{ fontSize: 14 }}>
-        {t("settings.appearanceSection")}
-      </strong>
-      {chatView && (
-        <div className="settings-row">
-          <div>
-            <div style={{ fontSize: 13, fontWeight: 600 }}>
-              {t("chat.defaultViewTitle")}
-            </div>
-            <div className="text-xs text-muted">
-              {t("chat.defaultViewDesc")}
-            </div>
-          </div>
-          <div className="row" style={{ gap: 6, flexShrink: 0 }}>
-            <button
-              type="button"
-              className={`btn btn-sm ${defMailView === "list" ? "btn-primary" : "btn-secondary"}`}
-              onClick={() => chatView.setDefaultViewMode("list")}
-            >
-              <Icon name="listBullet" size={13} /> {t("chat.defaultViewList")}
-            </button>
-            <button
-              type="button"
-              className={`btn btn-sm ${defMailView === "chat" ? "btn-primary" : "btn-secondary"}`}
-              onClick={() => chatView.setDefaultViewMode("chat")}
-            >
-              <Icon name="chatBubble" size={13} /> {t("chat.defaultViewChat")}
-            </button>
-          </div>
-        </div>
-      )}
-      <div className="settings-row">
-        <div>
-          <div style={{ fontSize: 13, fontWeight: 600 }}>
-            {t("settings.themeTitle")}
-          </div>
-          <div className="text-xs text-muted">{t("settings.themeDesc")}</div>
-        </div>
-        <div className="row" style={{ gap: 6, flexShrink: 0 }}>
-          {THEME_OPTIONS.map(([val, icon, labelKey]) => (
-            <button
-              key={val}
-              type="button"
-              className={`btn btn-sm ${s.themePreference === val ? "btn-primary" : "btn-secondary"}`}
-              onClick={() => workspace.updateSettings({ themePreference: val })}
-            >
-              <Icon name={icon} size={13} /> {t(labelKey)}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <div className="settings-row">
-        <div>
-          <div style={{ fontSize: 13, fontWeight: 600 }}>
-            {t("settings.darkHtmlModeTitle")}
-          </div>
-          <div className="text-xs text-muted">
-            {t("settings.darkHtmlModeDesc")}
-          </div>
-        </div>
-        <div className="row" style={{ gap: 6, flexShrink: 0 }}>
-          {DARK_HTML_OPTIONS.map(([val, icon, labelKey]) => {
-            const active = (s.darkHtmlMode ?? "adaptive") === val;
-            return (
-              <button
-                key={val}
-                type="button"
-                className={`btn btn-sm ${active ? "btn-primary" : "btn-secondary"}`}
-                onClick={() => workspace.updateSettings({ darkHtmlMode: val })}
-              >
-                <Icon name={icon} size={13} /> {t(labelKey)}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      <div className="settings-row">
-        <div>
-          <div style={{ fontSize: 13, fontWeight: 600 }}>
-            {t("settings.languageTitle")}
-          </div>
-          <div className="text-xs text-muted">{t("settings.languageDesc")}</div>
-        </div>
-        <CustomSelect
+    <>
+      <div className="settings-card">
+        <SettingsChoice
+          title={t("settings.languageTitle")}
           value={s.language}
-          ariaLabel={t("settings.languageAria")}
-          options={[
+          choices={languages}
+          onChange={(language) => updateSettings({ language })}
+        />
+        <SettingsChoice
+          title={t("settings.themeTitle")}
+          className="settings-theme-options"
+          value={s.themePreference}
+          choices={[
+            { value: "light", icon: "sun", label: t("settings.themeLight") },
+            { value: "dark", icon: "moon", label: t("settings.themeDark") },
             {
-              value: "zh-CN",
-              label: "简体中文",
-              hint: t("settings.defaultHint"),
+              value: "system",
+              icon: "sliders",
+              label: t("settings.themeSystem"),
             },
-            { value: "en-US", label: "English (US)" },
           ]}
-          onChange={(val) =>
-            workspace.updateSettings({ language: val as "zh-CN" | "en-US" })
-          }
+          onChange={(themePreference) => updateSettings({ themePreference })}
+        />
+        <SettingsChoice
+          title={t("settings.cornerRadius")}
+          className="settings-radius-options"
+          value={s.cornerRadius ?? "medium"}
+          choices={[
+            { value: "small", label: t("settings.radiusSmall") },
+            { value: "medium", label: t("settings.radiusMedium") },
+            { value: "large", label: t("settings.radiusLarge") },
+          ]}
+          onChange={(cornerRadius) => updateSettings({ cornerRadius })}
         />
       </div>
-
-      <div className="settings-row">
-        <div>
-          <div style={{ fontSize: 13, fontWeight: 600 }}>
-            {t("settings.mailListStyleTitle")}
-          </div>
-          <div className="text-xs text-muted">
-            {t("settings.mailListStyleDesc")}
-          </div>
-        </div>
-        <div className="row" style={{ gap: 6, flexShrink: 0 }}>
-          {MAIL_LIST_STYLE_OPTIONS.map(([val, icon, labelKey]) => {
-            const active = (s.mailListStyle ?? "card") === val;
-            return (
-              <button
-                key={val}
-                type="button"
-                className={`btn btn-sm ${active ? "btn-primary" : "btn-secondary"}`}
-                onClick={() => workspace.updateSettings({ mailListStyle: val })}
-              >
-                <Icon name={icon} size={13} /> {t(labelKey)}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      <div className="settings-row">
-        <div>
-          <div style={{ fontSize: 13, fontWeight: 600 }}>
-            {t("settings.densityTitle")}
-          </div>
-          <div className="text-xs text-muted">{t("settings.densityDesc")}</div>
-        </div>
-        <CustomSelect
+      <SettingsGroup
+        title={t("settings.appearanceSection")}
+        icon="listBullet"
+        summary={[styleLabel, densityLabel].join(" · ")}
+      >
+        {chatView && (
+          <SettingsChoice
+            title={t("chat.defaultViewTitle")}
+            value={chatView.defaultViewMode ?? "list"}
+            choices={[
+              {
+                value: "list",
+                label: t("chat.defaultViewList"),
+                icon: "listBullet",
+              },
+              {
+                value: "chat",
+                label: t("chat.defaultViewChat"),
+                icon: "chatBubble",
+              },
+            ]}
+            onChange={chatView.setDefaultViewMode}
+          />
+        )}
+        <SettingsChoice
+          title={t("settings.spamTrashPosition")}
+          value={s.spamTrashPosition ?? "archive"}
+          choices={[
+            { value: "archive", label: t("settings.belowArchive") },
+            { value: "bottom", label: t("settings.sidebarBottom") },
+          ]}
+          onChange={(spamTrashPosition) =>
+            updateSettings({ spamTrashPosition })
+          }
+        />
+        <SettingsChoice
+          title={t("settings.mailListStyleTitle")}
+          value={style}
+          choices={[
+            { value: "card", label: t("settings.mailListStyleCard") },
+            { value: "divider", label: t("settings.mailListStyleDivider") },
+          ]}
+          onChange={(mailListStyle) => updateSettings({ mailListStyle })}
+        />
+        <SettingsChoice
+          title={t("settings.threadOrder")}
+          value={s.threadOrder ?? "desc"}
+          choices={[
+            { value: "desc", label: t("settings.newestFirst") },
+            { value: "asc", label: t("settings.oldestFirst") },
+          ]}
+          onChange={(threadOrder) => updateSettings({ threadOrder })}
+        />
+        <SettingsChoice
+          title={t("settings.densityTitle")}
+          desc={t("settings.densityDesc")}
           value={s.density}
-          ariaLabel={t("settings.densityAria")}
-          options={[
+          choices={[
             { value: "comfortable", label: t("settings.densityComfortable") },
             { value: "compact", label: t("settings.densityCompact") },
           ]}
-          onChange={(val) =>
-            workspace.updateSettings({
-              density: val as "comfortable" | "compact",
-            })
-          }
+          onChange={(density) => updateSettings({ density })}
         />
-      </div>
-    </div>
+        <SettingsChoice
+          title={t("settings.darkHtmlModeTitle")}
+          desc={t("settings.darkHtmlModeDesc")}
+          value={s.darkHtmlMode ?? "adaptive"}
+          choices={[
+            { value: "adaptive", label: t("reader.htmlThemeAdaptive") },
+            { value: "paper", label: t("reader.htmlThemePaper") },
+          ]}
+          onChange={(darkHtmlMode) => updateSettings({ darkHtmlMode })}
+        />
+      </SettingsGroup>
+    </>
   );
 }

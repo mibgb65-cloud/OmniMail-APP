@@ -1,3 +1,4 @@
+import { Button } from "../ui/button";
 import { useLayoutEffect, useRef } from "react";
 import { useI18n } from "../../i18n";
 import { Icon } from "../common/Icon";
@@ -150,41 +151,34 @@ export function ComposeInlineAiPreview({
         ) : (
           <div className="cia-preview-actions">
             <div className="cia-preview-actions-left">
-              <button
-                type="button"
-                className="btn btn-primary btn-sm"
-                onClick={onReplace}
-              >
+              <Button size="sm" onClick={onReplace}>
                 <Icon name="check" size={12} />
                 <span>{t("compose.replaceCurrentBodyBtn")}</span>
-              </button>
-              <button
-                type="button"
-                className="btn btn-sm cia-append-btn"
+              </Button>
+              <Button
+                variant="base"
+                size="sm"
+                className="cia-append-btn"
                 onClick={onAppend}
               >
                 <Icon name="plus" size={12} />
                 <span>{t("compose.appendToEndBtn")}</span>
-              </button>
+              </Button>
               {canRegenerate && (
-                <button
-                  type="button"
-                  className="btn btn-secondary btn-sm"
-                  onClick={onRegenerate}
-                >
+                <Button variant="secondary" size="sm" onClick={onRegenerate}>
                   <Icon name="refresh" size={12} />
                   <span>{t("compose.regenerateBtn")}</span>
-                </button>
+                </Button>
               )}
             </div>
-            <button
-              type="button"
+            <Button
+              variant="plain"
               className="cia-discard-btn"
               onClick={onDiscard}
             >
               <Icon name="x" size={12} />
               <span>{t("compose.discardAiBtn")}</span>
-            </button>
+            </Button>
           </div>
         )}
       </div>

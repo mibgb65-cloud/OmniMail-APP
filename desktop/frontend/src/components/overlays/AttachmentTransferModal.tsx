@@ -1,3 +1,5 @@
+import { Badge } from "../ui/badge";
+import { Button } from "../ui/button";
 import { Events } from "@wailsio/runtime";
 import { useEffect, useState } from "react";
 import { useI18n } from "../../i18n";
@@ -42,13 +44,9 @@ export function AttachmentTransferModal({
           <span className="text-xs text-muted">
             {t("overlays.attMaxSendLimitHint")}
           </span>
-          <button
-            type="button"
-            className="btn btn-primary"
-            onClick={() => workspace.setOverlay({ type: "none" })}
-          >
+          <Button onClick={() => workspace.setOverlay({ type: "none" })}>
             {t("common.done")}
-          </button>
+          </Button>
         </>
       }
     >
@@ -63,13 +61,11 @@ export function AttachmentTransferModal({
           <div key={att.id} className="settings-card">
             <div className="row-between">
               <strong className="truncate">{att.name}</strong>
-              <span
-                className={`pill ${att.status === "ready" ? "pill-success" : "pill-warning"}`}
-              >
+              <Badge variant={att.status === "ready" ? "success" : "warning"}>
                 {att.status === "ready"
                   ? t("overlays.attReadyBadge")
                   : `${pct}%`}
-              </span>
+              </Badge>
             </div>
             <div className="storage-bar">
               <div
@@ -82,9 +78,9 @@ export function AttachmentTransferModal({
             <div className="row-between">
               <span className="text-xs text-muted">{att.sizeText}</span>
               {att.status !== "ready" && (
-                <button
-                  type="button"
-                  className="btn btn-secondary btn-sm"
+                <Button
+                  variant="secondary"
+                  size="sm"
                   onClick={() =>
                     void mailApi
                       .downloadAttachment(att.id)
@@ -99,7 +95,7 @@ export function AttachmentTransferModal({
                   }
                 >
                   {t("overlays.attConfirmDownloadBtn")}
-                </button>
+                </Button>
               )}
             </div>
           </div>

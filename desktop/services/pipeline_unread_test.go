@@ -18,7 +18,7 @@ type ruleReadHook struct {
 	read bool
 }
 
-func (h ruleReadHook) BeforeMessageInsert(_ *sql.Tx, _, _ string, _ *mailproto.ParsedEmail, _ string) syncer.PreIngestDecision {
+func (h ruleReadHook) BeforeMessageInsert(_ *sql.Tx, _, _ string, _ *mailproto.ParsedEmail, _ string, _ syncer.IngestSource) syncer.PreIngestDecision {
 	return syncer.PreIngestDecision{MarkRead: h.read}
 }
 

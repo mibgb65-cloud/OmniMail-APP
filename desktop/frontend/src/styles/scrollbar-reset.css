@@ -1,21 +1,33 @@
-/* 隐藏绘制和占位，不改变任何元素的 overflow 或滚动输入。 */
-* {
+/* 独立列表、文本域和可编辑区域由浏览器按溢出情况显示滚动条。 */
+:where(*) {
+  scrollbar-width: thin;
+  scrollbar-color: var(--overlay-scrollbar-thumb, #9ca7b5) transparent;
+}
+
+:where(*:hover, *:focus-within) {
+  scrollbar-color: var(--overlay-scrollbar-thumb-hover, #738195) transparent;
+}
+
+/* 共享视口自带悬浮滑块，避免重复占用内容宽度。 */
+.fade-scroll-viewport {
   scrollbar-width: none;
-  -ms-overflow-style: none;
 }
 
-*::-webkit-scrollbar {
-  display: none;
-  width: 0;
-  height: 0;
-}
-
-:host {
-  scrollbar-width: none;
-}
-
-:host::-webkit-scrollbar {
-  display: none;
-  width: 0;
-  height: 0;
+@supports not (scrollbar-width: thin) {
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--overlay-scrollbar-thumb);
+    border-radius: 8px;
+    border: 1px solid transparent;
+    background-clip: padding-box;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background-color: var(--overlay-scrollbar-thumb-hover);
+  }
+  .fade-scroll-viewport::-webkit-scrollbar {
+    display: none;
+  }
 }

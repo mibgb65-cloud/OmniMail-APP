@@ -38,11 +38,12 @@ export function countForFolder(
   folder: FolderId,
   folderCounts?: Record<string, number>,
 ): number {
+  if (["sent", "archive", "spam", "trash"].includes(folder)) return 0;
   if (isWailsDesktop() && folderCounts) {
     return folderCounts[folder] ?? 0;
   }
-  if (folder === "inbox") {
-    return mails.filter((m) => m.folder === "inbox" && m.unread).length;
+  if (folder === "inbox" || folder.startsWith("imap:")) {
+    return mails.filter((m) => m.folder === folder && m.unread).length;
   }
   if (folder === "starred") {
     return mails.filter((m) => m.starred && m.folder !== "trash").length;

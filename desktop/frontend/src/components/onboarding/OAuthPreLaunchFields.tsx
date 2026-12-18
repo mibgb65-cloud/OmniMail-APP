@@ -1,3 +1,6 @@
+import { Button } from "../ui/button";
+import { Input } from "../ui/input";
+import { Label } from "../ui/label";
 import { useI18n } from "../../i18n";
 import {
   validProxyDraft,
@@ -41,10 +44,10 @@ export function OAuthPrimaryConnectButton({
           ? "onboarding.reopenBrowser"
           : "networkProxy.accountStartOAuth";
   return (
-    <button
+    <Button
       type={confirmMailbox ? "submit" : "button"}
       form={confirmMailbox ? mailboxFormId : undefined}
-      className="btn btn-primary pcm-btn-connect"
+      className="pcm-btn-connect"
       disabled={
         verifying || (!accountId && (!validProxyDraft(proxy) || !emailReady))
       }
@@ -59,7 +62,7 @@ export function OAuthPrimaryConnectButton({
         size={14}
       />
       <span>{t(labelKey)}</span>
-    </button>
+    </Button>
   );
 }
 
@@ -86,7 +89,7 @@ export function OAuthPreLaunchFields({
   return (
     <>
       {showEmailField && (
-        <label className="pcm-field">
+        <Label className="pcm-field">
           <span className="pcm-label">
             {t(
               requiresEmail
@@ -94,15 +97,14 @@ export function OAuthPreLaunchFields({
                 : "networkProxy.accountOAuthAddress",
             )}
           </span>
-          <input
-            className="input"
+          <Input
             type="email"
             maxLength={160}
             placeholder={emailPlaceholder}
             value={email}
             onChange={(e) => onEmailChange(e.target.value)}
           />
-        </label>
+        </Label>
       )}
       <AccountProxyCollapsible
         value={proxy}

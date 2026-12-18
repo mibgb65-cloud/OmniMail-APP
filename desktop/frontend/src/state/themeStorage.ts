@@ -69,6 +69,7 @@ export function persistLocalTheme(pref: ThemePreference, resolved: ThemeMode) {
 }
 
 let persistDebounceTimer = 0;
+let pendingPatch: Partial<AppSettings> = {};
 
 export function scheduleSettingsPersist(
   merged: AppSettings,
@@ -76,12 +77,15 @@ export function scheduleSettingsPersist(
 ) {
   persistLocalLanguage(merged.language);
   persistLocalDarkHtmlMode(merged.darkHtmlMode ?? "adaptive");
+  pendingPatch = { ...pendingPatch, ...persistPatch };
   window.clearTimeout(persistDebounceTimer);
   persistDebounceTimer = window.setTimeout(() => {
     persistLocalTheme(merged.themePreference, merged.theme);
     persistLocalLanguage(merged.language);
     persistLocalDarkHtmlMode(merged.darkHtmlMode ?? "adaptive");
-    void profileApi.updateAppSettings(persistPatch).catch(() => undefined);
+    const changes = pendingPatch;
+    pendingPatch = {};
+    void profileApi.updateAppSettings(changes).catch(() => undefined);
     void syncDesktopPreferences(merged);
   }, 220);
 }
@@ -107,7 +111,9 @@ export function resolveThemeOrigin(): { x: number; y: number } {
   if (Date.now() - lastPointer.ts < 900) {
     return { x: lastPointer.x, y: lastPointer.y };
   }
-  const seg = document.querySelector(".theme-segmented");
+  const seg =
+    document.querySelector(".settings-theme-options") ??
+    document.querySelector(".topbar-settings-btn");
   if (seg) {
     const r = seg.getBoundingClientRect();
     return { x: r.left + r.width / 2, y: r.top + r.height / 2 };

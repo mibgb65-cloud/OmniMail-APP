@@ -1,5 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <style>
+    #flight:target ~ rect, #tile:target ~ g { display: none; }
+  </style>
+  <view id="flight" viewBox="0 0 128 128" />
+  <view id="tile" viewBox="0 0 128 128" />
   <defs>
     <linearGradient id="om-dark-tile" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0%" stop-color="#1B2436" />

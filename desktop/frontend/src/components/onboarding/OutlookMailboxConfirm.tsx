@@ -1,3 +1,5 @@
+import { Input } from "../ui/input";
+import { Label } from "../ui/label";
 import { useI18n } from "../../i18n";
 
 export function OutlookMailboxConfirm({
@@ -22,13 +24,13 @@ export function OutlookMailboxConfirm({
         if (typeof email === "string" && email.trim()) onConfirm(email.trim());
       }}
     >
-      <label className="pcm-label" htmlFor={inputId}>
+      <Label className="pcm-label" htmlFor={inputId}>
         {t("onboarding.oauthOutlookMailboxLabel")}
-      </label>
-      <input
+      </Label>
+      <Input
         id={inputId}
         name="outlookEmail"
-        className="input"
+
         type="email"
         defaultValue={initialEmail}
         maxLength={160}

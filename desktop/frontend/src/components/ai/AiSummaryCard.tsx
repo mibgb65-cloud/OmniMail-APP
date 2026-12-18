@@ -1,3 +1,5 @@
+import { Badge } from "../ui/badge";
+import { Button } from "../ui/button";
 import { useI18n } from "../../i18n";
 import { useApp } from "../../state/AppContext";
 import type { AiMailInsight } from "../../types/workspace";
@@ -29,61 +31,57 @@ export function AiSummaryCard({
 
   return (
     <section className="ai-card" aria-label={t("ai.emailSummary")}>
-      <div className="ai-card-head">
-        <span>
-          {t(
-            ready && foreignLanguage
-              ? "ai.foreignEmailSummary"
-              : "ai.emailSummary",
-          )}
-        </span>
-        {foreignLanguage && (
-          <span className="pill pill-ai">
-            {languageCode(foreignLanguage)} → {languageCode(uiLanguage)}
-          </span>
-        )}
-      </div>
       {ready ? (
         <>
-          {insight.summaryTitle && (
-            <strong className="ai-card-text">{insight.summaryTitle}</strong>
-          )}
-          <p className="ai-card-text">{insight.summary}</p>
+          <div className="reader-summary-copy">
+            {foreignLanguage && (
+              <Badge variant="ai">
+                {languageCode(foreignLanguage)} → {languageCode(uiLanguage)}
+              </Badge>
+            )}
+            <p className="ai-card-text">{insight.summary}</p>
+          </div>
           {deadlines.length > 0 && (
-            <div className="ai-card-head">{t("ai.keyDatesAndTasks")}</div>
-          )}
-          {deadlines.map((item, index) => (
-            <div key={index} className="ai-deadline-row ai-summary-deadline">
-              {item.label && (
-                <span className="ai-deadline-label">{item.label}</span>
-              )}
-              {item.timeText && (
-                <strong
-                  className="ai-deadline-time"
-                  data-urgent={item.urgent ? "true" : undefined}
+            <div
+              className="reader-deadlines"
+              role="list"
+              aria-label={t("ai.keyDatesAndTasks")}
+            >
+              {deadlines.map((item, index) => (
+                <div
+                  key={index}
+                  role="listitem"
+                  className="ai-deadline-row ai-summary-deadline"
                 >
-                  {item.timeText}
-                </strong>
-              )}
+                  {item.label && (
+                    <span className="ai-deadline-label">{item.label}</span>
+                  )}
+                  {item.timeText && (
+                    <strong
+                      className="ai-deadline-time"
+                      data-urgent={item.urgent ? "true" : undefined}
+                    >
+                      {item.timeText}
+                    </strong>
+                  )}
+                </div>
+              ))}
             </div>
-          ))}
-          {insight.cached && (
-            <span className="text-xs text-muted">{t("ai.cachedZeroCost")}</span>
           )}
         </>
       ) : (
         <>
           <p className="ai-card-text">{t("ai.summaryIntro")}</p>
-          <button
-            type="button"
-            className="btn btn-primary btn-sm"
+          <Button
+            style={{ alignSelf: "flex-start" }}
+            size="sm"
             disabled={busy}
             onClick={() =>
               requestAiAction(summarizeLabel, summaryAction(source))
             }
           >
             {summarizeLabel}
-          </button>
+          </Button>
         </>
       )}
     </section>

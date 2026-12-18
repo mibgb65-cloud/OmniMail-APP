@@ -7,57 +7,49 @@ export const updater = {
   chipLaptopHasUpdate: "Update",
   chipDownloadingWide: "Downloading {percent}%{speedPart}",
   chipDownloadingSpeedPart: " · {speed}",
-  chipVerifyingWide: "Verifying SHA-256…",
-  chipReadyWide: "Verified · Click to restart",
+  chipVerifyingWide: "Verifying update…",
+  chipReadyWide: "Restart to update",
   chipReadyLaptop: "Restart to update",
-  chipInstallingWide: "Updating & restarting…",
+  chipInstallingWide: "Updating and restarting…",
   chipInstallingLaptop: "Updating…",
-  chipErrorWide: "Update error · Retry",
+  chipErrorWide: "Update failed",
   chipErrorLaptop: "Retry",
-  chipTooltipAvailable: "New version {version} available · Click to update",
-  chipTooltipDownloading:
-    "Downloading {version} ({percent}%) · Click for details",
-  chipTooltipVerifying: "Verifying SHA-256 package integrity…",
-  chipTooltipReady:
-    "{version} passed SHA-256 check · Click to silently restart",
+  chipTooltipAvailable: "See what’s new in {version}",
+  chipTooltipDownloading: "Downloading {version} ({percent}%)",
+  chipTooltipVerifying: "Checking the downloaded file…",
+  chipTooltipReady: "Restart OmniMail to update to {version}",
   chipTooltipError: "Update failed: {error}",
 
   popHeading: "Update Available",
   popCurrentLabel: "Current",
   popSizeLabel: "Package Size",
-  popVerifyLabel: "Integrity",
-  popVerifyValue: "SHA-256 Verified",
-  popHighlightsTitle: "What's New",
-  popHighlightsFallback:
-    "Includes experience improvements, protocol reliability, and security fixes",
+  popHighlightsTitle: "What’s new",
   popSilentHint:
-    "Downloads and verifies in the background, then upgrades silently and restarts automatically without wizard prompts",
+    "OmniMail will restart automatically to install the update after download.",
   popComposeHoldHint:
-    "Open compose draft detected — OmniMail will wait for your confirmation before restarting",
+    "You’re writing a message. OmniMail will wait for your confirmation before restarting.",
   popSkipBtn: "Skip version",
-  popFullNotesBtn: "Full notes",
-  popSilentUpdateBtn: "One-Click Silent Update",
+  popFullNotesBtn: "Release notes",
+  popSilentUpdateBtn: "Download update",
   popCancelDownloadBtn: "Cancel download",
-  popSilentRestartBtn: "Silent Restart Now",
+  popSilentRestartBtn: "Restart now",
   popRetryDownloadBtn: "Retry Download",
   popOpenFolderBtn: "Open folder",
   popDownloadingStage: "Downloading installer in background… {percent}%",
-  popVerifyingStage: "Matching SHA256SUMS.txt digest…",
-  popReadyStage: "SHA-256 verified — ready to silently upgrade and restart",
-  popInstallingStage: "Launching silent installer and closing cleanly…",
+  popVerifyingStage: "Verifying the installer…",
+  popReadyStage: "Update ready. Restart to install.",
+  popInstallingStage: "Installing the update. OmniMail will restart shortly…",
 
   toastReadyAutoRestartTitle:
-    "{version} verified — restarting silently in 3s to finish update",
-  toastReadyAutoRestartAction: "Later",
-  toastReadyDraftSafeTitle: "{version} downloaded and SHA-256 verified",
+    "OmniMail will restart in 3 seconds to install {version}",
+  toastReadyAutoRestartAction: "Restart later",
+  toastReadyDraftSafeTitle: "{version} downloaded",
   toastReadyDraftSafeDetail:
-    "Compose draft is open — click “Verified · Click to restart” in the top bar whenever ready",
+    "When you finish writing, select Restart to update in the top bar.",
   toastSkippedTitle: "Muted automatic reminders for {version}",
   toastUpToDateTitle: "You're up to date ({version})",
   toastCheckFailedTitle: "Update check failed",
 
-  aboutHeaderSub:
-    "Inspect current build, release channel, and automatic update preferences",
   aboutFooterHasUpdate: "New",
   aboutStatusLatest: "Up to date",
   aboutStatusHasUpdate: "Update {version}",
@@ -67,67 +59,59 @@ export const updater = {
   aboutCheckingBtn: "Checking…",
   aboutLastCheckedLabel: "Last checked: {time}",
   aboutNeverCheckedLabel: "Not checked yet",
-  aboutCardBannerAvailable:
-    "New release {version} is available for background verification and silent upgrade",
+  aboutCardBannerAvailable: "Version {version} is available",
   aboutCardBannerDownloading:
     "Downloading {version} in background ({percent}%{speedPart})",
-  aboutCardBannerVerifying: "Verifying SHA-256 cryptographic digest…",
-  aboutCardBannerReady:
-    "{version} passed strict SHA-256 check — click to upgrade and restart silently",
+  aboutCardBannerVerifying: "Verifying the installer…",
+  aboutCardBannerReady: "Restart OmniMail to install {version}.",
   aboutCardBannerError: "Update error: {error}",
   aboutViewChangelogBtn: "Release notes",
 
-  aboutPrefsCardTitle: "Automatic Updates & Release Channel",
-  aboutAutoCheckTitle: "Check for updates automatically on launch",
+  aboutPrefsCardTitle: "Update settings",
+  aboutAutoCheckTitle: "Check for updates automatically",
   aboutAutoCheckDesc:
-    "Checks quietly 10s after launch and every 12 hours without interrupting your workflow",
-  aboutChannelTitle: "Update channel preference (GitHub Releases feed)",
+    "Check 10 seconds after startup and every 12 hours after that.",
+  aboutChannelTitle: "Update channel",
   aboutChannelDesc:
-    "Independent of the installed build track above; prerelease builds include Beta by default for smooth upgrades",
+    "Beta releases offer early access to features and may be less stable.",
   aboutChannelStable: "Stable only",
   aboutChannelBeta: "Include Beta builds",
-  aboutSecurityTitle: "Cryptographic verification & silent upgrade",
+  aboutSecurityTitle: "Installer verification",
   aboutSecurityDesc:
-    "Streams over trusted HTTPS, verifies SHA256SUMS.txt, and runs NSIS silent upgrade while preserving workspaces and startup settings",
-  aboutSecurityBadge: "SHA-256 Enforced",
+    "OmniMail verifies the download before installation and keeps your local data and startup settings.",
+  aboutSecurityBadge: "SHA-256",
 
-  aboutLinksCardTitle: "Legal, Open Source & Diagnostics",
+  aboutLinksCardTitle: "Help and support",
   aboutOfficialWebsiteBtn: "Official Website",
   aboutGithubReleasesBtn: "GitHub Releases",
   aboutTermsCleanBtn: "Terms of Service",
   aboutPrivacyCleanBtn: "Privacy Policy",
 
-  modalFullNotesTitle: "Release Notes",
+  modalFullNotesTitle: "Release notes",
   modalShaVerifiedLabel: "SHA-256 verified: {hash}",
-  modalManualInstallBtn: "Interactive Wizard",
+  modalManualInstallBtn: "Install manually",
   modalOpenDownloadDirBtn: "Open Download Folder",
   modalErrorRetryBtn: "Retry Check",
 
-  macOpenDmgBtn: "Open DMG Installer",
+  macOpenDmgBtn: "Open DMG",
   macRevealInFinderBtn: "Show in Finder",
-  macReadyStage:
-    "SHA-256 verified — open DMG and drag to Applications to upgrade",
+  macReadyStage: "Open the DMG and drag OmniMail to Applications.",
   macPopSilentHint:
-    "Downloads and verifies SHA-256 in the background, then mounts the DMG so you can drag OmniMail.app to Applications",
-  macChipReadyWide: "Verified · Open DMG",
+    "After download, open the DMG and drag OmniMail to Applications.",
+  macChipReadyWide: "Open DMG",
   macChipReadyLaptop: "Open DMG",
-  macChipTooltipReady:
-    "{version} passed SHA-256 check · Click to open DMG installer",
-  macToastReadyTitle: "{version} Universal DMG verified",
-  macToastReadyDetail:
-    "Click “Open DMG Installer” in the top bar or About settings and drag to Applications",
+  macChipTooltipReady: "Open the DMG for {version}",
+  macToastReadyTitle: "{version} downloaded",
+  macToastReadyDetail: "Open the DMG and drag OmniMail to Applications.",
   macAboutStatusReady: "DMG Ready",
-  macAboutCardBannerReady:
-    "{version} passed strict SHA-256 check — open DMG and drag to Applications to upgrade",
+  macAboutCardBannerReady: "Open the downloaded DMG to install {version}.",
   macAboutSecurityDesc:
-    "Streams Universal DMG over trusted HTTPS and verifies SHA256SUMS.txt; upgrading preserves all local workspaces and Keychain credentials",
-  macUpgradeStepsTitle: "3-Step macOS Upgrade Guide",
-  macUpgradeStep1:
-    "Click “Open DMG Installer” below to mount the verified disk image;",
+    "OmniMail verifies the DMG before opening it. Updates keep your workspaces and Keychain sign-in details.",
+  macUpgradeStepsTitle: "Update on macOS",
+  macUpgradeStep1: "Open the downloaded DMG.",
   macUpgradeStep2:
-    "Quit OmniMail (⌘Q), then drag OmniMail.app into Applications and choose “Replace”;",
-  macUpgradeStep3:
-    "Relaunch OmniMail — all local workspaces and caches under ~/Library/Application Support/OmniMail remain intact.",
+    "Quit OmniMail with ⌘Q. Drag OmniMail.app to Applications and choose Replace.",
+  macUpgradeStep3: "Reopen OmniMail.",
 
   ...updaterLinux,
 } satisfies typeof zhUpdater;

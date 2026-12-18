@@ -1,3 +1,7 @@
+import { LinkedMailReference } from "../ai/references/AddToConversation";
+import { Badge } from "../ui/badge";
+import { Button } from "../ui/button";
+import { Skeleton } from "../ui/skeleton";
 import { useI18n } from "../../i18n";
 import { useApp } from "../../state/AppContext";
 import type { MuseThreadDetail } from "../../types/muse";
@@ -6,6 +10,7 @@ import { Icon } from "../common/Icon";
 import { ProviderIcon } from "../common/ProviderIcon";
 import { Tooltip } from "../common/Tooltip";
 import { FadeScroll } from "../common/scroll-fade/FadeScroll";
+import { ZoomableReader } from "../mail/reader/zoom/ZoomableReader";
 import { MuseMessageCard } from "./MuseMessageCard";
 
 export function MuseThreadReaderPane({
@@ -52,76 +57,63 @@ export function MuseThreadReaderPane({
     >
       <div className="reader-toolbar wb-reader-toolbar">
         <div className="wb-toolbar-left">
-          <button
-            type="button"
-            className="btn btn-sm btn-secondary"
+          <Button
+            variant="secondary"
+            size="sm"
             disabled={refreshing}
             onClick={onRefresh}
           >
             <Icon name="refresh" size={13} />
             <span>{t("muse.manualRefreshBtn")}</span>
-          </button>
-          <button
-            type="button"
-            className="btn btn-sm btn-secondary"
+          </Button>
+          <Button
+            variant="secondary"
+            size="sm"
             disabled={!verifiedEmail}
             onClick={copyMailbox}
           >
             <Icon name="copy" size={13} />
             <span>{t("muse.copyMailboxBtn")}</span>
-          </button>
+          </Button>
           <span className="wb-toolbar-divider" aria-hidden="true" />
-          <button
-            type="button"
-            className="btn btn-sm btn-ghost"
-            onClick={onDisconnect}
-          >
+          <Button variant="ghost" size="sm" onClick={onDisconnect}>
             <Icon name="x" size={13} />
             <span>{t("muse.disconnectBtn")}</span>
-          </button>
+          </Button>
         </div>
 
         <div className="wb-toolbar-nav">
           <span className="wb-nav-count">{navText}</span>
           <Tooltip label={t("reader.prevMailTip")}>
-            <button
-              type="button"
-              className="icon-btn icon-btn-bordered wb-nav-icon-btn"
+            <Button
+              variant="iconOutline"
+              className="wb-nav-icon-btn"
               disabled={currentIndex <= 0}
               aria-label={t("reader.prevMailTip")}
               onClick={() => onNavigate(-1)}
             >
               <Icon name="chevronLeft" size={13} />
-            </button>
+            </Button>
           </Tooltip>
           <Tooltip label={t("reader.nextMailTip")}>
-            <button
-              type="button"
-              className="icon-btn icon-btn-bordered wb-nav-icon-btn"
+            <Button
+              variant="iconOutline"
+              className="wb-nav-icon-btn"
               disabled={currentIndex >= totalCount - 1}
               aria-label={t("reader.nextMailTip")}
               onClick={() => onNavigate(1)}
             >
               <Icon name="chevronRight" size={13} />
-            </button>
+            </Button>
           </Tooltip>
         </div>
       </div>
 
       {loading ? (
         <div className="muse-reader-placeholder" role="status">
-          <span
-            className="omni-shimmer-bar"
-            style={{ width: "54%", height: 18 }}
-          />
-          <span
-            className="omni-shimmer-bar"
-            style={{ width: "36%", height: 12 }}
-          />
-          <span
-            className="omni-shimmer-bar"
-            style={{ width: "88%", height: 84 }}
-          />
+          <Skeleton style={{ width: "54%", height: 18 }} />
+          <Skeleton style={{ width: "36%", height: 12 }} />
+          <Skeleton style={{ width: "88%", height: 84 }} />
         </div>
       ) : !detail ? (
         <div className="muse-reader-empty">
@@ -132,7 +124,7 @@ export function MuseThreadReaderPane({
           </span>
         </div>
       ) : (
-        <div className="reader-body">
+        <ZoomableReader className="reader-body">
           <FadeScroll
             key={detail.id}
             className="reader-scroll selectable"
@@ -140,16 +132,19 @@ export function MuseThreadReaderPane({
           >
             <div className="reader-badges-row">
               <div className="reader-badges-chips">
-                <span className="pill pill-neutral reader-account-pill">
+                <Badge className="reader-account-pill">
                   <ProviderIcon provider="muse" size={16} />
                   <span>
                     {verifiedEmail ? `Muse · ${verifiedEmail}` : "Muse Mail"}
                   </span>
-                </span>
-                <span className="pill pill-accent">
-                  {t("muse.readOnlyModeBadge")}
-                </span>
+                </Badge>
+                <Badge variant="accent">{t("muse.readOnlyModeBadge")}</Badge>
               </div>
+              <LinkedMailReference
+                kind="muse"
+                id={detail.id}
+                label={detail.subject || t("muse.noSubjectFallback")}
+              />
               <span className="reader-thread-meta">
                 {t("reader.threadCountMeta", { count: detail.messages.length })}
               </span>
@@ -169,7 +164,7 @@ export function MuseThreadReaderPane({
               ))}
             </div>
           </FadeScroll>
-        </div>
+        </ZoomableReader>
       )}
 
       <footer className="wb-reader-footer">
@@ -182,14 +177,14 @@ export function MuseThreadReaderPane({
           </span>
         </div>
         <div className="wb-footer-actions">
-          <button
-            type="button"
-            className="btn btn-secondary btn-sm"
+          <Button
+            variant="secondary"
+            size="sm"
             disabled={!verifiedEmail}
             onClick={copyMailbox}
           >
             {t("muse.copyMailboxBtn")}
-          </button>
+          </Button>
         </div>
       </footer>
     </section>

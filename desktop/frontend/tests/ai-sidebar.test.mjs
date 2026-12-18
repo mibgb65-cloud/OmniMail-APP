@@ -45,10 +45,33 @@ test("AI Markdown 渲染排版，不创建远程图片、链接或原始 HTML", 
   assert.doesNotMatch(html, /<img|href=|src=|原始 HTML/);
 });
 
-test("主题开关只改变邮件主题范围，两种状态均不发送附件", () => {
-  assert.equal(mailAiScope(false).short, "当前邮件正文 · 附件不外传");
-  assert.equal(mailAiScope(true).short, "当前邮件主题与正文 · 附件不外传");
-  assert.equal(mailAiScope(false).notShared, mailAiScope(true).notShared);
+test("单封确认框按请求种类和工作空间字段生成范围", () => {
+  const settings = {
+    aiIncludeSenderName: true,
+    aiIncludePriority: true,
+    aiIncludeChatHistory: false,
+  };
+  const scope = mailAiScope(settings, "zh-CN", "chat");
+  assert.equal(scope.mailContent, "邮件正文、邮件优先级、发件人姓名、本次提问");
+  assert.match(scope.notShared, /近期问答/);
+  assert.match(scope.notShared, /附件/);
+  assert.doesNotMatch(
+    mailAiScope(settings, "zh-CN", "analysis").mailContent,
+    /近期问答|本次提问/,
+  );
+  assert.match(
+    mailAiScope(settings, "zh-CN", "calendar").mailContent,
+    /收信时间和时区/,
+  );
+  assert.equal(
+    mailAiScope({ aiIncludeSenderAndAttachments: true }, "zh-CN").short,
+    "邮件正文、邮件主题",
+  );
+  assert.match(
+    mailAiScope({ ...settings, aiIncludeChatHistory: true }, "en-US", "chat")
+      .mailContent,
+    /previous exchanges/,
+  );
 });
 
 test("关键时间与待办支持自适应折行并过滤空白项，长文本不撑破卡片", () => {

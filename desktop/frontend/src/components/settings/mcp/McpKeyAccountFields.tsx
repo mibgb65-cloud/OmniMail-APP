@@ -1,3 +1,5 @@
+import { Input } from "../../ui/input";
+import { Label } from "../../ui/label";
 import { useRef, useState } from "react";
 import { useI18n } from "../../../i18n";
 import type { EmailAccount } from "../../../types/account";
@@ -89,7 +91,12 @@ export function McpKeyAccountFields({
                   ? { selectedAccounts: [] }
                   : {
                       scopes: form.scopes.filter(
-                        (scope) => scope !== "read_contacts",
+                        (scope) =>
+                          ![
+                            "read_contacts",
+                            "read_knowledge",
+                            "read_business",
+                          ].includes(scope),
                       ),
                     }),
               });
@@ -98,11 +105,11 @@ export function McpKeyAccountFields({
         </div>
 
         {!form.allAccounts && accounts.length >= 8 && (
-          <label className="mcp-scope-search">
+          <Label className="mcp-scope-search">
             <Icon name="search" size={14} className="mcp-scope-search-icon" />
-            <input
+            <Input
               type="search"
-              className="input"
+
               aria-label={t("mcp.accountSearch")}
               placeholder={t("mcp.accountSearch")}
               maxLength={256}
@@ -112,7 +119,7 @@ export function McpKeyAccountFields({
                 if (viewport.current) viewport.current.scrollTop = 0;
               }}
             />
-          </label>
+          </Label>
         )}
       </div>
 

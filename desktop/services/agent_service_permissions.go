@@ -20,6 +20,9 @@ type pendingPermWaiter struct {
 }
 
 func (k *serviceTurnSink) RequestToolPermission(ctx context.Context, req agentharness.ToolPermissionRequest) agentharness.PermissionDecision {
+	if k.background {
+		return agentharness.PermissionDeny
+	}
 	toolKey := strings.TrimSpace(req.ToolName)
 	if k.svc.hasSessionGrant(k.profileID, k.sessionID, toolKey) {
 		k.emitDecisionTrace(toolKey, "本会话已授权运行 · "+req.Summary, "allowed")

@@ -1,3 +1,5 @@
+import { Button } from "../ui/button";
+import { Input } from "../ui/input";
 import { useState } from "react";
 import { useI18n } from "../../i18n";
 import type { CodebuddyAuthMode } from "../../types/settings";
@@ -65,9 +67,9 @@ export function WorkBuddyAuthFields({
 
       {authMode === "selfhosted" && (
         <div className="row" style={{ gap: 6 }}>
-          <input
+          <Input
             type="url"
-            className="input"
+
             style={{ flex: 1, minWidth: 0, height: 30, fontSize: 12 }}
             value={draftUrl}
             disabled={disabled}
@@ -86,14 +88,14 @@ export function WorkBuddyAuthFields({
             }}
           />
           {draftUrl.trim() !== endpoint.trim() && (
-            <button
-              type="button"
-              className="btn btn-secondary btn-sm"
+            <Button
+              variant="secondary"
+              size="sm"
               disabled={disabled}
               onClick={commitEndpoint}
             >
               {t("agentCopilot.wbEndpointSaveBtn")}
-            </button>
+            </Button>
           )}
         </div>
       )}

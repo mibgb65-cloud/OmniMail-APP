@@ -49,8 +49,8 @@ func TestWindowsMainWindowKeepsFramelessChrome(t *testing.T) {
 	if opts.Windows.DisableFramelessWindowDecorations {
 		t.Fatal("Windows 主窗口应保留原生圆角与 Aero 阴影装饰")
 	}
-	if !opts.Windows.NonClientRegionSupport || !opts.Windows.WebView2CompositionHosting {
-		t.Fatalf("Windows 主窗口应开启非客户区支持与合成托管以适配 Snap Layouts，got=%+v", opts.Windows)
+	if !opts.Windows.NonClientRegionSupport || opts.Windows.WebView2CompositionHosting == hasWindowsTouchscreen() {
+		t.Fatalf("Windows 主窗口应开启非客户区支持并按触屏能力选择托管方式，got=%+v", opts.Windows)
 	}
 	if opts.Windows.Theme != application.Light {
 		t.Fatalf("Windows 浅色主题映射错误，got=%v", opts.Windows.Theme)
@@ -64,6 +64,18 @@ func TestWindowsMainWindowKeepsFramelessChrome(t *testing.T) {
 		opts.Mac.InvisibleTitleBarHeight != 0 ||
 		opts.Mac.Backdrop != 0 {
 		t.Fatalf("Windows 主窗口不应写入 macOS 窗口参数，got=%+v", opts.Mac)
+	}
+}
+
+func TestWindowsTouchscreenUsesWindowedWebView(t *testing.T) {
+	var opts application.WebviewWindowOptions
+	applyWindowsWindowChrome(&opts, "light", false)
+	if !opts.Windows.WebView2CompositionHosting {
+		t.Fatal("纯鼠标设备应使用合成托管以适配 Snap Layouts")
+	}
+	applyWindowsWindowChrome(&opts, "light", true)
+	if opts.Windows.WebView2CompositionHosting || !opts.Frameless || !opts.Windows.NonClientRegionSupport {
+		t.Fatal("触屏设备应使用原生子窗口并保留一体式顶栏")
 	}
 }
 

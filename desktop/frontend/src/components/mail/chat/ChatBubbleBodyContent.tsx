@@ -1,3 +1,4 @@
+import { Button } from "../../ui/button";
 import { Fragment, useMemo, type MouseEvent } from "react";
 import { getCurrentLanguage, useI18n } from "../../../i18n";
 import { useApp } from "../../../state/AppContext";
@@ -117,8 +118,8 @@ export function ChatBubbleBodyContent({
             <Icon name="image" size={13} />
             <span>{t("chat.remoteImagesBlocked")}</span>
           </span>
-          <button
-            type="button"
+          <Button
+            variant="plain"
             className="chat-remote-img-btn"
             disabled={unlocking}
             onClick={() => void chat.allowBubbleRemoteImages(bubble)}
@@ -126,7 +127,7 @@ export function ChatBubbleBodyContent({
             {unlocking
               ? t("chat.loadingRemoteImages")
               : t("chat.loadRemoteImagesBtn")}
-          </button>
+          </Button>
         </div>
       )}
 
@@ -148,14 +149,14 @@ export function ChatBubbleBodyContent({
           {t("chat.loadingOriginalHtml")}
         </div>
       ) : paragraphs.length === 0 && hasHtml ? (
-        <button
-          type="button"
+        <Button
+          variant="plain"
           className="chat-poster-fallback-btn"
           onClick={onOpenOriginal}
         >
           <span>{t("chat.posterFallbackText")}</span>
           <Icon name="external" size={11} />
-        </button>
+        </Button>
       ) : (
         <div className="chat-bubble-body">
           {paragraphs.map((p, idx) => {

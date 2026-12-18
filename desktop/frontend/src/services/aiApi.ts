@@ -119,6 +119,7 @@ export const aiApi = {
     requestId: string;
     mailId: string;
     question: string;
+    analysisOnly?: boolean;
     consentConfirmed: boolean;
     allowSensitiveOverride?: boolean;
   }): Promise<string> {

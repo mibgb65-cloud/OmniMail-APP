@@ -1,6 +1,9 @@
 package syncer
 
-import "sort"
+import (
+	"omnimail/internal/search"
+	"sort"
+)
 
 type backfillStep struct {
 	created  int
@@ -9,8 +12,7 @@ type backfillStep struct {
 }
 
 func (s *backfillStep) addFolder(folder string) {
-	switch folder {
-	case "inbox", "sent", "drafts", "archive", "spam", "trash", "snoozed", "outbox", "scheduled":
+	if search.IsRemoteFolder(folder) || folder == "snoozed" || folder == "outbox" || folder == "scheduled" {
 		for _, f := range s.folders {
 			if f == folder {
 				return

@@ -4,10 +4,6 @@
     grid-template-columns: auto minmax(180px, 1fr) auto;
   }
 
-  .topbar-lang-btn {
-    display: none;
-  }
-
   .mail-list-pane {
     width: 248px;
     min-width: 248px;
@@ -35,7 +31,7 @@
   .mail-card {
     padding: 7px 9px;
     gap: 3px;
-    border-radius: 9px;
+    border-radius: var(--corner-9);
   }
 
   .mail-card-sender,
@@ -75,8 +71,7 @@
     padding-inline: 12px;
   }
 
-  .reader-toolbar .reader-act-btn,
-  .reader-toolbar .reader-ai-toggle {
+  .reader-toolbar .reader-act-btn {
     font-size: 11px;
   }
 

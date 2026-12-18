@@ -1,3 +1,5 @@
+import { Button } from "../ui/button";
+import { Input } from "../ui/input";
 import { useI18n } from "../../i18n";
 import { useApp } from "../../state/AppContext";
 import {
@@ -11,18 +13,21 @@ export function TopBarSearch({ isMac }: { isMac: boolean }) {
   const { t } = useI18n();
   const { workspace, mailStore, workBuddyStore } = useApp();
   const { screen } = workspace;
-  const isCalendar = screen === "calendar";
+  const isCalendar = screen === "calendar" || screen === "todo";
   const isWorkBuddy = screen === "workbuddy";
   const calendarQuery = useCalendarSearch(workspace.activeProfileId);
-  const placeholder = isCalendar
-    ? t("calendar.search")
-    : screen === "contacts"
-      ? t("topbar.searchContactsPlaceholder")
-      : isWorkBuddy
-        ? t("topbar.searchWorkBuddyPlaceholder")
-        : screen === "muse"
-          ? t("topbar.searchMusePlaceholder")
-          : t("topbar.searchMailPlaceholder");
+  const placeholder =
+    screen === "todo"
+      ? t("calendar.todoSearch")
+      : isCalendar
+        ? t("calendar.search")
+        : screen === "contacts"
+          ? t("topbar.searchContactsPlaceholder")
+          : isWorkBuddy
+            ? t("topbar.searchWorkBuddyPlaceholder")
+            : screen === "muse"
+              ? t("topbar.searchMusePlaceholder")
+              : t("topbar.searchMailPlaceholder");
   const query = isCalendar
     ? calendarQuery
     : isWorkBuddy
@@ -40,7 +45,8 @@ export function TopBarSearch({ isMac }: { isMac: boolean }) {
   return (
     <div className="topbar-search-wrap">
       <Icon name="search" size={14} />
-      <input
+      <Input
+        variant="plain"
         className="topbar-search-input"
         value={query}
         onChange={(e) => change(e.target.value)}
@@ -48,35 +54,35 @@ export function TopBarSearch({ isMac }: { isMac: boolean }) {
         aria-label={placeholder}
       />
       {query && (
-        <button
-          type="button"
-          className="icon-btn topbar-mini-icon"
+        <Button
+          variant="icon"
+          className="topbar-mini-icon"
           onClick={() => change("")}
           aria-label={t("topbar.clearSearch")}
         >
           <Icon name="x" size={12} />
-        </button>
+        </Button>
       )}
       {!isCalendar && (
         <Tooltip label={t("topbar.advancedSearch")}>
-          <button
-            type="button"
-            className="icon-btn topbar-mini-icon"
+          <Button
+            variant="icon"
+            className="topbar-mini-icon"
             onClick={() => workspace.setOverlay({ type: "advanced-search" })}
             aria-label={t("topbar.advancedSearch")}
           >
             <Icon name="filter" size={13} />
-          </button>
+          </Button>
         </Tooltip>
       )}
       <Tooltip label={t("topbar.commandPalette")} shortcut="Ctrl+K">
-        <button
-          type="button"
+        <Button
+          variant="plain"
           className="kbd topbar-kbd"
           onClick={() => workspace.setOverlay({ type: "command-palette" })}
         >
           {isMac ? "⌘K" : "Ctrl K"}
-        </button>
+        </Button>
       </Tooltip>
     </div>
   );

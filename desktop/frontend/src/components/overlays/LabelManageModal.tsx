@@ -1,3 +1,5 @@
+import { Button } from "../ui/button";
+import { Input } from "../ui/input";
 import { useState } from "react";
 import { useI18n } from "../../i18n";
 import { useApp } from "../../state/AppContext";
@@ -55,7 +57,7 @@ export function LabelManageModal({ mailIds }: { mailIds?: string[] }) {
       subtitle={
         mailIds && mailIds.length > 0
           ? t("overlays.labelSubtitleSelected", { count: mailIds.length })
-          : t("overlays.labelSubtitleWorkspace")
+          : undefined
       }
       maxWidth={480}
       onClose={() => workspace.setOverlay({ type: "none" })}
@@ -64,13 +66,9 @@ export function LabelManageModal({ mailIds }: { mailIds?: string[] }) {
           <span className="text-xs text-muted">
             {t("overlays.labelFooterHint")}
           </span>
-          <button
-            type="button"
-            className="btn btn-primary"
-            onClick={() => workspace.setOverlay({ type: "none" })}
-          >
+          <Button onClick={() => workspace.setOverlay({ type: "none" })}>
             {t("common.done")}
-          </button>
+          </Button>
         </>
       }
     >
@@ -127,9 +125,9 @@ export function LabelManageModal({ mailIds }: { mailIds?: string[] }) {
             aria-label={t("overlays.labelColorGroupAria")}
           >
             {LABEL_PRESET_SWATCHES.map((hex) => (
-              <button
+              <Button
+                variant="plain"
                 key={hex}
-                type="button"
                 role="radio"
                 aria-checked={newColor === hex}
                 aria-label={t("overlays.labelColorSwatchAria", { hex })}
@@ -141,8 +139,7 @@ export function LabelManageModal({ mailIds }: { mailIds?: string[] }) {
           </div>
         </div>
         <div className="row">
-          <input
-            className="input"
+          <Input
             style={{ flex: 1 }}
             maxLength={LABEL_NAME_MAX_LEN}
             value={newName}
@@ -152,14 +149,13 @@ export function LabelManageModal({ mailIds }: { mailIds?: string[] }) {
             }}
             placeholder={t("overlays.labelNewPlaceholder")}
           />
-          <button
-            type="button"
-            className="btn btn-secondary"
+          <Button
+            variant="secondary"
             disabled={!newName.trim()}
             onClick={() => void handleCreate()}
           >
             {t("common.add")}
-          </button>
+          </Button>
         </div>
       </div>
     </ModalShell>

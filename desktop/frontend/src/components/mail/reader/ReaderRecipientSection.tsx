@@ -1,3 +1,4 @@
+import { Button } from "../../ui/button";
 import { useMemo, type MouseEvent } from "react";
 import { useI18n } from "../../../i18n";
 import {
@@ -69,8 +70,8 @@ export function ReaderRecipientSummaryRow({
       )}
 
       {canExpand && showToggle && (
-        <button
-          type="button"
+        <Button
+          variant="plain"
           className={`reader-recipient-toggle${extraCount > 0 && !expanded ? " has-count" : ""}`}
           aria-expanded={expanded}
           onClick={handleToggle}
@@ -89,7 +90,7 @@ export function ReaderRecipientSummaryRow({
           {(expanded || extraCount > 0) && (
             <Icon name={expanded ? "chevronUp" : "chevronDown"} size={12} />
           )}
-        </button>
+        </Button>
       )}
     </div>
   );

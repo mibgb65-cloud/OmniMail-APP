@@ -14,6 +14,7 @@ export type SettingsTabId =
   | "sync"
   | "compose"
   | "rules"
+  | "automation"
   | "auto-reply"
   | "ai"
   | "translation"
@@ -67,6 +68,10 @@ export interface AppSettings extends ProxySettings, OtpSettings {
   language: LanguageCode;
   density: DensityMode;
   mailListStyle?: MailListStyle;
+  composeDisplayMode?: "pane" | "popup";
+  cornerRadius?: "small" | "medium" | "large";
+  spamTrashPosition?: "archive" | "bottom";
+  threadOrder?: "desc" | "asc";
   fontSize: "small" | "standard" | "large";
   launchAtStartup: boolean;
   silentStartToTray?: boolean;
@@ -95,6 +100,12 @@ export interface AppSettings extends ProxySettings, OtpSettings {
   aiBaseUrl?: string;
   aiApiKeyMasked: string;
   aiIncludeSenderAndAttachments: boolean;
+  aiIncludeSenderName: boolean;
+  aiIncludeRecipientNames: boolean;
+  aiIncludeCcNames: boolean;
+  aiIncludeSentAt: boolean;
+  aiIncludePriority: boolean;
+  aiIncludeChatHistory: boolean;
   blockRemoteImages: boolean;
   phishingCheckEnabled: boolean;
   localEncryptionEnabled: boolean;

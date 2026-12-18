@@ -1,3 +1,4 @@
+import { Button } from "../ui/button";
 import { useI18n } from "../../i18n";
 import { useApp } from "../../state/AppContext";
 import type { ComposeDraftState } from "../../types/settings";
@@ -58,15 +59,15 @@ export function ComposeCalendarCard() {
     <section className="cal-compose-card">
       <header className="cal-row cal-compose-head">
         <strong>{t("calendar.composeHeading")}</strong>
-        <button
-          type="button"
+        <Button
+          variant="plain"
           className="cal-compose-remove"
           onClick={() =>
             composeStore.updateDraft({ calendarInvite: undefined })
           }
         >
           {t("calendar.remove")} ×
-        </button>
+        </Button>
       </header>
       <CalendarEventFields
         event={event}

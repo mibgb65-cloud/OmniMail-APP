@@ -47,7 +47,25 @@ func commitPreparedBatch(
 			out.failures = append(out.failures, FailedItem{Source: item.sourceLabel, Reason: item.err.Error()})
 			continue
 		}
+		target, unread := folder, unreadInt
+		if p := item.pst; p != nil {
+			target = p.id(accountID)
+			if err := p.recordFolder(tx, accountID); err != nil {
+				return out, err
+			}
+			if p.folder {
+				continue
+			}
+			if p.read {
+				unread = 0
+			}
+		}
 		if item.isDuplicate || dedup.CheckAndMark(item.rfcClean, item.rawSHA) {
+			if p := item.pst; p != nil {
+				if err := p.retry(tx, target); err != nil {
+					return out, err
+				}
+			}
 			out.skipped++
 			continue
 		}
@@ -56,9 +74,14 @@ func commitPreparedBatch(
 			out.failures = append(out.failures, FailedItem{Source: item.sourceLabel, Reason: "归并会话失败: " + err.Error()})
 			continue
 		}
-		if err := insertImportedRow(tx, accountID, tid, folder, unreadInt, item); err != nil {
+		if err := insertImportedRow(tx, accountID, tid, target, unread, item); err != nil {
 			out.failures = append(out.failures, FailedItem{Source: item.sourceLabel, Reason: "写入邮件失败: " + err.Error()})
 			continue
+		}
+		if p := item.pst; p != nil {
+			if _, err = tx.Exec(`INSERT INTO pst_messages(message_id,folder_id,fingerprint,job_id) VALUES(?,?,?,?)`, item.msgID, target, p.key, p.job); err != nil {
+				return out, err
+			}
 		}
 		labelIDs := labels.ResolveIDsInTx(tx, item.labelNames)
 		insertImportedAux(tx, item, labelIDs, nowMs)

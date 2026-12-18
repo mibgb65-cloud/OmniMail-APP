@@ -15,7 +15,7 @@ export function useNativeFileDropSurface(
     shiftHeld: boolean,
   ) => void,
 ) {
-  const [dropTargetEl, setDropTargetEl] = useState<HTMLDivElement | null>(null);
+  const [dropTargetEl, setDropTargetEl] = useState<HTMLElement | null>(null);
   const [nativeDragging, setNativeDragging] = useState(false);
   const [nativeShift, setNativeShift] = useState(false);
   const shiftPressedRef = useRef(false);

@@ -1,3 +1,4 @@
+import { Button } from "../../ui/button";
 import { useRef, useState, type RefObject } from "react";
 import { useI18n } from "../../../i18n";
 import { useApp } from "../../../state/AppContext";
@@ -36,6 +37,28 @@ export function ReaderMoreMenu({
         workspace.setOverlay({ type: "move-folder", mailIds: [mail.id] }),
     },
     {
+      label: t("folders.quick"),
+      icon: "rule",
+      disabled: !mail.senderEmail,
+      onSelect: () =>
+        workspace.setOverlay({
+          type: "rule-editor",
+          seed: { accountId: mail.accountId, sender: mail.senderEmail },
+        }),
+    },
+    {
+      label: t("automation.fromSender"),
+      icon: "zap",
+      disabled: !mail.senderEmail,
+      onSelect: () =>
+        workspace.setOverlay({
+          type: "settings",
+          tab: "automation",
+          accountId: mail.accountId,
+          automationSender: mail.senderEmail,
+        }),
+    },
+    {
       label: t("reader.moreViewSource"),
       icon: "code",
       onSelect: () =>
@@ -70,13 +93,14 @@ export function ReaderMoreMenu({
   return (
     <>
       <Tooltip label={t("reader.moreActionsTip")}>
-        <button
+        <Button
+          variant="iconOutline"
           ref={(node) => {
             btnRef.current = node;
             if (triggerRef) triggerRef.current = node;
           }}
-          type="button"
-          className="icon-btn icon-btn-bordered reader-icon-btn"
+
+          className="reader-icon-btn"
           aria-label={t("reader.moreActionsTip")}
           aria-haspopup="menu"
           aria-expanded={menuPos !== null}
@@ -92,7 +116,7 @@ export function ReaderMoreMenu({
           }}
         >
           <Icon name="more" size={14} />
-        </button>
+        </Button>
       </Tooltip>
 
       {activePos && (

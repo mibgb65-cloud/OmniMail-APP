@@ -60,6 +60,7 @@ export function useComposeStore(
         try {
           const created = await composeApi.createDraft({
             mode: "new",
+            accountId: input?.accountId,
             prefillTo: input?.to,
             prefillCc: input?.cc,
             prefillBcc: input?.bcc,
@@ -130,8 +131,9 @@ export function useComposeStore(
         );
         return;
       }
+      const self = accountsRef.current.find((a) => a.id === mail.accountId);
       applyActiveDraft(
-        buildBrowserReplyDraft(mail, mode, lockOriginal, options),
+        buildBrowserReplyDraft(mail, mode, lockOriginal, options, self?.email),
       );
     },
     [applyActiveDraft, flushPreviousDraft],

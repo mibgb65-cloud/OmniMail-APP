@@ -15,7 +15,10 @@ import {
 } from "./calendarDates";
 import {
   calendarDays,
+  matchesCalendarSearch,
   eventKey,
+  eventsOnDay,
+  seriesKey,
   eventSourceBucket,
   useCalendarEvents,
   type CalendarMode,
@@ -24,6 +27,7 @@ import {
   setSelectedCalendarDate,
   useCalendarSearch,
   useCalendarTarget,
+  useSelectedCalendarDate,
 } from "./calendarNavigation";
 import { resolveEventSourceTag } from "./calendarSources";
 import "./calendar.css";
@@ -43,12 +47,17 @@ export function CalendarWorkspace({
 }) {
   const { workspace } = useApp();
   const target = useCalendarTarget(workspace.activeProfileId);
+  const saved = useSelectedCalendarDate(workspace.activeProfileId);
   return (
     <CalendarSpace
       key={`${workspace.activeProfileId}/${target?.revision ?? 0}`}
       readOnly={readOnly}
-      initialDay={target?.date}
-      initialSelection={target?.uid}
+      initialDay={saved ? new Date(saved + "T12:00") : target?.date}
+      initialSelection={
+        target?.accountId
+          ? eventKey({ accountId: target.accountId, uid: target.uid })
+          : target?.uid
+      }
       initialMode={target?.view}
     />
   );
@@ -87,7 +96,7 @@ function CalendarSpace({
 
   const query = useCalendarSearch(workspace.activeProfileId)
     .trim()
-    .toLocaleLowerCase(lang);
+    .toLowerCase();
   const days = calendarDays(selectedDay, mode);
   const { items, loading, failed } = useCalendarEvents(
     workspace.activeProfileId,
@@ -98,20 +107,14 @@ function CalendarSpace({
   const matches = items.filter(
     (ev) =>
       !hidden.includes(eventSourceBucket(ev)) &&
-      (!query ||
-        [
-          ev.title,
-          ev.meetingLink,
-          ev.location,
-          ev.organizerName,
-          ev.mailSubject,
-          ev.mailSnippet,
-          ...(ev.attendees ?? []).map((a) => `${a.name} ${a.email ?? ""}`),
-        ].some((text) => text.toLocaleLowerCase(lang).includes(query))),
+      (!query || matchesCalendarSearch(ev, query)),
   );
+  const isTarget = (ev: (typeof matches)[number]) =>
+    seriesKey(ev) === initialSelection || ev.uid === initialSelection;
   const active =
     matches.find((ev) => eventKey(ev) === selected) ??
-    matches.find((ev) => ev.uid === initialSelection) ??
+    eventsOnDay(matches, selectedDay).find(isTarget) ??
+    matches.find(isTarget) ??
     matches[0];
   const conflictCount = matches.filter(
     (ev) => ev.conflict && ev.method !== "CANCEL",
@@ -142,6 +145,7 @@ function CalendarSpace({
       />
       <div className="panel-card cal-main">
         <CalendarStageHeader
+          active={active}
           selectedDay={selectedDay}
           days={days}
           mode={mode}

@@ -1,3 +1,4 @@
+import { Button } from "../ui/button";
 import {
   useEffect,
   useLayoutEffect,
@@ -91,16 +92,17 @@ export function AsyncActionButton({
   const glyphSize = size === "sm" ? 14 : 16;
 
   return (
-    <button
+    <Button
+      variant="base"
+      size={size === "sm" ? "sm" : "default"}
       ref={btnRef}
-      type="button"
       disabled={nativeDisabled}
       aria-busy={status === "loading" ? "true" : undefined}
       aria-live="polite"
       aria-label={ariaLabel}
       data-status={status}
       data-variant={variant}
-      className={`btn ${size === "sm" ? "btn-sm" : ""} async-action-btn ${className}`.trim()}
+      className={`async-action-btn ${className}`.trim()}
       style={{
         ...(status !== "idle" && lockedWidth ? { minWidth: lockedWidth } : {}),
         ...style,
@@ -120,6 +122,6 @@ export function AsyncActionButton({
       <span key={status} className="async-btn-label">
         {activeText}
       </span>
-    </button>
+    </Button>
   );
 }

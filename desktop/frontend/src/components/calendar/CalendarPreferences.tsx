@@ -1,6 +1,7 @@
 import { useI18n } from "../../i18n";
 import { useApp } from "../../state/AppContext";
 import { ToggleSwitch } from "../common/ModalShell";
+import { Tooltip } from "../common/Tooltip";
 
 export function CalendarPreferences() {
   const { t } = useI18n();
@@ -8,7 +9,9 @@ export function CalendarPreferences() {
   return (
     <footer className="cal-preferences">
       <div className="cal-row cal-pref-row">
-        <span>{t("calendar.reminders")}</span>
+        <Tooltip label={t("calendar.reminderHint")} placement="top">
+          <span>{t("calendar.reminders")}</span>
+        </Tooltip>
         <ToggleSwitch
           ariaLabel={t("calendar.reminders")}
           checked={Boolean(workspace.settings.calendarReminders)}

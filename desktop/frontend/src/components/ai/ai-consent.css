@@ -1,0 +1,22 @@
+.ai-consent-scope > .row {
+  color: var(--brand-ai);
+  font-size: var(--ui-text-lg);
+}
+.ai-consent-scope dl {
+  display: grid;
+  grid-template-columns: fit-content(32%) minmax(0, 1fr);
+  gap: 9px 16px;
+  margin: 0;
+  font-size: var(--ui-text-md);
+  line-height: 1.6;
+  color: var(--text-body);
+}
+.ai-consent-scope dt {
+  font-weight: 600;
+  color: var(--text-ink);
+}
+.ai-consent-scope dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}

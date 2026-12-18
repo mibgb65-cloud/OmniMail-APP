@@ -1,26 +1,34 @@
 package contacts
 
 import (
-	"crypto/sha256"
 	"database/sql"
-	"encoding/hex"
-	"encoding/json"
 	"fmt"
+	"slices"
 	"strings"
-	"time"
 )
 
 func ImportVCardContent(db *sql.DB, defaultAccountID, raw string) (VCardImportResult, error) {
+	return ImportVCardIntoGroup(db, defaultAccountID, raw, "")
+}
+
+func ImportVCardIntoGroup(db *sql.DB, defaultAccountID, raw, group string) (VCardImportResult, error) {
+	tx, err := db.Begin()
+	if err != nil {
+		return VCardImportResult{}, err
+	}
+	defer tx.Rollback()
+	if group != "" {
+		if err := requireGroup(tx, group); err != nil {
+			return VCardImportResult{}, err
+		}
+	}
 	// 展开 RFC6350 折行（CRLF + 空格/Tab）
 	unfolded := strings.ReplaceAll(strings.ReplaceAll(raw, "\r\n ", ""), "\n ", "")
 	unfolded = strings.ReplaceAll(strings.ReplaceAll(unfolded, "\r\n\t", ""), "\n\t", "")
 	lines := strings.Split(strings.ReplaceAll(unfolded, "\r\n", "\n"), "\n")
 
 	var res VCardImportResult
-	type vcardRec struct {
-		fn, email, org, title, tel, note string
-		cats                             []string
-	}
+
 	var cur *vcardRec
 
 	for _, line := range lines {
@@ -31,7 +39,13 @@ func ImportVCardContent(db *sql.DB, defaultAccountID, raw string) (VCardImportRe
 			continue
 		}
 		if upper == "END:VCARD" && cur != nil {
-			imp, upd, skp := upsertVCardRecord(db, defaultAccountID, *cur)
+			if group != "" && !slices.Contains(cur.cats, group) {
+				cur.cats = append(cur.cats, group)
+			}
+			imp, upd, skp, err := upsertVCardRecord(tx, defaultAccountID, *cur)
+			if err != nil {
+				return VCardImportResult{}, err
+			}
 			res.Imported += imp
 			res.Updated += upd
 			res.Skipped += skp
@@ -67,76 +81,13 @@ func ImportVCardContent(db *sql.DB, defaultAccountID, raw string) (VCardImportRe
 		case "NOTE":
 			cur.note = unescapeVCard(val)
 		case "CATEGORIES":
-			for _, cat := range strings.Split(val, ",") {
-				if c := strings.TrimSpace(cat); c != "" {
-					cur.cats = append(cur.cats, c)
-				}
-			}
+			cur.cats = append(cur.cats, parseCategories(val)...)
 		}
+	}
+	if err := tx.Commit(); err != nil {
+		return VCardImportResult{}, err
 	}
 	return res, nil
-}
-
-func upsertVCardRecord(db *sql.DB, accID string, r struct {
-	fn, email, org, title, tel, note string
-	cats                             []string
-}) (int, int, int) {
-	if !strings.Contains(r.email, "@") {
-		return 0, 0, 1
-	}
-	name := strings.TrimSpace(r.fn)
-	if name == "" {
-		name = r.email[:strings.IndexByte(r.email, '@')]
-	}
-	nowMs := time.Now().UnixMilli()
-	var existID, existComp, existTitle, existPhone, existNote string
-	err := db.QueryRow(`SELECT id, company, title, phone, note FROM contacts
-		WHERE email=? OR id=(SELECT contact_id FROM contact_aliases WHERE email=?)`, r.email, r.email).
-		Scan(&existID, &existComp, &existTitle, &existPhone, &existNote)
-	if err == sql.ErrNoRows {
-		sum := sha256.Sum256([]byte(r.email))
-		id := "cnt-" + hex.EncodeToString(sum[:8])
-		grpJ, _ := json.Marshal(r.cats)
-		if r.cats == nil {
-			grpJ = []byte("[]")
-		}
-		res, err := db.Exec(`
-			INSERT INTO contacts(id, name, email, company, title, phone, note, source_account_id, groups_json, user_edited, updated_at)
-			SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ? WHERE NOT EXISTS (SELECT 1 FROM contact_aliases WHERE email=?)
-			ON CONFLICT(email) DO NOTHING
-		`, id, name, r.email, r.org, r.title, r.tel, r.note, accID, string(grpJ), nowMs, r.email)
-		if err != nil {
-			return 0, 0, 1
-		}
-		if count, err := res.RowsAffected(); err != nil || count == 0 {
-			return 0, 0, 1
-		}
-		return 1, 0, 0
-	}
-	if err != nil {
-		return 0, 0, 1
-	}
-	// 仅补充空白字段，绝不覆盖用户已有备注
-	nextComp, nextTitle, nextPhone, nextNote := existComp, existTitle, existPhone, existNote
-	changed := false
-	if nextComp == "" && r.org != "" {
-		nextComp, changed = r.org, true
-	}
-	if nextTitle == "" && r.title != "" {
-		nextTitle, changed = r.title, true
-	}
-	if nextPhone == "" && r.tel != "" {
-		nextPhone, changed = r.tel, true
-	}
-	if nextNote == "" && r.note != "" {
-		nextNote, changed = r.note, true
-	}
-	if !changed {
-		return 0, 0, 1
-	}
-	_, _ = db.Exec(`UPDATE contacts SET company=?, title=?, phone=?, note=?, updated_at=? WHERE id=?`,
-		nextComp, nextTitle, nextPhone, nextNote, nowMs, existID)
-	return 0, 1, 0
 }
 
 func ExportVCardContent(db *sql.DB, contactIDs []string) (string, error) {
@@ -172,7 +123,7 @@ func ExportVCardContent(db *sql.DB, contactIDs []string) (string, error) {
 			sb.WriteString(fmt.Sprintf("NOTE:%s\r\n", escapeVCard(c.Note)))
 		}
 		if len(c.Groups) > 0 {
-			sb.WriteString(fmt.Sprintf("CATEGORIES:%s\r\n", strings.Join(c.Groups, ",")))
+			sb.WriteString(fmt.Sprintf("CATEGORIES:%s\r\n", formatCategories(c.Groups)))
 		}
 		sb.WriteString("END:VCARD\r\n")
 	}

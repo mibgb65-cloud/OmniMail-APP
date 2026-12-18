@@ -67,7 +67,7 @@ it("浮层分组显示、调用后端复制与标已读，并可用 Escape 关�
   expect(document.querySelector("code")?.textContent).toBe("482 910");
   await act(async () =>
     buttons()
-      .find((b) => b.textContent === "一键复制并标已读")!
+      .find((b) => b.textContent === "复制并标为已读")!
       .click(),
   );
   expect(copy).toHaveBeenCalledWith({

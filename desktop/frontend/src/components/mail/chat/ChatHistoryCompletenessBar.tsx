@@ -1,3 +1,4 @@
+import { Button } from "../../ui/button";
 import { useState } from "react";
 import { useI18n } from "../../../i18n";
 import { chatApi, parseBackendError } from "../../../services/backendClient";
@@ -101,8 +102,8 @@ export function ChatHistoryCompletenessBar({
         </span>
       </div>
       <div className="chat-history-completeness-actions">
-        <button
-          type="button"
+        <Button
+          variant="plain"
           className="chat-history-backfill-btn"
           disabled={backfilling}
           onClick={() => void handleBackfillContact()}
@@ -110,17 +111,17 @@ export function ChatHistoryCompletenessBar({
           {backfilling
             ? t("fullSync.chatBackfillingBtn")
             : t("fullSync.chatBackfillBtn")}
-        </button>
+        </Button>
         {!isRunning && (
-          <button
-            type="button"
+          <Button
+            variant="plain"
             className="chat-history-settings-link"
             onClick={() =>
               workspace.setOverlay({ type: "settings", tab: "sync" })
             }
           >
             {t("fullSync.chatOpenFullSyncBtn")}
-          </button>
+          </Button>
         )}
       </div>
     </div>

@@ -1,3 +1,7 @@
+import { useChatAttachmentPreview } from "./useChatAttachmentPreview";
+import { peekAttachment } from "../reader/attachmentPreview";
+import { MemberAvatar } from "./ChatAvatar";
+import { Button } from "../../ui/button";
 import { useState } from "react";
 import { useI18n } from "../../../i18n";
 import { mailApi } from "../../../services/backendClient";
@@ -16,6 +20,9 @@ export function ChatContextSharedAndPrefs({
 }) {
   const { t } = useI18n();
   const { toastStore } = useApp();
+  const { preview, pending } = useChatAttachmentPreview(
+    detail.sharedAttachments,
+  );
   const chat = useChatView();
   const { groupSuggestion } = detail;
   const [expandedPeerKey, setExpandedPeerKey] = useState<string | null>(null);
@@ -45,10 +52,13 @@ export function ChatContextSharedAndPrefs({
               const vis = resolveAttachmentVisual(att.kind, att.ext);
               return (
                 <div key={att.id} className="chat-ctx-file-row">
-                  <button
-                    type="button"
+                  <Button
+                    variant="plain"
                     className="chat-ctx-file-open"
-                    onClick={() => void mailApi.openAttachment(att.id)}
+                    onPointerEnter={(event) => peekAttachment(event, att)}
+                    data-image={att.kind === "image" || undefined}
+                    aria-busy={pending === att.id || undefined}
+                    onClick={() => void preview(att)}
                   >
                     <span
                       className={`chat-att-icon-tile is-sm is-${vis.tone}`}
@@ -62,9 +72,9 @@ export function ChatContextSharedAndPrefs({
                         {vis.extLabel} · {att.sizeText}
                       </span>
                     </span>
-                  </button>
-                  <button
-                    type="button"
+                  </Button>
+                  <Button
+                    variant="plain"
                     className="chat-att-icon-btn"
                     aria-label={t("chat.saveAttachment")}
                     title={t("chat.saveAttachment")}
@@ -80,7 +90,7 @@ export function ChatContextSharedAndPrefs({
                     }
                   >
                     <Icon name="download" size={13} />
-                  </button>
+                  </Button>
                 </div>
               );
             })}
@@ -97,9 +107,9 @@ export function ChatContextSharedAndPrefs({
             {visibleTopics.map((tp) => {
               const active = chat.topicFilter === tp.topicKey;
               return (
-                <button
+                <Button
+                  variant="plain"
                   key={tp.topicKey}
-                  type="button"
                   className={`chat-ctx-topic-row${active ? " is-active" : ""}`}
                   onClick={() =>
                     chat.setTopicFilter(active ? null : tp.topicKey)
@@ -109,13 +119,13 @@ export function ChatContextSharedAndPrefs({
                   <span className="chat-ctx-topic-count">
                     {t("chat.topicCountUnit", { count: tp.messageCount })}
                   </span>
-                </button>
+                </Button>
               );
             })}
           </div>
           {canFoldTopics && (
-            <button
-              type="button"
+            <Button
+              variant="plain"
               className="chat-ctx-topics-more-btn"
               onClick={() =>
                 setExpandedPeerKey(topicsExpanded ? null : peerKey)
@@ -130,7 +140,7 @@ export function ChatContextSharedAndPrefs({
                   ? t("chat.collapseTopics")
                   : t("chat.expandAllTopics", { count: detail.topics.length })}
               </span>
-            </button>
+            </Button>
           )}
         </div>
       )}
@@ -146,26 +156,20 @@ export function ChatContextSharedAndPrefs({
             </div>
             <div className="chat-ctx-suggest-avatars">
               {groupSuggestion.members.slice(0, 4).map((m) => (
-                <span
-                  key={m.email}
-                  className={`chat-group-mini-avatar avatar-tone-${m.avatarTone}`}
-                  title={`${m.name} <${m.email}>`}
-                >
-                  {m.avatarText}
-                </span>
+                <MemberAvatar key={m.email} member={m} />
               ))}
             </div>
           </div>
           <p className="chat-ctx-suggest-reason">
             {groupSuggestion.reasonText}
           </p>
-          <button
-            type="button"
+          <Button
+            variant="plain"
             className="chat-ctx-suggest-btn"
             onClick={() => chat.startGroupFromSuggestion(groupSuggestion)}
           >
             {t("chat.groupSuggestAction", { title: groupSuggestion.title })}
-          </button>
+          </Button>
         </div>
       )}
     </>

@@ -1,3 +1,7 @@
+import {
+  readBrowserAppearance,
+  saveBrowserAppearance,
+} from "./browserAppearance";
 import type { AppSettingsPatch } from "../../bindings/omnimail/internal/config/models";
 import type {
   CreateProfileRequest,
@@ -6,7 +10,7 @@ import type {
 } from "../../bindings/omnimail/internal/profilemgr/models";
 import * as ProfileService from "../../bindings/omnimail/services/profileservice";
 import { INITIAL_SETTINGS } from "../data/settingsDefaults";
-import { readStoredLanguage, t } from "../i18n";
+import { t } from "../i18n";
 import { isWailsDesktop } from "../state/storageHelpers";
 import type { AppSettings, ProxySettings } from "../types/settings";
 import { mapBackendSettings } from "./settingsMapper";
@@ -37,9 +41,10 @@ let browserProfiles: ProfileSummary[] = [
   },
 ];
 let browserActiveId = "personal";
+let browserLaunch: NormalizedProfileList["launchBehavior"] = "last-profile";
 let browserSettings: AppSettings = {
   ...INITIAL_SETTINGS,
-  language: readStoredLanguage(),
+  ...readBrowserAppearance(browserActiveId),
 };
 
 export const profileApi = {
@@ -47,7 +52,7 @@ export const profileApi = {
     if (!isWailsDesktop()) {
       return {
         activeProfileId: browserActiveId,
-        launchBehavior: "last-profile",
+        launchBehavior: browserLaunch,
         requiresUnlock: false,
         profiles: browserProfiles,
       };
@@ -67,7 +72,7 @@ export const profileApi = {
   async createProfile(req: CreateProfileRequest): Promise<ProfileSummary> {
     if (!isWailsDesktop()) {
       const item: ProfileSummary = {
-        id: `prof-${Date.now()}`,
+        id: `prof-${crypto.randomUUID()}`,
         name: req.name,
         badge: req.badge || req.name.slice(0, 1) || t("common.newBadge"),
         color: req.color || "#2563EB",
@@ -88,6 +93,11 @@ export const profileApi = {
   async updateProfile(req: UpdateProfileRequest): Promise<ProfileSummary> {
     if (!isWailsDesktop()) {
       const patch: Partial<ProfileSummary> = {};
+      if (req.launchBehavior)
+        browserLaunch =
+          req.launchBehavior === "ask-on-launch"
+            ? "ask-on-launch"
+            : "last-profile";
       if (req.name) patch.name = req.name;
       if (req.badge) patch.badge = req.badge;
       if (req.color) patch.color = req.color;
@@ -98,13 +108,13 @@ export const profileApi = {
     }
     return ProfileService.UpdateProfile(req);
   },
-
   async switchProfile(
     profileId: string,
     pin = "",
   ): Promise<{ profile: ProfileSummary; settings: AppSettings }> {
     if (!isWailsDesktop()) {
       browserActiveId = profileId;
+      Object.assign(browserSettings, readBrowserAppearance(profileId));
       const found =
         browserProfiles.find((p) => p.id === profileId) ?? browserProfiles[0];
       return { profile: found, settings: browserSettings };
@@ -122,7 +132,6 @@ export const profileApi = {
     if (!isWailsDesktop()) return;
     await ProfileService.LockProfile(profileId);
   },
-
   async deleteProfile(
     profileId: string,
     deleteLocalFiles: boolean,
@@ -178,6 +187,7 @@ export const profileApi = {
   async updateAppSettings(patch: Partial<AppSettings>): Promise<AppSettings> {
     if (!isWailsDesktop()) {
       browserSettings = { ...browserSettings, ...patch };
+      saveBrowserAppearance(browserActiveId, browserSettings);
       return browserSettings;
     }
     const raw = await ProfileService.UpdateAppSettings(

@@ -1,3 +1,4 @@
+import { Badge } from "../../ui/badge";
 import { useI18n } from "../../../i18n";
 import { Icon } from "../../common/Icon";
 import type { BannerPhase } from "./bannerProgress";
@@ -20,7 +21,10 @@ export function TranslationStatusBadge({
   const { t } = useI18n();
   const guard = soft ? "soft" : hard ? "hard" : undefined;
   return (
-    <span className={`pill translation-badge${guard ? ` is-${guard}` : ""}`}>
+    <Badge
+      variant="base"
+      className={`translation-badge${guard ? ` is-${guard}` : ""}`}
+    >
       {phase === "pending" && !guard ? (
         <i className="translation-pulse" aria-hidden="true" />
       ) : (
@@ -44,6 +48,6 @@ export function TranslationStatusBadge({
             ? "translation.hardBlockedBadge"
             : labels[phase],
       )}
-    </span>
+    </Badge>
   );
 }

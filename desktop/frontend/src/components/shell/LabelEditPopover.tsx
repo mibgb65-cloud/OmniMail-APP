@@ -1,3 +1,6 @@
+import { Button } from "../ui/button";
+import { Input } from "../ui/input";
+import { Label } from "../ui/label";
 import { useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useI18n } from "../../i18n";
@@ -99,21 +102,21 @@ export function LabelEditPopover({
     >
       <div className="lep-header">
         <strong className="lep-title">{title}</strong>
-        <button
-          type="button"
-          className="icon-btn lep-close-btn"
+        <Button
+          variant="icon"
+          className="lep-close-btn"
           aria-label={t("common.close")}
           onClick={onClose}
         >
           <Icon name="x" size={13} />
-        </button>
+        </Button>
       </div>
 
       <div className="lep-field">
-        <label className="lep-field-label">{t("labels.labelNameField")}</label>
-        <input
+        <Label className="lep-field-label">{t("labels.labelNameField")}</Label>
+        <Input
           ref={inputRef}
-          className="input lep-input"
+          className="lep-input"
           maxLength={LABEL_NAME_MAX_LEN}
           value={name}
           placeholder={t("labels.labelNamePlaceholder")}
@@ -135,9 +138,9 @@ export function LabelEditPopover({
           aria-label={t("labels.labelColorField")}
         >
           {LABEL_PRESET_SWATCHES.map((hex) => (
-            <button
+            <Button
+              variant="plain"
               key={hex}
-              type="button"
               role="radio"
               aria-checked={color === hex}
               aria-label={t("overlays.labelColorSwatchAria", { hex })}
@@ -156,34 +159,25 @@ export function LabelEditPopover({
 
       <div className="lep-footer">
         {mode === "edit" && label ? (
-          <button
-            type="button"
+          <Button
+            variant="plain"
             className="lep-delete-btn"
             onClick={handleDelete}
           >
             {t("labels.deleteLabelBtn")}
-          </button>
+          </Button>
         ) : (
           <span />
         )}
         <div className="lep-actions">
           {mode === "create" && (
-            <button
-              type="button"
-              className="btn btn-secondary btn-sm"
-              onClick={onClose}
-            >
+            <Button variant="secondary" size="sm" onClick={onClose}>
               {t("common.cancel")}
-            </button>
+            </Button>
           )}
-          <button
-            type="button"
-            className="btn btn-primary btn-sm"
-            disabled={!name.trim()}
-            onClick={handleSave}
-          >
+          <Button size="sm" disabled={!name.trim()} onClick={handleSave}>
             {t("common.save")}
-          </button>
+          </Button>
         </div>
       </div>
     </div>,

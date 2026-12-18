@@ -1,0 +1,75 @@
+.agent-connect {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 20px 16px 11%;
+  gap: 10px;
+  background: var(--agent-pane-surface);
+  color: var(--text-ink);
+}
+.agent-connect strong {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  font-size: 18px;
+  line-height: 1.4;
+  font-weight: 600;
+}
+.agent-turn-connect,
+.agent-connect > span:not(.agent-logo) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--ui-text-md);
+  color: var(--text-secondary);
+  line-height: 1.55;
+}
+.agent-connect-spinner {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 1.6px solid var(--border-strong);
+  border-top-color: currentColor;
+  flex: none;
+  animation: agent-connect-spin 0.9s linear infinite;
+}
+.agent-connect-done {
+  position: absolute;
+  inset: 53px 0 0;
+  z-index: 2;
+  pointer-events: auto;
+  animation: agent-connect-exit 0.2s 0.42s ease-out both;
+}
+.agent-copilot-pane:has(
+    .agent-input-footer:focus-within,
+    .ai-scroll:focus-within
+  )
+  .agent-connect-done {
+  display: none;
+}
+.agent-connect-done svg {
+  color: var(--status-success);
+}
+@keyframes agent-connect-spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+@keyframes agent-connect-exit {
+  to {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .agent-connect-spinner,
+  .agent-connect-done {
+    animation: none;
+  }
+  .agent-connect-spinner {
+    border-color: currentColor;
+  }
+}

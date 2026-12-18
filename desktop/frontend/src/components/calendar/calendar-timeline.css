@@ -26,7 +26,7 @@
 .cal-shortcut-kbd {
   font: 10.5px var(--font-mono);
   padding: 2px 7px;
-  border-radius: 6px;
+  border-radius: var(--corner-6);
   background: var(--cal-grid-canvas);
   border: 1px solid var(--border-default);
   color: var(--text-secondary);
@@ -47,13 +47,13 @@
   gap: 2px;
   background: var(--cal-grid-canvas);
   border: 1px solid var(--border-default);
-  border-radius: 9px;
+  border-radius: var(--corner-9);
   padding: 2px;
 }
 .cal-switch-btn {
   height: 26px;
   padding: 0 10px;
-  border-radius: 7px;
+  border-radius: var(--corner-7);
   font-size: 12px;
   font-weight: 500;
   color: var(--text-secondary);
@@ -106,7 +106,7 @@
 .cal-weekday-pill {
   height: 28px;
   padding: 0 4px;
-  border-radius: 8px;
+  border-radius: var(--corner-8);
   display: inline-flex;
   align-items: center;
   justify-content: center;

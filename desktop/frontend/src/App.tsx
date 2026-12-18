@@ -1,10 +1,10 @@
+import { AgentCompanion } from "./components/ai/collaboration/AgentCompanion";
 import { useRef, type CSSProperties, type MouseEvent } from "react";
 import { MailAiSidebar } from "./components/ai/MailAiSidebar";
 import { useAiPanelResize } from "./components/ai/useAiPanelResize";
 import { ToastStack } from "./components/common/ToastStack";
 import { OtpFloatingOverlay } from "./components/common/OtpFloatingCard";
 import { ComposeDock } from "./components/compose/ComposeDock";
-import { ComposeModal } from "./components/compose/ComposeModal";
 import { ContactsSidebar } from "./components/contacts/ContactsSidebar";
 import { DuplicateCenter } from "./components/contacts/duplicates/DuplicateCenter";
 import { useContactsNavState } from "./components/contacts/ContactsWorkspace";
@@ -27,24 +27,24 @@ import { useI18n } from "./i18n";
 import { AppProvider, useApp } from "./state/AppContext";
 import { ChatViewProvider, useOptionalChatView } from "./state/ChatViewContext";
 import { useLaunchSplash } from "./state/useLaunchSplash";
+import { useAutomationNotices } from "./state/useAutomationNotices";
 import { usePlatformDomSync } from "./state/usePlatformDomSync";
 import { usePresence } from "./state/usePresence";
-
 function blockChromeContextMenu(e: MouseEvent<HTMLElement>) {
   const el = e.target as HTMLElement | null;
   if (el?.closest("input, textarea, [contenteditable='true']")) return;
   e.preventDefault();
 }
-
 function OmniMailShell() {
   const app = useApp();
+  useAutomationNotices();
   const { viewport, workspace, aiStore, toastStore, updateStore } = app;
   const chatView = useOptionalChatView();
   const { t } = useI18n();
   const { isMac, dataPlatform, isFullscreen } = usePlatformDomSync(
     updateStore.buildInfo.platform,
   );
-  const contactsNav = useContactsNavState();
+  const nav = useContactsNavState();
   const isLockedBoot =
     Boolean(workspace.activeProfile?.locked) ||
     (workspace.overlay.type === "profile-manage" &&
@@ -76,10 +76,7 @@ function OmniMailShell() {
     sidebar.effectiveWidth,
   );
   const leftDrawer = usePresence(
-    activeRoute !== "contacts" &&
-      !isOnboarding &&
-      viewport === "compact" &&
-      workspace.leftNavOpen,
+    !isOnboarding && viewport === "compact" && workspace.leftNavOpen,
     180,
   );
 
@@ -102,7 +99,7 @@ function OmniMailShell() {
             data-mail-list-style={workspace.settings.mailListStyle ?? "card"}
             data-viewport={viewport}
           >
-            <TopBar />
+            <TopBar sidebar={sidebar} />
             <StatusBanner />
             <div
               ref={stageRef}
@@ -121,25 +118,29 @@ function OmniMailShell() {
                 className="workspace-grid"
                 aria-label={t("common.mainWorkspace")}
               >
-                {activeRoute === "contacts" ? (
-                  <ContactsSidebar {...contactsNav} />
-                ) : (
-                  <Sidebar
-                    collapsed={sidebar.collapsed}
-                    onToggleCollapse={sidebar.toggleCollapsed}
-                    resize={sidebar.resize}
-                    isMac={isMac}
-                  />
-                )}
+                <div className="sidebar-frame">
+                  {activeRoute === "contacts" ? (
+                    <ContactsSidebar {...nav} collapsed={sidebar.collapsed} />
+                  ) : (
+                    <Sidebar
+                      onContactView={nav.openView}
+                      collapsed={sidebar.collapsed}
+                      resize={sidebar.resize}
+                    />
+                  )}
+                </div>
                 <WorkspaceStageSlot
                   activeRoute={activeRoute}
-                  contactsNav={contactsNav}
+                  contactsNav={nav}
                   aiDocked={dockAi ? aiStore.aiOpen : undefined}
                 />
               </main>
 
               {leftDrawer.mounted && (
-                <LeftNavDrawer closing={leftDrawer.closing} />
+                <LeftNavDrawer
+                  closing={leftDrawer.closing}
+                  onContactView={nav.openView}
+                />
               )}
               <MailAiSidebar
                 open={aiStore.aiOpen}
@@ -151,9 +152,11 @@ function OmniMailShell() {
         )}
         {!isOnboarding && (
           <>
-            <ComposeModal />
             <ComposeDock />
             <McpSendApprovalDock />
+            {!isLockedBoot && (
+              <AgentCompanion key={workspace.activeProfileId} />
+            )}
           </>
         )}
         <ConnectSyncDock />
@@ -170,16 +173,13 @@ function OmniMailShell() {
         <LaunchSplash
           waiting={splash.phase === "waiting"}
           exiting={splash.phase === "exiting"}
-          progress={splash.progress}
           isSlowLoad={splash.isSlowLoad}
           statusText={splash.statusText}
-          version={updateStore.buildInfo.version}
         />
       )}
     </div>
   );
 }
-
 export default function App() {
   return (
     <AppProvider>

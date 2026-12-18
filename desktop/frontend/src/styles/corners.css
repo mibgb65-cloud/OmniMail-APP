@@ -1,0 +1,52 @@
+/* 弹窗和浮层可挂到 body，圆角档位统一由文档根节点提供。 */
+:root {
+  --corner-3: 2px;
+  --corner-4: 3px;
+  --corner-5: 3px;
+  --corner-6: 4px;
+  --corner-7: 5px;
+  --corner-8: 5px;
+  --corner-9: 6px;
+  --corner-10: 7px;
+  --corner-11: 7px;
+  --corner-12: 8px;
+  --corner-13: 9px;
+  --corner-14: 9px;
+  --corner-16: 11px;
+  --corner-18: 12px;
+  --corner-26: 17px;
+}
+:root[data-radius="small"] {
+  --corner-3: 2px;
+  --corner-4: 2px;
+  --corner-5: 2px;
+  --corner-6: 2px;
+  --corner-7: 2px;
+  --corner-8: 3px;
+  --corner-9: 3px;
+  --corner-10: 3px;
+  --corner-11: 4px;
+  --corner-12: 4px;
+  --corner-13: 4px;
+  --corner-14: 4px;
+  --corner-16: 5px;
+  --corner-18: 6px;
+  --corner-26: 8px;
+}
+:root[data-radius="large"] {
+  --corner-3: 3px;
+  --corner-4: 4px;
+  --corner-5: 5px;
+  --corner-6: 6px;
+  --corner-7: 7px;
+  --corner-8: 8px;
+  --corner-9: 9px;
+  --corner-10: 10px;
+  --corner-11: 11px;
+  --corner-12: 12px;
+  --corner-13: 13px;
+  --corner-14: 14px;
+  --corner-16: 16px;
+  --corner-18: 18px;
+  --corner-26: 26px;
+}

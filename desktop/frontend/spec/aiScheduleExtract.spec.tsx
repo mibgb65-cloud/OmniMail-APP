@@ -2,10 +2,11 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { beforeEach, expect, it, vi } from "vitest";
 import { ReaderCalendarCard } from "../src/components/mail/reader/ReaderCalendarCard";
-import { ReaderSubjectSection } from "../src/components/mail/reader/ReaderSubjectSection";
+import { ReaderScheduleAction } from "../src/components/ai/reader/ReaderScheduleAction";
 import type { MailItem } from "../src/types/mail";
 
 const extractMock = vi.fn();
+const cachedMock = vi.fn().mockResolvedValue(null);
 const saveNoteMock = vi.fn().mockResolvedValue(undefined);
 const removeNoteMock = vi.fn().mockResolvedValue(undefined);
 const exportNoteMock = vi.fn().mockResolvedValue("");
@@ -19,6 +20,7 @@ vi.mock("../src/state/storageHelpers", () => ({
 }));
 
 vi.mock("../bindings/omnimail/services/aiservice", () => ({
+  GetCachedCalendarSuggestion: (...args: unknown[]) => cachedMock(...args),
   ExtractCalendarSuggestion: (...args: unknown[]) => extractMock(...args),
 }));
 
@@ -94,7 +96,7 @@ beforeEach(() => {
   vi.clearAllMocks();
 });
 
-it("阅读器将提取入口收敛至顶栏徽章区，授权弹窗通过 Portal 挂载至 body 并展示隐私范围与取消按钮", async () => {
+it("正文工具区提供日程提取入口，授权弹窗通过 Portal 挂载至 body 并展示隐私范围与取消按钮", async () => {
   extractMock.mockImplementation(
     (_id: string, _tz: string, consent: boolean) =>
       consent
@@ -125,17 +127,16 @@ it("阅读器将提取入口收敛至顶栏徽章区，授权弹窗通过 Portal
     await act(async () =>
       root.render(
         <>
-          <ReaderSubjectSection
-            mail={sampleMail}
-            labels={[]}
-            translationMode="original"
-          />
+          <ReaderScheduleAction mail={sampleMail} />
           <ReaderCalendarCard mail={sampleMail} />
         </>,
       ),
     );
 
-    // 未提取前不在标题下方单独渲染占位块，仅在徽章栏右侧提供轻量胶囊
+    expect(extractMock).not.toHaveBeenCalled();
+    expect(cachedMock).toHaveBeenCalledWith(sampleMail.id, expect.any(String));
+
+    // 未提取前仅显示工具区按钮
     expect(stage.querySelector(".cal-suggestion")).toBeNull();
     expect(stage.querySelector(".btn-ai")).toBeNull();
     const chip = stage.querySelector<HTMLButtonElement>(
@@ -143,14 +144,14 @@ it("阅读器将提取入口收敛至顶栏徽章区，授权弹窗通过 Portal
     )!;
     expect(chip).not.toBeNull();
 
-    // 点击胶囊后，隐私确认弹窗挂载到 document.body 顶层而非受 transform 限制的 stage
+    // 点击提取后，隐私确认弹窗挂载到 document.body 顶层而非受 transform 限制的 stage
     await act(async () => chip.click());
     expect(stage.querySelector(".modal-backdrop")).toBeNull();
     const portal = document.body.querySelector(
       ':scope > .overlay-motion-root[data-layer="overlay"]',
     )!;
     expect(portal).not.toBeNull();
-    expect(portal.textContent).toContain("本次发送范围说明");
+    expect(portal.textContent).toContain("共享内容");
     expect(portal.textContent).toContain("openai（gpt-4o-mini）");
     expect(portal.textContent).toContain("取消");
     expect(portal.textContent).toContain("同意并提取");
@@ -160,7 +161,7 @@ it("阅读器将提取入口收敛至顶栏徽章区，授权弹窗通过 Portal
     )!;
     await act(async () => confirmBtn.click());
 
-    // 提取完成后渲染带日历撕页与腾讯会议标签的结构化建议卡，且顶栏胶囊自动收起防重复
+    // 提取完成后渲染带日历撕页与腾讯会议标签的结构化建议卡，且工具区按钮自动收起防重复
     expect(stage.querySelector(".reader-extract-schedule-chip")).toBeNull();
     const card = stage.querySelector(".cal-suggestion")!;
     expect(card.textContent).toContain("年度架构评审");

@@ -1,3 +1,5 @@
+import { SettingDescription } from "./SettingDescription";
+import { Button } from "../ui/button";
 import { useEffect, useState } from "react";
 import { useI18n } from "../../i18n";
 import {
@@ -9,15 +11,14 @@ import { useApp } from "../../state/AppContext";
 import { formatBytes, isWailsDesktop } from "../../state/storageHelpers";
 import { CustomSelect } from "../common/CustomSelect";
 import { Icon } from "../common/Icon";
-import { Tooltip } from "../common/Tooltip";
+import { StorageUsage } from "./StorageUsage";
 import { StorageImportCard } from "./StorageImportCard";
 
 export function StorageTab() {
   const { workspace, desktopBridge, toastStore } = useApp();
-  const { t, isEn } = useI18n();
+  const { t } = useI18n();
   const { storage } = desktopBridge;
   const [breakdown, setBreakdown] = useState<StorageBreakdown | null>(null);
-  const colors = ["#2563EB", "#6366F1", "#16A34A", "#D97706", "#64748B"];
 
   useEffect(() => {
     if (!isWailsDesktop()) return;
@@ -33,9 +34,9 @@ export function StorageTab() {
     };
   }, []);
 
-  const totalMb = breakdown
-    ? breakdown.totalUsedBytes / (1024 * 1024)
-    : workspace.accounts.reduce((sum, a) => sum + a.storageMb, 0);
+  const totalBytes =
+    breakdown?.totalUsedBytes ??
+    workspace.accounts.reduce((sum, a) => sum + a.storageMb * 1024 * 1024, 0);
 
   const handleClearCache = () => {
     void diagnosticApi
@@ -60,38 +61,30 @@ export function StorageTab() {
   };
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+    <>
       <div className="settings-card">
-        <div className="row-between">
-          <div style={{ minWidth: 0 }}>
-            <strong style={{ fontSize: 14 }}>
-              {t("settings.storageDirTitle")}
-            </strong>
-            <div className="text-xs text-muted">
-              {t("settings.storageBootstrapSub", {
-                path: storage.bootstrapPath,
-                free: formatBytes(
-                  breakdown?.diskFreeBytes ?? storage.freeBytes,
-                ),
-              })}
-            </div>
-          </div>
-          <div className="row" style={{ flexShrink: 0 }}>
-            <button
-              type="button"
-              className="btn btn-secondary btn-sm"
+        <div className="settings-row">
+          <SettingDescription
+            heading={t("settings.storageDirTitle")}
+            desc={t("settings.storageBootstrapSub", {
+              free: formatBytes(breakdown?.diskFreeBytes ?? storage.freeBytes),
+            })}
+          />
+          <div className="settings-actions">
+            <Button
+              variant="secondary"
+              size="sm"
               onClick={() => void desktopBridge.openDataDir()}
             >
               <Icon name="folder" size={14} /> {t("settings.storageOpenDirBtn")}
-            </button>
-            <button
-              type="button"
-              className="btn btn-primary btn-sm"
+            </Button>
+            <Button
+              size="sm"
               onClick={() => workspace.setOverlay({ type: "data-dir-migrate" })}
             >
               <Icon name="external" size={14} />{" "}
               {t("settings.storageMigrateDirBtn")}
-            </button>
+            </Button>
           </div>
         </div>
         <div className="storage-path-box selectable truncate">
@@ -102,66 +95,36 @@ export function StorageTab() {
       <StorageImportCard />
 
       <div className="settings-card">
-        <div className="row-between">
-          <div>
-            <strong style={{ fontSize: 14 }}>
-              {t("settings.storageCasTitle")}
+        <div className="settings-row">
+          <SettingDescription
+            heading={t("settings.storageCasTitle")}
+            desc={t("mailWorkflow.storage")}
+          />
+          <div className="settings-actions">
+            <strong style={{ whiteSpace: "nowrap" }}>
+              {formatBytes(totalBytes)}
             </strong>
-            <div className="text-xs text-muted">
-              {breakdown
-                ? t("settings.storageBreakdownSub", {
-                    db: formatBytes(breakdown.databaseBytes),
-                    raw: formatBytes(breakdown.rawMessagesBytes),
-                    attachments: formatBytes(breakdown.attachmentsBytes),
-                  })
-                : t("settings.storageFallbackSub")}
-            </div>
-          </div>
-          <div className="row" style={{ gap: 8 }}>
-            <strong>
-              {(totalMb / 1024).toFixed(2)} GB /{" "}
-              {workspace.settings.attachmentCacheLimitGb}.00 GB
-            </strong>
-            <button
-              type="button"
-              className="btn btn-secondary btn-sm"
-              onClick={handleClearCache}
-            >
+            <Button variant="secondary" size="sm" onClick={handleClearCache}>
               {t("settings.storageClearCacheBtn")}
-            </button>
+            </Button>
           </div>
         </div>
 
-        {workspace.accounts.length > 0 && (
-          <div className="storage-bar">
-            {workspace.accounts.map((acc, idx) => (
-              <Tooltip
-                key={acc.id}
-                label={`${acc.name}${isEn ? ": " : "："}${acc.storageMb} MB`}
-                placement="top"
-              >
-                <div
-                  style={{
-                    width: `${Math.max(8, (acc.storageMb / Math.max(totalMb, 1)) * 100)}%`,
-                    background: colors[idx % colors.length],
-                  }}
-                />
-              </Tooltip>
-            ))}
-          </div>
-        )}
+        <StorageUsage breakdown={breakdown} />
       </div>
 
       <div className="settings-card">
         <div className="settings-row">
-          <div>
-            <div style={{ fontSize: 13, fontWeight: 600 }}>
-              {t("settings.storageQuotaTitle")}
-            </div>
-            <div className="text-xs text-muted">
-              {t("settings.storageQuotaDesc")}
-            </div>
-          </div>
+          <SettingDescription
+            heading={t("settings.storageQuotaTitle")}
+            desc={
+              <>
+                {t("mailWorkflow.cacheScope")}{" "}
+                {workspace.settings.attachmentCacheLimitGb > 0 &&
+                  t("settings.storageQuotaDesc")}
+              </>
+            }
+          />
           <CustomSelect
             value={workspace.settings.attachmentCacheLimitGb}
             ariaLabel={t("settings.storageQuotaAria")}
@@ -169,6 +132,9 @@ export function StorageTab() {
               { value: 1, label: "1 GB" },
               { value: 2, label: "2 GB", hint: t("settings.defaultHint") },
               { value: 5, label: "5 GB" },
+              { value: 20, label: "20 GB" },
+              { value: 100, label: "100 GB" },
+              { value: 0, label: t("mailWorkflow.unlimited") },
             ]}
             onChange={(val) =>
               workspace.updateSettings({ attachmentCacheLimitGb: Number(val) })
@@ -177,23 +143,19 @@ export function StorageTab() {
         </div>
 
         <div className="settings-row">
-          <div>
-            <div style={{ fontSize: 13, fontWeight: 600 }}>
-              {t("settings.storageBackupTitle")}
-            </div>
-            <div className="text-xs text-muted">
-              {t("settings.storageBackupDesc")}
-            </div>
-          </div>
-          <button
-            type="button"
-            className="btn btn-secondary btn-sm"
+          <SettingDescription
+            heading={t("settings.storageBackupTitle")}
+            desc={t("settings.storageBackupDesc")}
+          />
+          <Button
+            variant="secondary"
+            size="sm"
             onClick={() => workspace.setOverlay({ type: "backup-migration" })}
           >
             {t("settings.storageOpenBackupBtn")}
-          </button>
+          </Button>
         </div>
       </div>
-    </div>
+    </>
   );
 }

@@ -127,7 +127,7 @@ it("切换凭据模式、展示三引擎探测状态、设置默认引擎并支�
   expect(document.body.textContent).toContain("尚未绑定本地知识库文件夹");
 
   const isolatedRadio = [...document.querySelectorAll('[role="radio"]')].find(
-    (el) => el.textContent?.includes("独立隔离沙箱"),
+    (el) => el.textContent?.includes("单独登录"),
   ) as HTMLButtonElement;
   await act(async () => isolatedRadio.click());
   expect(mocks.updateSettings).toHaveBeenCalledWith({
@@ -140,6 +140,7 @@ it("切换凭据模式、展示三引擎探测状态、设置默认引擎并支�
   await act(async () => setDefaultBtn.click());
   expect(mocks.updateSettings).toHaveBeenCalledWith({
     agentDefaultCliEngine: "codebuddy",
+    agentActiveEngine: "codebuddy",
   });
 
   const pickBtn = [...document.querySelectorAll("button")].find((el) =>

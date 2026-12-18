@@ -8,7 +8,7 @@
 .aam-provider-card {
   min-height: 61px;
   padding: 10px 13px;
-  border-radius: 11px;
+  border-radius: var(--corner-11);
   background: var(--pcm-card-bg);
   border: 1px solid var(--pcm-div);
   display: flex;
@@ -79,7 +79,7 @@
 .aam-empty-icon {
   width: 40px;
   height: 40px;
-  border-radius: 11px;
+  border-radius: var(--corner-11);
   background: var(--pcm-surf);
   border: 1px solid var(--pcm-div);
   color: var(--text-muted);
@@ -118,7 +118,7 @@
 .aam-ent-banner {
   min-height: 58px;
   padding: 10px 14px;
-  border-radius: 11px;
+  border-radius: var(--corner-11);
   background: var(--pcm-surf);
   border: 1px solid var(--pcm-div);
   display: flex;

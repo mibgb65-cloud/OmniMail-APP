@@ -9,7 +9,7 @@ import (
 	"strings"
 )
 
-// ScanPaths 递归扫描选中的文件或目录，收集所有 .eml 与 .mbox 邮件源并输出汇总统计。
+// ScanPaths 递归扫描选中的文件或目录，收集所有 .eml、.mbox 和 .pst 邮件源并输出汇总统计。
 func ScanPaths(ctx context.Context, rawPaths []string) ([]DiscoveredFile, ScanSummary, error) {
 	seenFiles := make(map[string]struct{})
 	seenSubdirs := make(map[string]struct{})
@@ -100,7 +100,7 @@ func addSingleFile(
 	summary *ScanSummary,
 ) bool {
 	kind, ok := classifySourceFile(path)
-	if !ok {
+	if !ok || !info.Mode().IsRegular() {
 		summary.UnsupportedSkip++
 		return false
 	}
@@ -121,9 +121,12 @@ func addSingleFile(
 		SubdirName: subdir,
 	})
 	summary.TotalBytes += info.Size()
-	if kind == SourceEML {
+	switch kind {
+	case SourcePST:
+		summary.PSTCount++
+	case SourceEML:
 		summary.EMLCount++
-	} else {
+	case SourceMBOX:
 		summary.MBOXCount++
 	}
 	return true
@@ -131,6 +134,8 @@ func addSingleFile(
 
 func classifySourceFile(path string) (SourceKind, bool) {
 	switch strings.ToLower(filepath.Ext(path)) {
+	case ".pst":
+		return SourcePST, true
 	case ".eml":
 		return SourceEML, true
 	case ".mbox", ".mbx":

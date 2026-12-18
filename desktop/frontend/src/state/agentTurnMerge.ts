@@ -64,11 +64,15 @@ export function applyTurnDeltaToTurns(
   const next = turns.map((turn) => {
     if (turn.id !== ev.turnId) return turn;
     found = true;
+    if (turn.status !== "running" && ev.status === "running") return turn;
     return {
       ...turn,
-      content: ev.contentDelta
-        ? `${turn.content}${ev.contentDelta}`
-        : turn.content,
+      progress: ev.progress?.requestId
+        ? { ...turn.progress, ...ev.progress, canSteer: false }
+        : (ev.progress ?? turn.progress),
+      content:
+        ev.contentSnapshot ??
+        (ev.contentDelta ? `${turn.content}${ev.contentDelta}` : turn.content),
       reasoningText: ev.reasoningDelta
         ? `${turn.reasoningText ?? ""}${ev.reasoningDelta}`
         : turn.reasoningText,
@@ -82,7 +86,8 @@ export function applyTurnDeltaToTurns(
       id: ev.turnId,
       sessionId: ev.sessionId,
       role: "assistant",
-      content: ev.contentDelta ?? "",
+      content: ev.contentSnapshot ?? ev.contentDelta ?? "",
+      progress: ev.progress,
       reasoningText: ev.reasoningDelta ?? "",
       toolTraces: [],
       status: ev.status || "running",
@@ -135,6 +140,7 @@ export function mergeSubmittedTurnPair(
   const effectiveAssistant: AgentTurn = early
     ? {
         ...assistantTurn,
+        progress: early.progress,
         content: early.content || assistantTurn.content,
         reasoningText: early.reasoningText || assistantTurn.reasoningText,
         toolTraces: early.toolTraces.length

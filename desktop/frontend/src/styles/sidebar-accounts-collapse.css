@@ -1,4 +1,4 @@
-/* 侧栏「邮箱账户」可折叠标题、异常提示圆点与收起态单账户筛选复位胶囊 */
+/* 侧栏「邮箱账户」可折叠标题、异常提示圆点与选中圆点 */
 .nav-section-toggle {
   display: inline-flex;
   align-items: center;
@@ -7,7 +7,7 @@
   flex: 1;
   padding: 2px 4px;
   margin-left: -4px;
-  border-radius: 6px;
+  border-radius: var(--corner-6);
   font-size: inherit;
   font-weight: inherit;
   color: inherit;
@@ -20,16 +20,6 @@
 .nav-section-toggle:hover {
   background: var(--bg-surface);
   color: var(--text-ink);
-}
-
-.nav-section-chevron {
-  flex-shrink: 0;
-  color: var(--text-muted);
-  transition: transform var(--dur-fast) var(--ease-standard);
-}
-
-.nav-section-chevron.is-expanded {
-  transform: rotate(90deg);
 }
 
 .nav-section-issue-dot {
@@ -47,56 +37,59 @@
   min-width: 0;
 }
 
-.sidebar-account-filter-pill {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-  height: 28px;
-  padding: 0 6px 0 9px;
-  border-radius: var(--radius-sm);
-  background: var(--bg-selected);
-  border: 1px solid var(--border-selected);
-  color: var(--brand-accent);
-  font-size: 12px;
-  font-weight: 600;
-  min-width: 0;
+.account-section {
+  container: accounts / inline-size;
 }
 
-.sidebar-account-filter-main {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-  flex: 1;
+.account-section-head {
+  gap: 2px;
+  padding: 0 3px 0 8px;
 }
 
-.sidebar-account-filter-dot {
+.account-section-head .nav-section-toggle,
+.account-section-head .nav-section-action {
+  min-height: 24px;
+}
+
+.account-expander,
+.account-provider {
+  display: grid;
+  place-items: center;
+  flex: 0 0 24px;
+  height: 26px;
+  border-radius: var(--corner-6);
+  color: var(--text-secondary);
+}
+
+.account-expander:hover {
+  background: var(--bg-card);
+}
+
+.account-folders {
+  margin-inline-start: 22px;
+}
+
+.account-folders .folder-more {
+  margin-inline: 1px;
+}
+
+@container accounts (width < 172px) {
+  .account-section-head .nav-section-action {
+    justify-content: center;
+    width: 24px;
+  }
+  .account-section-head .nav-section-action span {
+    display: none;
+  }
+  .account-folders {
+    margin-inline-start: 16px;
+  }
+}
+
+.account-selected-dot {
   width: 6px;
   height: 6px;
   border-radius: 50%;
   background: var(--brand-accent);
   flex-shrink: 0;
-}
-
-.sidebar-account-filter-clear {
-  width: 18px;
-  height: 18px;
-  border-radius: 5px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--brand-accent);
-  flex-shrink: 0;
-  transition: background-color var(--dur-instant) var(--ease-standard);
-}
-
-.sidebar-account-filter-clear:hover {
-  background: var(--bg-card);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .nav-section-chevron {
-    transition-duration: var(--dur-instant);
-  }
 }

@@ -2,8 +2,6 @@
 .reader-toolbar {
   --reader-toolbar-height: 52px;
   --reader-action-slot: var(--reader-action-width);
-  --reader-ai-slot: var(--reader-ai-full-width);
-  --reader-translation-slot: var(--reader-translation-width);
   flex: none;
   block-size: var(--reader-toolbar-height);
   min-inline-size: 0;
@@ -20,20 +18,6 @@
 
 .reader-toolbar[data-tool-density="icons"] {
   --reader-action-slot: var(--reader-icon-width);
-}
-
-.reader-toolbar:is([data-tool-density="icons"], [data-tool-density="compact"]) {
-  --reader-translation-slot: calc(
-    var(--reader-icon-width) + var(--reader-translation-caret-width)
-  );
-}
-
-.reader-toolbar[data-ai-label="icon"] {
-  --reader-ai-slot: var(--reader-icon-width);
-}
-
-.reader-toolbar[data-ai-label="short"] {
-  --reader-ai-slot: var(--reader-ai-short-width);
 }
 
 .reader-toolbar-group {
@@ -53,6 +37,10 @@
   padding-inline: 0;
   background: var(--bg-surface);
   flex: none;
+}
+
+.reader-toolbar[data-tool-density="labels"] [data-action="reply-all"] {
+  inline-size: var(--reader-reply-all-width);
 }
 
 .reader-toolbar[data-tool-density="icons"]
@@ -80,7 +68,7 @@
 }
 
 .reader-nav-count {
-  font-size: 12px;
+  font-size: var(--ui-text-sm);
   color: var(--text-muted);
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
@@ -92,17 +80,14 @@
   text-overflow: ellipsis;
 }
 
-.reader-toolbar .reader-ai-toggle {
-  inline-size: var(--reader-ai-slot);
-  height: 32px;
-  padding-inline: 0;
-  font-weight: 600;
-  flex: none;
-}
-
 .reader-scroll {
   --scroll-padding: 18px 20px;
   --scroll-gap: 14px;
+}
+
+.quick-reply-textarea::placeholder {
+  color: var(--text-secondary);
+  opacity: 1;
 }
 
 .reader-badges-row {
@@ -130,7 +115,7 @@
   gap: 12px;
   padding: 12px 14px;
   border-radius: var(--radius-md);
-  font-size: 13px;
+  font-size: var(--ui-text-md);
 }
 
 .security-banner.warning {
@@ -176,7 +161,7 @@
   padding: 10px 14px;
   background: var(--bg-surface);
   border-bottom: 1px solid var(--border-default);
-  font-size: 12px;
+  font-size: var(--ui-text-sm);
   color: var(--text-secondary);
   display: grid;
   gap: 4px;
@@ -184,7 +169,7 @@
 
 .thread-body {
   padding: 16px 18px;
-  font-size: 14px;
+  font-size: var(--ui-text-lg);
   line-height: 1.65;
   color: var(--text-body);
   display: flex;

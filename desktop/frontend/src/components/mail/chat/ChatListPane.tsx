@@ -1,7 +1,9 @@
+import { Button } from "../../ui/button";
 import { useState } from "react";
 import { isSyncLabelActive, useI18n } from "../../../i18n";
 import { useApp } from "../../../state/AppContext";
 import { useChatView } from "../../../state/ChatViewContext";
+import { resolveSidebarAccountTitle } from "../../../utils/accountDisplay";
 import { Icon } from "../../common/Icon";
 import { Tooltip } from "../../common/Tooltip";
 import { MarkAllReadButton } from "../MarkAllReadButton";
@@ -14,8 +16,14 @@ export function ChatListPane({
 }: {
   readOnlyExit?: boolean;
 }) {
-  const { t } = useI18n();
-  const { viewport, workspace, triggerSyncAll } = useApp();
+  const { t, lang } = useI18n();
+  const {
+    viewport,
+    workspace,
+    mailStore,
+    triggerSyncAll,
+    minimizeComposePane,
+  } = useApp();
   const chat = useChatView();
   const [unreadOnly, setUnreadOnly] = useState(false);
   const {
@@ -27,6 +35,14 @@ export function ChatListPane({
   } = chat;
 
   const isCompact = viewport === "compact";
+  const selectConversation = (peerKey: string) => {
+    minimizeComposePane();
+    openConversation(peerKey);
+    chat.setTopicFilter(null);
+  };
+  const account = workspace.accounts.find(
+    (item) => item.id === mailStore.activeAccountId,
+  );
   const isBusy =
     chat.loadingList ||
     isSyncLabelActive(workspace.syncLabel) ||
@@ -49,12 +65,17 @@ export function ChatListPane({
         <div className="list-title-row">
           <div style={{ minWidth: 0, flex: 1 }}>
             <h1 className="list-title truncate">{t("chat.title")}</h1>
-            {!isCompact && (
-              <p className="list-subtitle truncate">
-                {t("chat.subtitle", {
-                  accounts: Math.max(1, workspace.accounts.length),
-                  unread: unreadTotal,
-                })}
+            {(!isCompact || account) && (
+              <p className="list-subtitle truncate" title={account?.email}>
+                {account
+                  ? t("chat.accountSubtitle", {
+                      name: resolveSidebarAccountTitle(account, lang),
+                      unread: unreadTotal,
+                    })
+                  : t("chat.subtitle", {
+                      accounts: Math.max(1, workspace.accounts.length),
+                      unread: unreadTotal,
+                    })}
               </p>
             )}
           </div>
@@ -62,14 +83,14 @@ export function ChatListPane({
             {!readOnlyExit && <MarkAllReadButton busy={isBusy} />}
             {!isCompact && (
               <Tooltip label={t("mailList.refreshSyncTip")} shortcut="Ctrl+R">
-                <button
-                  type="button"
-                  className={`icon-btn icon-btn-bordered list-head-icon-btn${isBusy ? " is-spinning" : ""}`}
+                <Button
+                  variant="iconOutline"
+                  className={`list-head-icon-btn${isBusy ? " is-spinning" : ""}`}
                   onClick={triggerSyncAll}
                   aria-label={t("mailList.refreshSyncTip")}
                 >
                   <Icon name="refresh" size={13} />
-                </button>
+                </Button>
               </Tooltip>
             )}
             <ChatListFilterMenu
@@ -96,10 +117,7 @@ export function ChatListPane({
         <ChatVipStrip
           pins={listData.vipPins}
           selectedPeerKey={selectedPeerKey}
-          onSelect={(peerKey) => {
-            openConversation(peerKey);
-            chat.setTopicFilter(null);
-          }}
+          onSelect={selectConversation}
         />
       )}
 
@@ -118,10 +136,7 @@ export function ChatListPane({
               key={item.peerKey}
               item={item}
               selected={selectedPeerKey === item.peerKey}
-              onSelect={() => {
-                openConversation(item.peerKey);
-                chat.setTopicFilter(null);
-              }}
+              onSelect={() => selectConversation(item.peerKey)}
             />
           ))
         )}

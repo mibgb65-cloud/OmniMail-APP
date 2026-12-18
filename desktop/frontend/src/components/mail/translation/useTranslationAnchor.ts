@@ -50,10 +50,17 @@ export function useTranslationAnchor(
         "left",
         `${Math.max(8, Math.min(rect.left, window.innerWidth - width - 8))}px`,
       );
-      el.style.setProperty("top", `${rect.bottom + 7}px`);
+      const below = window.innerHeight - rect.bottom - 15;
+      const above = rect.top - 15;
+      const flip = below < 320 && above > below;
+      el.style.setProperty("top", flip ? "auto" : rect.bottom + 7 + "px");
+      el.style.setProperty(
+        "bottom",
+        flip ? window.innerHeight - rect.top + 7 + "px" : "auto",
+      );
       el.style.setProperty(
         "max-height",
-        `${Math.max(90, window.innerHeight - rect.bottom - 15)}px`,
+        `${Math.max(90, flip ? above : below)}px`,
       );
     };
     position();
@@ -62,8 +69,17 @@ export function useTranslationAnchor(
     });
     const observer = new ResizeObserver(position);
     observer.observe(document.documentElement);
-    const toolbar = trigger.closest(".reader-toolbar");
+    const toolbar = trigger.closest(".reader-ai-bar");
     if (toolbar) observer.observe(toolbar);
+    const scroll = trigger.closest(".fade-scroll-viewport");
+    const onScroll = () => {
+      const frame = scroll?.getBoundingClientRect();
+      const rect = trigger.getBoundingClientRect();
+      if (frame && (rect.bottom <= frame.top || rect.top >= frame.bottom))
+        onClose();
+      else position();
+    };
+    scroll?.addEventListener("scroll", onScroll);
     const onPointerDown = (ev: PointerEvent) => {
       if (!isTranslationPopoverLayerEvent(ev.composedPath(), el, trigger)) {
         onClose();
@@ -79,6 +95,7 @@ export function useTranslationAnchor(
     window.addEventListener("keydown", onKey, true);
     return () => {
       observer.disconnect();
+      scroll?.removeEventListener("scroll", onScroll);
       document.removeEventListener("pointerdown", onPointerDown, true);
       window.removeEventListener("keydown", onKey, true);
     };

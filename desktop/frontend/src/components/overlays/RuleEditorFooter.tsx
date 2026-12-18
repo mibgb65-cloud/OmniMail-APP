@@ -1,3 +1,5 @@
+import { Button } from "../ui/button";
+import { Label } from "../ui/label";
 import type { ReactNode } from "react";
 import { useI18n } from "../../i18n";
 import type { RulePreviewResult } from "../../services/backendClient";
@@ -11,14 +13,14 @@ export function RuleFieldRow({
 }) {
   return (
     <div>
-      <label className="text-xs text-muted">{label}</label>
+      <Label className="text-xs text-muted">{label}</Label>
       <div style={{ marginTop: 4 }}>{children}</div>
     </div>
   );
 }
 
 export function RulePreviewCard({ preview }: { preview: RulePreviewResult }) {
-  const { isEn, t, localizeText } = useI18n();
+  const { isEn, t } = useI18n();
 
   return (
     <div className="settings-card" style={{ padding: "10px 12px" }}>
@@ -26,12 +28,13 @@ export function RulePreviewCard({ preview }: { preview: RulePreviewResult }) {
         {t("overlays.ruleDryRunTitle", { count: preview.hitCount })}
       </strong>
       {(preview.samples ?? []).map((s) => {
-        const subj =
-          s.subject === "示例命中邮件预览"
-            ? t("overlays.ruleSamplePreviewSubject")
-            : localizeText(s.subject);
+        const subj = s.subject;
         return (
-          <div key={s.id} className="text-xs text-muted truncate">
+          <div
+            key={s.id}
+            className="text-xs text-muted truncate"
+            title={subj + " · " + s.senderEmail}
+          >
             · {subj}
             {isEn ? ` (${s.senderEmail})` : `（${s.senderEmail}）`}
           </div>
@@ -43,6 +46,7 @@ export function RulePreviewCard({ preview }: { preview: RulePreviewResult }) {
 
 interface RuleEditorFooterProps {
   hasExisting: boolean;
+  busy: boolean;
   canPreview: boolean;
   canSave: boolean;
   onDelete: () => void;
@@ -53,6 +57,7 @@ interface RuleEditorFooterProps {
 
 export function RuleEditorFooter({
   hasExisting,
+  busy,
   canPreview,
   canSave,
   onDelete,
@@ -66,35 +71,31 @@ export function RuleEditorFooter({
     <>
       <div className="row" style={{ gap: 6 }}>
         {hasExisting && (
-          <button
-            type="button"
-            className="btn btn-danger btn-sm"
+          <Button
+            variant="destructive"
+            size="sm"
+            disabled={busy}
             onClick={onDelete}
           >
             {t("common.delete")}
-          </button>
+          </Button>
         )}
-        <button
-          type="button"
+        <Button
+          variant="secondary"
+          size="sm"
           disabled={!canPreview}
-          className="btn btn-secondary btn-sm"
           onClick={onPreview}
         >
           {t("overlays.ruleTestPreviewBtn")}
-        </button>
+        </Button>
       </div>
       <div className="row">
-        <button type="button" className="btn btn-secondary" onClick={onCancel}>
+        <Button variant="secondary" disabled={busy} onClick={onCancel}>
           {t("common.cancel")}
-        </button>
-        <button
-          type="button"
-          className="btn btn-primary"
-          disabled={!canSave}
-          onClick={onSave}
-        >
+        </Button>
+        <Button disabled={!canSave} onClick={onSave}>
           {t("overlays.ruleSaveBtn")}
-        </button>
+        </Button>
       </div>
     </>
   );

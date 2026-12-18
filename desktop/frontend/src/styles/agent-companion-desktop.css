@@ -1,0 +1,81 @@
+html[data-window="agent-companion"],
+html[data-window="agent-companion"] :is(body, #root) {
+  background: transparent;
+  min-width: 0;
+  min-height: 0;
+}
+.companion-desktop {
+  width: 64px;
+  padding: 8px;
+}
+.companion-desktop[data-expanded="true"] {
+  width: 396px;
+}
+.companion-icon {
+  display: grid;
+  place-items: center;
+  position: relative;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  border: 1px solid var(--border-popover);
+  background: var(--bg-popover);
+  box-shadow: 0 2px 7px rgb(0 0 0 / 14%);
+  cursor: grab;
+  touch-action: none;
+}
+.companion-icon:active {
+  cursor: grabbing;
+}
+.companion-icon:hover {
+  background: var(--bg-popover-hover);
+}
+.companion-icon:focus-visible {
+  outline: 2px solid var(--brand-accent);
+  outline-offset: 1px;
+}
+.companion-indicator {
+  position: absolute;
+  right: 0;
+  bottom: 1px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 2px solid var(--bg-popover);
+  background: var(--brand-accent);
+}
+.companion-icon[data-state="completed"] .companion-indicator {
+  background: var(--status-success);
+}
+.companion-icon[data-state="failed"] .companion-indicator {
+  background: var(--status-danger);
+}
+.companion-icon[data-state="waiting"] .companion-indicator {
+  background: var(--status-warning);
+}
+.companion-icon[data-state="interrupted"] .companion-indicator {
+  background: var(--text-muted);
+}
+.companion-desktop .agent-companion[data-expanded="true"] {
+  position: relative;
+  inset: auto;
+  width: 100%;
+  max-height: 504px;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 14%);
+  animation: none;
+}
+.companion-desktop .companion-head,
+.companion-desktop .companion-grip {
+  --wails-draggable: drag;
+  cursor: grab;
+}
+.companion-desktop .companion-head button:not(.companion-grip) {
+  --wails-draggable: no-drag;
+}
+.companion-desktop .companion-excerpt,
+.companion-desktop .companion-empty {
+  max-height: 172px;
+}
+.companion-desktop .companion-history {
+  max-height: 144px;
+}

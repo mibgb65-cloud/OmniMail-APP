@@ -2,13 +2,15 @@ import { formatLocalizedTime, getCurrentLanguage, t } from "../i18n";
 import type { EmailAccount } from "../types/account";
 import type { MailItem } from "../types/mail";
 import type { ComposeDraftState } from "../types/settings";
-import { splitRecipientTokens } from "../utils/recipientList";
+import { parseRecipientToken } from "../utils/recipientList";
+import { selectedThreadMessage } from "./mailReadingPolicy";
 import {
   resolveReplyTargets,
   validateRecipientTokens,
 } from "../utils/replyTarget";
 
 export interface ComposePrefillInput {
+  accountId?: string;
   to?: string[];
   cc?: string[];
   bcc?: string[];
@@ -28,6 +30,7 @@ export function buildBrowserNewDraft(
   input?: ComposePrefillInput,
 ): ComposeDraftState {
   const accId =
+    accounts.find((a) => a.id === input?.accountId)?.id ??
     accounts.find((a) => a.id === defaultAccountId)?.id ??
     accounts[0]?.id ??
     "acc-gmail";
@@ -56,12 +59,12 @@ export function buildBrowserReplyDraft(
   mode: "reply" | "reply-all" | "forward",
   lockOriginal: boolean,
   options?: ReplyComposeOptions,
+  selfEmail = "",
 ): ComposeDraftState {
   const prefix = mode === "forward" ? "Fwd: " : "Re: ";
   const cleanSub = mail.subject.replace(/^(Re|Fwd):\s*/i, "");
   const bodyLines =
-    mail.messages[mail.messages.length - 1]?.bodyParagraphs.join("\n") ??
-    mail.snippet;
+    selectedThreadMessage(mail)?.bodyParagraphs.join("\n") ?? mail.snippet;
   const quoted = [
     "",
     "",
@@ -77,16 +80,33 @@ export function buildBrowserReplyDraft(
   const explicitTo = validateRecipientTokens(options?.prefillTo).valid;
   const replyTo =
     explicitTo.length > 0 ? explicitTo : resolveReplyTargets(mail).recipients;
+  const seen = new Set([selfEmail.trim().toLowerCase()]);
+  const unique = (token: string) => {
+    const email = parseRecipientToken(token).email.toLowerCase();
+    if (!email || seen.has(email)) return false;
+    seen.add(email);
+    return true;
+  };
+  const to =
+    mode === "reply-all"
+      ? [...replyTo, ...validateRecipientTokens(mail.recipients).valid].filter(
+          unique,
+        )
+      : replyTo;
+  const cc =
+    mode === "reply-all"
+      ? validateRecipientTokens(mail.cc).valid.filter(unique)
+      : [];
   return {
     id: `draft-${Date.now()}`,
     mode,
     minimized: false,
     accountId: mail.accountId,
     lockedAccount: lockOriginal,
-    to: mode === "forward" ? [] : replyTo,
-    cc: mode === "reply-all" && mail.cc ? splitRecipientTokens(mail.cc) : [],
+    to: mode === "forward" ? [] : to,
+    cc,
     bcc: [],
-    showCcBcc: mode === "reply-all",
+    showCcBcc: cc.length > 0,
     subject: `${prefix}${cleanSub}`,
     body: mode === "forward" ? quoted : (options?.body ?? ""),
     attachments: [],

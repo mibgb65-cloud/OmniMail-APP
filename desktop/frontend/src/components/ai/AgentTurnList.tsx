@@ -1,4 +1,7 @@
-import { useState } from "react";
+import { CodexQuestions } from "./codex/CodexQuestions";
+import { TurnProgress, TurnUsage } from "./codex/TurnProgress";
+import { TurnConnection } from "./AgentConnection";
+import { ReasoningBlock } from "./AgentReasoning";
 import Markdown from "react-markdown";
 import { useI18n } from "../../i18n";
 import type {
@@ -6,78 +9,22 @@ import type {
   AgentToolPermissionRequest,
   AgentTurn,
 } from "../../types/agent";
-import { Icon } from "../common/Icon";
-import { AgentCollapseChevron, AgentCollapsePanel } from "./AgentCollapsePanel";
 import { AgentEmptyWelcome } from "./AgentEmptyWelcome";
 import { AgentPermissionCard } from "./AgentPermissionCard";
-import {
-  AgentThinkingIndicator,
-  AgentThinkingWave,
-  useElapsedSeconds,
-} from "./AgentThinkingIndicator";
 import { AgentToolTraceCard } from "./AgentToolTraceCard";
 import { aiMarkdownOptions } from "./aiMarkdownOptions";
 
-function ReasoningBlock({
-  text,
-  running,
-  showCaret,
-  startedAt,
-}: {
-  text: string;
-  running: boolean;
-  showCaret: boolean;
-  startedAt?: number;
-}) {
-  const { t } = useI18n();
-  const [userOpen, setUserOpen] = useState<boolean | null>(null);
-  const open = userOpen ?? running;
-  const elapsed = useElapsedSeconds(running, startedAt);
-  const titleKey = running
-    ? "agentCopilot.reasoningRunning"
-    : "agentCopilot.reasoningDone";
-
-  return (
-    <div
-      className="agent-reasoning-box"
-      data-running={running ? "true" : "false"}
-      data-open={open ? "true" : "false"}
-    >
-      <button
-        type="button"
-        className="agent-reasoning-toggle"
-        aria-expanded={open}
-        onClick={() => setUserOpen(!open)}
-      >
-        <span className="row" style={{ gap: 6, minWidth: 0 }}>
-          <Icon name="sparkle" size={12} />
-          <span className="truncate">{t(titleKey)}</span>
-          {running && <span className="agent-thinking-elapsed">{elapsed}</span>}
-        </span>
-        <span className="row" style={{ gap: 6, flexShrink: 0 }}>
-          {running && <AgentThinkingWave />}
-          <AgentCollapseChevron open={open} />
-        </span>
-      </button>
-      <AgentCollapsePanel open={open}>
-        <div className="agent-reasoning-body">
-          {text}
-          {showCaret && (
-            <span className="agent-stream-caret" aria-hidden="true" />
-          )}
-        </div>
-      </AgentCollapsePanel>
-    </div>
-  );
+function skillLabel(id: string) {
+  return id.startsWith("codex:") ? "$" + id.slice(6) : "/" + id;
 }
 
 function stripLeadingSkillSlash(content: string, skillId?: string): string {
   if (!skillId) return content;
-  const prefix = `/${skillId}`;
+  const prefix = skillLabel(skillId);
   const trimmed = content.trimStart();
   if (trimmed.toLowerCase().startsWith(prefix.toLowerCase())) {
     const rest = trimmed.slice(prefix.length).trimStart();
-    return rest || content;
+    return rest;
   }
   return content;
 }
@@ -125,7 +72,9 @@ export function AgentTurnList({
               className="ai-chat-bubble user agent-user-bubble"
             >
               {turn.skillId && (
-                <span className="agent-user-skill-tag">/{turn.skillId}</span>
+                <span className="agent-user-skill-tag">
+                  {skillLabel(turn.skillId)}
+                </span>
               )}
               <span>{cleanBody}</span>
             </div>
@@ -139,17 +88,28 @@ export function AgentTurnList({
         const hasRunningTool =
           turnPerms.length > 0 ||
           turn.toolTraces.some((tr) => tr.status === "running");
-        const showThinkingCard =
-          isRunning && !turn.reasoningText && !turn.content && !hasRunningTool;
+        const thinking =
+          isRunning &&
+          !turn.progress?.requestId &&
+          !turn.progress?.plan?.length &&
+          !turn.content &&
+          !hasRunningTool;
 
+        const stage =
+          thinking &&
+          !turn.reasoningText?.trim() &&
+          !turn.toolTraces.length &&
+          turn.progress?.connectionStage;
         return (
           <div key={turn.id} className="agent-turn-group">
-            {turn.reasoningText && (
-              <ReasoningBlock
-                text={turn.reasoningText}
-                running={isRunning && !turn.content}
-                showCaret={isRunning && !turn.content && !hasRunningTool}
-                startedAt={turn.createdAt}
+            {turn.progress && (
+              <TurnProgress progress={turn.progress} running={isRunning} />
+            )}
+            {isRunning && turn.progress?.requestId && (
+              <CodexQuestions
+                key={turn.progress.requestId}
+                progress={turn.progress}
+                turnId={turn.id}
               />
             )}
             <AgentToolTraceCard
@@ -165,8 +125,10 @@ export function AgentTurnList({
                   onResolve={onResolvePermission}
                 />
               ))}
-            {showThinkingCard && (
-              <AgentThinkingIndicator startedAt={turn.createdAt} />
+            {stage ? (
+              <TurnConnection stage={stage} />
+            ) : (
+              <ReasoningBlock text={turn.reasoningText} running={thinking} />
             )}
             {turn.content && (
               <div
@@ -174,10 +136,10 @@ export function AgentTurnList({
                 data-streaming={isRunning ? "true" : "false"}
               >
                 <Markdown {...aiMarkdownOptions}>{turn.content}</Markdown>
-                {isRunning && (
-                  <span className="agent-stream-caret" aria-hidden="true" />
-                )}
               </div>
+            )}
+            {!isRunning && turn.progress?.usage && (
+              <TurnUsage progress={turn.progress} />
             )}
             {turn.status === "interrupted" && (
               <div className="text-xs text-muted">

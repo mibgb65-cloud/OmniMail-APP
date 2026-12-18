@@ -52,11 +52,15 @@ func (g *Gateway) GetCachedInsight(ctx context.Context, db *sql.DB, mailID strin
 }
 
 type storedChatTurn struct {
+	Scope *mailSharingScope `json:"scope,omitempty"`
 	AiChatTurn
 	IncludesSubject *bool `json:"includesSubject,omitempty"`
 }
 
-func loadChatHistory(db *sql.DB, mailID string, includesSubject bool) ([]AiChatTurn, error) {
+func loadChatHistory(db *sql.DB, mailID string, scope mailSharingScope) ([]AiChatTurn, error) {
+	if !scope.History {
+		return nil, nil
+	}
 	var raw string
 	err := db.QueryRow(`SELECT chat_turns_json FROM ai_insights WHERE message_id = ?`, mailID).Scan(&raw)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -69,22 +73,21 @@ func loadChatHistory(db *sql.DB, mailID string, includesSubject bool) ([]AiChatT
 	if err := json.Unmarshal([]byte(raw), &turns); err != nil {
 		return nil, err
 	}
-	// 旧版可能包含附件预览；不同范围的旧问答也可能引用主题。均只保留在本地展示。
 	var history []AiChatTurn
 	for _, turn := range turns {
-		if turn.IncludesSubject != nil && *turn.IncludesSubject == includesSubject {
+		if turn.matchesScope(scope) {
 			history = append(history, turn.AiChatTurn)
 		}
 	}
 	return history, nil
 }
 
-func appendChatTurnsToDB(ctx context.Context, db *sql.DB, mailID, model, reqID, question, answer string, includesSubject bool) error {
+func appendChatTurnsToDB(ctx context.Context, db *sql.DB, mailID, model, reqID, question, answer string, scope mailSharingScope) error {
 	now := time.Now()
 	ts := now.Format("15:04")
 	turns := []storedChatTurn{
-		{AiChatTurn: AiChatTurn{ID: reqID + "-user", Role: "user", Content: question, Timestamp: ts}, IncludesSubject: &includesSubject},
-		{AiChatTurn: AiChatTurn{ID: reqID + "-assistant", Role: "assistant", Content: answer, Timestamp: ts}, IncludesSubject: &includesSubject},
+		{AiChatTurn: AiChatTurn{ID: reqID + "-user", Role: "user", Content: question, Timestamp: ts}, Scope: &scope},
+		{AiChatTurn: AiChatTurn{ID: reqID + "-assistant", Role: "assistant", Content: answer, Timestamp: ts}, Scope: &scope},
 	}
 	raw, err := json.Marshal(turns)
 	if err != nil {

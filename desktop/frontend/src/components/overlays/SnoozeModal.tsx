@@ -1,3 +1,5 @@
+import { Button } from "../ui/button";
+import { Label } from "../ui/label";
 import { useState } from "react";
 import { useI18n, type TranslationKey } from "../../i18n";
 import { mailApi, parseBackendError } from "../../services/backendClient";
@@ -71,9 +73,7 @@ export function SnoozeModal({ mailIds }: { mailIds: string[] }) {
           <span className="text-xs text-muted">
             {t("overlays.snoozeFooterHint")}
           </span>
-          <button
-            type="button"
-            className="btn btn-primary"
+          <Button
             onClick={() => {
               const parsed = Date.parse(customTime.replace(" ", "T"));
               const ms = Number.isFinite(parsed)
@@ -83,7 +83,7 @@ export function SnoozeModal({ mailIds }: { mailIds: string[] }) {
             }}
           >
             {t("overlays.snoozeApplyCustomBtn")}
-          </button>
+          </Button>
         </>
       }
     >
@@ -91,9 +91,9 @@ export function SnoozeModal({ mailIds }: { mailIds: string[] }) {
         const label = t(labelKey);
         const val = t(valKey);
         return (
-          <button
+          <Button
+            variant="plain"
             key={labelKey}
-            type="button"
             className="provider-card"
             onClick={() => void apply(val, Date.now() + deltaMs)}
           >
@@ -102,13 +102,13 @@ export function SnoozeModal({ mailIds }: { mailIds: string[] }) {
               <strong>{label}</strong>
             </span>
             <span className="text-xs text-muted">{val}</span>
-          </button>
+          </Button>
         );
       })}
       <div>
-        <label className="text-xs text-muted">
+        <Label className="text-xs text-muted">
           {t("overlays.snoozeCustomLabel")}
-        </label>
+        </Label>
         <DateTimePicker
           style={{ marginTop: 4 }}
           value={customTime}

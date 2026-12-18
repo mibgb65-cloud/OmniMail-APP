@@ -49,8 +49,13 @@ export function ComposeRichEditor(props: ComposeRichEditorProps) {
     onDraftReset: () => clearOverlayRef.current(),
   });
 
-  const { overlay, setImageWidth, removeSelectedImage, clearOverlay } =
-    useComposeImageOverlay(wrapRef, editor, readOnly);
+  const {
+    overlay,
+    setImageWidth,
+    applyToAll,
+    removeSelectedImage,
+    clearOverlay,
+  } = useComposeImageOverlay(wrapRef, editor, readOnly);
 
   useEffect(() => {
     clearOverlayRef.current = clearOverlay;
@@ -84,6 +89,7 @@ export function ComposeRichEditor(props: ComposeRichEditorProps) {
         <ComposeImageToolbar
           overlay={overlay}
           onResize={setImageWidth}
+          onApplyAll={applyToAll}
           onRemove={removeSelectedImage}
         />
       )}

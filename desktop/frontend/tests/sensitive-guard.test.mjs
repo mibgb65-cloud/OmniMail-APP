@@ -64,7 +64,7 @@ test("会话级敏感分级状态：软拦截可放行并随时撤销，硬拦�
     "soft",
   );
 
-  // 点击放行后解除阻断，AI 侧栏与翻译横幅共享 overriddenSensitiveIds
+  // 点击放行后解除阻断，正文工具区与翻译横幅共享 overriddenSensitiveIds
   state = allowSensitiveOnceInState(state, mail.id);
   assert.equal(state.overriddenSensitiveIds.has(mail.id), true);
   assert.equal(isMailBlockedForAi(mail, state), false);
@@ -141,9 +141,9 @@ test("翻译条目保留错误码，撤销脱敏放行后立即还原原文视�
   );
 });
 
-test("AiPane、AiSensitiveGuardCard、TranslationBanner 与设计稿主题 Token 契约完整", () => {
+test("ReaderAiResult、AiSensitiveGuardCard、TranslationBanner 与设计稿主题 Token 契约完整", () => {
   const guardCard = readSrc("src/components/ai/AiSensitiveGuardCard.tsx");
-  const aiPane = readSrc("src/components/ai/AiPane.tsx");
+  const aiPane = readSrc("src/components/ai/reader/ReaderAiResult.tsx");
   const aiBadge = readSrc("src/components/ai/AiPrivacyBadge.tsx");
   const bannerView = readSrc(
     "src/components/mail/translation/TranslationBannerView.tsx",
@@ -162,10 +162,7 @@ test("AiPane、AiSensitiveGuardCard、TranslationBanner 与设计稿主题 Token
 
   assert.match(aiPane, /AiSensitiveGuardCard/);
   assert.match(aiPane, /allowSensitiveOnce\(mail\.id\)/);
-  assert.match(
-    aiPane,
-    /runAction\(mail\.id,\s*summaryAction\(source,\s*false\),\s*true,\s*true\)/,
-  );
+  assert.match(aiPane, /runAction\(mail\.id,\s*selection,\s*true,\s*true\)/);
   assert.match(aiBadge, /AiSensitiveOverrideBar/);
   assert.match(aiBadge, /revokeSensitiveOverride/);
 
@@ -180,11 +177,16 @@ test("AiPane、AiSensitiveGuardCard、TranslationBanner 与设计稿主题 Token
   );
 
   const expectedHex =
-    "#fffbeb #fde68a #0f172a #fef2f2 #fecaca #ecfdf5 #a7f3d0 #059669 #241b0e #854d0e #d97706 #261217 #7f1d1d #fca5a5 #0a261e #115e49 #34d399".split(
+    "#fffbeb #fde68a #fef2f2 #fecaca #ecfdf5 #a7f3d0 #059669 #241b0e #854d0e #261217 #7f1d1d #fca5a5 #0a261e #115e49 #34d399".split(
       " ",
     );
   for (const hex of expectedHex) {
     assert.ok(tokensCss.toLowerCase().includes(hex), `缺少色值 ${hex}`);
+  }
+  for (const css of [tokensCss, trGuardCss]) {
+    assert.ok(css.includes("-soft-cta-bg: var(--brand-primary)"));
+    assert.ok(css.includes("-soft-cta-hover: var(--action-hover)"));
+    assert.ok(css.includes("-soft-cta-ink: var(--brand-primary-ink)"));
   }
   assert.ok(trGuardCss.toLowerCase().includes("#261d0f"));
   assert.ok(trGuardCss.toLowerCase().includes("#854d0e"));

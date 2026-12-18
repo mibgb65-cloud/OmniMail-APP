@@ -18,7 +18,7 @@
 
 .mcp-scope-all-card {
   padding: 10px 12px;
-  border-radius: 10px;
+  border-radius: var(--corner-10);
   background: var(--bg-card);
   border: 1px solid var(--border-default);
   transition:
@@ -71,7 +71,7 @@
 .mcp-account-cell {
   min-width: 0;
   padding: 6px 9px;
-  border-radius: 8px;
+  border-radius: var(--corner-8);
   border: 1px solid transparent;
   transition:
     background var(--dur-instant) var(--ease-standard),
@@ -132,7 +132,7 @@
 .mcp-scope-all-state {
   margin: 4px 18px 18px;
   padding: 24px 18px;
-  border-radius: 10px;
+  border-radius: var(--corner-10);
   background: var(--bg-card);
   border: 1px dashed var(--border-strong);
   display: flex;

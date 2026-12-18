@@ -1,3 +1,4 @@
+import { Button } from "../ui/button";
 import { useI18n } from "../../i18n";
 import type { PendingDeleteTarget } from "../../state/workBuddyStoreActions";
 import type { WorkBuddyAttachmentMeta } from "../../types/workbuddy";
@@ -33,9 +34,9 @@ export function WorkBuddyAttachmentList({
       </div>
       <div className="wb-attachment-list">
         {attachments.map((att) => (
-          <button
+          <Button
+            variant="plain"
             key={att.attachmentId}
-            type="button"
             className="wb-attachment-item"
             disabled={savingAttachmentId === att.attachmentId}
             onClick={() => onSaveAttachment(att)}
@@ -53,7 +54,7 @@ export function WorkBuddyAttachmentList({
               <Icon name="download" size={12} />
               <span>{t("workbuddy.saveAttachmentItemBtn")}</span>
             </span>
-          </button>
+          </Button>
         ))}
       </div>
     </div>
@@ -83,17 +84,11 @@ export function WorkBuddyDeleteModal({
       }}
       footer={
         <>
-          <button
-            type="button"
-            className="btn btn-ghost"
-            disabled={deleting}
-            onClick={onCancel}
-          >
+          <Button variant="ghost" disabled={deleting} onClick={onCancel}>
             {t("common.cancel")}
-          </button>
-          <button
-            type="button"
-            className="btn btn-danger"
+          </Button>
+          <Button
+            variant="destructive"
             disabled={deleting || target.preparing}
             onClick={onConfirm}
           >
@@ -103,7 +98,7 @@ export function WorkBuddyDeleteModal({
                 ? t("workbuddy.deletingBtn")
                 : t("workbuddy.confirmDeleteBtn")}
             </span>
-          </button>
+          </Button>
         </>
       }
     >

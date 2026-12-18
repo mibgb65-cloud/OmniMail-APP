@@ -1,3 +1,4 @@
+import { Button } from "../../ui/button";
 import { useState } from "react";
 import { useI18n } from "../../../i18n";
 import type { AgentEngineStatus, LocalCliEngineId } from "../../../types/agent";
@@ -127,14 +128,14 @@ export function LocalAgentEngineRow({
             />
           )}
           {canLoginBtn && (
-            <button
-              type="button"
-              className="btn btn-secondary btn-sm"
+            <Button
+              variant="secondary"
+              size="sm"
               disabled={loggingIn}
               onClick={() => void handleLoginClick()}
             >
               {t(loginLabelKey)}
-            </button>
+            </Button>
           )}
           <AgentCancelLoginButton
             loggingIn={loggingIn}
@@ -145,13 +146,9 @@ export function LocalAgentEngineRow({
               {t("agentCopilot.settingsEngineActiveBadge")}
             </span>
           ) : (
-            <button
-              type="button"
-              className="btn btn-secondary btn-sm"
-              onClick={onSetDefault}
-            >
+            <Button variant="secondary" size="sm" onClick={onSetDefault}>
               {t("agentCopilot.settingsSetDefaultBtn")}
-            </button>
+            </Button>
           )}
         </div>
       </div>

@@ -1,0 +1,63 @@
+.ics-card {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ics-card .cal-row,
+.ics-card .cal-action-group,
+.ics-schedule {
+  flex-wrap: wrap;
+}
+.ics-info {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+}
+.ics-responses {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.ics-info > strong {
+  color: var(--text-ink);
+  font-size: 14px;
+}
+.ics-schedule,
+.ics-schedule > span,
+.ics-location {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.ics-schedule {
+  column-gap: 14px;
+  line-height: 1.5;
+}
+.ics-location,
+.ics-details {
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+.ics-details {
+  border-top: 1px solid var(--border-default);
+  padding-top: 9px;
+}
+.ics-details summary {
+  cursor: pointer;
+  width: fit-content;
+  max-width: 100%;
+}
+.ics-details summary span {
+  margin-right: 12px;
+}
+.ics-details-scroll {
+  max-height: 220px;
+  margin-top: 8px;
+}
+.ics-details .cal-description {
+  margin-bottom: 8px;
+}
+.ics-details .cal-inline-status {
+  max-width: 100%;
+  white-space: normal;
+  gap: 3px;
+}

@@ -1,3 +1,4 @@
+import { Button } from "../ui/button";
 import { useI18n } from "../../i18n";
 import type { AccountConnectTask } from "../../state/useAccountConnectStore";
 import { Icon } from "../common/Icon";
@@ -118,8 +119,8 @@ export function ConnectSyncCardBody({
           </span>
           <div className="csd-btn-group">
             {onConfigureProxy && taskNeedsProxyAction(task) && (
-              <button
-                type="button"
+              <Button
+                variant="plain"
                 className="csd-btn csd-btn-secondary"
                 onClick={(e) => {
                   e.stopPropagation();
@@ -127,10 +128,10 @@ export function ConnectSyncCardBody({
                 }}
               >
                 {t("networkProxy.configure")}
-              </button>
+              </Button>
             )}
-            <button
-              type="button"
+            <Button
+              variant="plain"
               className="csd-btn csd-btn-danger"
               onClick={(e) => {
                 e.stopPropagation();
@@ -140,7 +141,7 @@ export function ConnectSyncCardBody({
               {isDiagSource
                 ? t("onboarding.connectDockExpandDiagnoseBtn")
                 : t("onboarding.connectDockExpandEditBtn")}
-            </button>
+            </Button>
           </div>
         </div>
       </>
@@ -165,21 +166,21 @@ export function ConnectSyncCardBody({
         </span>
         <div className="csd-btn-group">
           {canOpenDiag && (
-            <button
-              type="button"
+            <Button
+              variant="plain"
               className="csd-btn csd-btn-secondary"
               onClick={() => task.accountId && onViewDetails(task.accountId)}
             >
               {t("onboarding.connectDockViewDetailsBtn")}
-            </button>
+            </Button>
           )}
-          <button
-            type="button"
+          <Button
+            variant="plain"
             className="csd-btn csd-btn-primary"
             onClick={() => onRetrySync(task.id)}
           >
             {t("onboarding.connectDockRetrySyncBtn")}
-          </button>
+          </Button>
         </div>
       </div>
     </>

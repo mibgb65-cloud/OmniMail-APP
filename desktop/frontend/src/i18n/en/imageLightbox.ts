@@ -15,13 +15,6 @@ export const imageLightbox = {
   copyImageFailedToast: "Failed to copy image",
   savedImageToast: "Saved image {name}",
   saveImageFailedToast: "Failed to save image",
-  surfaceGroupAria: "Canvas backdrop mode",
-  surfaceChecker: "Checker",
-  surfaceLight: "Light mat",
-  surfaceDark: "Pure black",
-  autoHintLight: "Light mat enabled for transparent image",
-  autoHintDark: "Dark mat enabled for light transparent image",
-  autoHintChecker: "Checker mat enabled for transparent image",
   zoomInTip: "Zoom in",
   zoomOutTip: "Zoom out",
   fitWindowTip: "Fit to window",
@@ -33,5 +26,4 @@ export const imageLightbox = {
   loadFailedTitle: "Failed to load image",
   loadFailedDetail:
     "This image could not be loaded. Try again or save it locally.",
-  thumbItemAria: "View image {index}: {name}",
 } satisfies typeof zhImageLightbox;

@@ -1,5 +1,4 @@
-import { useEffect, type Dispatch, type SetStateAction } from "react";
-import { agentApi } from "../services/backendClient";
+import { useEffect, useRef, type Dispatch, type SetStateAction } from "react";
 import type {
   AgentSession,
   AgentToolTraceEvent,
@@ -7,9 +6,9 @@ import type {
   AgentTurnDeltaEvent,
   LocalCliEngineId,
 } from "../types/agent";
-import type { AgentEngineId } from "../types/settings";
 import {
   AGENT_EVENT_TOOL_TRACE,
+  AGENT_EVENT_AUTOMATION,
   AGENT_EVENT_TURN_DELTA,
   onAgentEvent,
 } from "./agentEventDispatch";
@@ -38,62 +37,16 @@ export const EMPTY_IDS: Record<LocalCliEngineId, string> = {
   agy: "",
 };
 
-export function useAgentSessionBootstrap(params: {
-  activeEngine: AgentEngineId;
-  activeProfileId: string;
-  setSessionsByEngine: Dispatch<
-    SetStateAction<Record<LocalCliEngineId, AgentSession[]>>
-  >;
-  setActiveSessionByEngine: Dispatch<
-    SetStateAction<Record<LocalCliEngineId, string>>
-  >;
-  setTurnsBySession: Dispatch<SetStateAction<Record<string, AgentTurn[]>>>;
-}) {
-  const {
-    activeEngine,
-    activeProfileId,
-    setSessionsByEngine,
-    setActiveSessionByEngine,
-    setTurnsBySession,
-  } = params;
-
-  useEffect(() => {
-    if (!isLocalCliEngine(activeEngine)) return;
-    let cancelled = false;
-    void agentApi
-      .listSessions(activeEngine)
-      .then(async (list) => {
-        if (cancelled) return;
-        setSessionsByEngine((prev) => ({ ...prev, [activeEngine]: list }));
-        const firstId = list[0]?.id ?? "";
-        if (!firstId) return;
-        setActiveSessionByEngine((prev) =>
-          prev[activeEngine] ? prev : { ...prev, [activeEngine]: firstId },
-        );
-        const turns = await agentApi.getSessionTurns(firstId);
-        if (!cancelled)
-          setTurnsBySession((prev) => ({ ...prev, [firstId]: turns }));
-      })
-      .catch(() => undefined);
-    return () => {
-      cancelled = true;
-    };
-  }, [
-    activeEngine,
-    activeProfileId,
-    setActiveSessionByEngine,
-    setSessionsByEngine,
-    setTurnsBySession,
-  ]);
-}
-
 export function useAgentTurnStreamEvents(params: {
   profileRef: { readonly current: string };
   runningRef: { readonly current: RunningTurnRef | null };
   setTurnsBySession: Dispatch<SetStateAction<Record<string, AgentTurn[]>>>;
   setRunningTurn: Dispatch<SetStateAction<RunningTurnRef | null>>;
   onAuthExpired?: () => void;
-  onTurnDone?: (turnId: string) => void;
+  onTurnDone?: (turnId: string, remote?: string) => void;
+  setSessionsByEngine: Dispatch<
+    SetStateAction<Record<LocalCliEngineId, AgentSession[]>>
+  >;
 }) {
   const {
     profileRef,
@@ -102,19 +55,42 @@ export function useAgentTurnStreamEvents(params: {
     setRunningTurn,
     onAuthExpired,
     onTurnDone,
+    setSessionsByEngine,
   } = params;
 
+  const background = useRef("");
   useEffect(() => {
+    // 工作空间内的自动化串行运行。结果按需从历史加载，避免把后台流拼入当前聊天。
+    const offAutomation = onAgentEvent<{
+      profileId: string;
+      turnId?: string;
+      status: string;
+    }>(AGENT_EVENT_AUTOMATION, (event) => {
+      if (event.profileId !== profileRef.current || !event.turnId) return;
+      if (event.status === "running") background.current = event.turnId;
+      else if (background.current === event.turnId) background.current = "";
+    });
     const offDelta = onAgentEvent<AgentTurnDeltaEvent>(
       AGENT_EVENT_TURN_DELTA,
       (ev) => {
+        if (ev.turnId && ev.turnId === background.current) return;
         if (ev.profileId && ev.profileId !== profileRef.current) return;
         setTurnsBySession((p) => ({
           ...p,
           [ev.sessionId]: applyTurnDeltaToTurns(p[ev.sessionId] ?? [], ev),
         }));
         if (ev.status !== "running") {
-          onTurnDone?.(ev.turnId);
+          onTurnDone?.(ev.turnId, ev.remoteSessionId);
+          const engine = ev.engine as LocalCliEngineId;
+          if (ev.remoteSessionId && isLocalCliEngine(engine))
+            setSessionsByEngine((prev) => ({
+              ...prev,
+              [engine]: prev[engine].map((session) =>
+                session.id === ev.sessionId
+                  ? { ...session, remoteSessionId: ev.remoteSessionId! }
+                  : session,
+              ),
+            }));
           setRunningTurn((cur) => (cur?.turnId === ev.turnId ? null : cur));
           if (
             ev.status === "failed" &&
@@ -131,6 +107,7 @@ export function useAgentTurnStreamEvents(params: {
     const offTrace = onAgentEvent<AgentToolTraceEvent>(
       AGENT_EVENT_TOOL_TRACE,
       (ev) => {
+        if (ev.turnId && ev.turnId === background.current) return;
         if (ev.profileId && ev.profileId !== profileRef.current) return;
         const sid = ev.sessionId || runningRef.current?.sessionId;
         if (!sid) return;
@@ -146,11 +123,13 @@ export function useAgentTurnStreamEvents(params: {
     );
     return () => {
       offDelta();
+      offAutomation();
       offTrace();
     };
   }, [
     onAuthExpired,
     onTurnDone,
+    setSessionsByEngine,
     profileRef,
     runningRef,
     setRunningTurn,
