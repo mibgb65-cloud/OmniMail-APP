@@ -1,3 +1,4 @@
+import { Button } from "../ui/button";
 import { useI18n } from "../../i18n";
 import { useApp } from "../../state/AppContext";
 import { resolveConciseAgentTitle } from "../../utils/agentMailFormat";
@@ -44,8 +45,8 @@ export function SidebarWorkBuddySection({
               badge={unreadCount}
               placement="right"
             >
-              <button
-                type="button"
+              <Button
+                variant="plain"
                 className={`account-row ${active ? "active" : ""}`}
                 aria-pressed={active}
                 aria-label={t("workbuddy.sidebarEntryAria", {
@@ -75,7 +76,7 @@ export function SidebarWorkBuddySection({
                     <span className="account-unread-count">{unreadCount}</span>
                   )}
                 </div>
-              </button>
+              </Button>
             </Tooltip>
           );
         })}

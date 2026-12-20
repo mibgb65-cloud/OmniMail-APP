@@ -1,3 +1,4 @@
+import { Button } from "../../ui/button";
 import { useI18n } from "../../../i18n";
 import { useChatView } from "../../../state/ChatViewContext";
 import type { ChatPendingCard } from "../../../types/chat";
@@ -23,7 +24,7 @@ export function ChatAiPendingCard({ card }: { card: ChatPendingCard }) {
   return (
     <section className="chat-ai-pending-card" aria-label={titleText}>
       <span className="chat-ai-pending-icon" aria-hidden="true">
-        <Icon name="sparkle" size={14} />
+        <Icon name="omniAi" size={16} />
       </span>
 
       <div className="chat-ai-pending-body">
@@ -40,9 +41,9 @@ export function ChatAiPendingCard({ card }: { card: ChatPendingCard }) {
           {card.questions.map((q, idx) => {
             const checked = Boolean(chat.checkedQuestionIds[q.id]);
             return (
-              <button
+              <Button
+                variant="plain"
                 key={q.id}
-                type="button"
                 role="checkbox"
                 aria-checked={checked}
                 className={`chat-ai-question-item${checked ? " is-checked" : ""}`}
@@ -54,19 +55,19 @@ export function ChatAiPendingCard({ card }: { card: ChatPendingCard }) {
                 <span className="chat-ai-question-text">
                   {idx + 1}. {q.text}
                 </span>
-              </button>
+              </Button>
             );
           })}
         </div>
       </div>
 
-      <button
-        type="button"
+      <Button
+        variant="plain"
         className="chat-ai-fill-btn"
         onClick={handleFillAll}
       >
         {t("chat.fillDraftBtn")}
-      </button>
+      </Button>
     </section>
   );
 }

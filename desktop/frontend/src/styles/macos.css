@@ -42,11 +42,6 @@ html[data-platform="darwin"][data-theme="dark"] .panel-card {
 }
 
 /* 5. 选中态改为系统强调色的柔和内描边，弱化 Windows 的高对比边框 */
-html[data-platform="darwin"] .nav-item.active,
-html[data-platform="darwin"] .mail-card.selected {
-  box-shadow: inset 0 0 0 1px
-    color-mix(in srgb, var(--brand-accent) 26%, transparent);
-}
 
 /* 6. 顶部状态横幅跟随 macOS 圆角与内边距 */
 html[data-platform="darwin"] .runtime-banner {

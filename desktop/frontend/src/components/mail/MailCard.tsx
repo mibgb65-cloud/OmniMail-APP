@@ -1,3 +1,7 @@
+import { mailDragProps } from "../folders/messageDrag";
+import { Badge } from "../ui/badge";
+import { MailInvitationBadges } from "./MailInvitationBadges";
+import { Button } from "../ui/button";
 import { useEffect, useRef, type MouseEvent } from "react";
 import { useI18n } from "../../i18n";
 import type { MailItem } from "../../types/mail";
@@ -16,7 +20,7 @@ interface MailCardProps {
   onSelect: () => void;
   onToggleCheck: () => void;
   onToggleStar?: () => void;
-  onContextMenu: (e: MouseEvent<HTMLDivElement>) => void;
+  onContextMenu: (e: MouseEvent<HTMLElement>) => void;
 }
 
 export function MailCard({
@@ -69,6 +73,7 @@ export function MailCard({
   return (
     <div
       ref={cardRef}
+      {...mailDragProps(mail.id)}
       role="button"
       tabIndex={0}
       className={`mail-card ${selected ? "selected" : ""} ${agentHighlighted ? "agent-highlighted" : ""} ${mail.unread ? "" : "read"}`}
@@ -102,6 +107,18 @@ export function MailCard({
           <span className="truncate">{mail.senderName}</span>
         </div>
         <span className="mail-card-time">{formatTime(mail.timeText)}</span>
+        <Button
+          variant="plain"
+          className="mail-card-more"
+          aria-label={t("reader.moreActionsTip")}
+          aria-haspopup="menu"
+          onClick={(event) => {
+            event.stopPropagation();
+            onContextMenu(event);
+          }}
+        >
+          <Icon name="more" size={15} />
+        </Button>
       </div>
 
       <div className="mail-card-subject">{displaySubject}</div>
@@ -110,26 +127,7 @@ export function MailCard({
       )}
       {mail.otp && <MailOtpInline mail={mail} variant="list" />}
       {mail.meetingInvite && (
-        <div className="cal-action-group">
-          <span className="pill pill-accent">
-            <Icon name="calendar" size={12} />{" "}
-            {mail.meetingInvite.dateTimeText || t("calendar.invite")}
-          </span>
-          {mail.meetingInvite.prevDateTimeText && (
-            <span className="pill pill-accent">
-              {t("calendar.rescheduled")}
-            </span>
-          )}
-          {mail.meetingInvite.method === "CANCEL" ? (
-            <span className="pill pill-danger">{t("calendar.cancelled")}</span>
-          ) : (
-            mail.meetingInvite.conflictStatus === "conflict" && (
-              <span className="pill pill-warning">
-                {t("calendar.conflict")}
-              </span>
-            )
-          )}
-        </div>
+        <MailInvitationBadges invite={mail.meetingInvite} />
       )}
 
       <div className="mail-card-bottom">
@@ -138,8 +136,11 @@ export function MailCard({
             <span className="truncate">{mail.accountTag}</span>
           </span>
           {summarized && (
-            <span className="mail-summary-badge">
-              <Icon name="sparkle" size={11} />
+            <span
+              className="mail-summary-badge"
+              title={t("mailList.aiSummaryBadge")}
+            >
+              <Icon name="omniAi" size={12} />
               <span>{t("mailList.aiSummaryBadge")}</span>
             </span>
           )}
@@ -149,16 +150,16 @@ export function MailCard({
             <Icon name="paperclip" size={12} />
           )}
           {rightMeta && (
-            <span className={`pill mail-meta-pill ${rightMeta.cls}`}>
+            <Badge variant="base" className={`mail-meta-pill ${rightMeta.cls}`}>
               {rightMeta.showAttachmentIcon && (
                 <Icon name="paperclip" size={11} />
               )}
               <span className="truncate">{rightMeta.text}</span>
-            </span>
+            </Badge>
           )}
           {onToggleStar ? (
-            <button
-              type="button"
+            <Button
+              variant="plain"
               className={`mail-card-star-btn${mail.starred ? " is-starred" : ""}`}
               aria-pressed={mail.starred}
               aria-label={starActionLabel}
@@ -169,7 +170,7 @@ export function MailCard({
               }}
             >
               <Icon name="star" size={13} />
-            </button>
+            </Button>
           ) : (
             mail.starred && (
               <span

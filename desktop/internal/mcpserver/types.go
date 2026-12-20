@@ -1,15 +1,19 @@
 package mcpserver
 
 const (
-	ScopeReadMeta      = "read_meta"
-	ScopeReadBody      = "read_body"
-	ScopeWriteDraft    = "write_draft"
-	ScopeSendMail      = "send_mail"
-	ScopeReadContacts  = "read_contacts"
-	ScopeReadFolders   = "read_folders"
-	ScopeUIControl     = "ui_control"
-	ScopeReadCalendar  = "read_calendar"
-	ScopeWriteCalendar = "write_calendar"
+	ScopeProposeAutomation = "propose_automation"
+	ScopeReadMeta          = "read_meta"
+	ScopeReadAttachments   = "read_attachments"
+	ScopeReadKnowledge     = "read_knowledge"
+	ScopeReadBusiness      = "read_business"
+	ScopeReadBody          = "read_body"
+	ScopeWriteDraft        = "write_draft"
+	ScopeSendMail          = "send_mail"
+	ScopeReadContacts      = "read_contacts"
+	ScopeReadFolders       = "read_folders"
+	ScopeUIControl         = "ui_control"
+	ScopeReadCalendar      = "read_calendar"
+	ScopeWriteCalendar     = "write_calendar"
 
 	TransportMCP = "mcp"
 	TransportAPI = "api"
@@ -51,6 +55,9 @@ type ServerStatusDTO struct {
 }
 
 type ClientKeyDTO struct {
+	automated         bool
+	internalAgent     bool
+	LocalConnection   bool     `json:"localConnection,omitempty"`
 	ID                string   `json:"id"`
 	Name              string   `json:"name"`
 	DetectedClient    string   `json:"detectedClient,omitempty"`
@@ -139,9 +146,12 @@ type AuditFilter struct {
 }
 
 type WorkspaceContextDTO struct {
-	Screen               string `json:"screen"`
-	ActiveFolder         string `json:"activeFolder,omitempty"`
-	SelectedMailID       string `json:"selectedMailId,omitempty"`
-	SelectedPeerEmail    string `json:"selectedPeerEmail,omitempty"`
-	SelectedCalendarDate string `json:"selectedCalendarDate,omitempty"`
+	Automated            bool                 `json:"-"`
+	References           []WorkspaceReference `json:"references,omitempty"`
+	ProfileID            string               `json:"profileId,omitempty"`
+	Screen               string               `json:"screen"`
+	ActiveFolder         string               `json:"activeFolder,omitempty"`
+	SelectedMailID       string               `json:"selectedMailId,omitempty"`
+	SelectedPeerEmail    string               `json:"selectedPeerEmail,omitempty"`
+	SelectedCalendarDate string               `json:"selectedCalendarDate,omitempty"`
 }

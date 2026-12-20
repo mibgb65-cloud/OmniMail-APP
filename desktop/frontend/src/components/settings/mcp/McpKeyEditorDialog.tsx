@@ -1,3 +1,4 @@
+import { Button } from "../../ui/button";
 import { useState } from "react";
 import { useI18n } from "../../../i18n";
 import { useApp } from "../../../state/AppContext";
@@ -131,23 +132,14 @@ export function McpKeyEditorDialog({
             </span>
           </span>
           <div className="mcp-editor-actions">
-            <button
-              type="button"
-              className="btn btn-secondary"
-              onClick={onClose}
-            >
+            <Button variant="secondary" onClick={onClose}>
               {t("mcp.cancelBtn")}
-            </button>
-            <button
-              type="button"
-              className="btn btn-primary"
-              disabled={!canSubmit}
-              onClick={() => void handleSubmit()}
-            >
+            </Button>
+            <Button disabled={!canSubmit} onClick={() => void handleSubmit()}>
               {editing
                 ? t("mcp.saveKeySubmitBtn")
                 : t("mcp.createKeySubmitBtn")}
-            </button>
+            </Button>
           </div>
         </div>
       }

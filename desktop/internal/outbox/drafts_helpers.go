@@ -17,6 +17,10 @@ var reSubjectPrefix = regexp.MustCompile(`^(?i:\s*(?:re|fwd|fw|回复|答复|转
 
 func GetDraft(db *sql.DB, draftID string) (ComposeDraftState, error) {
 	cleanID := strings.TrimPrefix(strings.TrimSpace(draftID), "draftmsg-")
+	var msgFolder string
+	if err := db.QueryRow(`SELECT folder FROM messages WHERE id = ?`, DraftMessageID(cleanID)).Scan(&msgFolder); err == nil && msgFolder != "drafts" {
+		return ComposeDraftState{}, apperr.New(apperr.CodeNotFound, "草稿已移出草稿箱")
+	}
 	var d ComposeDraftState
 	var lockedInt int
 	var toJ, ccJ, bccJ, attJ, calJ string
@@ -58,7 +62,12 @@ func GetDraft(db *sql.DB, draftID string) (ComposeDraftState, error) {
 }
 
 func ListDrafts(db *sql.DB) ([]ComposeDraftState, error) {
-	rows, err := db.Query(`SELECT id FROM drafts ORDER BY updated_at DESC LIMIT 200`)
+	rows, err := db.Query(`
+		SELECT d.id FROM drafts d
+		JOIN messages m ON m.id = 'draftmsg-' || d.id
+		WHERE m.folder = 'drafts'
+		ORDER BY d.updated_at DESC LIMIT 200
+	`)
 	if err != nil {
 		return nil, err
 	}
@@ -110,31 +119,17 @@ func populateReplyOrForwardDraft(db *sql.DB, settings config.AppSettings, origMa
 		draft.Subject = "Re: " + cleanSub
 	}
 
-	replyTarget := extractHeaderValue(rawHeaders, "Reply-To")
-	if replyTarget == "" {
-		replyTarget = formatAddrDisplay(senderName, senderEmail)
-	}
+	targets := mailproto.ResolveReplyTargets(rawHeaders, senderName, senderEmail)
 	if mode == "reply" {
-		draft.To = []string{replyTarget}
+		if len(mailproto.ParseValidRecipients(draft.To)) == 0 {
+			draft.To = mailproto.FormatReplyTargetList(targets)
+		}
 	} else if mode == "reply-all" {
 		var origTo, origCc []mailproto.EmailAddress
 		_ = json.Unmarshal([]byte(toJ), &origTo)
 		_ = json.Unmarshal([]byte(ccJ), &origCc)
-		toSet := []string{replyTarget}
-		for _, a := range origTo {
-			if !strings.EqualFold(a.Email, selfEmail) && a.Email != "" {
-				toSet = appendUniqueRecipient(toSet, formatAddrDisplay(a.Name, a.Email))
-			}
-		}
-		var ccSet []string
-		for _, a := range origCc {
-			if !strings.EqualFold(a.Email, selfEmail) && a.Email != "" {
-				ccSet = appendUniqueRecipient(ccSet, formatAddrDisplay(a.Name, a.Email))
-			}
-		}
-		draft.To = toSet
-		draft.Cc = ccSet
-		draft.ShowCcBcc = len(ccSet) > 0
+		draft.To, draft.Cc = replyAllRecipients(selfEmail, append(targets, origTo...), origCc)
+		draft.ShowCcBcc = len(draft.Cc) > 0
 	} else if mode == "forward" {
 		srcText := strings.TrimSpace(bodyText)
 		if srcText == "" {
@@ -150,4 +145,22 @@ func populateReplyOrForwardDraft(db *sql.DB, settings config.AppSettings, origMa
 		draft.Attachments = copyReadyAttachments(db, origMailID)
 	}
 	return nil
+}
+
+func replyAllRecipients(self string, to, cc []mailproto.EmailAddress) ([]string, []string) {
+	seen := map[string]bool{strings.ToLower(strings.TrimSpace(self)): true}
+	collect := func(addresses []mailproto.EmailAddress) []string {
+		result := []string{}
+		for _, addr := range addresses {
+			key := strings.ToLower(strings.TrimSpace(addr.Email))
+			formatted := mailproto.FormatRecipientDisplay(addr.Name, key)
+			if formatted == "" || seen[key] {
+				continue
+			}
+			seen[key] = true
+			result = append(result, formatted)
+		}
+		return result
+	}
+	return collect(to), collect(cc)
 }

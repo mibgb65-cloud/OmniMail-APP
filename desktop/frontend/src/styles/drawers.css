@@ -1,14 +1,17 @@
 /* 小屏 60px Icon-Only Rail 与左右浮层抽屉专属组件样式 */
 .icon-rail-pane {
+  overflow-y: auto;
+  gap: 8px;
   width: 60px;
   min-width: 60px;
   flex-shrink: 0;
   padding: 9px 8px;
   align-items: center;
   justify-content: space-between;
-  border-radius: 14px;
+  border-radius: var(--corner-14);
 }
 .icon-rail-stack {
+  flex-shrink: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -17,7 +20,7 @@
 .icon-rail-btn {
   width: 38px;
   height: 34px;
-  border-radius: 9px;
+  border-radius: var(--corner-9);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -41,7 +44,7 @@
 .icon-rail-compose {
   width: 38px;
   height: 36px;
-  border-radius: 10px;
+  border-radius: var(--corner-10);
   background: var(--compose-cta-bg);
   color: var(--compose-cta-ink);
   border: 1px solid var(--compose-cta-border);
@@ -67,13 +70,13 @@
 }
 .icon-rail-divider {
   width: 32px;
-  height: 1px;
-  background: var(--border-default);
+  height: 0;
+  border-top: 1px solid var(--border-default);
 }
 .icon-rail-accounts-badge {
   width: 38px;
   height: 26px;
-  border-radius: 8px;
+  border-radius: var(--corner-8);
   background: var(--bg-surface);
   border: 1px solid var(--border-default);
   font-family: var(--font-mono);
@@ -99,11 +102,6 @@
   background: var(--bg-selected);
   border-color: var(--brand-accent);
 }
-.icon-rail-avatar {
-  width: 32px;
-  height: 32px;
-  cursor: pointer;
-}
 .drawer-head-row {
   display: flex;
   align-items: center;
@@ -113,31 +111,15 @@
   min-width: 0;
 }
 .drawer-head-title {
-  font-size: 13px;
+  font-size: var(--ui-text-md);
   font-weight: 700;
   color: var(--text-ink);
-}
-.drawer-mode-chip {
-  display: inline-flex;
-  align-items: center;
-  height: 18px;
-  padding: 0 6px;
-  border-radius: 5px;
-  background: var(--bg-subtle);
-  color: var(--text-secondary);
-  font-size: 10px;
-  font-weight: 600;
-  flex-shrink: 0;
 }
 .drawer-close-btn {
   width: 24px;
   height: 24px;
-  border-radius: 6px;
+  border-radius: var(--corner-6);
   flex-shrink: 0;
-}
-.profile-card-drawer {
-  padding: 6px 8px;
-  border-radius: 9px;
 }
 .drawer-esc-hint {
   font-family: var(--font-mono);
@@ -150,7 +132,7 @@
   align-items: center;
   height: 18px;
   padding: 0 6px;
-  border-radius: 5px;
+  border-radius: var(--corner-5);
   background: var(--bg-ai-subtle);
   color: var(--brand-ai);
   font-size: 10px;

@@ -1,4 +1,4 @@
-/* 右侧独立 Omni AI 侧栏与小屏浮层抽屉卡片 */
+/* 智能体侧栏、单封邮件结果与问答 */
 .ai-header {
   display: flex;
   align-items: center;
@@ -14,7 +14,7 @@
   display: flex;
   align-items: center;
   gap: 7px;
-  font-size: 14px;
+  font-size: var(--ui-text-lg);
   font-weight: 700;
   color: var(--text-ink);
 }
@@ -32,11 +32,11 @@
   gap: 8px;
   height: 32px;
   padding: 0 10px;
-  border-radius: 9px;
+  border-radius: var(--corner-9);
   background: var(--bg-card);
   border: 1px solid var(--border-ai);
   color: var(--brand-ai);
-  font-size: 11px;
+  font-size: var(--ui-text-xs);
   font-weight: 500;
   text-align: left;
   min-width: 0;
@@ -51,16 +51,11 @@
   flex-direction: column;
   gap: 7px;
   padding: 11px;
-  border-radius: 11px;
+  border-radius: var(--corner-11);
   background: var(--bg-card);
   border: 1px solid var(--border-default);
   flex-shrink: 0;
   min-width: 0;
-}
-
-.ai-card-tinted {
-  background: var(--bg-card);
-  border-color: var(--border-ai);
 }
 
 .ai-card-head {
@@ -68,7 +63,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  font-size: 12px;
+  font-size: var(--ui-text-sm);
   font-weight: 700;
   color: var(--text-ink);
   min-width: 0;
@@ -76,7 +71,7 @@
 
 .ai-card-text {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--ui-text-sm);
   line-height: 1.55;
   color: var(--text-body);
   overflow-wrap: anywhere;
@@ -88,32 +83,29 @@
   justify-content: space-between;
   gap: 8px;
   padding: 6px 8px;
-  border-radius: 7px;
+  border-radius: var(--corner-7);
   background: var(--bg-surface);
   border: 1px solid var(--border-default);
-  font-size: 11px;
+  font-size: var(--ui-text-xs);
   min-width: 0;
-}
-
-.ai-quick-actions {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 6px;
-  flex-shrink: 0;
 }
 
 .ai-chat-bubble {
   padding: 9px 11px;
-  border-radius: 10px;
-  font-size: 12px;
+  border-radius: var(--corner-10);
+  font-size: var(--ui-text-sm);
   line-height: 1.55;
   overflow-wrap: anywhere;
 }
 .ai-chat-bubble.user {
   align-self: flex-end;
   max-width: 90%;
-  background: var(--brand-primary);
-  color: var(--brand-primary-ink);
+  background: #202733;
+  color: #fff;
+}
+[data-theme="dark"] .ai-chat-bubble.user {
+  background: #f1f5f9;
+  color: #0f172a;
 }
 .ai-chat-bubble.assistant {
   background: var(--bg-card);
@@ -125,10 +117,10 @@
   flex-direction: column;
   gap: 6px;
   padding: 11px;
-  border-radius: 11px;
+  border-radius: var(--corner-11);
   border: 1px solid var(--border-default);
   background: var(--bg-card);
-  font-size: 12px;
+  font-size: var(--ui-text-sm);
 }
 .ai-status-box.warning {
   background: var(--status-warning-bg);
@@ -156,7 +148,7 @@
   align-items: center;
   gap: 8px;
   padding: 6px 8px 6px 10px;
-  border-radius: 10px;
+  border-radius: var(--corner-10);
   background: var(--bg-card);
   border: 1px solid var(--border-strong);
 }
@@ -171,12 +163,6 @@
   border: none;
   background: transparent;
   color: var(--text-ink);
-  font-size: 12px;
+  font-size: var(--ui-text-sm);
   outline: none;
-}
-
-.ai-footnote {
-  text-align: center;
-  font-size: 10px;
-  color: var(--text-muted);
 }

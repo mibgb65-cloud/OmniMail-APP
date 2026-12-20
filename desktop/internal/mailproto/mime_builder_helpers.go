@@ -2,7 +2,6 @@ package mailproto
 
 import (
 	"mime"
-	stdmail "net/mail"
 	"os"
 	"path/filepath"
 	"strings"
@@ -19,8 +18,10 @@ func buildMessageHeader(in BuildMessageInput, fromAddr, cleanMsgID string, toLis
 	h.SetDate(time.Now())
 	h.SetMessageID(cleanMsgID)
 	h.SetAddressList("From", []*mail.Address{{Name: strings.TrimSpace(in.FromName), Address: fromAddr}})
-	if rt := strings.TrimSpace(in.ReplyTo); rt != "" && strings.Contains(rt, "@") {
-		h.SetAddressList("Reply-To", parseRecipientStrings([]string{rt}))
+	if rt := strings.TrimSpace(in.ReplyTo); rt != "" {
+		if rtList := parseRecipientStrings([]string{rt}); len(rtList) > 0 {
+			h.SetAddressList("Reply-To", rtList)
+		}
 	}
 	if len(toList) > 0 {
 		h.SetAddressList("To", toList)
@@ -118,21 +119,7 @@ func mergeEnvelopeRecipients(lists ...[]*mail.Address) []string {
 }
 
 func parseRecipientStrings(items []string) []*mail.Address {
-	var out []*mail.Address
-	for _, raw := range items {
-		for _, seg := range strings.Split(raw, ",") {
-			s := strings.TrimSpace(seg)
-			if s == "" {
-				continue
-			}
-			if parsed, err := stdmail.ParseAddress(s); err == nil && strings.Contains(parsed.Address, "@") {
-				out = append(out, &mail.Address{Name: parsed.Name, Address: strings.ToLower(parsed.Address)})
-			} else if strings.Contains(s, "@") {
-				out = append(out, &mail.Address{Address: strings.ToLower(s)})
-			}
-		}
-	}
-	return out
+	return ParseValidRecipients(items)
 }
 
 func toEmailAddrSlice(in []*mail.Address) []EmailAddress {

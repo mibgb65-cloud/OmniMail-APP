@@ -109,7 +109,7 @@
 .wb-empty-icon {
   width: 44px;
   height: 44px;
-  border-radius: 12px;
+  border-radius: var(--corner-12);
   display: inline-flex;
   align-items: center;
   justify-content: center;

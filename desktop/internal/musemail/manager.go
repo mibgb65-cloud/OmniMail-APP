@@ -27,6 +27,7 @@ type profileRuntimeState struct {
 	lastRefreshedAt int64
 	lastErrorCode   string
 
+	agentCursors  map[string]agentCursor
 	cursorMap     map[string]cursorEntry
 	usedUpstream  map[string]struct{}
 	seenThreads   map[string]struct{}

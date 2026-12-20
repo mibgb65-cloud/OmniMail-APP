@@ -4,11 +4,15 @@ export type McpClientPreset =
 export type McpScope =
   | "read_meta"
   | "read_body"
+  | "read_attachments"
+  | "read_knowledge"
+  | "read_business"
   | "write_draft"
   | "send_mail"
   | "read_contacts"
   | "read_folders"
   | "ui_control"
+  | "propose_automation"
   | "read_calendar"
   | "write_calendar";
 
@@ -57,6 +61,7 @@ export interface McpClientKey {
   detectedClient?: string;
   preset: McpClientPreset;
   tokenPrefix: string;
+  localConnection?: boolean;
   scopes: McpScope[];
   allowedAccountIds: string[];
   allAccounts: boolean;

@@ -1,3 +1,4 @@
+import { Button } from "../ui/button";
 import { useState } from "react";
 import { useI18n } from "../../i18n";
 import { useApp } from "../../state/AppContext";
@@ -47,17 +48,16 @@ export function FullHistorySyncCard({ accountId }: { accountId?: string }) {
         {!accountId && (
           <div className="row" style={{ gap: 8, flexShrink: 0 }}>
             {anyRunning ? (
-              <button
-                type="button"
-                className="btn btn-secondary btn-sm"
+              <Button
+                variant="secondary"
+                size="sm"
                 onClick={() => void fullSyncStore.pauseFullSync("")}
               >
                 {t("fullSync.pauseAllBtn")}
-              </button>
+              </Button>
             ) : (
-              <button
-                type="button"
-                className="btn btn-primary btn-sm"
+              <Button
+                size="sm"
                 onClick={() =>
                   void fullSyncStore.startFullSync("", includeJunk)
                 }
@@ -66,7 +66,7 @@ export function FullHistorySyncCard({ accountId }: { accountId?: string }) {
                 {anyPaused
                   ? t("fullSync.resumeAllBtn")
                   : t("fullSync.startAllBtn")}
-              </button>
+              </Button>
             )}
           </div>
         )}
@@ -90,10 +90,7 @@ export function FullHistorySyncCard({ accountId }: { accountId?: string }) {
                 <ProviderIcon provider={acc.provider} size={20} />
                 <div className="truncate">
                   <div className="full-sync-account-name truncate">{title}</div>
-                  <div
-                    className="full-sync-account-sub truncate"
-                    data-state={status}
-                  >
+                  <div className="full-sync-account-sub" data-state={status}>
                     {formatFullSyncStatusText(st, t)}
                   </div>
                 </div>
@@ -101,33 +98,35 @@ export function FullHistorySyncCard({ accountId }: { accountId?: string }) {
               <div className="full-sync-account-actions">
                 {status === "running" ? (
                   <>
-                    <button
-                      type="button"
-                      className="btn btn-secondary btn-sm"
+                    <Button
+                      variant="secondary"
+                      size="sm"
                       onClick={() => void fullSyncStore.pauseFullSync(acc.id)}
                     >
                       {t("fullSync.pauseBtn")}
-                    </button>
-                    <button
-                      type="button"
-                      className="btn btn-ghost btn-sm"
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
                       onClick={() => void fullSyncStore.cancelFullSync(acc.id)}
                     >
                       {t("fullSync.cancelBtn")}
-                    </button>
+                    </Button>
                   </>
                 ) : (
-                  <button
-                    type="button"
-                    className="btn btn-secondary btn-sm"
+                  <Button
+                    variant="secondary"
+                    size="sm"
                     onClick={() =>
                       void fullSyncStore.startFullSync(acc.id, includeJunk)
                     }
                   >
-                    {status === "paused" || status === "error"
-                      ? t("fullSync.resumeBtn")
-                      : t("fullSync.startBtn")}
-                  </button>
+                    {status === "error"
+                      ? t("common.retry")
+                      : status === "paused"
+                        ? t("fullSync.resumeBtn")
+                        : t("fullSync.startBtn")}
+                  </Button>
                 )}
               </div>
               {(status === "running" ||

@@ -173,7 +173,7 @@ it("协议探测失败原位转为 connect-failed，展开排查保持步骤 2 �
 
   expect(startOAuthMock).toHaveBeenCalledTimes(1);
   const text = document.body.textContent ?? "";
-  expect(text).toContain("已获取浏览器授权");
+  expect(text).toContain("已授权，收发连接测试失败");
   expect(text).toContain("已授权");
   expect(text).toContain("SMTP 发件认证校验");
   expect(text).toContain("管理主别名");

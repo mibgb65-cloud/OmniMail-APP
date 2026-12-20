@@ -1,3 +1,5 @@
+import { Button } from "../ui/button";
+import { Label } from "../ui/label";
 import { useMemo, useState } from "react";
 import { useI18n, type TranslationKey } from "../../i18n";
 import { useApp } from "../../state/AppContext";
@@ -87,29 +89,24 @@ export function ScheduleSendModal() {
             {t("compose.scheduleFooterHint")}
           </span>
           <div className="row">
-            <button
-              type="button"
-              className="btn btn-secondary"
+            <Button
+              variant="secondary"
               onClick={() => workspace.setOverlay({ type: "none" })}
             >
               {t("common.cancel")}
-            </button>
-            <button
-              type="button"
-              className="btn btn-primary"
-              onClick={() => applyTime(customTime)}
-            >
+            </Button>
+            <Button onClick={() => applyTime(customTime)}>
               {t("compose.confirmTimeBtn")}
-            </button>
+            </Button>
           </div>
         </>
       }
     >
       <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
         {presets.map((p) => (
-          <button
+          <Button
+            variant="plain"
             key={p.id}
-            type="button"
             className="provider-card"
             onClick={() => applyTime(p.value)}
           >
@@ -120,14 +117,14 @@ export function ScheduleSendModal() {
             <span className="text-xs text-muted">
               {isEn ? `${p.value} (${p.hint})` : `${p.value}（${p.hint}）`}
             </span>
-          </button>
+          </Button>
         ))}
       </div>
 
       <div className="settings-card">
-        <label style={{ fontSize: 13, fontWeight: 600 }}>
+        <Label style={{ fontSize: 13, fontWeight: 600 }}>
           {t("compose.customScheduleLabel")}
-        </label>
+        </Label>
         <DateTimePicker
           value={customTime}
           onChange={setCustomTime}

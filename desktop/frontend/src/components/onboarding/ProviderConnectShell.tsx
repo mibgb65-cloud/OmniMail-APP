@@ -1,3 +1,4 @@
+import { Button } from "../ui/button";
 import type { ReactNode } from "react";
 import { useI18n } from "../../i18n";
 import type { ProviderId } from "../../types/account";
@@ -113,19 +114,17 @@ export function ProviderConnectShell({
       onClose={onClose}
       footer={
         <>
-          <span className="pcm-footer-note">
-            {footerNote ?? t("onboarding.footerSafetyNote")}
-          </span>
+          {footerNote && <span className="pcm-footer-note">{footerNote}</span>}
           <div className="pcm-footer-actions">
-            <button
-              type="button"
-              className="btn pcm-btn-back"
+            <Button
+              variant="base"
+              className="pcm-btn-back"
               disabled={backDisabled}
               onClick={onBack}
             >
               <Icon name="arrowLeft" size={14} />
               <span>{t("onboarding.backToSourceBtn")}</span>
-            </button>
+            </Button>
             {primaryAction}
           </div>
         </>
@@ -135,24 +134,22 @@ export function ProviderConnectShell({
         <div style={{ minWidth: 0 }}>
           <div className="pcm-title-row">
             <h2 className="pcm-title">{heading}</h2>
-            <span className="pcm-existing-pill">
-              {badgeText ?? t("onboarding.connectBadgeExisting")}
-            </span>
+            {badgeText && (
+              <span className="pcm-existing-pill">{badgeText}</span>
+            )}
           </div>
-          <p className="pcm-subtitle">
-            {subtitle ?? t("onboarding.connectSubtitleUnified")}
-          </p>
+          {subtitle && <p className="pcm-subtitle">{subtitle}</p>}
         </div>
 
         <Tooltip label={t("common.closeModal")} shortcut="Esc">
-          <button
-            type="button"
-            className="icon-btn pcm-close-btn"
+          <Button
+            variant="icon"
+            className="pcm-close-btn"
             onClick={onClose}
             aria-label={t("common.closeModal")}
           >
             <Icon name="x" size={15} />
-          </button>
+          </Button>
         </Tooltip>
       </div>
 

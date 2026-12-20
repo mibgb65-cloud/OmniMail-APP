@@ -10,6 +10,15 @@ import (
 	"github.com/emersion/go-message/mail"
 )
 
+// BuildArchivedMIME 为外部归档复用正文与附件编码，保留导入者提供的历史邮件头。
+func BuildArchivedMIME(header mail.Header, content BuildMessageInput) ([]byte, error) {
+	var buf bytes.Buffer
+	if err := writeMimeBodyHierarchy(&buf, header, content); err != nil {
+		return nil, err
+	}
+	return buf.Bytes(), nil
+}
+
 // writeMimeBodyHierarchy 按需拼装标准 MIME 层次：
 // 纯文本 → text/plain；富文本 → multipart/alternative；带内嵌图 → multipart/related；混普通附件 → 最外层 multipart/mixed。
 func writeMimeBodyHierarchy(buf *bytes.Buffer, baseHdr mail.Header, in BuildMessageInput) error {

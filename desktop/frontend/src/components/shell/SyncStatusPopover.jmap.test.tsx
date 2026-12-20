@@ -69,7 +69,7 @@ it("保持连接健康时分别显示 SSE 在线和轮询降级，并提供同�
     const fallbackRow = badges[1].closest(".jmap-sync-row");
     const buttons = Array.from(fallbackRow?.querySelectorAll("button") ?? []);
     expect(buttons.map((button) => button.textContent)).toEqual([
-      "重连 SSE",
+      "重新连接",
       "立即同步",
     ]);
     act(() => buttons[1].click());
@@ -126,7 +126,7 @@ it("正在同步且超过 15 秒时显示实时阶段耗时与慢同步快捷诊
   );
   try {
     expect(document.querySelector(".ssp-badge")?.textContent).toBe(
-      "1 项同步中",
+      "正在同步 1 个邮箱",
     );
     const stageText =
       document.querySelector(".ssp-syncing-stage")?.textContent ?? "";

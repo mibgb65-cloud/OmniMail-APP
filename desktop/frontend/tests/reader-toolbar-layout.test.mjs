@@ -5,21 +5,27 @@ import {
   getReaderToolbarRequiredWidth,
 } from "../src/components/mail/reader/readerToolbarLayout.ts";
 
-test("截图附近的宽度保留翻译与 AI，按实际占位收纳低频操作", () => {
+test("翻译与 AI 移入正文后，阅读工具栏利用腾出的宽度显示常用操作", () => {
   const narrow = getReaderToolbarLayout(480 - 2 * 18);
-  assert.equal(narrow.density, "compact");
-  assert.equal(narrow.aiLabel, "short");
-  assert.deepEqual(narrow.actions, ["reply", "label"]);
+  assert.equal(narrow.density, "labels");
+  assert.deepEqual(narrow.actions, ["reply", "reply-all", "forward", "label"]);
   assert.equal(narrow.showDelete, true);
 
-  const withAi = getReaderToolbarLayout(600 - 2 * 18);
-  assert.equal(withAi.density, "labels");
-  assert.equal(withAi.showCount, false);
-  assert.deepEqual(withAi.actions, ["reply", "archive", "label"]);
+  const medium = getReaderToolbarLayout(600 - 2 * 18);
+  assert.equal(medium.density, "labels");
+  assert.equal(medium.showCount, false);
+  assert.deepEqual(medium.actions, [
+    "reply",
+    "reply-all",
+    "forward",
+    "archive",
+    "label",
+  ]);
 
   const wide = getReaderToolbarLayout(820);
   assert.deepEqual(wide.actions, [
     "reply",
+    "reply-all",
     "forward",
     "archive",
     "snooze",
@@ -30,7 +36,7 @@ test("截图附近的宽度保留翻译与 AI，按实际占位收纳低频操�
 });
 
 test("收纳断点只在固定占位全部放得下时升级", () => {
-  for (const threshold of [236, 272, 328, 396, 454, 554, 624, 714, 784]) {
+  for (const threshold of [140, 176, 212, 248, 374, 444, 514, 584, 674]) {
     const smaller = getReaderToolbarLayout(threshold - 0.1);
     const larger = getReaderToolbarLayout(threshold);
     assert.notEqual(smaller, larger);
@@ -48,11 +54,10 @@ test("收纳断点只在固定占位全部放得下时升级", () => {
 });
 
 test("极窄时先让常规操作和删除进入更多菜单，不扩展工具栏最小占位", () => {
-  const minimum = getReaderToolbarLayout(200);
+  const minimum = getReaderToolbarLayout(104);
   assert.equal(getReaderToolbarLayout(0), minimum);
-  assert.equal(getReaderToolbarLayout(199), minimum);
+  assert.equal(getReaderToolbarLayout(139), minimum);
   assert.deepEqual(minimum.actions, []);
   assert.equal(minimum.showDelete, false);
-  assert.equal(minimum.aiLabel, "icon");
-  assert.equal(getReaderToolbarRequiredWidth(minimum), 200);
+  assert.equal(getReaderToolbarRequiredWidth(minimum), 104);
 });

@@ -11,4 +11,5 @@ export type MailAiAction =
       targetLanguage: DraftTarget;
       tone: DraftTone;
     }
+  | { kind: "analysis"; label: string; question: string }
   | { kind: "chat"; question: string };

@@ -147,6 +147,10 @@ func ingestOrdinaryIMAPBodies(db *sql.DB, blobs *storage.BlobStore, hooks Pipeli
 	var firstErr error
 	for i, fm := range fetched {
 		fetched[i] = nil // 不保留已处理的正文缓冲。
+		if slices.Contains(fm.Flags, imap.FlagDeleted) {
+			confirmed[fm.UID] = true
+			continue
+		}
 		raw := fm.FindBodySection(body)
 		if len(raw) == 0 || confirmed[fm.UID] {
 			continue

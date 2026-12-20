@@ -96,4 +96,5 @@ export interface ComposeRichEditorProps {
   onRequestSend: () => void;
   onRequestLink: () => void;
   onPasteImageFile: (file: File) => void;
+  onPasteAttachmentFiles?: (files: File[]) => void;
 }

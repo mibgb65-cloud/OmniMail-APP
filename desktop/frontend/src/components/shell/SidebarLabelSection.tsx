@@ -1,3 +1,4 @@
+import { Button } from "../ui/button";
 import { useMemo, useState } from "react";
 import { useI18n } from "../../i18n";
 import { useApp } from "../../state/AppContext";
@@ -33,8 +34,8 @@ export function SidebarLabelSection({
       <div className="nav-section-head">
         <span>{t("sidebar.labels")}</span>
         <Tooltip label={t("labels.sidebarCreateTip")} placement="right">
-          <button
-            type="button"
+          <Button
+            variant="plain"
             className="nav-section-action sidebar-label-add-btn"
             aria-label={t("labels.sidebarCreateTip")}
             onMouseDown={(e) => e.stopPropagation()}
@@ -47,7 +48,7 @@ export function SidebarLabelSection({
             }}
           >
             <Icon name="plus" size={13} />
-          </button>
+          </Button>
         </Tooltip>
       </div>
 
@@ -72,8 +73,8 @@ export function SidebarLabelSection({
               });
             }}
           >
-            <button
-              type="button"
+            <Button
+              variant="plain"
               className="sidebar-label-main-btn"
               aria-pressed={active}
               onClick={() => {
@@ -84,14 +85,14 @@ export function SidebarLabelSection({
             >
               <span className="label-dot" style={{ background: lbl.color }} />
               <span className="nav-item-label truncate">{dispName}</span>
-            </button>
+            </Button>
 
             <div className="sidebar-label-tail">
               {count > 0 && (
                 <span className="sidebar-label-count">{count}</span>
               )}
-              <button
-                type="button"
+              <Button
+                variant="plain"
                 className="sidebar-label-edit-btn"
                 aria-label={t("labels.sidebarEditBtnAria", { name: dispName })}
                 onMouseDown={(e) => e.stopPropagation()}
@@ -108,7 +109,7 @@ export function SidebarLabelSection({
                 }}
               >
                 <Icon name="more" size={13} />
-              </button>
+              </Button>
             </div>
           </div>
         );

@@ -1,12 +1,22 @@
+import { Button } from "../ui/button";
+import { Input } from "../ui/input";
+import { Label } from "../ui/label";
 import { useState } from "react";
 import { useI18n } from "../../i18n";
 import { useApp } from "../../state/AppContext";
 import { Checkbox } from "../common/Checkbox";
-import { CustomSelect } from "../common/CustomSelect";
+import { GroupCheckboxes } from "./groups/GroupCheckboxes";
+import { parseBackendError } from "../../services/backendClient";
 import { ModalShell } from "../common/ModalShell";
 import { FadeTextarea } from "../common/scroll-fade/FadeTextarea";
 
-export function ContactEditModal({ contactId }: { contactId?: string }) {
+export function ContactEditModal({
+  contactId,
+  group,
+}: {
+  contactId?: string;
+  group?: string;
+}) {
   const { workspace, toastStore } = useApp();
   const { t } = useI18n();
   const existing = workspace.contacts.find((c) => c.id === contactId);
@@ -15,49 +25,58 @@ export function ContactEditModal({ contactId }: { contactId?: string }) {
   const [email, setEmail] = useState(existing?.email ?? "");
   const [company, setCompany] = useState(existing?.company ?? "");
   const [roleTitle, setRoleTitle] = useState(existing?.title ?? "");
-  const [group, setGroup] = useState(existing?.groups[0] ?? "核心项目组");
+  const [groups, setGroups] = useState(
+    existing?.groups ?? (group ? [group] : []),
+  );
+  const [saving, setSaving] = useState(false);
   const [vip, setVip] = useState(existing?.vip ?? false);
   const [note, setNote] = useState(existing?.note ?? "");
 
-  const groupOptions = [
-    { value: "核心项目组", label: t("contacts.groupCoreTeam") },
-    { value: "设计评审", label: t("contacts.groupDesignReview") },
-    { value: "财务与法务", label: t("contacts.groupFinanceLegal") },
-    { value: "外部供应商", label: t("contacts.groupExternalVendors") },
-  ];
-
-  const handleSave = () => {
+  const handleSave = async () => {
     const cleanName = name.trim();
     if (!cleanName || !email.includes("@")) return;
-    workspace.upsertContact({
-      id: existing?.id ?? `ct-${Date.now()}`,
-      name: cleanName,
-      email: email.trim(),
-      alternateEmails: existing?.alternateEmails,
-      avatarText: cleanName.slice(0, 1),
-      avatarTone: existing?.avatarTone ?? "blue",
-      company: company.trim() || t("contacts.defaultNoCompany"),
-      title: roleTitle.trim() || t("contacts.defaultRoleContact"),
-      sourceAccountId:
-        existing?.sourceAccountId ?? workspace.accounts[0]?.id ?? "acc-gmail",
-      sourceTag:
-        existing?.sourceTag ??
-        workspace.accounts[0]?.shortTag ??
-        t("contacts.defaultSourceTag"),
-      groups: [group],
-      vip,
-      blocked: false,
-      mailCount: existing?.mailCount ?? 1,
-      lastContactText: existing?.lastContactText ?? "刚刚",
-      note: note.trim() || undefined,
-    });
-    workspace.setOverlay({ type: "none" });
-    toastStore.pushToast({
-      tone: "success",
-      title: existing
-        ? t("toasts.updatedContact", { name: cleanName })
-        : t("toasts.createdContact", { name: cleanName }),
-    });
+    if (saving) return;
+    setSaving(true);
+    try {
+      await workspace.upsertContact({
+        id: existing?.id ?? `ct-${Date.now()}`,
+        name: cleanName,
+        email: email.trim(),
+        alternateEmails: existing?.alternateEmails,
+        avatarText: cleanName.slice(0, 1),
+        avatarTone: existing?.avatarTone ?? "blue",
+        company: company.trim() || t("contacts.defaultNoCompany"),
+        title: roleTitle.trim() || t("contacts.defaultRoleContact"),
+        sourceAccountId:
+          existing?.sourceAccountId ?? workspace.accounts[0]?.id ?? "acc-gmail",
+        sourceTag:
+          existing?.sourceTag ??
+          workspace.accounts[0]?.shortTag ??
+          t("contacts.defaultSourceTag"),
+        groups,
+        vip,
+        blocked: existing?.blocked ?? false,
+        phone: existing?.phone,
+        mailCount: existing?.mailCount ?? 1,
+        lastContactAt: existing?.lastContactAt ?? Date.now(),
+        lastContactText: existing?.lastContactText ?? "刚刚",
+        note: note.trim() || undefined,
+      });
+      workspace.setOverlay({ type: "none" });
+      toastStore.pushToast({
+        tone: "success",
+        title: existing
+          ? t("toasts.updatedContact", { name: cleanName })
+          : t("toasts.createdContact", { name: cleanName }),
+      });
+    } catch (error) {
+      toastStore.pushToast({
+        tone: "danger",
+        title: parseBackendError(error).message,
+      });
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -65,41 +84,35 @@ export function ContactEditModal({ contactId }: { contactId?: string }) {
       heading={
         existing ? t("contacts.editHeading") : t("contacts.createHeading")
       }
-      subtitle={t("contacts.editSubtitle")}
       maxWidth={500}
-      onClose={() => workspace.setOverlay({ type: "none" })}
+      onClose={() => !saving && workspace.setOverlay({ type: "none" })}
       footer={
         <>
-          <span className="text-xs text-muted">
-            {t("contacts.editFooterHint")}
-          </span>
+          <span />
           <div className="row">
-            <button
-              type="button"
-              className="btn btn-secondary"
+            <Button
+              variant="secondary"
+              disabled={saving}
               onClick={() => workspace.setOverlay({ type: "none" })}
             >
               {t("common.cancel")}
-            </button>
-            <button
-              type="button"
-              className="btn btn-primary"
-              disabled={!name.trim() || !email.includes("@")}
+            </Button>
+            <Button
+              disabled={saving || !name.trim() || !email.includes("@")}
               onClick={handleSave}
             >
               {t("contacts.saveContactBtn")}
-            </button>
+            </Button>
           </div>
         </>
       }
     >
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
         <div>
-          <label className="text-xs text-muted">
+          <Label className="text-xs text-muted">
             {t("contacts.fieldName")}
-          </label>
-          <input
-            className="input"
+          </Label>
+          <Input
             style={{ marginTop: 4 }}
             value={name}
             onChange={(e) => setName(e.target.value)}
@@ -107,38 +120,36 @@ export function ContactEditModal({ contactId }: { contactId?: string }) {
           />
         </div>
         <div>
-          <label className="text-xs text-muted">
+          <Label className="text-xs text-muted">
             {t("contacts.fieldEmail")}
-          </label>
-          <input
+          </Label>
+          <Input
             type="email"
-            className="input"
+
             style={{ marginTop: 4 }}
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            placeholder="name@studio.example"
+            placeholder="name@example.com"
           />
         </div>
       </div>
 
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
         <div>
-          <label className="text-xs text-muted">
+          <Label className="text-xs text-muted">
             {t("contacts.fieldCompany")}
-          </label>
-          <input
-            className="input"
+          </Label>
+          <Input
             style={{ marginTop: 4 }}
             value={company}
             onChange={(e) => setCompany(e.target.value)}
           />
         </div>
         <div>
-          <label className="text-xs text-muted">
+          <Label className="text-xs text-muted">
             {t("contacts.fieldRole")}
-          </label>
-          <input
-            className="input"
+          </Label>
+          <Input
             style={{ marginTop: 4 }}
             value={roleTitle}
             onChange={(e) => setRoleTitle(e.target.value)}
@@ -146,27 +157,8 @@ export function ContactEditModal({ contactId }: { contactId?: string }) {
         </div>
       </div>
 
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "1fr 1fr",
-          gap: 10,
-          alignItems: "end",
-        }}
-      >
-        <div>
-          <label className="text-xs text-muted">
-            {t("contacts.fieldGroup")}
-          </label>
-          <CustomSelect
-            fullWidth
-            style={{ marginTop: 4 }}
-            value={group}
-            options={groupOptions}
-            ariaLabel={t("contacts.fieldGroup")}
-            onChange={setGroup}
-          />
-        </div>
+      <div>
+        <GroupCheckboxes selected={groups} onChange={setGroups} />
         <Checkbox
           checked={vip}
           onChange={setVip}
@@ -178,7 +170,7 @@ export function ContactEditModal({ contactId }: { contactId?: string }) {
       </div>
 
       <div>
-        <label className="text-xs text-muted">{t("contacts.fieldNote")}</label>
+        <Label className="text-xs text-muted">{t("contacts.fieldNote")}</Label>
         <FadeTextarea
           aria-label={t("contacts.fieldNoteAria")}
           className="textarea"

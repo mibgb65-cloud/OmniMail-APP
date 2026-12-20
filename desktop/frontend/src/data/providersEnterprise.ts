@@ -44,7 +44,7 @@ export const PROVIDERS_ENTERPRISE: ProviderCatalogItem[] = [
     steps: [
       "登录阿里云企业邮箱网页版进入「设置 → 账户与安全」。",
       "确认允许客户端 IMAP/SMTP 收发，并生成「三方客户端安全密码」。",
-      "填写完整企业邮箱地址、显示名称与安全密码完成四步握手测试。",
+      "填写企业邮箱地址和安全密码，测试连接。",
     ],
     defaultImapHost: "imap.qiye.aliyun.com",
     defaultImapPort: 993,
@@ -55,7 +55,7 @@ export const PROVIDERS_ENTERPRISE: ProviderCatalogItem[] = [
     id: "netease_exmail",
     category: "enterprise",
     name: "网易企业邮",
-    subtitle: "华东/华北 · 内置 RFC2971 ID 握手",
+    subtitle: "自动匹配华东或华北服务器",
     domainHint: "imaphz.qiye.163.com / imap.qiye.163.com · 自动节点识别",
     officialGuideUrl: "https://qiye.163.com/help/client-profile.html",
     emailPlaceholder: "name@your-company.com",
@@ -63,9 +63,8 @@ export const PROVIDERS_ENTERPRISE: ProviderCatalogItem[] = [
     badgeTone: "amber",
     authMode: "authcode",
     officialIcon: true,
-    guideTitle: "网易企业邮 · 自动节点与 RFC2971 握手",
-    guideSummary:
-      "按域名 MX 自动识别华东或华北节点，并内置发送 RFC2971 IMAP ID。",
+    guideTitle: "网易企业邮 · 客户端授权密码",
+    guideSummary: "根据邮箱域名自动匹配华东或华北服务器。",
     steps: [
       "登录网易企业邮箱网页版进入「设置 → 客户端设置」。",
       "开启 IMAP / SMTP 服务并生成客户端授权密码。",

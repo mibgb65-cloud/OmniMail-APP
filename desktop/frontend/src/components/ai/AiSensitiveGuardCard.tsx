@@ -1,3 +1,4 @@
+import { Button } from "../ui/button";
 import { useI18n } from "../../i18n/index.ts";
 import type { SensitiveBlockTier } from "../../state/sensitiveGuardState.ts";
 import { Icon } from "../common/Icon.tsx";
@@ -27,45 +28,33 @@ export function AiSensitiveGuardCard({
       data-sensitive-tier={tier}
       aria-label={t(isHard ? "ai.hardBlockTitle" : "ai.softBlockTitle")}
     >
-      <div className="ai-sensitive-head">
-        <span className="ai-sensitive-title">
-          <Icon name={isHard ? "lock" : "shieldWarning"} size={15} />
-          <span>{t(isHard ? "ai.hardBlockTitle" : "ai.softBlockTitle")}</span>
-        </span>
-        <span className={`ai-sensitive-pill ${isHard ? "is-hard" : "is-soft"}`}>
-          {t(isHard ? "ai.hardBlockBadge" : "ai.softBlockBadge")}
-        </span>
+      <div className="ai-sensitive-title">
+        <Icon name={isHard ? "lock" : "shieldWarning"} size={15} />
+        <span>{t(isHard ? "ai.hardBlockTitle" : "ai.softBlockTitle")}</span>
       </div>
 
       <div
         className={`ai-sensitive-evidence ${isHard ? "is-hard" : "is-soft"}`}
       >
-        <div className="ai-sensitive-evidence-label">
-          {t("ai.guardEvidenceLabel")}
-        </div>
         <div className="ai-sensitive-evidence-text">{resolvedReason}</div>
       </div>
 
-      <p className="ai-sensitive-desc">
-        {t(isHard ? "ai.hardBlockDesc" : "ai.softBlockRedactionNote")}
-      </p>
-
       {isHard ? (
         <div className="ai-sensitive-locked-bar" role="status">
-          <Icon name="lock" size={13} />
           <span>{t("ai.hardBlockLockedHint")}</span>
         </div>
       ) : (
         <>
-          <button
-            type="button"
+          <p className="ai-sensitive-desc">{t("ai.softBlockRedactionNote")}</p>
+          <Button
+            variant="plain"
             className="ai-sensitive-allow-btn"
             disabled={busy}
             onClick={onAllowOnce}
           >
             <Icon name="shield" size={14} />
             <span>{t("ai.softBlockAllowBtn")}</span>
-          </button>
+          </Button>
           <div className="ai-sensitive-footnote">{t("ai.softBlockFooter")}</div>
         </>
       )}
@@ -81,13 +70,13 @@ export function AiSensitiveOverrideBar({ onRevoke }: { onRevoke: () => void }) {
         <span className="ai-override-dot" aria-hidden="true" />
         <span className="truncate">{t("ai.overrideActiveLabel")}</span>
       </span>
-      <button
-        type="button"
+      <Button
+        variant="plain"
         className="ai-override-revoke-btn"
         onClick={onRevoke}
       >
         {t("ai.overrideRevokeBtn")}
-      </button>
+      </Button>
     </div>
   );
 }

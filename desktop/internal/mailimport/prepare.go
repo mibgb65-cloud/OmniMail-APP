@@ -21,6 +21,7 @@ type preparedAttachment struct {
 }
 
 type preparedMessage struct {
+	pst          *pstSource
 	sourceLabel  string
 	msgID        string
 	rfcClean     string
@@ -28,6 +29,7 @@ type preparedMessage struct {
 	refsJSON     string
 	toJSON       string
 	ccJSON       string
+	bccJSON      string
 	parsed       *mailproto.ParsedEmail
 	snippet      string
 	sanitized    string
@@ -125,9 +127,14 @@ func prepareRawMessage(
 		secJSON = evaluateImportSecurity(parsed)
 	}
 	meetingJSON := parseImportMeetingJSON(parsed, opts.accountEmail)
+	// 原件和附件已归档，后续批量写库只需要正文、净化后的 HTML 和附件元数据。
+	parsed.Attachments = nil
+	parsed.BodyHTML = ""
+	parsed.RawICS = ""
 
 	toJ, _ := json.Marshal(parsed.To)
 	ccJ, _ := json.Marshal(parsed.Cc)
+	bccJ, _ := json.Marshal(parsed.Bcc)
 	refsJ, _ := json.Marshal(parsed.References)
 
 	labels := make([]string, 0, len(opts.baseLabels)+1)
@@ -142,6 +149,7 @@ func prepareRawMessage(
 	res.refsJSON = string(refsJ)
 	res.toJSON = string(toJ)
 	res.ccJSON = string(ccJ)
+	res.bccJSON = string(bccJ)
 	res.parsed = parsed
 	res.snippet = snippet
 	res.sanitized = sanitizedHTML

@@ -1,3 +1,5 @@
+import { Input } from "../ui/input";
+import { Label } from "../ui/label";
 import { useEffect, useRef } from "react";
 import type { ComposeCalendarInput } from "../../../bindings/omnimail/internal/mailproto/models";
 import { useI18n } from "../../i18n";
@@ -32,14 +34,15 @@ export function CalendarEventFields({
   return (
     <div className="cal-fields">
       {showTitle && (
-        <label className="cal-field-wide cal-title-field">
+        <Label className="cal-field-wide cal-title-field">
           <span className="cal-field-label">
             {t("calendar.title")}
             <abbr className="cal-required-mark" aria-hidden="true">
               *
             </abbr>
           </span>
-          <input
+          <Input
+            variant="plain"
             ref={titleRef}
             className="cal-title-input"
             maxLength={160}
@@ -57,25 +60,26 @@ export function CalendarEventFields({
               }
             }}
           />
-        </label>
+        </Label>
       )}
 
       <CalendarScheduleBox event={event} onChange={onChange} />
 
-      <label>
+      <Label>
         <span className="cal-field-label">{t("calendar.location")}</span>
         <span className="cal-input-affix">
           <Icon name="mapPin" size={14} className="cal-input-icon" />
-          <input
+          <Input
+            variant="plain"
             maxLength={300}
             value={event.location ?? ""}
             placeholder={t("calendar.locationPlaceholder")}
             onChange={(e) => onChange({ ...event, location: e.target.value })}
           />
         </span>
-      </label>
+      </Label>
 
-      <label>
+      <Label>
         <span className="cal-row">
           <span className="cal-field-label">{t("calendar.link")}</span>
           {platformTag && (
@@ -84,7 +88,8 @@ export function CalendarEventFields({
         </span>
         <span className="cal-input-affix">
           <Icon name="video" size={14} className="cal-input-icon" />
-          <input
+          <Input
+            variant="plain"
             type="url"
             maxLength={2048}
             value={event.meetingLink ?? ""}
@@ -94,9 +99,9 @@ export function CalendarEventFields({
             }
           />
         </span>
-      </label>
+      </Label>
 
-      <label className="cal-field-wide">
+      <Label className="cal-field-wide">
         <span className="cal-field-label">{t("calendar.description")}</span>
         <FadeTextarea
           rows={3}
@@ -105,7 +110,7 @@ export function CalendarEventFields({
           placeholder={t("calendar.descriptionPlaceholder")}
           onChange={(e) => onChange({ ...event, description: e.target.value })}
         />
-      </label>
+      </Label>
     </div>
   );
 }

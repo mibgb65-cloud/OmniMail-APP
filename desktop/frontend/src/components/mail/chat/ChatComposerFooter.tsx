@@ -1,3 +1,4 @@
+import { Button } from "../../ui/button";
 import { useI18n } from "../../../i18n";
 import { useApp } from "../../../state/AppContext";
 import { useChatView } from "../../../state/ChatViewContext";
@@ -19,42 +20,42 @@ export function ChatComposerFooter({
     <div className="chat-composer-footer">
       <div className="row" style={{ gap: 6 }}>
         <Tooltip label={t("chat.attachViaComposeTip")} placement="top">
-          <button
-            type="button"
+          <Button
+            variant="plain"
             className={`chat-composer-square-btn${chat.capsuleAttachments.length > 0 ? " is-active" : ""}`}
             aria-label={t("chat.attachViaComposeTip")}
             onClick={onAttachClick}
           >
             <Icon name="paperclip" size={13} />
-          </button>
+          </Button>
         </Tooltip>
         <Tooltip label={t("chat.scheduleTip")} placement="top">
-          <button
-            type="button"
+          <Button
+            variant="plain"
             className={`chat-composer-square-btn${chat.scheduleOpen || chat.capsuleSchedule ? " is-active" : ""}`}
             aria-label={t("chat.scheduleTip")}
             onClick={() => chat.setScheduleOpen(!chat.scheduleOpen)}
           >
             <Icon name="clock" size={13} />
-          </button>
+          </Button>
         </Tooltip>
-        <button
-          type="button"
+        <Button
+          variant="plain"
           className={`chat-composer-tool-btn is-ai${chat.inlineAiOpen ? " is-active" : ""}`}
           onClick={() => chat.setInlineAiOpen(!chat.inlineAiOpen)}
         >
-          <Icon name="sparkle" size={13} />
+          <Icon name="omniAi" size={15} />
           <span>{t("chat.aiPolishBtn")}</span>
-        </button>
+        </Button>
         <Tooltip label={t("chat.richComposeTip")} placement="top">
-          <button
-            type="button"
+          <Button
+            variant="plain"
             className="chat-composer-tool-btn"
             onClick={chat.promoteToRichCompose}
           >
             <Icon name="external" size={12} />
             <span>{t("chat.richComposeBtn")}</span>
-          </button>
+          </Button>
         </Tooltip>
       </div>
 
@@ -62,15 +63,15 @@ export function ChatComposerFooter({
         {viewport === "wide" && (
           <span className="chat-composer-kbd">Ctrl + Enter</span>
         )}
-        <button
-          type="button"
+        <Button
+          variant="plain"
           className="chat-send-btn"
           disabled={!canSend}
           onClick={chat.sendCapsuleReply}
         >
           <span>{t("chat.sendBtn")}</span>
           <Icon name="send" size={13} />
-        </button>
+        </Button>
       </div>
     </div>
   );

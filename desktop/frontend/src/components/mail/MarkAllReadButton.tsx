@@ -1,3 +1,4 @@
+import { Button } from "../ui/button";
 import { useApp } from "../../state/AppContext";
 import { useI18n } from "../../i18n";
 import { Icon } from "../common/Icon";
@@ -14,15 +15,15 @@ export function MarkAllReadButton({ busy }: { busy: boolean }) {
     : t("mailList.markAllReadEmptyTip");
   return (
     <Tooltip label={label} shortcut="Shift+Ctrl+A">
-      <button
-        type="button"
-        className="icon-btn icon-btn-bordered list-head-icon-btn list-mark-all-btn"
+      <Button
+        variant="iconOutline"
+        className="list-head-icon-btn list-mark-all-btn"
         aria-label={label}
         disabled={!count || busy}
         onClick={requestCurrentMarkAllRead}
       >
         <Icon name="checkCheck" size={14} />
-      </button>
+      </Button>
     </Tooltip>
   );
 }

@@ -1,3 +1,6 @@
+import { Button } from "../ui/button";
+import { Input } from "../ui/input";
+import { Label } from "../ui/label";
 import { useI18n } from "../../i18n";
 import type { ParsedBackendError } from "../../services/backendClient";
 import {
@@ -65,7 +68,7 @@ export function WorkBuddyConnectForm({
   return (
     <div className="pcm-form-col">
       <div className="pcm-field">
-        <label className="pcm-label">{t("workbuddy.authFieldLabel")}</label>
+        <Label className="pcm-label">{t("workbuddy.authFieldLabel")}</Label>
         <div className="muse-login-card wb-auth-card">
           <div className="muse-login-meta">
             <div className="muse-login-title-row">
@@ -79,19 +82,19 @@ export function WorkBuddyConnectForm({
 
           <div className="wb-auth-actions">
             {isPolling ? (
-              <button
-                type="button"
-                className="btn btn-secondary muse-open-login-btn"
+              <Button
+                variant="secondary"
+                className="muse-open-login-btn"
                 disabled={busy}
                 onClick={onCancelAuth}
               >
                 <Icon name="x" size={14} />
                 <span>{t("workbuddy.cancelAuthBtn")}</span>
-              </button>
+              </Button>
             ) : (
-              <button
-                type="button"
-                className="btn btn-secondary muse-open-login-btn"
+              <Button
+                variant="secondary"
+                className="muse-open-login-btn"
                 disabled={startingAuth || busy}
                 onClick={onStartAuth}
               >
@@ -101,7 +104,7 @@ export function WorkBuddyConnectForm({
                     ? t("workbuddy.reauthorizeBtn")
                     : t("workbuddy.startAuthBtn")}
                 </span>
-              </button>
+              </Button>
             )}
           </div>
         </div>
@@ -124,7 +127,7 @@ export function WorkBuddyConnectForm({
       )}
 
       <div className="pcm-field">
-        <label className="pcm-label">{t("workbuddy.detectedEmailLabel")}</label>
+        <Label className="pcm-label">{t("workbuddy.detectedEmailLabel")}</Label>
         <div
           className={`muse-readonly-field ${isAuthorized ? "is-verified" : ""}`}
         >
@@ -142,9 +145,8 @@ export function WorkBuddyConnectForm({
       </div>
 
       <div className="pcm-field">
-        <label className="pcm-label">{t("workbuddy.accountNameLabel")}</label>
-        <input
-          className="input"
+        <Label className="pcm-label">{t("workbuddy.accountNameLabel")}</Label>
+        <Input
           value={accountName}
           disabled={busy}
           onChange={(e) => onAccountNameChange(e.target.value)}
@@ -153,9 +155,9 @@ export function WorkBuddyConnectForm({
       </div>
 
       <div className="pcm-field">
-        <label className="pcm-label">
+        <Label className="pcm-label">
           {t("workbuddy.connectionModeLabel")}
-        </label>
+        </Label>
         <div className="muse-readonly-field">
           <span className="truncate">{t("workbuddy.connectionModeValue")}</span>
         </div>

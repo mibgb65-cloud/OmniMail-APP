@@ -1,3 +1,4 @@
+import { Button } from "../ui/button";
 import { useEffect, useState } from "react";
 import { useI18n } from "../../i18n";
 import {
@@ -121,15 +122,15 @@ export function SyncingAccountRows({
                 {`${stageLabel}${boxPart}${countPart}`}
               </div>
               <div className="ssp-syncing-actions">
-                <button
-                  type="button"
+                <Button
+                  variant="plain"
                   className="ssp-btn-secondary"
                   onClick={() => void handleReconnect(acc.id)}
                 >
                   {t("topbar.popReconnectSync")}
-                </button>
-                <button
-                  type="button"
+                </Button>
+                <Button
+                  variant="plain"
                   className="ssp-btn-secondary"
                   onClick={() => {
                     onClosePopover();
@@ -140,7 +141,7 @@ export function SyncingAccountRows({
                   }}
                 >
                   {t("topbar.popOpenDiagLogs")}
-                </button>
+                </Button>
               </div>
             </div>
           );
@@ -153,21 +154,21 @@ export function SyncingAccountRows({
             {t("topbar.popSlowSyncHint")}
           </span>
           <div className="ssp-syncing-actions">
-            <button
-              type="button"
+            <Button
+              variant="plain"
               className="ssp-btn-secondary"
               onClick={() => void handleReconnect("")}
             >
               {t("topbar.popReconnectSync")}
-            </button>
-            <button
-              type="button"
+            </Button>
+            <Button
+              variant="plain"
               className="ssp-btn-secondary"
               disabled={exporting}
               onClick={() => void handleExportDiag()}
             >
               {t("topbar.popExportDiagBundle")}
-            </button>
+            </Button>
           </div>
         </div>
       )}

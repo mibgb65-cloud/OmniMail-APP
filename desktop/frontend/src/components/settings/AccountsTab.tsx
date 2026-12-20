@@ -1,3 +1,6 @@
+import { SettingDescription } from "./SettingDescription";
+import { Badge } from "../ui/badge";
+import { Button } from "../ui/button";
 import { useI18n } from "../../i18n";
 import { useApp } from "../../state/AppContext";
 import { isLocalArchiveAccount } from "../../types/account";
@@ -6,6 +9,7 @@ import { Icon } from "../common/Icon";
 import { ProviderIcon } from "../common/ProviderIcon";
 import { AccountDetailView } from "./AccountDetailView";
 import { MuseAccountsSection } from "./MuseAccountsSection";
+import { SettingsGroup } from "./SettingsGroup";
 import { OAuthClientIdCard } from "./OAuthClientIdCard";
 import { WorkBuddyAccountsSection } from "./WorkBuddyAccountsSection";
 
@@ -16,122 +20,104 @@ export function AccountsTab({
 }: {
   selectedAccountId?: string;
   focusProxy?: boolean;
-  onSelectAccount: (id?: string) => void;
+  onSelectAccount: (id: string) => void;
 }) {
   const { workspace } = useApp();
   const { lang, t, formatTime } = useI18n();
 
-  if (
-    selectedAccountId &&
-    workspace.accounts.some((a) => a.id === selectedAccountId)
-  ) {
+  if (selectedAccountId) {
     return (
       <AccountDetailView
         accountId={selectedAccountId}
         focusProxy={focusProxy}
-        onBack={() => onSelectAccount(undefined)}
       />
     );
   }
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-      <div className="row-between">
-        <div>
-          <strong style={{ fontSize: 15 }}>
-            {t("settings.accountsHeading", {
+    <>
+      <section className="settings-card">
+        <div className="settings-row">
+          <SettingDescription
+            heading={t("settings.accountsHeading", {
               count: workspace.accounts.length,
             })}
-          </strong>
-          <div className="text-xs text-muted">{t("settings.accountsDesc")}</div>
+            desc={t("settings.accountsDesc")}
+          />
+          <Button
+            size="sm"
+            onClick={() => workspace.setOverlay({ type: "add-account" })}
+          >
+            <Icon name="plus" size={14} /> {t("settings.addAccountBtn")}
+          </Button>
         </div>
-        <button
-          type="button"
-          className="btn btn-primary btn-sm"
-          onClick={() => workspace.setOverlay({ type: "add-account" })}
-        >
-          <Icon name="plus" size={14} /> {t("settings.addAccountBtn")}
-        </button>
-      </div>
 
-      {workspace.accounts.map((acc) => (
-        <div
-          key={acc.id}
-          className="settings-card"
-          style={{ cursor: "pointer" }}
-          onClick={() => onSelectAccount(acc.id)}
-        >
-          <div className="row-between">
-            <div className="row" style={{ gap: 12 }}>
-              <ProviderIcon provider={acc.provider} size={30} />
-              <div>
-                <div className="row" style={{ gap: 6 }}>
-                  <strong style={{ fontSize: 14 }}>
+        {workspace.accounts.map((acc) => (
+          <div key={acc.id} className="settings-row settings-account-row">
+            <Button
+              variant="plain"
+              className="settings-account-open"
+              onClick={() => onSelectAccount(acc.id)}
+            >
+              <ProviderIcon provider={acc.provider} size={26} />
+              <span>
+                <span className="settings-item-title">
+                  <strong className="settings-field-title">
                     {resolveSidebarAccountTitle(acc, lang)}
                   </strong>
                   {isLocalArchiveAccount(acc) ? (
-                    <span className="pill pill-neutral">
-                      {t("mailImport.localArchiveBadge")}
-                    </span>
+                    <Badge>{t("mailImport.localArchiveBadge")}</Badge>
                   ) : acc.sendMode === "receive-only" ? (
-                    <span className="pill pill-warning">
+                    <Badge variant="warning">
                       {t(
                         acc.protocol === "jmap"
                           ? "jmap.receiveOnlyBadge"
                           : "onboarding.oauthOutlookReceiveOnlyBadge",
                       )}
-                    </span>
+                    </Badge>
                   ) : (
                     workspace.settings.defaultSendAccountId === acc.id && (
-                      <span className="pill pill-accent">
+                      <Badge variant="accent">
                         {t("settings.defaultSendBadge")}
-                      </span>
+                      </Badge>
                     )
                   )}
                   {acc.sendMode === "graph" && (
-                    <span className="pill pill-neutral">
-                      {t("onboarding.oauthOutlookGraphBadge")}
-                    </span>
+                    <Badge>{t("onboarding.oauthOutlookGraphBadge")}</Badge>
                   )}
                   {acc.proxyMode === "custom" && (
-                    <span className="pill pill-neutral">
-                      {t("networkProxy.accountCustom")}
-                    </span>
+                    <Badge>{t("networkProxy.accountCustom")}</Badge>
                   )}
                   {acc.proxyMode === "off" && (
-                    <span className="pill pill-neutral">
-                      {t("networkProxy.accountOff")}
-                    </span>
+                    <Badge>{t("networkProxy.accountOff")}</Badge>
                   )}
                   {acc.status === "error" && (
-                    <span className="pill pill-danger">
+                    <Badge variant="destructive">
                       {t(
                         acc.lastError?.includes("[ERR_PROXY_UNREACHABLE]")
                           ? "networkProxy.accountPaused"
                           : "sidebar.statusError",
                       )}
-                    </span>
+                    </Badge>
                   )}
-                </div>
-                <div className="text-xs text-muted">
+                </span>
+                <span className="text-xs text-muted settings-field-description">
                   {t("settings.accountRowSub", {
                     email: acc.email,
                     lastSynced: formatTime(acc.lastSyncedAt),
                     size: acc.storageMb,
                   })}
-                </div>
-              </div>
-            </div>
-            <div className="row" style={{ gap: 6 }}>
+                </span>
+              </span>
+            </Button>
+            <div className="settings-actions">
               {acc.authMode === "oauth" &&
                 (acc.status === "auth-expired" ||
                   acc.sendMode === "receive-only" ||
                   acc.sendMode === "graph") && (
-                  <button
-                    type="button"
-                    className="btn btn-primary btn-sm"
-                    onClick={(e) => {
-                      e.stopPropagation();
+                  <Button
+                    size="sm"
+                    onClick={() => {
                       workspace.setOverlay({
                         type: "oauth-flow",
                         provider: acc.provider,
@@ -141,14 +127,13 @@ export function AccountsTab({
                     }}
                   >
                     {t("settings.reauthorizeOAuthBtn")}
-                  </button>
+                  </Button>
                 )}
               {!isLocalArchiveAccount(acc) && (
-                <button
-                  type="button"
-                  className="btn btn-secondary btn-sm"
-                  onClick={(e) => {
-                    e.stopPropagation();
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => {
                     workspace.setOverlay({
                       type: "diagnostics",
                       accountId: acc.id,
@@ -156,19 +141,20 @@ export function AccountsTab({
                   }}
                 >
                   {t("settings.diagnoseBtn")}
-                </button>
+                </Button>
               )}
               <Icon name="chevronRight" size={15} />
             </div>
           </div>
-        </div>
-      ))}
-
+        ))}
+      </section>
       <WorkBuddyAccountsSection />
-      <OAuthClientIdCard
-        key={`${workspace.settings.oauthOutlookClientId ?? ""}|${workspace.settings.oauthGoogleClientId ?? ""}`}
-      />
+      <SettingsGroup title={t("settings.oauthByoTitle")} icon="shield">
+        <OAuthClientIdCard
+          key={`${workspace.settings.oauthOutlookClientId ?? ""}|${workspace.settings.oauthGoogleClientId ?? ""}`}
+        />
+      </SettingsGroup>
       <MuseAccountsSection />
-    </div>
+    </>
   );
 }

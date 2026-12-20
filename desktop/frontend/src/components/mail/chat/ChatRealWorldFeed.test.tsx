@@ -154,7 +154,7 @@ it("默认混排全部会话并区分静音未读角标，默认纯文本气泡�
     "https://static01.nyt.com/hero.jpg",
   );
 
-  // 5. 点击「撰写回复」按需展开底部输入框；点击「移入真人」自动回到全量列表
+  // 5. 点击「撰写回复」按需展开底部输入框；点击「移至个人对话」自动回到全量列表
   const expandComposerBtn = Array.from(
     document.querySelectorAll<HTMLButtonElement>(".chat-auto-bar-btn"),
   ).find((b) => b.textContent?.includes("撰写回复"));
@@ -165,7 +165,7 @@ it("默认混排全部会话并区分静音未读角标，默认纯文本气泡�
 
   const moveDirectBtn = Array.from(
     document.querySelectorAll<HTMLButtonElement>(".chat-header-btn"),
-  ).find((b) => b.textContent?.includes("移入真人"));
+  ).find((b) => b.textContent?.includes("移至个人对话"));
   await act(async () => {
     moveDirectBtn!.click();
     await new Promise((r) => setTimeout(r, 20));

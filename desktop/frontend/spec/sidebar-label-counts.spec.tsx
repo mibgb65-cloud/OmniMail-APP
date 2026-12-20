@@ -90,7 +90,8 @@ it("深色写信按钮绑定专用品牌蓝令牌且焦点环不被裁切", () =
   const darkIdx = tokensCss.indexOf('[data-theme="dark"]');
   expect(darkIdx).toBeGreaterThan(-1);
   const darkSection = tokensCss.slice(darkIdx);
-  expect(darkSection).toContain("--brand-primary: #f1f5f9;");
+  expect(tokensCss).toContain("--brand-primary: #2563eb;");
+  expect(darkSection).not.toContain("--brand-primary:");
   expect(darkSection).toContain("--compose-cta-bg: #1d4ed8;");
   expect(darkSection).toContain("--compose-cta-hover: #2563eb;");
   expect(darkSection).toContain("--compose-cta-focus-ring:");

@@ -11,7 +11,14 @@ func GetScopedCounts(db *sql.DB, accountID string) (FolderCounts, error) {
 	if err != nil {
 		return out, err
 	}
-	if err := loadLabelCounts(db, strings.TrimSpace(accountID), out.Labels); err != nil {
+	accountID = strings.TrimSpace(accountID)
+	if accountID != "" {
+		out.OtherFolderUnread, err = otherFolderUnread(db, accountID)
+		if err != nil {
+			return out, err
+		}
+	}
+	if err := loadLabelCounts(db, accountID, out.Labels); err != nil {
 		clear(out.Labels)
 	}
 	return out, nil

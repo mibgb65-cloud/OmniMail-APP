@@ -1,3 +1,5 @@
+import { Badge } from "../../ui/badge";
+import { Button } from "../../ui/button";
 import { type CSSProperties, useRef } from "react";
 import { useI18n } from "../../../i18n";
 import type { EmailAccount, ProviderId } from "../../../types/account";
@@ -75,8 +77,8 @@ export function QuickReplyHeader({
         {isOpen ? (
           <div className="quick-reply-header-right" data-stage={stage}>
             <Tooltip label={identity.tooltipText} placement="top">
-              <span
-                className="pill pill-neutral quick-reply-lock-pill"
+              <Badge
+                className="quick-reply-lock-pill"
                 data-stage={stage}
                 aria-label={identity.tooltipText}
               >
@@ -90,25 +92,25 @@ export function QuickReplyHeader({
                   {identity.coreEmail}
                 </span>
                 <Icon name="lock" size={11} />
-              </span>
+              </Badge>
             </Tooltip>
 
             {showCollapse && (
-              <button
+              <Button
+                variant="ghost"
+                size="sm"
                 data-quick-reply-collapse=""
-                type="button"
-                className="btn btn-ghost btn-sm"
+
                 style={{ flexShrink: 0 }}
                 onClick={onCollapse}
               >
                 {t("reader.quickReplyCollapse")}
-              </button>
+              </Button>
             )}
           </div>
         ) : (
-          <button
-            type="button"
-            className="btn btn-sm btn-primary"
+          <Button
+            size="sm"
             style={compactBtnStyle}
             onClick={(e) => {
               e.stopPropagation();
@@ -116,7 +118,7 @@ export function QuickReplyHeader({
             }}
           >
             {t("reader.reply")}
-          </button>
+          </Button>
         )}
       </div>
 
@@ -130,25 +132,19 @@ export function QuickReplyHeader({
             <Icon name="reply" size={14} />
             <span style={titleStyle}>{headerTitle}</span>
           </span>
-          <span
-            data-measure="full"
-            className="pill pill-neutral quick-reply-lock-pill"
-          >
+          <Badge data-measure="full" className="quick-reply-lock-pill">
             <ProviderIcon provider={provider} size={15} bare />
             <span className="quick-reply-pill-prefix">
               {identity.prefixText}
             </span>
             <span className="quick-reply-pill-email">{identity.coreEmail}</span>
             <Icon name="lock" size={11} />
-          </span>
-          <span
-            data-measure="email"
-            className="pill pill-neutral quick-reply-lock-pill"
-          >
+          </Badge>
+          <Badge data-measure="email" className="quick-reply-lock-pill">
             <ProviderIcon provider={provider} size={15} bare />
             <span className="quick-reply-pill-email">{identity.coreEmail}</span>
             <Icon name="lock" size={11} />
-          </span>
+          </Badge>
         </div>
       )}
     </>

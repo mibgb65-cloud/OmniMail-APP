@@ -30,7 +30,10 @@ const DEFAULT_STATUS: McpServerStatus = {
 
 interface McpStoreDeps {
   activeProfileId: string;
-  applySettingsFromBackend: (patch: Partial<AppSettings>) => void;
+  applySettingsFromBackend: (
+    patch: Partial<AppSettings>,
+    profileId?: string,
+  ) => void;
   openSavedDraft: (draftId: string) => void;
   pushToast: (n: {
     tone: "info" | "success" | "warning" | "danger";
@@ -98,14 +101,20 @@ export function useMcpStore(deps: McpStoreDeps) {
 
   const updateServerConfig = useCallback(
     async (enabled: boolean, port: number) => {
+      const profileId = depsRef.current.activeProfileId;
       try {
         const st = await mcpApi.updateServerConfig(enabled, port);
+        if (depsRef.current.activeProfileId !== profileId)
+          return { ok: true as const };
         setStatus(st);
-        depsRef.current.applySettingsFromBackend({
-          mcpEnabled: st.enabled,
-          mcpPort: st.port,
-          mcpPaused: st.paused,
-        });
+        depsRef.current.applySettingsFromBackend(
+          {
+            mcpEnabled: st.enabled,
+            mcpPort: st.port,
+            mcpPaused: st.paused,
+          },
+          profileId,
+        );
         return { ok: true as const };
       } catch (err) {
         const parsed = parseBackendError(err);
@@ -119,10 +128,15 @@ export function useMcpStore(deps: McpStoreDeps) {
 
   const togglePaused = useCallback(
     async (paused: boolean) => {
+      const profileId = depsRef.current.activeProfileId;
       try {
         const st = await mcpApi.setPaused(paused);
+        if (depsRef.current.activeProfileId !== profileId) return;
         setStatus(st);
-        depsRef.current.applySettingsFromBackend({ mcpPaused: st.paused });
+        depsRef.current.applySettingsFromBackend(
+          { mcpPaused: st.paused },
+          profileId,
+        );
       } catch (err) {
         await actions.toastErr(err);
       }

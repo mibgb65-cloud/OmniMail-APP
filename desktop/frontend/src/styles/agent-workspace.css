@@ -1,0 +1,180 @@
+.agent-copilot-pane .agent-input-footer {
+  padding: 8px clamp(10px, 3.5cqi, 18px) 14px;
+  border: 0;
+  gap: 7px;
+}
+.agent-copilot-pane .agent-composer-box {
+  padding: 13px 10px 9px;
+  gap: 10px;
+  border-radius: 23px;
+  background: var(--bg-card);
+  border-color: color-mix(in srgb, var(--border-strong) 75%, var(--bg-card));
+  box-shadow:
+    0 1px 3px rgb(15 23 42 / 4%),
+    0 5px 20px rgb(15 23 42 / 5%);
+  transition:
+    box-shadow var(--dur-fast),
+    border-color var(--dur-fast);
+}
+.agent-copilot-pane .agent-composer-box:focus-within {
+  border-color: color-mix(in srgb, var(--text-secondary) 50%, var(--bg-card));
+  box-shadow:
+    0 2px 6px rgb(15 23 42 / 5%),
+    0 6px 24px rgb(15 23 42 / 6%);
+}
+.agent-composer-textarea::placeholder {
+  color: var(--text-secondary);
+  opacity: 1;
+}
+.agent-composer-actions,
+.codex-usage {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.agent-composer-actions {
+  flex: none;
+}
+.agent-composer-actions :is(.agent-send-btn, .agent-interrupt-btn) {
+  display: inline-grid;
+  place-items: center;
+  min-width: 34px;
+  height: 34px;
+  padding-inline: 8px;
+  border-radius: var(--radius-pill);
+}
+.agent-composer-actions .agent-send-btn svg {
+  stroke-width: 2;
+}
+.agent-composer-actions .agent-send-btn:disabled {
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+  opacity: 1;
+  border-color: transparent;
+}
+.agent-composer-left
+  :is(.custom-select-trigger.compact, .agent-model-trigger.compact) {
+  height: 32px;
+  max-width: 100%;
+  font-size: var(--ui-text-md);
+  padding-inline: 8px;
+  min-width: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  gap: 5px;
+}
+.agent-composer-left .agent-model-trigger.compact {
+  flex: 0 1 auto;
+  font-weight: 550;
+}
+.agent-composer-left .custom-select-trigger.compact {
+  flex: none;
+  color: var(--text-secondary);
+  font-weight: 450;
+}
+.agent-composer-left
+  :is(.custom-select-trigger, .agent-model-trigger):is(
+    :hover,
+    [aria-expanded="true"]
+  ):not(:disabled) {
+  background: var(--bg-subtle);
+  color: var(--text-ink);
+  box-shadow: none;
+}
+.agent-composer-left
+  :is(.custom-select-trigger, .agent-model-trigger):focus-visible:not(
+    [aria-expanded="true"]
+  ) {
+  outline: 2px solid var(--brand-accent);
+  outline-offset: 1px;
+}
+@container agent-pane (max-width:340px) {
+  .agent-composer-left
+    :is(.agent-model-trigger.compact, .custom-select-trigger.compact) {
+    padding-inline: 4px;
+    gap: 3px;
+    font-size: var(--ui-text-sm);
+  }
+  .agent-context-bar {
+    gap: 0;
+  }
+  .agent-context-bar :is(.agent-kb-pick, .agent-skill-pill) {
+    padding-inline: 4px;
+  }
+}
+.codex-plan {
+  display: grid;
+  gap: 8px;
+  border-left: 2px solid var(--border-selected);
+  padding: 4px 10px;
+  color: var(--text-secondary);
+  font-size: var(--ui-text-sm);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.codex-plan > div {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+}
+.codex-plan svg {
+  align-self: flex-start;
+  margin-top: 2px;
+}
+.codex-plan [data-step="completed"] svg {
+  color: var(--status-success);
+}
+.codex-plan [data-step="inProgress"] {
+  color: var(--brand-accent);
+  font-weight: 600;
+}
+.codex-usage {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  color: var(--text-secondary);
+  font-size: var(--ui-text-sm);
+  font-variant-numeric: tabular-nums;
+}
+.codex-questions,
+.codex-question {
+  display: grid;
+  gap: 8px;
+  font-size: var(--ui-text-md);
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.codex-question button {
+  padding: 8px 10px;
+  line-height: 1.5;
+  text-align: left;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-sm);
+}
+.codex-question button[aria-pressed="true"] {
+  background: var(--bg-selected);
+  color: var(--brand-accent);
+  border-color: var(--border-selected);
+}
+.agent-queue {
+  display: grid;
+  max-height: 130px;
+  overflow: auto;
+  gap: 4px;
+  font-size: var(--ui-text-sm);
+  color: var(--text-secondary);
+  padding: 4px;
+}
+.agent-queue .row {
+  min-width: 0;
+  justify-content: space-between;
+}
+.agent-queue .btn-icon {
+  flex: none;
+}
+.agent-session-popover .input::placeholder,
+.agent-slash-menu .input::placeholder {
+  color: var(--text-secondary);
+  opacity: 1;
+}

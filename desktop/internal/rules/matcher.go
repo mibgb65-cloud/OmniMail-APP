@@ -54,6 +54,11 @@ func matchSingleCondition(c RuleCondition, t ruleEvalTarget) bool {
 	val := strings.ToLower(strings.TrimSpace(c.Value))
 	var hay string
 	switch strings.ToLower(c.Field) {
+	case "sender_email":
+		return strings.EqualFold(strings.TrimSpace(t.address), val)
+	case "sender_domain":
+		_, domain, ok := strings.Cut(t.address, "@")
+		return ok && strings.EqualFold(domain, strings.TrimPrefix(val, "@"))
 	case "sender", "from":
 		hay = strings.ToLower(t.sender)
 	case "subject":

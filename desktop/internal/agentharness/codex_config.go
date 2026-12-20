@@ -29,7 +29,7 @@ func codexTurnArgs(endpointURL string) []string {
 	}
 }
 
-func codexEnsureThread(rpc *stdioRPC, req TurnRequest, cwd string) (string, error) {
+func codexEnsureThread(rpc *stdioRPC, req TurnRequest, cwd string, onStartup func(rpcEnvelope) error) (string, error) {
 	devInstr := BuildSystemPrompt(req.KnowledgeDir, req.SkillID, req.SkillPrompt)
 	threadCfg := map[string]any{
 		"mcp_servers": map[string]any{
@@ -49,15 +49,19 @@ func codexEnsureThread(rpc *stdioRPC, req TurnRequest, cwd string) (string, erro
 			} `json:"thread"`
 		}
 		resumeParams := map[string]any{
-			"threadId": threadID, "sandbox": "read-only", "approvalPolicy": "never",
-			"developerInstructions": devInstr, "config": threadCfg,
+			"excludeTurns": true, "threadId": threadID, "sandbox": "read-only", "approvalPolicy": "never",
+			"developerInstructions": devInstr, "config": threadCfg, "cwd": cwd,
 		}
 		if model != "" {
 			resumeParams["model"] = model
 		}
-		if err := rpc.call("thread/resume", resumeParams, false, &resumed, nil); err == nil && resumed.Thread.ID != "" {
-			return resumed.Thread.ID, nil
+		if err := rpc.call("thread/resume", resumeParams, false, &resumed, onStartup); err != nil {
+			return "", fmt.Errorf("无法恢复 Codex 会话，请重试或新建会话：%w", err)
 		}
+		if resumed.Thread.ID != threadID {
+			return "", ErrProtocolFailed
+		}
+		return threadID, nil
 	}
 	var started struct {
 		Thread struct {
@@ -71,7 +75,7 @@ func codexEnsureThread(rpc *stdioRPC, req TurnRequest, cwd string) (string, erro
 	if model != "" {
 		startParams["model"] = model
 	}
-	if err := rpc.call("thread/start", startParams, false, &started, nil); err != nil {
+	if err := rpc.call("thread/start", startParams, false, &started, onStartup); err != nil {
 		return "", err
 	}
 	if started.Thread.ID == "" {
@@ -84,18 +88,22 @@ func codexReadModels(rpc *stdioRPC) (string, []EngineModelOptionDTO) {
 	seen := make(map[string]bool)
 	var out []EngineModelOptionDTO
 	var defModel, cursor string
-	for range 4 {
+	visited := make(map[string]bool)
+	for !visited[cursor] {
+		visited[cursor] = true
 		params := map[string]any{"limit": 200}
 		if cursor != "" {
 			params["cursor"] = cursor
 		}
 		var page struct {
 			Data []struct {
-				ID          string `json:"id"`
-				Model       string `json:"model"`
-				DisplayName string `json:"displayName"`
-				Hidden      bool   `json:"hidden"`
-				IsDefault   bool   `json:"isDefault"`
+				Supported     []struct{ ReasoningEffort string } `json:"supportedReasoningEfforts"`
+				DefaultEffort string                             `json:"defaultReasoningEffort"`
+				ID            string                             `json:"id"`
+				Model         string                             `json:"model"`
+				DisplayName   string                             `json:"displayName"`
+				Hidden        bool                               `json:"hidden"`
+				IsDefault     bool                               `json:"isDefault"`
 			} `json:"data"`
 			NextCursor string `json:"nextCursor"`
 		}
@@ -112,7 +120,13 @@ func codexReadModels(rpc *stdioRPC) (string, []EngineModelOptionDTO) {
 			if m.IsDefault && defModel == "" {
 				defModel = id
 			}
-			out = append(out, EngineModelOptionDTO{ID: id, Label: lbl, IsDefault: m.IsDefault})
+			item := EngineModelOptionDTO{ID: id, Label: lbl, IsDefault: m.IsDefault, DefaultEffort: m.DefaultEffort}
+			for _, e := range m.Supported {
+				if e.ReasoningEffort != "" && ValidEffort(e.ReasoningEffort) {
+					item.Efforts = append(item.Efforts, e.ReasoningEffort)
+				}
+			}
+			out = append(out, item)
 		}
 		if page.NextCursor == "" {
 			break

@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/emersion/go-imap/v2"
+	"omnimail/internal/search"
 )
 
 // LoadOlderResult 描述一次远端历史邮件回溯的结果与服务器余量状态。
@@ -19,12 +20,7 @@ type LoadOlderResult struct {
 }
 
 func isBackfillableFolder(folder string) bool {
-	switch strings.ToLower(strings.TrimSpace(folder)) {
-	case "inbox", "sent", "drafts", "archive", "spam", "trash":
-		return true
-	default:
-		return false
-	}
+	return search.IsRemoteFolder(folder)
 }
 
 func normalizeBackfillFolder(folder string) string {

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"maps"
 	"omnimail/internal/apperr"
+	"omnimail/internal/mailfolders"
 	"omnimail/internal/mailproto"
 	"omnimail/internal/search"
 	"slices"
@@ -25,7 +26,9 @@ func unreadWhere(s search.MarkAllReadScope) (string, []any, error) {
 	switch s.Folder {
 	case "", "all", "starred", "sent", "inbox", "archive", "spam", "trash", "snoozed", "drafts", "scheduled", "outbox":
 	default:
-		return "", nil, apperr.New(apperr.CodeInvalidInput, "邮件文件夹无效")
+		if !mailfolders.IsCustom(s.Folder) {
+			return "", nil, apperr.New(apperr.CodeInvalidInput, "邮件文件夹无效")
+		}
 	}
 	where := ` FROM messages m WHERE m.is_unread=1 AND m.folder NOT IN ('drafts','outbox','scheduled')`
 	var args []any

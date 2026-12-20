@@ -1,3 +1,6 @@
+import { Button } from "../../ui/button";
+import { Input } from "../../ui/input";
+import { Label } from "../../ui/label";
 import { useId, useState } from "react";
 import { useI18n } from "../../../i18n";
 import { CustomSelect } from "../CustomSelect";
@@ -52,17 +55,16 @@ export function JmapConnectionFields({
         )}
       </div>
       {basic && (
-        <label className="pcm-field jmap-reveal">
+        <Label className="pcm-field jmap-reveal">
           <span className="pcm-label">{t("jmap.username")}</span>
-          <input
-            className="input"
+          <Input
             autoComplete="username"
             maxLength={512}
             value={username}
             onChange={(e) => onChange({ ...value, username: e.target.value })}
           />
           <span className="text-xs text-muted">{t("jmap.usernameHint")}</span>
-        </label>
+        </Label>
       )}
       <div className="pcm-field">
         <span className="pcm-label">{secretLabel}</span>
@@ -75,27 +77,27 @@ export function JmapConnectionFields({
           placeholder={
             editing
               ? t("jmap.newCredential")
-              : t("onboarding.secretInputPlaceholder")
+              : t(basic ? "jmap.enterPassword" : "jmap.enterToken")
           }
         />
       </div>
       {fastmail && (
-        <button
-          type="button"
+        <Button
+          variant="plain"
           className="pcm-server-toggle"
           aria-expanded={showEndpoint}
           aria-controls={id}
           onClick={() => setShowEndpoint(!showEndpoint)}
         >
           {t("jmap.advanced")} <Icon name="chevronDown" size={14} />
-        </button>
+        </Button>
       )}
       <div id={id} hidden={!showEndpoint}>
-        <label className="pcm-field jmap-reveal">
+        <Label className="pcm-field jmap-reveal">
           <span className="pcm-label">{t("jmap.session")}</span>
-          <input
+          <Input
             type="url"
-            className="input"
+
             maxLength={4096}
             spellCheck={false}
             aria-invalid={!validJmapEndpoint(value.sessionUrl)}
@@ -108,13 +110,12 @@ export function JmapConnectionFields({
               {t("jmap.discoveryHint")}
             </span>
           )}
-        </label>
+        </Label>
       </div>
       {showEndpoint && (
-        <label className="pcm-field jmap-reveal">
+        <Label className="pcm-field jmap-reveal">
           <span className="pcm-label">{t("jmap.fingerprint")}</span>
-          <input
-            className="input"
+          <Input
             inputMode="text"
             spellCheck={false}
             maxLength={95}
@@ -126,7 +127,7 @@ export function JmapConnectionFields({
           <span className="text-xs text-muted">
             {t("jmap.fingerprintHint")}
           </span>
-        </label>
+        </Label>
       )}
     </div>
   );

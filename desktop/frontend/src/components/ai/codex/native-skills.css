@@ -1,0 +1,36 @@
+.codex-skill-head,
+.codex-skill-setting {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 6px;
+  font-size: var(--ui-text-md);
+  overflow-wrap: anywhere;
+}
+.codex-skill-head {
+  border-top: 1px solid var(--border-default);
+}
+.codex-skill-head strong,
+.codex-skill-setting span {
+  flex: 1;
+  min-width: 0;
+}
+.codex-skill-note {
+  padding: 0 6px 6px;
+  font-size: var(--ui-text-sm);
+  line-height: 1.5;
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+.codex-skill-note[role="alert"] {
+  color: var(--status-danger);
+}
+.agent-slash-menu {
+  grid-template-columns: minmax(0, 1fr);
+}
+.agent-slash-item span {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}

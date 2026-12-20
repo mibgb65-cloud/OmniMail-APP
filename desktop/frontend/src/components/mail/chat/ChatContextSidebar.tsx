@@ -1,3 +1,5 @@
+import { ConversationAvatar } from "./ChatAvatar";
+import { Button } from "../../ui/button";
 import { useEffect, useState } from "react";
 import { useI18n } from "../../../i18n";
 import { useApp } from "../../../state/AppContext";
@@ -36,24 +38,23 @@ export function ChatContextSidebar() {
     >
       <div className="chat-ctx-topbar">
         <h3 className="chat-ctx-topbar-title">{t("chat.contextTitle")}</h3>
-        <button
-          type="button"
-          className="icon-btn chat-ctx-close-btn"
+        <Button
+          variant="icon"
+          className="chat-ctx-close-btn"
           aria-label={t("common.close")}
           onClick={() => setProfileSidebarOpen(false)}
         >
           <Icon name="x" size={13} />
-        </button>
+        </Button>
       </div>
 
       <FadeScroll className="chat-ctx-scroll" label={t("chat.contextTitle")}>
         <div className="chat-ctx-hero-card">
           <div className="chat-ctx-avatar-wrap">
-            <div
-              className={`avatar avatar-tone-${conversation.avatarTone} chat-ctx-avatar`}
-            >
-              {conversation.avatarText}
-            </div>
+            <ConversationAvatar
+              item={conversation}
+              className="chat-ctx-avatar"
+            />
             <span className="chat-online-dot" aria-hidden="true" />
           </div>
           <div className="row" style={{ gap: 6, justifyContent: "center" }}>
@@ -89,8 +90,8 @@ export function ChatContextSidebar() {
       </FadeScroll>
 
       <div className="chat-ctx-prefs-footer">
-        <button
-          type="button"
+        <Button
+          variant="plain"
           role="switch"
           aria-checked={chat.vipPinBoost}
           className="chat-ctx-pref-row"
@@ -103,10 +104,10 @@ export function ChatContextSidebar() {
           >
             <span className="chat-switch-thumb" />
           </span>
-        </button>
+        </Button>
 
-        <button
-          type="button"
+        <Button
+          variant="plain"
           role="switch"
           aria-checked={chat.stripQuotesEnabled}
           className="chat-ctx-pref-row"
@@ -119,7 +120,7 @@ export function ChatContextSidebar() {
           >
             <span className="chat-switch-thumb" />
           </span>
-        </button>
+        </Button>
       </div>
     </aside>
   );

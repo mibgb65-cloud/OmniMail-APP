@@ -117,7 +117,7 @@ test("专用凭据标签按个人与企业服务商精准分流，账户名称�
   );
   assert.equal(
     zhCN.onboarding[resolveSecretLabelKey("zoho_exmail").split(".")[1]],
-    "App 专用密码",
+    "应用专用密码",
   );
   assert.equal(
     zhCN.onboarding[resolveSecretLabelKey("linuxdo").split(".")[1]],
@@ -133,7 +133,7 @@ test("专用凭据标签按个人与企业服务商精准分流，账户名称�
     resolveAccountName("", "imap", "xiarui@ganlion.cc"),
     "ganlion.cc",
   );
-  assert.equal(enUS.onboarding.localEncryptedPill, "Local encrypted");
+  assert.equal(enUS.onboarding.localEncryptedPill, "Encrypted locally");
 });
 
 test("接入弹窗双栏布局与亮暗双色关键设计令牌与窄屏断点齐全", () => {

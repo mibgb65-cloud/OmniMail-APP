@@ -17,7 +17,11 @@ func TestComposeCalendarDraftQueuesAndUndoes(t *testing.T) {
 	}
 	bus := events.NewBus()
 	var calendarChanges int
-	bus.Subscribe(func(name string, _ any) {
+	draftCount := -1
+	bus.Subscribe(func(name string, payload any) {
+		if name == events.MailDelta {
+			draftCount = payload.(events.MailDeltaPayload).FolderCounts["drafts"]
+		}
 		if name == events.CalendarChanged {
 			calendarChanges++
 		}
@@ -41,6 +45,9 @@ func TestComposeCalendarDraftQueuesAndUndoes(t *testing.T) {
 		t.Fatal(err)
 	}
 	var msgID, source, status, inviteJSON, rawSHA string
+	if draftCount != 0 {
+		t.Fatalf("入队后的草稿角标应为 0，得到 %d", draftCount)
+	}
 	if err := sess.DB.QueryRow(`SELECT e.message_id,e.source,e.rsvp_status,m.meeting_invite_json,m.raw_blob_sha256
 		FROM calendar_events e JOIN messages m ON m.id=e.message_id WHERE e.account_id=?`, accountID).
 		Scan(&msgID, &source, &status, &inviteJSON, &rawSHA); err != nil ||
@@ -67,6 +74,9 @@ func TestComposeCalendarDraftQueuesAndUndoes(t *testing.T) {
 		t.Fatalf("撤销未还原会议邀请草稿：%v", err)
 	}
 	var remaining int
+	if draftCount != 1 {
+		t.Fatalf("撤销发送后的草稿角标应为 1，得到 %d", draftCount)
+	}
 	if err := sess.DB.QueryRow(`SELECT count(*) FROM calendar_events`).Scan(&remaining); err != nil || remaining != 0 || calendarChanges != 2 {
 		t.Fatalf("撤销应清理日程：%d %d (%v)", remaining, calendarChanges, err)
 	}

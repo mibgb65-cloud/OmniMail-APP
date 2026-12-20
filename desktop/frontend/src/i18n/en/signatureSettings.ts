@@ -3,13 +3,10 @@ import type { signatureSettings as zhSignatureSettings } from "../zh/signatureSe
 export const signatureSettings = {
   signatureModeRich: "Rich Text",
   signatureModeHtml: "HTML Source",
-  signatureRichPlaceholder:
-    "Write your signature… supports bold, colors, links, or pasting signature cards.",
-  signatureHtmlPlaceholder:
-    "Paste HTML signature code (supports <table>, inline styles, links, and https:// images)…",
+  signatureRichPlaceholder: "Type or paste your email signature",
+  signatureHtmlPlaceholder: "Paste your signature HTML",
   signaturePreviewLabel: "Live Sanitized Preview",
-  signaturePreviewEmpty:
-    "Sanitized HTML signature preview will appear here as you type",
+  signaturePreviewEmpty: "Signature preview",
   signatureColorLabel: "Text color",
   signatureSizeLabel: "Font size",
   signatureSizeSmall: "Small",

@@ -10,26 +10,6 @@
   white-space: nowrap;
 }
 
-:root[lang="en-US"] .reader-toolbar .reader-ai-toggle {
-  inline-size: auto;
-  min-inline-size: var(--reader-ai-slot);
-  padding-inline: 8px;
-  gap: 5px;
-  white-space: nowrap;
-}
-
-:root[lang="en-US"] .reader-toolbar[data-ai-label="icon"] .reader-ai-toggle {
-  inline-size: var(--reader-icon-width);
-  min-inline-size: var(--reader-icon-width);
-  padding-inline: 0;
-}
-
-:root[lang="en-US"] .reader-toolbar .translation-main-action {
-  padding-inline: 7px;
-  gap: 5px;
-  white-space: nowrap;
-}
-
 /* 列表分段筛选 Tab（All / Unread / Starred / Files）防两行折行 */
 .filter-tab {
   min-width: 0;

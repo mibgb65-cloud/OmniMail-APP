@@ -99,7 +99,6 @@ it("AgentSessionPopover 切换历史会话，RulesTab 渲染空态引导与账�
           ]}
           activeSessionId=""
           onSelectSession={onSelectSession}
-          onNewSession={vi.fn()}
         />,
       ),
     );
@@ -130,7 +129,7 @@ it("AgentSessionPopover 切换历史会话，RulesTab 渲染空态引导与账�
         </TestAppCtx.Provider>,
       ),
     );
-    expect(host.textContent).toContain("尚未创建收件分拣规则");
+    expect(host.textContent).toContain("还没有自定义规则");
   } finally {
     await act(async () => root.unmount());
     host.remove();

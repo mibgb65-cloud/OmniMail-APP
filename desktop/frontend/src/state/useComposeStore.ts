@@ -4,15 +4,18 @@ import type { EmailAccount } from "../types/account";
 import type { MailItem } from "../types/mail";
 import type { ComposeDraftState } from "../types/settings";
 import {
+  appendAttachmentsToDraftRef,
   buildBrowserNewDraft,
   buildBrowserReplyDraft,
   classifyCreateDraftFailure,
-  hasMeaningfulDraftContent,
+  flushDraftSnapshotBeforeReplace,
   useComposeAutoSave,
   type ComposePrefillInput,
   type OpenPrefilledResult,
+  type ReplyComposeOptions,
 } from "./composeDraftHelpers";
 import { draftContentFingerprint } from "./draftContentFingerprint";
+import { useCloseEvictedDraft } from "./draftEviction";
 import { isWailsDesktop } from "./storageHelpers";
 
 export type { ComposePrefillInput, OpenPrefilledResult };
@@ -44,20 +47,11 @@ export function useComposeStore(
 
   useComposeAutoSave(draft, lastSavedFpRef, setDraft);
 
-  const flushPreviousDraft = useCallback(async (): Promise<boolean> => {
-    const prev = draftRef.current;
-    if (!prev) return false;
-    const meaningful = hasMeaningfulDraftContent(prev);
-    if (!isWailsDesktop()) return meaningful;
-    if (meaningful) {
-      if (draftContentFingerprint(prev) !== lastSavedFpRef.current) {
-        await composeApi.saveDraft(prev).catch(() => undefined);
-      }
-      return true;
-    }
-    void composeApi.deleteDraft(prev.id).catch(() => undefined);
-    return false;
-  }, []);
+  const flushPreviousDraft = useCallback(
+    () =>
+      flushDraftSnapshotBeforeReplace(draftRef.current, lastSavedFpRef.current),
+    [],
+  );
 
   const openPrefilledCompose = useCallback(
     async (input?: ComposePrefillInput): Promise<OpenPrefilledResult> => {
@@ -66,6 +60,7 @@ export function useComposeStore(
         try {
           const created = await composeApi.createDraft({
             mode: "new",
+            accountId: input?.accountId,
             prefillTo: input?.to,
             prefillCc: input?.cc,
             prefillBcc: input?.bcc,
@@ -115,11 +110,17 @@ export function useComposeStore(
       mail: MailItem,
       mode: "reply" | "reply-all" | "forward",
       lockOriginal: boolean,
+      options?: ReplyComposeOptions,
     ) => {
       if (isWailsDesktop()) {
         void flushPreviousDraft().then(() =>
           composeApi
-            .createDraft({ mode, replyToMailId: mail.id })
+            .createDraft({
+              mode,
+              replyToMailId: mail.id,
+              prefillTo: options?.prefillTo,
+              body: options?.body,
+            })
             .then((created) => {
               if (created) {
                 lastSavedFpRef.current = draftContentFingerprint(created);
@@ -130,7 +131,10 @@ export function useComposeStore(
         );
         return;
       }
-      applyActiveDraft(buildBrowserReplyDraft(mail, mode, lockOriginal));
+      const self = accountsRef.current.find((a) => a.id === mail.accountId);
+      applyActiveDraft(
+        buildBrowserReplyDraft(mail, mode, lockOriginal, options, self?.email),
+      );
     },
     [applyActiveDraft, flushPreviousDraft],
   );
@@ -159,20 +163,25 @@ export function useComposeStore(
     });
   }, []);
 
+  const appendDraftAttachments = useCallback(
+    (incoming: ComposeDraftState["attachments"], targetDraftId?: string) =>
+      appendAttachmentsToDraftRef(draftRef, setDraft, incoming, targetDraftId),
+    [],
+  );
+
   const closeDraft = useCallback(
     () => applyActiveDraft(null),
     [applyActiveDraft],
   );
+  useCloseEvictedDraft(draftRef, closeDraft);
 
-  const discardDraft = useCallback(() => {
-    setDraft((prev) => {
-      if (prev && isWailsDesktop()) {
-        void composeApi.deleteDraft(prev.id).catch(() => undefined);
-      }
-      draftRef.current = null;
-      return null;
-    });
-  }, []);
+  const discardDraft = useCallback(async () => {
+    const prev = draftRef.current;
+    applyActiveDraft(null);
+    if (prev && isWailsDesktop()) {
+      await composeApi.deleteDraft(prev.id).catch(() => undefined);
+    }
+  }, [applyActiveDraft]);
 
   return {
     draft,
@@ -182,6 +191,7 @@ export function useComposeStore(
     openReplyCompose,
     openSavedDraft,
     updateDraft,
+    appendDraftAttachments,
     closeDraft,
     discardDraft,
     quickReplyText,

@@ -170,7 +170,7 @@ it("MCP 可独立授权草稿与审批发信；API 单独签发且不显示写�
   expect(getButton("HTTP API").getAttribute("aria-pressed")).toBe("true");
   expect(document.body.textContent).not.toMatch(/发起发送请求|读取空间通讯录/);
   expect(document.body.textContent).toContain("HTTP API 仅提供本机只读访问");
-  await act(async () => getControl("switch", "读取净化后的纯文本正文").click());
+  await act(async () => getControl("switch", "读取已过滤的纯文本正文").click());
   await act(async () => submitBtn.click());
   expect(createKeyMock).toHaveBeenLastCalledWith(
     expect.objectContaining({

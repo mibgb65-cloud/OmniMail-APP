@@ -1,3 +1,4 @@
+import { Button } from "../../ui/button";
 import { useI18n } from "../../../i18n";
 import { Icon } from "../../common/Icon";
 
@@ -33,8 +34,8 @@ export function ChatStreamOlderBar({
     <>
       {hasMoreOlder && (
         <div className="chat-load-older-wrap">
-          <button
-            type="button"
+          <Button
+            variant="plain"
             className="chat-load-older-btn"
             disabled={loadingOlder}
             onClick={onLoadOlder}
@@ -52,7 +53,7 @@ export function ChatStreamOlderBar({
                     total: resolvedTotal,
                   })}
             </span>
-          </button>
+          </Button>
           {isFiltering && (
             <p className="chat-load-older-hint">
               {t("chat.searchLoadedOnlyHint")}
@@ -72,15 +73,15 @@ export function ChatStreamOlderBar({
               })}
             </span>
           </span>
-          <button
-            type="button"
+          <Button
+            variant="plain"
             className="chat-archive-fold-link"
             onClick={onToggleHistory}
           >
             {historyExpanded
               ? t("chat.collapseHistoryBtn")
               : t("chat.expandHistoryBtn")}
-          </button>
+          </Button>
         </div>
       )}
     </>

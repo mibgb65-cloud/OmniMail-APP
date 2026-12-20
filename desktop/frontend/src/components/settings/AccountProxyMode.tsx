@@ -1,3 +1,4 @@
+import { Button } from "../ui/button";
 import { useRef, type KeyboardEvent } from "react";
 import { useI18n } from "../../i18n";
 import type { AccountProxyMode as Mode } from "../../services/accountProxyApi";
@@ -18,10 +19,12 @@ const LABEL_KEYS: Record<
 export function AccountProxyMode({
   value,
   disabled,
+  inSettings,
   onChange,
 }: {
   value: Mode;
   disabled?: boolean;
+  inSettings?: boolean;
   onChange: (value: Mode) => void;
 }) {
   const { t } = useI18n();
@@ -53,18 +56,19 @@ export function AccountProxyMode({
     group.current?.querySelectorAll("button")[next]?.focus();
   }
 
-  return (
+  const choices = (
     <div
       ref={group}
-      className="network-proxy-modes"
+      className={inSettings ? "settings-choice" : "network-proxy-modes"}
       role="radiogroup"
       aria-label={t("networkProxy.mode")}
       onKeyDown={keyboard}
     >
       {modes.map((mode) => (
-        <button
+        <Button
+          variant="plain"
           key={mode}
-          type="button"
+          className={inSettings ? "settings-choice-item" : undefined}
           role="radio"
           value={mode}
           disabled={disabled}
@@ -73,8 +77,16 @@ export function AccountProxyMode({
           onClick={() => onChange(mode)}
         >
           {t(LABEL_KEYS[mode])}
-        </button>
+        </Button>
       ))}
     </div>
+  );
+  return inSettings ? (
+    <div className="settings-row">
+      <span className="settings-field-title">{t("networkProxy.mode")}</span>
+      {choices}
+    </div>
+  ) : (
+    choices
   );
 }

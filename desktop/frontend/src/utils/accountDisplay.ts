@@ -179,3 +179,20 @@ export function buildAccountNameSuggestions(
   }
   return unique;
 }
+
+// 账户行只有一行。同名时用地址区分，避免误选另一个邮箱。
+export function resolveSidebarAccountTitles(
+  accounts: EmailAccount[],
+  lang: LanguageCode,
+) {
+  const titles = accounts.map((account) =>
+    resolveSidebarAccountTitle(account, lang),
+  );
+  const counts = new Map<string, number>();
+  for (const title of titles) {
+    counts.set(title, (counts.get(title) ?? 0) + 1);
+  }
+  return titles.map((title, index) =>
+    counts.get(title) === 1 ? title : accounts[index].email || title,
+  );
+}

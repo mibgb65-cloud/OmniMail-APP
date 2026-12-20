@@ -4,11 +4,15 @@ import { useI18n } from "../../i18n";
 import { Icon } from "../common/Icon";
 import type { PopoverGeometry } from "../common/popoverPosition";
 import { FadeScroll } from "../common/scroll-fade/FadeScroll";
+import { Button } from "../ui/button";
+import { Input } from "../ui/input";
+import { Label } from "../ui/label";
 import type { AgentModelChoice } from "./agentModelChoices";
 
 export function AgentModelPopover({
   ref,
   geo,
+  listId,
   search,
   choices,
   selectedValue,
@@ -20,6 +24,7 @@ export function AgentModelPopover({
 }: {
   ref: Ref<HTMLDivElement>;
   geo: PopoverGeometry;
+  listId: string;
   search: string;
   choices: AgentModelChoice[];
   selectedValue: string;
@@ -30,11 +35,21 @@ export function AgentModelPopover({
   onKeyDown: (e: KeyboardEvent<HTMLElement>) => void;
 }) {
   const { t } = useI18n();
-  const searchRef = useRef<HTMLInputElement | null>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+  const pointing = useRef(false);
+  const activeId = choices[focusIdx] ? listId + "-" + focusIdx : undefined;
 
   useLayoutEffect(() => {
     searchRef.current?.focus({ preventScroll: true });
   }, []);
+  useLayoutEffect(() => {
+    if (!pointing.current) {
+      listRef.current?.children[focusIdx]?.scrollIntoView?.({
+        block: "nearest",
+      });
+    }
+  }, [focusIdx, search]);
 
   return createPortal(
     <div
@@ -50,55 +65,89 @@ export function AgentModelPopover({
         maxHeight: geo.maxHeight,
       }}
     >
-      <input
-        ref={searchRef}
-        type="search"
-        className="agent-model-search"
-        aria-label={t("agentCopilot.modelSearchPlaceholder")}
-        placeholder={t("agentCopilot.modelSearchPlaceholder")}
-        value={search}
-        onChange={(e) => onSearch(e.target.value)}
-        onKeyDown={onKeyDown}
-      />
-      <FadeScroll surface="--bg-popover" className="agent-model-list-scroll">
-        <div className="agent-model-options" role="listbox">
-          {choices.map((c, idx) => {
-            const selected = !c.isCustom && c.value === selectedValue;
+      <Label className="agent-model-search-row">
+        <Icon name="search" size={17} />
+        <Input
+          variant="plain"
+          ref={searchRef}
+          type="search"
+          role="combobox"
+          autoComplete="off"
+          spellCheck={false}
+          className="agent-model-search"
+          aria-label={t("agentCopilot.modelSearchPlaceholder")}
+          placeholder={t("agentCopilot.modelSearchPlaceholder")}
+          aria-autocomplete="list"
+          aria-expanded="true"
+          aria-controls={listId}
+          aria-activedescendant={activeId}
+          value={search}
+          onChange={(e) => {
+            pointing.current = false;
+            onSearch(e.target.value);
+          }}
+          onKeyDown={(e) => {
+            pointing.current = false;
+            onKeyDown(e);
+          }}
+        />
+      </Label>
+      <FadeScroll
+        surface="--bg-popover"
+        className="agent-model-list-scroll"
+        viewportProps={{ tabIndex: -1 }}
+      >
+        <div
+          ref={listRef}
+          id={listId}
+          className="agent-model-options"
+          role="listbox"
+          aria-label={t("agentCopilot.modelPickerAria")}
+        >
+          {choices.map((choice, idx) => {
+            const selected = !choice.isCustom && choice.value === selectedValue;
             return (
-              <button
-                key={
-                  c.isCustom ? `__custom_${c.value}` : c.value || "__default"
-                }
-                type="button"
+              <Button
+                variant="plain"
+                key={choice.value}
                 role="option"
+                id={listId + "-" + idx}
+                tabIndex={-1}
+                title={choice.value || choice.sublabel}
+                data-automatic={!choice.value}
                 aria-selected={selected}
-                className={`agent-model-option${selected ? " selected" : ""}${focusIdx === idx ? " focused" : ""}`}
-                onMouseEnter={() => onFocusIdx(idx)}
-                onClick={() => onCommit(c)}
+                className="agent-model-option"
+                data-focused={focusIdx === idx}
+                onMouseMove={() => {
+                  pointing.current = true;
+                  if (focusIdx !== idx) onFocusIdx(idx);
+                }}
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={() => onCommit(choice)}
               >
                 <span className="agent-model-option-main">
-                  <span className="truncate">{c.label}</span>
-                  {c.sublabel && (
-                    <span className="agent-model-option-sub truncate">
-                      {c.sublabel}
+                  <span className="agent-model-name">{choice.label}</span>
+                  {choice.sublabel && (
+                    <span className="agent-model-option-sub">
+                      {choice.sublabel}
                     </span>
                   )}
                 </span>
-                <span className="row" style={{ gap: 5, flexShrink: 0 }}>
-                  {c.badge && (
-                    <span className="agent-model-badge">{c.badge}</span>
-                  )}
-                  {selected && <Icon name="check" size={12} />}
+                {choice.badge && (
+                  <span className="agent-model-badge">{choice.badge}</span>
+                )}
+                <span className="agent-model-check">
+                  {selected && <Icon name="check" size={17} />}
                 </span>
-              </button>
+              </Button>
             );
           })}
-          {choices.length === 0 && (
-            <div className="agent-model-empty" role="status">
-              {t("agentCopilot.modelNoMatch")}
-            </div>
-          )}
         </div>
+        {!choices.length && (
+          <div className="agent-model-empty" role="status">
+            {t("agentCopilot.modelNoMatch")}
+          </div>
+        )}
       </FadeScroll>
     </div>,
     document.body,

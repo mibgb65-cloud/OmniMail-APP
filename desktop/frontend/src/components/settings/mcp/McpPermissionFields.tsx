@@ -24,19 +24,36 @@ export function McpPermissionFields({
   if (isMcp) {
     scopes.push(
       ["read_folders", t("mcp.permFolders")],
+      ["read_attachments", t("mcp.permAttachments")],
       ["write_draft", t("mcp.permDraft")],
       ["send_mail", t("mcp.permSend")],
       ["ui_control", t("mcp.permUiControl")],
+      ["propose_automation", t("codexUi.proposeAutomation")],
       ["read_calendar", t("mcp.permReadCalendar")],
       ["write_calendar", t("mcp.permWriteCalendar")],
     );
-    if (form.allAccounts) scopes.push(["read_contacts", t("mcp.permContacts")]);
+    if (form.allAccounts)
+      scopes.push(
+        ["read_contacts", t("mcp.permContacts")],
+        ["read_knowledge", t("mcp.permKnowledge")],
+        ["read_business", t("mcp.permBusiness")],
+      );
   }
   const toggleScope = (scope: McpScope, checked: boolean) => {
     onPatch({
       scopes: checked
-        ? [...form.scopes, scope]
-        : form.scopes.filter((item) => item !== scope),
+        ? [
+            ...new Set([
+              ...form.scopes,
+              scope,
+              ...(scope === "read_attachments" ? ["read_body" as const] : []),
+            ]),
+          ]
+        : form.scopes.filter(
+            (item) =>
+              item !== scope &&
+              (scope !== "read_body" || item !== "read_attachments"),
+          ),
       ...(scope === "read_body" && !checked ? { allowOtp: false } : {}),
     });
   };

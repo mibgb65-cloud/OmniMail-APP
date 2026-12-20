@@ -59,15 +59,19 @@ func (g *Gateway) AskMailStream(sess *profilemgr.Session, req AskMailRequest) (s
 	if err != nil {
 		return "", err
 	}
-	mailCtx, err := mail.prepare(settings, req.ConsentConfirmed, false)
+	mailCtx, err := mail.prepare(sess.Ctx, sess.DB, settings, req.ConsentConfirmed, false)
 	if err != nil {
 		return "", err
 	}
 	pCfg := resolveProviderConfig(sess, settings)
-	includesSubject := settings.AiIncludeSenderAndAttachments
-	history, err := loadChatHistory(sess.DB, req.MailID, includesSubject)
-	if err != nil {
-		return "", errors.New("无法读取本地 AI 对话")
+	scope := sharingScope(settings)
+	// 正文快捷分析与自由问答共享流式传输，但不读写问答历史。
+	var history []AiChatTurn
+	if !req.AnalysisOnly {
+		history, err = loadChatHistory(sess.DB, req.MailID, scope)
+		if err != nil {
+			return "", errors.New("无法读取本地 AI 对话")
+		}
 	}
 	redact := mail.forceRedactOTP || requiresPromptRedaction(pCfg.Provider, pCfg.BaseURL)
 	msgs := buildAskMessages(mailCtx, history, req.Question, redact, mailUILanguage(settings.Language))
@@ -95,11 +99,13 @@ func (g *Gateway) AskMailStream(sess *profilemgr.Session, req AskMailRequest) (s
 			g.emitAiError(reqID, req.MailID, errors.New("模型未返回文本内容"))
 			return
 		}
-		if err := appendChatTurnsToDB(ctx, sess.DB, req.MailID, pCfg.Model, reqID, req.Question, full, includesSubject); err != nil {
-			if !errors.Is(err, context.Canceled) {
-				g.emitAiError(reqID, req.MailID, errors.New("无法在本地保存 AI 对话"))
+		if !req.AnalysisOnly {
+			if err := appendChatTurnsToDB(ctx, sess.DB, req.MailID, pCfg.Model, reqID, req.Question, full, scope); err != nil {
+				if !errors.Is(err, context.Canceled) {
+					g.emitAiError(reqID, req.MailID, errors.New("无法在本地保存 AI 对话"))
+				}
+				return
 			}
-			return
 		}
 		if g.bus != nil {
 			g.bus.Emit(events.AiDone, events.AiDonePayload{RequestID: reqID, MailID: req.MailID, FullText: full})

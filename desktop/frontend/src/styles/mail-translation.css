@@ -11,43 +11,27 @@
 
 .reader-translate-button {
   display: inline-flex;
-  flex: none;
-  inline-size: var(--reader-translation-slot);
+  align-items: center;
+  min-width: 0;
 }
 
-.reader-toolbar .translation-main-action {
-  flex: 1 1 0;
-  min-inline-size: 0;
-  inline-size: auto;
-  border-radius: 8px 0 0 8px;
-  gap: 5px;
-  padding-inline: 6px;
-}
-
-.translation-main-action > svg {
-  flex: none;
+.reader-translate-button .translation-main-action {
+  padding-inline-end: 4px;
+  min-width: 0;
 }
 
 .translation-main-action > span {
+  max-width: 9em;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.reader-toolbar:not([data-tool-density="labels"])
-  .translation-main-action
-  > span {
-  display: none;
+.reader-translate-button .translation-menu-action {
+  padding-inline: 5px;
 }
 
-.reader-toolbar .translation-menu-action {
-  inline-size: var(--reader-translation-caret-width);
-  border-radius: 0 8px 8px 0;
-  border-inline-start: 0;
-}
-
-.reader-translate-button[data-active="true"] .reader-act-btn {
+.reader-translate-button[data-active="true"] .reader-ai-action {
   color: var(--translation-active-text);
-  border-color: var(--translation-active-border);
   background: var(--translation-active-bg);
 }
 
@@ -94,12 +78,12 @@
   padding: 2px;
   gap: 1px;
   border: 1px solid var(--border-default);
-  border-radius: 7px;
+  border-radius: var(--corner-7);
 }
 
 .translation-display-modes button {
   padding: 2px 7px;
-  border-radius: 5px;
+  border-radius: var(--corner-5);
   color: var(--text-secondary);
   white-space: nowrap;
 }
@@ -120,7 +104,7 @@
   overflow: hidden;
   background: var(--bg-card);
   border: 1px solid var(--border-strong);
-  border-radius: 12px;
+  border-radius: var(--corner-12);
   box-shadow: var(--shadow-drawer);
   color: var(--text-ink);
   font-size: 13px;

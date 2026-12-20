@@ -1,7 +1,9 @@
 import type { ProviderId } from "./account";
+import type { InviteSchedule } from "../../bindings/omnimail/internal/mailproto/models";
 import type { MailSearchQuery } from "../../bindings/omnimail/internal/search/models";
 
 export type FolderId =
+  | `imap:${string}`
   | "inbox"
   | "starred"
   | "snoozed"
@@ -54,6 +56,7 @@ export interface ThreadMessage {
   senderEmail: string;
   recipients: string;
   cc?: string;
+  bcc?: string;
   timeText: string;
   bodyParagraphs: string[];
   bodyHtml?: string;
@@ -61,6 +64,9 @@ export interface ThreadMessage {
 }
 
 export interface MeetingInvite {
+  startAtMs?: number;
+  endAtMs?: number;
+  schedule?: InviteSchedule | null;
   method?: string;
   organizerName?: string;
   description?: string;
@@ -94,10 +100,12 @@ export interface MailItem {
   folder: FolderId;
   senderName: string;
   senderEmail: string;
+  replyTo?: string;
   avatarText: string;
   avatarTone: "blue" | "indigo" | "emerald" | "amber" | "slate" | "rose";
   recipients: string;
   cc?: string;
+  bcc?: string;
   subject: string;
   snippet: string;
   timeText: string;

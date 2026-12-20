@@ -120,25 +120,26 @@ export function TopBarUpdatePopover({
           <span>
             {t("updater.popSizeLabel")} {sizeText}
           </span>
-          <span className="tup-dot">·</span>
-          <span className="tup-verify-tag">{t("updater.popVerifyValue")}</span>
         </div>
       </div>
 
-      <div className="tup-section-label">{t("updater.popHighlightsTitle")}</div>
-      <FadeScroll
-        className="tup-notes-scroll"
-        style={{ maxHeight: layout.notesMaxHeight }}
-      >
-        <ul className="tup-highlights-list">
-          {(highlights.length > 0
-            ? highlights
-            : [t("updater.popHighlightsFallback")]
-          ).map((item) => (
-            <li key={item}>{item}</li>
-          ))}
-        </ul>
-      </FadeScroll>
+      {highlights.length > 0 && (
+        <>
+          <div className="tup-section-label">
+            {t("updater.popHighlightsTitle")}
+          </div>
+          <FadeScroll
+            className="tup-notes-scroll"
+            style={{ maxHeight: layout.notesMaxHeight }}
+          >
+            <ul className="tup-highlights-list">
+              {highlights.map((item) => (
+                <li key={item}>{item}</li>
+              ))}
+            </ul>
+          </FadeScroll>
+        </>
+      )}
 
       <TopBarUpdatePopoverActions latestVer={latestVer} onClose={onClose} />
     </div>,

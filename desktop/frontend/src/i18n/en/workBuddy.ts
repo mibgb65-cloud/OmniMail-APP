@@ -9,18 +9,13 @@ export const workbuddy: typeof zhWB = {
   addModalCardSub: "Browser authorization · Agent mailbox",
   addModalCardBadge: "Official Auth",
   connectHeading: "Connect WorkBuddy Mail",
-  summaryPill: "Browser Auth · Client Access Only",
+  summaryPill: "Browser sign-in",
 
-  prepStep1:
-    "Confirm Agent Mail is activated on your Tencent WorkBuddy account.",
-  prepStep2:
-    "Click 'Authorize in Browser' on the right to sign in and approve access on the official page.",
-  prepStep3:
-    "Once authorized, your bound Agent Mail address is detected automatically so you can view messages.",
-  prepFootnote:
-    "Provider sign-in and security steps may change; follow official documentation.",
+  prepStep1: "Set up an agent mailbox in WorkBuddy first.",
+  prepStep2: "Sign in to WorkBuddy in your browser and grant access.",
+  prepStep3: "Check the detected address and confirm to connect.",
   footerNote:
-    "Tokens are encrypted locally in the active workspace vault and can be unlinked anytime in Settings.",
+    "Sign-in details are encrypted in this workspace. Disconnect in Settings.",
 
   authFieldLabel: "Browser Authorization",
   authCardTitle: "Tencent WorkBuddy Official Authorization",
@@ -28,12 +23,11 @@ export const workbuddy: typeof zhWB = {
   authStagePolling: "Awaiting Authorization",
   authStageAuthorized: "Authorized",
   authStageNotBound: "Mailbox Not Activated",
-  authCardDescIdle:
-    "Open your default system browser to complete Tencent WorkBuddy sign-in without entering passwords here.",
+  authCardDescIdle: "Sign in to WorkBuddy and grant access in your browser.",
   authCardDescPolling:
-    "The official sign-in page is open in your browser. Approve access there and status will sync automatically…",
+    "Confirm access in your browser. This page will update automatically.",
   authCardDescAuthorized:
-    "Official account verified and primary Agent Mail alias detected. Ready to connect.",
+    "Access granted. Check the address before connecting.",
 
   notBoundTitle: "Agent Mail Is Not Activated Yet",
   notBoundDesc:
@@ -48,24 +42,19 @@ export const workbuddy: typeof zhWB = {
   reauthorizeBtn: "Re-authorize",
 
   detectedEmailLabel: "Detected Email Address",
-  detectedEmailPlaceholder:
-    "Primary alias email appears automatically after browser authorization",
+  detectedEmailPlaceholder: "Filled in after authorization",
   authVerifiedPill: "Auth Verified",
 
   accountNameLabel: "Account Name",
-  accountNamePlaceholder: "e.g., WorkBuddy Agent Mail",
+  accountNamePlaceholder: "Enter a display name",
   defaultAccountName: "WorkBuddy Agent Mail",
 
   connectionModeLabel: "Connection Mode",
-  connectionModeValue:
-    "Native REST Gateway (HTTPS Auto-Refresh · Mail History & Attachments)",
+  connectionModeValue: "View messages and download attachments",
 
-  infoBannerTitle:
-    "Token validity and Agent Mail aliases are verified before connecting",
-  infoBannerDesc:
-    "Tokens are encrypted locally in the active workspace vault and can be unlinked anytime in Settings.",
-  infoBannerReadyDesc:
-    "Detected primary alias {email}. Click 'Complete & Connect' below to browse mail records.",
+  infoBannerTitle: "Access and email address will be checked before connecting",
+  infoBannerDesc: "Disconnect this account in Settings.",
+  infoBannerReadyDesc: "Connect to {email} to see sent and received mail.",
 
   completeConnectBtn: "Complete & Connect",
   connectingBtn: "Connecting…",
@@ -84,7 +73,7 @@ export const workbuddy: typeof zhWB = {
 
   inboxTab: "Inbox",
   sentTab: "Sent",
-  searchPlaceholder: "Search subject, addresses, or message body…",
+  searchPlaceholder: "Search mail",
   clearSearchAria: "Clear search query",
   refreshBtn: "Refresh",
   refreshingBtn: "Refreshing…",
@@ -105,9 +94,8 @@ export const workbuddy: typeof zhWB = {
   copyMailboxBtn: "Copy Address",
   copiedMailboxToast: "Copied Agent Mail address: {email}",
   replyViaRegularBtn: "Reply via Regular Mail",
-  footerSyncedStatus:
-    "WorkBuddy Agent Mail · Synced at {time} (Direct local encrypted channel)",
-  footerIdleStatus: "WorkBuddy Agent Mail · Direct local encrypted channel",
+  footerSyncedStatus: "WorkBuddy mail · Last synced {time}",
+  footerIdleStatus: "WorkBuddy agent mailbox",
 
   listCountLabel: "{count} messages",
   loadMoreBtn: "Load More",
@@ -115,11 +103,8 @@ export const workbuddy: typeof zhWB = {
   emptyInboxTitle: "No Messages in Inbox",
   emptySentTitle: "No Sent Messages",
   emptySearchTitle: "No Matching Messages",
-  emptyListDesc:
-    "Agent Mail records will appear here once synced. Click Refresh above to check now.",
-  selectMessageTitle: "Select a Message to Read",
-  selectMessageDesc:
-    "Choose any message from the list on the left to read its content and save attachments.",
+  emptyListDesc: "Select Refresh to check for new messages.",
+  selectMessageTitle: "Select a message",
   noSubject: "(No subject)",
   senderLabel: "From",
   recipientsLabel: "To",
@@ -136,7 +121,7 @@ export const workbuddy: typeof zhWB = {
 
   deleteModalTitle: "Delete This Message?",
   deleteModalDesc:
-    "Permanently delete '{subject}' from WorkBuddy Agent Mail? This action cannot be undone.",
+    "“{subject}” will be permanently deleted from WorkBuddy. This can’t be undone.",
   confirmDeleteBtn: "Delete Permanently",
   deletingBtn: "Deleting…",
   deletedToast: "Message deleted",
@@ -153,7 +138,8 @@ export const workbuddyErrors: typeof zhWBErrors = {
     "This WorkBuddy Agent Mail account is restricted or suspended",
   ERR_WB_QUOTA_EXCEEDED: "Daily Agent Mail operation quota has been reached",
   ERR_WB_RATE_LIMITED: "Too many requests — please try again shortly",
-  ERR_WB_ATTACHMENT_TOO_LARGE: "Attachment exceeds the 25 MB download limit",
+  ERR_WB_ATTACHMENT_TOO_LARGE:
+    "This attachment exceeds the 25 MB download limit",
   ERR_WB_GATEWAY_FAILED:
     "Failed to reach WorkBuddy Mail service — please retry later",
   ERR_WB_CANCELLED: "Browser authorization was cancelled",

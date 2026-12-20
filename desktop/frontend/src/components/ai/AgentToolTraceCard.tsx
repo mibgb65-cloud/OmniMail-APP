@@ -1,131 +1,154 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useI18n } from "../../i18n";
 import type { AgentToolTraceItem } from "../../types/agent";
-import { Icon, type IconName } from "../common/Icon";
+import { Icon } from "../common/Icon";
+import { Button } from "../ui/button";
+import { activityIcon, activityLabel } from "./collaboration/activity";
 import {
   AgentCollapseChevron,
   AgentCollapsePanel,
   normalizeDisplayTraces,
 } from "./AgentCollapsePanel";
 
-function resolveTraceIcon(status: string): IconName {
-  if (status === "running") return "refresh";
-  if (status === "blocked_sensitive") return "shieldWarning";
-  if (status === "pending_approval") return "clock";
-  if (status === "denied" || status === "error") return "ban";
-  return "checkCircle";
+type Actions = {
+  onOpenDraft: (draftId: string) => void;
+  onFocusApproval: (approvalId: string) => void;
+};
+
+function traceStatus(status: string) {
+  switch (status) {
+    case "running":
+      return "agentCopilot.toolTraceRunning";
+    case "pending_approval":
+      return "agentCopilot.toolTracePendingApproval";
+    case "redacted":
+      return "agentCopilot.toolTraceRedacted";
+    case "blocked_sensitive":
+      return "agentCopilot.toolTraceBlocked";
+    case "denied":
+      return "agentCopilot.toolTraceDenied";
+    case "error":
+      return "collab.stepFailed";
+    case "interrupted":
+      return "collab.interrupted";
+    default:
+      return "agentCopilot.toolTraceAllowed";
+  }
+}
+function needsReview({ status }: AgentToolTraceItem) {
+  return ["error", "denied", "blocked_sensitive"].includes(status);
+}
+
+function TraceStep({
+  item,
+  onFocusApproval,
+  onOpenDraft,
+}: Actions & { item: AgentToolTraceItem }) {
+  const { t } = useI18n();
+  const {
+    toolName: tool,
+    status,
+    summary,
+    durationMs,
+    draftId,
+    approvalId,
+  } = item;
+  const name = activityLabel({ tool });
+  const statusText = t(traceStatus(status));
+  const detail = [tool, summary, statusText].filter(Boolean).join(" · ");
+  const pending = status === "pending_approval" || !!approvalId;
+  const action =
+    pending && approvalId
+      ? () => onFocusApproval(approvalId)
+      : !pending && draftId
+        ? () => onOpenDraft(draftId)
+        : null;
+  const showStatus = statusText !== t("agentCopilot.toolTraceAllowed");
+  return (
+    <div className="agent-trace-row" data-status={status} title={detail}>
+      <Icon
+        name={
+          needsReview(item)
+            ? "alertCircle"
+            : status === "running"
+              ? "clock"
+              : activityIcon({ tool })
+        }
+        size={15}
+      />
+      <span className="truncate agent-step-title">{name}</span>
+      {action ? (
+        <Button variant="plain" className="agent-step-action" onClick={action}>
+          {t(
+            pending
+              ? "agentCopilot.toolTracePendingApproval"
+              : "agentCopilot.toolTraceOpenDraft",
+          )}
+        </Button>
+      ) : showStatus ? (
+        <span className="agent-step-status">{statusText}</span>
+      ) : (
+        <span className="agent-step-time" aria-label={statusText}>
+          {durationMs > 0 ? (
+            durationMs >= 1000 ? (
+              (durationMs / 1000).toFixed(1) + " s"
+            ) : (
+              durationMs + " ms"
+            )
+          ) : (
+            <Icon name="check" size={14} />
+          )}
+        </span>
+      )}
+    </div>
+  );
 }
 
 export function AgentToolTraceCard({
   traces,
-  onOpenDraft,
-  onFocusApproval,
-}: {
-  traces: AgentToolTraceItem[];
-  onOpenDraft: (draftId: string) => void;
-  onFocusApproval: (approvalId: string) => void;
-}) {
-  const { t } = useI18n();
-  const [expanded, setExpanded] = useState(true);
-  const displayTraces = normalizeDisplayTraces(traces);
-  if (!displayTraces.length) return null;
-
-  const statusText = (status: string) => {
-    if (status === "running") return t("agentCopilot.toolTraceRunning");
-    if (status === "redacted") return t("agentCopilot.toolTraceRedacted");
-    if (status === "blocked_sensitive")
-      return t("agentCopilot.toolTraceBlocked");
-    if (status === "denied" || status === "error")
-      return t("agentCopilot.toolTraceDenied");
-    return t("agentCopilot.toolTraceAllowed");
-  };
-
+  ...actions
+}: Actions & { traces: AgentToolTraceItem[] }) {
+  const { t, isEn } = useI18n();
+  const id = useId();
+  const [open, setOpen] = useState<boolean>();
+  const steps = normalizeDisplayTraces(traces);
+  if (!steps.length) return null;
+  const pending = steps.find(
+    (item) => item.status === "pending_approval" || !!item.approvalId,
+  );
+  const current = [...steps]
+    .reverse()
+    .find((item) => item.status === "running");
+  const failed = steps.some(needsReview);
+  const expanded = open ?? !!pending;
+  let summary = t("agentCopilot.toolTraceHeader", { count: steps.length });
+  if (pending) summary = t("agentCopilot.toolTracePendingApproval");
+  else if (current) {
+    const title =
+      !isEn &&
+      /[\u4e00-\u9fff]/.test(current.summary) &&
+      current.summary !== "MCP 工具调用"
+        ? current.summary.split(" · ")[0]
+        : activityLabel({ tool: current.toolName });
+    summary = title + " · " + t("agentCopilot.toolTraceRunning");
+  } else if (failed) summary += " · " + t("agentCopilot.toolTraceIssue");
   return (
-    <div className="agent-trace-card" data-open={expanded ? "true" : "false"}>
-      <button
-        type="button"
+    <div className="agent-trace-card" data-open={expanded}>
+      <Button
+        variant="plain"
         className="agent-trace-head"
         aria-expanded={expanded}
-        onClick={() => setExpanded((v) => !v)}
+        aria-controls={id}
+        onClick={() => setOpen(!expanded)}
       >
-        <span className="row" style={{ gap: 6, minWidth: 0 }}>
-          <AgentCollapseChevron open={expanded} />
-          <span className="truncate">
-            {t("agentCopilot.toolTraceHeader", { count: displayTraces.length })}
-          </span>
-        </span>
-        <span className="agent-trace-audited">
-          {t("agentCopilot.toolTraceAudited")}
-        </span>
-      </button>
-
-      <AgentCollapsePanel open={expanded}>
+        <span className="truncate">{summary}</span>
+        <AgentCollapseChevron open={expanded} />
+      </Button>
+      <AgentCollapsePanel open={expanded} id={id}>
         <div className="agent-trace-list">
-          {displayTraces.map((item, idx) => {
-            const hasApproval =
-              Boolean(item.approvalId) || item.status === "pending_approval";
-            return (
-              <div
-                key={`${item.toolName}-${idx}`}
-                className="agent-trace-row"
-                data-status={item.status}
-              >
-                <div className="row" style={{ gap: 6, minWidth: 0, flex: 1 }}>
-                  <Icon
-                    name={resolveTraceIcon(item.status)}
-                    size={13}
-                    className={
-                      item.status === "running" ? "agent-spin-icon" : undefined
-                    }
-                  />
-                  <div style={{ minWidth: 0, flex: 1 }}>
-                    <div className="truncate" style={{ fontWeight: 600 }}>
-                      {item.toolName}
-                    </div>
-                    {item.summary && (
-                      <div
-                        className="text-muted truncate"
-                        style={{ fontSize: 10 }}
-                      >
-                        {item.summary}
-                      </div>
-                    )}
-                  </div>
-                </div>
-                <div className="row" style={{ gap: 6, flexShrink: 0 }}>
-                  {item.durationMs > 0 && (
-                    <span className="text-muted" style={{ fontSize: 10 }}>
-                      {item.durationMs}ms
-                    </span>
-                  )}
-                  {hasApproval ? (
-                    <button
-                      type="button"
-                      className="agent-approval-gate-btn"
-                      onClick={() => {
-                        if (item.approvalId) onFocusApproval(item.approvalId);
-                      }}
-                    >
-                      {t("agentCopilot.toolTracePendingApproval")}
-                    </button>
-                  ) : item.draftId ? (
-                    <button
-                      type="button"
-                      className="btn btn-secondary btn-sm"
-                      style={{ height: 20, padding: "0 6px", fontSize: 10 }}
-                      onClick={() => onOpenDraft(item.draftId!)}
-                    >
-                      {t("agentCopilot.toolTraceOpenDraft")}
-                    </button>
-                  ) : (
-                    <span className="text-muted" style={{ fontSize: 10 }}>
-                      {statusText(item.status)}
-                    </span>
-                  )}
-                </div>
-              </div>
-            );
-          })}
+          {steps.map((item, index) => (
+            <TraceStep key={item.toolName + index} item={item} {...actions} />
+          ))}
         </div>
       </AgentCollapsePanel>
     </div>

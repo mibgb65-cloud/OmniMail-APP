@@ -3,7 +3,8 @@ import { useI18n } from "../../i18n";
 import { useApp } from "../../state/AppContext";
 import { mailApi } from "../../services/mailApi";
 import type { FolderId } from "../../types/mail";
-import { ActionMenu } from "../common/ActionMenu";
+import { canUseFolders } from "../../state/cloudFolders";
+import { ActionMenu, type ActionMenuEntry } from "../common/ActionMenu";
 
 export function useFolderReadMenu() {
   const { requestMarkAllRead, triggerSyncAll, mailStore, workspace } = useApp();
@@ -46,12 +47,37 @@ export function useFolderReadMenu() {
     });
   };
   const count = result?.menu === menu ? result.count : 0;
+  const folderActions: ActionMenuEntry[] = [];
+  if (menu?.folder === "inbox" && workspace.accounts.some(canUseFolders)) {
+    const current = workspace.accounts.find(
+      (a) => a.id === mailStore.activeAccountId && canUseFolders(a),
+    );
+    folderActions.push(
+      {
+        icon: "folder",
+        label: t("folders.new"),
+        onSelect: () =>
+          workspace.setOverlay({
+            type: "create-folder",
+            accountId: current?.id,
+          }),
+      },
+      {
+        icon: "rule",
+        label: t("folders.rules"),
+        onSelect: () =>
+          workspace.setOverlay({ type: "settings", tab: "rules" }),
+      },
+      { type: "divider" },
+    );
+  }
   const popup = menu && menu.profile === workspace.activeProfileId && (
     <ActionMenu
       x={menu.x}
       y={menu.y}
       onClose={() => setMenu(null)}
       items={[
+        ...folderActions,
         {
           icon: "checkCheck",
           label: t(

@@ -1,3 +1,4 @@
+import { Button } from "../../ui/button";
 import { useCallback, useId, useRef, useState } from "react";
 import { useI18n } from "../../../i18n";
 import { AsyncStateGlyph } from "../../common/AsyncStateGlyph";
@@ -46,9 +47,9 @@ export function ReaderTranslateButton() {
       data-active={active}
       aria-busy={t.pending}
     >
-      <button
-        type="button"
-        className="btn btn-secondary reader-act-btn translation-main-action"
+      <Button
+        variant="plain"
+        className="reader-ai-action translation-main-action"
         aria-label={label}
         disabled={t.pending}
         title={label}
@@ -65,11 +66,11 @@ export function ReaderTranslateButton() {
           <Icon name="language" size={14} />
         )}
         <span>{label}</span>
-      </button>
-      <button
-        type="button"
+      </Button>
+      <Button
+        variant="plain"
         ref={toggle}
-        className="btn btn-secondary reader-act-btn translation-menu-action"
+        className="reader-ai-action translation-menu-action"
         aria-label={tr("translation.optionsTitle")}
         aria-haspopup="dialog"
         aria-controls={open ? id : undefined}
@@ -77,7 +78,7 @@ export function ReaderTranslateButton() {
         onClick={() => setOpen(!open)}
       >
         <Icon name="chevronDown" size={11} />
-      </button>
+      </Button>
       {open && (
         <TranslationPopover
           key={t.mailId}

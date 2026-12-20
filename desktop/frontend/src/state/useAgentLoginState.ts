@@ -5,15 +5,15 @@ import {
   onAgentEvent,
   type AgentLoginUrlEvent,
 } from "./agentEventDispatch";
-import type { AgentEngineStatus, LocalCliEngineId } from "../types/agent";
+import type { LocalCliEngineId } from "../types/agent";
 
 export function useAgentLoginState({
   activeProfileId,
-  onEnginesUpdated,
+  onAuthenticated,
   onError,
 }: {
   activeProfileId: string;
-  onEnginesUpdated: (engines: AgentEngineStatus[]) => void;
+  onAuthenticated: () => Promise<void>;
   onError: (err: unknown) => void;
 }) {
   const loginSeqRef = useRef(0);
@@ -40,20 +40,27 @@ export function useAgentLoginState({
     [],
   );
 
+  useEffect(
+    () => () => {
+      loginSeqRef.current += 1;
+    },
+    [activeProfileId],
+  );
+
   const startLogin = useCallback(
     async (engine: LocalCliEngineId) => {
       const seq = ++loginSeqRef.current;
       setLoginState({ seq, profileId: activeProfileId, engine });
       try {
         await agentApi.startEngineLogin(engine);
-        onEnginesUpdated(await agentApi.probeEngines());
+        if (loginSeqRef.current === seq) await onAuthenticated();
       } catch (err) {
         if (loginSeqRef.current === seq) onError(err);
       } finally {
         setLoginState((prev) => (prev?.seq === seq ? null : prev));
       }
     },
-    [activeProfileId, onEnginesUpdated, onError],
+    [activeProfileId, onAuthenticated, onError],
   );
 
   const cancelLogin = useCallback(async (engine: LocalCliEngineId) => {

@@ -3,6 +3,8 @@ import type { AgentCredentialMode, AgentEngineId } from "./settings";
 export type LocalCliEngineId = Exclude<AgentEngineId, "omni">;
 
 export interface AgentModelOption {
+  efforts?: string[] | null;
+  defaultEffort?: string;
   id: string;
   label: string;
   isDefault?: boolean;
@@ -26,6 +28,7 @@ export interface AgentEngineStatus {
 }
 
 export interface AgentSkillMeta {
+  disabled?: boolean;
   id: string;
   slash: string;
   title: string;
@@ -46,6 +49,7 @@ export interface AgentKnowledgeScan {
 }
 
 export interface AgentSession {
+  archived?: boolean;
   id: string;
   engine: LocalCliEngineId;
   title: string;
@@ -64,7 +68,32 @@ export interface AgentToolTraceItem {
   approvalId?: string;
 }
 
+export interface AgentQuestion {
+  id: string;
+  header: string;
+  question: string;
+  isOther: boolean;
+  options?: { label: string; description: string }[];
+}
+export interface CodexProgress {
+  connectionStage?: string;
+  questions?: AgentQuestion[];
+  requestId?: string;
+  plan?: { step: string; status: string }[];
+  explanation?: string;
+  usage?: {
+    inputTokens: number;
+    outputTokens: number;
+    totalTokens: number;
+    cachedInputTokens: number;
+    reasoningOutputTokens: number;
+  };
+  window?: number;
+  mcpStatus?: string;
+  canSteer: boolean;
+}
 export interface AgentTurn {
+  progress?: CodexProgress;
   id: string;
   sessionId: string;
   role: "user" | "assistant";
@@ -85,6 +114,8 @@ export interface SendAgentTurnResult {
 }
 
 export interface AgentWorkspaceSnapshot {
+  profileId?: string;
+  references?: { kind: string; id: string; accountId?: string }[];
   screen: string;
   activeFolder?: string;
   selectedMailId?: string;
@@ -99,6 +130,8 @@ export interface AgentTurnDeltaEvent {
   engine: string;
   status: "running" | "completed" | "interrupted" | "failed";
   contentDelta?: string;
+  contentSnapshot?: string;
+  progress?: CodexProgress;
   reasoningDelta?: string;
   remoteSessionId?: string;
   errorMessage?: string;

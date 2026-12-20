@@ -1,3 +1,4 @@
+import { Button } from "../ui/button";
 import { useEffect, useState } from "react";
 import type { ContactMailSummary } from "../../../bindings/omnimail/internal/contacts/models";
 import { useI18n } from "../../i18n";
@@ -133,9 +134,9 @@ export function ContactMailHistoryCard({ contact }: { contact: ContactItem }) {
           </span>
         </div>
         {related.map((m) => (
-          <button
+          <Button
+            variant="plain"
             key={m.id}
-            type="button"
             className="ai-deadline-row"
             style={{ width: "100%", textAlign: "left" }}
             onClick={() => void openHistoryMail(m.id)}
@@ -146,7 +147,7 @@ export function ContactMailHistoryCard({ contact }: { contact: ContactItem }) {
             <span className="text-xs text-muted" style={{ flexShrink: 0 }}>
               {formatTime(m.timeText)}
             </span>
-          </button>
+          </Button>
         ))}
         {visible?.error ? (
           <span className="text-xs text-muted">
@@ -162,16 +163,16 @@ export function ContactMailHistoryCard({ contact }: { contact: ContactItem }) {
           )
         )}
         {visible?.next && (
-          <button
-            type="button"
-            className="btn btn-secondary btn-sm"
+          <Button
+            variant="secondary"
+            size="sm"
             disabled={fetching}
             onClick={() => void loadMore()}
           >
             {fetching
               ? t("contacts.historyFetchingMore")
               : t("contacts.historyLoadMore")}
-          </button>
+          </Button>
         )}
       </div>
     </>

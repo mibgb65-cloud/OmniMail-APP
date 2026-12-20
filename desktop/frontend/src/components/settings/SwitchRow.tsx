@@ -1,3 +1,5 @@
+import { Switch } from "../ui/switch";
+import { SettingDescription } from "./SettingDescription";
 export function SwitchRow({
   heading,
   desc,
@@ -13,32 +15,13 @@ export function SwitchRow({
 }) {
   return (
     <div className="settings-row">
-      <div>
-        <div
-          style={{ fontSize: 13, fontWeight: 600, color: "var(--text-ink)" }}
-        >
-          {heading}
-        </div>
-        {desc && (
-          <div
-            className="text-xs text-muted"
-            style={{ marginTop: 2, lineHeight: 1.5 }}
-          >
-            {desc}
-          </div>
-        )}
-      </div>
-      <button
-        type="button"
-        role="switch"
-        aria-checked={checked}
-        aria-label={heading}
+      <SettingDescription heading={heading} desc={desc} />
+      <Switch
+        checked={checked}
         disabled={disabled}
-        className={`switch-btn${checked ? " on" : ""}`}
-        onClick={() => onChange(!checked)}
-      >
-        <span className="switch-knob" />
-      </button>
+        aria-label={heading}
+        onCheckedChange={onChange}
+      />
     </div>
   );
 }

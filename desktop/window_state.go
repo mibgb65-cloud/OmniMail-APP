@@ -94,6 +94,7 @@ func mainWindowOptionsForOS(goos string, geom WindowGeometryState, theme string,
 		MinHeight:        minWindowHeight,
 		Frameless:        !isMac && !isLinux,
 		Hidden:           hidden,
+		EnableFileDrop:   true,
 		BackgroundColour: splashWindowBackground(theme),
 		URL:              startURL,
 		DevToolsEnabled:  !isProductionBuild,
@@ -105,7 +106,7 @@ func mainWindowOptionsForOS(goos string, geom WindowGeometryState, theme string,
 	} else if isLinux {
 		applyLinuxWindowChrome(&opts)
 	} else if goos == "windows" {
-		applyWindowsWindowChrome(&opts, theme)
+		applyWindowsWindowChrome(&opts, theme, hasWindowsTouchscreen())
 	}
 
 	if geom.HasPos {

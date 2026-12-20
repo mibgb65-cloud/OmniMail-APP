@@ -1,6 +1,7 @@
 package events
 
 const (
+	AgentAutomation         = "omnimail:agent:automation"
 	AgentTurnDelta          = "omnimail:agent:turn-delta"
 	AgentToolTrace          = "omnimail:agent:tool-trace"
 	AgentUINavigate         = "omnimail:agent:ui-navigate"
@@ -12,16 +13,18 @@ const (
 )
 
 type AgentTurnDeltaPayload struct {
-	ProfileID       string `json:"profileId"`
-	SessionID       string `json:"sessionId"`
-	TurnID          string `json:"turnId"`
-	Engine          string `json:"engine"`
-	Status          string `json:"status"` // "running" | "completed" | "interrupted" | "failed"
-	ContentDelta    string `json:"contentDelta,omitempty"`
-	ReasoningDelta  string `json:"reasoningDelta,omitempty"`
-	RemoteSessionID string `json:"remoteSessionId,omitempty"`
-	ErrorMessage    string `json:"errorMessage,omitempty"`
-	DurationMs      int64  `json:"durationMs,omitempty"`
+	ContentSnapshot *string `json:"contentSnapshot,omitempty"`
+	Progress        any     `json:"progress,omitempty"`
+	ProfileID       string  `json:"profileId"`
+	SessionID       string  `json:"sessionId"`
+	TurnID          string  `json:"turnId"`
+	Engine          string  `json:"engine"`
+	Status          string  `json:"status"` // "running" | "completed" | "interrupted" | "failed"
+	ContentDelta    string  `json:"contentDelta,omitempty"`
+	ReasoningDelta  string  `json:"reasoningDelta,omitempty"`
+	RemoteSessionID string  `json:"remoteSessionId,omitempty"`
+	ErrorMessage    string  `json:"errorMessage,omitempty"`
+	DurationMs      int64   `json:"durationMs,omitempty"`
 }
 
 type AgentToolTracePayload struct {

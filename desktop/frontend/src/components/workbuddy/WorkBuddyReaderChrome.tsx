@@ -1,3 +1,4 @@
+import { Button } from "../ui/button";
 import { useI18n } from "../../i18n";
 import type { WorkBuddyAttachmentMeta } from "../../types/workbuddy";
 import { formatAgentClockTime } from "../../utils/agentMailFormat";
@@ -37,9 +38,10 @@ export function WorkBuddyReaderToolbar({
   return (
     <div className="reader-toolbar wb-reader-toolbar">
       <div className="wb-toolbar-left">
-        <button
-          type="button"
-          className={`btn btn-sm btn-secondary wb-read-pill-btn ${isRead ? "is-read" : ""}`}
+        <Button
+          variant="secondary"
+          size="sm"
+          className={`wb-read-pill-btn ${isRead ? "is-read" : ""}`}
           disabled={isRead}
           onClick={onMarkRead}
         >
@@ -49,72 +51,69 @@ export function WorkBuddyReaderToolbar({
               ? t("workbuddy.alreadyReadLabel")
               : t("workbuddy.markReadBtn")}
           </span>
-        </button>
+        </Button>
 
-        <button
-          type="button"
-          className="btn btn-sm btn-secondary"
-          onClick={onCopySender}
-        >
+        <Button variant="secondary" size="sm" onClick={onCopySender}>
           <span>{t("workbuddy.copySenderBtn")}</span>
-        </button>
+        </Button>
 
-        <button
-          type="button"
-          className="btn btn-sm btn-secondary"
+        <Button
+          variant="secondary"
+          size="sm"
           disabled={loading}
           onClick={onRefreshBody}
         >
           <span>{t("workbuddy.refreshBodyBtn")}</span>
-        </button>
+        </Button>
 
         {firstAttachment && (
-          <button
-            type="button"
-            className="btn btn-sm btn-secondary"
+          <Button
+            variant="secondary"
+            size="sm"
             disabled={Boolean(savingAttachmentId)}
             onClick={() => onSaveAttachment(firstAttachment)}
           >
             <Icon name="download" size={13} />
             <span>{t("workbuddy.downloadAttachmentBtn")}</span>
-          </button>
+          </Button>
         )}
 
         <span className="wb-toolbar-divider" aria-hidden="true" />
 
-        <button
-          type="button"
-          className="btn btn-sm wb-delete-soft-btn"
+        <Button
+          variant="base"
+          size="sm"
+          className="wb-delete-soft-btn"
           onClick={onRequestDelete}
         >
           <Icon name="trash" size={13} />
           <span>{t("workbuddy.deleteBtn")}</span>
-        </button>
+        </Button>
       </div>
 
       <div className="wb-toolbar-nav">
         <span className="wb-nav-count">{navText}</span>
         <Tooltip label={t("reader.prevMailTip")}>
-          <button
-            type="button"
-            className="icon-btn icon-btn-bordered wb-nav-icon-btn"
+          <Button
+            variant="iconOutline"
+            className="wb-nav-icon-btn"
             disabled={currentIndex <= 0}
             aria-label={t("reader.prevMailTip")}
             onClick={() => onNavigate(-1)}
           >
             <Icon name="chevronLeft" size={13} />
-          </button>
+          </Button>
         </Tooltip>
         <Tooltip label={t("reader.nextMailTip")}>
-          <button
-            type="button"
-            className="icon-btn icon-btn-bordered wb-nav-icon-btn"
+          <Button
+            variant="iconOutline"
+            className="wb-nav-icon-btn"
             disabled={currentIndex >= totalCount - 1}
             aria-label={t("reader.nextMailTip")}
             onClick={() => onNavigate(1)}
           >
             <Icon name="chevronRight" size={13} />
-          </button>
+          </Button>
         </Tooltip>
       </div>
     </div>
@@ -148,22 +147,17 @@ export function WorkBuddyReaderFooter({
         </span>
       </div>
       <div className="wb-footer-actions">
-        <button
-          type="button"
-          className="btn btn-secondary btn-sm"
+        <Button
+          variant="secondary"
+          size="sm"
           disabled={!canCopyMailbox}
           onClick={onCopyMailbox}
         >
           {t("workbuddy.copyMailboxBtn")}
-        </button>
-        <button
-          type="button"
-          className="btn btn-primary btn-sm"
-          disabled={!canReply}
-          onClick={onReplyViaRegular}
-        >
+        </Button>
+        <Button size="sm" disabled={!canReply} onClick={onReplyViaRegular}>
           {t("workbuddy.replyViaRegularBtn")}
-        </button>
+        </Button>
       </div>
     </footer>
   );

@@ -4,7 +4,7 @@
   flex-direction: column;
   gap: 8px;
   padding: 12px;
-  border-radius: 12px;
+  border-radius: var(--corner-12);
   background: var(--bg-surface);
   border: 1px solid var(--border-default);
 }
@@ -56,7 +56,7 @@
   flex-direction: column;
   gap: 5px;
   padding: 7px 10px;
-  border-radius: 8px;
+  border-radius: var(--corner-8);
   background: var(--bg-card);
   border: 1px solid var(--border-default);
   transition:

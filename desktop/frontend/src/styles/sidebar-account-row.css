@@ -1,12 +1,12 @@
 .account-row {
   width: 100%;
-  min-height: 46px;
+  min-height: 42px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  padding: 0 8px;
-  border-radius: 10px;
+  gap: 4px;
+  padding: 0 7px 0 0;
+  border-radius: var(--corner-10);
   border: 1px solid transparent;
   text-align: left;
   min-width: 0;
@@ -22,34 +22,18 @@
 }
 
 .account-row:hover {
-  background: var(--bg-surface);
+  background: var(--control-hover);
 }
 
-.account-row.active {
-  background: var(--bg-selected);
-  border-color: var(--border-selected);
+.account-row:active {
+  background: var(--control-pressed);
 }
 
-.account-row[data-status="error"] {
-  min-height: 50px;
-  background: #fffbeb;
-  border-color: #f59e0b;
-}
-
-[data-theme="dark"] .account-row[data-status="error"] {
-  background: #2b2111;
-  border-color: #b45309;
-}
-
-.account-row[data-status="auth-expired"] {
-  min-height: 50px;
-  background: #fef2f2;
-  border-color: #fca5a5;
-}
-
-[data-theme="dark"] .account-row[data-status="auth-expired"] {
-  background: #2c1519;
-  border-color: #b91c1c;
+.account-branch .account-row {
+  min-height: 30px;
+  gap: 5px;
+  padding-inline: 4px 7px;
+  border-radius: var(--corner-6);
 }
 
 .account-row-main-btn {
@@ -57,8 +41,8 @@
   min-width: 0;
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 5px 0;
+  gap: 5px;
+  height: 28px;
   text-align: left;
 }
 
@@ -89,69 +73,22 @@
   line-height: 15px;
 }
 
-.account-row-sub[data-status="error"] {
-  color: #b45309;
-  font-size: 11px;
-}
-
-[data-theme="dark"] .account-row-sub[data-status="error"] {
-  color: #fbbf24;
-}
-
-.account-row-sub[data-status="auth-expired"] {
-  color: #b91c1c;
-  font-size: 11px;
-}
-
-[data-theme="dark"] .account-row-sub[data-status="auth-expired"] {
-  color: #fca5a5;
-}
-
 .account-issue-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  height: 22px;
-  padding: 0 7px;
-  border-radius: 999px;
-  background: #ffffff;
-  border: 1px solid #f59e0b;
-  color: #b45309;
-  font-size: 10.5px;
-  font-weight: 600;
-  flex-shrink: 0;
-}
-
-.account-issue-pill:hover {
-  background: #fef3c7;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  flex: none;
+  border-radius: var(--corner-6);
+  color: var(--status-warning);
 }
 
 .account-issue-pill[data-status="auth-expired"] {
-  border-color: #ef4444;
-  color: #b91c1c;
+  color: var(--account-status-error);
 }
 
-.account-issue-pill[data-status="auth-expired"]:hover {
-  background: #fee2e2;
-}
-
-[data-theme="dark"] .account-issue-pill {
-  background: #131822;
-  border-color: #b45309;
-  color: #fbbf24;
-}
-
-[data-theme="dark"] .account-issue-pill[data-status="auth-expired"] {
-  border-color: #b91c1c;
-  color: #fca5a5;
-}
-
-.account-issue-dot {
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: currentColor;
-  flex-shrink: 0;
+.account-issue-pill:hover {
+  background: var(--bg-card);
 }
 
 .account-row-stats {

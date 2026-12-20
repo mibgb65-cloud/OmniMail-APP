@@ -25,7 +25,7 @@
   justify-content: space-between;
   gap: 8px 12px;
   padding: 9px 11px;
-  border-radius: 9px;
+  border-radius: var(--corner-9);
   background: var(--bg-surface);
   border: 1px solid var(--border-default);
 }
@@ -42,10 +42,13 @@
   color: var(--text-ink);
 }
 .full-sync-account-sub {
+  white-space: normal;
+  overflow-wrap: anywhere;
   font-size: 11.5px;
   color: var(--text-muted);
   margin-top: 1px;
 }
+.ssp-full-sync-sub[data-state="error"],
 .full-sync-account-sub[data-state="error"] {
   color: var(--status-warning);
 }
@@ -83,7 +86,7 @@
   align-items: flex-start;
   gap: 7px;
   padding: 8px 10px;
-  border-radius: 8px;
+  border-radius: var(--corner-8);
   background: var(--bg-surface);
   border: 1px dashed var(--border-default);
   font-size: 11.5px;
@@ -132,7 +135,7 @@
   border: 0;
   background: transparent;
   padding: 2px 6px;
-  border-radius: 5px;
+  border-radius: var(--corner-5);
   font-size: 11.5px;
   font-weight: 600;
   color: var(--brand-accent);
@@ -142,6 +145,7 @@
   background: var(--bg-selected);
 }
 .ssp-full-sync-sub {
+  overflow-wrap: anywhere;
   font-size: 11px;
   color: var(--text-muted);
 }
@@ -152,7 +156,7 @@
   justify-content: space-between;
   gap: 10px;
   padding: 7px 12px;
-  border-radius: 9px;
+  border-radius: var(--corner-9);
   background: var(--bg-card);
   border: 1px solid var(--border-default);
   font-size: 12px;
@@ -174,7 +178,7 @@
   border: 1px solid var(--border-selected);
   background: var(--bg-selected);
   color: var(--brand-accent);
-  border-radius: 6px;
+  border-radius: var(--corner-6);
   padding: 3px 9px;
   font-size: 11.5px;
   font-weight: 600;

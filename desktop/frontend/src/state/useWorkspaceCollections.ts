@@ -1,4 +1,8 @@
 import { useCallback, useState } from "react";
+import { useGroupDirectory } from "./useGroupDirectory";
+import { useContactSyncEvents } from "./useContactSyncEvents";
+import { useProfileGuard } from "./useProfileGuard";
+import { useCloudFolders } from "./useCloudFolders";
 import { INITIAL_ACCOUNTS } from "../data/accounts";
 import { INITIAL_BLACKLIST, INITIAL_CONTACTS } from "../data/contacts";
 import { INITIAL_RULES } from "../data/rulesAndDiagnostics";
@@ -19,6 +23,7 @@ export function useWorkspaceCollections() {
   const desktop = isWailsDesktop();
   const [profiles, setProfiles] = useState<ProfileSummary[]>([]);
   const [activeProfileId, setActiveProfileId] = useState("personal");
+  const isCurrentProfile = useProfileGuard(activeProfileId);
   const [launchBehavior, setLaunchBehavior] = useState<
     "last-profile" | "ask-on-launch"
   >("last-profile");
@@ -57,24 +62,15 @@ export function useWorkspaceCollections() {
     setAccounts((prev) => prev.filter((a) => a.id !== id));
   }, []);
 
-  const upsertContact = useCallback((contact: ContactItem) => {
-    setContacts((prev) =>
-      prev.some((c) => c.id === contact.id)
-        ? prev.map((c) => (c.id === contact.id ? contact : c))
-        : [contact, ...prev],
+  const upsertContact = useCallback(async (contact: ContactItem) => {
+    const saved = await contactApi.saveContact(contact);
+    setContacts((previous) =>
+      previous.some((item) => item.id === contact.id || item.id === saved.id)
+        ? previous.map((item) =>
+            item.id === contact.id || item.id === saved.id ? saved : item,
+          )
+        : [saved, ...previous],
     );
-    void contactApi
-      .saveContact(contact)
-      .then((saved) =>
-        setContacts((prev) =>
-          prev.some((c) => c.id === contact.id || c.id === saved.id)
-            ? prev.map((c) =>
-                c.id === contact.id || c.id === saved.id ? saved : c,
-              )
-            : [saved, ...prev],
-        ),
-      )
-      .catch(() => undefined);
   }, []);
 
   const deleteContact = useCallback((id: string) => {
@@ -111,42 +107,34 @@ export function useWorkspaceCollections() {
       .catch(() => undefined);
   }, []);
 
-  const upsertRule = useCallback((rule: InboxRule) => {
-    setRules((prev) =>
-      prev.some((r) => r.id === rule.id)
-        ? prev.map((r) => (r.id === rule.id ? rule : r))
-        : [rule, ...prev],
-    );
-    void ruleApi
-      .saveRule(rule)
-      .then((saved) =>
-        setRules((prev) =>
-          prev.some((r) => r.id === rule.id || r.id === saved.id)
-            ? prev.map((r) =>
-                r.id === rule.id || r.id === saved.id ? saved : r,
-              )
-            : [saved, ...prev],
-        ),
-      )
-      .catch(() => undefined);
-  }, []);
-
-  const toggleRule = useCallback((id: string) => {
-    setRules((prev) => {
-      const target = prev.find((r) => r.id === id);
-      if (target) {
-        void ruleApi
-          .saveRule({ ...target, enabled: !target.enabled })
-          .catch(() => undefined);
-      }
-      return prev.map((r) => (r.id === id ? { ...r, enabled: !r.enabled } : r));
-    });
-  }, []);
-
-  const deleteRule = useCallback((id: string) => {
-    setRules((prev) => prev.filter((r) => r.id !== id));
-    void ruleApi.deleteRule(id).catch(() => undefined);
-  }, []);
+  const upsertRule = useCallback(
+    async (rule: InboxRule) => {
+      const saved = await ruleApi.saveRule(rule);
+      if (!isCurrentProfile()) return;
+      setRules((prev) =>
+        prev.some((r) => r.id === saved.id)
+          ? prev.map((r) => (r.id === saved.id ? saved : r))
+          : [...prev, saved],
+      );
+      return saved;
+    },
+    [isCurrentProfile],
+  );
+  const toggleRule = useCallback(
+    async (id: string) => {
+      const target = rules.find((r) => r.id === id);
+      if (target) await upsertRule({ ...target, enabled: !target.enabled });
+    },
+    [rules, upsertRule],
+  );
+  const deleteRule = useCallback(
+    async (id: string) => {
+      await ruleApi.deleteRule(id);
+      if (!isCurrentProfile()) return;
+      setRules((prev) => prev.filter((r) => r.id !== id));
+    },
+    [isCurrentProfile],
+  );
 
   const clearCollections = useCallback(() => {
     setAccounts([]);
@@ -158,7 +146,19 @@ export function useWorkspaceCollections() {
   const activeProfile =
     profiles.find((p) => p.id === activeProfileId) ?? profiles[0] ?? null;
 
+  const directory = useGroupDirectory(
+    activeProfileId,
+    Boolean(activeProfile?.locked),
+  );
+  useContactSyncEvents(
+    activeProfileId,
+    Boolean(activeProfile?.locked),
+    setContacts,
+    directory,
+  );
   return {
+    ...useCloudFolders(activeProfileId, accounts),
+    ...directory,
     isDesktop: desktop,
     profiles,
     setProfiles,

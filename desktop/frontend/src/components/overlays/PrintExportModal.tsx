@@ -1,3 +1,4 @@
+import { Button } from "../ui/button";
 import { useState } from "react";
 import { useI18n } from "../../i18n";
 import { mailApi, parseBackendError } from "../../services/backendClient";
@@ -55,43 +56,38 @@ export function PrintExportModal({ mailId }: { mailId: string }) {
             {t("overlays.printFooterHint")}
           </span>
           <div className="row">
-            <button
-              type="button"
-              className="btn btn-secondary"
+            <Button
+              variant="secondary"
               onClick={() => workspace.setOverlay({ type: "none" })}
             >
               {t("common.cancel")}
-            </button>
-            <button
-              type="button"
-              className="btn btn-primary"
-              onClick={() => void handleConfirm()}
-            >
+            </Button>
+            <Button onClick={() => void handleConfirm()}>
               <Icon name="printer" size={14} />{" "}
               {format === "pdf"
                 ? t("overlays.printSystemPdfBtn")
                 : t("overlays.printExportEmlBtn")}
-            </button>
+            </Button>
           </div>
         </>
       }
     >
       <div className="settings-card">
         <div className="row" style={{ gap: 8 }}>
-          <button
-            type="button"
-            className={`btn btn-sm ${format === "eml" ? "btn-primary" : "btn-secondary"}`}
+          <Button
+            variant={format === "eml" ? "default" : "secondary"}
+            size="sm"
             onClick={() => setFormat("eml")}
           >
             {t("overlays.printFormatEmlBtn")}
-          </button>
-          <button
-            type="button"
-            className={`btn btn-sm ${format === "pdf" ? "btn-primary" : "btn-secondary"}`}
+          </Button>
+          <Button
+            variant={format === "pdf" ? "default" : "secondary"}
+            size="sm"
             onClick={() => setFormat("pdf")}
           >
             {t("overlays.printFormatPdfBtn")}
-          </button>
+          </Button>
         </div>
         <Checkbox
           checked={includeQuoted}

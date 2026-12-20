@@ -1,3 +1,6 @@
+import { MemberAvatar } from "./ChatAvatar";
+import { Button } from "../../ui/button";
+import { Input } from "../../ui/input";
 import { useState } from "react";
 import { useI18n } from "../../../i18n";
 import { useApp } from "../../../state/AppContext";
@@ -39,13 +42,13 @@ export function ChatContextIdentitySection({
             : t("chat.profileSectionEmails", { count: aliasTotal })}
         </h4>
         {!isGroup && conversation.contactId && !addingAlias && (
-          <button
-            type="button"
+          <Button
+            variant="plain"
             className="chat-ctx-add-alias-btn"
             onClick={() => setAddingAlias(true)}
           >
             {t("chat.addAliasBtn")}
-          </button>
+          </Button>
         )}
       </div>
 
@@ -53,11 +56,7 @@ export function ChatContextIdentitySection({
         <div className="chat-ctx-email-list">
           {detail.participants.map((p) => (
             <div key={p.email} className="chat-ctx-email-row">
-              <span
-                className={`chat-group-mini-avatar avatar-tone-${p.avatarTone}`}
-              >
-                {p.avatarText}
-              </span>
+              <MemberAvatar member={p} />
               <div style={{ minWidth: 0, flex: 1 }}>
                 <div className="text-xs font-medium truncate">{p.name}</div>
                 <div className="chat-ctx-email-addr truncate">{p.email}</div>
@@ -95,7 +94,8 @@ export function ChatContextIdentitySection({
 
           {addingAlias && (
             <div className="chat-ctx-alias-form">
-              <input
+              <Input
+                variant="plain"
                 type="email"
                 className="chat-ctx-alias-input"
                 value={aliasInput}
@@ -106,13 +106,9 @@ export function ChatContextIdentitySection({
                 }}
                 autoFocus
               />
-              <button
-                type="button"
-                className="btn btn-sm btn-primary"
-                onClick={() => void handleBind()}
-              >
+              <Button size="sm" onClick={() => void handleBind()}>
                 {t("chat.addAliasConfirm")}
-              </button>
+              </Button>
             </div>
           )}
         </div>

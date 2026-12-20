@@ -1,4 +1,4 @@
-import { useCallback, useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { useI18n } from "../../../i18n";
 import { useApp } from "../../../state/AppContext";
 import type { LightboxImageItem } from "../../../types/ui";
@@ -60,6 +60,18 @@ export function ImageLightboxModal({
     onRotate: vp.rotateRight,
   });
 
+  useEffect(() => {
+    const previous = document.activeElement;
+    const closeButton =
+      stageRef.current?.parentElement?.querySelector<HTMLButtonElement>(
+        ".lightbox-close-btn",
+      );
+    closeButton?.focus({ preventScroll: true });
+    return () => {
+      if (previous instanceof HTMLElement && previous.isConnected)
+        previous.focus({ preventScroll: true });
+    };
+  }, []);
   const { current, pres } = gallery;
   if (!current) return null;
 
@@ -119,9 +131,9 @@ export function ImageLightboxModal({
                 className={carrierCls}
                 data-mat={pres.matSurface ?? undefined}
                 style={{ transform: imgTransform }}
-                onClick={(e) => e.stopPropagation()}
-                onDoubleClick={(e) => {
-                  e.stopPropagation();
+                onClick={(event) => event.stopPropagation()}
+                onDoubleClick={(event) => {
+                  event.stopPropagation();
                   vp.toggleFitOrActual();
                 }}
                 onPointerDown={vp.handlePointerDown}

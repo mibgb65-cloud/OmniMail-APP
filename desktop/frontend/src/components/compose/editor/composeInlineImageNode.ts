@@ -28,8 +28,9 @@ export const ComposeInlineImage = Image.extend({
         },
         renderHTML: (attrs) => {
           const safe = sanitizeImageWidth(String(attrs.width ?? ""));
-          if (!safe) return {};
-          return { width: safe, style: `width: ${safe}` };
+          const fit = "max-width: 100%; height: auto";
+          if (!safe) return { style: fit };
+          return { width: safe, style: `width: ${safe}; ${fit}` };
         },
       },
     };

@@ -49,7 +49,8 @@ export function useMarkAllRead(w: Workspace, m: MailStore, toasts: ToastStore) {
   const key = JSON.stringify([profile, scope]);
   const [count, setCount] = useState({ key: "", value: 0 });
   const supported =
-    !["drafts", "outbox", "scheduled"].includes(m.activeFolder) &&
+    (Boolean(m.activeLabelId) ||
+      !["drafts", "outbox", "scheduled"].includes(m.activeFolder)) &&
     w.screen === "mail";
   const { mails, folderCounts } = m;
   const accountsUnread = w.accounts.reduce((sum, a) => sum + a.unreadCount, 0);
@@ -153,6 +154,7 @@ export function useMarkAllRead(w: Workspace, m: MailStore, toasts: ToastStore) {
   const label = m.searchQuery.trim()
     ? t("mailList.searchTitle", { query: m.searchQuery.trim() })
     : (m.labels.find((l) => l.id === m.activeLabelId)?.name ??
+      w.folders?.find((f) => f.id === m.activeFolder)?.path ??
       t(folderTitleKey(m.activeFolder)));
   const requestCurrentMarkAllRead = () => {
     if (!supported || w.leftNavOpen) return;

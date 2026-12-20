@@ -7,9 +7,9 @@
   --ai-guard-soft-pill-bg: #fef3c7;
   --ai-guard-soft-pill-ink: #b45309;
   --ai-guard-soft-box-bg: rgba(255, 255, 255, 0.78);
-  --ai-guard-soft-cta-bg: #0f172a;
-  --ai-guard-soft-cta-hover: #1e293b;
-  --ai-guard-soft-cta-ink: #ffffff;
+  --ai-guard-soft-cta-bg: var(--brand-primary);
+  --ai-guard-soft-cta-hover: var(--action-hover);
+  --ai-guard-soft-cta-ink: var(--brand-primary-ink);
 
   --ai-guard-hard-bg: #fef2f2;
   --ai-guard-hard-border: #fecaca;
@@ -31,9 +31,6 @@
   --ai-guard-soft-pill-bg: rgba(217, 119, 6, 0.22);
   --ai-guard-soft-pill-ink: #fbbf24;
   --ai-guard-soft-box-bg: rgba(15, 23, 42, 0.36);
-  --ai-guard-soft-cta-bg: #d97706;
-  --ai-guard-soft-cta-hover: #b45309;
-  --ai-guard-soft-cta-ink: #ffffff;
 
   --ai-guard-hard-bg: #261217;
   --ai-guard-hard-border: #7f1d1d;

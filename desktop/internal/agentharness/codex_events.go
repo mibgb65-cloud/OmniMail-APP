@@ -8,32 +8,47 @@ import (
 )
 
 type codexTurnAccumulator struct {
-	ctx             context.Context
-	profileDir      string
-	workDir         string
-	rpc             *stdioRPC
-	sink            EventSink
-	outcome         TurnOutcome
-	contentBuf      strings.Builder
-	reasonBuf       strings.Builder
-	sawSummaryDelta bool
-	turnErr         string
-	done            bool
+	activeID           string
+	messages           map[string]string
+	messageIDs         []string
+	progress           CodexProgress
+	notify             func(CodexProgress)
+	ctx                context.Context
+	profileDir         string
+	workDir            string
+	rpc                *stdioRPC
+	sink               EventSink
+	outcome            TurnOutcome
+	contentBuf         strings.Builder
+	reasonBuf          strings.Builder
+	sawSummaryDelta    bool
+	reasoningItem      string
+	reasoningPart      int
+	pendingReasonBreak bool
+	turnErr            string
+	done               bool
 }
 
 func (a *codexTurnAccumulator) handleMessage(msg rpcEnvelope) error {
 	if len(msg.ID) > 0 && msg.Method != "" {
+		if msg.Method == "item/tool/requestUserInput" {
+			err := a.askUser(msg)
+			a.report()
+			return err
+		}
 		a.handleCodexApprovalRequest(msg)
 		return nil
 	}
+	if !a.accepts(msg) {
+		return nil
+	}
 	switch {
+	case msg.Method == "turn/plan/updated" || msg.Method == "thread/tokenUsage/updated" || msg.Method == "mcpServer/startupStatus/updated":
+		a.progressEvent(msg)
 	case msg.Method == "item/agentMessage/delta":
-		var ev struct{ Delta string }
-		if json.Unmarshal(msg.Params, &ev) == nil && ev.Delta != "" {
-			a.contentBuf.WriteString(ev.Delta)
-			if a.sink != nil {
-				a.sink.OnTextDelta(ev.Delta)
-			}
+		var ev struct{ ItemID, Delta string }
+		if json.Unmarshal(msg.Params, &ev) == nil {
+			a.updateText(ev.ItemID, ev.Delta, false)
 		}
 	case strings.HasPrefix(msg.Method, "item/reasoning/"):
 		a.handleReasoningEvent(msg.Method, msg.Params)
@@ -97,36 +112,6 @@ func (a *codexTurnAccumulator) handleTurnCompleted(raw json.RawMessage) error {
 	return nil
 }
 
-func (a *codexTurnAccumulator) handleReasoningEvent(method string, raw json.RawMessage) {
-	if method == "item/reasoning/summaryPartAdded" {
-		if a.reasonBuf.Len() > 0 {
-			a.reasonBuf.WriteString("\n")
-		}
-		return
-	}
-	if method == "item/reasoning/textDelta" && a.sawSummaryDelta {
-		return
-	}
-	var ev struct{ Delta, Text string }
-	if json.Unmarshal(raw, &ev) != nil {
-		return
-	}
-	chunk := ev.Delta
-	if chunk == "" {
-		chunk = ev.Text
-	}
-	if chunk == "" {
-		return
-	}
-	if method == "item/reasoning/summaryTextDelta" {
-		a.sawSummaryDelta = true
-	}
-	a.reasonBuf.WriteString(chunk)
-	if a.sink != nil {
-		a.sink.OnReasoningDelta(chunk)
-	}
-}
-
 func (a *codexTurnAccumulator) handleItemStarted(raw json.RawMessage) {
 	var ev struct {
 		Item struct{ Type, Tool, Name string } `json:"item"`
@@ -143,10 +128,10 @@ func (a *codexTurnAccumulator) handleItemStarted(raw json.RawMessage) {
 func (a *codexTurnAccumulator) handleItemCompleted(raw json.RawMessage) {
 	var ev struct {
 		Item struct {
-			Type, Text, Name, Tool, Server, Status string
-			DurationMs                             int64                     `json:"durationMs"`
-			Summary                                []string                  `json:"summary"`
-			Error                                  *struct{ Message string } `json:"error"`
+			ID, Type, Text, Name, Tool, Server, Status string
+			DurationMs                                 int64                     `json:"durationMs"`
+			Summary                                    []string                  `json:"summary"`
+			Error                                      *struct{ Message string } `json:"error"`
 		} `json:"item"`
 	}
 	if json.Unmarshal(raw, &ev) != nil {
@@ -154,12 +139,10 @@ func (a *codexTurnAccumulator) handleItemCompleted(raw json.RawMessage) {
 	}
 	switch ev.Item.Type {
 	case "agentMessage":
-		if a.contentBuf.Len() == 0 && ev.Item.Text != "" {
-			a.contentBuf.WriteString(ev.Item.Text)
-		}
+		a.updateText(ev.Item.ID, ev.Item.Text, true)
 	case "reasoning":
-		if a.reasonBuf.Len() == 0 && len(ev.Item.Summary) > 0 {
-			a.reasonBuf.WriteString(strings.Join(ev.Item.Summary, "\n"))
+		if len(ev.Item.Summary) > 0 && (a.reasonBuf.Len() == 0 || ev.Item.ID != "" && a.reasoningItem != "" && ev.Item.ID != a.reasoningItem) {
+			a.appendReasoning(ev.Item.ID, 0, strings.Join(ev.Item.Summary, "\n\n"))
 		}
 	case "mcpToolCall":
 		name := firstNonEmpty(ev.Item.Tool, ev.Item.Name)

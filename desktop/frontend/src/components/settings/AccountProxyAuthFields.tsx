@@ -1,3 +1,6 @@
+import { Button } from "../ui/button";
+import { Input } from "../ui/input";
+import { Label } from "../ui/label";
 import { useState } from "react";
 import { useI18n } from "../../i18n";
 import type { AccountProxy } from "../../services/accountProxyApi";
@@ -28,9 +31,9 @@ export function AccountProxyAuthFields({
   return (
     <div className="col gap-8">
       <div className="account-proxy-auth-head">
-        <button
-          type="button"
-          className="btn btn-secondary btn-sm"
+        <Button
+          variant="secondary"
+          size="sm"
           disabled={disabled}
           aria-expanded={showFields}
           onClick={() => setOpen((prev) => !prev)}
@@ -38,11 +41,11 @@ export function AccountProxyAuthFields({
           <Icon name="lock" size={13} />
           <span>{t("networkProxy.accountAuthToggle")}</span>
           <Icon name="chevronDown" size={12} />
-        </button>
+        </Button>
         {hasSavedPwd && (
-          <button
-            type="button"
-            className="btn btn-secondary btn-sm"
+          <Button
+            variant="secondary"
+            size="sm"
             disabled={disabled}
             onClick={() =>
               onChange({
@@ -55,18 +58,17 @@ export function AccountProxyAuthFields({
             }
           >
             {t("networkProxy.accountClearPassword")}
-          </button>
+          </Button>
         )}
       </div>
 
       {showFields && (
         <div className="network-proxy-fields">
-          <label className="pcm-field">
+          <Label className="pcm-field">
             <span className="pcm-label">
               {t("networkProxy.accountUsername")}
             </span>
-            <input
-              className="input"
+            <Input
               value={value.username ?? ""}
               disabled={disabled}
               autoComplete="off"
@@ -81,11 +83,11 @@ export function AccountProxyAuthFields({
                 })
               }
             />
-          </label>
+          </Label>
           <div className="pcm-field">
-            <label className="pcm-label">
+            <Label className="pcm-label">
               {t("networkProxy.accountPassword")}
-            </label>
+            </Label>
             <PasswordInput
               value={value.password ?? ""}
               disabled={disabled}

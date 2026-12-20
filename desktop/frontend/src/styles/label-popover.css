@@ -9,7 +9,7 @@
 .label-edit-popover {
   position: fixed;
   z-index: 125;
-  border-radius: 12px;
+  border-radius: var(--corner-12);
   background: var(--bg-popover);
   border: 1px solid var(--border-popover);
   box-shadow: var(--shadow-popover);
@@ -31,7 +31,7 @@
 .lpp-search-wrap {
   height: 32px;
   padding: 0 9px;
-  border-radius: 8px;
+  border-radius: var(--corner-8);
   border: 1px solid var(--border-strong);
   background: var(--bg-card);
   color: var(--text-muted);
@@ -75,7 +75,7 @@
 .lpp-option {
   height: 32px;
   padding: 0 8px;
-  border-radius: 8px;
+  border-radius: var(--corner-8);
   display: flex;
   align-items: center;
   gap: 8px;
@@ -110,7 +110,7 @@
 .lpp-create-bar {
   min-height: 36px;
   padding: 4px 8px;
-  border-radius: 8px;
+  border-radius: var(--corner-8);
   border: 1px solid var(--border-selected);
   background: var(--bg-selected);
   display: flex;

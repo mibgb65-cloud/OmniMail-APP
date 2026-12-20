@@ -28,6 +28,7 @@ export function ComposeRichEditor(props: ComposeRichEditorProps) {
     onRequestSend,
     onRequestLink,
     onPasteImageFile,
+    onPasteAttachmentFiles,
   } = props;
 
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -44,11 +45,17 @@ export function ComposeRichEditor(props: ComposeRichEditorProps) {
     onRequestSend,
     onRequestLink,
     onPasteImageFile,
+    onPasteAttachmentFiles,
     onDraftReset: () => clearOverlayRef.current(),
   });
 
-  const { overlay, setImageWidth, removeSelectedImage, clearOverlay } =
-    useComposeImageOverlay(wrapRef, editor, readOnly);
+  const {
+    overlay,
+    setImageWidth,
+    applyToAll,
+    removeSelectedImage,
+    clearOverlay,
+  } = useComposeImageOverlay(wrapRef, editor, readOnly);
 
   useEffect(() => {
     clearOverlayRef.current = clearOverlay;
@@ -82,6 +89,7 @@ export function ComposeRichEditor(props: ComposeRichEditorProps) {
         <ComposeImageToolbar
           overlay={overlay}
           onResize={setImageWidth}
+          onApplyAll={applyToAll}
           onRemove={removeSelectedImage}
         />
       )}

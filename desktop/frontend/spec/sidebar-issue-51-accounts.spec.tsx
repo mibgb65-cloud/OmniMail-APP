@@ -110,7 +110,7 @@ it("30 个账户支持收起展开、保留独立添加按钮并跨重挂载持�
   expect(toggle?.getAttribute("aria-expanded")).toBe("false");
   expect(document.querySelectorAll(".account-row")).toHaveLength(0);
 
-  // 卸载重挂载后恢复收起态，并在单账户筛选时展示紧凑复位胶囊
+  // 卸载重挂载后恢复收起态，展开时才显示当前选中的邮箱
   mockState.activeAccountId = "acc-1";
   act(() => root.unmount());
   const container = document.body.appendChild(document.createElement("div"));
@@ -122,13 +122,26 @@ it("30 个账户支持收起展开、保留独立添加按钮并跨重挂载持�
   );
   expect(remountToggle?.getAttribute("aria-expanded")).toBe("false");
   expect(document.querySelectorAll(".account-row")).toHaveLength(0);
-  const pill = document.querySelector(".sidebar-account-filter-pill");
-  expect(pill).not.toBeNull();
-  const clearBtn = pill?.querySelector<HTMLButtonElement>(
-    ".sidebar-account-filter-clear",
+  expect(document.querySelector(".sidebar-account-filter-pill")).toBeNull();
+  act(() => remountToggle?.click());
+  expect(document.querySelectorAll(".account-selected-dot")).toHaveLength(1);
+});
+
+it("只在当前邮箱名称旁显示实心点，再点一次恢复全部邮箱", () => {
+  mockState.activeAccountId = "acc-2";
+  act(() => root.render(<SidebarAccountSection />));
+  expect(document.body.textContent).not.toContain("仅看");
+  const selected = document.querySelector<HTMLButtonElement>(
+    '.account-row-main-btn[aria-pressed="true"]',
   );
-  act(() => clearBtn?.click());
-  expect(mockState.selectAccount).toHaveBeenCalledWith(null);
+  expect(selected?.textContent).toContain("邮箱 2");
+  expect(selected?.querySelector(".account-selected-dot")).not.toBeNull();
+  expect(document.querySelectorAll(".account-selected-dot")).toHaveLength(1);
+  act(() => selected?.click());
+  expect(mockState.selectAccount).toHaveBeenCalledWith("acc-2");
+  mockState.activeAccountId = null;
+  act(() => root.render(<SidebarAccountSection />));
+  expect(document.querySelector(".account-selected-dot")).toBeNull();
 });
 
 it("零账户时不折叠隐藏，始终展示空态添加引导卡", () => {

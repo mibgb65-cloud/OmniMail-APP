@@ -132,7 +132,8 @@ func mergeContactGroup(tx *sql.Tx, primary ContactItemDTO, duplicates []ContactI
 			return ContactItemDTO{}, err
 		}
 		if !strings.EqualFold(dup.Email, primary.Email) {
-			if _, err := tx.Exec(`INSERT INTO contact_aliases(email, contact_id) VALUES (?, ?)`, dup.Email, primary.ID); err != nil {
+			alias := strings.ToLower(strings.TrimSpace(dup.Email))
+			if _, err := tx.Exec(`INSERT INTO contact_aliases(email, contact_id) VALUES (?, ?)`, alias, primary.ID); err != nil {
 				return ContactItemDTO{}, err
 			}
 			primary.AlternateEmails = append(primary.AlternateEmails, dup.Email)

@@ -1,3 +1,5 @@
+import { SenderAvatar } from "../SenderAvatar";
+import { Button } from "../../ui/button";
 import { useI18n } from "../../../i18n";
 import type { ChatVipPin } from "../../../types/chat";
 
@@ -19,17 +21,23 @@ export function ChatVipStrip({
         {pins.map((pin) => {
           const active = selectedPeerKey === pin.peerKey;
           return (
-            <button
+            <Button
+              variant="plain"
               key={pin.peerKey}
-              type="button"
               className={`chat-vip-item${active ? " is-active" : ""}`}
               onClick={() => onSelect(pin.peerKey)}
               title={`${pin.displayName} (${pin.primaryEmail})`}
             >
               <span
-                className={`chat-vip-ring avatar-tone-${pin.avatarTone}${pin.unreadCount > 0 ? " has-unread" : ""}`}
+                className={`chat-vip-ring${pin.unreadCount > 0 ? " has-unread" : ""}`}
               >
-                <span className="chat-vip-avatar">{pin.avatarText}</span>
+                <SenderAvatar
+                  className="chat-vip-avatar"
+                  name={pin.displayName}
+                  email={pin.primaryEmail}
+                  avatarText={pin.avatarText}
+                  avatarTone={pin.avatarTone}
+                />
                 {pin.unreadCount > 0 && (
                   <span className="chat-vip-unread-dot">
                     {pin.unreadCount > 9 ? "9+" : pin.unreadCount}
@@ -37,7 +45,7 @@ export function ChatVipStrip({
                 )}
               </span>
               <span className="chat-vip-name truncate">{pin.displayName}</span>
-            </button>
+            </Button>
           );
         })}
       </div>

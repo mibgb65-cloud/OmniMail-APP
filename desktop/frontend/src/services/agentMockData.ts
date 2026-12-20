@@ -49,7 +49,13 @@ export const MOCK_AGENT_ENGINES: AgentEngineStatus[] = [
     statusSummary: "v0.173.0 · JSON-RPC stdio · 已登录",
     defaultModel: "gpt-5.4",
     models: [
-      { id: "gpt-5.4", label: "GPT-5.4", isDefault: true },
+      {
+        id: "gpt-5.4",
+        label: "GPT-5.4",
+        isDefault: true,
+        efforts: ["low", "medium", "high", "xhigh"],
+        defaultEffort: "medium",
+      },
       { id: "gpt-5.4-mini", label: "GPT-5.4 Mini" },
     ],
   },

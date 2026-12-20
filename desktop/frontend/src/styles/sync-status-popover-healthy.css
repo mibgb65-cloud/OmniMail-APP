@@ -1,79 +1,4 @@
-/* SyncStatusPopover 底部健康汇总条与全绿恢复卡片（对齐 1859607977:3079） */
-.ssp-healthy-summary,
-.ssp-all-healthy-card {
-  border-radius: 10px;
-  background: #f7f9fc;
-  border: 1px solid #e2e7f0;
-}
-
-[data-theme="dark"] .ssp-healthy-summary,
-[data-theme="dark"] .ssp-all-healthy-card {
-  background: #181f2c;
-  border-color: #232b3a;
-}
-
-.ssp-healthy-summary {
-  height: 40px;
-  padding: 0 12px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-}
-
-.ssp-healthy-left {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--text-secondary);
-}
-
-.ssp-healthy-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #15803d;
-  flex-shrink: 0;
-}
-
-[data-theme="dark"] .ssp-healthy-dot {
-  background: #4ade80;
-}
-
-.ssp-healthy-time {
-  font-size: 11.5px;
-  color: var(--text-muted);
-  flex-shrink: 0;
-}
-
-.ssp-all-healthy-card {
-  padding: 12px 14px;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.ssp-healthy-title-row {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  color: #15803d;
-  font-size: 13px;
-}
-
-[data-theme="dark"] .ssp-healthy-title-row {
-  color: #4ade80;
-}
-
-.ssp-healthy-desc {
-  margin: 0;
-  font-size: 12px;
-  color: var(--text-secondary);
-}
-
+/* 同步进度和连接提示 */
 .ssp-badge[data-tone="syncing"] {
   background: #e0f2fe;
   color: #0369a1;
@@ -92,7 +17,7 @@
 
 .ssp-syncing-row {
   padding: 10px 12px;
-  border-radius: 10px;
+  border-radius: var(--corner-10);
   background: #f8fafc;
   border: 1px solid #dbe4f0;
   display: flex;
@@ -153,7 +78,7 @@
 
 .ssp-slow-sync-banner {
   padding: 10px 12px;
-  border-radius: 10px;
+  border-radius: var(--corner-10);
   background: #fffbeb;
   border: 1px solid #fcd34d;
   display: flex;

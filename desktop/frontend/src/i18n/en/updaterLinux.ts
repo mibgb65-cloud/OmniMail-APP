@@ -2,77 +2,65 @@ import type { updaterLinux as zhUpdaterLinux } from "../zh/updaterLinux.ts";
 
 export const updaterLinux = {
   linuxOpenDebBtn: "Open DEB Package",
-  linuxReadyStage:
-    "SHA-256 verified — open DEB package or upgrade via apt to finish",
+  linuxReadyStage: "Open the DEB package to install the update.",
   linuxPopSilentHint:
-    "Downloads and verifies SHA-256 in the background, then opens the DEB package in your software installer while preserving workspaces",
-  linuxChipReadyWide: "Verified · Open DEB",
-  linuxChipReadyLaptop: "Install DEB",
-  linuxChipTooltipReady:
-    "{version} passed SHA-256 check · Click to open DEB package",
-  linuxToastReadyTitle: "{version} DEB package verified",
-  linuxToastReadyDetail:
-    "Click “Open DEB Package” in the top bar or About settings, or install via sudo apt install ./OmniMail-*.deb",
+    "After download, use the system installer or apt to install the update.",
+  linuxChipReadyWide: "Open DEB",
+  linuxChipReadyLaptop: "Open DEB",
+  linuxChipTooltipReady: "Open the DEB package for {version}",
+  linuxToastReadyTitle: "DEB package for {version} downloaded",
+  linuxToastReadyDetail: "Open the package and follow the installation steps.",
   linuxAboutStatusReady: "DEB Ready",
-  linuxAboutCardBannerReady:
-    "{version} passed strict SHA-256 check — open DEB package to finish upgrading",
+  linuxAboutCardBannerReady: "Open the DEB package to install {version}.",
   linuxAboutSecurityDesc:
-    "Streams architecture-matched DEB packages over trusted HTTPS and verifies SHA256SUMS.txt; upgrading preserves all local workspaces and keyring secrets",
-  linuxUpgradeStepsTitle: "Linux (Debian / Ubuntu) Upgrade Guide",
-  linuxUpgradeStep1:
-    "Click “Open DEB Package” below to launch your desktop software installer, or open the download folder;",
+    "OmniMail checks the DEB file before installation. Updates keep your local data and sign-in details.",
+  linuxUpgradeStepsTitle: "Update on Debian or Ubuntu",
+  linuxUpgradeStep1: "Open the DEB package and follow the installation steps.",
   linuxUpgradeStep2:
-    "Alternatively run sudo apt install ./OmniMail-linux-*.deb in a terminal to install over the previous version;",
-  linuxUpgradeStep3:
-    "Relaunch OmniMail — all local workspaces and keyring secrets remain completely intact.",
+    "Alternatively, run sudo apt install ./OmniMail-linux-*.deb in the download folder.",
+  linuxUpgradeStep3: "Reopen OmniMail.",
 
   linuxArchOpenBtn: "Open Package Folder",
   linuxArchReadyStage:
-    "SHA-256 verified — open folder and upgrade via pacman -U",
-  linuxArchPopSilentHint:
-    "Downloads and verifies SHA-256 in the background, then reveals the .pkg.tar.zst package for sudo pacman -U upgrade",
-  linuxArchChipReadyWide: "Verified · Arch Package",
-  linuxArchChipReadyLaptop: "Arch Pkg",
-  linuxArchChipTooltipReady:
-    "{version} passed SHA-256 check · Click to reveal Arch package",
-  linuxArchToastReadyTitle: "{version} Arch package verified",
+    "Open the package folder and install the update with pacman.",
+  linuxArchPopSilentHint: "After download, install the update with pacman.",
+  linuxArchChipReadyWide: "Show package",
+  linuxArchChipReadyLaptop: "Show package",
+  linuxArchChipTooltipReady: "Open the package folder for {version}",
+  linuxArchToastReadyTitle: "Package for {version} downloaded",
   linuxArchToastReadyDetail:
-    "Open the download folder and run sudo pacman -U ./OmniMail-linux-*.pkg.tar.zst to upgrade",
+    "Use pacman to install the update from the download folder.",
   linuxArchAboutStatusReady: "Arch Pkg Ready",
   linuxArchAboutCardBannerReady:
-    "{version} passed strict SHA-256 check — install with pacman -U to finish upgrading",
+    "Install the downloaded {version} package with pacman.",
   linuxArchAboutSecurityDesc:
-    "Streams architecture-matched Arch Linux (.pkg.tar.zst) packages over trusted HTTPS and verifies SHA256SUMS.txt while preserving local workspaces",
-  linuxArchUpgradeStepsTitle: "Arch Linux Upgrade Guide",
-  linuxArchUpgradeStep1:
-    "Click “Open Package Folder” below to reveal the SHA-256 verified .pkg.tar.zst archive;",
+    "OmniMail verifies the package before installation. Updates keep your local data.",
+  linuxArchUpgradeStepsTitle: "Update on Arch Linux",
+  linuxArchUpgradeStep1: "Open the package folder.",
   linuxArchUpgradeStep2:
-    "Run sudo pacman -U ./OmniMail-linux-*.pkg.tar.zst in a terminal inside that folder;",
-  linuxArchUpgradeStep3:
-    "Relaunch OmniMail — all local workspaces and keyring secrets under ~/.local/share/OmniMail remain intact.",
+    "Run sudo pacman -U ./OmniMail-linux-*.pkg.tar.zst in that folder.",
+  linuxArchUpgradeStep3: "Reopen OmniMail.",
 
-  linuxAppImageOpenBtn: "Reveal New AppImage",
+  linuxAppImageOpenBtn: "Show AppImage",
   linuxAppImageReadyStage:
-    "SHA-256 verified and marked executable — replace your AppImage to upgrade",
+    "Replace your current AppImage with the downloaded file.",
   linuxAppImagePopSilentHint:
-    "Downloads, verifies SHA-256, and marks the new AppImage executable so you can replace the previous file while keeping all workspaces",
-  linuxAppImageChipReadyWide: "Verified · AppImage",
+    "After download, replace your current AppImage and reopen OmniMail.",
+  linuxAppImageChipReadyWide: "Show AppImage",
   linuxAppImageChipReadyLaptop: "AppImage",
   linuxAppImageChipTooltipReady:
-    "{version} AppImage verified · Click to reveal download folder",
-  linuxAppImageToastReadyTitle: "{version} AppImage verified",
+    "Show the AppImage for {version} in its folder",
+  linuxAppImageToastReadyTitle: "AppImage for {version} downloaded",
   linuxAppImageToastReadyDetail:
-    "Marked executable automatically — open the folder, replace your previous AppImage, and relaunch",
+    "Quit OmniMail, replace the old file and reopen the app.",
   linuxAppImageAboutStatusReady: "AppImage Ready",
   linuxAppImageAboutCardBannerReady:
-    "{version} AppImage passed strict SHA-256 check and is executable — replace your old file to finish upgrading",
+    "Replace your current AppImage with the downloaded {version} file.",
   linuxAppImageAboutSecurityDesc:
-    "Streams architecture-matched AppImage bundles over trusted HTTPS, verifies SHA256SUMS.txt, and sets executable permissions automatically",
-  linuxAppImageUpgradeStepsTitle: "Linux AppImage Upgrade Guide",
-  linuxAppImageUpgradeStep1:
-    "Click “Reveal New AppImage” below to open the verified download folder (chmod +x is applied automatically);",
+    "OmniMail verifies the AppImage and makes it executable after download.",
+  linuxAppImageUpgradeStepsTitle: "Update your AppImage",
+  linuxAppImageUpgradeStep1: "Open the download folder.",
   linuxAppImageUpgradeStep2:
-    "Quit OmniMail and move the new .AppImage over your existing application file;",
-  linuxAppImageUpgradeStep3:
-    "Launch the updated AppImage — all local workspaces and keyring secrets under ~/.local/share/OmniMail remain intact.",
+    "Quit OmniMail and replace your current AppImage with the downloaded file.",
+  linuxAppImageUpgradeStep3: "Run the new AppImage.",
 } satisfies typeof zhUpdaterLinux;

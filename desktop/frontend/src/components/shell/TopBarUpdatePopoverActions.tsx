@@ -1,3 +1,4 @@
+import { Button } from "../ui/button";
 import { useI18n } from "../../i18n";
 import { useApp } from "../../state/AppContext";
 import { formatSpeedBps } from "../../utils/updateFormat";
@@ -73,42 +74,42 @@ export function TopBarUpdatePopoverActions({
       <div className="tup-footer">
         <div className="tup-footer-left">
           {!isDownloading && !isReady && !isInstalling && (
-            <button
-              type="button"
-              className="btn btn-ghost btn-sm"
+            <Button
+              variant="ghost"
+              size="sm"
               onClick={() => {
                 onClose();
                 void updateStore.skipVersion(latestVer);
               }}
             >
               {t("updater.popSkipBtn")}
-            </button>
+            </Button>
           )}
-          <button
-            type="button"
-            className="btn btn-ghost btn-sm"
+          <Button
+            variant="ghost"
+            size="sm"
             onClick={() => {
               onClose();
               workspace.setOverlay({ type: "update-flow", stage: "available" });
             }}
           >
             {t("updater.popFullNotesBtn")}
-          </button>
+          </Button>
         </div>
 
         <div className="tup-footer-right">
           {isDownloading ? (
-            <button
-              type="button"
-              className="btn btn-secondary btn-sm"
+            <Button
+              variant="secondary"
+              size="sm"
               onClick={() => void updateStore.cancelDownload()}
             >
               {t("updater.popCancelDownloadBtn")}
-            </button>
+            </Button>
           ) : isReady || isInstalling ? (
-            <button
-              type="button"
-              className="btn btn-primary btn-sm tup-btn-ready"
+            <Button
+              size="sm"
+              className="tup-btn-ready"
               disabled={isInstalling}
               onClick={() => {
                 onClose();
@@ -119,11 +120,10 @@ export function TopBarUpdatePopoverActions({
             >
               <Icon name="checkCircle" size={14} />
               <span>{t(platformCopy.readyBtnKey)}</span>
-            </button>
+            </Button>
           ) : (
-            <button
-              type="button"
-              className="btn btn-primary btn-sm"
+            <Button
+              size="sm"
               onClick={() => {
                 onClose();
                 void updateStore.startSilentUpdate(true);
@@ -135,7 +135,7 @@ export function TopBarUpdatePopoverActions({
                   ? t("updater.popRetryDownloadBtn")
                   : t("updater.popSilentUpdateBtn")}
               </span>
-            </button>
+            </Button>
           )}
         </div>
       </div>

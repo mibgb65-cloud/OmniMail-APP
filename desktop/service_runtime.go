@@ -35,6 +35,7 @@ type DesktopService struct {
 	bootstrapRead bool
 	pendingWake   bool
 	quitting      atomic.Bool
+	companion     agentCompanion
 }
 
 func NewDesktopService(store *DesktopStateStore, initialIntent LaunchIntent) *DesktopService {

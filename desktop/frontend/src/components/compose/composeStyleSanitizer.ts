@@ -132,6 +132,12 @@ export function sanitizeComposeInlineStyle(
       clean = sanitizeFontFamily(val);
     } else if (prop === "width" && allowImg) {
       clean = sanitizeImageWidth(val);
+    } else if (
+      allowImg &&
+      ((prop === "max-width" && val === "100%") ||
+        (prop === "height" && val === "auto"))
+    ) {
+      clean = val;
     }
 
     if (clean) {

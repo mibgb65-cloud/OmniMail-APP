@@ -22,15 +22,13 @@ func applyMacWindowChrome(opts *application.WebviewWindowOptions) {
 	opts.Mac.InvisibleTitleBarHeight = macTitleDragRegionHeight
 }
 
-// applyWindowsWindowChrome 把主窗口配置为 Windows 11 一体式无边框外壳：
-// 保留无额外系统标题栏的一体式顶栏，同时开启 WebView2 原生非客户区支持与合成托管，
-// 配合前端 --wails-non-client-region 与 app-region，使最小化/最大化/关闭与标题栏空白区
-// 原生支持 Win11 Snap Layouts 贴靠浮层、Aero Snap 拖边分屏与顶栏右键系统菜单。
-func applyWindowsWindowChrome(opts *application.WebviewWindowOptions, theme string) {
+// Windows 一体式顶栏使用 WebView2 原生非客户区和前端标记的窗口控制区。
+func applyWindowsWindowChrome(opts *application.WebviewWindowOptions, theme string, touchscreen bool) {
 	opts.Frameless = true
 	opts.Windows.DisableFramelessWindowDecorations = false
 	opts.Windows.NonClientRegionSupport = true
-	opts.Windows.WebView2CompositionHosting = true
+	// Wails 3.1 合成托管仅转发鼠标消息。触屏设备由 WebView2 子窗口接收触摸和惯性滚动。
+	opts.Windows.WebView2CompositionHosting = !touchscreen
 	if theme == "dark" {
 		opts.Windows.Theme = application.Dark
 	} else {

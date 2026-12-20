@@ -1,3 +1,4 @@
+import { Button } from "../ui/button";
 import { useState } from "react";
 import { useI18n } from "../../i18n";
 import {
@@ -82,7 +83,6 @@ export function BackupMigrationModal() {
   return (
     <ModalShell
       heading={t("overlays.backupHeading")}
-      subtitle={t("overlays.backupSubtitle")}
       maxWidth={560}
       onClose={closeToStorage}
       footer={
@@ -90,13 +90,7 @@ export function BackupMigrationModal() {
           <span className="text-xs text-muted">
             {t("overlays.backupFooterHint")}
           </span>
-          <button
-            type="button"
-            className="btn btn-primary"
-            onClick={closeToStorage}
-          >
-            {t("common.done")}
-          </button>
+          <Button onClick={closeToStorage}>{t("common.done")}</Button>
         </>
       }
     >
@@ -178,14 +172,13 @@ export function BackupMigrationModal() {
         <div className="text-xs text-muted">
           {t("mailImport.entryCardDesc")}
         </div>
-        <button
-          type="button"
-          className="btn btn-primary btn-sm"
+        <Button
+          size="sm"
           style={{ alignSelf: "flex-start" }}
           onClick={() => workspace.setOverlay({ type: "mail-import" })}
         >
           {t("mailImport.entryCardBtn")}
-        </button>
+        </Button>
       </div>
     </ModalShell>
   );

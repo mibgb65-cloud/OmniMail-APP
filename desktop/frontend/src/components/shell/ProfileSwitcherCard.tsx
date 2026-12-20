@@ -1,105 +1,127 @@
+import { createPortal } from "react-dom";
 import { useI18n } from "../../i18n";
-import { parseBackendError, profileApi } from "../../services/backendClient";
 import { useApp } from "../../state/AppContext";
 import { Icon } from "../common/Icon";
-import { Tooltip } from "../common/Tooltip";
+import { Button } from "../ui/button";
+import { Separator } from "../ui/separator";
+import { SpaceChoice, SpaceMark } from "./SpaceChoice";
+import { WorkspaceMenuActions } from "./WorkspaceMenuActions";
+import { useProfileActions } from "./useProfileActions";
+import { useSidebarPopover } from "./useSidebarPopover";
 
 export function ProfileSwitcherCard({
   compact = false,
+  rail = false,
 }: {
   compact?: boolean;
+  rail?: boolean;
 }) {
-  const { viewport, workspace, toastStore } = useApp();
+  const { workspace } = useApp();
   const { t, localizeText } = useI18n();
   const active = workspace.activeProfile;
-  const badge = localizeText(active?.badge || t("common.personalBadge"));
   const name = localizeText(active?.name || t("common.personalWorkspace"));
-  const bg = active?.color || "#141E2E";
-
-  const handleLock = async (e: React.MouseEvent) => {
-    e.stopPropagation();
-    if (!active) return;
-    try {
-      await profileApi.lockProfile(active.id);
-      await workspace.refreshProfilesAndAccounts();
-      workspace.setOverlay({
-        type: "profile-manage",
-        mode: "unlock",
-        targetProfileId: active.id,
-      });
-      toastStore.pushToast({
-        tone: "info",
-        title: t("toasts.profileLocked", { name: localizeText(active.name) }),
-      });
-    } catch (err) {
-      toastStore.pushToast({
-        tone: "danger",
-        title: t("toasts.lockProfileFailed"),
-        detail: parseBackendError(err).message,
-      });
-    }
+  const badge = localizeText(active?.badge || t("common.personalBadge"));
+  const available =
+    !active?.locked &&
+    (!workspace.overlay || workspace.overlay.type === "none") &&
+    (!rail || !workspace.leftNavOpen);
+  const {
+    id,
+    trigger: triggerRef,
+    menu: menuRef,
+    geometry: geo,
+    close,
+    onTriggerKeyDown,
+    onMenuKeyDown,
+    activate,
+  } = useSidebarPopover(available, rail ? "right-end" : "vertical");
+  const dismiss = () => {
+    close();
+    if (compact) workspace.setLeftNavOpen(false);
   };
-
+  const { busy, choose, manage, lock } = useProfileActions(dismiss);
   return (
-    <div
-      className={`profile-card ${compact ? "profile-card-drawer" : ""}`}
-      style={{ cursor: "pointer" }}
-      onClick={() =>
-        workspace.setOverlay({ type: "profile-manage", mode: "switch" })
-      }
-      role="button"
-      tabIndex={0}
-      onKeyDown={(e) => {
-        if (e.key === "Enter" || e.key === " ") {
-          workspace.setOverlay({ type: "profile-manage", mode: "switch" });
+    <>
+      <Button
+        variant="plain"
+        className={
+          rail
+            ? "icon-rail-btn space-trigger rail-space-trigger"
+            : "space-trigger"
         }
-      }}
-      aria-label={t("sidebar.manageProfilesAria")}
-    >
-      <div className="row" style={{ gap: 8, minWidth: 0 }}>
-        <div
-          className="profile-avatar"
-          style={{
-            background: bg,
-            color: "#ffffff",
-            width: compact ? 24 : undefined,
-            height: compact ? 24 : undefined,
-          }}
-        >
-          {badge}
-        </div>
-        <div className="account-row-meta">
-          <span className="profile-name truncate">{name}</span>
-          {!compact && viewport !== "laptop" && (
-            <span className="profile-sub truncate">
-              {workspace.profiles.length > 1
-                ? t("sidebar.profilesCountSub", {
-                    count: workspace.profiles.length,
-                  })
-                : active?.pinEnabled
-                  ? t("sidebar.pinProtectedSub")
-                  : t("sidebar.isolatedProfileSub")}
-            </span>
-          )}
-        </div>
-      </div>
-
-      <div className="row" style={{ gap: 2, flexShrink: 0 }}>
-        {active?.pinEnabled && !compact && (
-          <Tooltip label={t("sidebar.lockProfileNowTip")}>
-            <button
-              type="button"
-              className="icon-btn"
-              style={{ width: 26, height: 26 }}
-              onClick={(e) => void handleLock(e)}
-              aria-label={t("sidebar.lockWorkspaceAria")}
-            >
-              <Icon name="lock" size={13} />
-            </button>
-          </Tooltip>
+        ref={triggerRef}
+        aria-label={t("sidebar.railSwitchProfileTip", { name })}
+        aria-haspopup="menu"
+        aria-expanded={!!geo}
+        aria-controls={geo ? id : undefined}
+        disabled={busy}
+        onKeyDown={onTriggerKeyDown}
+        onClick={(e) => activate(e.detail === 0)}
+      >
+        <SpaceMark label={name} color={active?.color} badge={badge} />
+        {!rail && (
+          <>
+            <span className="truncate">{name}</span>
+            <Icon name="chevronUp" size={14} className="space-chevron" />
+          </>
         )}
-        <Icon name="chevronUp" size={13} />
-      </div>
-    </div>
+      </Button>
+      {geo &&
+        createPortal(
+          <div
+            className="sidebar-popup space-popup"
+            id={id}
+            ref={menuRef}
+            role="menu"
+            aria-label={t("sidebar.switchProfileAria")}
+            style={{
+              left: geo.left,
+              top: geo.top,
+              bottom: geo.bottom,
+              width: geo.width,
+              maxHeight: geo.maxHeight,
+            }}
+            data-side={geo.side}
+            onKeyDown={onMenuKeyDown}
+          >
+            <div className="space-popup-list" role="group">
+              {workspace.profiles.map((profile) => {
+                const current = profile.id === workspace.activeProfileId;
+                const label = localizeText(profile.name);
+                return (
+                  <Button
+                    key={profile.id}
+                    variant="plain"
+                    className="space-option"
+                    role="menuitemradio"
+                    aria-checked={current}
+                    onClick={() => void choose(profile)}
+                  >
+                    <SpaceChoice
+                      name={label}
+                      color={profile.color}
+                      badge={localizeText(profile.badge)}
+                      accounts={
+                        current
+                          ? workspace.accounts.length
+                          : profile.accountCount
+                      }
+                      current={current}
+                      locked={profile.locked}
+                    />
+                  </Button>
+                );
+              })}
+            </div>
+            <Separator className="space-divider" />
+            <WorkspaceMenuActions
+              dismiss={dismiss}
+              manage={manage}
+              lock={lock}
+            />
+          </div>,
+          document.body,
+        )}
+    </>
   );
 }

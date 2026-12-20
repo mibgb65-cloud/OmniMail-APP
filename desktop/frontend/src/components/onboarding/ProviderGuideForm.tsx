@@ -1,3 +1,5 @@
+import { Input } from "../ui/input";
+import { Label } from "../ui/label";
 import { useI18n } from "../../i18n";
 import type { AccountProxy } from "../../services/accountProxyApi";
 import type { ConnectionTestReport } from "../../services/backendClient";
@@ -56,9 +58,9 @@ export function ProviderGuideForm(p: ProviderGuideFormProps) {
     <div className="pcm-form-col">
       <div className="pcm-field">
         <div className="pcm-label-row">
-          <label className="pcm-label">
+          <Label className="pcm-label">
             {t("onboarding.emailAddressLabel")}
-          </label>
+          </Label>
           {p.detectedMxHost && p.detectedProviderLabel && (
             <MxDetectedBanner
               mxHost={p.detectedMxHost}
@@ -66,9 +68,9 @@ export function ProviderGuideForm(p: ProviderGuideFormProps) {
             />
           )}
         </div>
-        <input
+        <Input
           type="email"
-          className="input"
+
           value={p.email}
           onChange={(e) => p.onEmailChange(e.target.value)}
           onBlur={(e) => p.onEmailBlur(e.target.value)}
@@ -86,12 +88,12 @@ export function ProviderGuideForm(p: ProviderGuideFormProps) {
       />
 
       <div className="pcm-field">
-        <label className="pcm-label">{secretLabel}</label>
+        <Label className="pcm-label">{secretLabel}</Label>
         <PasswordInput
           value={p.secret}
           onChange={p.onSecretChange}
           badgeText={t("onboarding.localEncryptedPill")}
-          placeholder={t("onboarding.secretInputPlaceholder")}
+          placeholder={t("onboarding.secretInputPlaceholder", { secretLabel })}
           ariaLabel={secretLabel}
         />
       </div>

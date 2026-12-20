@@ -14,7 +14,9 @@ const mailFolders: readonly FolderId[] = [
 ];
 
 export function notificationFolder(folder?: FolderId): FolderId {
-  return folder && mailFolders.includes(folder) ? folder : "inbox";
+  return folder && (mailFolders.includes(folder) || folder.startsWith("imap:"))
+    ? folder
+    : "inbox";
 }
 
 export function isUnfilteredSearch(search: AdvancedSearchCriteria) {

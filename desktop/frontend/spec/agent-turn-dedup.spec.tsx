@@ -70,10 +70,9 @@ it("消除流式事件先于 sendTurn 返回时的重复推理块并收敛遗留
         />,
       ),
     );
-    const pulses = host.querySelectorAll(".agent-thinking-pulse");
-    expect(pulses.length).toBe(1);
-    expect(pulses[0].textContent).toContain("正在推理思考…");
-    expect(pulses[0].textContent).not.toContain("> 正在推理思考");
+    const indicators = host.querySelectorAll(".agent-thinking-label");
+    expect(indicators).toHaveLength(1);
+    expect(indicators[0].textContent).toBe("思考中");
   } finally {
     await act(async () => root.unmount());
     host.remove();

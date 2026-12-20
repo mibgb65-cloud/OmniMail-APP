@@ -155,16 +155,10 @@ func legacyBenchCounts(db *sql.DB) (any, error) {
 		return nil, err
 	}
 	rows.Close()
-	var starred, drafts int
+	var starred int
 	if err := db.QueryRow(`SELECT COUNT(1) FROM messages WHERE is_starred=1 AND folder NOT IN ('trash','spam')`).Scan(&starred); err != nil {
 		return nil, err
 	}
-	if err := db.QueryRow(`SELECT COUNT(1) FROM drafts`).Scan(&drafts); err != nil {
-		return nil, err
-	}
 	out.Totals["starred"], out.Counts["starred"] = starred, starred
-	if drafts > out.Counts["drafts"] {
-		out.Counts["drafts"] = drafts
-	}
 	return out, nil
 }

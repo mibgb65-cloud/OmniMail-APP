@@ -1,5 +1,6 @@
 import type { TranslationKey } from "../i18n";
 import type { FullSyncState } from "../types/fullSync";
+import { syncProblemKey } from "./syncProblem.ts";
 
 type TranslateFn = (
   key: TranslationKey,
@@ -51,8 +52,7 @@ export function formatFullSyncStatusText(
   const folder = formatFullSyncFolder(st.currentFolder, t);
   if (st.state === "running") {
     if (st.phase === "retrying") {
-      const error =
-        st.lastError?.trim() || t("fullSync.retryingReasonFallback");
+      const error = t(syncProblemKey(st.lastError));
       return remote > 0
         ? t("fullSync.statusRetrying", { folder, error, local, remote })
         : t("fullSync.statusRetryingNoTotal", {
@@ -86,7 +86,7 @@ export function formatFullSyncStatusText(
     return t("fullSync.statusCompleted", { local });
   }
   if (st.state === "error") {
-    return t("fullSync.statusError", { error: st.lastError || "-" });
+    return t(syncProblemKey(st.lastError));
   }
   return t("fullSync.statusIdle", { local, remote });
 }

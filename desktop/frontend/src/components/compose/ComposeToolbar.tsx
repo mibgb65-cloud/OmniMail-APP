@@ -1,3 +1,4 @@
+import { Button } from "../ui/button";
 import { useCallback, useState } from "react";
 import { useI18n } from "../../i18n";
 import { useApp } from "../../state/AppContext";
@@ -71,8 +72,8 @@ export function ComposeToolbar(props: ComposeToolbarProps) {
       const label = t(btn.labelKey);
       return (
         <Tooltip key={btn.cmd} label={label} shortcut={btn.shortcut}>
-          <button
-            type="button"
+          <Button
+            variant="plain"
             disabled={props.aiBusy}
             className={`compose-fmt-btn${isActive ? " active" : ""}`}
             aria-label={label}
@@ -81,7 +82,7 @@ export function ComposeToolbar(props: ComposeToolbarProps) {
             onClick={() => props.onFormat(btn.cmd)}
           >
             <FormatGlyph name={btn.glyph} />
-          </button>
+          </Button>
         </Tooltip>
       );
     });
@@ -91,8 +92,8 @@ export function ComposeToolbar(props: ComposeToolbarProps) {
       <div className="compose-toolbar-left">
         <div className="compose-toolbar-group">
           <Tooltip label={t("compose.fmtUndo")} shortcut="Ctrl+Z">
-            <button
-              type="button"
+            <Button
+              variant="plain"
               disabled={props.aiBusy || !props.activeFormats.canUndo}
               className="compose-fmt-btn"
               aria-label={t("compose.fmtUndo")}
@@ -100,11 +101,11 @@ export function ComposeToolbar(props: ComposeToolbarProps) {
               onClick={() => props.onFormat("undo")}
             >
               <FormatGlyph name="undo" />
-            </button>
+            </Button>
           </Tooltip>
           <Tooltip label={t("compose.fmtRedo")} shortcut="Ctrl+Y">
-            <button
-              type="button"
+            <Button
+              variant="plain"
               disabled={props.aiBusy || !props.activeFormats.canRedo}
               className="compose-fmt-btn"
               aria-label={t("compose.fmtRedo")}
@@ -112,7 +113,7 @@ export function ComposeToolbar(props: ComposeToolbarProps) {
               onClick={() => props.onFormat("redo")}
             >
               <FormatGlyph name="redo" />
-            </button>
+            </Button>
           </Tooltip>
         </div>
         <span className="compose-toolbar-divider" aria-hidden="true" />
@@ -158,17 +159,17 @@ export function ComposeToolbar(props: ComposeToolbarProps) {
         />
       </div>
 
-      <button
-        type="button"
-        className="btn btn-ai btn-sm"
+      <Button
+        variant="ai"
+        size="sm"
         style={{ flexShrink: 0 }}
         onClick={() =>
           composeStore.updateDraft({ inlineAiOpen: !draft.inlineAiOpen })
         }
       >
-        <Icon name="sparkle" size={13} />
+        <Icon name="omniAi" size={15} />
         {t(draft.inlineAiOpen ? "compose.hideInlineAi" : "compose.inlineAiCta")}
-      </button>
+      </Button>
     </div>
   );
 }

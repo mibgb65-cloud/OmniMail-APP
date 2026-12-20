@@ -170,7 +170,6 @@ export function WorkBuddyConnectModal(props: { restoreTaskId?: string } = {}) {
           provider="workbuddy"
           steps={steps}
           officialGuideUrl={WORKBUDDY_OFFICIAL_GUIDE_URL}
-          footnoteText={t("workbuddy.prepFootnote")}
         />
         <WorkBuddyConnectForm
           stage={stage}

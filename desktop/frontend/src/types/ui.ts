@@ -5,7 +5,13 @@ import type { MailAiAction } from "./mailAi";
 import type { SettingsTabId } from "./settings";
 
 export type WorkspaceScreen =
-  "mail" | "contacts" | "onboarding" | "muse" | "workbuddy" | "calendar";
+  | "mail"
+  | "contacts"
+  | "onboarding"
+  | "muse"
+  | "workbuddy"
+  | "calendar"
+  | "todo";
 
 export type RuntimeBannerMode =
   "none" | "offline" | "auth-expired" | "auto-reply" | "partial-sync";
@@ -41,6 +47,8 @@ export type OverlayModal =
       tab: SettingsTabId;
       accountId?: string;
       focusProxy?: boolean;
+      automationSender?: string;
+      automationHistory?: boolean;
     }
   | { type: "command-palette" }
   | { type: "advanced-search" }
@@ -77,16 +85,25 @@ export type OverlayModal =
     }
   | { type: "snooze"; mailIds: string[] }
   | {
+      type: "reply-reminder";
+      mail: import("../state/useReplyReminders").ReplyTarget;
+    }
+  | {
       type: "label-manage";
       mailIds?: string[];
       mode?: "assign" | "create" | "rename";
       labelId?: string;
     }
   | { type: "move-folder"; mailIds: string[] }
+  | { type: "folders" }
+  | { type: "manage-folder"; folderId: string; remove: boolean }
+  | { type: "create-folder"; accountId?: string; parentId?: string }
   | { type: "schedule-send"; draftId: string }
   | {
       type: "attachment-preview";
       attachment: AttachmentItem;
+      attachments: AttachmentItem[];
+      profileId: string;
       mailSubject: string;
     }
   | {
@@ -103,13 +120,24 @@ export type OverlayModal =
       displayText?: string;
       mailDanger?: boolean;
     }
-  | { type: "rule-editor"; ruleId?: string }
+  | {
+      type: "rule-editor";
+      ruleId?: string;
+      seed?: { accountId: string; sender?: string; folderId?: string };
+    }
   | { type: "account-server"; accountId: string }
   | { type: "diagnostics"; accountId: string }
   | { type: "backup-migration" }
   | { type: "mail-import"; accountId?: string }
   | { type: "data-dir-migrate" }
-  | { type: "contact-edit"; contactId?: string }
+  | { type: "contact-edit"; contactId?: string; group?: string }
+  | { type: "contact-groups"; group?: string }
+  | { type: "contact-backup" }
+  | {
+      type: "enterprise-directory";
+      draftId?: string;
+      field?: "to" | "cc" | "bcc";
+    }
   | { type: "contact-duplicates"; mode: "review" | "confirm-all" }
   | {
       type: "danger-confirm";

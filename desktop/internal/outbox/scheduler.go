@@ -98,30 +98,11 @@ func (s *Scheduler) OnSettingsChanged(sess *profilemgr.Session, _ config.AppSett
 	}
 }
 
-// SendDraft 校验身份锁、构建 RFC5322 MIME 落盘 CAS，并进入 undo_pending 或 scheduled 状态。
+// SendDraft 校验身份锁与收件人有效性、构建 RFC5322 MIME 落盘 CAS，并进入 undo_pending 或 scheduled 状态。
 func (s *Scheduler) SendDraft(sess *profilemgr.Session, req SendDraftRequest) (OutboxJobDTO, error) {
-	var draft ComposeDraftState
-	var err error
-	if req.Draft != nil {
-		cp := *req.Draft
-		if req.DraftID != "" {
-			cp.ID = req.DraftID
-		}
-		if req.UnlockIdentity {
-			cp.UnlockIdentity = true
-		}
-		draft, err = SaveDraft(sess.DB, cp)
-		if err != nil {
-			return OutboxJobDTO{}, err
-		}
-	} else {
-		draft, err = GetDraft(sess.DB, req.DraftID)
-		if err != nil {
-			return OutboxJobDTO{}, err
-		}
-		if err := VerifyDraftIdentityLock(sess.DB, draft.ID, draft.AccountID, req.UnlockIdentity); err != nil {
-			return OutboxJobDTO{}, err
-		}
+	draft, err := prepareDraftForSend(sess, req)
+	if err != nil {
+		return OutboxJobDTO{}, err
 	}
 
 	acc, err := accounts.GetByID(sess.DB, sess.Vault, draft.AccountID)

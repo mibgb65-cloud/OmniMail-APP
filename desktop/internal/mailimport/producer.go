@@ -13,9 +13,12 @@ func produceSourceItems(ctx context.Context, files []DiscoveredFile, out chan<- 
 		if ctx.Err() != nil {
 			return
 		}
-		if f.Kind == SourceEML {
+		switch f.Kind {
+		case SourcePST:
+			producePSTFile(ctx, f, out)
+		case SourceEML:
 			produceEMLFile(ctx, f, out)
-		} else {
+		case SourceMBOX:
 			produceMBOXFile(ctx, f, out)
 		}
 	}

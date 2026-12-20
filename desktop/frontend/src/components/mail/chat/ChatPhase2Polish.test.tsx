@@ -74,7 +74,7 @@ afterEach(async () => {
   await act(async () => root.unmount());
 });
 
-it("支持气泡一键双语对照、撤回重改、失败一键重发与胶囊框直传附件定时发送", async () => {
+it("支持气泡一键双语对照、撤回重改、失败重发与胶囊框直传附件定时发送", async () => {
   await act(async () => {
     root.render(
       <ChatViewProvider>
@@ -98,7 +98,7 @@ it("支持气泡一键双语对照、撤回重改、失败一键重发与胶囊�
   ).toContain("【译文】Please review");
 
   const retryBtn = Array.from(document.querySelectorAll("button")).find((b) =>
-    b.textContent?.includes("一键重发"),
+    b.textContent?.includes("重发"),
   );
   expect(retryBtn).not.toBeUndefined();
   await act(async () => {

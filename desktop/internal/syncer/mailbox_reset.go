@@ -20,11 +20,15 @@ func resetMailboxMessages(ctx context.Context, db *sql.DB, mb backfillMailboxRow
 	if validity != mb.UIDValidity {
 		return errBackfillMailboxChanged
 	}
+	var merged []string
+	if err := recoverMissingMoves(tx, mb.AccountID, mb.ID, nil, &merged); err != nil {
+		return err
+	}
 	ids, err := deleteMailboxMessages(tx, mb.AccountID, mb.ID, "")
 	if err != nil {
 		return err
 	}
-	return commitMailboxReset(tx, changes, ids)
+	return commitMailboxReset(tx, changes, append(ids, merged...))
 }
 
 func changeMailboxValidity(ctx context.Context, db *sql.DB, mb backfillMailboxRow, validity, total uint32, changes *syncMessageChanges) error {
@@ -65,9 +69,7 @@ func deleteMailboxMessages(tx *sql.Tx, accountID, mbID, oldNamespace string) ([]
 	query := `DELETE FROM messages WHERE account_id=? AND remote_mailbox_id=?`
 	args := []any{accountID, mbID}
 	if oldNamespace == "" {
-		query += ` AND remote_uid>0 AND folder=(SELECT local_folder FROM remote_mailboxes WHERE id=?)
-			AND NOT EXISTS(SELECT 1 FROM imap_op_queue WHERE message_id=messages.id)`
-		args = append(args, mbID)
+		query += removableMissingMessage
 	}
 	rows, err := tx.Query(query+` RETURNING id,thread_id`, args...)
 	if err != nil {

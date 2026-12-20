@@ -86,7 +86,7 @@ it("新建本地日程弹窗经 Portal 挂载至 body，支持快捷时长、嵌
     );
     expect(portalRoot).not.toBeNull();
     expect(portalRoot?.textContent).toContain("本地新建日程");
-    expect(portalRoot?.textContent).toContain("填写日程标题后即可加入本地日历");
+    expect(portalRoot?.textContent).toContain("请先填写日程标题");
 
     // 快捷时长胶囊点击更新结束时间
     const chip90 = Array.from(

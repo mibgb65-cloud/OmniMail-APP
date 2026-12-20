@@ -1,3 +1,4 @@
+import { Button } from "../../ui/button";
 import { useMemo, useState } from "react";
 import { useI18n } from "../../../i18n";
 import { useChatView } from "../../../state/ChatViewContext";
@@ -61,16 +62,16 @@ export function ChatSchedulePopover() {
     >
       <div className="chat-schedule-presets">
         {presets.map((p) => (
-          <button
+          <Button
+            variant="plain"
             key={p.id}
-            type="button"
             className="chat-schedule-preset-btn"
             onClick={() => chat.applyCapsuleSchedule(p.value)}
           >
             <Icon name="clock" size={12} />
             <span>{p.label}</span>
             <span className="chat-capsule-att-size">{p.value.slice(5)}</span>
-          </button>
+          </Button>
         ))}
       </div>
 
@@ -81,20 +82,19 @@ export function ChatSchedulePopover() {
           ariaLabel={t("compose.customScheduleAria")}
         />
         <div className="row" style={{ gap: 6 }}>
-          <button
-            type="button"
+          <Button
+            variant="plain"
             className="chat-meta-pill-btn"
             onClick={() => chat.setScheduleOpen(false)}
           >
             {t("common.cancel")}
-          </button>
-          <button
-            type="button"
-            className="btn btn-sm btn-primary"
+          </Button>
+          <Button
+            size="sm"
             onClick={() => chat.applyCapsuleSchedule(customTime)}
           >
             {t("chat.scheduleConfirmBtn")}
-          </button>
+          </Button>
         </div>
       </div>
     </div>

@@ -3,7 +3,7 @@ import {
   isSyncLabelActive,
   translateWithLang,
 } from "../i18n/index.ts";
-import { parseBackendError } from "../services/errorParser.ts";
+import { syncProblemKey } from "../utils/syncProblem.ts";
 import type { EmailAccount } from "../types/account.ts";
 import type { LanguageCode } from "../types/settings.ts";
 import type { OverlayModal, RuntimeBannerMode } from "../types/ui.ts";
@@ -161,15 +161,15 @@ export function isAccountProxyUnreachable(
 }
 
 export function formatAccountSyncReason(
-  account: Pick<EmailAccount, "status" | "lastError" | "imap">,
+  account: Pick<EmailAccount, "status" | "lastError">,
   lang: LanguageCode,
 ): string {
-  const raw = (account.lastError ?? "").trim();
-  if (raw) return parseBackendError(raw, lang).message;
   if (account.status === "auth-expired") {
     return translateWithLang(lang, "topbar.popDefaultAuthReason");
   }
-  return translateWithLang(lang, "topbar.popDefaultErrorReason", {
-    port: account.imap?.port || 993,
-  });
+  const problem = syncProblemKey(account.lastError);
+  return translateWithLang(
+    lang,
+    problem === "topbar.syncFailed" ? "topbar.popDefaultErrorReason" : problem,
+  );
 }

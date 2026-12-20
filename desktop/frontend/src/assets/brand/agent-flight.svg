@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="220" height="106" viewBox="0 0 220 106" fill="none">
+  <defs>
+    <linearGradient id="route" gradientUnits="userSpaceOnUse" x1="3" y1="79" x2="105" y2="57">
+      <stop stop-color="#8AA1DD" stop-opacity="0"/>
+      <stop offset=".48" stop-color="#92ABE9" stop-opacity=".8"/>
+      <stop offset="1" stop-color="#557CEB"/>
+    </linearGradient>
+    <linearGradient id="top" gradientUnits="userSpaceOnUse" x1="71" y1="54" x2="150" y2="14">
+      <stop stop-color="#A9C8FF"/>
+      <stop offset=".48" stop-color="#6397FC"/>
+      <stop offset="1" stop-color="#4568EC"/>
+    </linearGradient>
+    <linearGradient id="wing" gradientUnits="userSpaceOnUse" x1="112" y1="53" x2="136" y2="83">
+      <stop stop-color="#5679FC"/>
+      <stop offset="1" stop-color="#343CBB"/>
+    </linearGradient>
+    <linearGradient id="crease" gradientUnits="userSpaceOnUse" x1="104" y1="69" x2="148" y2="17">
+      <stop stop-color="#253D9F"/>
+      <stop offset="1" stop-color="#516FED"/>
+    </linearGradient>
+    <radialGradient id="shadow">
+      <stop stop-color="#5774DA" stop-opacity=".18"/>
+      <stop offset="1" stop-color="#708BE1" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <ellipse cx="111" cy="93" rx="40" ry="5" fill="url(#shadow)"/>
+  <path d="M2 62C19 83 49 92 65 77C79 64 56 51 52 66C47 89 80 89 98 66" stroke="url(#route)" stroke-width="1.35" stroke-linecap="round" stroke-dasharray="3 4"/>
+  <path d="M72 47L151 14L98 58L72 50Q69 49 72 47Z" fill="url(#top)"/>
+  <path d="M98 58L151 14L100 79Q98 81 98 78Z" fill="url(#crease)"/>
+  <path d="M100 79L108 61L151 14L118 65Z" fill="#A5C1FF"/>
+  <path d="M108 61L151 14L131 81Q130 84 128 82Z" fill="url(#wing)"/>
+  <path d="M98 58L151 14L108 61L100 79L102 60Z" fill="#C9DEFF"/>
+  <path d="M108 61L150 15" stroke="#E4EDFF" stroke-width=".9"/>
+  <path d="M163 42Q164 48 169 49Q164 50 163 56Q162 50 157 49Q162 48 163 42Z" fill="#7698FB"/>
+  <path d="M173 32Q174 35.5 177 36Q174 36.5 173 40Q172 36.5 169 36Q172 35.5 173 32Z" fill="#B2C9FF"/>
+</svg>

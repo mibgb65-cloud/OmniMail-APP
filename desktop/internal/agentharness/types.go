@@ -13,9 +13,11 @@ var (
 )
 
 type EngineModelOptionDTO struct {
-	ID        string `json:"id"`
-	Label     string `json:"label"`
-	IsDefault bool   `json:"isDefault,omitempty"`
+	Efforts       []string `json:"efforts,omitempty"`
+	DefaultEffort string   `json:"defaultEffort,omitempty"`
+	ID            string   `json:"id"`
+	Label         string   `json:"label"`
+	IsDefault     bool     `json:"isDefault,omitempty"`
 }
 
 type EngineStatusDTO struct {
@@ -76,6 +78,10 @@ type PermissionPrompter interface {
 }
 
 type TurnRequest struct {
+	Effort          string
+	OnProgress      func(CodexProgress)
+	OnCatalogReady  func(func(context.Context) ([]McpServerInfo, error))
+	OnSteerReady    func(func(context.Context, string) error)
 	SessionID       string
 	TurnID          string
 	RemoteSessionID string

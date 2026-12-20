@@ -1,3 +1,4 @@
+import { Button } from "../ui/button";
 import { useState } from "react";
 import { useI18n } from "../../i18n";
 import { useApp } from "../../state/AppContext";
@@ -70,8 +71,8 @@ export function ConnectSyncDock() {
         />
       ))}
       {canCollapse && (
-        <button
-          type="button"
+        <Button
+          variant="plain"
           className="connect-sync-dock-overflow"
           aria-expanded={expanded}
           onClick={() => setShowAll((prev) => !prev)}
@@ -84,7 +85,7 @@ export function ConnectSyncDock() {
                   count: hiddenCount,
                 })}
           </span>
-        </button>
+        </Button>
       )}
     </section>
   );

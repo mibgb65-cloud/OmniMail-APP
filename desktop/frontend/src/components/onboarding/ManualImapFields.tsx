@@ -1,3 +1,5 @@
+import { Input } from "../ui/input";
+import { Label } from "../ui/label";
 import { useI18n } from "../../i18n";
 import type { ProviderId } from "../../types/account";
 import { CustomSelect } from "../common/CustomSelect";
@@ -54,9 +56,9 @@ export function ManualImapFields({
     <>
       <div className="pcm-field">
         <div className="pcm-label-row">
-          <label className="pcm-label">
+          <Label className="pcm-label">
             {t("onboarding.emailAddressLabel")}
-          </label>
+          </Label>
           {detectedMxHost && detectedProviderLabel && (
             <MxDetectedBanner
               mxHost={detectedMxHost}
@@ -64,13 +66,13 @@ export function ManualImapFields({
             />
           )}
         </div>
-        <input
+        <Input
           type="email"
-          className="input"
+
           value={val.email}
           onChange={(e) => onChange({ email: e.target.value })}
           onBlur={(e) => onEmailBlur(e.target.value)}
-          placeholder="name@company.example"
+          placeholder={t("onboarding.fullEmailPlaceholder")}
         />
       </div>
 
@@ -82,30 +84,28 @@ export function ManualImapFields({
       />
 
       <div className="pcm-field">
-        <label className="pcm-label">{t("onboarding.appPwdLabel")}</label>
+        <Label className="pcm-label">{t("onboarding.appPwdLabel")}</Label>
         <PasswordInput
           value={val.password}
           onChange={(password) => onChange({ password })}
           badgeText={t("onboarding.localEncryptedPill")}
-          placeholder={t("onboarding.secretInputPlaceholder")}
+          placeholder={t("onboarding.dpapiVaultPlaceholder")}
           ariaLabel={t("onboarding.appPwdAria")}
         />
       </div>
 
       <div className="pcm-server-panel">
         <div className="pcm-field">
-          <label className="pcm-label">{t("onboarding.imapServerLabel")}</label>
-          <input
-            className="input"
+          <Label className="pcm-label">{t("onboarding.imapServerLabel")}</Label>
+          <Input
             value={val.imapHost}
             onChange={(e) => onChange({ imapHost: e.target.value })}
             placeholder="imap.company.example"
           />
         </div>
         <div className="pcm-field">
-          <label className="pcm-label">{t("onboarding.imapPortLabel")}</label>
-          <input
-            className="input"
+          <Label className="pcm-label">{t("onboarding.imapPortLabel")}</Label>
+          <Input
             inputMode="numeric"
             value={val.imapPort}
             onChange={(e) => onChange({ imapPort: e.target.value })}
@@ -115,27 +115,25 @@ export function ManualImapFields({
 
       <div className="pcm-grid-smtp">
         <div className="pcm-field">
-          <label className="pcm-label">{t("onboarding.smtpServerLabel")}</label>
-          <input
-            className="input"
+          <Label className="pcm-label">{t("onboarding.smtpServerLabel")}</Label>
+          <Input
             value={val.smtpHost}
             onChange={(e) => onChange({ smtpHost: e.target.value })}
             placeholder="smtp.company.example"
           />
         </div>
         <div className="pcm-field">
-          <label className="pcm-label">{t("onboarding.smtpPortLabel")}</label>
-          <input
-            className="input"
+          <Label className="pcm-label">{t("onboarding.smtpPortLabel")}</Label>
+          <Input
             inputMode="numeric"
             value={val.smtpPort}
             onChange={(e) => onChange({ smtpPort: e.target.value })}
           />
         </div>
         <div className="pcm-field">
-          <label className="pcm-label">
+          <Label className="pcm-label">
             {t("onboarding.encryptionModeLabel")}
-          </label>
+          </Label>
           <CustomSelect
             mono
             fullWidth

@@ -1,8 +1,14 @@
+import { ManageFolderModal } from "../folders/ManageFolderModal";
+import { CreateFolderModal } from "../folders/CreateFolderModal";
+import { FoldersModal } from "../folders/FolderSection";
 import { useApp } from "../../state/AppContext";
 import { useValuePresence } from "../../state/usePresence";
 import type { OverlayModal } from "../../types/ui";
 import { AiConsentModal } from "../ai/AiConsentModal";
 import { ScheduleSendModal } from "../compose/ScheduleSendModal";
+import { ContactGroupsModal } from "../contacts/groups/ContactGroupsModal";
+import { ContactBackupModal } from "../contacts/backup/ContactBackupModal";
+import { EnterpriseDirectoryModal } from "../contacts/enterprise/EnterpriseDirectoryModal";
 import { ContactEditModal } from "../contacts/ContactEditModal";
 import { DuplicateModal } from "../contacts/duplicates/DuplicateModal";
 import {
@@ -32,12 +38,11 @@ import { AccountServerModal, DiagnosticsModal } from "./OpsModals";
 import { ProfileManageModal } from "./ProfileManageModal";
 import { RuleEditorModal } from "./RuleEditorModal";
 import { SnoozeModal } from "./SnoozeModal";
+import { ReplyReminderModal } from "../mail/followup/ReplyReminderModal";
 import { UpdateFlowModal } from "./UpdateFlowModal";
 
-function renderModal(
-  ov: Exclude<OverlayModal, { type: "none" }>,
-  closing: boolean,
-) {
+type ActiveOverlay = Exclude<OverlayModal, { type: "none" }>;
+function renderModal(ov: ActiveOverlay, closing: boolean) {
   if (isConnectSuiteOverlay(ov)) {
     return <ConnectSuiteOverlay overlay={ov} />;
   }
@@ -48,6 +53,8 @@ function renderModal(
           key={`${ov.tab}:${ov.accountId ?? ""}:${ov.focusProxy ? "1" : "0"}`}
           initialTab={ov.tab}
           initialAccountId={ov.accountId}
+          automationSender={ov.automationSender}
+          automationHistory={ov.automationHistory}
           focusProxy={ov.focusProxy}
         />
       );
@@ -76,8 +83,18 @@ function renderModal(
       );
     case "snooze":
       return <SnoozeModal mailIds={ov.mailIds} />;
+    case "reply-reminder":
+      return <ReplyReminderModal key={ov.mail.id} mail={ov.mail} />;
     case "label-manage":
       return <LabelManageModal mailIds={ov.mailIds} />;
+    case "manage-folder":
+      return <ManageFolderModal folderId={ov.folderId} remove={ov.remove} />;
+    case "folders":
+      return <FoldersModal />;
+    case "create-folder":
+      return (
+        <CreateFolderModal accountId={ov.accountId} parentId={ov.parentId} />
+      );
     case "move-folder":
       return <MoveFolderModal mailIds={ov.mailIds} />;
     case "schedule-send":
@@ -85,8 +102,8 @@ function renderModal(
     case "attachment-preview":
       return (
         <AttachmentPreviewModal
-          attachment={ov.attachment}
-          mailSubject={ov.mailSubject}
+          key={ov.profileId + ":" + ov.attachment.id}
+          {...ov}
         />
       );
     case "image-lightbox":
@@ -112,7 +129,7 @@ function renderModal(
         />
       );
     case "rule-editor":
-      return <RuleEditorModal ruleId={ov.ruleId} />;
+      return <RuleEditorModal ruleId={ov.ruleId} seed={ov.seed} />;
     case "account-server":
       return <AccountServerModal accountId={ov.accountId} />;
     case "diagnostics":
@@ -124,7 +141,13 @@ function renderModal(
     case "data-dir-migrate":
       return <DataDirMigrateModal />;
     case "contact-edit":
-      return <ContactEditModal contactId={ov.contactId} />;
+      return <ContactEditModal {...ov} />;
+    case "contact-groups":
+      return <ContactGroupsModal group={ov.group} />;
+    case "contact-backup":
+      return <ContactBackupModal />;
+    case "enterprise-directory":
+      return <EnterpriseDirectoryModal {...ov} />;
     case "contact-duplicates":
       return <DuplicateModal key={ov.mode} mode={ov.mode} />;
     case "danger-confirm":
@@ -151,8 +174,7 @@ export function OverlayRouter() {
   if (!rendered) return null;
   const isConnectSuite = isConnectSuiteOverlay(rendered);
   const rootKey = isConnectSuite ? "connect-suite" : rendered.type;
-  const stageDir =
-    isConnectSuite && rendered.type === "add-account" ? "back" : "fwd";
+  const stageDir = rendered.type === "add-account" ? "back" : "fwd";
 
   return (
     <div

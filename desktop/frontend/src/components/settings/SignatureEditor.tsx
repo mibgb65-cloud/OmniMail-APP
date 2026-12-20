@@ -1,3 +1,4 @@
+import { Button } from "../ui/button";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useI18n } from "../../i18n";
 import {
@@ -102,9 +103,9 @@ export function SignatureEditor({
       <div className="sig-editor-header">
         <div className="sig-mode-tabs" role="tablist">
           {(["rich", "html"] as const).map((tab) => (
-            <button
+            <Button
+              variant="plain"
               key={tab}
-              type="button"
               role="tab"
               aria-selected={mode === tab}
               className={`sig-mode-tab${mode === tab ? " active" : ""}`}
@@ -121,7 +122,7 @@ export function SignatureEditor({
                   ? "settings.signatureModeRich"
                   : "settings.signatureModeHtml",
               )}
-            </button>
+            </Button>
           ))}
         </div>
         <span className="text-xs text-muted">

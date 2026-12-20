@@ -1,5 +1,6 @@
 /* 邮件卡片底部双侧分层：左侧来源与 AI 摘要归组，右侧附件与专属星标锚点 */
 .mail-card-tags {
+  container-type: inline-size;
   display: flex;
   align-items: center;
   gap: 5px;
@@ -24,7 +25,7 @@
   gap: 3px;
   height: 20px;
   padding: 0 6px;
-  border-radius: 5px;
+  border-radius: var(--corner-5);
   background: var(--bg-ai-surface);
   border: 1px solid var(--border-ai);
   color: var(--brand-ai);
@@ -32,6 +33,17 @@
   font-weight: 600;
   white-space: nowrap;
   flex-shrink: 0;
+}
+
+/* 右侧状态占位后，优先保留可识别的邮箱来源。 */
+@container (width < 160px) {
+  .mail-summary-badge span {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
 }
 
 .mail-card.selected .mail-summary-badge {
@@ -49,7 +61,7 @@
   align-items: center;
   justify-content: center;
   height: 20px;
-  border-radius: 5px;
+  border-radius: var(--corner-5);
   flex-shrink: 0;
 }
 

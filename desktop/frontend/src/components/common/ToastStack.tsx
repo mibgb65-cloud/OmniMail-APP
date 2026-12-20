@@ -1,3 +1,4 @@
+import { Button } from "../ui/button";
 import type { CSSProperties } from "react";
 import { useI18n } from "../../i18n";
 import type { ToastNotice } from "../../types/ui";
@@ -11,10 +12,10 @@ interface ToastStackProps {
 }
 
 const DOT_COLORS: Record<ToastNotice["tone"], string> = {
-  success: "#4ade80",
-  info: "#60a5fa",
-  warning: "#fbbf24",
-  danger: "#f87171",
+  success: "var(--status-success)",
+  info: "var(--brand-accent)",
+  warning: "var(--status-warning)",
+  danger: "var(--status-danger)",
 };
 
 export function ToastStack({
@@ -54,7 +55,7 @@ export function ToastStack({
                 {toast.detail && (
                   <div
                     className="truncate"
-                    style={{ fontSize: 11.5, color: "#94a3b8" }}
+                    style={{ fontSize: 11.5, color: "var(--text-secondary)" }}
                   >
                     {toast.detail}
                   </div>
@@ -64,34 +65,24 @@ export function ToastStack({
 
             <div className="row" style={{ gap: 6, flexShrink: 0 }}>
               {toast.actionLabel && toast.onAction && (
-                <button
-                  type="button"
-                  className="btn btn-sm"
-                  style={{
-                    height: 26,
-                    padding: "0 10px",
-                    borderRadius: 6,
-                    background: "#2563eb",
-                    color: "#ffffff",
-                    fontWeight: 700,
-                  }}
+                <Button
+                  size="sm"
                   onClick={() => {
                     toast.onAction?.();
                     onDismiss(toast.id);
                   }}
                 >
                   {toast.actionLabel}
-                </button>
+                </Button>
               )}
-              <button
-                type="button"
-                className="icon-btn"
-                style={{ color: "#94a3b8", width: 24, height: 24 }}
+              <Button
+                variant="icon"
+                style={{ width: 24, height: 24 }}
                 onClick={() => onDismiss(toast.id)}
                 aria-label={t("common.dismissNotice")}
               >
                 <Icon name="x" size={13} />
-              </button>
+              </Button>
             </div>
           </div>
 

@@ -1,3 +1,5 @@
+import { Input } from "../ui/input";
+import { Label } from "../ui/label";
 import { useI18n } from "../../i18n";
 import type { ProxySettings } from "../../types/settings";
 import { CustomSelect } from "../common/CustomSelect";
@@ -40,10 +42,9 @@ export function NetworkProxyFields({
               }
             />
           </div>
-          <label className="pcm-field">
+          <Label className="pcm-field">
             {t("networkProxy.address")}
-            <input
-              className="input"
+            <Input
               value={draft.proxyAddress}
               disabled={disabled || !custom}
               spellCheck={false}
@@ -56,7 +57,7 @@ export function NetworkProxyFields({
               }
               onChange={(e) => edit({ proxyAddress: e.target.value })}
             />
-          </label>
+          </Label>
         </div>
         <p className="text-xs text-muted">{t("networkProxy.customHint")}</p>
       </div>

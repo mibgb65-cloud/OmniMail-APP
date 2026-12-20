@@ -1,3 +1,4 @@
+import { Button } from "../ui/button";
 import * as MailService from "../../../bindings/omnimail/services/mailservice";
 import { useI18n } from "../../i18n";
 import { useApp } from "../../state/AppContext";
@@ -63,22 +64,19 @@ export function CalendarSourceMail({
         <p className="cal-source-snippet">{event.mailSnippet}</p>
       )}
       <div className="cal-source-actions">
-        <button
-          type="button"
-          className="btn btn-sm cal-open-mail-btn"
+        <Button
+          variant="base"
+          size="sm"
+          className="cal-open-mail-btn"
           onClick={openSource}
         >
           <Icon name="external" size={12} />
           <span className="truncate">{t("calendar.openMail")}</span>
-        </button>
+        </Button>
         {chat && (
-          <button
-            type="button"
-            className="btn btn-secondary btn-sm"
-            onClick={openChat}
-          >
+          <Button variant="secondary" size="sm" onClick={openChat}>
             <span className="truncate">{t("calendar.openChat")}</span>
-          </button>
+          </Button>
         )}
       </div>
     </section>

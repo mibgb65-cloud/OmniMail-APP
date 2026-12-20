@@ -33,7 +33,7 @@
   color: var(--text-ink);
   border: 1px solid var(--border-strong);
   background: var(--bg-card);
-  border-radius: 10px;
+  border-radius: var(--corner-10);
   padding: 8px 11px;
   width: 100%;
   min-width: 0;
@@ -95,7 +95,7 @@
   flex-direction: column;
   gap: 9px;
   padding: 11px 12px;
-  border-radius: 12px;
+  border-radius: var(--corner-12);
   background: var(--bg-surface);
   border: 1px solid var(--border-default);
 }

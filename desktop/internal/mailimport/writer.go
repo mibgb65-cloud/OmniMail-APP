@@ -47,7 +47,25 @@ func commitPreparedBatch(
 			out.failures = append(out.failures, FailedItem{Source: item.sourceLabel, Reason: item.err.Error()})
 			continue
 		}
+		target, unread := folder, unreadInt
+		if p := item.pst; p != nil {
+			target = p.id(accountID)
+			if err := p.recordFolder(tx, accountID); err != nil {
+				return out, err
+			}
+			if p.folder {
+				continue
+			}
+			if p.read {
+				unread = 0
+			}
+		}
 		if item.isDuplicate || dedup.CheckAndMark(item.rfcClean, item.rawSHA) {
+			if p := item.pst; p != nil {
+				if err := p.retry(tx, target); err != nil {
+					return out, err
+				}
+			}
 			out.skipped++
 			continue
 		}
@@ -56,9 +74,14 @@ func commitPreparedBatch(
 			out.failures = append(out.failures, FailedItem{Source: item.sourceLabel, Reason: "归并会话失败: " + err.Error()})
 			continue
 		}
-		if err := insertImportedRow(tx, accountID, tid, folder, unreadInt, item); err != nil {
+		if err := insertImportedRow(tx, accountID, tid, target, unread, item); err != nil {
 			out.failures = append(out.failures, FailedItem{Source: item.sourceLabel, Reason: "写入邮件失败: " + err.Error()})
 			continue
+		}
+		if p := item.pst; p != nil {
+			if _, err = tx.Exec(`INSERT INTO pst_messages(message_id,folder_id,fingerprint,job_id) VALUES(?,?,?,?)`, item.msgID, target, p.key, p.job); err != nil {
+				return out, err
+			}
 		}
 		labelIDs := labels.ResolveIDsInTx(tx, item.labelNames)
 		insertImportedAux(tx, item, labelIDs, nowMs)
@@ -110,13 +133,13 @@ func insertImportedRow(tx *sql.Tx, accountID, threadID, folder string, unreadInt
 	_, err := tx.Exec(`
 		INSERT INTO messages (
 			id, account_id, thread_id, remote_mailbox_id, remote_uid, rfc_message_id, in_reply_to, references_json,
-			folder, sender_name, sender_email, to_json, cc_json, subject, snippet, body_text, body_html_sanitized,
+			folder, sender_name, sender_email, to_json, cc_json, bcc_json, subject, snippet, body_text, body_html_sanitized,
 			raw_blob_sha256, raw_headers, sent_at, received_at, is_unread, is_starred, has_attachments,
 			has_remote_images, security_json, meeting_invite_json, size_bytes, remote_msg_id, remote_blob_id, remote_thread_id
-		) VALUES (?, ?, ?, '', 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, '', '', '')
+		) VALUES (?, ?, ?, '', 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, '', '', '')
 	`,
 		item.msgID, accountID, threadID, item.rfcClean, item.inReplyTo, item.refsJSON,
-		folder, item.parsed.Sender.Name, item.parsed.Sender.Email, item.toJSON, item.ccJSON,
+		folder, item.parsed.Sender.Name, item.parsed.Sender.Email, item.toJSON, item.ccJSON, item.bccJSON,
 		item.parsed.Subject, item.snippet, item.parsed.BodyText, item.sanitized,
 		item.rawSHA, item.parsed.RawHeaders, item.sentMs, item.recvMs, unreadInt, hasAtt,
 		hasRemote, item.securityJSON, item.meetingJSON, item.sizeBytes,

@@ -1,13 +1,15 @@
+import { Badge } from "../ui/badge";
+import { Button } from "../ui/button";
 import { useI18n } from "../../i18n";
 import type { ProviderCatalogItem, ProviderId } from "../../types/account";
 import { Icon } from "../common/Icon";
 import { ProviderIcon } from "../common/ProviderIcon";
 
-function resolveBadgeClass(tone: ProviderCatalogItem["badgeTone"]): string {
-  if (tone === "blue") return "pill pill-accent";
-  if (tone === "violet") return "pill pill-ai";
-  if (tone === "amber") return "pill pill-warning";
-  return "pill pill-neutral";
+function resolveBadgeVariant(tone: ProviderCatalogItem["badgeTone"]) {
+  if (tone === "blue") return "accent";
+  if (tone === "violet") return "ai";
+  if (tone === "amber") return "warning";
+  return "default";
 }
 
 export function ProviderOptionCard({
@@ -18,8 +20,8 @@ export function ProviderOptionCard({
   onSelect: (item: ProviderCatalogItem) => void;
 }) {
   return (
-    <button
-      type="button"
+    <Button
+      variant="plain"
       className="aam-provider-card"
       onClick={() => onSelect(item)}
     >
@@ -30,18 +32,21 @@ export function ProviderOptionCard({
           <span className="aam-card-sub truncate">{item.subtitle}</span>
         </div>
       </div>
-      <span className={`${resolveBadgeClass(item.badgeTone)} aam-card-badge`}>
+      <Badge
+        variant={resolveBadgeVariant(item.badgeTone)}
+        className="aam-card-badge"
+      >
         {item.badgeText}
-      </span>
-    </button>
+      </Badge>
+    </Button>
   );
 }
 
 export function CustomBalanceCard({ onClick }: { onClick: () => void }) {
   const { t } = useI18n();
   return (
-    <button
-      type="button"
+    <Button
+      variant="plain"
       className="aam-provider-card is-custom-balance"
       onClick={onClick}
     >
@@ -56,10 +61,10 @@ export function CustomBalanceCard({ onClick }: { onClick: () => void }) {
           </span>
         </div>
       </div>
-      <span className="pill pill-neutral aam-card-badge">
+      <Badge className="aam-card-badge">
         {t("onboarding.pickerCustomCardBadge")}
-      </span>
-    </button>
+      </Badge>
+    </Button>
   );
 }
 
@@ -83,20 +88,20 @@ export function EnterpriseExtraBanners({
           </span>
         </div>
         <div className="aam-ent-banner-actions">
-          <button
-            type="button"
-            className="btn btn-secondary btn-sm"
+          <Button
+            variant="secondary"
+            size="sm"
             onClick={() => onSelectOAuth("outlook")}
           >
             {t("onboarding.pickerEnterpriseM365Btn")}
-          </button>
-          <button
-            type="button"
-            className="btn btn-secondary btn-sm"
+          </Button>
+          <Button
+            variant="secondary"
+            size="sm"
             onClick={() => onSelectOAuth("gmail")}
           >
             {t("onboarding.pickerEnterpriseGwsBtn")}
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -112,14 +117,10 @@ export function EnterpriseExtraBanners({
             </span>
           </div>
         </div>
-        <button
-          type="button"
-          className="btn btn-secondary btn-sm"
-          onClick={onOpenManualImap}
-        >
+        <Button variant="secondary" size="sm" onClick={onOpenManualImap}>
           <span>{t("onboarding.pickerEnterpriseManualBtn")}</span>
           <Icon name="arrowRight" size={13} />
-        </button>
+        </Button>
       </div>
     </div>
   );

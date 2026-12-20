@@ -54,13 +54,16 @@
   opacity: 1;
 }
 
-.mail-list-scroll .fade-scroll-viewport {
+.mail-list-scroll .fade-scroll-viewport,
+.reader-scroll .fade-scroll-viewport {
   overflow-anchor: none;
 }
 
 .mail-list-scroll[data-return-pill="true"] .fade-scroll-content,
+.reader-scroll:where(:has(.thread-card + .thread-card[aria-current="true"]))
+  .fade-scroll-content,
 .reader-scroll[data-return-pill="true"] .fade-scroll-content {
-  /* 留出底部卡片、落款与附件区可完全滚到胶囊上方的空间。 */
+  /* 定位到会话末尾之前就要留出空间，避免回顶按钮遮住正文。 */
   padding-block-end: 56px;
 }
 
@@ -148,6 +151,7 @@
     display: none !important;
   }
 
+  .reader-scroll .fade-scroll-content,
   .reader-scroll[data-return-pill="true"] .fade-scroll-content {
     padding-block-end: 18px;
   }

@@ -65,6 +65,7 @@ type AiChatTurn struct {
 }
 
 type AskMailRequest struct {
+	AnalysisOnly           bool   `json:"analysisOnly,omitempty"`
 	RequestID              string `json:"requestId,omitempty"`
 	MailID                 string `json:"mailId"`
 	Question               string `json:"question"`

@@ -1,8 +1,9 @@
+import { Button } from "../../ui/button";
 import { useI18n } from "../../../i18n";
 import { useApp } from "../../../state/AppContext";
 
 export function McpHeaderStatusBadge() {
-  const { mcpStore } = useApp();
+  const { mcpStore, workspace } = useApp();
   const { t } = useI18n();
   const st = mcpStore.status;
 
@@ -19,10 +20,26 @@ export function McpHeaderStatusBadge() {
     label = t("mcp.badgeRunning");
   }
 
+  const pending = mcpStore.approvals?.[0];
   return (
-    <span className="mcp-status-badge" data-tone={tone}>
-      <span className="mcp-status-dot" aria-hidden="true" />
-      <span>{label}</span>
-    </span>
+    <>
+      <span className="mcp-status-badge" data-tone={tone}>
+        <span className="mcp-status-dot" aria-hidden="true" />
+        <span>{label}</span>
+      </span>
+      {pending && (
+        <Button
+          size="sm"
+          variant="ghost"
+          className="mcp-jump-approve-btn"
+          onClick={() => {
+            mcpStore.setFocusedApprovalId(pending.id);
+            workspace.setOverlay({ type: "none" });
+          }}
+        >
+          {t("mcp.goToApproveBtn")}
+        </Button>
+      )}
+    </>
   );
 }

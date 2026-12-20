@@ -39,10 +39,14 @@ export const mailCountsApi = {
     // 兼容并行绑定生成前后的 FolderCounts 结构，避免依赖尚未生成的 labels 字段类型
     const payload = res as {
       counts?: Record<string, number | undefined> | null;
+      otherFolderUnread?: Record<string, number | undefined> | null;
       labels?: Record<string, number | undefined> | null;
     };
     return {
-      folders: normalizeCountMap(payload.counts),
+      folders: {
+        ...normalizeCountMap(payload.otherFolderUnread),
+        ...normalizeCountMap(payload.counts),
+      },
       labels: normalizeCountMap(payload.labels),
     };
   },

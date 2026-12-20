@@ -87,7 +87,7 @@
 .cia-ai-mark {
   width: 22px;
   height: 22px;
-  border-radius: 7px;
+  border-radius: var(--corner-7);
   background: var(--brand-ai);
   color: #ffffff;
   font-size: 10.5px;
@@ -164,7 +164,7 @@
 .cia-stop-btn {
   height: 26px;
   padding: 0 10px;
-  border-radius: 7px;
+  border-radius: var(--corner-7);
   background: #fef2f2;
   border: 1px solid #fecaca;
   color: #dc2626;
@@ -188,7 +188,7 @@
 .cia-stop-square {
   width: 7px;
   height: 7px;
-  border-radius: 1.5px;
+  border-radius: 1var (--corner-5);
   background: currentColor;
 }
 

@@ -1,3 +1,4 @@
+import { Button } from "../ui/button";
 import { useState } from "react";
 import { useI18n } from "../../i18n";
 import {
@@ -111,14 +112,13 @@ export function ImapServerModal({ accountId }: { accountId: string }) {
       onClose={backToDetail}
       footer={
         <div className="row" style={{ marginLeft: "auto", gap: 8 }}>
-          <button
-            type="button"
-            className="btn btn-secondary"
+          <Button
+            variant="secondary"
             disabled={status === "loading" || status === "success"}
             onClick={backToDetail}
           >
             {t("common.cancel")}
-          </button>
+          </Button>
           <AsyncActionButton
             status={status}
             disabled={!imapHost.trim() || !smtpHost.trim()}

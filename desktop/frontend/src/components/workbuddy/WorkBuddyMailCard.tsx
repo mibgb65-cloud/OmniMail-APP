@@ -1,3 +1,4 @@
+import { Button } from "../ui/button";
 import { useI18n } from "../../i18n";
 import type {
   WorkBuddyDirection,
@@ -42,8 +43,8 @@ export function WorkBuddyMailCard({
         : "";
 
   return (
-    <button
-      type="button"
+    <Button
+      variant="plain"
       className={`mail-card wb-msg-card ${selected ? "selected" : ""} ${item.isRead ? "read" : ""}`}
       aria-pressed={selected}
       onClick={onSelect}
@@ -82,6 +83,6 @@ export function WorkBuddyMailCard({
           )}
         </div>
       </div>
-    </button>
+    </Button>
   );
 }

@@ -1,3 +1,4 @@
+import { Button } from "../ui/button";
 import { useI18n } from "../../i18n";
 import type {
   ConnectionTestReport,
@@ -46,14 +47,14 @@ export function ProxyProbeActions({
   return (
     <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
       {onConfigure && (
-        <button type="button" className="btn btn-primary" onClick={onConfigure}>
+        <Button onClick={onConfigure}>
           {t("networkProxy.configure")} <Icon name="arrowRight" size={14} />
-        </button>
+        </Button>
       )}
       {onOAuth && (
-        <button type="button" className="btn pcm-btn-back" onClick={onOAuth}>
+        <Button variant="base" className="pcm-btn-back" onClick={onOAuth}>
           {t("networkProxy.useOAuth")}
-        </button>
+        </Button>
       )}
     </div>
   );

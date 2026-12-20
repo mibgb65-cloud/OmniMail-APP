@@ -51,6 +51,13 @@ export function useReaderToolbarActions(
       onSelect: () => composeStore.openReplyCompose(mail, "reply", replyLock),
     },
     {
+      id: "reply-all",
+      icon: "users",
+      label: t("reader.replyAll"),
+      onSelect: () =>
+        composeStore.openReplyCompose(mail, "reply-all", replyLock),
+    },
+    {
       id: "forward",
       icon: "forward",
       label: t("reader.forward"),

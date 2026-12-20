@@ -1,3 +1,4 @@
+import { Button } from "../ui/button";
 import { useI18n } from "../../i18n";
 import { scrollViewportToTop } from "../../state/mailListArrivalPolicy";
 import { Icon } from "./Icon";
@@ -26,8 +27,8 @@ export function ScrollToTopPill({
   const resolvedAria = ariaLabel ?? resolvedLabel;
 
   return (
-    <button
-      type="button"
+    <Button
+      variant="plain"
       className={`scroll-to-top-pill${className ? ` ${className}` : ""}`}
       data-visible={visible}
       data-new-mail={accent}
@@ -39,6 +40,6 @@ export function ScrollToTopPill({
     >
       <Icon name="arrowUp" size={13} />
       {resolvedLabel}
-    </button>
+    </Button>
   );
 }

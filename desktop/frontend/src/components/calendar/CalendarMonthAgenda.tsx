@@ -1,3 +1,4 @@
+import { Button } from "../ui/button";
 import { useI18n } from "../../i18n";
 import { FadeScroll } from "../common/scroll-fade/FadeScroll";
 import { CalendarAgendaView } from "./CalendarAgendaView";
@@ -82,22 +83,24 @@ export function CalendarMonthAgenda({
                     {String(day.getDate()).padStart(2, "0")}
                   </span>
                   {onCreateSlot && (
-                    <button
-                      type="button"
+                    <Button
+                      variant="plain"
                       className="cal-cell-add-btn"
                       aria-label={t("calendar.newNote")}
                       onClick={() => onCreateSlot(day, 9)}
                     >
                       +
-                    </button>
+                    </Button>
                   )}
                 </header>
                 <div className="cal-month-events">
                   {shown.map((ev) => (
-                    <button
-                      type="button"
+                    <Button
+                      variant="plain"
                       key={eventKey(ev)}
                       className="cal-item cal-month-chip"
+                      data-done={Boolean(ev.completedAtMs)}
+                      title={ev.title}
                       data-status={eventStatus(ev)}
                       aria-pressed={selected === eventKey(ev)}
                       onClick={() => onPick(ev)}
@@ -105,9 +108,10 @@ export function CalendarMonthAgenda({
                       <strong className="truncate">
                         {ev.method === "CANCEL" &&
                           `[${t("calendar.cancelled")}] `}
+                        {ev.completedAtMs ? "✓ " : ""}
                         {ev.title}
                       </strong>
-                    </button>
+                    </Button>
                   ))}
                   {rest > 0 && (
                     <small className="cal-month-more">+{rest}</small>

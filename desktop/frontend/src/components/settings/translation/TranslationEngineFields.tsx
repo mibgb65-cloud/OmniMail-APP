@@ -1,3 +1,8 @@
+import { SettingDescription } from "../SettingDescription";
+import { SettingsGroup } from "../SettingsGroup";
+import { Button } from "../../ui/button";
+import { Input } from "../../ui/input";
+import { Label } from "../../ui/label";
 import { useState, type ReactNode } from "react";
 import { INITIAL_SETTINGS } from "../../../data/settingsDefaults";
 import { useI18n } from "../../../i18n";
@@ -59,23 +64,8 @@ export function TranslationEngineFields({
       className="settings-card"
       aria-label={t("settings.transEngineSection")}
     >
-      <div className="row translation-settings-heading">
-        <strong>{t("settings.transEngineSection")}</strong>
-        {!usesAI && (
-          <span className="pill pill-neutral">
-            {t("settings.transNoApiKeyBadge")}
-          </span>
-        )}
-      </div>
       <div className="settings-row">
-        <div className="translation-row-copy">
-          <div className="translation-row-title">
-            {t("settings.transProviderTitle")}
-          </div>
-          <div className="text-xs text-muted">
-            {t("settings.transProviderDesc")}
-          </div>
-        </div>
+        <SettingDescription heading={t("settings.transProviderTitle")} />
         <CustomSelect
           ariaLabel={t("settings.transProviderTitle")}
           disabled={saving}
@@ -96,92 +86,92 @@ export function TranslationEngineFields({
               ? t("settings.transUsingAiHint")
               : t("settings.transNeedAiHint")}
           </span>
-          <button
-            type="button"
-            className="btn btn-secondary btn-sm"
-            onClick={onOpenAi}
-          >
+          <Button variant="secondary" size="sm" onClick={onOpenAi}>
             {t("settings.transConfigureModelBtn")}
-          </button>
+          </Button>
         </div>
       ) : (
-        <form
-          className="translation-engine-form"
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (dirty && canSave && !saving)
-              void save({
-                translationEndpoint: endpoint.trim(),
-                translationTimeoutSec: seconds,
-              });
-          }}
+        <SettingsGroup
+          title={t("settings.advancedConnection")}
+          icon="sliders"
+          summary={dirty ? t("settings.unsavedSettings") : undefined}
         >
-          <div className="row-between">
-            <label htmlFor="translation-endpoint">
-              {t("settings.transEndpointUrl")}
-            </label>
-            <button
-              type="button"
-              className="btn btn-secondary btn-sm"
-              disabled={
-                saving ||
-                (endpoint === initial &&
-                  settings.translationEndpoint === initial)
-              }
-              onClick={() => {
-                setEndpoint(initial);
-                if (settings.translationEndpoint !== initial)
-                  void save({ translationEndpoint: initial });
-              }}
-            >
-              {t("settings.transResetDefaultEndpoint")}
-            </button>
-          </div>
-          <input
-            id="translation-endpoint"
-            className="input"
-            type="url"
-            value={endpoint}
-            maxLength={2048}
-            required
-            disabled={saving}
-            onChange={(e) => setEndpoint(e.target.value)}
-          />
-          <p className="text-xs text-muted translation-setting-note">
-            {t("settings.transEndpointNotePrefix")}
-            <code>
-              https://index-translate.bilibili.com/v1/chat/completions
-            </code>
-            {t("settings.transEndpointNoteSuffix")}
-          </p>
-          <label className="row-between">
-            <span>{t("settings.transTimeoutLabel")}</span>
-            <span className="row">
-              <input
-                className="input translation-timeout-input"
-                type="number"
-                min={1}
-                max={30}
-                step={1}
-                required
-                aria-label={t("settings.transTimeoutAria")}
-                value={timeout}
-                disabled={saving}
-                onChange={(e) => setTimeoutSec(e.target.value)}
-              />
-              <span className="text-xs text-muted">
-                {t("settings.transTimeoutSuffix")}
-              </span>
-            </span>
-          </label>
-          <button
-            type="submit"
-            className="btn btn-primary btn-sm translation-engine-save"
-            disabled={!dirty || !canSave || saving}
+          <form
+            className="translation-engine-form"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (dirty && canSave && !saving)
+                void save({
+                  translationEndpoint: endpoint.trim(),
+                  translationTimeoutSec: seconds,
+                });
+            }}
           >
-            {t("settings.transSaveEngineBtn")}
-          </button>
-        </form>
+            <div className="settings-row">
+              <Label htmlFor="translation-endpoint">
+                {t("settings.transEndpointUrl")}
+              </Label>
+              <Button
+                variant="secondary"
+                size="sm"
+                disabled={
+                  saving ||
+                  (endpoint === initial &&
+                    settings.translationEndpoint === initial)
+                }
+                onClick={() => {
+                  setEndpoint(initial);
+                  if (settings.translationEndpoint !== initial)
+                    void save({ translationEndpoint: initial });
+                }}
+              >
+                {t("settings.transResetDefaultEndpoint")}
+              </Button>
+            </div>
+            <Input
+              id="translation-endpoint"
+              type="url"
+              value={endpoint}
+              placeholder={initial}
+              maxLength={2048}
+              required
+              disabled={saving}
+              onChange={(e) => setEndpoint(e.target.value)}
+            />
+            <p className="text-xs text-muted translation-setting-note">
+              {t("settings.transEndpointHelp")}
+            </p>
+            <Label className="settings-row">
+              <span>{t("settings.transTimeoutLabel")}</span>
+              <span className="row">
+                <Input
+                  className="translation-timeout-input"
+                  type="number"
+                  min={1}
+                  max={30}
+                  step={1}
+                  required
+                  aria-label={t("settings.transTimeoutAria")}
+                  value={timeout}
+                  placeholder={String(INITIAL_SETTINGS.translationTimeoutSec)}
+                  disabled={saving}
+                  onChange={(e) => setTimeoutSec(e.target.value)}
+                />
+                <span className="text-xs text-muted">
+                  {t("settings.transTimeoutSuffix")}
+                </span>
+              </span>
+            </Label>
+            <Button
+              size="sm"
+              type="submit"
+              className="translation-engine-save"
+              disabled={!dirty || !canSave || saving}
+            >
+              {t("settings.transSaveEngineBtn")}
+            </Button>
+          </form>
+        </SettingsGroup>
       )}
       <TranslationConnectionTest
         key={`${settings.translationEnabled}|${settings.aiEnabled}|${settings.aiProvider}|${settings.aiModel}|${settings.aiBaseUrl}`}

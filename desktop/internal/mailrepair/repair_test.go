@@ -2,6 +2,7 @@ package mailrepair_test
 
 import (
 	"bytes"
+	"os"
 	"strings"
 	"testing"
 
@@ -93,7 +94,31 @@ func TestLegacyMailRepairFixesGarbledExmailAndNeteaseHTMLStyles(t *testing.T) {
 		t.Fatalf("expected repaired contact 腾讯企业邮箱 / 10000@exmail.weixin.qq.com, got %q / %q", cName, cEmail)
 	}
 
+	checkPending := func(want int) {
+		t.Helper()
+		var count int
+		err := db.QueryRow(`SELECT count(*) FROM pending_html_repairs WHERE message_id='msg-netease'`).Scan(&count)
+		if err != nil || count != want {
+			t.Fatal("历史邮件修复状态不符", count, err)
+		}
+	}
+	checkPending(1)
+	path, err := blobs.RawPath(rawSHA)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = os.Rename(path, path+".unavailable"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = search.GetThreadDetail(db, "msg-netease", true); err != nil {
+		t.Fatal(err)
+	}
+	checkPending(1)
+	if err = os.Rename(path+".unavailable", path); err != nil {
+		t.Fatal(err)
+	}
 	neteaseItem, err := search.GetThreadDetail(db, "msg-netease", true)
+	checkPending(0)
 	if err != nil {
 		t.Fatalf("GetThreadDetail netease failed: %v", err)
 	}

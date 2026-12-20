@@ -1,3 +1,4 @@
+import { Button } from "../ui/button";
 import { useState } from "react";
 import { useI18n } from "../../i18n";
 import { mailApi, parseBackendError } from "../../services/backendClient";
@@ -25,7 +26,7 @@ export function CalendarRsvpButtons({
 
   const activeRsvp = pending ?? event.rsvp;
   const labelFor = (status: (typeof responses)[number]) => {
-    if (compact) {
+    if (compact || activeRsvp !== status) {
       if (status === "accepted") return t("calendar.acceptShort");
       if (status === "declined") return t("calendar.declineShort");
       return t("calendar.tentative");
@@ -40,8 +41,8 @@ export function CalendarRsvpButtons({
       {responses.map((status) => {
         const active = activeRsvp === status;
         return (
-          <button
-            type="button"
+          <Button
+            variant="plain"
             key={status}
             disabled={Boolean(pending)}
             aria-pressed={active}
@@ -62,7 +63,7 @@ export function CalendarRsvpButtons({
             }}
           >
             {labelFor(status)}
-          </button>
+          </Button>
         );
       })}
     </div>

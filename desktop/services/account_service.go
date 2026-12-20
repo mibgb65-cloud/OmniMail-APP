@@ -17,13 +17,14 @@ import (
 )
 
 type AccountService struct {
-	mgr      *profilemgr.Manager
-	bus      *events.Bus
-	oauthMgr *oauth.Manager
-	tokenMgr *oauth.TokenManager
-	syncer   SyncDriver
-	outbox   *outbox.Scheduler
-	app      *application.App
+	directory *directorySync
+	mgr       *profilemgr.Manager
+	bus       *events.Bus
+	oauthMgr  *oauth.Manager
+	tokenMgr  *oauth.TokenManager
+	syncer    SyncDriver
+	outbox    *outbox.Scheduler
+	app       *application.App
 }
 
 func NewAccountService(mgr *profilemgr.Manager, bus *events.Bus, tm *oauth.TokenManager) *AccountService {
@@ -43,14 +44,6 @@ func AttachAccountRuntime(s *AccountService, app *application.App, driver SyncDr
 	if driver != nil {
 		s.syncer = driver
 	}
-}
-
-func (s *AccountService) ListProviderPresets() ([]mailproto.ProviderPreset, error) {
-	return mailproto.ListProviderPresets(), nil
-}
-
-func (s *AccountService) ResolveProviderByEmail(email string) (mailproto.ProviderPreset, error) {
-	return s.ResolveProviderWithProxy(email, config.AccountProxy{Mode: config.AccountProxyInherit})
 }
 
 func (s *AccountService) TestConnection(req accounts.ConnectRequest) (mailproto.ConnectionTestReport, error) {
@@ -104,6 +97,7 @@ func (s *AccountService) AddAccount(req accounts.ConnectRequest) (accounts.Email
 	if s.syncer != nil {
 		s.syncer.StartAccount(created.ID)
 	}
+	s.refreshDirectory(sess, created.ID)
 	return created, nil
 }
 
@@ -139,6 +133,9 @@ func (s *AccountService) UpdateAccount(req accounts.UpdateRequest) (accounts.Ema
 	if (req.Imap != nil || req.Smtp != nil || req.Secret != "") && s.syncer != nil {
 		s.syncer.StopAccount(updated.ID)
 		s.syncer.StartAccount(updated.ID)
+	}
+	if req.Imap != nil || req.Secret != "" {
+		s.refreshDirectory(sess, updated.ID)
 	}
 	return updated, nil
 }

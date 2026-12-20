@@ -2,61 +2,27 @@ import type { ThemeMode } from "../types/settings";
 import { resolveThemeOrigin } from "./themeStorage";
 
 export { persistLocalTheme, readInitialThemeState } from "./themeStorage";
-
-interface ViewTransitionHandle {
-  ready: Promise<void>;
-  finished: Promise<void>;
-  skipTransition?: () => void;
-}
-
-type ViewTransitionDoc = Document & {
-  startViewTransition?: (cb: () => void) => ViewTransitionHandle;
-};
-
-interface ActiveVtSession {
-  vt: ViewTransitionHandle | null;
-  fromTheme: ThemeMode;
-  toTheme: ThemeMode;
-  desiredTheme: ThemeMode;
-  anim: Animation | null;
-  keepAlive: Animation | null;
-  guardTimer: number;
-  finishGen: number;
-  settled: boolean;
-  onSettled: (finalTheme: ThemeMode) => void;
-}
+export {
+  cancelThemeTransition,
+  syncThemeDocument,
+} from "./themeTransitionState";
+import {
+  cleanupSession,
+  transitionState,
+  type ActiveVtSession,
+  type ViewTransitionDoc,
+} from "./themeTransitionState";
 
 const THEME_EASE = "cubic-bezier(0.36, 0, 0.2, 1)";
 const REDUCED_FADE_MS = 280;
 const SYNC_FALLBACK_MS = 320;
 
-let activeSession: ActiveVtSession | null = null;
-let syncCleanupTimer = 0;
-
 export function getEffectiveTheme(): ThemeMode {
-  if (activeSession && !activeSession.settled)
-    return activeSession.desiredTheme;
+  if (transitionState.active && !transitionState.active.settled)
+    return transitionState.active.desiredTheme;
   return document.documentElement.getAttribute("data-theme") === "dark"
     ? "dark"
     : "light";
-}
-
-function cleanupSession(session: ActiveVtSession, finalTheme: ThemeMode) {
-  if (session.settled) return;
-  session.settled = true;
-  if (activeSession === session) activeSession = null;
-  window.clearTimeout(session.guardTimer);
-  try {
-    session.anim?.cancel();
-    session.keepAlive?.cancel();
-  } catch {
-    // 忽略伪元素销毁竞态
-  }
-  const root = document.documentElement;
-  root.removeAttribute("data-vt-switching");
-  root.setAttribute("data-theme", finalTheme);
-  root.style.colorScheme = finalTheme;
-  session.onSettled(finalTheme);
 }
 
 function settleFromAnimFinish(session: ActiveVtSession) {
@@ -83,18 +49,18 @@ export function runThemeTransition(
   const root = document.documentElement;
 
   // 连续切换：直接原地反向正在运行的 GPU 动画，零重截屏、零丢帧
-  if (activeSession && !activeSession.settled) {
-    activeSession.onSettled = onSettled;
-    if (activeSession.desiredTheme === nextTheme) return;
-    activeSession.desiredTheme = nextTheme;
-    activeSession.finishGen += 1;
-    if (activeSession.anim) {
-      const wantForward = nextTheme === activeSession.toTheme;
-      const goingForward = activeSession.anim.playbackRate >= 0;
+  if (transitionState.active && !transitionState.active.settled) {
+    transitionState.active.onSettled = onSettled;
+    if (transitionState.active.desiredTheme === nextTheme) return;
+    transitionState.active.desiredTheme = nextTheme;
+    transitionState.active.finishGen += 1;
+    if (transitionState.active.anim) {
+      const wantForward = nextTheme === transitionState.active.toTheme;
+      const goingForward = transitionState.active.anim.playbackRate >= 0;
       if (wantForward !== goingForward) {
-        activeSession.anim.reverse();
-      } else if (activeSession.anim.playState === "finished") {
-        activeSession.anim.play();
+        transitionState.active.anim.reverse();
+      } else if (transitionState.active.anim.playState === "finished") {
+        transitionState.active.anim.play();
       }
     }
     return;
@@ -132,10 +98,11 @@ export function runThemeTransition(
       settled: false,
       onSettled,
     };
-    activeSession = session;
+    transitionState.active = session;
 
     try {
       const vt = doc.startViewTransition(() => {
+        if (session.settled) return;
         root.setAttribute("data-vt-switching", "true");
         root.setAttribute("data-theme", session.toTheme);
         root.style.colorScheme = session.toTheme;
@@ -189,12 +156,12 @@ export function runThemeTransition(
     }
   }
 
-  window.clearTimeout(syncCleanupTimer);
+  window.clearTimeout(transitionState.syncCleanupTimer);
   root.setAttribute("data-theme-sync", "true");
   root.setAttribute("data-theme", nextTheme);
   root.style.colorScheme = nextTheme;
   onSettled(nextTheme);
-  syncCleanupTimer = window.setTimeout(() => {
+  transitionState.syncCleanupTimer = window.setTimeout(() => {
     root.removeAttribute("data-theme-sync");
   }, SYNC_FALLBACK_MS + 40);
 }

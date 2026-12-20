@@ -17,6 +17,7 @@ import { useMailPages } from "./useMailPages";
 import { useMailReloadEffects } from "./useMailReloadEffects";
 import { useMailReaderEffects } from "./useMailReaderEffects";
 import { createMailScopeActions } from "./mailScopeActions";
+import { resolveMailTab } from "./unreadScope";
 
 export type { AdvancedSearchCriteria };
 
@@ -27,7 +28,8 @@ export function useMailStore(blockRemoteImages: boolean, listActive = true) {
   const [activeFolder, setActiveFolder] = useState<FolderId>("inbox");
   const [activeAccountId, setActiveAccountId] = useState<string | null>(null);
   const [activeLabelId, setActiveLabelId] = useState<string | null>(null);
-  const [filterTab, setFilterTab] = useState<MailFilterTab>("all");
+  const [tab, setFilterTab] = useState<MailFilterTab>("all");
+  const filterTab = resolveMailTab(tab, activeFolder, activeLabelId);
   const [searchQuery, setSearchQuery] = useState("");
   const [advSearch, setAdvSearch] =
     useState<AdvancedSearchCriteria>(EMPTY_ADV_SEARCH);
@@ -185,6 +187,7 @@ export function useMailStore(blockRemoteImages: boolean, listActive = true) {
     checkedIds,
     ...createMailScopeActions({
       setActiveFolder,
+      setFilterTab,
       setActiveAccountId,
       setActiveLabelId,
       setSearchQuery,

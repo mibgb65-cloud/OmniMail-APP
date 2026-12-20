@@ -1,0 +1,150 @@
+/* 白色工作区以控件本身标明当前选择、动作类型和按压反馈。 */
+:root {
+  --control-hover: #edf0f4;
+  --control-pressed: #d9e1ea;
+  --control-ink: #1d344f;
+  --nav-selected: #e9f1fc;
+  --nav-ink: #1b509d;
+  --ai-hover: #e7dcff;
+  --ai-press: #d9c8ff;
+  --danger-hover: #b91c1c;
+}
+:root[data-theme="dark"] {
+  --control-hover: #293446;
+  --control-pressed: #394961;
+  --control-ink: #e6edfa;
+  --nav-selected: #213655;
+  --nav-ink: #a8ceff;
+  --ai-hover: #3b315f;
+  --ai-press: #4d3c78;
+  --danger-hover: #ae242d;
+}
+:is(.sidebar-pane, .left-nav-drawer, .settings-nav) .nav-item.active,
+.icon-rail-btn.active {
+  background: var(--nav-selected);
+  color: var(--nav-ink);
+  border-color: transparent;
+}
+.mail-card.selected,
+.chat-conv-row.is-selected {
+  background: var(--bg-selected);
+  border-color: transparent;
+}
+.mail-card.selected .mail-card-subject,
+.chat-conv-row.is-selected .chat-conv-name {
+  color: var(--nav-ink);
+  font-weight: 650;
+}
+:is(
+    .sidebar-mini-btn,
+    .settings-group-toggle,
+    .mail-card,
+    .chat-conv-row,
+    .context-menu-item,
+    .nav-item,
+    .icon-rail-btn,
+    .filter-tab,
+    .custom-select-trigger,
+    .custom-select-option,
+    .chat-hover-icon-btn,
+    .compose-fmt-btn,
+    .chat-header-btn,
+    .btn-secondary,
+    .btn-ghost,
+    .icon-btn,
+    .btn-icon
+  ):hover:not(
+    :disabled,
+    .active,
+    .selected,
+    .is-selected,
+    .is-active,
+    .danger,
+    .win-ctrl-btn,
+    .btn-danger,
+    .win-close-btn
+  ) {
+  background-color: var(--control-hover);
+  color: var(--control-ink);
+  border-color: var(--border-strong);
+}
+:is(
+    .sidebar-mini-btn,
+    .settings-group-toggle,
+    .mail-card,
+    .chat-conv-row,
+    .context-menu-item,
+    .nav-item,
+    .icon-rail-btn,
+    .filter-tab,
+    .custom-select-trigger,
+    .custom-select-option,
+    .chat-hover-icon-btn,
+    .compose-fmt-btn,
+    .chat-header-btn,
+    .btn-secondary,
+    .btn-ghost,
+    .icon-btn,
+    .btn-icon
+  ):active:not(:disabled, .danger, .win-ctrl-btn, .win-close-btn, .btn-danger) {
+  background-color: var(--control-pressed);
+  color: var(--control-ink);
+}
+:is(
+    .btn-primary,
+    .async-action-btn[data-variant="primary"][data-status="idle"]
+  ):hover:not(:disabled) {
+  background-color: var(--action-hover);
+  color: var(--brand-primary-ink);
+  opacity: 1;
+}
+:is(
+    .btn-primary,
+    .async-action-btn[data-variant="primary"][data-status="idle"]
+  ):active:not(:disabled) {
+  background-color: var(--action-pressed);
+  color: var(--brand-primary-ink);
+}
+:is(.compose-cta, .icon-rail-compose):active:not(:disabled) {
+  background: var(--action-pressed);
+  color: var(--brand-primary-ink);
+}
+:is(.btn-ai, .ai-privacy-pill):hover:not(:disabled) {
+  background: var(--ai-hover);
+  color: var(--brand-ai);
+  border-color: var(--border-ai);
+}
+:is(.btn-ai, .ai-privacy-pill):active:not(:disabled) {
+  background: var(--ai-press);
+  color: var(--brand-ai);
+}
+:is(
+    .btn-danger,
+    .btn-danger-soft,
+    .async-action-btn[data-variant="danger"][data-status="idle"],
+    .context-menu-item.danger
+  ):hover:not(:disabled) {
+  background-color: var(--danger-hover);
+  border-color: var(--danger-hover);
+  color: white;
+}
+:is(.btn-danger, .btn-danger-soft, .context-menu-item.danger):active:not(
+    :disabled
+  ) {
+  background-color: #941619;
+  color: white;
+}
+:is(
+  .filter-tab.active,
+  .sidebar-mini-btn.active,
+  .custom-select-option.selected,
+  .compose-fmt-btn.active,
+  .chat-hover-icon-btn.is-active
+) {
+  background-color: var(--nav-selected);
+  color: var(--nav-ink);
+}
+:is(button, [role="button"]):focus-visible {
+  outline: 2px solid var(--brand-accent);
+  outline-offset: 1px;
+}

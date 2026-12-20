@@ -13,33 +13,35 @@
   --sse-warn-bg: #fffbeb;
   color-scheme: light;
 
-  --bg-canvas: #eff2f6;
+  --bg-canvas: #f7f7f6;
   --bg-card: #ffffff;
-  --bg-surface: #f7f9fc;
-  --bg-subtle: #eaeff5;
-  --bg-selected: #edf3ff;
+  --bg-surface: #f8f9fa;
+  --bg-subtle: #eff1f3;
+  --bg-selected: #eaf2ff;
   --bg-nav-active: #ffffff;
-  --bg-ai-surface: #f5f6ff;
-  --bg-ai-subtle: #eaedff;
+  --bg-ai-surface: #faf8ff;
+  --bg-ai-subtle: #f0ebff;
 
-  --border-default: #e2e7f0;
-  --border-strong: #cbd5e1;
-  --border-selected: #93c5fd;
-  --border-ai: #d6dafc;
+  --border-default: #e5e7eb;
+  --border-strong: #cfd4dc;
+  --border-selected: #a8c5f2;
+  --border-ai: #e1d8fa;
 
-  --text-ink: #0f172a;
-  --text-body: #334155;
-  --text-secondary: #526075;
-  --text-muted: #5e6b7e;
+  --text-ink: #1b2029;
+  --text-body: #343b47;
+  --text-secondary: #505966;
+  --text-muted: #646d79;
 
-  --brand-primary: #141e2e;
+  --brand-primary: #2563eb;
   --brand-primary-ink: #ffffff;
-  --brand-accent: #2563eb;
-  --brand-ai: #4f46e5;
-  --compose-cta-bg: #141e2e;
-  --compose-cta-hover: #1e293b;
-  --compose-cta-border: transparent;
-  --compose-cta-ink: #ffffff;
+  --action-hover: #1d4ed8;
+  --action-pressed: #1e40af;
+  --brand-accent: #225bb2;
+  --brand-ai: #6943bc;
+  --compose-cta-bg: #dbeafe;
+  --compose-cta-hover: #c8dfff;
+  --compose-cta-border: #c1d9fc;
+  --compose-cta-ink: #174ea6;
   --compose-cta-focus-ring: rgba(37, 99, 235, 0.28);
   --status-success: #15803d;
   --status-success-bg: #ecfdf3;
@@ -58,8 +60,8 @@
   --tag-imap-fg: #334155;
   /* 自定义下拉、右键菜单与 Tooltip 令牌 */
   --bg-popover: #ffffff;
-  --border-popover: #e2e7f0;
-  --bg-popover-hover: #f1f5f9;
+  --border-popover: #e2e5ea;
+  --bg-popover-hover: #f1f3f6;
   --shadow-popover: 0 14px 32px rgba(15, 23, 42, 0.14);
   --tooltip-bg: #141e2e;
   --tooltip-border: rgba(255, 255, 255, 0.08);
@@ -83,9 +85,9 @@
   --space-md: 12px;
   --space-lg: 16px;
   --space-xl: 24px;
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 16px;
+  --radius-sm: var(--corner-8);
+  --radius-md: var(--corner-12);
+  --radius-lg: var(--corner-16);
   --radius-pill: 999px;
 
   /* Motion & Transitions 动效时长与贝塞尔曲线 */
@@ -148,8 +150,6 @@
   --text-secondary: #94a3b8;
   --text-muted: #8292a8;
 
-  --brand-primary: #f1f5f9;
-  --brand-primary-ink: #0f172a;
   --brand-accent: #60a5fa;
   --brand-ai: #818cf8;
   --compose-cta-bg: #1d4ed8;

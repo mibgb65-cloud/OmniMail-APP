@@ -11,7 +11,7 @@
 
 .omni-shimmer-bar {
   display: inline-block;
-  border-radius: 5px;
+  border-radius: var(--corner-5);
   background: linear-gradient(
     90deg,
     var(--shimmer-base) 0%,
@@ -52,7 +52,7 @@
 .mail-skel-pill {
   width: 54px;
   height: 18px;
-  border-radius: 5px;
+  border-radius: var(--corner-5);
 }
 
 .mail-skel-badge {

@@ -119,6 +119,21 @@ export function attachOverlayScrollbarInteraction(
     endDrag();
   };
 
+  // 轨道与视口是兄弟节点，指针停在滑块上时将纵向滚轮交给所属视口。
+  const onTrackWheel = (event: WheelEvent) => {
+    if (event.ctrlKey || event.shiftKey || !event.deltaY || !event.cancelable)
+      return;
+    const unit =
+      event.deltaMode === WheelEvent.DOM_DELTA_PAGE
+        ? viewport.clientHeight
+        : event.deltaMode === WheelEvent.DOM_DELTA_LINE
+          ? 16
+          : 1;
+    const before = viewport.scrollTop;
+    viewport.scrollTop += event.deltaY * unit;
+    if (viewport.scrollTop !== before) event.preventDefault();
+  };
+
   const onTrackPointerDown = (e: PointerEvent) => {
     if (e.button !== 0 || e.target !== track) return;
     const trackHeight = getTrackHeight();
@@ -136,6 +151,7 @@ export function attachOverlayScrollbarInteraction(
     notifyScrollActivity();
   };
 
+  track.addEventListener("wheel", onTrackWheel, { passive: false });
   track.addEventListener("pointerenter", onTrackEnter);
   track.addEventListener("pointerleave", onTrackLeave);
   track.addEventListener("pointerdown", onTrackPointerDown);
@@ -143,6 +159,7 @@ export function attachOverlayScrollbarInteraction(
   thumb.addEventListener("pointermove", onThumbPointerMove);
   thumb.addEventListener("pointerup", onThumbPointerUp);
   thumb.addEventListener("pointercancel", onThumbPointerUp);
+  thumb.addEventListener("lostpointercapture", onThumbPointerUp);
 
   return {
     notifyScrollActivity,
@@ -150,6 +167,7 @@ export function attachOverlayScrollbarInteraction(
       clearHideTimer();
       endDrag();
       setVisible(false);
+      track.removeEventListener("wheel", onTrackWheel);
       track.removeEventListener("pointerenter", onTrackEnter);
       track.removeEventListener("pointerleave", onTrackLeave);
       track.removeEventListener("pointerdown", onTrackPointerDown);
@@ -157,6 +175,7 @@ export function attachOverlayScrollbarInteraction(
       thumb.removeEventListener("pointermove", onThumbPointerMove);
       thumb.removeEventListener("pointerup", onThumbPointerUp);
       thumb.removeEventListener("pointercancel", onThumbPointerUp);
+      thumb.removeEventListener("lostpointercapture", onThumbPointerUp);
     },
   };
 }

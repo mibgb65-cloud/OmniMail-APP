@@ -1,3 +1,4 @@
+import { Textarea } from "../../ui/textarea";
 import {
   useImperativeHandle,
   useLayoutEffect,
@@ -42,7 +43,7 @@ export function FadeTextarea({
       ref={host}
       style={{ "--scroll-fade-surface": `var(${surface})` } as CSSProperties}
     >
-      <textarea {...textareaProps} ref={viewport} />
+      <Textarea {...textareaProps} ref={viewport} />
     </div>
   );
 }

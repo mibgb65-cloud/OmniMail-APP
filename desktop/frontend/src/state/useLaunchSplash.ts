@@ -52,7 +52,6 @@ export function useLaunchSplash(input: number | LaunchSplashParams) {
   const [minHoldDone, setMinHoldDone] = useState(false);
   const [forceRelease, setForceRelease] = useState(false);
   const [exitDone, setExitDone] = useState(() => boot.skip);
-  const [progress, setProgress] = useState(0.22);
   const [isSlowLoad, setIsSlowLoad] = useState(false);
   const [stageIndex, setStageIndex] = useState<0 | 1 | 2>(0);
 
@@ -99,12 +98,6 @@ export function useLaunchSplash(input: number | LaunchSplashParams) {
   useEffect(() => {
     if (boot.skip || !visibleStarted || exitDone) return;
     let cancelled = false;
-    const t1 = window.setTimeout(() => {
-      if (!cancelled) setProgress(0.58);
-    }, 240);
-    const t2 = window.setTimeout(() => {
-      if (!cancelled) setProgress(0.84);
-    }, 540);
     const slowTimer = window.setTimeout(() => {
       if (!cancelled) {
         setIsSlowLoad(true);
@@ -124,8 +117,6 @@ export function useLaunchSplash(input: number | LaunchSplashParams) {
 
     return () => {
       cancelled = true;
-      window.clearTimeout(t1);
-      window.clearTimeout(t2);
       window.clearTimeout(slowTimer);
       window.clearTimeout(stageThreeTimer);
       window.clearTimeout(maxWaitTimer);
@@ -166,7 +157,6 @@ export function useLaunchSplash(input: number | LaunchSplashParams) {
 
   return {
     phase,
-    progress: phase === "exiting" || phase === "done" ? 1 : progress,
     isSlowLoad,
     statusText: statusMessages[stageIndex],
     workspaceSplashState,

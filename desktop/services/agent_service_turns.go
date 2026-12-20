@@ -2,7 +2,6 @@ package services
 
 import (
 	"context"
-	"errors"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -10,7 +9,7 @@ import (
 	"omnimail/internal/agentharness"
 	"omnimail/internal/apperr"
 	"omnimail/internal/config"
-	"omnimail/internal/profilemgr"
+	"omnimail/internal/mcpserver"
 )
 
 func (s *AgentService) ListSessions(engine string) ([]agentharness.AgentSessionDTO, error) {
@@ -47,6 +46,11 @@ func (s *AgentService) DeleteSession(sessionID string) error {
 	if err != nil {
 		return err
 	}
+	s.submitMu.Lock()
+	defer s.submitMu.Unlock()
+	if s.sessionBusy(sessionID) || s.maintenance[sessionID] {
+		return apperr.New(apperr.CodeInvalidInput, "请先停止当前任务")
+	}
 	s.clearSessionGrants(sess.Meta.ID, sessionID)
 	return agentharness.DeleteSession(sess.DB, sessionID)
 }
@@ -58,12 +62,18 @@ func (s *AgentService) CancelTurn(turnID string) error {
 	}
 	s.mu.Lock()
 	cancel, ok := s.turnCancels[id]
-	if ok {
-		delete(s.turnCancels, id)
-	}
+	done := s.controls[id].done
+
 	s.mu.Unlock()
 	if ok {
 		cancel()
+		if done != nil {
+			select {
+			case <-done:
+			case <-time.After(5 * time.Second):
+				return apperr.New(apperr.CodeInvalidInput, "正在等待智能体结束任务")
+			}
+		}
 	}
 	return nil
 }
@@ -91,6 +101,15 @@ func (s *AgentService) SendTurn(ctx context.Context, req SendAgentTurnRequest) (
 	if err != nil {
 		return SendAgentTurnResponse{}, err
 	}
+	s.submitMu.Lock()
+	defer s.submitMu.Unlock()
+	if !agentharness.ValidEffort(req.Effort) || (req.Effort != "" && req.Engine != "codex") {
+		return SendAgentTurnResponse{}, apperr.New(apperr.CodeInvalidInput, "无效的推理强度")
+	}
+	req.SessionID = strings.TrimSpace(req.SessionID)
+	if s.sessionBusy(req.SessionID) || s.maintenance[req.SessionID] {
+		return SendAgentTurnResponse{}, apperr.New(apperr.CodeInvalidInput, "本次会话已有运行中的任务")
+	}
 	prompt := strings.TrimSpace(req.Prompt)
 	if prompt == "" || utf8.RuneCountInString(prompt) > 16000 {
 		return SendAgentTurnResponse{}, apperr.New(apperr.CodeInvalidInput, "请输入 1~16000 字符的指令")
@@ -105,81 +124,62 @@ func (s *AgentService) SendTurn(ctx context.Context, req SendAgentTurnRequest) (
 	if err != nil {
 		return SendAgentTurnResponse{}, err
 	}
-	if req.WorkspaceContext != nil && s.mcpMgr != nil {
-		s.mcpMgr.SyncWorkspaceContext(sess.Meta.ID, *req.WorkspaceContext)
+	if req.PinWorkspace && req.WorkspaceContext == nil {
+		return SendAgentTurnResponse{}, apperr.New(apperr.CodeInvalidInput, "排队任务缺少工作区选中项")
+	}
+	if req.WorkspaceContext != nil {
+		if req.WorkspaceContext.ProfileID != "" && req.WorkspaceContext.ProfileID != sess.Meta.ID {
+			return SendAgentTurnResponse{}, apperr.New(apperr.CodeMcpProfileInactive, "资料所属工作空间已切换")
+		}
+		if err := req.WorkspaceContext.Validate(); err != nil {
+			return SendAgentTurnResponse{}, err
+		}
+		if !req.PinWorkspace && len(req.WorkspaceContext.References) == 0 && s.mcpMgr != nil {
+			s.mcpMgr.SyncWorkspaceContext(sess.Meta.ID, *req.WorkspaceContext)
+		}
 	}
 	agSess, err := ensureAgentSessionForTurn(sess, req.SessionID, eng, prompt, settings.AgentKnowledgeDir)
 	if err != nil {
 		return SendAgentTurnResponse{}, err
 	}
-	for _, oldID := range agentharness.InterruptRunningTurnsInSession(sess.DB, agSess.ID) {
-		_ = s.CancelTurn(oldID)
-	}
 
 	skillID, skillPrompt := resolveSkillInstruction(settings.AgentKnowledgeDir, req.SkillID, prompt)
-	userTurn, err := agentharness.InsertTurn(sess.DB, agentharness.AgentTurnDTO{
-		SessionID: agSess.ID, Role: "user", SkillID: skillID, Content: prompt, Status: "completed",
-	})
+	if eng == "codex" && strings.HasPrefix(req.SkillID, "codex:") {
+		name := strings.TrimPrefix(req.SkillID, "codex:")
+		if len(name) > 128 || name == "" || strings.ContainsAny(name, "/\\ \t\r\n$") {
+			return SendAgentTurnResponse{}, apperr.New(apperr.CodeInvalidInput, "技能名称无效")
+		}
+		skillID, skillPrompt = req.SkillID, ""
+		prompt = strings.TrimSpace("$" + name + " " + strings.TrimPrefix(prompt, "/"+req.SkillID))
+	}
+	userTurn, asstTurn, err := agentharness.BeginTurn(sess.DB, agSess.ID, skillID, prompt)
 	if err != nil {
 		return SendAgentTurnResponse{}, err
 	}
-	asstTurn, err := agentharness.InsertTurn(sess.DB, agentharness.AgentTurnDTO{
-		SessionID: agSess.ID, Role: "assistant", SkillID: skillID, Content: "", Status: "running",
-	})
-	if err != nil {
-		return SendAgentTurnResponse{}, err
+	if req.WorkspaceContext != nil {
+		prompt = mcpserver.PromptWithReferences(prompt, req.WorkspaceContext.References)
 	}
-
-	go s.executeTurnAsync(sess, drv, agSess, asstTurn.ID, modelID, prompt, skillID, skillPrompt, settings)
+	turnCtx, cancel := context.WithCancel(sess.Ctx)
+	s.trackTurn(sess.Meta.ID, agSess.ID, asstTurn.ID, cancel)
+	go s.executeTurnAsync(turnCtx, cancel, sess, drv, agSess, asstTurn.ID, modelID, req.Effort, prompt, skillID, skillPrompt, settings, req.WorkspaceContext)
 	return SendAgentTurnResponse{Session: agSess, UserTurn: userTurn, AssistantTurn: asstTurn}, nil
 }
 
-func (s *AgentService) executeTurnAsync(
-	sess *profilemgr.Session, drv agentharness.Driver, agSess agentharness.AgentSessionDTO,
-	turnID, modelID, prompt, skillID, skillPrompt string, settings config.AppSettings,
-) {
-	started := time.Now()
-	turnCtx, cancel := context.WithCancel(sess.Ctx)
+func (s *AgentService) trackTurn(profileID, sessionID, turnID string, cancel context.CancelFunc) {
 	s.mu.Lock()
+	defer s.mu.Unlock()
 	s.turnCancels[turnID] = cancel
+	s.controls[turnID] = turnControl{done: make(chan struct{}), profileID: profileID, sessionID: sessionID}
 	s.traceBufs[turnID] = []agentharness.ToolTraceItem{}
-	s.mu.Unlock()
-	defer func() {
-		cancel()
-		s.mu.Lock()
-		delete(s.turnCancels, turnID)
-		delete(s.traceBufs, turnID)
-		s.mu.Unlock()
-	}()
+}
 
-	endpointURL, bearerToken, _, revoke, lErr := s.mcpMgr.IssueInternalAgentTurnLease(sess, drv.ID(), agSess.ID, turnID)
-	if lErr != nil {
-		_ = agentharness.UpdateTurnOutcome(sess.DB, turnID, "", "", nil, "failed")
-		s.emitTurnDelta(sess.Meta.ID, agSess.ID, turnID, drv.ID(), "failed", "", "", "", lErr.Error(), 0)
-		return
+func (s *AgentService) sessionBusy(sessionID string) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for _, c := range s.controls {
+		if c.sessionID == sessionID {
+			return true
+		}
 	}
-	defer revoke()
-
-	sink := &serviceTurnSink{svc: s, profileID: sess.Meta.ID, sessionID: agSess.ID, turnID: turnID, engine: drv.ID()}
-	s.emitTurnDelta(sess.Meta.ID, agSess.ID, turnID, drv.ID(), "running", "", "", "", "", 0)
-
-	outcome, runErr := drv.RunTurn(turnCtx, agentharness.TurnRequest{
-		SessionID: agSess.ID, TurnID: turnID, RemoteSessionID: agSess.RemoteSessionID, Model: modelID,
-		Prompt: prompt, SkillID: skillID, SkillPrompt: skillPrompt,
-		CredentialMode: settings.AgentCredentialMode, ProfileDir: sess.ProfileDir,
-		KnowledgeDir: settings.AgentKnowledgeDir, McpEndpointURL: endpointURL, McpBearerToken: bearerToken,
-	}, sink)
-
-	traces := s.mergeRecordedTraces(turnID, outcome.ToolTraces)
-	status, errMsg := "completed", ""
-	if errors.Is(runErr, agentharness.ErrInterrupted) || outcome.Interrupted {
-		status = "interrupted"
-	} else if runErr != nil {
-		status, errMsg = "failed", runErr.Error()
-	}
-	if outcome.RemoteSessionID != "" && outcome.RemoteSessionID != agSess.RemoteSessionID {
-		_ = agentharness.UpdateSessionMeta(sess.DB, agSess.ID, agSess.Title, outcome.RemoteSessionID, settings.AgentKnowledgeDir)
-	}
-	_ = agentharness.UpdateTurnOutcome(sess.DB, turnID, outcome.Content, outcome.Reasoning, traces, status)
-	s.emitTurnDelta(sess.Meta.ID, agSess.ID, turnID, drv.ID(), status, "", "", outcome.RemoteSessionID, errMsg, time.Since(started).Milliseconds())
+	return false
 }

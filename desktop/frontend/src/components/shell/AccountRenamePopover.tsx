@@ -1,3 +1,5 @@
+import { Button } from "../ui/button";
+import { Input } from "../ui/input";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useI18n } from "../../i18n";
@@ -120,9 +122,9 @@ export function AccountRenamePopover({
       </div>
 
       <div className="pcm-name-input-wrap">
-        <input
+        <Input
           ref={inputRef}
-          className="input pcm-name-input"
+          className="pcm-name-input"
           maxLength={ACCOUNT_NAME_MAX_LEN}
           value={draft}
           onChange={(e) =>
@@ -143,9 +145,9 @@ export function AccountRenamePopover({
 
       <div className="pcm-quick-chips">
         {suggestions.map((chip) => (
-          <button
+          <Button
+            variant="plain"
             key={chip}
-            type="button"
             className={`pcm-quick-chip ${draft.trim() === chip ? "is-active" : ""}`}
             onClick={() => {
               setDraft(chip);
@@ -153,13 +155,13 @@ export function AccountRenamePopover({
             }}
           >
             {chip}
-          </button>
+          </Button>
         ))}
       </div>
 
       <div className="arp-footer">
-        <button
-          type="button"
+        <Button
+          variant="plain"
           className="arp-reset-btn"
           onClick={() => {
             setDraft(defaultConcise);
@@ -167,23 +169,14 @@ export function AccountRenamePopover({
           }}
         >
           {t("sidebar.renameResetDefault")}
-        </button>
+        </Button>
         <div className="arp-actions">
-          <button
-            type="button"
-            className="btn btn-secondary btn-sm"
-            onClick={onClose}
-          >
+          <Button variant="secondary" size="sm" onClick={onClose}>
             {t("common.cancel")}
-          </button>
-          <button
-            type="button"
-            className="btn btn-primary btn-sm"
-            disabled={saving}
-            onClick={() => void handleSave()}
-          >
+          </Button>
+          <Button size="sm" disabled={saving} onClick={() => void handleSave()}>
             {t("common.save")}
-          </button>
+          </Button>
         </div>
       </div>
     </div>,

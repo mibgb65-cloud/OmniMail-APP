@@ -1,0 +1,30 @@
+.quick-result strong {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.quick-result {
+  display: grid;
+  gap: 10px;
+  color: var(--text-body);
+  font-size: var(--ui-text-md);
+  min-width: 0;
+}
+.quick-result strong {
+  color: var(--status-success);
+}
+.quick-result .mcp-code-block {
+  overflow: auto;
+  max-height: 170px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.quick-error {
+  color: var(--status-danger);
+  font-size: var(--ui-text-md);
+  overflow-wrap: anywhere;
+}
+.quick-scopes .checkbox-row[data-disabled="true"] > span {
+  opacity: 1;
+  color: var(--text-secondary);
+}

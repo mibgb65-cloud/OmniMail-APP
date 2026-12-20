@@ -1,58 +1,49 @@
 import type { addAccountPicker as zhPicker } from "../zh/addAccountPicker.ts";
 
 export const addAccountPicker: typeof zhPicker = {
-  pickerPresetBadge: "{count} Presets · Auto MX Detection",
-  pickerSubtitle:
-    "Choose your email provider · Credentials encrypted locally via DPAPI in this workspace",
-  pickerFooterNote:
-    "Smooth same-frame transition with customizable sidebar display names.",
   pickerManualBtn: "Manual IMAP / SMTP",
 
   pickerCategoryHeading: "Categories",
   pickerCatAll: "All Providers",
-  pickerCatAgent: "AI Agent Mail",
+  pickerCatAgent: "Agent mail",
   pickerCatStandard: "Personal & Standard",
   pickerCatEnterprise: "Enterprise Mail",
 
-  pickerAuthModesHeading: "Supported Auth",
+  pickerAuthModesHeading: "Sign-in options",
   pickerModeOAuth: "OAuth 2.0",
   pickerModeAuthCode: "Client App Password",
-  pickerModeMxProbe: "MX Auto-Detect",
-  pickerModeAgentGateway: "Native Agent Gateway",
+  pickerModeMxProbe: "Domain detection",
+  pickerModeAgentGateway: "Agent mail",
 
   pickerManualCardTitle: "Manual IMAP / SMTP",
-  pickerManualCardSub: "Self-hosted / Coremail / Huawei Cloud · Custom naming",
-  pickerVaultFootnote:
-    "All tokens stay encrypted in local secrets.vault and never touch disk in plaintext.",
+  pickerManualCardSub: "For self-hosted and other work accounts",
+  pickerVaultFootnote: "Sign-in information is encrypted in this workspace.",
 
-  pickerSearchPlaceholder:
-    "Search enterprise mail, custom domain, provider, or host…",
+  pickerSearchPlaceholder: "Search providers, domains or servers",
   pickerSearchAria: "Search mail providers",
   pickerClearSearchAria: "Clear search query",
-  pickerSummaryCount: "{category} · {count} built-in presets",
+  pickerSummaryCount: "{category} · {count} providers",
 
-  pickerGroupAgentHint: "Built-in native protocol · Zero external CLI",
-  pickerGroupStandardHint: "Full IMAP / SMTP sync with concise labels",
+  pickerGroupAgentHint: "Sign in from OmniMail",
+  pickerGroupStandardHint: "Receive mail via IMAP and send via SMTP",
   pickerGroupEnterpriseHint:
-    "Auto-matches custom enterprise domains via MX with custom naming",
+    "Find server settings from your work email address",
 
-  pickerCustomCardTitle: "Custom Mailbox",
-  pickerCustomCardSub: "Configure IMAP / SMTP host and ports manually",
+  pickerCustomCardTitle: "Other accounts",
+  pickerCustomCardSub: "Enter server addresses and ports",
   pickerCustomCardBadge: "Standard",
 
   pickerEnterpriseOAuthTitle: "Microsoft 365 & Google Workspace Enterprise",
   pickerEnterpriseOAuthSub:
-    "Supports custom domain OAuth 2.0 modern auth directly via your system browser.",
+    "Sign in to your work account in a browser and grant access.",
   pickerEnterpriseM365Btn: "Microsoft 365",
   pickerEnterpriseGwsBtn: "Google Workspace",
-  pickerEnterpriseManualTitle:
-    "Self-Hosted / Coremail / Huawei Cloud / Other Enterprise",
+  pickerEnterpriseManualTitle: "Other work accounts",
   pickerEnterpriseManualSub:
-    "Auto-probes MX & DNS SRV, supports custom sidebar names and TLS cert pinning",
+    "Enter your email address to find the server settings.",
   pickerEnterpriseManualBtn: "Configure",
 
   pickerEmptyTitle: "No Matching Providers",
-  pickerEmptyDesc:
-    "Try a different keyword, or configure IMAP / SMTP server settings manually.",
+  pickerEmptyDesc: "Try another keyword or set up IMAP / SMTP manually.",
   pickerClearSearchBtn: "Clear Search",
 };

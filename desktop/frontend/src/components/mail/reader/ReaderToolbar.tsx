@@ -1,12 +1,11 @@
+import { Button } from "../../ui/button";
 import { useCallback, useRef, useState } from "react";
 import { useI18n } from "../../../i18n";
-import { useApp } from "../../../state/AppContext";
 import type { MailItem } from "../../../types/mail";
 import type { DarkHtmlMode } from "../../../types/settings";
 import { Icon } from "../../common/Icon";
 import { Tooltip } from "../../common/Tooltip";
 import { LabelPickerPopover } from "../LabelPickerPopover";
-import { ReaderTranslateButton } from "../translation/ReaderTranslateButton";
 import { HtmlThemeModeToggle } from "./HtmlThemeModeToggle";
 import { ReaderMoreMenu } from "./ReaderMoreMenu";
 import { getReaderToolbarSlotStyles } from "./readerToolbarLayout";
@@ -39,7 +38,6 @@ export function ReaderToolbar({
   onNavigate: (delta: -1 | 1) => void;
 }) {
   const { lang, t } = useI18n();
-  const { workspace, aiStore } = useApp();
   const reservedToggleWidth = showHtmlThemeToggle
     ? lang === "en-US"
       ? 206
@@ -59,7 +57,6 @@ export function ReaderToolbar({
   );
   useReaderLabelShortcut(labelBtnRef, moreBtnRef, ref, toggleAnchor);
 
-  const aiLabel = t(aiStore.aiOpen ? "reader.hideAi" : "reader.showAi");
   const deleteTip = t(
     mail.folder === "trash"
       ? "reader.permanentDeleteTip"
@@ -76,19 +73,20 @@ export function ReaderToolbar({
       style={getReaderToolbarSlotStyles(lang)}
       data-scrolled={scrolled}
       data-tool-density={layout.density}
-      data-ai-label={layout.aiLabel}
     >
       <div className="reader-toolbar-group">
         {visibleActions.map((act) => {
           const isLabel = act.id === "label";
           const isOpen = isLabel && labelAnchor !== null;
           return (
-            <button
+            <Button
+              variant="secondary"
+              size="sm"
               key={act.id}
+              data-action={act.id}
               ref={isLabel ? labelBtnRef : undefined}
-              type="button"
               aria-expanded={isLabel ? isOpen : undefined}
-              className={`btn btn-sm btn-secondary reader-act-btn${isOpen ? " is-label-open" : ""}`}
+              className={`reader-act-btn${isOpen ? " is-label-open" : ""}`}
               aria-label={act.label}
               title={layout.density === "icons" ? act.label : undefined}
               onMouseDown={isLabel ? (e) => e.stopPropagation() : undefined}
@@ -96,10 +94,9 @@ export function ReaderToolbar({
             >
               {act.icon && <Icon name={act.icon} size={13} />}
               <span>{act.label}</span>
-            </button>
+            </Button>
           );
         })}
-        <ReaderTranslateButton key={mail.id} />
         {showHtmlThemeToggle && onHtmlThemeModeChange && (
           <HtmlThemeModeToggle
             mode={htmlThemeMode}
@@ -109,14 +106,14 @@ export function ReaderToolbar({
         )}
         {layout.showDelete && (
           <Tooltip label={deleteTip} shortcut="Del">
-            <button
-              type="button"
-              className="icon-btn icon-btn-bordered reader-icon-btn"
+            <Button
+              variant="iconOutline"
+              className="reader-icon-btn"
               onClick={handleDelete}
               aria-label={t("reader.deleteMailAria")}
             >
               <Icon name="trash" size={13} />
-            </button>
+            </Button>
           </Tooltip>
         )}
         <ReaderMoreMenu
@@ -134,45 +131,27 @@ export function ReaderToolbar({
           </span>
         )}
         <Tooltip label={t("reader.prevMailTip")} shortcut="K">
-          <button
-            type="button"
-            className="icon-btn icon-btn-bordered reader-icon-btn"
+          <Button
+            variant="iconOutline"
+            className="reader-icon-btn"
             disabled={currentIndex <= 0}
             onClick={() => onNavigate(-1)}
             aria-label={t("reader.prevMailTip")}
           >
             <Icon name="chevronLeft" size={13} />
-          </button>
+          </Button>
         </Tooltip>
         <Tooltip label={t("reader.nextMailTip")} shortcut="J">
-          <button
-            type="button"
-            className="icon-btn icon-btn-bordered reader-icon-btn"
+          <Button
+            variant="iconOutline"
+            className="reader-icon-btn"
             disabled={currentIndex >= totalCount - 1}
             onClick={() => onNavigate(1)}
             aria-label={t("reader.nextMailTip")}
           >
             <Icon name="chevronRight" size={13} />
-          </button>
+          </Button>
         </Tooltip>
-        <button
-          type="button"
-          id="mail-ai-toggle"
-          className="btn btn-sm btn-ai reader-ai-toggle"
-          aria-controls="mail-ai-pane"
-          aria-expanded={aiStore.aiOpen}
-          aria-label={aiLabel}
-          title={layout.aiLabel === "full" ? undefined : aiLabel}
-          onClick={() => {
-            workspace.setLeftNavOpen(false);
-            aiStore.setAiOpen((v) => !v);
-          }}
-        >
-          <Icon name="sparkle" size={13} />
-          <span hidden={layout.aiLabel === "icon"}>
-            {layout.aiLabel === "short" ? "AI" : aiLabel}
-          </span>
-        </button>
       </div>
 
       {labelAnchor && (

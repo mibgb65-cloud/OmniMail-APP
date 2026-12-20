@@ -12,14 +12,27 @@ import (
 	"omnimail/internal/events"
 )
 
-const agentPermWaitTimeout = 5 * time.Minute
+var agentPermWaitTimeout = 5 * time.Minute
 
 type pendingPermWaiter struct {
-	payload events.AgentPermissionRequestPayload
-	ch      chan agentharness.PermissionDecision
+	payload       events.AgentPermissionRequestPayload
+	ch            chan agentharness.PermissionDecision
+	ctx           context.Context
+	expiresAt     time.Time
+	done, expired bool
+	decision      agentharness.PermissionDecision
 }
 
 func (k *serviceTurnSink) RequestToolPermission(ctx context.Context, req agentharness.ToolPermissionRequest) agentharness.PermissionDecision {
+	if k.background {
+		return agentharness.PermissionDeny
+	}
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	if ctx.Err() != nil {
+		return agentharness.PermissionDeny
+	}
 	toolKey := strings.TrimSpace(req.ToolName)
 	if k.svc.hasSessionGrant(k.profileID, k.sessionID, toolKey) {
 		k.emitDecisionTrace(toolKey, "本会话已授权运行 · "+req.Summary, "allowed")
@@ -40,35 +53,25 @@ func (k *serviceTurnSink) RequestToolPermission(ctx context.Context, req agentha
 		CreatedAt: time.Now().UnixMilli(),
 	}
 	ch := make(chan agentharness.PermissionDecision, 1)
+	expiresAt := time.Now().Add(agentPermWaitTimeout)
+	waiter := &pendingPermWaiter{payload: payload, ch: ch, ctx: ctx, expiresAt: expiresAt}
 
 	k.svc.mu.Lock()
-	k.svc.permWaiters[reqID] = &pendingPermWaiter{payload: payload, ch: ch}
+	k.svc.permWaiters[reqID] = waiter
 	k.svc.mu.Unlock()
 
 	if k.svc.bus != nil {
 		k.svc.bus.Emit(events.AgentPermissionRequest, payload)
 	}
 
-	var decision agentharness.PermissionDecision
-	resolvedTag := "deny"
-	timer := time.NewTimer(agentPermWaitTimeout)
+	timer := time.NewTimer(time.Until(expiresAt))
 	defer timer.Stop()
-
 	select {
-	case d := <-ch:
-		decision = d
-		resolvedTag = string(d)
+	case <-ch:
 	case <-ctx.Done():
-		decision = agentharness.PermissionDeny
-		resolvedTag = "expired"
 	case <-timer.C:
-		decision = agentharness.PermissionDeny
-		resolvedTag = "expired"
 	}
-
-	k.svc.mu.Lock()
-	delete(k.svc.permWaiters, reqID)
-	k.svc.mu.Unlock()
+	decision, resolvedTag := k.finishWaiter(reqID, waiter)
 
 	if k.svc.bus != nil {
 		k.svc.bus.Emit(events.AgentPermissionResolved, events.AgentPermissionResolvedPayload{
@@ -83,6 +86,22 @@ func (k *serviceTurnSink) RequestToolPermission(ctx context.Context, req agentha
 		k.emitDecisionTrace(toolKey, "用户已允许运行 · "+req.Summary, "allowed")
 	}
 	return decision
+}
+
+// finishWaiter 与 ResolveToolPermission 在锁下竞争：取消/超时先到清理并标记过期，决定先到沿用已接受结果。
+func (k *serviceTurnSink) finishWaiter(reqID string, waiter *pendingPermWaiter) (agentharness.PermissionDecision, string) {
+	k.svc.mu.Lock()
+	defer k.svc.mu.Unlock()
+	if !waiter.done {
+		delete(k.svc.permWaiters, reqID)
+		waiter.done = true
+		waiter.expired = true
+		waiter.decision = agentharness.PermissionDeny
+	}
+	if waiter.expired {
+		return agentharness.PermissionDeny, "expired"
+	}
+	return waiter.decision, string(waiter.decision)
 }
 
 func (k *serviceTurnSink) emitDecisionTrace(toolName, summary, status string) {
@@ -113,18 +132,27 @@ func (s *AgentService) ResolveToolPermission(requestID string, decision string) 
 	if ok && waiter.payload.ProfileID != sess.Meta.ID {
 		ok = false
 	}
-	if ok && dec == string(agentharness.PermissionAllowSession) {
-		s.sessionGrants[sessionGrantKey(waiter.payload.ProfileID, waiter.payload.SessionID, waiter.payload.ToolName)] = true
+	if ok {
+		// 原子消费首个有效决定；在锁内确认请求上下文和有效期，已取消或过期时只标记过期。
+		delete(s.permWaiters, id)
+		waiter.done = true
+		now := time.Now()
+		invalid := (waiter.ctx != nil && waiter.ctx.Err() != nil) ||
+			(!waiter.expiresAt.IsZero() && !now.Before(waiter.expiresAt))
+		if invalid {
+			waiter.expired = true
+			waiter.decision = agentharness.PermissionDeny
+		} else {
+			waiter.decision = agentharness.PermissionDecision(dec)
+			if dec == string(agentharness.PermissionAllowSession) {
+				s.sessionGrants[sessionGrantKey(waiter.payload.ProfileID, waiter.payload.SessionID, waiter.payload.ToolName)] = true
+			}
+		}
+		if waiter.ch != nil {
+			waiter.ch <- waiter.decision
+		}
 	}
 	s.mu.Unlock()
-
-	if !ok {
-		return nil
-	}
-	select {
-	case waiter.ch <- agentharness.PermissionDecision(dec):
-	default:
-	}
 	return nil
 }
 

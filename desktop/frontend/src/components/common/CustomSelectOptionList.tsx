@@ -1,3 +1,4 @@
+import { Button } from "../ui/button";
 import { useI18n } from "../../i18n";
 import type { CustomSelectOption } from "./CustomSelect";
 import { Icon } from "./Icon";
@@ -18,13 +19,15 @@ function CustomSelectOptionRow({
   onChoose: () => void;
 }) {
   return (
-    <button
-      type="button"
+    <Button
+      variant="plain"
       role="option"
       aria-selected={selected}
       tabIndex={-1}
       className={`custom-select-option${mono ? " mono" : ""}${selected ? " selected" : ""}${focused ? " focused" : ""}`}
-      onMouseEnter={onFocusIndex}
+      onPointerEnter={(event) => {
+        if (event.pointerType === "mouse") onFocusIndex();
+      }}
       onClick={onChoose}
     >
       <span className="row" style={{ gap: 8, minWidth: 0 }}>
@@ -40,7 +43,7 @@ function CustomSelectOptionRow({
         {option.hint && <span className="select-opt-hint">{option.hint}</span>}
         {selected && <Icon name="check" size={13} />}
       </span>
-    </button>
+    </Button>
   );
 }
 

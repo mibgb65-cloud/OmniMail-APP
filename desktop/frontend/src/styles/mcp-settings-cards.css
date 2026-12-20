@@ -8,13 +8,10 @@
   font-weight: 500;
 }
 .mcp-empty-box {
-  padding: 18px;
-  border-radius: 10px;
-  background: var(--bg-card);
-  border: 1px dashed var(--border-strong);
-  color: var(--text-muted);
-  font-size: 12px;
-  text-align: center;
+  padding-top: var(--settings-gap);
+  border-top: 1px solid var(--border-default);
+  color: var(--text-secondary);
+  font-size: var(--ui-text-sm);
 }
 .mcp-client-list,
 .mcp-audit-list {
@@ -24,19 +21,18 @@
 }
 .mcp-client-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 11px 14px;
-  border-radius: 10px;
-  background: var(--bg-card);
-  border: 1px solid var(--border-default);
+  padding-top: var(--settings-gap);
+  border-top: 1px solid var(--border-default);
 }
 .mcp-client-meta {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  min-width: 0;
+  min-width: min(100%, 220px);
   flex: 1;
 }
 .mcp-client-line1,
@@ -52,22 +48,22 @@
 }
 .mcp-token-prefix {
   padding: 1px 7px;
-  border-radius: 5px;
+  border-radius: var(--corner-5);
   background: var(--bg-subtle);
   border: 1px solid var(--border-default);
   color: var(--text-secondary);
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: 11.5px;
 }
 .mcp-client-summary {
-  font-size: 11.5px;
+  font-size: var(--ui-text-sm);
   color: var(--text-secondary);
   line-height: 1.45;
 }
 .mcp-tag {
   padding: 2px 7px;
-  border-radius: 5px;
-  font-size: 10.5px;
+  border-radius: var(--corner-5);
+  font-size: 11.5px;
   font-weight: 600;
 }
 .mcp-tag.is-accent {
@@ -88,6 +84,8 @@
 }
 .mcp-client-actions {
   display: flex;
+  flex-wrap: wrap;
+  max-width: 100%;
   align-items: center;
   gap: 6px;
   flex-shrink: 0;
@@ -96,7 +94,7 @@
 .mcp-snippet-tab {
   height: 28px;
   padding: 0 10px;
-  border-radius: 7px;
+  border-radius: var(--corner-7);
   background: var(--bg-card);
   border: 1px solid var(--border-default);
   color: var(--text-body);
@@ -142,7 +140,7 @@
   flex-direction: column;
   gap: 6px;
   padding: 10px 12px;
-  border-radius: 10px;
+  border-radius: var(--corner-10);
   background: var(--bg-ai-surface);
   border: 1px solid var(--border-ai);
 }
@@ -157,7 +155,7 @@
 .mcp-code-block {
   margin: 0;
   padding: 12px 14px;
-  border-radius: 10px;
+  border-radius: var(--corner-10);
   background: #141e2e;
   border: 1px solid #232b3a;
   color: #e2e8f0;

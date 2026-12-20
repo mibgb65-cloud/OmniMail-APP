@@ -1,3 +1,6 @@
+import { Button } from "../ui/button";
+import { Input } from "../ui/input";
+import { Label } from "../ui/label";
 import { useState } from "react";
 import { useI18n } from "../../i18n";
 import { parseBackendError, profileApi } from "../../services/backendClient";
@@ -15,16 +18,20 @@ export function OAuthClientIdCard() {
   const [saving, setSaving] = useState(false);
 
   const handleSave = async () => {
+    const profileId = workspace.activeProfileId;
     setSaving(true);
     try {
-      const next = await profileApi.updateAppSettings({
+      const next = await profileApi.updateAppSettings(profileId, {
         oauthOutlookClientId: outlookClientId.trim(),
         oauthGoogleClientId: googleClientId.trim(),
       });
-      workspace.updateSettings({
-        oauthOutlookClientId: next.oauthOutlookClientId ?? "",
-        oauthGoogleClientId: next.oauthGoogleClientId ?? "",
-      });
+      workspace.updateSettings(
+        {
+          oauthOutlookClientId: next.oauthOutlookClientId ?? "",
+          oauthGoogleClientId: next.oauthGoogleClientId ?? "",
+        },
+        profileId,
+      );
       toastStore.pushToast({
         tone: "success",
         title: t("settings.oauthSavedToast"),
@@ -40,63 +47,56 @@ export function OAuthClientIdCard() {
   };
 
   return (
-    <div
-      className="settings-card"
-      style={{ display: "flex", flexDirection: "column", gap: 10 }}
-    >
-      <div className="row-between" style={{ gap: 10 }}>
-        <div>
-          <strong style={{ fontSize: 14 }}>
-            {t("settings.oauthByoTitle")}
-          </strong>
-          <div className="text-xs text-muted" style={{ marginTop: 2 }}>
-            {t("settings.oauthByoDesc")}
-          </div>
-        </div>
-        <button
-          type="button"
-          className="btn btn-secondary btn-sm"
-          disabled={saving}
-          onClick={() => void handleSave()}
-        >
-          {t("settings.oauthSaveBtn")}
-        </button>
-      </div>
+    <div className="settings-card oauth-client-fields">
+      <div className="text-xs text-muted">{t("settings.oauthByoDesc")}</div>
 
-      <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-        <label className="text-xs" style={{ fontWeight: 600 }}>
+      <div className="settings-field">
+        <Label
+          htmlFor="oauth-outlook-client-id"
+          className="settings-field-title"
+        >
           {t("settings.oauthOutlookIdLabel")}
-        </label>
-        <input
+        </Label>
+        <Input
+          id="oauth-outlook-client-id"
+          aria-describedby="oauth-outlook-hint"
           type="text"
-          className="input"
           spellCheck={false}
           autoComplete="off"
           value={outlookClientId}
           placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
           onChange={(e) => setOutlookClientId(e.target.value)}
         />
-        <div className="text-xs text-muted">
+        <div id="oauth-outlook-hint" className="text-xs text-muted">
           {t("settings.oauthOutlookIdHint")}
         </div>
       </div>
 
-      <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-        <label className="text-xs" style={{ fontWeight: 600 }}>
+      <div className="settings-field">
+        <Label
+          htmlFor="oauth-google-client-id"
+          className="settings-field-title"
+        >
           {t("settings.oauthGoogleIdLabel")}
-        </label>
-        <input
+        </Label>
+        <Input
+          id="oauth-google-client-id"
+          aria-describedby="oauth-google-hint"
           type="text"
-          className="input"
           spellCheck={false}
           autoComplete="off"
           value={googleClientId}
           placeholder="xxxxxxxxxxxx-xxxxxxxxxxxxxxxx.apps.googleusercontent.com"
           onChange={(e) => setGoogleClientId(e.target.value)}
         />
-        <div className="text-xs text-muted">
+        <div id="oauth-google-hint" className="text-xs text-muted">
           {t("settings.oauthGoogleIdHint")}
         </div>
+      </div>
+      <div className="settings-actions">
+        <Button size="sm" disabled={saving} onClick={handleSave}>
+          {t("settings.oauthSaveBtn")}
+        </Button>
       </div>
     </div>
   );

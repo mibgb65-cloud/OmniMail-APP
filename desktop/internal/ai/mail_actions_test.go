@@ -87,7 +87,7 @@ func TestIndependentMailActionsAndAutoCache(t *testing.T) {
 	if calls.Load() != 0 {
 		t.Fatal("确认前不可调用模型")
 	}
-	if err := appendChatTurnsToDB(ctx, sess.DB, "mail-a", "test", "r", "问题", "答案", false); err != nil {
+	if err := appendChatTurnsToDB(ctx, sess.DB, "mail-a", "test", "r", "问题", "答案", mailSharingScope{Subject: false, History: true}); err != nil {
 		t.Fatal(err)
 	}
 	ins, err := gw.GenerateReplyDraft(ctx, sess, "mail-a", true, draft)

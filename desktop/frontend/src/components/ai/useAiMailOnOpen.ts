@@ -3,7 +3,7 @@ import { useApp } from "../../state/AppContext";
 import { useTranslation } from "../mail/translation/TranslationContext";
 import { scheduleAutoMailSummary } from "./autoMailSummary";
 
-export function useAiMailOnOpen(open: boolean, blocked: boolean) {
+export function useAiMailOnOpen(autoOpen: boolean, blocked: boolean) {
   const { workspace, mailStore, aiStore } = useApp();
   const mailId = mailStore.selectedMail?.id;
   const { activeProfileId, settings } = workspace;
@@ -17,10 +17,14 @@ export function useAiMailOnOpen(open: boolean, blocked: boolean) {
     overriddenSensitiveIds,
   } = aiStore;
   const isOverridden = Boolean(mailId && overriddenSensitiveIds.has(mailId));
-  const readable = open && settings.aiEnabled && !blocked;
+  const readable =
+    workspace.screen === "mail" && settings.aiEnabled && !blocked;
   // 已脱敏放行的敏感邮件绝不走自动摘要，仅响应显式手动操作。
   const autoEnabled =
-    settings.aiAutoSummarizeOnOpen && explicitlyOpened && !isOverridden;
+    autoOpen &&
+    settings.aiAutoSummarizeOnOpen &&
+    explicitlyOpened &&
+    !isOverridden;
   const uiLanguage = settings.language === "en-US" ? "en" : "zh-CN";
 
   const startSummary = useEffectEvent((id: string, profileId: string) => {

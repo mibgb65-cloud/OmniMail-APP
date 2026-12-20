@@ -1,5 +1,5 @@
-import type { CSSProperties, MouseEvent, ReactNode } from "react";
-import { Icon } from "./Icon";
+import type { CSSProperties, ReactNode } from "react";
+import { Checkbox as CheckboxControl } from "../ui/checkbox";
 
 interface CheckboxProps {
   checked: boolean;
@@ -24,29 +24,16 @@ export function Checkbox({
 }: CheckboxProps) {
   const isMixed = indeterminate && !checked;
   const nextVal = isMixed ? true : !checked;
-  const toggle = (e: MouseEvent<HTMLElement>) => {
-    e.stopPropagation();
-    if (!disabled) onChange(nextVal);
-  };
-
   const box = (
-    <button
-      type="button"
-      role="checkbox"
-      aria-checked={isMixed ? "mixed" : checked}
+    <CheckboxControl
+      size={size}
+      checked={isMixed ? "indeterminate" : checked}
       aria-label={ariaLabel}
       disabled={disabled}
-      className={`checkbox-box${size === "sm" ? " sm" : ""}${checked ? " checked" : ""}${isMixed ? " mixed" : ""}`}
-      onClick={toggle}
-    >
-      {checked ? (
-        <Icon name="check" size={size === "sm" ? 11 : 12} />
-      ) : isMixed ? (
-        <Icon name="minus" size={size === "sm" ? 11 : 12} />
-      ) : null}
-    </button>
+      onClick={(event) => event.stopPropagation()}
+      onCheckedChange={(next) => onChange(next === true)}
+    />
   );
-
   if (!children) return box;
 
   return (

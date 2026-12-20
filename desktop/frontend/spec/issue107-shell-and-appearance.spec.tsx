@@ -103,11 +103,18 @@ it("AppearanceCard 保留卡片默认样式并支持切换为分隔线列表", a
     root.render(<AppearanceCard />);
   });
 
-  const buttons = Array.from(document.querySelectorAll("button"));
+  const section = document.querySelector<HTMLButtonElement>(
+    ".settings-group-toggle",
+  )!;
+  expect(section.getAttribute("aria-expanded")).toBe("false");
+  await act(async () => section.click());
+  const buttons = Array.from(
+    document.querySelectorAll(".settings-group-body button"),
+  ) as HTMLButtonElement[];
   const cardBtn = buttons.find((b) => b.textContent?.includes("卡片"));
   const dividerBtn = buttons.find((b) => b.textContent?.includes("分隔线"));
-  expect(cardBtn?.className).toContain("btn-primary");
-  expect(dividerBtn?.className).toContain("btn-secondary");
+  expect(cardBtn?.getAttribute("aria-pressed")).toBe("true");
+  expect(dividerBtn?.getAttribute("aria-pressed")).toBe("false");
 
   await act(async () => {
     dividerBtn?.click();

@@ -1,197 +1,175 @@
-/* 05 · Launch Splash Animation 四阶段动画编排与无障碍降级（仅用 transform / opacity） */
-@keyframes splash-emblem-pop {
-  from {
-    opacity: 0;
-    transform: scale(0.84);
+@keyframes fold-letter {
+  0%,
+  18% {
+    clip-path: var(--envelope);
   }
-  to {
-    opacity: 1;
-    transform: scale(1);
+  60% {
+    clip-path: var(--crease);
   }
-}
-
-@keyframes splash-wing-converge {
-  from {
-    opacity: 0;
-    transform: translate(var(--wing-x, 0), var(--wing-y, 0));
-  }
-  to {
-    opacity: 1;
-    transform: translate(0, 0);
+  100% {
+    clip-path: var(--folded);
   }
 }
-
-@keyframes splash-sheen-sweep {
+/* 同一条折线从机鼻扫向机尾，避免两个半透明轮廓叠在一起。 */
+@keyframes letter-handoff {
+  from {
+    clip-path: polygon(0 0, 100% 0, 200% 100%, 0 100%);
+  }
+  to {
+    clip-path: polygon(0 0, -100% 0, 0 100%, 0 100%);
+  }
+}
+@keyframes logo-in {
+  from {
+    clip-path: polygon(100% 0, 100% 0, 100% 100%, 200% 100%);
+  }
+  to {
+    clip-path: polygon(-100% 0, 100% 0, 100% 100%, 0 100%);
+  }
+}
+@keyframes plane-lift {
   0% {
     opacity: 0;
-    transform: translateX(-115%);
+    transform: translateY(8px) rotate(-7deg) scale(0.85);
   }
-  30% {
+  23% {
     opacity: 1;
+    transform: translateY(1px) rotate(-2deg) scale(0.96);
+  }
+  65% {
+    transform: translateY(-2px) rotate(3deg) scale(1.025);
   }
   100% {
-    opacity: 0;
-    transform: translateX(115%);
+    transform: none;
   }
 }
-
-@keyframes splash-copy-rise {
+@keyframes wordmark-in {
   from {
     opacity: 0;
-    transform: translateY(8px);
+    transform: translateY(6px);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
+    transform: none;
   }
 }
-
-@keyframes splash-status-swap {
+@keyframes plane-depart {
+  0% {
+    transform: none;
+    animation-timing-function: cubic-bezier(0.3, 0, 0.55, 1);
+  }
+  19% {
+    transform: translate3d(-8px, 4px, 0) rotate(6deg) scale(1.045);
+    animation-timing-function: cubic-bezier(0.45, 0, 0.8, 0.55);
+  }
+  60% {
+    transform: translate3d(14vw, -8vh, 0) rotate(18deg) scale(1.12);
+    animation-timing-function: cubic-bezier(0.3, 0.18, 0.74, 0.68);
+  }
+  100% {
+    transform: translate3d(59vw, -54vh, 0) rotate(-4deg) scale(0.6);
+  }
+}
+@keyframes splash-dissolve {
   from {
-    opacity: 0.35;
-    transform: translateY(3px);
+    opacity: 1;
   }
   to {
-    opacity: 1;
-    transform: translateY(0);
+    opacity: 0;
   }
 }
-
-@keyframes splash-bar-breathe {
+@keyframes tile-recede {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+  to {
+    opacity: 0;
+    transform: scale(0.91);
+  }
+}
+@keyframes flight-trace {
   0%,
-  100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0.56;
-  }
-}
-
-@keyframes splash-curtain-exit {
-  from {
-    opacity: 1;
-    transform: scale(1);
-  }
-  to {
+  20% {
     opacity: 0;
-    transform: scale(1.03);
+    clip-path: inset(0 0 0 100%);
+  }
+  62% {
+    opacity: 0.7;
+    clip-path: inset(0);
+  }
+  100% {
+    opacity: 0;
+    clip-path: inset(0);
   }
 }
-
-@keyframes splash-workspace-settle {
-  from {
-    transform: scale(0.985);
-  }
-  to {
-    transform: scale(1);
-  }
+.splash-tile-layer {
+  animation: wordmark-in 360ms var(--ease-enter) both;
 }
-
-/* Stage 1 (0~280ms)：四翼偏移 8px (hypot(5.66, 5.66)=8) + 45ms stagger 聚合 */
-.splash-emblem {
-  animation: splash-emblem-pop 280ms var(--ease-spring) both;
+.splash-letter {
+  opacity: 1;
+  animation: letter-handoff 160ms 355ms cubic-bezier(0.35, 0, 0.3, 1) both;
 }
-
-.splash-wing {
-  animation: splash-wing-converge 145ms var(--ease-spring) both;
+.paper-face {
+  animation: fold-letter 480ms 36ms cubic-bezier(0.4, 0, 0.25, 1) both;
 }
-
-.splash-wing-1 {
-  --wing-x: -5.66px;
-  --wing-y: -5.66px;
-  animation-delay: 0ms;
+.splash-flight-layer {
+  animation: logo-in 160ms 355ms cubic-bezier(0.35, 0, 0.3, 1) both;
 }
-
-.splash-wing-2 {
-  --wing-x: 5.66px;
-  --wing-y: -5.66px;
-  animation-delay: 45ms;
+.paper-plane {
+  animation: plane-lift 645ms cubic-bezier(0.24, 0.68, 0.4, 1) both;
 }
-
-.splash-wing-3 {
-  --wing-x: 5.66px;
-  --wing-y: 5.66px;
-  animation-delay: 90ms;
-}
-
-.splash-wing-4 {
-  --wing-x: -5.66px;
-  --wing-y: 5.66px;
-  animation-delay: 135ms;
-}
-
-/* Stage 2 (220~480ms)：徽章边缘微光扫过 + 标题与副标题上浮浮现 */
-.splash-emblem-sheen {
-  animation: splash-sheen-sweep 260ms 220ms var(--ease-standard) both;
-}
-
 .splash-title {
-  animation: splash-copy-rise var(--dur-emphasis) 220ms var(--ease-enter) both;
+  animation: wordmark-in 410ms 135ms var(--ease-enter) both;
 }
-
-.splash-subtitle {
-  animation: splash-copy-rise var(--dur-emphasis) 240ms var(--ease-enter) both;
-}
-
-/* Stage 3 (480ms~Ready)：240px 细进度条 + 超过 2s 呼吸态与阶段文案切换 */
-.splash-progress-group {
-  animation: splash-copy-rise 180ms 300ms var(--ease-enter) both;
-}
-
-.splash-progress-fill {
-  transition:
-    transform var(--dur-emphasis) var(--ease-standard),
-    opacity var(--dur-fast) var(--ease-standard);
-}
-
-.splash-progress-fill[data-slow="true"] {
-  animation: splash-bar-breathe 1400ms var(--ease-standard) infinite;
-}
-
 .splash-status-text {
-  animation: splash-status-swap var(--dur-fast) var(--ease-enter) both;
+  animation: wordmark-in 200ms var(--ease-enter) both;
 }
-
-/* Stage 4 (Exit 260ms)：开屏退幕 + 下方工作台同步稳重落位 */
-.launch-splash[data-exiting="true"] {
-  pointer-events: none;
-  animation: splash-curtain-exit 260ms var(--ease-exit) forwards;
-}
-
-.app-boot-stage[data-splash-state="holding"] {
-  transform: scale(0.985);
-  pointer-events: none;
-}
-
-.app-boot-stage[data-splash-state="revealing"] {
-  pointer-events: auto;
-  animation: splash-workspace-settle 260ms var(--ease-spring) forwards;
-}
-
 .launch-splash[data-waiting="true"] * {
   animation-play-state: paused;
 }
-
+.app-boot-stage[data-splash-state="holding"] {
+  pointer-events: none;
+}
+.launch-splash[data-exiting="true"] {
+  pointer-events: none;
+}
+.launch-splash[data-exiting="true"]::before {
+  animation: splash-dissolve 180ms 80ms cubic-bezier(0.46, 0, 0.29, 1) forwards;
+}
+.launch-splash[data-exiting="true"] .flight-path {
+  animation: plane-depart 260ms linear both;
+}
+.launch-splash[data-exiting="true"] .splash-tile-layer {
+  animation: tile-recede 145ms ease-in both;
+}
+.launch-splash[data-exiting="true"] .flight-path::before {
+  content: "";
+  position: absolute;
+  top: 58%;
+  right: 65%;
+  width: clamp(85px, 15vw, 240px);
+  height: 1.5px;
+  transform-origin: right center;
+  transform: rotate(-37deg);
+  background: linear-gradient(to right, transparent, #86a9de 85%, transparent);
+  animation: flight-trace 260ms linear both;
+}
+.launch-splash[data-exiting="true"] :is(.splash-title, .splash-status-text) {
+  animation: splash-dissolve 125ms ease-in forwards;
+}
 @media (prefers-reduced-motion: reduce) {
-  .splash-emblem,
-  .splash-wing,
-  .splash-title,
-  .splash-subtitle,
-  .splash-progress-group,
-  .splash-status-text,
-  .splash-progress-fill[data-slow="true"],
-  .app-boot-stage[data-splash-state="holding"],
-  .app-boot-stage[data-splash-state="revealing"] {
-    animation: none !important;
-    opacity: 1 !important;
-    transform: none !important;
+  .launch-splash[data-exiting] .splash-center *,
+  .launch-splash[data-exiting]::before {
+    animation: none;
   }
-
-  .splash-emblem-sheen {
+  .launch-splash .splash-letter {
     display: none;
   }
-
+  .launch-splash[data-exiting="true"] .flight-path::before {
+    content: none;
+  }
   .launch-splash[data-exiting="true"] {
-    animation: omni-fade-out 120ms linear forwards !important;
+    animation: splash-dissolve 120ms linear forwards;
   }
 }

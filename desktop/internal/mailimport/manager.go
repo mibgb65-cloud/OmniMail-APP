@@ -65,12 +65,12 @@ func (m *Manager) stopRunningUnlocked() chan struct{} {
 }
 
 // Start 启动后台批量导入任务，若已有运行中任务则返回错误。
-func (m *Manager) Start(sess *profilemgr.Session, accountEmail string, req ImportRequest) (JobSnapshot, error) {
+func (m *Manager) Start(sess *profilemgr.Session, accountEmail string, req ImportRequest, upload PSTUpload) (JobSnapshot, error) {
 	if sess == nil || sess.DB == nil {
 		return JobSnapshot{}, apperr.New(apperr.CodeInternal, "当前工作空间尚未就绪")
 	}
 	if len(req.Paths) == 0 {
-		return JobSnapshot{}, apperr.New(apperr.CodeInvalidInput, "请先选择要导入的 .eml / .mbox 文件或文件夹")
+		return JobSnapshot{}, apperr.New(apperr.CodeInvalidInput, "请先选择要导入的 .eml / .mbox / .pst 文件或文件夹")
 	}
 
 	m.mu.Lock()
@@ -78,7 +78,7 @@ func (m *Manager) Start(sess *profilemgr.Session, accountEmail string, req Impor
 		m.mu.Unlock()
 		return JobSnapshot{}, apperr.New(apperr.CodeInvalidInput, "当前已有正在进行的邮件导入任务，请等待完成或先停止")
 	}
-	jobID := fmt.Sprintf("imp-%d-%d", time.Now().UnixMilli()%1_000_000_000, importJobSeq.Add(1))
+	jobID := fmt.Sprintf("imp-%d-%d", time.Now().UnixNano(), importJobSeq.Add(1))
 	ctx, cancel := context.WithCancel(sess.Ctx)
 	done := make(chan struct{})
 	m.cancel = cancel
@@ -95,6 +95,7 @@ func (m *Manager) Start(sess *profilemgr.Session, accountEmail string, req Impor
 
 	cfg := config.LoadProfileSettings(sess.ProfileDir)
 	deps := RunDeps{
+		UploadPST:       upload,
 		DB:              sess.DB,
 		Blobs:           sess.Blobs,
 		AccountEmail:    accountEmail,
@@ -116,6 +117,7 @@ func (m *Manager) Start(sess *profilemgr.Session, accountEmail string, req Impor
 
 	go func() {
 		defer close(done)
+		defer cancel()
 		defer func() {
 			m.mu.Lock()
 			if m.done == done {
@@ -124,8 +126,7 @@ func (m *Manager) Start(sess *profilemgr.Session, accountEmail string, req Impor
 			}
 			m.mu.Unlock()
 		}()
-		finalSnap := RunImport(ctx, jobID, req, deps)
-		m.updateAndEmit(finalSnap)
+		RunImport(ctx, jobID, req, deps)
 	}()
 
 	return initial, nil

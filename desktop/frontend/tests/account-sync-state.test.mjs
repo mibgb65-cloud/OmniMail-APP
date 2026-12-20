@@ -136,7 +136,7 @@ test("部分失败收敛：1 个账户转为 error、其余 connected 时，不�
     lang: "zh-CN",
   });
   assert.equal(chip.tone, "warning");
-  assert.equal(chip.text, "1 个邮箱同步受阻");
+  assert.equal(chip.text, "1 个邮箱同步失败");
   assert.equal(chip.opensPopover, true);
 });
 

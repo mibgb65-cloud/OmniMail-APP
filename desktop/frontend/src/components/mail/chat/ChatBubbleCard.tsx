@@ -1,3 +1,5 @@
+import { SenderAvatar } from "../SenderAvatar";
+import { identityTone } from "../senderIdentity";
 import { useI18n } from "../../../i18n";
 import { useApp } from "../../../state/AppContext";
 import { useChatView } from "../../../state/ChatViewContext";
@@ -84,32 +86,59 @@ export function ChatBubbleCard({
         className={`chat-bubble-row ${isOut ? "is-out" : "is-in"}${isRichMode ? " is-rich" : ""}${isAnchor ? " is-anchor" : ""}`}
       >
         {!isOut && (
-          <div
-            className={`avatar avatar-tone-${bubble.avatarTone} chat-bubble-avatar`}
-            aria-hidden="true"
-          >
-            {bubble.avatarText}
-          </div>
+          <SenderAvatar
+            className="chat-bubble-avatar"
+            name={bubble.senderName}
+            email={bubble.senderEmail}
+            avatarText={bubble.avatarText}
+            avatarTone={bubble.avatarTone}
+          />
         )}
-
         <div className={`chat-bubble-stack ${isOut ? "is-out" : "is-in"}`}>
           <div className={`chat-bubble-line ${isOut ? "is-out" : "is-in"}`}>
             <div
+              tabIndex={-1}
               className={`chat-bubble-card ${isOut ? "is-out" : "is-in"}${isRichMode ? " is-rich" : ""}`}
             >
-              {isGroup && !isOut && (
-                <strong className="chat-bubble-group-sender truncate">
-                  {bubble.senderName}
-                </strong>
-              )}
-
-              {showTopicLead && bubble.normalizedTopic && (
-                <div className="chat-bubble-topic-lead">
-                  <Icon name="mail" size={12} />
-                  <span className="truncate">{bubble.normalizedTopic}</span>
-                </div>
-              )}
-
+              <div className="chat-message-meta">
+                {(isGroup || isOut) && (
+                  <strong
+                    className="chat-bubble-group-sender truncate"
+                    data-tone={
+                      isOut
+                        ? "blue"
+                        : identityTone(
+                            bubble.senderEmail,
+                            bubble.avatarTone,
+                            bubble.senderName,
+                          )
+                    }
+                    title={isOut ? undefined : bubble.senderEmail}
+                  >
+                    {isOut
+                      ? t("chat.fromMe")
+                      : bubble.senderName || bubble.senderEmail}
+                  </strong>
+                )}
+                <span
+                  className="chat-bubble-time-ext"
+                  title={bubble.fullTimeText}
+                >
+                  {bubble.timeText}
+                </span>
+              </div>
+              {showTopicLead &&
+                bubble.normalizedTopic &&
+                (!isGroup ||
+                  bubble.normalizedTopic.trim() !==
+                    chat.detail?.conversation.displayName.trim()) && (
+                  <div className="chat-bubble-topic-lead">
+                    <Icon name="mail" size={12} />
+                    <span className="truncate" title={bubble.normalizedTopic}>
+                      {bubble.normalizedTopic}
+                    </span>
+                  </div>
+                )}
               {bubble.securityWarning && (
                 <div
                   className={`chat-bubble-sec-banner is-${bubble.securityWarning.level}`}
@@ -157,16 +186,13 @@ export function ChatBubbleCard({
               <AiScheduleSuggestionCard
                 key={bubble.id}
                 mailId={bubble.id}
+                accountId={bubble.accountId}
                 showIdleTrigger={false}
               />
             )
           )}
 
           <ChatBubbleFooter bubble={bubble} isOut={isOut} />
-
-          <span className="chat-bubble-time-ext" title={bubble.fullTimeText}>
-            {bubble.timeText}
-          </span>
         </div>
       </article>
     </div>

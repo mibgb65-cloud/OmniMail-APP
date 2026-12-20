@@ -1,3 +1,4 @@
+import { SettingDescription } from "./SettingDescription";
 import { useState } from "react";
 import { useI18n } from "../../i18n";
 import { parseBackendError, profileApi } from "../../services/backendClient";
@@ -56,14 +57,15 @@ export function TranslationSettingsTab({ onOpenAi }: { onOpenAi: () => void }) {
     );
 
   const save = async (patch: TranslationSettingsPatch) => {
+    const profileId = workspace.activeProfileId;
     setSaving(true);
     setError("");
     try {
-      const next = await profileApi.updateAppSettings(patch);
+      const next = await profileApi.updateAppSettings(profileId, patch);
       const persisted: TranslationSettingsPatch = { ...patch };
       if (patch.translationEndpoint !== undefined)
         persisted.translationEndpoint = next.translationEndpoint;
-      workspace.applySettingsFromBackend(persisted);
+      workspace.applySettingsFromBackend(persisted, profileId);
     } catch (err) {
       setError(parseBackendError(err).message || t("settings.transSaveFailed"));
     } finally {
@@ -71,7 +73,7 @@ export function TranslationSettingsTab({ onOpenAi }: { onOpenAi: () => void }) {
     }
   };
   return (
-    <div className="translation-settings">
+    <>
       <div className="settings-card">
         <SwitchRow
           heading={t("settings.transEnableTitle")}
@@ -81,84 +83,70 @@ export function TranslationSettingsTab({ onOpenAi }: { onOpenAi: () => void }) {
           onChange={(translationEnabled) => void save({ translationEnabled })}
         />
       </div>
-      <TranslationEngineFields
-        key={JSON.stringify([
-          workspace.activeProfileId,
-          settings.translationProvider,
-          settings.translationEndpoint,
-          settings.translationTimeoutSec,
-        ])}
-        settings={settings}
-        saving={saving}
-        save={save}
-        onOpenAi={onOpenAi}
-      >
-        <div className="settings-row">
-          <div className="translation-row-copy">
-            <div className="translation-row-title">
-              {t("settings.transDefaultTargetTitle")}
-            </div>
-            <div className="text-xs text-muted">
-              {t("settings.transDefaultTargetDesc")}
-            </div>
+      <div className="settings-stack" hidden={!settings.translationEnabled}>
+        <TranslationEngineFields
+          key={JSON.stringify([
+            workspace.activeProfileId,
+            settings.translationProvider,
+            settings.translationEndpoint,
+            settings.translationTimeoutSec,
+          ])}
+          settings={settings}
+          saving={saving}
+          save={save}
+          onOpenAi={onOpenAi}
+        >
+          <div className="settings-row">
+            <SettingDescription
+              heading={t("settings.transDefaultTargetTitle")}
+            />
+            <CustomSelect
+              ariaLabel={t("settings.transDefaultTargetTitle")}
+              searchLabel={t("settings.transSearchLangLabel")}
+              minMenuWidth={236}
+              value={preferences.target}
+              options={targetLanguageOptions}
+              onChange={(value) => {
+                if (isLanguage(value))
+                  savePreferences({ ...preferences, target: value });
+              }}
+            />
           </div>
-          <CustomSelect
-            ariaLabel={t("settings.transDefaultTargetTitle")}
-            searchLabel={t("settings.transSearchLangLabel")}
-            minMenuWidth={236}
-            value={preferences.target}
-            options={targetLanguageOptions}
-            onChange={(value) => {
-              if (isLanguage(value))
-                savePreferences({ ...preferences, target: value });
-            }}
-          />
-        </div>
-      </TranslationEngineFields>
-      {error && (
-        <p className="text-xs" role="alert">
-          {error}
-        </p>
-      )}
-      <div className="settings-card">
-        <strong>{t("settings.transLayoutBehaviorSection")}</strong>
-        <div className="settings-row">
-          <div className="translation-row-copy">
-            <div className="translation-row-title">
-              {t("settings.transDefaultModeTitle")}
-            </div>
-            <div className="text-xs text-muted">
-              {t("settings.transDefaultModeDesc")}
-            </div>
+        </TranslationEngineFields>
+        <div className="settings-card">
+          <strong className="settings-section-title">
+            {t("settings.transLayoutBehaviorSection")}
+          </strong>
+          <div className="settings-row">
+            <SettingDescription heading={t("settings.transDefaultModeTitle")} />
+            <CustomSelect
+              ariaLabel={t("settings.transDefaultModeTitle")}
+              minMenuWidth={248}
+              value={preferences.mode}
+              options={displayModeOptions}
+              onChange={(value) =>
+                savePreferences({
+                  ...preferences,
+                  mode: value === "bilingual" ? "bilingual" : "translated",
+                })
+              }
+            />
           </div>
-          <CustomSelect
-            ariaLabel={t("settings.transDefaultModeTitle")}
-            minMenuWidth={248}
-            value={preferences.mode}
-            options={displayModeOptions}
-            onChange={(value) =>
-              savePreferences({
-                ...preferences,
-                mode: value === "bilingual" ? "bilingual" : "translated",
-              })
+          <SwitchRow
+            heading={t("settings.transSyncSubjectTitle")}
+            desc={t("settings.transSyncSubjectDesc")}
+            checked={preferences.includeSubject}
+            onChange={(includeSubject) =>
+              savePreferences({ ...preferences, includeSubject })
             }
           />
         </div>
-        <SwitchRow
-          heading={t("settings.transSyncSubjectTitle")}
-          desc={t("settings.transSyncSubjectDesc")}
-          checked={preferences.includeSubject}
-          onChange={(includeSubject) =>
-            savePreferences({ ...preferences, includeSubject })
-          }
-        />
       </div>
-      <div className="settings-card">
-        <strong>{t("settings.transPrivacyCacheSection")}</strong>
-        <span className="text-xs text-muted">
-          {t("settings.transPrivacyCacheDesc")}
-        </span>
-      </div>
-    </div>
+      {error && (
+        <p className="settings-form-error" role="alert">
+          {error}
+        </p>
+      )}
+    </>
   );
 }

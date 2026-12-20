@@ -1,3 +1,5 @@
+import { Button } from "../../ui/button";
+import { Input } from "../../ui/input";
 import { useRef } from "react";
 import { useI18n } from "../../../i18n";
 import { useApp } from "../../../state/AppContext";
@@ -43,8 +45,8 @@ export function ComposeInsertGroup(props: ComposeInsertGroupProps) {
   return (
     <div className="compose-toolbar-group compose-link-anchor">
       <Tooltip label={t("compose.fmtLink")} shortcut="Ctrl+K">
-        <button
-          type="button"
+        <Button
+          variant="plain"
           disabled={props.aiBusy}
           className={`compose-fmt-btn${props.linkPopoverOpen || props.linkActive ? " active" : ""}`}
           aria-label={t("compose.fmtLink")}
@@ -52,7 +54,7 @@ export function ComposeInsertGroup(props: ComposeInsertGroupProps) {
           onClick={props.onBeforeOpenLink}
         >
           <FormatGlyph name="link" />
-        </button>
+        </Button>
       </Tooltip>
       {props.linkPopoverOpen && !props.aiBusy && (
         <ComposeLinkPopover
@@ -65,8 +67,8 @@ export function ComposeInsertGroup(props: ComposeInsertGroupProps) {
         />
       )}
       <Tooltip label={t("compose.fmtImage")}>
-        <button
-          type="button"
+        <Button
+          variant="plain"
           disabled={props.aiBusy}
           className="compose-fmt-btn"
           aria-label={t("compose.fmtImage")}
@@ -74,9 +76,10 @@ export function ComposeInsertGroup(props: ComposeInsertGroupProps) {
           onClick={handlePickImages}
         >
           <Icon name="image" size={14} />
-        </button>
+        </Button>
       </Tooltip>
-      <input
+      <Input
+        variant="plain"
         ref={fileInputRef}
         type="file"
         accept="image/*"
@@ -88,19 +91,22 @@ export function ComposeInsertGroup(props: ComposeInsertGroupProps) {
         }}
       />
       <Tooltip label={t("compose.addAttachment")}>
-        <button
-          type="button"
+        <Button
+          variant="plain"
+          disabled={props.aiBusy}
           className="compose-fmt-btn"
           aria-label={t("compose.addAttachment")}
+          onMouseDown={(e) => e.preventDefault()}
           onClick={handlePickAttachments}
         >
           <Icon name="paperclip" size={14} />
-        </button>
+        </Button>
       </Tooltip>
       <ComposeSignatureButton aiBusy={props.aiBusy} />
-      <button
-        type="button"
-        className="btn btn-secondary btn-sm cal-toolbar-invite"
+      <Button
+        variant="secondary"
+        size="sm"
+        className="cal-toolbar-invite"
         aria-pressed={Boolean(draft.calendarInvite?.enabled)}
         onClick={() =>
           composeStore.updateDraft({
@@ -111,10 +117,10 @@ export function ComposeInsertGroup(props: ComposeInsertGroupProps) {
         }
       >
         <Icon name="calendar" size={13} /> {t("calendar.invite")}
-      </button>
-      <button
-        type="button"
-        className="btn btn-ghost btn-sm"
+      </Button>
+      <Button
+        variant="ghost"
+        size="sm"
         style={{ height: 26, padding: "0 8px", fontSize: 12 }}
         onClick={() =>
           workspace.setOverlay({
@@ -124,7 +130,7 @@ export function ComposeInsertGroup(props: ComposeInsertGroupProps) {
         }
       >
         {t("compose.transferQueue")}
-      </button>
+      </Button>
     </div>
   );
 }

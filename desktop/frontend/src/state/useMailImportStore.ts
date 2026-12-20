@@ -43,12 +43,17 @@ export function useMailImportStore(
         onCompletedRefresh();
         if (next.status === "completed") {
           pushToast({
-            tone: "success",
+            tone: next.uploadFailed || next.failedCount ? "info" : "success",
             title: t("mailImport.toastDoneTitle", {
               imported: next.importedCount,
             }),
-            detail:
-              next.skippedDuplicate > 0 || next.failedCount > 0
+            detail: next.uploadRequested
+              ? t("mailImport.uploadResult", {
+                  uploaded: next.uploadedCount,
+                  existing: next.alreadyRemote,
+                  failed: next.uploadFailed,
+                })
+              : next.skippedDuplicate > 0 || next.failedCount > 0
                 ? t("mailImport.toastDoneDetail", {
                     skipped: next.skippedDuplicate,
                     failed: next.failedCount,
@@ -78,7 +83,11 @@ export function useMailImportStore(
     async (req: MailImportRequest) => {
       try {
         const snap = await mailImportApi.startImport(req);
-        applyProgress(snap);
+        if (
+          prevStatusRef.current === "idle" ||
+          !isMailImportActive(snap.status)
+        )
+          applyProgress(snap);
         return snap;
       } catch (err) {
         pushToast({
@@ -94,14 +103,14 @@ export function useMailImportStore(
   const cancelImport = useCallback(async () => {
     try {
       const snap = await mailImportApi.cancelImport(job.jobId);
-      setJob(snap);
+      if (isMailImportActive(prevStatusRef.current)) applyProgress(snap);
     } catch (err) {
       pushToast({
         tone: "danger",
         title: parseBackendError(err).message,
       });
     }
-  }, [job.jobId, pushToast]);
+  }, [job.jobId, pushToast, applyProgress]);
 
   const resetJob = useCallback(async () => {
     try {

@@ -7,10 +7,12 @@ export interface SendMailPayload {
   accountId: string;
   to: string[];
   cc?: string[];
+  bcc?: string[];
   subject: string;
   body: string;
   scheduledAt?: string;
   attachments?: ComposeDraftState["attachments"];
+  draft?: ComposeDraftState;
 }
 
 function mapDraftAttToMailAtt(
@@ -49,6 +51,11 @@ export function createSentMailItem(
   const justNow = formatLocalizedTime("刚刚", lang);
   const senderName = account?.senderName ?? "OmniMail";
   const senderEmail = account?.email ?? "xinghe@studio.example";
+  const toText = payload.to.join(", ");
+  const ccList = payload.cc?.length ? payload.cc : payload.draft?.cc;
+  const bccList = payload.bcc?.length ? payload.bcc : payload.draft?.bcc;
+  const ccText = ccList?.length ? ccList.join(", ") : undefined;
+  const bccText = bccList?.length ? bccList.join(", ") : undefined;
 
   return {
     id: mailId,
@@ -60,8 +67,9 @@ export function createSentMailItem(
     senderEmail,
     avatarText: senderName.slice(0, 1).toUpperCase(),
     avatarTone: "slate",
-    recipients: payload.to.join(", "),
-    cc: payload.cc?.join(", "),
+    recipients: toText,
+    cc: ccText,
+    bcc: bccText,
     subject: payload.subject || t("common.noSubject"),
     snippet: payload.body.slice(0, 72) || "—",
     timeText: payload.scheduledAt ? payload.scheduledAt.slice(5) : justNow,
@@ -80,7 +88,9 @@ export function createSentMailItem(
         id: `msg-${now}`,
         senderName,
         senderEmail,
-        recipients: payload.to.join(", "),
+        recipients: toText,
+        cc: ccText,
+        bcc: bccText,
         timeText: payload.scheduledAt ?? justNow,
         bodyParagraphs: payload.body.split("\n").filter(Boolean),
       },

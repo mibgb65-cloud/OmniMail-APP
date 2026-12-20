@@ -149,7 +149,7 @@ it("渲染极简文字流对话视图、下挂小附件卡、AI 一键填入草�
   });
 
   expect(document.body.textContent).toContain("林哲");
-  expect(document.body.textContent).toContain("已聚合 2 个邮箱身份");
+  expect(document.body.textContent).toContain("已关联 2 个邮箱");
   expect(document.querySelector(".chat-filter-tabs")).toBeNull();
   expect(document.querySelector(".chat-digest-bar")).toBeNull();
   expect(document.querySelector(".chat-context-sidebar")).toBeNull();
@@ -166,12 +166,12 @@ it("渲染极简文字流对话视图、下挂小附件卡、AI 一键填入草�
 
   // 点击顶栏「档案」按需展开右侧往来档案栏
   const profileBtn = document.querySelector<HTMLButtonElement>(
-    'button[aria-label="展开/收起往来档案"]',
+    'button[aria-label="显示或隐藏联系人信息"]',
   );
   await act(async () => {
     profileBtn!.click();
   });
-  expect(document.body.textContent).toContain("往来档案与共享库");
+  expect(document.body.textContent).toContain("联系人和附件");
   expect(document.querySelector('img[alt="outlook"]')).not.toBeNull();
 
   const fillBtn =

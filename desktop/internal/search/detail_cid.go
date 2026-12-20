@@ -24,10 +24,8 @@ func repairLegacyInlineCIDHTML(db *sql.DB, msgID, htmlBody string) string {
 		return htmlBody
 	}
 	out := htmlBody
-	if needsLegacyHTMLBlobRebuild(out) {
-		if rebuilt := mailrepair.TryLazyRebuildHTML(db, msgID); rebuilt != "" {
-			out = rebuilt
-		}
+	if rebuilt := mailrepair.TryLazyRebuildHTML(db, msgID, needsLegacyHTMLBlobRebuild(out)); rebuilt != "" {
+		out = rebuilt
 	}
 	out = security.RewriteLegacyColorSchemeHTML(out)
 	if reLegacyCidSrc.MatchString(out) {

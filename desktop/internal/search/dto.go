@@ -1,6 +1,9 @@
 package search
 
-import "omnimail/internal/otp"
+import (
+	"omnimail/internal/mailproto"
+	"omnimail/internal/otp"
+)
 
 type MailLabelDTO struct {
 	ID    string `json:"id"`
@@ -27,6 +30,7 @@ type ThreadMessageDTO struct {
 	SenderEmail    string   `json:"senderEmail"`
 	Recipients     string   `json:"recipients"`
 	Cc             string   `json:"cc,omitempty"`
+	Bcc            string   `json:"bcc,omitempty"`
 	TimeText       string   `json:"timeText"`
 	BodyParagraphs []string `json:"bodyParagraphs"`
 	BodyHTML       string   `json:"bodyHtml,omitempty"`
@@ -50,23 +54,26 @@ type AttendeeDTO struct {
 }
 
 type MeetingInviteDTO struct {
-	Method           string        `json:"method,omitempty"`
-	OrganizerName    string        `json:"organizerName,omitempty"`
-	Description      string        `json:"description,omitempty"`
-	IsAllDay         bool          `json:"isAllDay,omitempty"`
-	Timezone         string        `json:"timezone,omitempty"`
-	PrevDateTimeText string        `json:"prevDateTimeText,omitempty"`
-	Title            string        `json:"title"`
-	MonthLabel       string        `json:"monthLabel"`
-	DayNumber        string        `json:"dayNumber"`
-	DateTimeText     string        `json:"dateTimeText"`
-	LocationText     string        `json:"locationText"`
-	MeetingLink      string        `json:"meetingLink"`
-	ConflictStatus   string        `json:"conflictStatus"`
-	ConflictHint     string        `json:"conflictHint,omitempty"`
-	ICSFileName      string        `json:"icsFileName"`
-	Attendees        []AttendeeDTO `json:"attendees"`
-	RSVP             string        `json:"rsvp"`
+	Schedule         *mailproto.InviteSchedule `json:"schedule,omitempty"`
+	StartAtMs        int64                     `json:"startAtMs,omitempty"`
+	EndAtMs          int64                     `json:"endAtMs,omitempty"`
+	Method           string                    `json:"method,omitempty"`
+	OrganizerName    string                    `json:"organizerName,omitempty"`
+	Description      string                    `json:"description,omitempty"`
+	IsAllDay         bool                      `json:"isAllDay,omitempty"`
+	Timezone         string                    `json:"timezone,omitempty"`
+	PrevDateTimeText string                    `json:"prevDateTimeText,omitempty"`
+	Title            string                    `json:"title"`
+	MonthLabel       string                    `json:"monthLabel"`
+	DayNumber        string                    `json:"dayNumber"`
+	DateTimeText     string                    `json:"dateTimeText"`
+	LocationText     string                    `json:"locationText"`
+	MeetingLink      string                    `json:"meetingLink"`
+	ConflictStatus   string                    `json:"conflictStatus"`
+	ConflictHint     string                    `json:"conflictHint,omitempty"`
+	ICSFileName      string                    `json:"icsFileName"`
+	Attendees        []AttendeeDTO             `json:"attendees"`
+	RSVP             string                    `json:"rsvp"`
 }
 
 type MailItemDTO struct {
@@ -78,10 +85,12 @@ type MailItemDTO struct {
 	Folder              string              `json:"folder"`
 	SenderName          string              `json:"senderName"`
 	SenderEmail         string              `json:"senderEmail"`
+	ReplyTo             string              `json:"replyTo,omitempty"`
 	AvatarText          string              `json:"avatarText"`
 	AvatarTone          string              `json:"avatarTone"`
 	Recipients          string              `json:"recipients"`
 	Cc                  string              `json:"cc,omitempty"`
+	Bcc                 string              `json:"bcc,omitempty"`
 	Subject             string              `json:"subject"`
 	Snippet             string              `json:"snippet"`
 	TimeText            string              `json:"timeText"`
@@ -106,19 +115,20 @@ type MailItemDTO struct {
 }
 
 type MailSearchQuery struct {
-	Keyword       string   `json:"keyword"`
-	MetadataOnly  bool     `json:"-"`
-	AccountIDs    []string `json:"accountIds,omitempty"`
-	Folder        string   `json:"folder"`
-	Tab           string   `json:"tab"`
-	From          string   `json:"from,omitempty"`
-	To            string   `json:"to,omitempty"`
-	HasAttachment *bool    `json:"hasAttachment,omitempty"`
-	LabelIDs      []string `json:"labelIds,omitempty"`
-	DateFrom      int64    `json:"dateFrom,omitempty"`
-	DateTo        int64    `json:"dateTo,omitempty"`
-	Cursor        string   `json:"cursor,omitempty"`
-	Limit         int      `json:"limit,omitempty"`
+	Keyword           string   `json:"keyword"`
+	MetadataOnly      bool     `json:"-"`
+	IncludeAllFolders bool     `json:"-"`
+	AccountIDs        []string `json:"accountIds,omitempty"`
+	Folder            string   `json:"folder"`
+	Tab               string   `json:"tab"`
+	From              string   `json:"from,omitempty"`
+	To                string   `json:"to,omitempty"`
+	HasAttachment     *bool    `json:"hasAttachment,omitempty"`
+	LabelIDs          []string `json:"labelIds,omitempty"`
+	DateFrom          int64    `json:"dateFrom,omitempty"`
+	DateTo            int64    `json:"dateTo,omitempty"`
+	Cursor            string   `json:"cursor,omitempty"`
+	Limit             int      `json:"limit,omitempty"`
 }
 
 type MessageListPage struct {
@@ -130,9 +140,10 @@ type MessageListPage struct {
 }
 
 type FolderCounts struct {
-	Counts map[string]int `json:"counts"`
-	Totals map[string]int `json:"totals"`
-	Labels map[string]int `json:"labels"`
+	Counts            map[string]int `json:"counts"`
+	Totals            map[string]int `json:"totals"`
+	Labels            map[string]int `json:"labels"`
+	OtherFolderUnread map[string]int `json:"otherFolderUnread,omitempty"`
 }
 
 type MarkAllReadScope struct {

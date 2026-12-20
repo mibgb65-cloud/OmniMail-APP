@@ -32,7 +32,7 @@ export function UpdateFlowModalBody({
     <div className="settings-card">
       <div className="row-between" style={{ gap: 8 }}>
         <strong>
-          {checking
+          {checking || (!checkResult && !checkError)
             ? t("overlays.updateCheckingGithubTitle")
             : checkError
               ? t("updater.toastCheckFailedTitle")
@@ -40,25 +40,6 @@ export function UpdateFlowModalBody({
                 ? t("overlays.updateFoundVersionTitle", { version: latestVer })
                 : t("overlays.updateCurrentLatestTitle")}
         </strong>
-        <span
-          className={`pill ${
-            checking
-              ? "pill-accent"
-              : checkError || flowState === "error"
-                ? "pill-danger"
-                : checkResult?.hasUpdate
-                  ? "pill-warning"
-                  : "pill-success"
-          }`}
-        >
-          {checking
-            ? t("overlays.updateBadgeChecking")
-            : checkError || flowState === "error"
-              ? t("updater.chipErrorLaptop")
-              : checkResult?.hasUpdate
-                ? t("overlays.updateBadgeHasUpdate")
-                : t("overlays.updateBadgeLatest")}
-        </span>
       </div>
 
       {(checkError || flowState === "error") && (
@@ -112,14 +93,16 @@ export function UpdateFlowModalBody({
         </div>
       )}
 
-      <div className="tup-section-label">
-        {t("updater.modalFullNotesTitle")}
-      </div>
-      <FadeScroll className="ufm-notes-scroll">
-        <div className="ufm-notes-body">
-          {checking ? t("overlays.updateCheckingDesc") : notesText}
-        </div>
-      </FadeScroll>
+      {!checking && notesText && (
+        <>
+          <div className="tup-section-label">
+            {t("updater.modalFullNotesTitle")}
+          </div>
+          <FadeScroll className="ufm-notes-scroll">
+            <div className="ufm-notes-body">{notesText}</div>
+          </FadeScroll>
+        </>
+      )}
     </div>
   );
 }

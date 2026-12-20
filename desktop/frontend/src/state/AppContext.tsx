@@ -14,9 +14,11 @@ import { useAppAuxStores } from "./useAppAuxStores";
 import { useAppSwitchLifecycle } from "./useAppSwitchLifecycle";
 import { readInitialChatViewMode } from "./useChatPrefsState";
 import { useComposeStore } from "./useComposeStore";
+import { useComposePane } from "./useComposePane";
 import { useDesktopBridge } from "./useDesktopBridge";
 import { useMailStore } from "./useMailStore";
 import { useNotificationMailBridge } from "./useNotificationMailBridge";
+import { useReplyReminders } from "./useReplyReminders";
 import { useMarkAllRead } from "./useMarkAllRead";
 import { useSendMailAction } from "./useSendMailAction";
 import { useWorkspaceShortcuts } from "./useShortcuts";
@@ -52,6 +54,7 @@ function useAppController() {
     workspace.settings.defaultSendAccountId,
     `${workspace.activeProfileId}:${mailStore.selectedMail?.id ?? ""}`,
   );
+  const pane = useComposePane(workspace, mailStore, mailViewMode, composeStore);
   const { mcpStore, agentStore, agentBridge } = useAgentRuntime({
     workspace,
     mailStore,
@@ -85,13 +88,21 @@ function useAppController() {
     aiStore,
     toastStore,
   );
+  const mailNavigation = useNotificationMailBridge(
+    workspace,
+    mailStore.notificationActions,
+    setMailViewMode,
+  );
+  const replyReminders = useReplyReminders(
+    workspace.activeProfile?.locked ? "" : workspace.activeProfileId,
+    mailDeltaTick,
+    toastStore.pushToast,
+    mailNavigation.onOpenNotification,
+    () => workspace.setScreen("todo"),
+  );
   const desktopBridge = useDesktopBridge({
     ...workspace,
-    ...useNotificationMailBridge(
-      workspace,
-      mailStore.notificationActions,
-      setMailViewMode,
-    ),
+    ...mailNavigation,
     onResetStoresForSwitch,
     onFullSyncProgress: fullSyncStore.upsertProgress,
     onMailImportProgress: mailImportStore.applyProgress,
@@ -144,6 +155,7 @@ function useAppController() {
   });
 
   return {
+    ...pane,
     ...readActions,
     viewport,
     workspace,
@@ -153,6 +165,7 @@ function useAppController() {
     mailViewMode,
     setMailViewMode,
     mailDeltaTick,
+    replyReminders,
     museStore,
     workBuddyStore,
     composeStore,

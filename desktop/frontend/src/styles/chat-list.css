@@ -14,7 +14,7 @@
   z-index: 40;
   min-width: 196px;
   padding: 5px;
-  border-radius: 11px;
+  border-radius: var(--corner-11);
   background: var(--bg-card);
   border: 1px solid var(--border-strong);
   box-shadow: 0 10px 26px rgba(15, 23, 42, 0.14);
@@ -30,7 +30,7 @@
   gap: 10px;
   width: 100%;
   padding: 7px 10px;
-  border-radius: 7px;
+  border-radius: var(--corner-7);
   font-size: 12px;
   font-weight: 500;
   color: var(--text-body);

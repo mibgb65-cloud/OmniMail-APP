@@ -46,6 +46,7 @@ const mapEngine = (raw: EngineStatusDTO): AgentEngineStatus => ({
 const mapSession = (raw: AgentSessionDTO): AgentSession => ({
   id: raw.id,
   engine: (raw.engine as LocalCliEngineId) || "codex",
+  archived: raw.archived,
   title: raw.title,
   remoteSessionId: raw.remoteSessionId,
   kbDir: raw.kbDir,
@@ -59,6 +60,14 @@ const mapTurn = (raw: AgentTurnDTO): AgentTurn => ({
   role: raw.role === "user" ? "user" : "assistant",
   skillId: raw.skillId,
   content: raw.content,
+  progress: raw.progress
+    ? {
+        ...raw.progress,
+        questions: undefined,
+        plan: raw.progress.plan ?? undefined,
+        usage: raw.progress.usage ?? undefined,
+      }
+    : undefined,
   reasoningText: raw.reasoningText,
   toolTraces: raw.toolTraces ?? [],
   status:
@@ -151,9 +160,11 @@ export const agentApi = {
     sessionId: string;
     engine: LocalCliEngineId;
     model?: string;
+    effort?: string;
     prompt: string;
     skillId?: string;
     workspaceContext?: AgentWorkspaceSnapshot;
+    pinWorkspace?: boolean;
   }): Promise<SendAgentTurnResult> {
     if (!isWailsDesktop()) return buildMockTurnResult(input);
     const res = await AgentService.SendTurn(input);

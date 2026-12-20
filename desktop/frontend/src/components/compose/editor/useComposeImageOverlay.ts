@@ -1,10 +1,12 @@
 import type { Editor } from "@tiptap/react";
 import { useCallback, useEffect, useState, type RefObject } from "react";
+import { editableImages, resizeBodyImages } from "./resizeBodyImages";
 
 export interface SelectedImageOverlay {
   top: number;
   left: number;
   width: string;
+  count: number;
 }
 
 export function useComposeImageOverlay(
@@ -39,10 +41,18 @@ export function useComposeImageOverlay(
     const imgRect = imgEl.getBoundingClientRect();
     const attrs = editor.getAttributes("image") as Record<string, unknown>;
     const width = typeof attrs.width === "string" ? attrs.width : "";
+    const positions = editableImages(editor);
     setOverlay({
-      top: Math.max(4, imgRect.top - wrapRect.top + 6),
-      left: Math.max(4, imgRect.left - wrapRect.left + 6),
+      top: Math.max(
+        4,
+        imgRect.top - wrapRect.top + wrapRef.current.scrollTop + 6,
+      ),
+      left: Math.max(
+        4,
+        Math.min(wrapRect.width - 410, imgRect.left - wrapRect.left + 6),
+      ),
       width,
+      count: positions.includes(from) ? positions.length : 0,
     });
   }, [editor, readOnly, wrapRef]);
 
@@ -59,11 +69,11 @@ export function useComposeImageOverlay(
   const setImageWidth = useCallback(
     (width: string | null) => {
       if (!editor || editor.isDestroyed || readOnly) return;
-      editor
-        .chain()
-        .focus()
-        .updateAttributes("image", { width: width ?? null })
-        .run();
+      const { from } = editor.state.selection;
+      if (editor.state.doc.nodeAt(from)?.type.name !== "image") return;
+      editor.view.dispatch(
+        editor.state.tr.setNodeAttribute(from, "width", width),
+      );
       window.requestAnimationFrame(syncOverlay);
     },
     [editor, readOnly, syncOverlay],
@@ -77,5 +87,16 @@ export function useComposeImageOverlay(
 
   const clearOverlay = useCallback(() => setOverlay(null), []);
 
-  return { overlay, setImageWidth, removeSelectedImage, clearOverlay };
+  const applyToAll = () => {
+    if (editor && !editor.isDestroyed && !readOnly && overlay?.count) {
+      resizeBodyImages(editor, overlay.width || null);
+    }
+  };
+  return {
+    overlay,
+    setImageWidth,
+    applyToAll,
+    removeSelectedImage,
+    clearOverlay,
+  };
 }

@@ -1,3 +1,4 @@
+import { Button } from "../ui/button";
 import { useEffect, useRef, useState } from "react";
 import { useI18n } from "../../i18n";
 import { deriveAccountSyncState } from "../../state/accountSyncState";
@@ -87,9 +88,9 @@ export function TopBarSyncChip() {
         label={tipLabel}
         shortcut={hasNoAccount || chipModel.opensPopover ? undefined : "Ctrl+R"}
       >
-        <button
+        <Button
+          variant="plain"
           ref={chipRef}
-          type="button"
           aria-label={isIconOnly ? tipLabel : undefined}
           aria-busy={syncPhase === "syncing" ? "true" : undefined}
           aria-expanded={chipModel.opensPopover ? popoverOpen : undefined}
@@ -126,7 +127,7 @@ export function TopBarSyncChip() {
               <Icon name="chevronDown" size={12} />
             </span>
           )}
-        </button>
+        </Button>
       </Tooltip>
 
       <SyncStatusPopover

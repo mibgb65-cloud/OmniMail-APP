@@ -1,3 +1,6 @@
+import { Button } from "../ui/button";
+import { Input } from "../ui/input";
+import { Label } from "../ui/label";
 import { useState } from "react";
 import { useI18n } from "../../i18n";
 import type { ProviderCatalogItem } from "../../types/account";
@@ -35,9 +38,9 @@ export function ProviderServerConfigCollapsible({
 
   return (
     <div className="pcm-field">
-      <label className="pcm-label">{t("onboarding.serverConfigLabel")}</label>
-      <button
-        type="button"
+      <Label className="pcm-label">{t("onboarding.serverConfigLabel")}</Label>
+      <Button
+        variant="plain"
         className="pcm-server-toggle"
         aria-expanded={open}
         data-open={open ? "true" : "false"}
@@ -49,24 +52,22 @@ export function ProviderServerConfigCollapsible({
         <span className="pcm-server-chevron" aria-hidden="true">
           <Icon name="chevronDown" size={15} />
         </span>
-      </button>
+      </Button>
 
       {open && (
         <div className="pcm-server-panel">
           <div className="pcm-field">
-            <label className="pcm-label">
+            <Label className="pcm-label">
               {t("onboarding.imapHostFieldLabel")}
-            </label>
-            <input
-              className="input"
+            </Label>
+            <Input
               value={imapHost}
               onChange={(e) => onImapHostChange(e.target.value)}
             />
           </div>
           <div className="pcm-field">
-            <label className="pcm-label">{t("onboarding.imapPortLabel")}</label>
-            <input
-              className="input"
+            <Label className="pcm-label">{t("onboarding.imapPortLabel")}</Label>
+            <Input
               inputMode="numeric"
               value={String(imapPort)}
               onChange={(e) =>
@@ -75,19 +76,17 @@ export function ProviderServerConfigCollapsible({
             />
           </div>
           <div className="pcm-field">
-            <label className="pcm-label">
+            <Label className="pcm-label">
               {t("onboarding.smtpHostFieldLabel")}
-            </label>
-            <input
-              className="input"
+            </Label>
+            <Input
               value={smtpHost}
               onChange={(e) => onSmtpHostChange(e.target.value)}
             />
           </div>
           <div className="pcm-field">
-            <label className="pcm-label">{t("onboarding.smtpPortLabel")}</label>
-            <input
-              className="input"
+            <Label className="pcm-label">{t("onboarding.smtpPortLabel")}</Label>
+            <Input
               inputMode="numeric"
               value={String(smtpPort)}
               onChange={(e) =>

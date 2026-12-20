@@ -1,3 +1,4 @@
+import { Button } from "../../ui/button";
 import { useEffect, useRef, useState } from "react";
 import { useI18n } from "../../../i18n";
 import type { ChatConversationList, ChatTabId } from "../../../types/chat";
@@ -44,20 +45,20 @@ export function ChatListFilterMenu({
   return (
     <div ref={menuRef} className="chat-filter-menu-anchor">
       <Tooltip label={t("chat.filterMenuTip")}>
-        <button
-          type="button"
-          className={`icon-btn icon-btn-bordered list-head-icon-btn${isFiltered ? " is-active" : ""}`}
+        <Button
+          variant="iconOutline"
+          className={`list-head-icon-btn${isFiltered ? " is-active" : ""}`}
           onClick={() => setMenuOpen((v) => !v)}
           aria-label={t("chat.filterMenuTip")}
           aria-expanded={menuOpen}
         >
           <Icon name="filter" size={13} />
-        </button>
+        </Button>
       </Tooltip>
       {menuOpen && (
         <div className="chat-filter-popover" role="menu">
-          <button
-            type="button"
+          <Button
+            variant="plain"
             role="menuitemradio"
             aria-checked={activeTab === "all" && !unreadOnly}
             className={`chat-filter-menu-item${activeTab === "all" && !unreadOnly ? " is-active" : ""}`}
@@ -68,9 +69,9 @@ export function ChatListFilterMenu({
           >
             <span>{t("chat.filterAll")}</span>
             <span className="chat-filter-menu-count">{totalConvCount}</span>
-          </button>
-          <button
-            type="button"
+          </Button>
+          <Button
+            variant="plain"
             role="menuitemcheckbox"
             aria-checked={unreadOnly}
             className={`chat-filter-menu-item${unreadOnly ? " is-active" : ""}`}
@@ -81,9 +82,9 @@ export function ChatListFilterMenu({
           >
             <span>{t("chat.filterUnread")}</span>
             <span className="chat-filter-menu-count">{unreadTotal}</span>
-          </button>
-          <button
-            type="button"
+          </Button>
+          <Button
+            variant="plain"
             role="menuitemradio"
             aria-checked={activeTab === "people"}
             className={`chat-filter-menu-item${activeTab === "people" ? " is-active" : ""}`}
@@ -94,9 +95,9 @@ export function ChatListFilterMenu({
           >
             <span>{t("chat.filterPeople")}</span>
             <span className="chat-filter-menu-count">{peopleCount}</span>
-          </button>
-          <button
-            type="button"
+          </Button>
+          <Button
+            variant="plain"
             role="menuitemradio"
             aria-checked={activeTab === "automated"}
             className={`chat-filter-menu-item${activeTab === "automated" ? " is-active" : ""}`}
@@ -109,7 +110,7 @@ export function ChatListFilterMenu({
             <span className="chat-filter-menu-count">
               {listData.automatedCount}
             </span>
-          </button>
+          </Button>
         </div>
       )}
     </div>

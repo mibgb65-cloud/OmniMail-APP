@@ -1,7 +1,7 @@
+import { Button } from "../ui/button";
 import { useEffect, useId, useRef } from "react";
 import { useI18n } from "../../i18n";
 import { HandshakeSteps } from "../common/HandshakeSteps";
-import { Icon } from "../common/Icon";
 import { AccountProxyFields } from "./AccountProxyFields";
 import {
   useAccountProxyCardState,
@@ -49,12 +49,9 @@ export function AccountProxyCard({
       data-highlight={focus || undefined}
     >
       <div className="network-proxy-head">
-        <div className="row" style={{ gap: 8 }}>
-          <Icon name="globe" size={18} />
-          <h3 id={titleId} tabIndex={-1} ref={headingRef}>
-            {t("networkProxy.accountTitle")}
-          </h3>
-        </div>
+        <h3 id={titleId} tabIndex={-1} ref={headingRef}>
+          {t("networkProxy.accountTitle")}
+        </h3>
         <span
           className="network-proxy-chip"
           data-tone={
@@ -71,6 +68,7 @@ export function AccountProxyCard({
       <p className="text-xs text-muted">{t("networkProxy.accountScope")}</p>
 
       <AccountProxyFields
+        inSettings
         value={s.draft}
         excludeAccountId={account.id}
         disabled={Boolean(s.busy)}
@@ -79,9 +77,9 @@ export function AccountProxyCard({
 
       <div className="network-proxy-actions">
         {canRetry && (
-          <button
-            type="button"
-            className="btn btn-secondary btn-sm"
+          <Button
+            variant="secondary"
+            size="sm"
             disabled={Boolean(s.busy) || (s.dirty && !s.valid)}
             onClick={() => void s.run("retry")}
           >
@@ -90,24 +88,23 @@ export function AccountProxyCard({
                 ? "networkProxy.accountRetry"
                 : "networkProxy.accountRetryClean",
             )}
-          </button>
+          </Button>
         )}
-        <button
-          type="button"
-          className="btn btn-secondary btn-sm"
+        <Button
+          variant="secondary"
+          size="sm"
           disabled={Boolean(s.busy) || !s.valid}
           onClick={() => void s.run("test")}
         >
           {t(s.busy === "test" ? "networkProxy.testing" : "networkProxy.test")}
-        </button>
-        <button
-          type="button"
-          className="btn btn-primary btn-sm"
+        </Button>
+        <Button
+          size="sm"
           disabled={Boolean(s.busy) || !s.valid || !s.dirty}
           onClick={() => void s.run("save")}
         >
           {t(s.busy === "save" ? "networkProxy.saving" : "networkProxy.save")}
-        </button>
+        </Button>
       </div>
 
       {(s.busy === "test" || s.report) && (

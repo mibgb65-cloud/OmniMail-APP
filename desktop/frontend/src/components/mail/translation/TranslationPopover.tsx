@@ -1,3 +1,5 @@
+import { Badge } from "../../ui/badge";
+import { Button } from "../../ui/button";
 import { useId, useRef, useState, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { useI18n } from "../../../i18n";
@@ -76,10 +78,10 @@ export function TranslationPopover({
       <FadeScroll className="translation-options" label={optionsTitle}>
         <header className="row-between">
           <strong id={heading}>{optionsTitle}</strong>
-          <span className="pill translation-badge">
+          <Badge variant="base" className="translation-badge">
             <Icon name="language" size={14} />
             {tr("translation.translate")}
-          </span>
+          </Badge>
         </header>
         <div className="translation-language-row">
           <div className="translation-language-field">
@@ -116,10 +118,9 @@ export function TranslationPopover({
         <fieldset className="translation-mode-options">
           <legend>{tr("translation.displayMode")}</legend>
           {modes.map(({ id: mode, option }) => (
-            <button
-              type="button"
+            <Button
+              variant="secondary"
               key={mode}
-              className="btn btn-secondary"
               disabled={mode === "original" && !t.result}
               aria-pressed={
                 t.result && t.mode === "original"
@@ -143,7 +144,7 @@ export function TranslationPopover({
               }}
             >
               {option}
-            </button>
+            </Button>
           ))}
         </fieldset>
         <Checkbox
@@ -165,19 +166,18 @@ export function TranslationPopover({
           {tr("translation.enginePrefix", { engine: t.engineLabel })}
         </span>
         <footer className="row-between">
-          <button
-            type="button"
-            className="btn btn-ghost btn-sm"
+          <Button
+            variant="ghost"
+            size="sm"
             onClick={() => {
               onClose();
               workspace.setOverlay({ type: "settings", tab: "translation" });
             }}
           >
             {tr("translation.translationSettings")}
-          </button>
-          <button
-            type="button"
-            className="btn btn-primary btn-sm"
+          </Button>
+          <Button
+            size="sm"
             disabled={!canTranslate}
             onClick={() => {
               const { target, mode, includeSubject } = options;
@@ -189,7 +189,7 @@ export function TranslationPopover({
             {t.pending
               ? tr("translation.translating")
               : tr("translation.startTranslate")}
-          </button>
+          </Button>
         </footer>
       </FadeScroll>
     </div>,

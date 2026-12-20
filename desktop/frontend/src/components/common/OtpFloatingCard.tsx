@@ -1,3 +1,5 @@
+import { Badge } from "../ui/badge";
+import { Button } from "../ui/button";
 import { useEffect, useRef, useState } from "react";
 import { Events } from "@wailsio/runtime";
 import { useI18n } from "../../i18n";
@@ -129,9 +131,9 @@ export function OtpFloatingCard({
       }}
     >
       <div className="otp-floating-header">
-        <span className="pill pill-accent truncate">
+        <Badge variant="accent" className="truncate">
           {otp.issuer || t("otp.code")}
-        </span>
+        </Badge>
         <span className="text-xs text-muted">
           {otp.source === "clairic"
             ? t("otp.confidence", {
@@ -139,14 +141,13 @@ export function OtpFloatingCard({
               })
             : t("otp.localSource")}
         </span>
-        <button
-          type="button"
-          className="icon-btn"
+        <Button
+          variant="icon"
           aria-label={t("otp.dismiss")}
           onClick={() => setClosing(true)}
         >
           <Icon name="x" size={14} />
-        </button>
+        </Button>
       </div>
       <OtpQuickCopy
         otp={otp}
@@ -159,16 +160,16 @@ export function OtpFloatingCard({
         variant="floating"
       />
       <div className="otp-actions">
-        <button
-          type="button"
-          className="btn btn-sm"
+        <Button
+          variant="base"
+          size="sm"
           onClick={() => {
             onOpen();
             setClosing(true);
           }}
         >
           {t("otp.original")}
-        </button>
+        </Button>
         {event.autoCopied && (
           <span className="text-xs otp-copy-success">
             {t("otp.autoCopied")}

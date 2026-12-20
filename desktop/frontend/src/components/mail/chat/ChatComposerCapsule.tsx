@@ -1,7 +1,10 @@
-import { useRef, useState } from "react";
+import { Button } from "../../ui/button";
+import { Input } from "../../ui/input";
+import { useRef } from "react";
 import { useI18n } from "../../../i18n";
 import { useApp } from "../../../state/AppContext";
 import { useChatView } from "../../../state/ChatViewContext";
+import { useChatFileDrop } from "./useChatFileDrop";
 import { CustomSelect } from "../../common/CustomSelect";
 import { Icon } from "../../common/Icon";
 import { ProviderIcon } from "../../common/ProviderIcon";
@@ -17,7 +20,7 @@ export function ChatComposerCapsule() {
   const { workspace, viewport } = useApp();
   const chat = useChatView();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
-  const [dragOver, setDragOver] = useState(false);
+  const drop = useChatFileDrop();
 
   const accountOptions = workspace.accounts.map((acc) => ({
     value: acc.id,
@@ -28,10 +31,11 @@ export function ChatComposerCapsule() {
     sublabel: acc.email,
     icon: <ProviderIcon provider={acc.provider} size={13} bare />,
   }));
-  const currentAccount =
-    workspace.accounts.find((a) => a.id === chat.composerAccountId) ??
-    workspace.accounts[0];
-  const receiveOnly = currentAccount?.sendMode === "receive-only";
+  const receiveOnly =
+    (
+      workspace.accounts.find((a) => a.id === chat.composerAccountId) ??
+      workspace.accounts[0]
+    )?.sendMode === "receive-only";
   const canSend =
     (Boolean(chat.composerText.trim()) || chat.capsuleAttachments.length > 0) &&
     !receiveOnly;
@@ -40,15 +44,14 @@ export function ChatComposerCapsule() {
     chat.anchorBubble?.normalizedTopic ||
     chat.detail?.conversation.latestSubject ||
     "";
-
   const handleAttachClick = async () => {
-    const handledDesktop = await chat.pickCapsuleFiles();
-    if (!handledDesktop) fileInputRef.current?.click();
+    if (!(await chat.pickCapsuleFiles())) fileInputRef.current?.click();
   };
 
   return (
     <div className="chat-composer-shell">
-      <input
+      <Input
+        variant="plain"
         ref={fileInputRef}
         type="file"
         multiple
@@ -61,23 +64,7 @@ export function ChatComposerCapsule() {
         }}
       />
 
-      <div
-        className={`chat-composer-capsule${dragOver ? " is-drag-over" : ""}`}
-        onDragOver={(e) => {
-          if (e.dataTransfer?.types?.includes("Files")) {
-            e.preventDefault();
-            setDragOver(true);
-          }
-        }}
-        onDragLeave={() => setDragOver(false)}
-        onDrop={(e) => {
-          setDragOver(false);
-          if (e.dataTransfer?.files?.length) {
-            e.preventDefault();
-            void chat.uploadCapsuleFiles(e.dataTransfer.files, false);
-          }
-        }}
-      >
+      <div {...drop}>
         <div className="chat-composer-meta-bar">
           <div className="chat-reply-context">
             <Icon name="reply" size={12} />
@@ -87,7 +74,8 @@ export function ChatComposerCapsule() {
               </span>
             )}
             {chat.newTopicMode ? (
-              <input
+              <Input
+                variant="plain"
                 type="text"
                 className="chat-new-topic-input"
                 value={chat.newTopicSubject}
@@ -105,22 +93,22 @@ export function ChatComposerCapsule() {
           </div>
 
           <div className="row" style={{ gap: 5, flexShrink: 0 }}>
-            <button
-              type="button"
+            <Button
+              variant="plain"
               className={`chat-meta-pill-btn${chat.ccOpen ? " is-active" : ""}`}
               onClick={() => chat.setCcOpen(!chat.ccOpen)}
             >
               {t("chat.ccToggle")}
-            </button>
-            <button
-              type="button"
+            </Button>
+            <Button
+              variant="plain"
               className={`chat-meta-pill-btn${chat.newTopicMode ? " is-active" : ""}`}
               onClick={() => chat.setNewTopicMode(!chat.newTopicMode)}
             >
               {chat.newTopicMode
                 ? t("chat.replyModeToggle")
                 : t("chat.newTopicToggle")}
-            </button>
+            </Button>
             {accountOptions.length > 0 && (
               <CustomSelect
                 compact
@@ -135,8 +123,9 @@ export function ChatComposerCapsule() {
 
         {chat.ccOpen && (
           <div className="chat-composer-cc-row">
-            <span>Cc</span>
-            <input
+            <span>{t("compose.ccLabel")}</span>
+            <Input
+              variant="plain"
               type="text"
               className="chat-cc-input"
               value={chat.ccInput}

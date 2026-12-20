@@ -1,0 +1,88 @@
+.filing-panel {
+  container-type: inline-size;
+}
+.filing-panel p {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--ui-text-sm);
+  line-height: 1.6;
+}
+.filing-panel > p,
+.filing-panel > [role="alert"] {
+  margin-bottom: 12px;
+}
+.filing-account {
+  padding-block: 13px;
+  border-top: 1px solid var(--border-default);
+}
+.filing-line,
+.filing-choices,
+.filing-choices > div {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.filing-address {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+  flex: 1;
+}
+.filing-address span {
+  font-weight: 600;
+  font-size: var(--ui-text-md);
+}
+.filing-choices {
+  gap: 20px;
+}
+.filing-choices > div {
+  gap: 7px;
+  white-space: nowrap;
+  font-size: var(--ui-text-md);
+}
+.filing-preview {
+  display: grid;
+  gap: 10px;
+  margin-top: 12px;
+  padding: 14px 16px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  max-height: 260px;
+  overflow-y: auto;
+}
+.filing-match {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 16px minmax(0, 1fr);
+  align-items: center;
+  gap: 4px 12px;
+}
+.filing-match p {
+  grid-column: 1/-1;
+}
+.filing-match + .filing-match {
+  padding-top: 8px;
+  border-top: 1px solid var(--border-default);
+}
+.filing-match strong {
+  overflow-wrap: anywhere;
+  font-weight: 500;
+}
+.filing-match svg {
+  color: var(--text-secondary);
+}
+.filing-panel [role="alert"] {
+  font-size: var(--ui-text-sm);
+  color: var(--status-danger);
+}
+@container (max-width:600px) {
+  .filing-line,
+  .filing-choices {
+    flex-wrap: wrap;
+  }
+  .filing-choices {
+    width: 100%;
+    justify-content: space-between;
+    gap: 10px;
+  }
+}

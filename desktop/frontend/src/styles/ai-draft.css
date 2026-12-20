@@ -1,18 +1,14 @@
-.ai-draft-actions,
-.ai-draft-head {
+.ai-draft-actions {
   flex-wrap: wrap;
 }
 
-.ai-draft-actions > :first-child {
-  flex: 1;
-}
-
 .ai-draft-language {
+  align-self: flex-start;
   display: flex;
   gap: 2px;
   padding: 2px;
   border: 1px solid var(--border-ai);
-  border-radius: 8px;
+  border-radius: var(--corner-8);
   background: var(--bg-surface);
 }
 

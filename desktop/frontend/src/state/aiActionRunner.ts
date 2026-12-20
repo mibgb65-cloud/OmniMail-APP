@@ -29,7 +29,7 @@ export function runMailAiTransport({
   getActive,
   settle,
   saveInsight,
-  saveTurnPair,
+  saveResponse,
   onFail,
 }: {
   run: AiMailRun;
@@ -41,12 +41,12 @@ export function runMailAiTransport({
   getActive: (requestId: string, mailId: string) => AiMailRun | null;
   settle: (run: AiMailRun, status: AiRunStatus, detail?: string) => boolean;
   saveInsight: (mailId: string, insight: AiMailInsight) => void;
-  saveTurnPair: (run: AiMailRun, answer: string) => void;
+  saveResponse: (run: AiMailRun, answer: string) => void;
   onFail: (err: unknown) => void;
 }) {
   if (!isWailsDesktop()) {
     const timer = window.setTimeout(() => {
-      if (settle(run, "idle")) saveTurnPair(run, t("ai.previewAnalyzedReply"));
+      if (settle(run, "idle")) saveResponse(run, t("ai.previewAnalyzedReply"));
     }, 450);
     run.cancel = () => window.clearTimeout(timer);
     return;
@@ -54,7 +54,7 @@ export function runMailAiTransport({
   const overrideField = allowSensitiveOverride
     ? { allowSensitiveOverride: true }
     : {};
-  if (action.kind !== "chat") {
+  if (action.kind === "summary" || action.kind === "draft") {
     const base = {
       requestId: run.requestId,
       sourceLanguage: action.sourceLanguage,
@@ -86,6 +86,7 @@ export function runMailAiTransport({
       requestId: run.requestId,
       mailId,
       question: action.question,
+      analysisOnly: action.kind === "analysis",
       consentConfirmed: confirmed,
       ...overrideField,
     })

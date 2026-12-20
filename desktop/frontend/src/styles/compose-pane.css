@@ -1,0 +1,77 @@
+/* 以阅读区的实际尺寸适配侧栏拖动和智能体停靠。 */
+@container compose (max-width: 740px) {
+  .compose-toolbar {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    gap: 4px 8px;
+    padding-inline: 12px;
+  }
+
+  .compose-toolbar-left {
+    display: contents;
+  }
+
+  .compose-toolbar-divider {
+    display: none;
+  }
+
+  .compose-toolbar > button {
+    margin-inline-start: auto;
+  }
+
+  .compose-sender:has(.compose-identity-lock) {
+    display: grid;
+    grid-template-columns: 48px minmax(0, 1fr) auto;
+    row-gap: 2px;
+  }
+
+  .compose-sender:has(.compose-identity-lock) > .row {
+    display: contents;
+  }
+
+  .compose-identity-lock {
+    grid-area: 2 / 2 / 3 / -1;
+    flex-wrap: wrap;
+  }
+}
+
+@container compose (max-width: 540px) {
+  .compose-footer-fixed .kbd,
+  .compose-footer-fixed .kbd + .text-xs {
+    display: none;
+  }
+
+  .compose-footer-fixed,
+  .compose-row,
+  .compose-modal-header {
+    padding-inline: 12px;
+  }
+
+  .compose-link-anchor {
+    flex-wrap: wrap;
+  }
+
+  .compose-color-popover {
+    left: auto;
+    right: 0;
+  }
+}
+
+.compose-pane .recipient-chips {
+  max-height: clamp(56px, 10vh, 84px);
+}
+
+@container compose (max-height: 660px) {
+  .compose-pane .recipient-chips {
+    max-height: 32px;
+  }
+
+  .compose-editor {
+    min-height: 100px;
+  }
+
+  .compose-link-popover {
+    top: auto;
+    bottom: calc(100% + 6px);
+  }
+}

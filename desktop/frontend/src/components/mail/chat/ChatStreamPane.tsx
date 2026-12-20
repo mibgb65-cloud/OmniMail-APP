@@ -80,7 +80,6 @@ export function ChatStreamPane() {
             <Icon name="chatBubble" size={26} />
           </div>
           <h2>{t("chat.emptyStreamTitle")}</h2>
-          <p>{t("chat.emptyStreamDesc")}</p>
         </div>
       </section>
     );

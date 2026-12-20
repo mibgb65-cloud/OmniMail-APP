@@ -41,6 +41,7 @@ const mapKey = (raw: ClientKeyDTO): McpClientKey => ({
   detectedClient: raw.detectedClient,
   preset: (raw.preset as McpClientPreset) || "generic",
   tokenPrefix: raw.tokenPrefix,
+  localConnection: raw.localConnection,
   scopes: (raw.scopes ?? []) as McpScope[],
   allowedAccountIds: raw.allowedAccountIds ?? [],
   allAccounts: raw.allAccounts,

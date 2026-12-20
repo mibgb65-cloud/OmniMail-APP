@@ -129,7 +129,7 @@ it("处理 ui_navigate 跨屏跳转、ui_highlight 聚焦横幅清除以及切�
     });
   });
   expect(document.body.textContent).toContain("3 封今日待跟进客户询价");
-  expect(document.body.textContent).toContain("ui_highlight (2)");
+  expect(document.body.textContent).toContain("已标出 2 封");
   expect(document.querySelector('[data-testid="hi-ids"]')?.textContent).toBe(
     "mail-1,mail-2",
   );

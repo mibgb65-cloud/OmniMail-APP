@@ -15,6 +15,7 @@ const (
 	AccountStatus        = "omnimail:account:status"
 	SyncProgress         = "omnimail:sync:progress"
 	MailDelta            = "omnimail:mail:delta"
+	ReplyReminder        = "omnimail:mail:reply-reminder"
 	MailImportProgress   = "omnimail:mail:import-progress"
 	CalendarChanged      = "omnimail:calendar:changed"
 	MailOtpDetected      = "omnimail:mail:otp-detected"
@@ -147,7 +148,7 @@ type DesktopIntentPayload struct {
 // Bus 封装 Wails v3 事件推送，并在单测无窗口环境下支持本地监听器断言。
 type Bus struct {
 	mu        sync.RWMutex
-	app       *application.App
+	window    *application.WebviewWindow
 	listeners []func(name string, payload any)
 }
 
@@ -155,9 +156,10 @@ func NewBus() *Bus {
 	return &Bus{}
 }
 
-func (b *Bus) BindApp(app *application.App) {
+// 业务事件仅交给工作台。辅助窗口按需接收独立的展示数据。
+func (b *Bus) BindWindow(window *application.WebviewWindow) {
 	b.mu.Lock()
-	b.app = app
+	b.window = window
 	b.mu.Unlock()
 }
 
@@ -172,13 +174,13 @@ func (b *Bus) Emit(name string, payload any) {
 		return
 	}
 	b.mu.RLock()
-	app := b.app
+	window := b.window
 	subs := make([]func(string, any), len(b.listeners))
 	copy(subs, b.listeners)
 	b.mu.RUnlock()
 
-	if app != nil {
-		app.Event.Emit(name, payload)
+	if window != nil {
+		window.DispatchWailsEvent(&application.CustomEvent{Name: name, Data: payload})
 	}
 	for _, fn := range subs {
 		fn(name, payload)

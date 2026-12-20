@@ -44,10 +44,6 @@ vi.mock("../src/services/backendClient", () => ({
   parseBackendError: (err: unknown) => ({ message: String(err) }),
 }));
 
-vi.mock("../src/components/ai/OmniAiSingleMailSection", () => ({
-  OmniAiSingleMailSection: () => <div data-testid="omni-pane" />,
-}));
-
 vi.mock("../src/state/AppContext", () => ({
   useApp: () => useContext(TestCtx),
 }));
@@ -83,8 +79,6 @@ function LoginFallbackHarness() {
       }}
     >
       <AgentCopilotPane
-        isDrawer={false}
-        open={true}
         onClose={vi.fn()}
         resize={{
           min: 280,
@@ -131,7 +125,7 @@ it("等待浏览器登录期间展示取消按钮与手动打开/复制授权链
     ...document.querySelectorAll<HTMLButtonElement>(
       "aside#mail-ai-pane button",
     ),
-  ].find((b) => b.textContent?.includes("一键登录授权"))!;
+  ].find((b) => b.textContent?.includes("登录并授权"))!;
   expect(loginBtn).toBeTruthy();
 
   await act(async () => loginBtn.click());
@@ -164,5 +158,5 @@ it("等待浏览器登录期间展示取消按钮与手动打开/复制授权链
   await act(async () => cancelBtn.click());
 
   expect(mocks.cancelLogin).toHaveBeenCalledWith("codebuddy");
-  expect(document.body.textContent).toContain("一键登录授权");
+  expect(document.body.textContent).toContain("登录并授权");
 });

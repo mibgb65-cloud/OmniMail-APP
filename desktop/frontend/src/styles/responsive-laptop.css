@@ -6,7 +6,7 @@
   }
 
   .panel-card {
-    border-radius: 14px;
+    border-radius: var(--corner-14);
   }
 
   .sidebar-pane {
@@ -21,7 +21,7 @@
 
   .compose-cta {
     height: 36px;
-    border-radius: 10px;
+    border-radius: var(--corner-10);
   }
 
   .nav-item {

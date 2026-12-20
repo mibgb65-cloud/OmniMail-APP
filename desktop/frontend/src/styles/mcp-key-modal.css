@@ -104,7 +104,7 @@
   height: 15px;
 }
 
-.mcp-key-editor .switch-btn.on .switch-knob {
+.mcp-key-editor .switch-btn[data-state="checked"] .switch-knob {
   transform: translateX(15px);
 }
 

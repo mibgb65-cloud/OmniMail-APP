@@ -1,3 +1,6 @@
+import { Button } from "../ui/button";
+import { Input } from "../ui/input";
+import { Label } from "../ui/label";
 import { useI18n } from "../../i18n";
 import type { ProviderId } from "../../types/account";
 import {
@@ -25,15 +28,15 @@ export function AccountDisplayNameField({
   return (
     <div className="pcm-field">
       <div className="pcm-label-row">
-        <label className="pcm-label">{t("onboarding.accountNameLabel")}</label>
+        <Label className="pcm-label">{t("onboarding.accountNameLabel")}</Label>
         <span className="pcm-label-hint truncate">
           {t("onboarding.accountNameDefaultHint", { defaultName })}
         </span>
       </div>
 
       <div className="pcm-name-input-wrap">
-        <input
-          className="input pcm-name-input"
+        <Input
+          className="pcm-name-input"
           maxLength={ACCOUNT_NAME_MAX_LEN}
           value={value}
           onChange={(e) =>
@@ -54,14 +57,14 @@ export function AccountDisplayNameField({
           {suggestions.map((chip) => {
             const active = value.trim() === chip;
             return (
-              <button
+              <Button
+                variant="plain"
                 key={chip}
-                type="button"
                 className={`pcm-quick-chip ${active ? "is-active" : ""}`}
                 onClick={() => onChange(chip)}
               >
                 {chip}
-              </button>
+              </Button>
             );
           })}
         </div>
@@ -132,9 +135,6 @@ export function SidebarLivePreviewCard({
           <span className="account-unread-count">0</span>
         </div>
       </div>
-      <p className="pcm-preview-footnote">
-        {t("onboarding.sidebarPreviewHint")}
-      </p>
     </div>
   );
 }
