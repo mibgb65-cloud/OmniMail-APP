@@ -114,7 +114,11 @@ func formatAddrJSON(raw string) string {
 	parts := make([]string, 0, len(addrs))
 	for _, a := range addrs {
 		if a.Name != "" && a.Email != "" && a.Name != a.Email {
-			parts = append(parts, fmt.Sprintf("%s <%s>", a.Name, a.Email))
+			name := a.Name
+			if strings.ContainsAny(name, `,;"<>`) && !(strings.HasPrefix(name, `"`) && strings.HasSuffix(name, `"`)) {
+				name = `"` + strings.ReplaceAll(strings.ReplaceAll(name, `\`, `\\`), `"`, `\"`) + `"`
+			}
+			parts = append(parts, fmt.Sprintf("%s <%s>", name, a.Email))
 		} else if a.Email != "" {
 			parts = append(parts, a.Email)
 		} else if a.Name != "" {

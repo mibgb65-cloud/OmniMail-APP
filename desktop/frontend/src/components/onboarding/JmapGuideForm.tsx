@@ -1,3 +1,5 @@
+import { Input } from "../ui/input";
+import { Label } from "../ui/label";
 import { useI18n } from "../../i18n";
 import { HandshakeSteps } from "../common/HandshakeSteps";
 import { JmapConnectionFields } from "../common/jmap/JmapConnectionFields";
@@ -33,18 +35,18 @@ export function JmapGuideForm(
   const { t } = useI18n();
   return (
     <div className="pcm-form-col">
-      <label className="pcm-field">
+      <Label className="pcm-field">
         <span className="pcm-label">{t("onboarding.emailAddressLabel")}</span>
-        <input
+        <Input
           type="email"
-          className="input"
+
           autoComplete="email"
           maxLength={254}
           value={p.email}
           placeholder={p.meta.emailPlaceholder}
           onChange={(e) => p.onEmailChange(e.target.value)}
         />
-      </label>
+      </Label>
       <AccountDisplayNameField
         provider={p.provider}
         email={p.email}

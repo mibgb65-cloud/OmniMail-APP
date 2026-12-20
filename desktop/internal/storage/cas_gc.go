@@ -2,6 +2,7 @@ package storage
 
 import (
 	"database/sql"
+	"encoding/json"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -52,6 +53,9 @@ func (b *BlobStore) CleanOrphanBlobs(db *sql.DB) (int64, error) {
 		}
 		_ = aRows.Close()
 	}
+	if err := b.collectDraftAttachmentRefs(db, attRefs); err != nil {
+		return 0, err
+	}
 
 	var freed int64
 	_ = filepath.WalkDir(b.RawDir(), func(path string, d fs.DirEntry, walkErr error) error {
@@ -86,61 +90,38 @@ func (b *BlobStore) CleanOrphanBlobs(db *sql.DB) (int64, error) {
 	return freed, nil
 }
 
-// EnforceAttachmentLimit 按 last_access_at ASC 执行 LRU 附件淘汰，并将状态回退为 remote。
-func (b *BlobStore) EnforceAttachmentLimit(db *sql.DB, limitBytes int64) (int64, error) {
-	if db == nil || limitBytes <= 0 {
-		return 0, nil
-	}
-	cur := DirSizeBytes(b.AttachmentsDir())
-	if cur <= limitBytes {
-		return 0, nil
-	}
-	type cand struct {
-		id  string
-		sha string
-	}
-	rows, err := db.Query(`SELECT a.id, a.blob_sha256 FROM attachments a
-		JOIN messages m ON m.id = a.message_id
-		WHERE a.status = 'ready' AND a.is_inline = 0 AND a.blob_sha256 != ''
-		  AND (m.raw_blob_sha256 != '' OR m.remote_uid > 0 OR m.remote_msg_id != '')
-		ORDER BY a.last_access_at ASC, a.size_bytes DESC`)
+func (b *BlobStore) collectDraftAttachmentRefs(db interface {
+	Query(string, ...any) (*sql.Rows, error)
+}, attRefs map[string]struct{}) error {
+	rows, err := db.Query(`SELECT attachments_json FROM drafts WHERE attachments_json != '' AND attachments_json != '[]'`)
 	if err != nil {
-		return 0, err
+		return err
 	}
-	var list []cand
-	for rows.Next() {
-		var c cand
-		if rows.Scan(&c.id, &c.sha) == nil {
-			list = append(list, c)
-		}
-	}
-	_ = rows.Close()
+	defer rows.Close()
 
-	var freed int64
-	for _, c := range list {
-		if cur-freed <= limitBytes {
-			break
+	attDir := filepath.Clean(b.AttachmentsDir())
+	type draftAttPath struct {
+		FilePath string `json:"filePath"`
+	}
+	for rows.Next() {
+		var rawJSON string
+		if err := rows.Scan(&rawJSON); err != nil {
+			return err
 		}
-		_, _ = db.Exec(`UPDATE attachments SET status = 'remote', local_path = '' WHERE id = ?`, c.id)
-		var remaining int
-		_ = db.QueryRow(`SELECT COUNT(1) FROM attachments WHERE blob_sha256 = ? AND status = 'ready'`, c.sha).Scan(&remaining)
-		if remaining == 0 {
-			if p, err := b.AttachmentPath(c.sha); err == nil {
-				if st, statErr := os.Stat(p); statErr == nil && os.Remove(p) == nil {
-					freed += st.Size()
-				}
+		var items []draftAttPath
+		if err := json.Unmarshal([]byte(rawJSON), &items); err != nil {
+			return err
+		}
+		for _, item := range items {
+			trimmed := strings.TrimSpace(item.FilePath)
+			if trimmed == "" {
+				continue
+			}
+			clean := filepath.Clean(trimmed)
+			if rel, relErr := filepath.Rel(attDir, clean); relErr == nil && rel != "." && !strings.HasPrefix(rel, "..") {
+				attRefs[strings.ToLower(filepath.Base(clean))] = struct{}{}
 			}
 		}
 	}
-	return freed, nil
-}
-
-func (b *BlobStore) ClearAllAttachmentCache(db *sql.DB) (int64, error) {
-	if db != nil {
-		_, _ = db.Exec(`UPDATE attachments SET status = 'remote', local_path = ''
-			WHERE is_inline = 0 AND part_id != ''
-			  AND message_id IN (SELECT id FROM messages WHERE raw_blob_sha256 != '' OR remote_uid > 0 OR remote_msg_id != '')`)
-		_, _ = db.Exec(`PRAGMA optimize;`)
-	}
-	return b.CleanOrphanBlobs(db)
+	return rows.Err()
 }

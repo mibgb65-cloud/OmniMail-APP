@@ -11,7 +11,7 @@
   width: 300px;
   background: var(--bg-card);
   border: 1px solid var(--border-default);
-  border-radius: 10px;
+  border-radius: var(--corner-10);
   box-shadow: var(--shadow-modal);
   padding: 10px 12px;
 }
@@ -61,7 +61,7 @@
   position: absolute;
   inset: 10px;
   z-index: 70;
-  border-radius: 12px;
+  border-radius: var(--corner-12);
   border: 2px dashed var(--brand-accent);
   background: color-mix(in srgb, var(--bg-card) 88%, var(--brand-accent) 12%);
   backdrop-filter: blur(4px);
@@ -83,7 +83,7 @@
 .compose-drop-icon {
   width: 48px;
   height: 48px;
-  border-radius: 14px;
+  border-radius: var(--corner-14);
   background: var(--bg-selected);
   border: 1px solid var(--border-selected);
   color: var(--brand-accent);

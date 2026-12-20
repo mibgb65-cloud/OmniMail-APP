@@ -12,6 +12,10 @@ func DefaultAppSettings() AppSettings {
 		Language:                      "zh-CN",
 		Density:                       "comfortable",
 		MailListStyle:                 MailListStyleCard,
+		ComposeDisplayMode:            ComposeDisplayPane,
+		SpamTrashPosition:             SpamTrashAfterArchive,
+		ThreadOrder:                   ThreadNewestFirst,
+		CornerRadius:                  CornerRadiusMedium,
 		FontSize:                      "standard",
 		LaunchAtStartup:               false,
 		SilentStartToTray:             false,
@@ -39,24 +43,20 @@ func DefaultAppSettings() AppSettings {
 		AiBaseURL:                     "https://api.openai.com/v1",
 		AiApiKeyMasked:                "",
 		AiIncludeSenderAndAttachments: false,
+		AiIncludeChatHistory:          true,
 		BlockRemoteImages:             true,
 		PhishingCheckEnabled:          true,
 		LocalEncryptionEnabled:        true,
-		AutoReply: AutoReplyConfig{
-			AccountID: "all", StartTime: time.Now().Format("2006-01-02"), EndTime: time.Now().Add(72 * time.Hour).Format("2006-01-02"),
-			ContactsAndSameDomainOnly: true, LimitOncePer4Days: true,
-			Subject: "自动回复：当前暂时离开，稍后统一回复",
-			Body:    "您好，我已收到您的邮件，将在返回工作台后第一时间处理并回复。",
-		},
-		AttachmentCacheLimitGb: 2.0,
-		McpEnabled:             false,
-		McpPort:                DefaultMcpPort,
-		McpPaused:              false,
-		AgentActiveEngine:      AgentEngineOmni,
-		AgentDefaultCliEngine:  AgentEngineCodex,
-		AgentCredentialMode:    AgentCredentialReuseLocal,
-		AgentKnowledgeDir:      "",
-		AgentCodebuddyAuthMode: CodebuddyAuthInternal,
+		AutoReply:                     defaultAutoReply(time.Now()),
+		AttachmentCacheLimitGb:        2.0,
+		McpEnabled:                    false,
+		McpPort:                       DefaultMcpPort,
+		McpPaused:                     false,
+		AgentActiveEngine:             AgentEngineOmni,
+		AgentDefaultCliEngine:         AgentEngineCodex,
+		AgentCredentialMode:           AgentCredentialReuseLocal,
+		AgentKnowledgeDir:             "",
+		AgentCodebuddyAuthMode:        CodebuddyAuthInternal,
 	}
 }
 
@@ -75,7 +75,7 @@ func ApplySettingsPatch(cur AppSettings, p AppSettingsPatch) AppSettings {
 	if p.Density != nil && (*p.Density == "comfortable" || *p.Density == "compact") {
 		out.Density = *p.Density
 	}
-	applyMailListStylePatch(&out, p)
+	applyAppearancePatch(&out, p)
 	if p.FontSize != nil && (*p.FontSize == "small" || *p.FontSize == "standard" || *p.FontSize == "large") {
 		out.FontSize = *p.FontSize
 	}
@@ -156,9 +156,7 @@ func ApplySettingsPatch(cur AppSettings, p AppSettingsPatch) AppSettings {
 	if p.AiBaseURL != nil {
 		out.AiBaseURL = *p.AiBaseURL
 	}
-	if p.AiIncludeSenderAndAttachments != nil {
-		out.AiIncludeSenderAndAttachments = *p.AiIncludeSenderAndAttachments
-	}
+	applyAiSharingPatch(&out, p)
 	if p.BlockRemoteImages != nil {
 		out.BlockRemoteImages = *p.BlockRemoteImages
 	}
@@ -176,7 +174,7 @@ func ApplySettingsPatch(cur AppSettings, p AppSettingsPatch) AppSettings {
 		}
 		out.AutoReply = nextAR
 	}
-	if p.AttachmentCacheLimitGb != nil && *p.AttachmentCacheLimitGb >= 0.2 && *p.AttachmentCacheLimitGb <= 100 {
+	if p.AttachmentCacheLimitGb != nil && (*p.AttachmentCacheLimitGb == 0 || *p.AttachmentCacheLimitGb >= 0.2 && *p.AttachmentCacheLimitGb <= 100) {
 		out.AttachmentCacheLimitGb = *p.AttachmentCacheLimitGb
 	}
 	if p.McpEnabled != nil {

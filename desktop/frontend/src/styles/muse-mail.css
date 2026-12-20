@@ -5,7 +5,7 @@
   justify-content: space-between;
   gap: 12px;
   padding: 12px 14px;
-  border-radius: 11px;
+  border-radius: var(--corner-11);
   background: var(--pcm-surf);
   border: 1px solid var(--pcm-div);
   flex-wrap: wrap;
@@ -60,7 +60,7 @@
 
 .muse-open-login-btn {
   height: 36px;
-  border-radius: 9px;
+  border-radius: var(--corner-9);
   font-size: 12.5px;
   font-weight: 600;
   flex-shrink: 0;
@@ -69,7 +69,7 @@
 .muse-readonly-field {
   height: 40px;
   padding: 0 12px;
-  border-radius: 9px;
+  border-radius: var(--corner-9);
   background: var(--pcm-surf);
   border: 1px solid var(--pcm-div);
   color: var(--text-body);
@@ -104,7 +104,7 @@
   align-items: flex-start;
   gap: 9px;
   padding: 11px 13px;
-  border-radius: 10px;
+  border-radius: var(--corner-10);
   background: var(--status-danger-bg);
   border: 1px solid color-mix(in srgb, var(--status-danger) 35%, transparent);
   color: var(--status-danger);

@@ -1,3 +1,5 @@
+import { ConversationAvatar } from "./ChatAvatar";
+import { Button } from "../../ui/button";
 import { useI18n } from "../../../i18n";
 import type { ChatConversationItem } from "../../../types/chat";
 
@@ -11,7 +13,6 @@ export function ChatConversationRow({
   onSelect: () => void;
 }) {
   const { t } = useI18n();
-  const isGroup = item.kind === "group";
   const isMuted = item.kind === "automated";
 
   const rawSnippet = (item.snippet || item.latestSubject || "").trim();
@@ -24,36 +25,20 @@ export function ChatConversationRow({
       : strippedSnippet;
 
   return (
-    <button
-      type="button"
+    <Button
+      variant="plain"
       className={`chat-conv-row${selected ? " is-selected" : ""}${item.unreadCount > 0 ? " is-unread" : ""}${isMuted ? " is-muted" : ""}`}
       onClick={onSelect}
       aria-current={selected ? "true" : undefined}
     >
       <div className="chat-conv-avatar-wrap">
-        {isGroup && item.groupAvatars && item.groupAvatars.length > 1 ? (
-          <div className="chat-group-avatar-grid" aria-hidden="true">
-            {item.groupAvatars.slice(0, 4).map((m) => (
-              <span
-                key={m.email}
-                className={`chat-group-mini-avatar avatar-tone-${m.avatarTone}`}
-              >
-                {m.avatarText}
-              </span>
-            ))}
-          </div>
-        ) : (
-          <div
-            className={`avatar avatar-tone-${item.avatarTone} chat-conv-avatar`}
-          >
-            {item.avatarText}
-          </div>
-        )}
+        <ConversationAvatar item={item} className="chat-conv-avatar" />
       </div>
-
       <div className="chat-conv-main">
         <div className="chat-conv-top">
-          <span className="chat-conv-name truncate">{item.displayName}</span>
+          <span className="chat-conv-name truncate" title={item.displayName}>
+            {item.displayName}
+          </span>
           <span className="chat-conv-time">{item.timeText}</span>
         </div>
 
@@ -68,6 +53,6 @@ export function ChatConversationRow({
           )}
         </div>
       </div>
-    </button>
+    </Button>
   );
 }

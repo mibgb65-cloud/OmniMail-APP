@@ -1,0 +1,52 @@
+.recipient-chips .recipient-query {
+  flex: 1;
+  min-width: 140px;
+  border: none;
+  background: transparent;
+  outline: none;
+  color: var(--text-ink);
+  font-size: 13px;
+}
+.ed-sources {
+  display: flex;
+  gap: 6px;
+  padding-inline: 18px;
+  border-bottom: 1px solid var(--border-default);
+  overflow-x: auto;
+}
+.ed-sources button {
+  flex: none;
+  padding: 10px 12px;
+  border-bottom: 2px solid transparent;
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+.ed-sources button:hover {
+  color: var(--text-ink);
+  background: var(--bg-surface);
+}
+.ed-sources [aria-pressed="true"] {
+  border-color: var(--brand-accent);
+  color: var(--brand-accent);
+  font-weight: 600;
+}
+.ed-grid[data-source="local"] {
+  grid-template-columns: minmax(0, 1fr) minmax(212px, 29%);
+  grid-template-rows: minmax(0, 1fr);
+}
+.ed-grid[data-source="local"] .ed-targets {
+  grid-area: auto;
+}
+@media (max-width: 620px) {
+  .ed-sources {
+    padding-inline: 8px;
+    gap: 0;
+  }
+  .ed-sources button {
+    padding-inline: 8px;
+  }
+  .ed-grid[data-source="local"] {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+}

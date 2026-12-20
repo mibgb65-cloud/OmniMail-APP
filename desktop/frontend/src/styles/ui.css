@@ -1,0 +1,39 @@
+/* Tailwind 只扫描组件库，保留桌面端的元素重置、字号与行高。 */
+@layer theme, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities) source(none);
+@source "../components/ui";
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+@theme inline {
+  --color-background: var(--bg-canvas);
+  --color-foreground: var(--text-ink);
+  --color-card: var(--bg-card);
+  --color-card-foreground: var(--text-ink);
+  --color-popover: var(--bg-popover);
+  --color-popover-foreground: var(--text-ink);
+  --color-primary: var(--brand-primary);
+  --color-primary-foreground: var(--brand-primary-ink);
+  --color-secondary: var(--bg-surface);
+  --color-secondary-foreground: var(--text-ink);
+  --color-muted: var(--bg-subtle);
+  --color-muted-foreground: var(--text-muted);
+  --color-accent: var(--bg-selected);
+  --color-accent-foreground: var(--brand-accent);
+  --color-destructive: var(--status-danger);
+  --color-border: var(--border-default);
+  --color-input: var(--border-default);
+  --color-ring: var(--focus-ring);
+  --color-ai: var(--brand-ai);
+}
+
+:root {
+  --ui-text-xs: 11px;
+  --ui-text-sm: 12px;
+  --ui-text-md: 13px;
+  --ui-text-lg: 14px;
+  --ui-control-sm: 28px;
+  --ui-control-md: 34px;
+  --ui-control-icon: 32px;
+  --ui-control-gap: 6px;
+}

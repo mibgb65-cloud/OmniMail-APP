@@ -1,3 +1,5 @@
+import { Badge } from "../ui/badge";
+import { Button } from "../ui/button";
 import { useState } from "react";
 import { useI18n } from "../../i18n";
 import type { ParsedBackendError } from "../../services/backendClient";
@@ -91,40 +93,28 @@ export function MuseStateCard({
         <p className="muse-state-desc">{desc}</p>
 
         {error?.code && kind === "gateway_error" && (
-          <span className="pill pill-neutral muse-error-code-pill">
+          <Badge className="muse-error-code-pill">
             {t("muse.errorCodeLabel", { code: error.code })}
-          </span>
+          </Badge>
         )}
 
         <div className="muse-state-actions">
           {kind === "empty" && (
-            <button
-              type="button"
-              className="btn btn-primary"
-              onClick={onRefresh}
-            >
+            <Button onClick={onRefresh}>
               <Icon name="refresh" size={14} /> {t("muse.manualRefreshBtn")}
-            </button>
+            </Button>
           )}
 
           {kind === "gateway_error" && (
-            <button
-              type="button"
-              className="btn btn-primary"
-              onClick={onRefresh}
-            >
+            <Button onClick={onRefresh}>
               <Icon name="refresh" size={14} /> {t("muse.retryBtn")}
-            </button>
+            </Button>
           )}
 
           {(kind === "auth_expired" ||
             kind === "identity_changed" ||
             kind === "session_cleared") && (
-            <button
-              type="button"
-              className="btn btn-primary"
-              onClick={onOpenConnect}
-            >
+            <Button onClick={onOpenConnect}>
               <Icon name="external" size={14} />
               <span>
                 {kind === "session_cleared"
@@ -133,36 +123,24 @@ export function MuseStateCard({
                     ? t("muse.reverifyBtn")
                     : t("muse.reopenLoginWindowBtn")}
               </span>
-            </button>
+            </Button>
           )}
 
           {kind === "not_enabled" && (
-            <button
-              type="button"
-              className="btn btn-secondary"
-              onClick={openOfficialHelp}
-            >
+            <Button variant="secondary" onClick={openOfficialHelp}>
               <Icon name="external" size={14} />
               <span>{t("onboarding.viewOfficialGuideBtn")}</span>
-            </button>
+            </Button>
           )}
 
           {kind === "session_cleared" ? (
-            <button
-              type="button"
-              className="btn btn-secondary"
-              onClick={onBackToMail}
-            >
+            <Button variant="secondary" onClick={onBackToMail}>
               {t("muse.backToMailBtn")}
-            </button>
+            </Button>
           ) : (
-            <button
-              type="button"
-              className="btn btn-ghost"
-              onClick={onDisconnect}
-            >
+            <Button variant="ghost" onClick={onDisconnect}>
               {t("muse.disconnectBtn")}
-            </button>
+            </Button>
           )}
         </div>
       </div>

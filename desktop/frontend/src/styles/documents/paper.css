@@ -1,0 +1,135 @@
+.doc-viewport {
+  min-height: 0;
+  flex: 1;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: clamp(12px, 2.5cqi, 28px);
+  color: var(--text-body);
+  user-select: text;
+  scroll-padding: 34px;
+}
+.doc-viewport:focus-visible {
+  outline: 2px solid var(--border-selected);
+  outline-offset: -2px;
+}
+.doc-paper,
+.doc-pdf-paper {
+  box-shadow:
+    0 1px 3px rgb(15 23 42 / 0.08),
+    var(--shadow-card);
+  margin: 0 auto;
+}
+.doc-paper {
+  background: var(--bg-card);
+  padding: clamp(22px, 6cqi, 76px);
+  width: min(100%, 836px);
+  min-height: 100%;
+  font-size: calc(16px * var(--doc-size));
+  line-height: 1.85;
+  overflow-wrap: anywhere;
+  border-radius: 4px;
+}
+.doc-paper :is(h1, h2, h3, h4) {
+  line-height: 1.4;
+  font-weight: 670;
+  letter-spacing: -0.018em;
+  margin: 1.3em 0 0.6em;
+  color: var(--text-ink);
+}
+.doc-paper h1,
+.doc-document h2:first-child {
+  font-size: 1.85em;
+}
+.doc-paper h2 {
+  font-size: 1.45em;
+}
+.doc-paper h3 {
+  font-size: 1.18em;
+}
+.doc-paper p {
+  margin: 0 0 0.85em;
+  white-space: pre-wrap;
+}
+.doc-paper > :first-child {
+  margin-top: 0;
+}
+.doc-paper ul,
+.doc-paper ol {
+  padding-left: 1.5em;
+  list-style: revert;
+  margin: 0.7em 0;
+}
+.doc-paper blockquote {
+  border-left: 3px solid var(--border-selected);
+  padding-left: 1em;
+  color: var(--text-secondary);
+}
+.doc-paper pre,
+.doc-paper code {
+  font-family: var(--font-mono);
+  font-size: 0.92em;
+  background: var(--bg-surface);
+  white-space: pre-wrap;
+}
+.doc-paper pre {
+  padding: 1em;
+  margin: 1em 0;
+}
+.doc-paper img {
+  max-width: 100%;
+  max-height: 70vh;
+  object-fit: contain;
+  display: block;
+  margin: 1.5em auto;
+}
+.doc-bullet {
+  padding-left: 1.2em;
+  position: relative;
+}
+.doc-bullet::before {
+  content: "";
+  position: absolute;
+  top: 0.8em;
+  left: 0.25em;
+  border-radius: 50%;
+  width: 0.32em;
+  height: 0.32em;
+  background: var(--brand-accent);
+}
+.doc-plain {
+  white-space: pre-wrap;
+  tab-size: 4;
+}
+.doc-text {
+  width: 100%;
+  font-family: var(--font-mono);
+  font-size: calc(14px * var(--doc-size));
+  padding: clamp(16px, 3cqi, 40px);
+}
+.doc-slides {
+  width: min(100%, 1080px);
+  min-height: 0;
+  aspect-ratio: 16/9;
+  font-size: calc(clamp(14px, 2cqi, 24px) * var(--doc-size));
+  line-height: 1.65;
+  padding: 5cqi;
+}
+.doc-slides > :first-child:not(img) {
+  font-size: 1.65em;
+  font-weight: 650;
+  color: var(--text-ink);
+  line-height: 1.3;
+  margin-bottom: 1em;
+}
+.doc-slides img {
+  max-height: 46cqi;
+}
+.doc-viewport ::highlight(doc-hits) {
+  background: rgb(250 204 21 / 0.44);
+}
+.doc-viewport ::highlight(doc-current) {
+  background: rgb(251 146 60 / 0.55);
+}
+.doc-match {
+  background: rgb(251 146 60 / 0.72);
+}

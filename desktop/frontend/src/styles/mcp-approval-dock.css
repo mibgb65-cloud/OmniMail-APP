@@ -2,7 +2,10 @@
 .mcp-approval-dock {
   position: fixed;
   right: 20px;
-  bottom: 16px;
+  --approval-bottom: 16px;
+  bottom: var(--approval-bottom);
+  max-height: calc(100vh - var(--approval-bottom) - 16px);
+  overflow-y: auto;
   z-index: 50;
   width: 592px;
   max-width: calc(100vw - 32px);
@@ -20,20 +23,20 @@
   border-color: #d97706;
 }
 .mcp-approval-dock[data-offset="compose"] {
-  bottom: 84px;
+  --approval-bottom: 84px;
 }
 .mcp-approval-dock[data-offset="connect"] {
   right: 378px;
 }
 .mcp-approval-dock[data-offset="both"] {
   right: 378px;
-  bottom: 16px;
+  --approval-bottom: 16px;
 }
 @media (max-width: 1024px) {
   .mcp-approval-dock[data-offset="connect"],
   .mcp-approval-dock[data-offset="both"] {
     right: 20px;
-    bottom: 240px;
+    --approval-bottom: 240px;
   }
 }
 .mcp-approval-dock[data-exiting="true"] {

@@ -1,3 +1,5 @@
+import { Button } from "../ui/button";
+import { Input } from "../ui/input";
 import { useState, type CSSProperties } from "react";
 import { useI18n } from "../../i18n";
 import { Icon } from "./Icon";
@@ -32,24 +34,29 @@ export function PasswordInput({
 
   const eyeBtn = (
     <Tooltip label={toggleLabel} placement="top">
-      <button
-        type="button"
+      <Button
+        variant="plain"
         className="password-eye-btn"
         aria-label={toggleLabel}
         disabled={disabled}
         onClick={() => setVisible((v) => !v)}
       >
         <Icon name={visible ? "eyeOff" : "eye"} size={14} />
-      </button>
+      </Button>
     </Tooltip>
   );
 
   return (
     <div
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget))
+          setVisible(false);
+      }}
       className={`password-field-wrap${badgeText ? " pcm-password-wrap" : ""}`}
       style={style}
     >
-      <input
+      <Input
+        variant="plain"
         type={visible ? "text" : "password"}
         className={`input${badgeText ? " has-adornment" : ""}`}
         style={{ fontFamily: "var(--font-mono)" }}

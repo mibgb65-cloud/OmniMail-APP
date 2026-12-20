@@ -80,11 +80,6 @@
   opacity: 0.65;
 }
 
-.tup-verify-tag {
-  color: var(--status-success);
-  font-weight: 600;
-}
-
 .tup-section-label {
   font-size: 11.5px;
   font-weight: 700;

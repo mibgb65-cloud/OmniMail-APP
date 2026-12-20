@@ -1,3 +1,4 @@
+import { Button } from "../../ui/button";
 import { useEffect, useRef, useState } from "react";
 import { useI18n } from "../../../i18n";
 import { otpApi } from "../../../services/otpApi";
@@ -66,9 +67,9 @@ export function OtpQuickCopy({
         </span>
       </div>
       {!expired && (
-        <button
-          type="button"
-          className={`btn btn-sm otp-copy-button${variant !== "list" ? " btn-primary" : ""}`}
+        <Button
+          variant="base"
+          className={`btn-sm otp-copy-button${variant !== "list" ? " btn-primary" : ""}`}
           disabled={copying}
           onClick={(event) => {
             event.stopPropagation();
@@ -82,7 +83,7 @@ export function OtpQuickCopy({
                 ? "otp.copyAndRead"
                 : "otp.copyOnly",
           )}
-        </button>
+        </Button>
       )}
       {status && (
         <span

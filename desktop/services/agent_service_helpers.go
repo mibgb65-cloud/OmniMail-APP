@@ -2,6 +2,7 @@ package services
 
 import (
 	"database/sql"
+	"errors"
 	"strings"
 	"time"
 
@@ -11,11 +12,12 @@ import (
 )
 
 type serviceTurnSink struct {
-	svc       *AgentService
-	profileID string
-	sessionID string
-	turnID    string
-	engine    string
+	background bool
+	svc        *AgentService
+	profileID  string
+	sessionID  string
+	turnID     string
+	engine     string
 }
 
 func (k *serviceTurnSink) OnReasoningDelta(delta string) {
@@ -104,21 +106,22 @@ func ensureAgentSessionForTurn(sess *profilemgr.Session, sessionID, engine, prom
 	title := deriveSessionTitle(prompt)
 	if strings.TrimSpace(sessionID) != "" {
 		existing, err := agentharness.GetSession(sess.DB, sessionID)
-		if err == nil && existing.Engine == engine {
-			dirty := false
-			if existing.Title == "新建智能体会话" || existing.Title == "" {
-				existing.Title = title
-				dirty = true
-			}
-			if existing.RemoteSessionID != "" && isPoisonedNoToolSession(sess.DB, existing.ID) {
-				existing.RemoteSessionID = ""
-				dirty = true
-			}
-			if dirty {
-				_ = agentharness.UpdateSessionMeta(sess.DB, existing.ID, existing.Title, existing.RemoteSessionID, kbDir)
-			}
-			return existing, nil
+		if err != nil || existing.Engine != engine || existing.Archived {
+			return agentharness.AgentSessionDTO{}, errors.New("会话不存在、已归档或引擎不匹配")
 		}
+		dirty := false
+		if existing.Title == "新建智能体会话" || existing.Title == "" {
+			existing.Title = title
+			dirty = true
+		}
+		if engine != "codex" && existing.RemoteSessionID != "" && isPoisonedNoToolSession(sess.DB, existing.ID) {
+			existing.RemoteSessionID = ""
+			dirty = true
+		}
+		if dirty {
+			_ = agentharness.UpdateSessionMeta(sess.DB, existing.ID, existing.Title, existing.RemoteSessionID, kbDir)
+		}
+		return existing, nil
 	}
 	return agentharness.CreateSession(sess.DB, engine, title, kbDir)
 }

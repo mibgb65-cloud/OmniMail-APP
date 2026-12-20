@@ -146,14 +146,21 @@ func (d *CodexDriver) StartLogin(ctx context.Context, credMode string, profileDi
 
 func codexInit(rpc *stdioRPC) error {
 	if err := rpc.call("initialize", map[string]any{
-		"clientInfo": map[string]any{"name": "omnimail", "title": "OmniMail", "version": "1.0.0"},
+		"capabilities": map[string]bool{"experimentalApi": true},
+		"clientInfo":   map[string]any{"name": "omnimail", "title": "OmniMail", "version": "1.0.0"},
 	}, false, nil, nil); err != nil {
 		return err
 	}
 	return rpc.notify("initialized", nil, false)
 }
 
-func (d *CodexDriver) withAppServer(ctx context.Context, bin, cwd string, env, args []string, fn func(*stdioRPC) error) error {
+func (d *CodexDriver) withAppServer(ctx context.Context, bin, cwd string, env, args []string, fn func(*stdioRPC) error) (runErr error) {
+	// 子进程在等待中被取消时保留原因，避免将超时显示为 EOF 或协议错误。
+	defer func() {
+		if ctx.Err() != nil {
+			runErr = ctx.Err()
+		}
+	}()
 	procCtx, cancel := context.WithCancel(ctx)
 	defer cancel()
 	cmd := BuildCommand(procCtx, bin, args...)

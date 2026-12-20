@@ -2,6 +2,8 @@ import { Events } from "@wailsio/runtime";
 import { isWailsDesktop } from "./storageHelpers";
 
 export const AGENT_EVENT_TURN_DELTA = "omnimail:agent:turn-delta";
+export const AGENT_EVENT_AUTOMATION = "omnimail:agent:automation";
+export const AGENT_EVENT_ACTIVITY = "omnimail:agent:activity";
 export const AGENT_EVENT_TOOL_TRACE = "omnimail:agent:tool-trace";
 export const AGENT_EVENT_UI_NAVIGATE = "omnimail:agent:ui-navigate";
 export const AGENT_EVENT_UI_HIGHLIGHT = "omnimail:agent:ui-highlight";

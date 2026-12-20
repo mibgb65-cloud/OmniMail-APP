@@ -76,8 +76,10 @@ func TestCodexAntigravityAndClaudeDriversWithMockSubprocesses(t *testing.T) {
 	if envJoined := strings.Join(BuildSanitizedEnv(), "\n"); !strings.Contains(envJoined, "NO_PROXY=") || !strings.Contains(envJoined, "127.0.0.1") {
 		t.Fatalf("BuildSanitizedEnv 必须确保 127.0.0.1 回环绕过代理: %s", envJoined)
 	}
-	if !strings.Contains(BuildSystemPrompt("", "", ""), "get_thread") || strings.Contains(BuildSystemPrompt("", "", ""), "get_message") {
-		t.Fatal("系统指令必须引用真实存在的 get_thread 工具名称")
+	for _, tool := range []string{"get_thread", "get_message", "read_attachment", "read_knowledge_file", "list_business_resources"} {
+		if !strings.Contains(BuildSystemPrompt("", "", ""), tool) {
+			t.Fatalf("系统指令缺少资料读取工具 %s", tool)
+		}
 	}
 	t.Setenv("GO_AGENTHARNESS_MOCK_MODE", "codex")
 	codex := &CodexDriver{BinaryOverride: selfExe}

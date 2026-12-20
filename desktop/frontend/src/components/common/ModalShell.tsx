@@ -1,5 +1,14 @@
+import {
+  DialogOverlay,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from "../ui/dialog";
+import { Button } from "../ui/button";
 import type { CSSProperties, ReactNode } from "react";
 import { useI18n } from "../../i18n";
+import { Switch } from "../ui/switch";
 import { Icon } from "./Icon";
 import { Tooltip } from "./Tooltip";
 import { FadeScroll } from "./scroll-fade/FadeScroll";
@@ -36,67 +45,43 @@ export function ModalShell({
   const { t } = useI18n();
 
   return (
-    <div
-      className={
-        backdropClassName
-          ? `modal-backdrop ${backdropClassName}`
-          : "modal-backdrop"
-      }
-      role="dialog"
-      aria-modal="true"
-      aria-label={ariaLabel ?? heading}
-      onMouseDown={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
+    <DialogOverlay
+      className={backdropClassName}
+
+      onDismiss={onClose}
     >
-      <div
-        className={cardClassName ? `modal-card ${cardClassName}` : "modal-card"}
+      <DialogContent
+        aria-label={ariaLabel ?? heading}
+        className={cardClassName}
         style={{ "--modal-max-w": `${maxWidth}px` } as CSSProperties}
       >
         {heading && (
-          <div className="modal-header">
+          <DialogHeader>
             <div style={{ minWidth: 0 }}>
-              <div
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 8,
-                  flexWrap: "wrap",
-                }}
-              >
-                <h2 className="modal-title">{heading}</h2>
+              <div className="dialog-title-row">
+                <DialogTitle>{heading}</DialogTitle>
                 {badge}
               </div>
               {subtitle && <p className="modal-sub">{subtitle}</p>}
             </div>
-            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            <div className="dialog-actions">
               {headerRight}
               <Tooltip label={t("common.closeModal")} shortcut="Esc">
-                <button
-                  type="button"
-                  className="icon-btn icon-btn-bordered"
+                <Button
+                  variant="iconOutline"
                   onClick={onClose}
                   aria-label={t("common.closeModal")}
                 >
                   <Icon name="x" size={15} />
-                </button>
+                </Button>
               </Tooltip>
             </div>
-          </div>
+          </DialogHeader>
         )}
         {noPadding ? (
           <div className="pcm-stage-slot">
-            <div
-              style={{
-                flex: 1,
-                minHeight: 0,
-                display: "flex",
-                flexDirection: "column",
-              }}
-            >
-              {children}
-            </div>
-            {footer && <div className="modal-footer">{footer}</div>}
+            <div className="dialog-stage">{children}</div>
+            {footer && <DialogFooter>{footer}</DialogFooter>}
           </div>
         ) : (
           <>
@@ -110,11 +95,11 @@ export function ModalShell({
             >
               {children}
             </FadeScroll>
-            {footer && <div className="modal-footer">{footer}</div>}
+            {footer && <DialogFooter>{footer}</DialogFooter>}
           </>
         )}
-      </div>
-    </div>
+      </DialogContent>
+    </DialogOverlay>
   );
 }
 
@@ -130,15 +115,10 @@ export function ToggleSwitch({
   ariaLabel,
 }: ToggleSwitchProps) {
   return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={checked}
+    <Switch
+      checked={checked}
       aria-label={ariaLabel}
-      className={`switch-btn ${checked ? "on" : ""}`}
-      onClick={() => onChange(!checked)}
-    >
-      <span className="switch-knob" />
-    </button>
+      onCheckedChange={onChange}
+    />
   );
 }

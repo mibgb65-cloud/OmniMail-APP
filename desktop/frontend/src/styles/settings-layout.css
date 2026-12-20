@@ -1,0 +1,155 @@
+/* 设置正文独立于其他复用 settings-card 的弹窗。 */
+.settings-page-title {
+  min-width: 0;
+  gap: 8px;
+}
+.settings-content .settings-header-button {
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+}
+.settings-tab-stage {
+  container: settings / inline-size;
+  --settings-control-width: 248px;
+  --settings-gap: 10px;
+  --settings-block: 12px;
+  --settings-inset: 16px;
+}
+.settings-tab-stage :is(.settings-card, .settings-group) {
+  overflow-wrap: anywhere;
+}
+.settings-tab-stage .settings-row,
+.settings-actions,
+.settings-item-title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+.settings-tab-stage .settings-row {
+  column-gap: var(--settings-gap);
+}
+.settings-tab-stage
+  .settings-row
+  > :first-child:not(:only-child, button, .settings-choice) {
+  min-width: 0;
+  flex: 1 1 160px;
+}
+.settings-tab-stage .settings-row > :last-child:not(:only-child) {
+  max-width: 100%;
+  margin-inline-start: auto;
+}
+.settings-tab-stage
+  .settings-row
+  > :is(.custom-select-trigger, .dt-picker-trigger, .input) {
+  width: var(--settings-control-width);
+  min-width: 0;
+}
+.settings-tab-stage .settings-row > .settings-choice:last-child {
+  min-width: min(100%, var(--settings-control-width));
+  justify-content: flex-end;
+}
+.settings-choice > .settings-choice-item {
+  flex: 1 0 auto;
+}
+.settings-section-title {
+  font-size: var(--ui-text-lg);
+  font-weight: 600;
+  color: var(--text-ink);
+}
+.settings-copy,
+.settings-copy > div,
+.settings-account-open > span {
+  min-width: 0;
+}
+.settings-actions {
+  justify-content: flex-end;
+}
+.settings-checks {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.settings-checks .checkbox-row {
+  flex-direction: row-reverse;
+  min-height: 24px;
+  font-size: var(--ui-text-md);
+  line-height: 1.4;
+}
+.settings-checks,
+.settings-checks + .settings-row {
+  padding-top: var(--settings-gap);
+  border-top: 1px solid var(--border-default);
+}
+.settings-content .modal-body:has(.settings-save-bar)::after {
+  height: 8px;
+}
+.settings-save-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  border-top: 1px solid var(--border-default);
+  padding-block: 10px;
+  margin-bottom: -10px;
+  background: var(--bg-surface);
+}
+.settings-tab-stage :is(input, textarea, [contenteditable], button) {
+  scroll-margin-bottom: 72px;
+}
+.settings-field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+}
+.settings-danger .settings-field-title {
+  color: var(--status-danger);
+}
+.settings-rule {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: var(--settings-gap);
+  border-top: 1px solid var(--border-default);
+}
+.settings-tab-stage .agent-cred-radio-grid {
+  grid-template-columns: minmax(0, 1fr);
+}
+.settings-account-open .settings-field-description {
+  display: block;
+}
+.settings-account-row {
+  position: relative;
+}
+.settings-account-open {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: start;
+  min-width: 0;
+  flex: 1 1 210px;
+  border-radius: var(--radius-sm);
+}
+.settings-account-open::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.settings-account-row .btn {
+  position: relative;
+}
+.settings-account-open:is(:hover, :focus-visible) .settings-field-title {
+  color: var(--brand-accent);
+}
+@container settings (max-width: 480px) {
+  .settings-tab-stage
+    .settings-row
+    > :is(
+      .custom-select-trigger,
+      .dt-picker-trigger,
+      .input,
+      .settings-choice
+    ) {
+    width: 100%;
+  }
+}

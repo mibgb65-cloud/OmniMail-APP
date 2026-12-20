@@ -1,51 +1,51 @@
+import { useApp } from "../../state/AppContext";
 import { useI18n } from "../../i18n";
-import type { AgentKnowledgeScan } from "../../types/agent";
+import { Button } from "../ui/button";
 import { Icon } from "../common/Icon";
+import { Tooltip } from "../common/Tooltip";
 
-export function AgentKnowledgeBanner({
-  scan,
-  onPick,
-  onClear,
-}: {
-  scan: AgentKnowledgeScan;
-  onPick: () => void;
-  onClear: () => void;
-}) {
+export function AgentKnowledgeBanner() {
+  const { agentStore } = useApp();
   const { t } = useI18n();
-  const hasDir = Boolean(scan.dir.trim());
-
+  const { dir, name } = agentStore.kbScan;
+  const bound = !!dir.trim();
+  const label = bound
+    ? t("agentCopilot.kbBoundLabel", { name: name || dir })
+    : t("codexUi.addKB");
+  const changeLabel = bound
+    ? t("agentCopilot.kbChangeBtn")
+    : t("agentCopilot.kbBindBtn");
   return (
-    <div className="agent-kb-banner">
-      <div className="row" style={{ gap: 6, minWidth: 0, flex: 1 }}>
-        <Icon name="folder" size={13} />
-        <span className="truncate" title={scan.dir || undefined}>
-          {hasDir
-            ? t("agentCopilot.kbBoundLabel", {
-                name: scan.name || scan.dir,
-              })
-            : t("agentCopilot.kbUnboundLabel")}
-        </span>
-      </div>
-      <div className="row" style={{ gap: 4, flexShrink: 0 }}>
-        <button
-          type="button"
-          className="btn btn-secondary btn-sm"
-          style={{ height: 22, padding: "0 7px", fontSize: 10 }}
-          onClick={onPick}
+    <div className="agent-kb-banner" data-bound={bound}>
+      <Tooltip
+        label={bound ? label + " · " + changeLabel + " · " + dir : label}
+      >
+        <Button
+          variant="plain"
+          className="agent-kb-pick"
+          aria-label={changeLabel + " · " + label}
+          onClick={() => void agentStore.pickKnowledgeDir()}
         >
-          {t(hasDir ? "agentCopilot.kbChangeBtn" : "agentCopilot.kbBindBtn")}
-        </button>
-        {hasDir && (
-          <button
-            type="button"
-            className="btn btn-ghost btn-sm"
-            style={{ height: 22, padding: "0 6px", fontSize: 10 }}
-            onClick={onClear}
+          <Icon name="folder" size={15} />
+          <span className="truncate">
+            {bound
+              ? t("codexUi.readOnlyFolder", { name: name || dir })
+              : t("codexUi.addKB")}
+          </span>
+        </Button>
+      </Tooltip>
+      {bound && (
+        <Tooltip label={t("agentCopilot.kbRemoveBtn")}>
+          <Button
+            variant="iconCompact"
+            className="agent-kb-remove"
+            aria-label={t("agentCopilot.kbRemoveBtn") + " · " + label}
+            onClick={() => void agentStore.clearKnowledgeDir()}
           >
-            {t("agentCopilot.kbRemoveBtn")}
-          </button>
-        )}
-      </div>
+            <Icon name="x" size={12} />
+          </Button>
+        </Tooltip>
+      )}
     </div>
   );
 }

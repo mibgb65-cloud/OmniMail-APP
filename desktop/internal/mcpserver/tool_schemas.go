@@ -40,6 +40,7 @@ func strArrProp(desc string) map[string]any {
 
 func buildToolCatalog() []mcpToolSchema {
 	return append([]mcpToolSchema{
+		automationSchema(),
 		{
 			Name:        "list_accounts",
 			Description: "列出当前空间允许该密钥访问的常规邮箱账号及发件能力（不含 MuseMail 会话）",
@@ -66,14 +67,14 @@ func buildToolCatalog() []mcpToolSchema {
 		},
 		{
 			Name:        "get_thread",
-			Description: "读取邮件或会话的净化纯文本正文与附件元数据（受敏感邮件分级守卫保护）",
+			Description: "读取邮件会话正文与附件 ID。附件内容请继续调用 read_attachment，无需用户重新上传。内置智能体可读取完整业务资料。",
 			InputSchema: objSchema(map[string]any{"id": strProp("邮件 ID 或会话 threadId")}, "id"),
 			Annotations: readOnlyToolAnnotations(),
 		},
 		{
 			Name:        "search_contacts",
-			Description: "检索本地通讯录联系人（姓名/主邮箱/备用邮箱，上限 30 条）",
-			InputSchema: objSchema(map[string]any{"query": strProp("搜索关键词")}),
+			Description: "按姓名、主邮箱、备用邮箱、公司或备注查询联系人。用 nextCursor 继续读取。",
+			InputSchema: objSchema(map[string]any{"query": strProp("搜索关键词"), "cursor": strProp("上一页 nextCursor"), "pageSize": intProp("每页 1~100 项")}),
 			Annotations: readOnlyToolAnnotations(),
 		},
 		{
@@ -153,5 +154,5 @@ func buildToolCatalog() []mcpToolSchema {
 			}),
 			Annotations: localActionToolAnnotations(true),
 		},
-	}, buildExtendedToolCatalog()...)
+	}, append(buildExtendedToolCatalog(), buildBusinessToolCatalog()...)...)
 }

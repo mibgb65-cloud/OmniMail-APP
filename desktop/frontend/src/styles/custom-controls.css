@@ -7,11 +7,11 @@
   min-width: 128px;
   height: 36px;
   padding: 0 11px;
-  border-radius: 10px;
+  border-radius: var(--corner-10);
   border: 1px solid var(--border-strong);
   background: var(--bg-card);
   color: var(--text-ink);
-  font-size: 13px;
+  font-size: var(--ui-text-md);
   font-weight: 500;
   text-align: left;
   transition:
@@ -22,8 +22,8 @@
 .custom-select-trigger.compact {
   height: 30px;
   padding: 0 9px;
-  border-radius: 8px;
-  font-size: 12px;
+  border-radius: var(--corner-8);
+  font-size: var(--ui-text-sm);
 }
 
 .custom-select-trigger.full {
@@ -62,7 +62,7 @@
 .custom-select-trigger-sublabel {
   min-width: 0;
   flex: 1;
-  font-size: 12px;
+  font-size: var(--ui-text-sm);
   font-weight: 400;
   color: var(--text-muted);
   font-family: var(--font-mono);
@@ -94,7 +94,7 @@
   z-index: 120;
   --scroll-padding: 5px;
   --scroll-gap: 3px;
-  border-radius: 11px;
+  border-radius: var(--corner-11);
   background: var(--bg-popover);
   border: 1px solid var(--border-popover);
   box-shadow: var(--shadow-popover);
@@ -105,7 +105,7 @@
   width: 100%;
   min-height: 34px;
   padding: 5px 10px;
-  border-radius: 8px;
+  border-radius: var(--corner-8);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -159,7 +159,7 @@
   align-items: center;
   gap: 8px;
   cursor: pointer;
-  font-size: 13px;
+  font-size: var(--ui-text-md);
   color: var(--text-body);
 }
 

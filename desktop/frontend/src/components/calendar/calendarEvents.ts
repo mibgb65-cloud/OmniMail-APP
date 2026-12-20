@@ -1,14 +1,82 @@
-import { Events } from "@wailsio/runtime";
+import { listenCalendar, listCalendar } from "./calendarStore";
 import { useEffect, useState } from "react";
-import * as MailService from "../../../bindings/omnimail/services/mailservice";
 import type { CalendarEvent } from "../../../bindings/omnimail/services/models";
 import { isWailsDesktop } from "../../state/storageHelpers";
 import { dayKey, shiftDay, weekStart } from "./calendarDates";
 
 export { type CalendarEvent };
 export type CalendarMode = "month" | "week" | "agenda";
-export const eventKey = (event: CalendarEvent) =>
-  `${event.accountId}/${event.uid}`;
+export const seriesKey = (event: Pick<CalendarEvent, "accountId" | "uid">) =>
+  JSON.stringify([event.accountId, event.uid]);
+export function eventKey(
+  event: Pick<CalendarEvent, "accountId" | "uid" | "schedule"> & {
+    startAtMs?: number;
+  },
+) {
+  return event.schedule?.frequency
+    ? JSON.stringify([event.accountId, event.uid, event.startAtMs])
+    : seriesKey(event);
+}
+
+// 目标同时带账户与 UID 时只匹配同一账户，避免相同 UID 跨账户误选。
+export function resolveCalendarActive(
+  matches: CalendarEvent[],
+  selectedKey: string,
+  target?: { uid: string; accountId?: string },
+  dayMatches?: CalendarEvent[],
+) {
+  if (selectedKey) {
+    const picked = matches.find((ev) => eventKey(ev) === selectedKey);
+    if (picked) return picked;
+  }
+  if (target?.uid) {
+    if (target.accountId) {
+      const inDay = dayMatches?.find(
+        (ev) => ev.accountId === target.accountId && ev.uid === target.uid,
+      );
+      return (
+        inDay ??
+        matches.find(
+          (ev) => ev.accountId === target.accountId && ev.uid === target.uid,
+        )
+      );
+    }
+    return (
+      dayMatches?.find((ev) => ev.uid === target.uid) ??
+      matches.find((ev) => ev.uid === target.uid) ??
+      matches[0]
+    );
+  }
+  return matches[0];
+}
+
+export function pendingInvites(items: CalendarEvent[]) {
+  const seen = new Set<string>();
+  return items.filter((event) => {
+    if (
+      !event.messageId ||
+      event.method !== "REQUEST" ||
+      event.rsvp !== "pending"
+    )
+      return false;
+    const key = seriesKey(event);
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+export function matchesCalendarSearch(event: CalendarEvent, query: string) {
+  return [
+    event.title,
+    event.meetingLink,
+    event.location,
+    event.description,
+    event.organizerName,
+    event.mailSubject,
+    event.mailSnippet,
+    ...(event.attendees ?? []).map((a) => [a.name, a.email].join(" ")),
+  ].some((value) => value?.toLowerCase().includes(query));
+}
 
 export function eventSourceBucket(event: CalendarEvent): string {
   if (event.source === "ai_extracted") return "ai_extracted";
@@ -97,11 +165,11 @@ export function useCalendarEvents(
     failed?: boolean;
   }>();
   useEffect(() => {
-    if (!enabled || !isWailsDesktop()) return;
+    if (!enabled || !profile) return;
     let generation = 0;
     const load = () => {
       const id = ++generation;
-      void MailService.ListCalendarEvents(start, end)
+      void listCalendar(profile, start, end)
         .then((items) => {
           if (id === generation) setState({ key, items: items ?? [] });
         })
@@ -110,9 +178,7 @@ export function useCalendarEvents(
         });
     };
     load();
-    const off = Events.On("omnimail:calendar:changed", (event) => {
-      if (event.data?.profileId === profile) load();
-    });
+    const off = listenCalendar(profile, load);
     return () => {
       generation++;
       off();

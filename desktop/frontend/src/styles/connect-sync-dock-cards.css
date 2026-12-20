@@ -17,7 +17,7 @@
 .csd-icon-box {
   width: 32px;
   height: 32px;
-  border-radius: 9px;
+  border-radius: var(--corner-9);
   background: var(--bg-surface);
   border: 1px solid var(--border-default);
   display: inline-flex;
@@ -120,7 +120,7 @@
 .csd-close-btn {
   width: 24px;
   height: 24px;
-  border-radius: 6px;
+  border-radius: var(--corner-6);
   display: inline-flex;
   align-items: center;
   justify-content: center;

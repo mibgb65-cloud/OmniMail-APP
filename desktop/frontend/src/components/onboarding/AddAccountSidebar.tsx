@@ -1,3 +1,4 @@
+import { Button } from "../ui/button";
 import { useI18n } from "../../i18n";
 import { Icon } from "../common/Icon";
 import type { PickerCategoryFilter, PickerCounts } from "./addAccountCatalog";
@@ -58,9 +59,9 @@ export function AddAccountSidebar({
             {navItems.map((item) => {
               const active = activeCategory === item.id;
               return (
-                <button
+                <Button
+                  variant="plain"
                   key={item.id}
-                  type="button"
                   role="tab"
                   aria-selected={active}
                   className={`aam-nav-item ${active ? "is-active" : ""}`}
@@ -68,7 +69,7 @@ export function AddAccountSidebar({
                 >
                   <span className="truncate">{item.label}</span>
                   <span className="aam-nav-count">{item.count}</span>
-                </button>
+                </Button>
               );
             })}
           </div>
@@ -98,8 +99,8 @@ export function AddAccountSidebar({
       </div>
 
       <div className="aam-sidebar-bottom">
-        <button
-          type="button"
+        <Button
+          variant="plain"
           className="aam-manual-quick-card"
           onClick={onOpenManualImap}
         >
@@ -119,7 +120,7 @@ export function AddAccountSidebar({
             size={14}
             className="aam-manual-quick-arrow"
           />
-        </button>
+        </Button>
 
         <p className="aam-vault-footnote">
           {t("onboarding.pickerVaultFootnote")}

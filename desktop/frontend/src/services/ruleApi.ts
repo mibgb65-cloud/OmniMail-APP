@@ -3,6 +3,8 @@ import type {
   RulePreviewResult,
 } from "../../bindings/omnimail/internal/rules/models";
 import * as RuleService from "../../bindings/omnimail/services/ruleservice";
+import { matchingInbox } from "./browserRules";
+import type { MailItem } from "../types/mail";
 import { INITIAL_RULES } from "../data/rulesAndDiagnostics";
 import { INITIAL_SETTINGS } from "../data/settingsDefaults";
 import { isWailsDesktop } from "../state/storageHelpers";
@@ -14,6 +16,9 @@ export type { RulePreviewResult };
 function mapRuleDTO(r: InboxRuleDTO): InboxRule {
   return {
     id: r.id,
+    priority: r.priority,
+    conditions: r.conditions ?? undefined,
+    actions: r.actions ?? undefined,
     name: r.name,
     enabled: Boolean(r.enabled),
     matchMode: r.matchMode === "OR" ? "OR" : "AND",
@@ -34,10 +39,10 @@ function mapRuleDTO(r: InboxRuleDTO): InboxRule {
 function toBackendRule(r: InboxRule): InboxRuleDTO {
   return {
     ...r,
-    priority: 0,
+    priority: r.priority ?? 0,
     attachmentExt: r.attachmentExt ?? "",
-    conditions: [],
-    actions: [],
+    conditions: r.conditions ?? [],
+    actions: r.actions ?? [],
   };
 }
 
@@ -49,7 +54,8 @@ export const ruleApi = {
   },
 
   async saveRule(rule: InboxRule): Promise<InboxRule> {
-    if (!isWailsDesktop()) return rule;
+    if (!isWailsDesktop())
+      return { ...rule, id: rule.id || crypto.randomUUID() };
     const saved = await RuleService.SaveRule(toBackendRule(rule));
     return mapRuleDTO(saved);
   },
@@ -64,24 +70,25 @@ export const ruleApi = {
     await RuleService.ReorderRules(ids);
   },
 
-  async previewRule(rule: InboxRule): Promise<RulePreviewResult> {
+  async previewRule(
+    rule: InboxRule,
+    mails: MailItem[],
+  ): Promise<RulePreviewResult> {
     if (!isWailsDesktop()) {
+      const hits = matchingInbox(rule, mails);
       return {
-        hitCount: 2,
-        samples: [
-          {
-            id: "s-1",
-            subject: "示例命中邮件预览",
-            senderEmail: "demo@example.com",
-          },
-        ],
+        hitCount: hits.length,
+        samples: hits.slice(0, 5).map(({ id, subject, senderEmail }) => ({
+          id,
+          subject,
+          senderEmail,
+        })),
       };
     }
     return RuleService.PreviewRule(toBackendRule(rule));
   },
 
   async runRuleNow(ruleId: string): Promise<number> {
-    if (!isWailsDesktop()) return 1;
     return RuleService.RunRuleNow(ruleId);
   },
 

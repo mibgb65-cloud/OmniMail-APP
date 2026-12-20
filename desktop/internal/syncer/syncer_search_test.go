@@ -60,3 +60,44 @@ func TestIngestFTS5TrigramShortChineseFallbackAndSnooze(t *testing.T) {
 		t.Fatalf("Snooze 唤醒器未恢复到期邮件: %+v", woke)
 	}
 }
+
+func TestSnoozeDraftWakeAndPermanentDeleteCleanDraftTables(t *testing.T) {
+	db, err := storage.OpenProfileDB(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer storage.CheckpointAndClose(db)
+
+	_, err = db.Exec(`
+		INSERT INTO accounts(id,name,short_tag,email,provider,provider_label,auth_mode,imap_host,imap_port,imap_security,smtp_host,smtp_port,smtp_security,created_at)
+		VALUES ('acc-1','Work','工作','me@studio.example','imap','IMAP','imap','imap.example',993,'SSL/TLS','smtp.example',465,'SSL/TLS',1);
+		INSERT INTO drafts(id,account_id,updated_at) VALUES ('d-1','acc-1',1000);
+		INSERT INTO draft_inline_images(id,draft_id,content_id,blob_sha256,created_at) VALUES ('img-1','d-1','cid-1','sha-1',1000);
+		INSERT INTO threads(id,account_id,subject,last_msg_at) VALUES ('thr-draftmsg-d-1','acc-1','草稿',1000);
+		INSERT INTO messages(id,account_id,thread_id,folder,subject,sent_at,received_at,is_unread)
+		VALUES ('draftmsg-d-1','acc-1','thr-draftmsg-d-1','drafts','草稿',1000,1000,0);`)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if err := SnoozeLocal(db, []string{"draftmsg-d-1"}, time.Now().Add(-time.Second).UnixMilli()); err != nil {
+		t.Fatal(err)
+	}
+	if woke := wakeDueSnoozed(db); len(woke) != 1 || woke[0] != "draftmsg-d-1" {
+		t.Fatalf("草稿 Snooze 未正常到期唤醒: %+v", woke)
+	}
+	var folder string
+	var unread int
+	if err := db.QueryRow(`SELECT folder, is_unread FROM messages WHERE id='draftmsg-d-1'`).Scan(&folder, &unread); err != nil || folder != "drafts" || unread != 0 {
+		t.Fatalf("草稿唤醒后应回到 drafts 且保持已读，实际 folder=%q unread=%d err=%v", folder, unread, err)
+	}
+
+	if _, err := DeletePermanentlyLocalAndQueue(db, []string{"draftmsg-d-1"}); err != nil {
+		t.Fatal(err)
+	}
+	var draftCount, inlineCount int
+	_ = db.QueryRow(`SELECT (SELECT COUNT(1) FROM drafts), (SELECT COUNT(1) FROM draft_inline_images)`).Scan(&draftCount, &inlineCount)
+	if draftCount != 0 || inlineCount != 0 {
+		t.Fatalf("永久删除草稿镜像后应清空 drafts 与内嵌图记录，实际 drafts=%d inline=%d", draftCount, inlineCount)
+	}
+}

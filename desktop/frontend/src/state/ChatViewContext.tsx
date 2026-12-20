@@ -37,12 +37,13 @@ function useChatViewController() {
     prefs,
     viewMode,
     setViewMode,
+    openChatInbox,
     defaultViewMode,
     setDefaultViewMode,
     setStripQuotesEnabled,
     setVipPinBoost,
     setProfileSidebarOpen,
-  } = useChatPrefsState(workspace.screen, externalView);
+  } = useChatPrefsState(workspace, mailStore, externalView);
 
   const [activeTab, setActiveTab] = useState<ChatTabId>("all");
   const [topicFilter, setTopicFilter] = useState<string | null>(null);
@@ -146,6 +147,7 @@ function useChatViewController() {
   return {
     viewMode,
     setViewMode,
+    openChatInbox,
     defaultViewMode,
     setDefaultViewMode,
     stripQuotesEnabled: prefs.stripQuotesEnabled,

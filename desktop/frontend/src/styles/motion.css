@@ -38,7 +38,7 @@
 .settings-tab-stage {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: var(--settings-gap, 14px);
   animation: omni-reader-enter 140ms var(--ease-enter) both;
 }
 .modal-backdrop {

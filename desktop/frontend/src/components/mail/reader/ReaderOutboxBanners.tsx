@@ -1,3 +1,4 @@
+import { Button } from "../../ui/button";
 import { useI18n } from "../../../i18n";
 import { composeApi, parseBackendError } from "../../../services/backendClient";
 import { useApp } from "../../../state/AppContext";
@@ -20,13 +21,12 @@ export function ReaderOutboxBanners({ mail }: { mail: MailItem }) {
             <Icon name="edit" size={16} />
             <span>{t("reader.draftBannerText")}</span>
           </div>
-          <button
-            type="button"
-            className="btn btn-sm btn-primary"
+          <Button
+            size="sm"
             onClick={() => composeStore.openSavedDraft(mail.id)}
           >
             {t("reader.continueEditDraft")}
-          </button>
+          </Button>
         </div>
       )}
 
@@ -44,9 +44,8 @@ export function ReaderOutboxBanners({ mail }: { mail: MailItem }) {
             </span>
           </div>
           <div className="row" style={{ gap: 6 }}>
-            <button
-              type="button"
-              className="btn btn-sm btn-primary"
+            <Button
+              size="sm"
               onClick={() => {
                 void composeApi
                   .retryOutboxJob(mail.id)
@@ -67,10 +66,10 @@ export function ReaderOutboxBanners({ mail }: { mail: MailItem }) {
               }}
             >
               {t("reader.sendImmediately")}
-            </button>
-            <button
-              type="button"
-              className="btn btn-sm btn-secondary"
+            </Button>
+            <Button
+              variant="secondary"
+              size="sm"
               onClick={() => {
                 void composeApi
                   .cancelOutboxJob(mail.id)
@@ -91,7 +90,7 @@ export function ReaderOutboxBanners({ mail }: { mail: MailItem }) {
               }}
             >
               {t("reader.cancelSchedule")}
-            </button>
+            </Button>
           </div>
         </div>
       )}
@@ -106,9 +105,9 @@ export function ReaderOutboxBanners({ mail }: { mail: MailItem }) {
             </span>
           </div>
           <div style={{ display: "flex", gap: 6 }}>
-            <button
-              type="button"
-              className="btn btn-sm btn-danger"
+            <Button
+              variant="destructive"
+              size="sm"
               onClick={() => {
                 if (!isWailsDesktop()) {
                   mailStore.moveMails([mail.id], "sent", {
@@ -136,10 +135,10 @@ export function ReaderOutboxBanners({ mail }: { mail: MailItem }) {
               }}
             >
               {t("reader.retrySendNow")}
-            </button>
-            <button
-              type="button"
-              className="btn btn-sm btn-secondary"
+            </Button>
+            <Button
+              variant="secondary"
+              size="sm"
               onClick={() =>
                 workspace.setOverlay(
                   outboxProxyErr
@@ -161,7 +160,7 @@ export function ReaderOutboxBanners({ mail }: { mail: MailItem }) {
                   ? "networkProxy.configureAccountProxy"
                   : "reader.connDiagnostics",
               )}
-            </button>
+            </Button>
           </div>
         </div>
       )}

@@ -1,3 +1,4 @@
+import { Button } from "../ui/button";
 import { useState } from "react";
 import { useI18n } from "../../i18n";
 import {
@@ -79,7 +80,7 @@ export function DangerConfirmModal({
         mailStore.permanentDelete(targetId.split(","));
         notify("warning", t("toasts.permDeletedMails"));
       } else if (kind === "discard-draft") {
-        composeStore.discardDraft();
+        await composeStore.discardDraft();
         void mailStore.reloadMessages();
         notify("info", t("toasts.draftDeleted"));
       } else if (kind === "delete-label" && targetId) {
@@ -127,21 +128,19 @@ export function DangerConfirmModal({
       onClose={() => workspace.setOverlay({ type: "none" })}
       footer={
         <div className="row" style={{ marginLeft: "auto" }}>
-          <button
-            type="button"
-            className="btn btn-secondary"
+          <Button
+            variant="secondary"
             onClick={() => workspace.setOverlay({ type: "none" })}
           >
             {t("common.cancel")}
-          </button>
-          <button
-            type="button"
+          </Button>
+          <Button
+            variant={tone === "danger" ? "destructive" : "default"}
             disabled={busy || Boolean(targetProf?.pinEnabled && pin.length < 4)}
-            className={`btn ${tone === "danger" ? "btn-danger" : "btn-primary"}`}
             onClick={() => void handleConfirm()}
           >
             {busy ? t("overlays.dangerProcessingBtn") : t(confirmKey)}
-          </button>
+          </Button>
         </div>
       }
     >

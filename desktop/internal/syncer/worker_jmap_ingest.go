@@ -66,7 +66,7 @@ func parsedJMAPEmail(e jmap.Email) *mailproto.ParsedEmail {
 	}
 	p := &mailproto.ParsedEmail{
 		RFCMessageID: first(e.MessageID), InReplyTo: first(e.InReplyTo), References: e.References,
-		Subject: e.Subject, SentAt: e.SentAt, ReplyTo: addresses(e.ReplyTo), To: addresses(e.To), Cc: addresses(e.CC),
+		Subject: e.Subject, SentAt: e.SentAt, ReplyTo: addresses(e.ReplyTo), To: addresses(e.To), Cc: addresses(e.CC), Bcc: addresses(e.BCC),
 		BodyText: body(e.TextBody), BodyHTML: body(e.HTMLBody),
 	}
 	if len(e.From) > 0 {

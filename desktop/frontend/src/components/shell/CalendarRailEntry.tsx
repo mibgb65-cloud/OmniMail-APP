@@ -1,21 +1,70 @@
+import { Button } from "../ui/button";
+import { Separator } from "../ui/separator";
 import { useI18n } from "../../i18n";
 import { useApp } from "../../state/AppContext";
 import { Icon } from "../common/Icon";
+import { Tooltip } from "../common/Tooltip";
 
-export function CalendarRailEntry() {
+export function CalendarRailEntry({
+  layout = "rail",
+}: {
+  layout?: "wide" | "drawer" | "rail";
+}) {
   const { t } = useI18n();
   const { workspace } = useApp();
-  const active = workspace.screen === "calendar";
+  const rail = layout === "rail";
+  const drawer = layout === "drawer";
+  const items = [
+    ["calendar", "calendar", t("calendar.nav")],
+    ["todo", "checkCircle", t("calendar.todoNav")],
+  ] as const;
   return (
-    <button
-      type="button"
-      className={`icon-rail-btn ${active ? "active" : ""}`}
-      aria-current={active ? "page" : undefined}
-      aria-label={t("calendar.nav")}
-      title={t("calendar.nav")}
-      onClick={() => workspace.setScreen("calendar")}
-    >
-      <Icon name="calendar" size={15} />
-    </button>
+    <>
+      <Separator className={rail ? "icon-rail-divider" : "sidebar-divider"} />
+      <nav
+        className={
+          rail ? "icon-rail-stack planner-nav" : "nav-section planner-nav"
+        }
+        aria-label={t("calendar.planner")}
+      >
+        {items.map(([route, icon, label]) => {
+          const active = workspace.screen === route;
+          const cls = rail
+            ? "icon-rail-btn"
+            : drawer
+              ? "nav-item nav-item-drawer"
+              : "nav-item";
+          const button = (
+            <Button
+              variant="plain"
+              key={route}
+              className={cls + (active ? " active" : "")}
+              aria-label={label}
+              aria-current={active ? "page" : undefined}
+              onClick={() => {
+                if (drawer) workspace.setLeftNavOpen(false);
+                workspace.setScreen(route);
+              }}
+            >
+              {rail ? (
+                <Icon name={icon} size={15} />
+              ) : (
+                <span className="nav-item-main">
+                  <Icon name={icon} size={drawer ? 13 : 14} />
+                  <span className="nav-item-label">{label}</span>
+                </span>
+              )}
+            </Button>
+          );
+          return rail ? (
+            <Tooltip key={route} label={label} placement="right">
+              {button}
+            </Tooltip>
+          ) : (
+            button
+          );
+        })}
+      </nav>
+    </>
   );
 }

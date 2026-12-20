@@ -33,20 +33,20 @@ func DownloadAttachment(
 	cacheLimitBytes int64,
 ) (search.AttachmentDTO, error) {
 	var msgID, fn, ext, kind, status, blobSHA, prevTxt, accID, mbID, rawBlobSHA string
-	var remoteBlobID, mimeType, protocol string
+	var remoteBlobID, mimeType, protocol, partID, contentID string
 	var sizeBytes int64
 	var remoteUID uint32
 
-	err := db.QueryRow(`
+	err := db.QueryRowContext(ctx, `
 		SELECT a.message_id, a.filename, a.ext, a.size_bytes, a.kind, a.status, a.blob_sha256, a.preview_text,
 		       m.account_id, m.remote_mailbox_id, m.remote_uid, m.raw_blob_sha256,
-		       a.remote_blob_id, a.mime_type, acc.protocol
+		       a.remote_blob_id, a.mime_type, acc.protocol,a.part_id,a.content_id
 		FROM attachments a
 		JOIN messages m ON m.id = a.message_id
 		JOIN accounts acc ON acc.id = m.account_id
 		WHERE a.id = ?
 	`, attachmentID).Scan(&msgID, &fn, &ext, &sizeBytes, &kind, &status, &blobSHA, &prevTxt, &accID, &mbID, &remoteUID, &rawBlobSHA,
-		&remoteBlobID, &mimeType, &protocol)
+		&remoteBlobID, &mimeType, &protocol, &partID, &contentID)
 	if err != nil {
 		return search.AttachmentDTO{}, apperr.New(apperr.CodeNotFound, "未找到指定附件记录")
 	}
@@ -118,19 +118,17 @@ func DownloadAttachment(
 		emitAttProgress(bus, attachmentID, "failed", 0, 0, sizeBytes)
 		return search.AttachmentDTO{}, parseErr
 	}
-	var targetData []byte
-	for _, pa := range parsed.Attachments {
-		if pa.Filename == fn || len(parsed.Attachments) == 1 {
-			targetData = pa.Data
-			if prevTxt == "" && pa.PreviewText != "" {
-				prevTxt = pa.PreviewText
-			}
-			break
-		}
-	}
-	if len(targetData) == 0 {
+	target, matchErr := matchMessageAttachment(parsed.Attachments, partID, contentID, fn)
+	if matchErr != nil {
 		emitAttProgress(bus, attachmentID, "failed", 0, 0, sizeBytes)
-		return search.AttachmentDTO{}, apperr.New(apperr.CodeNotFound, "邮件原始体中未找到匹配的附件内容")
+		return search.AttachmentDTO{}, matchErr
+	}
+	if err := ctx.Err(); err != nil {
+		return search.AttachmentDTO{}, err
+	}
+	targetData := target.Data
+	if prevTxt == "" {
+		prevTxt = target.PreviewText
 	}
 
 	sha, written, dstPath, err := blobs.PutAttachment(bytes.NewReader(targetData))
@@ -138,8 +136,16 @@ func DownloadAttachment(
 		emitAttProgress(bus, attachmentID, "failed", 0, 0, sizeBytes)
 		return search.AttachmentDTO{}, err
 	}
-	_, _ = db.Exec(`UPDATE attachments SET status='ready', blob_sha256=?, size_bytes=?, local_path=?, preview_text=?, last_access_at=? WHERE id=?`,
-		sha, written, dstPath, prevTxt, nowMs, attachmentID)
+	result, err := db.ExecContext(ctx, `UPDATE attachments SET status='ready', blob_sha256=?, size_bytes=?, local_path=?, preview_text=?, last_access_at=? WHERE id=? AND message_id=?`,
+		sha, written, dstPath, prevTxt, nowMs, attachmentID, msgID)
+	if err != nil {
+		emitAttProgress(bus, attachmentID, "failed", 0, 0, sizeBytes)
+		return search.AttachmentDTO{}, err
+	}
+	if count, err := result.RowsAffected(); err != nil || count != 1 {
+		emitAttProgress(bus, attachmentID, "failed", 0, 0, sizeBytes)
+		return search.AttachmentDTO{}, apperr.New(apperr.CodeNotFound, "附件记录已变化，请重试")
+	}
 	_, _ = blobs.EnforceAttachmentLimit(db, cacheLimitBytes)
 	emitAttProgress(bus, attachmentID, "ready", 100, written, written)
 	return buildAttDTO(attachmentID, fn, ext, kind, "ready", prevTxt, written), nil

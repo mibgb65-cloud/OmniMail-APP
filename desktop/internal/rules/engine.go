@@ -63,6 +63,9 @@ func SaveRule(db *sql.DB, in InboxRuleDTO) (InboxRuleDTO, error) {
 	if len(in.Conditions) == 0 || strings.TrimSpace(in.Conditions[0].Value) == "" && in.Conditions[0].Field != "has_attachment" {
 		return InboxRuleDTO{}, apperr.New(apperr.CodeInvalidInput, "请填写至少一条有效匹配条件")
 	}
+	if err := checkMoveRule(db, in, true); err != nil && in.Enabled {
+		return InboxRuleDTO{}, err
+	}
 	if in.ID == "" {
 		b := make([]byte, 4)
 		_, _ = rand.Read(b)

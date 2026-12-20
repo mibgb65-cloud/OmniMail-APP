@@ -89,6 +89,10 @@ func parseEventTime(ev ical.Event, method string) (start, end time.Time, allDay 
 	} else {
 		end, err = ev.DateTimeEnd(loc)
 	}
+	// 部分企业邮箱将单日全天事件的 DTEND 写成当天，内部统一使用不含结束日的区间。
+	if err == nil && allDay && ev.Props.Get(ical.PropDateTimeEnd) != nil && end.Equal(start) {
+		end = start.AddDate(0, 0, 1)
+	}
 	if err != nil || !end.After(start) || (allDay && end.Sub(start)%(24*time.Hour) != 0) {
 		err = fmt.Errorf("日程邀请的结束时间无效")
 		return

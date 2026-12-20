@@ -1,3 +1,4 @@
+import { Button } from "../ui/button";
 import { useState } from "react";
 import { useI18n } from "../../i18n";
 import type { AgentEngineStatus } from "../../types/agent";
@@ -118,36 +119,31 @@ export function AgentSetupGuideCard({
       )}
       <div className="row" style={{ gap: 6, flexWrap: "wrap", marginTop: 4 }}>
         {canActionLogin && (
-          <button
-            type="button"
-            className="btn btn-primary btn-sm"
+          <Button
+            size="sm"
             disabled={loggingIn}
             onClick={() => void handleLoginClick()}
           >
             {t(loginBtnKey)}
-          </button>
+          </Button>
         )}
         <AgentCancelLoginButton
           loggingIn={loggingIn}
           onCancel={onCancelLogin}
         />
         {installed && credentialMode === "isolated" && (
-          <button
-            type="button"
-            className="btn btn-secondary btn-sm"
-            onClick={onSwitchReuse}
-          >
+          <Button variant="secondary" size="sm" onClick={onSwitchReuse}>
             {t("agentCopilot.guideSwitchReuseBtn")}
-          </button>
+          </Button>
         )}
-        <button
-          type="button"
-          className="btn btn-secondary btn-sm"
+        <Button
+          variant="secondary"
+          size="sm"
           disabled={probing}
           onClick={onReprobe}
         >
           {t("agentCopilot.guideReprobeBtn")}
-        </button>
+        </Button>
       </div>
       <AgentLoginUrlFallback loggingIn={loggingIn} authUrl={loginAuthUrl} />
     </div>

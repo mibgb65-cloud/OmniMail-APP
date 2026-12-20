@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useI18n } from "../../i18n";
 import { useApp } from "../../state/AppContext";
 import type {
@@ -8,6 +9,8 @@ import {
   formatAgentMailTime,
   parseMailAddressDisplay,
 } from "../../utils/agentMailFormat";
+import { ReaderDetailHeaders } from "../mail/reader/ReaderDetailHeaders";
+import { ReaderRecipientSummaryRow } from "../mail/reader/ReaderRecipientSection";
 import { SafeMailHtmlView } from "../mail/reader/SafeMailHtmlView";
 import { useReaderLinkHandlers } from "../mail/reader/useReaderLinkHandlers";
 import { WorkBuddyAttachmentList } from "./WorkBuddyReaderExtras";
@@ -23,6 +26,7 @@ export function WorkBuddyThreadCard({
 }) {
   const { workspace } = useApp();
   const { lang, t } = useI18n();
+  const [showRecipients, setShowRecipients] = useState(false);
   const { onMailto, onExternalLink } = useReaderLinkHandlers(false);
 
   const senderParsed = parseMailAddressDisplay(detail.from);
@@ -43,23 +47,22 @@ export function WorkBuddyThreadCard({
                 </span>
               )}
             </div>
-            <div className="wb-recipient-line truncate">
-              {t("reader.recipientsPrefix", {
-                to: detail.to.join(", ") || "—",
-              })}{" "}
-              · {t("workbuddy.fromWorkBuddySuffix")}
-            </div>
-            {detail.cc.length > 0 && (
-              <div className="wb-recipient-line truncate">
-                {t("reader.ccPrefix", { cc: detail.cc.join(", ") })}
-              </div>
-            )}
+            <ReaderRecipientSummaryRow
+              to={detail.to}
+              cc={detail.cc}
+              suffixText={t("workbuddy.fromWorkBuddySuffix")}
+              canExpand
+              expanded={showRecipients}
+              onToggle={() => setShowRecipients((v) => !v)}
+            />
           </div>
         </div>
         <span className="wb-detail-time">
           {formatAgentMailTime(detail.createdAt, lang, "detail")}
         </span>
       </div>
+
+      {showRecipients && <ReaderDetailHeaders to={detail.to} cc={detail.cc} />}
 
       <div className="thread-body wb-thread-body">
         {detail.bodyFormat === "HTML" && detail.sanitizedHtml ? (

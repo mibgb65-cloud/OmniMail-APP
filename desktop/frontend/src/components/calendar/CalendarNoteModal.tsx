@@ -1,5 +1,6 @@
+import { Button } from "../ui/button";
 import { useState } from "react";
-import * as MailService from "../../../bindings/omnimail/services/mailservice";
+import { saveCalendarNote } from "./calendarStore";
 import type { ComposeCalendarInput } from "../../../bindings/omnimail/internal/mailproto/models";
 import { useI18n } from "../../i18n";
 import { parseBackendError } from "../../services/backendClient";
@@ -30,7 +31,7 @@ export function CalendarNoteModal({
   onSwitchToInvite?: (draft: ComposeCalendarInput) => void;
 }) {
   const { t } = useI18n();
-  const { toastStore, composeStore } = useApp();
+  const { toastStore, composeStore, workspace } = useApp();
   const [status, setStatus] = useState<AsyncActionStatus>("idle");
   const [wasOpen, setWasOpen] = useState(Boolean(note));
   if (Boolean(note) !== wasOpen) {
@@ -50,7 +51,7 @@ export function CalendarNoteModal({
       return;
     setStatus("loading");
     const payload = { ...current, title: cleanTitle };
-    void MailService.SaveCalendarNote(accountId, "", payload)
+    void saveCalendarNote(workspace?.activeProfileId, accountId, payload)
       .then(() => {
         setStatus("success");
         onSaved?.(payload);
@@ -106,9 +107,10 @@ export function CalendarNoteModal({
             }
             headerRight={
               Boolean(accountId || onSwitchToInvite) && (
-                <button
-                  type="button"
-                  className="btn btn-ghost btn-sm cal-switch-invite-btn"
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="cal-switch-invite-btn"
                   disabled={busy}
                   onClick={() => {
                     dismiss();
@@ -125,7 +127,7 @@ export function CalendarNoteModal({
                 >
                   <Icon name="send" size={13} />
                   <span>{t("calendar.switchToInvite")}</span>
-                </button>
+                </Button>
               )
             }
             maxWidth={560}
@@ -153,14 +155,9 @@ export function CalendarNoteModal({
                   <span className="truncate">{statusText}</span>
                 </span>
                 <div className="row">
-                  <button
-                    type="button"
-                    className="btn btn-secondary"
-                    disabled={busy}
-                    onClick={dismiss}
-                  >
+                  <Button variant="secondary" disabled={busy} onClick={dismiss}>
                     {t("common.cancel")}
-                  </button>
+                  </Button>
                   <AsyncActionButton
                     status={status}
                     disabled={!accountId || !hasTitle || invalidRange}

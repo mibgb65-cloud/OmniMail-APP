@@ -1,3 +1,5 @@
+import { Badge } from "../../ui/badge";
+import { Button } from "../../ui/button";
 import { useState } from "react";
 import { useI18n } from "../../../i18n";
 import { parseBackendError } from "../../../services/backendClient";
@@ -40,7 +42,8 @@ export function OtpExtractCard() {
   };
   const save = (patch: Partial<OtpSettings> & { apiToken?: string }) =>
     run(async () => {
-      workspace.applySettingsFromBackend(await otpApi.save(patch));
+      const profileId = workspace.activeProfileId;
+      workspace.applySettingsFromBackend(await otpApi.save(patch), profileId);
       return t("otp.saved");
     });
 
@@ -50,12 +53,12 @@ export function OtpExtractCard() {
       aria-labelledby="otp-settings-title"
       id="otp-settings"
     >
-      <div className="otp-card-head">
-        <strong id="otp-settings-title" style={{ fontSize: 14 }}>
+      <div className="settings-row">
+        <strong id="otp-settings-title" className="settings-section-title">
           {t("otp.title")}
         </strong>
         {cloud && !settings.otpCloudflareEndpoint && (
-          <span className="pill pill-accent">{t("otp.zeroRetention")}</span>
+          <Badge variant="accent">{t("otp.zeroRetention")}</Badge>
         )}
       </div>
       <SwitchRow
@@ -71,15 +74,15 @@ export function OtpExtractCard() {
       />
       <div className="otp-engine-block">
         <div
-          className="otp-engine-segment"
+          className="settings-choice"
           role="group"
           aria-label={t("otp.title")}
         >
           {(["clairic", "local"] as const).map((engine) => (
-            <button
+            <Button
+              variant="plain"
               key={engine}
-              type="button"
-              className={`otp-seg-btn${settings.otpEngine === engine ? " is-active" : ""}`}
+              className="settings-choice-item"
               aria-pressed={settings.otpEngine === engine}
               disabled={busy || !!consent}
               onClick={() => {
@@ -91,7 +94,7 @@ export function OtpExtractCard() {
               }}
             >
               {t(engine === "clairic" ? "otp.cloud" : "otp.local")}
-            </button>
+            </Button>
           ))}
         </div>
         <p
@@ -105,25 +108,24 @@ export function OtpExtractCard() {
           )}
         </p>
         {consent && (
-          <div className="otp-actions">
-            <button
-              type="button"
+          <div className="settings-actions">
+            <Button
+              size="sm"
               disabled={busy}
-              className="btn btn-primary btn-sm"
               onClick={() =>
                 void save(consent).then((ok) => ok && setConsent(undefined))
               }
             >
               {t("otp.confirm")}
-            </button>
-            <button
-              type="button"
+            </Button>
+            <Button
+              variant="secondary"
+              size="sm"
               disabled={busy}
-              className="btn btn-secondary btn-sm"
               onClick={() => setConsent(undefined)}
             >
               {t("otp.cancel")}
-            </button>
+            </Button>
           </div>
         )}
       </div>
@@ -151,7 +153,11 @@ export function OtpExtractCard() {
           }}
           onClear={() =>
             run(async () => {
-              workspace.applySettingsFromBackend(await otpApi.clear());
+              const profileId = workspace.activeProfileId;
+              workspace.applySettingsFromBackend(
+                await otpApi.clear(),
+                profileId,
+              );
               return t("otp.saved");
             })
           }

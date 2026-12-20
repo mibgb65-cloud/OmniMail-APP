@@ -1,3 +1,4 @@
+import { Button } from "../../ui/button";
 import { useEffect, useRef } from "react";
 import { useI18n } from "../../../i18n";
 import { Tooltip } from "../../common/Tooltip";
@@ -63,8 +64,8 @@ export function ComposeToolbarMenus(props: ComposeToolbarMenusProps) {
     <div ref={rootRef} className="compose-toolbar-group compose-menu-anchor">
       <div className="compose-menu-slot">
         <Tooltip label={t("compose.fmtHeading")}>
-          <button
-            type="button"
+          <Button
+            variant="plain"
             disabled={props.disabled}
             className={`compose-fmt-pill${openMenu === "heading" || props.heading > 0 ? " active" : ""}`}
             aria-label={t("compose.fmtHeading")}
@@ -74,14 +75,14 @@ export function ComposeToolbarMenus(props: ComposeToolbarMenusProps) {
           >
             <span>{headingLabel}</span>
             <FormatGlyph name="chevronDown" />
-          </button>
+          </Button>
         </Tooltip>
         {openMenu === "heading" && !props.disabled && (
           <div className="compose-fmt-popover" role="menu">
             {HEADING_OPTIONS.map((opt) => (
-              <button
+              <Button
+                variant="plain"
                 key={opt.level}
-                type="button"
                 role="menuitemradio"
                 aria-checked={props.heading === opt.level}
                 className={`compose-fmt-menu-item${props.heading === opt.level ? " active" : ""}`}
@@ -94,7 +95,7 @@ export function ComposeToolbarMenus(props: ComposeToolbarMenusProps) {
                 <span className={`compose-heading-preview-h${opt.level}`}>
                   {t(opt.labelKey)}
                 </span>
-              </button>
+              </Button>
             ))}
           </div>
         )}
@@ -102,8 +103,8 @@ export function ComposeToolbarMenus(props: ComposeToolbarMenusProps) {
 
       <div className="compose-menu-slot">
         <Tooltip label={t("compose.fmtFontSize")}>
-          <button
-            type="button"
+          <Button
+            variant="plain"
             disabled={props.disabled}
             className={`compose-fmt-pill${openMenu === "fontSize" || Boolean(props.fontSize) ? " active" : ""}`}
             aria-label={t("compose.fmtFontSize")}
@@ -113,12 +114,12 @@ export function ComposeToolbarMenus(props: ComposeToolbarMenusProps) {
           >
             <span>{sizeLabel}</span>
             <FormatGlyph name="chevronDown" />
-          </button>
+          </Button>
         </Tooltip>
         {openMenu === "fontSize" && !props.disabled && (
           <div className="compose-fmt-popover" role="menu">
-            <button
-              type="button"
+            <Button
+              variant="plain"
               role="menuitemradio"
               aria-checked={!props.fontSize}
               className={`compose-fmt-menu-item${!props.fontSize ? " active" : ""}`}
@@ -129,11 +130,11 @@ export function ComposeToolbarMenus(props: ComposeToolbarMenusProps) {
               }}
             >
               {t("compose.fontSizeDefault")}
-            </button>
+            </Button>
             {FONT_SIZE_OPTIONS.map((opt) => (
-              <button
+              <Button
+                variant="plain"
                 key={opt.label}
-                type="button"
                 role="menuitemradio"
                 aria-checked={props.fontSize === opt.value}
                 className={`compose-fmt-menu-item${props.fontSize === opt.value ? " active" : ""}`}
@@ -144,7 +145,7 @@ export function ComposeToolbarMenus(props: ComposeToolbarMenusProps) {
                 }}
               >
                 {opt.label}
-              </button>
+              </Button>
             ))}
           </div>
         )}

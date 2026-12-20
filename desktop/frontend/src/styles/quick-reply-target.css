@@ -1,0 +1,132 @@
+/* 快速回复收件目标展示、行内编辑与无效地址告警条 */
+.quick-reply-target-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 9px;
+  border-radius: 9px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-default);
+  font-size: 12px;
+  min-width: 0;
+}
+
+.quick-reply-target-bar.is-invalid {
+  background: var(--status-warning-bg);
+  border-color: color-mix(in srgb, var(--status-warning) 35%, transparent);
+}
+
+.quick-reply-target-summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  flex: 1;
+}
+
+.quick-reply-target-label {
+  color: var(--text-muted);
+  flex-shrink: 0;
+  font-weight: 500;
+}
+
+.quick-reply-target-list {
+  color: var(--text-ink);
+  font-weight: 500;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.quick-reply-target-badge {
+  flex-shrink: 0;
+  font-size: 10px;
+  line-height: 1.2;
+  padding: 2px 6px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+  font-weight: 600;
+}
+
+.quick-reply-target-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.quick-reply-target-link {
+  height: 22px;
+  padding: 0 7px;
+  font-size: 11px;
+}
+
+.quick-reply-target-warn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+  width: 100%;
+  min-width: 0;
+}
+
+.quick-reply-target-warn-main {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--status-warning);
+  font-weight: 500;
+  min-width: 0;
+  flex: 1 1 200px;
+}
+
+.quick-reply-target-warn-main svg {
+  flex-shrink: 0;
+}
+
+.quick-reply-target-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+}
+
+.quick-reply-target-editor-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+}
+
+.quick-reply-target-input {
+  flex: 1;
+  min-width: 0;
+  height: 26px;
+  padding: 0 8px;
+  border-radius: 7px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-surface);
+  color: var(--text-ink);
+  font-size: 12px;
+  outline: none;
+}
+
+.quick-reply-target-input:focus {
+  border-color: var(--brand-accent);
+  box-shadow: 0 0 0 2px var(--focus-ring);
+}
+
+.quick-reply-target-error {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  color: var(--status-warning);
+  line-height: 1.4;
+}

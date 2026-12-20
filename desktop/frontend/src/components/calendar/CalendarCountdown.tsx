@@ -1,3 +1,4 @@
+import { Button } from "../ui/button";
 import { useEffect, useState } from "react";
 import { useI18n } from "../../i18n";
 import { useApp } from "../../state/AppContext";
@@ -27,6 +28,7 @@ export function CalendarCountdown() {
     enabled &&
     items.find(
       (item) =>
+        !item.completedAtMs &&
         !item.isAllDay &&
         item.startAtMs > now.getTime() &&
         item.method !== "CANCEL" &&
@@ -38,8 +40,8 @@ export function CalendarCountdown() {
     title: next.title,
   });
   return (
-    <button
-      type="button"
+    <Button
+      variant="plain"
       title={label}
       className="pill pill-accent cal-countdown"
       onClick={() => {
@@ -47,12 +49,14 @@ export function CalendarCountdown() {
           workspace.activeProfileId,
           new Date(next.startAtMs),
           next.uid,
+          undefined,
+          next.accountId,
         );
         workspace.setScreen("calendar");
       }}
     >
       <Icon name="clock" size={12} />
       <span className="truncate">{label}</span>
-    </button>
+    </Button>
   );
 }

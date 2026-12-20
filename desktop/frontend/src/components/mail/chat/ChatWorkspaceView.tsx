@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { Activity, useEffect } from "react";
 import { useChatView } from "../../../state/ChatViewContext";
 import { ChatContextSidebar } from "./ChatContextSidebar";
 import { ChatListPane } from "./ChatListPane";
@@ -17,12 +17,15 @@ function isEditableElement(target: EventTarget | null): boolean {
 
 export function ChatWorkspaceView({
   readOnlyExit = false,
+  composing = false,
 }: {
   readOnlyExit?: boolean;
+  composing?: boolean;
 }) {
   const chat = useChatView();
 
   useEffect(() => {
+    if (readOnlyExit || composing) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         if (chat.scheduleOpen) {
@@ -71,13 +74,15 @@ export function ChatWorkspaceView({
 
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [chat]);
+  }, [chat, composing, readOnlyExit]);
 
   return (
     <>
       <ChatListPane readOnlyExit={readOnlyExit} />
-      <ChatStreamPane />
-      <ChatContextSidebar />
+      <Activity mode={composing ? "hidden" : "visible"}>
+        <ChatStreamPane />
+        <ChatContextSidebar />
+      </Activity>
     </>
   );
 }

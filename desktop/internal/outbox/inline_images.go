@@ -42,7 +42,7 @@ var (
 )
 
 func SaveDraftInlineImage(sess *profilemgr.Session, draftID, filename, mimeType, base64Data string) (DraftInlineImageDTO, error) {
-	raw, err := decodeBase64Payload(base64Data, MaxInlineImageBytes, "单张内嵌图片不能超过 10 MB")
+	raw, err := decodeBase64Payload(base64Data, MaxInlineImageBytes, false, "单张内嵌图片不能超过 10 MB")
 	if err != nil {
 		return DraftInlineImageDTO{}, err
 	}
@@ -69,8 +69,8 @@ func SaveDraftInlineImageFromPath(sess *profilemgr.Session, draftID, filePath st
 	return storeDraftInlineBytes(sess, draftID, filepath.Base(cleanPath), mt, raw)
 }
 
-func SaveDraftAttachmentBytes(sess *profilemgr.Session, draftID, filename, mimeType, base64Data string) (DraftAttachmentDTO, error) {
-	raw, err := decodeBase64Payload(base64Data, MaxDraftAttachmentBytes, "单个拖拽附件不能超过 25 MB")
+func SaveDraftAttachmentBytes(sess *profilemgr.Session, _ string, filename, mimeType, base64Data string) (DraftAttachmentDTO, error) {
+	raw, err := decodeBase64Payload(base64Data, MaxDraftAttachmentBytes, true, "单个拖拽附件不能超过 25 MB")
 	if err != nil {
 		return DraftAttachmentDTO{}, err
 	}
@@ -98,9 +98,6 @@ func LoadDraftInlineImages(sess *profilemgr.Session, bodyHTML string) []mailprot
 		return nil
 	}
 	matches := cidRefRe.FindAllStringSubmatch(bodyHTML, -1)
-	if len(matches) == 0 {
-		return nil
-	}
 	seen := make(map[string]bool, len(matches))
 	out := make([]mailproto.InlineImage, 0, len(matches))
 	for _, m := range matches {
@@ -110,11 +107,9 @@ func LoadDraftInlineImages(sess *profilemgr.Session, bodyHTML string) []mailprot
 		id := m[1]
 		seen[id] = true
 		var cid, fn, mt, sha string
-		err := sess.DB.QueryRow(`SELECT content_id, filename, mime_type, blob_sha256 FROM draft_inline_images WHERE id = ?`, id).
-			Scan(&cid, &fn, &mt, &sha)
+		err := sess.DB.QueryRow(`SELECT content_id, filename, mime_type, blob_sha256 FROM draft_inline_images WHERE id = ?`, id).Scan(&cid, &fn, &mt, &sha)
 		if err != nil || sha == "" {
-			err = sess.DB.QueryRow(`SELECT COALESCE(NULLIF(content_id,''), id), filename, mime_type, blob_sha256 FROM attachments WHERE id = ? AND status = 'ready'`, id).
-				Scan(&cid, &fn, &mt, &sha)
+			err = sess.DB.QueryRow(`SELECT COALESCE(NULLIF(content_id,''), id), filename, mime_type, blob_sha256 FROM attachments WHERE id = ? AND status = 'ready'`, id).Scan(&cid, &fn, &mt, &sha)
 		}
 		if err != nil || sha == "" {
 			continue
@@ -123,16 +118,12 @@ func LoadDraftInlineImages(sess *profilemgr.Session, bodyHTML string) []mailprot
 		if pErr != nil {
 			continue
 		}
-		data, rErr := os.ReadFile(diskPath)
-		if rErr != nil || len(data) == 0 {
-			continue
+		if data, rErr := os.ReadFile(diskPath); rErr == nil && len(data) > 0 {
+			if cid == "" {
+				cid = id + "@omnimail.local"
+			}
+			out = append(out, mailproto.InlineImage{AttachmentID: id, ContentID: cid, Filename: fn, MimeType: mt, Data: data})
 		}
-		if cid == "" {
-			cid = id + "@omnimail.local"
-		}
-		out = append(out, mailproto.InlineImage{
-			AttachmentID: id, ContentID: cid, Filename: fn, MimeType: mt, Data: data,
-		})
 	}
 	return out
 }
@@ -175,12 +166,15 @@ func storeDraftInlineBytes(sess *profilemgr.Session, draftID, filename, mimeType
 	}, nil
 }
 
-func decodeBase64Payload(rawB64 string, maxBytes int, tooLargeMsg string) ([]byte, error) {
+func decodeBase64Payload(rawB64 string, maxBytes int, allowEmpty bool, tooLargeMsg string) ([]byte, error) {
 	clean := strings.TrimSpace(rawB64)
 	if idx := strings.Index(clean, ";base64,"); idx >= 0 {
 		clean = clean[idx+len(";base64,"):]
 	}
 	if clean == "" {
+		if allowEmpty {
+			return []byte{}, nil
+		}
 		return nil, apperr.New(apperr.CodeInvalidInput, "文件内容为空")
 	}
 	if base64.StdEncoding.DecodedLen(len(clean)) > maxBytes+1024 {
@@ -190,7 +184,7 @@ func decodeBase64Payload(rawB64 string, maxBytes int, tooLargeMsg string) ([]byt
 	if err != nil {
 		return nil, apperr.New(apperr.CodeInvalidInput, "无效的 Base64 文件数据")
 	}
-	if len(raw) == 0 {
+	if len(raw) == 0 && !allowEmpty {
 		return nil, apperr.New(apperr.CodeInvalidInput, "文件内容为空")
 	}
 	if len(raw) > maxBytes {

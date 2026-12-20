@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <title>Omni AI</title>
+  <defs>
+    <linearGradient id="sky" gradientUnits="userSpaceOnUse" x1="28" y1="15" x2="103" y2="51">
+      <stop stop-color="#1255D4" />
+      <stop offset=".55" stop-color="#2F7AFE" />
+      <stop offset="1" stop-color="#20C3EC" />
+    </linearGradient>
+    <linearGradient id="iris" gradientUnits="userSpaceOnUse" x1="28" y1="15" x2="103" y2="51">
+      <stop stop-color="#2340C8" />
+      <stop offset=".55" stop-color="#545FFF" />
+      <stop offset="1" stop-color="#9A91FF" />
+    </linearGradient>
+    <linearGradient id="orchid" gradientUnits="userSpaceOnUse" x1="28" y1="15" x2="103" y2="51">
+      <stop stop-color="#5323BD" />
+      <stop offset=".55" stop-color="#8640ED" />
+      <stop offset="1" stop-color="#DE84FB" />
+    </linearGradient>
+    <linearGradient id="violet" gradientUnits="userSpaceOnUse" x1="28" y1="15" x2="103" y2="51">
+      <stop stop-color="#601AB4" />
+      <stop offset=".55" stop-color="#8844FF" />
+      <stop offset="1" stop-color="#628DFF" />
+    </linearGradient>
+    <path id="fold" d="M21.574 21.574 A60 60 0 0 1 106.426 21.574 Q118 34 105 64 C80 58 70 48 64 23 Q34 10 21.574 21.574Z" />
+  </defs>
+  <!-- 底色填平相邻折面在小尺寸渲染时产生的细缝。 -->
+  <path fill="#6254EC" fill-rule="evenodd" d="M64 4.6a59.4 59.4 0 1 1 0 118.8a59.4 59.4 0 1 1 0-118.8Z M64 23 C70 48 80 58 105 64 C80 70 70 80 64 105 C58 80 48 70 23 64 C48 58 58 48 64 23Z" />
+  <use href="#fold" fill="url(#sky)" />
+  <use href="#fold" transform="rotate(90 64 64)" fill="url(#iris)" />
+  <use href="#fold" transform="rotate(180 64 64)" fill="url(#orchid)" />
+  <use href="#fold" transform="rotate(270 64 64)" fill="url(#violet)" />
+</svg>

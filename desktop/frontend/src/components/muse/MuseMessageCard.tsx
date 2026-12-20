@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useI18n } from "../../i18n";
 import {
   formatMuseByteSize,
@@ -10,10 +11,13 @@ import {
 } from "../../utils/agentMailFormat";
 import { Icon } from "../common/Icon";
 import { PlainTextBody } from "../mail/reader/PlainTextParagraph";
+import { ReaderDetailHeaders } from "../mail/reader/ReaderDetailHeaders";
+import { ReaderRecipientSummaryRow } from "../mail/reader/ReaderRecipientSection";
 import { useReaderLinkHandlers } from "../mail/reader/useReaderLinkHandlers";
 
 export function MuseMessageCard({ msg }: { msg: MuseMessage }) {
   const { lang, t, localizeText } = useI18n();
+  const [showRecipients, setShowRecipients] = useState(false);
   const { onExternalLink, onMailto } = useReaderLinkHandlers(false);
   const paragraphs = splitMuseBodyParagraphs(msg.bodyText);
 
@@ -67,18 +71,21 @@ export function MuseMessageCard({ msg }: { msg: MuseMessage }) {
                 </span>
               )}
             </div>
-            {msg.to.length > 0 && (
-              <div className="wb-recipient-line truncate">
-                {t("muse.toLabel")}：{msg.to.join(", ")}
-                {msg.cc.length > 0
-                  ? ` · ${t("muse.ccLabel")}：${msg.cc.join(", ")}`
-                  : ""}
-              </div>
+            {(msg.to.length > 0 || msg.cc.length > 0) && (
+              <ReaderRecipientSummaryRow
+                to={msg.to}
+                cc={msg.cc}
+                canExpand
+                expanded={showRecipients}
+                onToggle={() => setShowRecipients((v) => !v)}
+              />
             )}
           </div>
         </div>
         <span className="wb-detail-time">{timeStr}</span>
       </header>
+
+      {showRecipients && <ReaderDetailHeaders to={msg.to} cc={msg.cc} />}
 
       <div className="thread-body wb-thread-body muse-msg-body">
         {paragraphs.length > 0 ? (

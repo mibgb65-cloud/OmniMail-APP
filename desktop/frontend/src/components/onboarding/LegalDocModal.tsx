@@ -1,3 +1,5 @@
+import { Badge } from "../ui/badge";
+import { Button } from "../ui/button";
 import { getLegalDoc, useI18n } from "../../i18n";
 import {
   OFFICIAL_PRIVACY_URL,
@@ -18,58 +20,54 @@ export function LegalDocModal({ doc }: { doc: "terms" | "privacy" }) {
   return (
     <ModalShell
       heading={`OmniMail ${data.title}`}
-      badge={<span className="pill pill-accent">{data.badge}</span>}
+      badge={<Badge variant="accent">{data.badge}</Badge>}
       subtitle={data.updatedAt}
       maxWidth={640}
       onClose={() => workspace.setOverlay({ type: "none" })}
       footer={
         <>
           <div className="row" style={{ gap: 6, flexWrap: "wrap" }}>
-            <button
-              type="button"
-              className={`btn btn-sm ${doc === "terms" ? "btn-primary" : "btn-secondary"}`}
+            <Button
+              variant={doc === "terms" ? "default" : "secondary"}
+              size="sm"
               onClick={() =>
                 workspace.setOverlay({ type: "legal-doc", doc: "terms" })
               }
             >
               {t("onboarding.legalTermsTab")}
-            </button>
-            <button
-              type="button"
-              className={`btn btn-sm ${doc === "privacy" ? "btn-primary" : "btn-secondary"}`}
+            </Button>
+            <Button
+              variant={doc === "privacy" ? "default" : "secondary"}
+              size="sm"
               onClick={() =>
                 workspace.setOverlay({ type: "legal-doc", doc: "privacy" })
               }
             >
               {t("onboarding.legalPrivacyTab")}
-            </button>
-            <button
-              type="button"
-              className="btn btn-sm btn-secondary"
+            </Button>
+            <Button
+              variant="secondary"
+              size="sm"
               onClick={() => void openSafeExternalUrl(onlineUrl)}
             >
               <Icon name="external" size={13} />
               <span>{t("onboarding.legalOpenOnlineBtn")}</span>
-            </button>
+            </Button>
           </div>
-          <button
-            type="button"
-            className="btn btn-primary"
-            onClick={() => workspace.setOverlay({ type: "none" })}
-          >
+          <Button onClick={() => workspace.setOverlay({ type: "none" })}>
             {t("onboarding.legalGotItBtn")}
-          </button>
+          </Button>
         </>
       }
     >
-      <div className="pill pill-success" style={{ alignSelf: "flex-start" }}>
+      <Badge variant="success" style={{ alignSelf: "flex-start" }}>
         <Icon name="shield" size={13} />
         <span>
           {doc === "terms"
             ? t("onboarding.legalTermsPledge")
             : t("onboarding.legalPrivacyPledge")}
         </span>
-      </div>
+      </Badge>
 
       {data.sections.map((sec) => (
         <div key={sec.heading} className="settings-card">

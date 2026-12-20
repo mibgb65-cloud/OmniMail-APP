@@ -1,3 +1,4 @@
+import { Button } from "../ui/button";
 import { useI18n } from "../../i18n";
 import { useApp } from "../../state/AppContext";
 import { Icon } from "../common/Icon";
@@ -19,27 +20,22 @@ export function ComposeDock() {
         <div className="truncate" style={{ fontSize: 13, fontWeight: 700 }}>
           {localizeText(draft.subject) || t("compose.untitledDraft")}
         </div>
-        <div className="text-xs" style={{ opacity: 0.78 }}>
+        <div className="text-xs" style={{ color: "var(--text-secondary)" }}>
           {t("compose.dockSavedSub", { time: formatTime(draft.savedAt) })}
         </div>
       </div>
-      <div className="row" style={{ gap: 4 }}>
-        <button
-          type="button"
-          className="btn btn-sm"
-          style={{
-            background: "rgba(255,255,255,0.16)",
-            color: "var(--brand-primary-ink)",
-          }}
+      <div className="row" style={{ gap: 4, flexShrink: 0 }}>
+        <Button
+          variant="base"
+          size="sm"
+          className="compose-dock-expand"
           onClick={() => composeStore.updateDraft({ minimized: false })}
         >
           {t("compose.expandBtn")}
-        </button>
+        </Button>
         <Tooltip label={t("compose.deleteDraftTip")} placement="top">
-          <button
-            type="button"
-            className="btn-icon"
-            style={{ color: "var(--brand-primary-ink)" }}
+          <Button
+            variant="iconCompact"
             aria-label={t("compose.deleteDraftTip")}
             onClick={() =>
               workspace.setOverlay({
@@ -49,7 +45,7 @@ export function ComposeDock() {
             }
           >
             <Icon name="x" size={14} />
-          </button>
+          </Button>
         </Tooltip>
       </div>
     </div>

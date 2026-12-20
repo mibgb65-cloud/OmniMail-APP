@@ -1,3 +1,4 @@
+import { Button } from "../../ui/button";
 import { useI18n } from "../../../i18n";
 import { Tooltip } from "../../common/Tooltip";
 import { FormatGlyph } from "../ComposeToolbarIcons";
@@ -33,8 +34,8 @@ export function ColorAndAlignMenus(props: ColorAndAlignMenusProps) {
     <>
       <div className="compose-menu-slot">
         <Tooltip label={t("compose.fmtTextColor")}>
-          <button
-            type="button"
+          <Button
+            variant="plain"
             disabled={props.disabled}
             className={`compose-fmt-btn${openMenu === "textColor" || Boolean(props.textColor) ? " active" : ""}`}
             aria-label={t("compose.fmtTextColor")}
@@ -43,7 +44,7 @@ export function ColorAndAlignMenus(props: ColorAndAlignMenusProps) {
             onClick={() => props.onToggleMenu("textColor")}
           >
             <FormatGlyph name="textColor" accentColor={props.textColor} />
-          </button>
+          </Button>
         </Tooltip>
         {openMenu === "textColor" && !props.disabled && (
           <div
@@ -52,9 +53,9 @@ export function ColorAndAlignMenus(props: ColorAndAlignMenusProps) {
           >
             <div className="compose-color-grid">
               {TEXT_COLOR_SWATCHES.map((hex) => (
-                <button
+                <Button
+                  variant="plain"
                   key={hex}
-                  type="button"
                   className={`compose-color-swatch${props.textColor.toLowerCase() === hex ? " active" : ""}`}
                   style={{ backgroundColor: hex }}
                   aria-label={hex}
@@ -66,8 +67,8 @@ export function ColorAndAlignMenus(props: ColorAndAlignMenusProps) {
                 />
               ))}
             </div>
-            <button
-              type="button"
+            <Button
+              variant="plain"
               className="compose-fmt-menu-item compose-color-reset"
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => {
@@ -76,15 +77,15 @@ export function ColorAndAlignMenus(props: ColorAndAlignMenusProps) {
               }}
             >
               {t("compose.colorReset")}
-            </button>
+            </Button>
           </div>
         )}
       </div>
 
       <div className="compose-menu-slot">
         <Tooltip label={t("compose.fmtHighlight")}>
-          <button
-            type="button"
+          <Button
+            variant="plain"
             disabled={props.disabled}
             className={`compose-fmt-btn${openMenu === "highlight" || Boolean(props.backgroundColor) ? " active" : ""}`}
             aria-label={t("compose.fmtHighlight")}
@@ -96,7 +97,7 @@ export function ColorAndAlignMenus(props: ColorAndAlignMenusProps) {
               name="highlight"
               accentColor={props.backgroundColor || undefined}
             />
-          </button>
+          </Button>
         </Tooltip>
         {openMenu === "highlight" && !props.disabled && (
           <div
@@ -105,9 +106,9 @@ export function ColorAndAlignMenus(props: ColorAndAlignMenusProps) {
           >
             <div className="compose-color-grid">
               {HIGHLIGHT_COLOR_SWATCHES.map((hex) => (
-                <button
+                <Button
+                  variant="plain"
                   key={hex}
-                  type="button"
                   className={`compose-color-swatch${props.backgroundColor.toLowerCase() === hex ? " active" : ""}`}
                   style={{ backgroundColor: hex }}
                   aria-label={hex}
@@ -119,8 +120,8 @@ export function ColorAndAlignMenus(props: ColorAndAlignMenusProps) {
                 />
               ))}
             </div>
-            <button
-              type="button"
+            <Button
+              variant="plain"
               className="compose-fmt-menu-item compose-color-reset"
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => {
@@ -129,15 +130,15 @@ export function ColorAndAlignMenus(props: ColorAndAlignMenusProps) {
               }}
             >
               {t("compose.highlightReset")}
-            </button>
+            </Button>
           </div>
         )}
       </div>
 
       <div className="compose-menu-slot">
         <Tooltip label={t("compose.fmtAlign")}>
-          <button
-            type="button"
+          <Button
+            variant="plain"
             disabled={props.disabled}
             className={`compose-fmt-btn${openMenu === "align" || props.textAlign !== "left" ? " active" : ""}`}
             aria-label={t("compose.fmtAlign")}
@@ -146,14 +147,14 @@ export function ColorAndAlignMenus(props: ColorAndAlignMenusProps) {
             onClick={() => props.onToggleMenu("align")}
           >
             <FormatGlyph name={currentAlign.glyph} />
-          </button>
+          </Button>
         </Tooltip>
         {openMenu === "align" && !props.disabled && (
           <div className="compose-fmt-popover" role="menu">
             {ALIGN_OPTIONS.map((opt) => (
-              <button
+              <Button
+                variant="plain"
                 key={opt.align}
-                type="button"
                 role="menuitemradio"
                 aria-checked={props.textAlign === opt.align}
                 className={`compose-fmt-menu-item${props.textAlign === opt.align ? " active" : ""}`}
@@ -165,7 +166,7 @@ export function ColorAndAlignMenus(props: ColorAndAlignMenusProps) {
               >
                 <FormatGlyph name={opt.glyph} />
                 <span>{t(opt.labelKey)}</span>
-              </button>
+              </Button>
             ))}
           </div>
         )}

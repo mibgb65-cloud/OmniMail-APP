@@ -1,3 +1,4 @@
+import { Input } from "../ui/input";
 import { useLayoutEffect, useRef, type KeyboardEvent, type Ref } from "react";
 import { createPortal } from "react-dom";
 import type { CustomSelectOption } from "./CustomSelect";
@@ -80,9 +81,9 @@ export function CustomSelectPopover({
       }}
     >
       {searchLabel && (
-        <input
+        <Input
           ref={searchRef}
-          className="input custom-select-search"
+          className="custom-select-search"
           type="search"
           aria-label={searchLabel}
           placeholder={searchLabel}

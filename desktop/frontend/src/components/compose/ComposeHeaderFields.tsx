@@ -1,3 +1,6 @@
+import { Badge } from "../ui/badge";
+import { Button } from "../ui/button";
+import { Input } from "../ui/input";
 import { useI18n } from "../../i18n";
 import { useApp } from "../../state/AppContext";
 import { isLocalArchiveAccount } from "../../types/account";
@@ -57,7 +60,7 @@ export function ComposeHeaderFields() {
 
   return (
     <>
-      <div className="compose-row">
+      <div className="compose-row compose-sender">
         <span className="compose-row-label">{t("compose.fromLabel")}</span>
         <div className="row" style={{ flex: 1, minWidth: 0, gap: 6 }}>
           <CustomSelect
@@ -72,33 +75,30 @@ export function ComposeHeaderFields() {
             options={senderOptions}
           />
           {draft.lockedAccount && (
-            <>
-              <span className="pill pill-accent">
+            <div className="row compose-identity-lock">
+              <Badge variant="accent">
                 <Icon name="lock" size={12} />{" "}
                 {t("compose.lockedOriginalAccount")}
-              </span>
-              <button
-                type="button"
-                className="btn btn-ghost btn-sm"
-                onClick={unlockSender}
-              >
+              </Badge>
+              <Button variant="ghost" size="sm" onClick={unlockSender}>
                 {t("compose.unlockTemporarily")}
-              </button>
-            </>
+              </Button>
+            </div>
           )}
         </div>
-        <button
-          type="button"
-          className="btn btn-ghost btn-sm"
+        <Button
+          variant="ghost"
+          size="sm"
           onClick={() =>
             composeStore.updateDraft({ showCcBcc: !draft.showCcBcc })
           }
         >
           {draft.showCcBcc ? t("compose.hideCcBcc") : t("compose.showCcBcc")}
-        </button>
+        </Button>
       </div>
 
       <RecipientInputRow
+        field="to"
         label={t("compose.toLabel")}
         values={draft.to}
         contacts={workspace.contacts}
@@ -109,6 +109,7 @@ export function ComposeHeaderFields() {
         (["cc", "bcc"] as const).map((field) => (
           <RecipientInputRow
             key={field}
+            field={field}
             label={t(field === "cc" ? "compose.ccLabel" : "compose.bccLabel")}
             values={draft[field]}
             contacts={workspace.contacts}
@@ -118,7 +119,8 @@ export function ComposeHeaderFields() {
 
       <div className="compose-row">
         <span className="compose-row-label">{t("compose.subjectLabel")}</span>
-        <input
+        <Input
+          variant="plain"
           type="text"
           value={draft.subject}
           onChange={(e) =>
@@ -136,11 +138,11 @@ export function ComposeHeaderFields() {
           }}
         />
         {draft.scheduledAt && (
-          <span className="pill pill-accent">
+          <Badge variant="accent">
             {t("compose.scheduledBadge", {
               time: formatTime(draft.scheduledAt),
             })}
-          </span>
+          </Badge>
         )}
       </div>
     </>

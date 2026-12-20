@@ -1,15 +1,9 @@
 package contacts
 
 import (
-	"crypto/rand"
 	"database/sql"
-	"encoding/hex"
 	"encoding/json"
-	"fmt"
 	"strings"
-	"time"
-
-	"omnimail/internal/apperr"
 )
 
 type contactReader interface {
@@ -49,8 +43,6 @@ func listContacts(db contactReader, q ContactQuery, limit int) ([]ContactItemDTO
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
-
 	grpFilter := strings.TrimSpace(q.Group)
 	out := make([]ContactItemDTO, 0)
 	for rows.Next() {
@@ -63,7 +55,19 @@ func listContacts(db contactReader, q ContactQuery, limit int) ([]ContactItemDTO
 		}
 		out = append(out, item)
 	}
-	return out, rows.Err()
+	if err := rows.Err(); err != nil {
+		rows.Close()
+		return nil, err
+	}
+	rows.Close()
+	canonical, err := loadCanonicalGroupNames(db)
+	if err != nil {
+		return nil, err
+	}
+	for i := range out {
+		canonicalizeContactGroups(&out[i], canonical)
+	}
+	return out, nil
 }
 
 func SuggestRecipients(db *sql.DB, prefix string) ([]ContactItemDTO, error) {
@@ -83,77 +87,25 @@ func SuggestRecipients(db *sql.DB, prefix string) ([]ContactItemDTO, error) {
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
 	out := make([]ContactItemDTO, 0, 10)
 	for rows.Next() {
 		if item, ok := scanContactRow(rows); ok {
 			out = append(out, item)
 		}
 	}
-	return out, nil
-}
-
-func SaveContact(db *sql.DB, in ContactItemDTO) (ContactItemDTO, error) {
-	email := strings.ToLower(strings.TrimSpace(in.Email))
-	if !strings.Contains(email, "@") {
-		return ContactItemDTO{}, apperr.New(apperr.CodeInvalidInput, "请输入有效的联系人邮箱地址")
+	if err := rows.Err(); err != nil {
+		rows.Close()
+		return nil, err
 	}
-	name := strings.TrimSpace(in.Name)
-	if name == "" {
-		name = email[:strings.IndexByte(email, '@')]
-	}
-	id := strings.TrimSpace(in.ID)
-	if id == "" {
-		_ = db.QueryRow(`SELECT id FROM contacts WHERE LOWER(email) = ?`, email).Scan(&id)
-	}
-	if id == "" {
-		b := make([]byte, 5)
-		_, _ = rand.Read(b)
-		id = fmt.Sprintf("cnt-%d-%s", time.Now().UnixMilli(), hex.EncodeToString(b))
-	}
-	if in.Groups == nil {
-		in.Groups = []string{}
-	}
-	grpJ, _ := json.Marshal(in.Groups)
-	vipInt, blkInt := 0, 0
-	if in.VIP {
-		vipInt = 1
-	}
-	if in.Blocked {
-		blkInt = 1
-	}
-	nowMs := time.Now().UnixMilli()
-	res, err := db.Exec(`
-		INSERT INTO contacts (
-			id, name, email, company, title, phone, note, source_account_id,
-			groups_json, is_vip, is_blocked, user_edited, mail_count, last_contact_at, updated_at
-		) SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?
-		WHERE NOT EXISTS (SELECT 1 FROM contact_aliases WHERE email=?)
-		ON CONFLICT(id) DO UPDATE SET
-			name=excluded.name, email=excluded.email, company=excluded.company, title=excluded.title,
-			phone=excluded.phone, note=excluded.note, groups_json=excluded.groups_json,
-			is_vip=excluded.is_vip, is_blocked=excluded.is_blocked, user_edited=1, updated_at=excluded.updated_at
-	`, id, name, email, in.Company, in.Title, in.Phone, in.Note, in.SourceAccountID,
-		string(grpJ), vipInt, blkInt, in.MailCount, nowMs, nowMs, email)
+	rows.Close()
+	canonical, err := loadCanonicalGroupNames(db)
 	if err != nil {
-		return ContactItemDTO{}, err
+		return nil, err
 	}
-	if count, err := res.RowsAffected(); err != nil {
-		return ContactItemDTO{}, err
-	} else if count == 0 {
-		return ContactItemDTO{}, apperr.New(apperr.CodeInvalidInput, "此邮箱已是联系人的备用邮箱")
+	for i := range out {
+		canonicalizeContactGroups(&out[i], canonical)
 	}
-	list, _ := ListContacts(db, ContactQuery{Keyword: email})
-	for _, c := range list {
-		if c.ID == id || strings.EqualFold(c.Email, email) {
-			return c, nil
-		}
-	}
-	in.ID = id
-	in.Name = name
-	in.Email = email
-	in.AvatarText, in.AvatarTone = deriveAvatar(name, email)
-	return in, nil
+	return out, nil
 }
 
 func DeleteContact(db *sql.DB, id string) error {

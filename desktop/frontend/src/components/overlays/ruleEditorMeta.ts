@@ -7,6 +7,8 @@ import type { LanguageCode } from "../../types/settings";
 import type { InboxRule } from "../../types/workspace";
 
 const CONDITION_FIELD_KEYS: Array<readonly [string, TranslationKey]> = [
+  ["sender_email", "folders.email"],
+  ["sender_domain", "folders.domain"],
   ["sender", "overlays.ruleCondSender"],
   ["subject", "overlays.ruleCondSubject"],
   ["body", "overlays.ruleCondBody"],
@@ -14,6 +16,7 @@ const CONDITION_FIELD_KEYS: Array<readonly [string, TranslationKey]> = [
 ];
 
 const ACTION_TYPE_KEYS: Array<readonly [string, TranslationKey]> = [
+  ["move", "folders.move"],
   ["archive", "overlays.ruleActArchive"],
   ["add_label", "overlays.ruleActAddLabel"],
   ["star", "overlays.ruleActStar"],
@@ -63,18 +66,30 @@ export function buildInboxRuleDraft(
   const val = fields.conditionValue.trim();
   const condSummary =
     lang === "en-US" ? `${fLabel} “${val}”` : `${fLabel}「${val}」`;
+  const operator =
+    fields.conditionField === existing?.conditionField
+      ? existing.conditionOperator
+      : "contains";
+  const condition = { field: fields.conditionField, operator, value: val };
+  const action = {
+    type: fields.actionType,
+    target: fields.actionTarget.trim(),
+  };
   return {
+    priority: existing?.priority,
+    conditions: [condition, ...(existing?.conditions?.slice(1) ?? [])],
+    actions: [action, ...(existing?.actions?.slice(1) ?? [])],
     id: existing?.id ?? "",
     name:
       fields.name.trim() ||
       translateWithLang(lang, "overlays.ruleUnnamedFallback"),
     enabled: existing?.enabled ?? true,
-    matchMode: "AND",
+    matchMode: existing?.matchMode ?? "AND",
     accountScope: fields.accountScope,
     conditionSummary: condSummary,
     actionSummary: `${aLabel}${fields.actionTarget ? ` (${fields.actionTarget})` : ""}`,
     conditionField: fields.conditionField,
-    conditionOperator: "contains",
+    conditionOperator: operator,
     conditionValue: val,
     actionType: fields.actionType,
     actionTarget: fields.actionTarget.trim(),

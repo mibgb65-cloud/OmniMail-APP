@@ -31,15 +31,22 @@ func buildMessageWhere(q MailSearchQuery) (string, []any) {
 		effFolder = parsed.Folder
 	}
 	hasSearch := strings.TrimSpace(q.Keyword) != "" || q.From != "" || q.To != "" || q.DateFrom > 0 || q.DateTo > 0 || len(q.LabelIDs) > 0
-	if effFolder == "starred" || parsed.OnlyStarred || q.Tab == "starred" {
-		wheres = append(wheres, "m.is_starred = 1 AND m.folder NOT IN ('trash','spam')")
-	} else if effFolder != "" && effFolder != "all" && !hasSearch {
+	// 目录内的星标筛选仍受当前目录约束，全局星标入口单独排除垃圾邮件和回收站。
+	if q.Tab == "starred" && effFolder != "" && effFolder != "all" && effFolder != "starred" {
+		wheres = append(wheres, "m.is_starred=1", "m.folder = ?")
+		args = append(args, effFolder)
+	} else if effFolder == "starred" || parsed.OnlyStarred || q.Tab == "starred" {
+		wheres = append(wheres, "m.is_starred=1")
+		if !q.IncludeAllFolders {
+			wheres = append(wheres, "m.folder NOT IN ('trash','spam')")
+		}
+	} else if effFolder != "" && effFolder != "all" && (!hasSearch || q.IncludeAllFolders) {
 		wheres = append(wheres, "m.folder = ?")
 		args = append(args, effFolder)
 	} else if effFolder != "" && effFolder != "all" && q.Folder != "inbox" {
 		wheres = append(wheres, "m.folder = ?")
 		args = append(args, effFolder)
-	} else if !hasSearch {
+	} else if !hasSearch && !q.IncludeAllFolders {
 		wheres = append(wheres, "m.folder = 'inbox'")
 	}
 
@@ -58,8 +65,8 @@ func buildMessageWhere(q MailSearchQuery) (string, []any) {
 	toVal := firstNonEmptyStr(q.To, parsed.To)
 	if toVal != "" {
 		like := "%" + toVal + "%"
-		wheres = append(wheres, "(m.to_json LIKE ? OR m.cc_json LIKE ?)")
-		args = append(args, like, like)
+		wheres = append(wheres, "(m.to_json LIKE ? OR m.cc_json LIKE ? OR m.bcc_json LIKE ?)")
+		args = append(args, like, like, like)
 	}
 	if q.DateFrom > 0 {
 		wheres = append(wheres, "m.received_at >= ?")
@@ -103,19 +110,26 @@ func buildMessageWhere(q MailSearchQuery) (string, []any) {
 func ListMessages(db *sql.DB, q MailSearchQuery, blockRemoteImages bool) (MessageListPage, error) {
 	whereSQL, args := buildMessageWhere(q)
 	var total int
-	if err := db.QueryRow("SELECT COUNT(1) FROM messages m"+whereSQL, args...).Scan(&total); err != nil {
-		return MessageListPage{}, err
+	// 短词无法使用 trigram。第一页用同一次正文扫描取得匹配总数和页面，避免重读大邮件。
+	countWithPage := q.Cursor == "" && strings.Contains(whereSQL, "m.body_text LIKE")
+	selectCols := "m.id, m.received_at"
+	if countWithPage {
+		selectCols += ", COUNT(*) OVER()"
+	} else {
+		if err := db.QueryRow(messageCountSQL(q, whereSQL), args...).Scan(&total); err != nil {
+			return MessageListPage{}, err
+		}
 	}
 
 	if parts := strings.SplitN(strings.TrimSpace(q.Cursor), ":", 2); len(parts) == 2 {
 		if curTs, err := strconv.ParseInt(parts[0], 10, 64); err == nil {
-			curClause := "(m.received_at < ? OR (m.received_at = ? AND m.id < ?))"
+			curClause := "(m.received_at, m.id) < (?, ?)"
 			if whereSQL == "" {
 				whereSQL = " WHERE " + curClause
 			} else {
 				whereSQL += " AND " + curClause
 			}
-			args = append(args, curTs, curTs, parts[1])
+			args = append(args, curTs, parts[1])
 		}
 	}
 
@@ -125,7 +139,7 @@ func ListMessages(db *sql.DB, q MailSearchQuery, blockRemoteImages bool) (Messag
 	} else if limit > 200 {
 		limit = 200
 	}
-	rows, err := db.Query(`SELECT m.id, m.received_at FROM messages m`+whereSQL+` ORDER BY m.received_at DESC, m.id DESC LIMIT ?`, append(args, limit+1)...)
+	rows, err := db.Query(`SELECT `+selectCols+` FROM messages m`+whereSQL+` ORDER BY m.received_at DESC, m.id DESC LIMIT ?`, append(args, limit+1)...)
 	if err != nil {
 		return MessageListPage{}, err
 	}
@@ -136,7 +150,11 @@ func ListMessages(db *sql.DB, q MailSearchQuery, blockRemoteImages bool) (Messag
 	for rows.Next() {
 		var id string
 		var ts int64
-		if err := rows.Scan(&id, &ts); err != nil {
+		dest := []any{&id, &ts}
+		if countWithPage {
+			dest = append(dest, &total)
+		}
+		if err := rows.Scan(dest...); err != nil {
 			return MessageListPage{}, err
 		}
 		ids = append(ids, id)

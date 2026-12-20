@@ -1,3 +1,4 @@
+import { Button } from "../ui/button";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useI18n } from "../../i18n";
 import { useApp } from "../../state/AppContext";
@@ -100,57 +101,40 @@ export function ExternalLinkConfirmModal({
 
   const footer = isDanger ? (
     <>
-      <button
-        type="button"
+      <Button
+        variant="plain"
         className="ext-link-risk-btn"
         onClick={handleProceed}
       >
         {t("externalLink.riskProceedBtn")}
-      </button>
+      </Button>
       <div className="row" style={{ gap: 8 }}>
-        <button
-          type="button"
-          className="btn btn-secondary ext-link-btn"
+        <Button
+          variant="secondary"
+          className="ext-link-btn"
           onClick={handleCopy}
         >
           {t("externalLink.copyLinkBtn")}
-        </button>
-        <button
-          ref={safeBackRef}
-          type="button"
-          className="btn btn-primary ext-link-btn"
-          onClick={close}
-        >
+        </Button>
+        <Button ref={safeBackRef} className="ext-link-btn" onClick={close}>
           {t("externalLink.safeBackBtn")}
-        </button>
+        </Button>
       </div>
     </>
   ) : (
     <>
-      <button
-        type="button"
-        className="btn btn-secondary ext-link-btn"
-        onClick={handleCopy}
-      >
+      <Button variant="secondary" className="ext-link-btn" onClick={handleCopy}>
         <Icon name="copy" size={13} />
         {t("externalLink.copyLinkBtn")}
-      </button>
+      </Button>
       <div className="row" style={{ gap: 8 }}>
-        <button
-          type="button"
-          className="btn btn-secondary ext-link-btn"
-          onClick={close}
-        >
+        <Button variant="secondary" className="ext-link-btn" onClick={close}>
           {t("externalLink.cancelBtn")}
-        </button>
-        <button
-          type="button"
-          className="btn btn-primary ext-link-btn"
-          onClick={handleProceed}
-        >
+        </Button>
+        <Button className="ext-link-btn" onClick={handleProceed}>
           {t("externalLink.continueBtn")}
           <Icon name="external" size={12} />
-        </button>
+        </Button>
       </div>
     </>
   );
@@ -176,14 +160,14 @@ export function ExternalLinkConfirmModal({
           </div>
         </div>
         <Tooltip label={t("common.closeModal")} shortcut="Esc">
-          <button
-            type="button"
-            className="icon-btn ext-link-close"
+          <Button
+            variant="icon"
+            className="ext-link-close"
             onClick={close}
             aria-label={t("common.closeModal")}
           >
             <Icon name="x" size={13} />
-          </button>
+          </Button>
         </Tooltip>
       </div>
 

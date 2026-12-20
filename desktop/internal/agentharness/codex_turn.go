@@ -2,15 +2,19 @@ package agentharness
 
 import (
 	"context"
-	"encoding/json"
-	"errors"
-	"io"
 	"strings"
 	"sync"
 	"time"
 )
 
-func (d *CodexDriver) RunTurn(ctx context.Context, req TurnRequest, sink EventSink) (TurnOutcome, error) {
+func (d *CodexDriver) RunTurn(ctx context.Context, req TurnRequest, sink EventSink) (result TurnOutcome, runErr error) {
+	// 中断也可能先于 initialize 或 turn/start 的响应。
+	defer func() {
+		if ctx.Err() != nil {
+			result.Interrupted = true
+			runErr = ErrInterrupted
+		}
+	}()
 	bin, err := ResolveTrustedBinary(d.BinaryOverride, "codex")
 	if err != nil {
 		return TurnOutcome{}, err
@@ -26,6 +30,8 @@ func (d *CodexDriver) RunTurn(ctx context.Context, req TurnRequest, sink EventSi
 	}
 
 	procCtx, stopProc := context.WithCancel(context.Background())
+	stopStartup := context.AfterFunc(ctx, stopProc)
+	defer stopStartup()
 	defer stopProc()
 	stderrBuf := &limitedDiagBuf{}
 	cmd := BuildCommand(procCtx, bin, codexTurnArgs(req.McpEndpointURL)...)
@@ -58,24 +64,39 @@ func (d *CodexDriver) RunTurn(ctx context.Context, req TurnRequest, sink EventSi
 	defer reapChild()
 
 	rpc := newStdioRPC(in, out)
-	if err := codexInit(rpc); err != nil {
-		reapChild()
-		return TurnOutcome{}, wrapSubprocessError(err, stderrBuf, req.McpBearerToken)
-	}
-	threadID, err := codexEnsureThread(rpc, req, cwd)
-	if err != nil {
-		reapChild()
-		return TurnOutcome{}, wrapSubprocessError(err, stderrBuf, req.McpBearerToken)
-	}
-
 	acc := &codexTurnAccumulator{
+		notify:     req.OnProgress,
 		ctx:        ctx,
 		profileDir: req.ProfileDir,
 		workDir:    cwd,
 		rpc:        rpc,
 		sink:       sink,
-		outcome:    TurnOutcome{RemoteSessionID: threadID, ToolTraces: []ToolTraceItem{}},
+		outcome:    TurnOutcome{RemoteSessionID: req.RemoteSessionID, ToolTraces: []ToolTraceItem{}},
 	}
+	acc.connecting("connect")
+	if err := codexInit(rpc); err != nil {
+		reapChild()
+		return TurnOutcome{}, wrapSubprocessError(err, stderrBuf, req.McpBearerToken)
+	}
+	if req.SkillID != "" {
+		acc.connecting("skill")
+	}
+	input, err := codexTurnInput(rpc, req, cwd)
+	if err != nil {
+		return TurnOutcome{}, err
+	}
+	if req.RemoteSessionID != "" {
+		acc.connecting("resume")
+	} else {
+		acc.connecting("start")
+	}
+	threadID, err := codexEnsureThread(rpc, req, cwd, acc.handleStartup)
+	if err != nil {
+		reapChild()
+		return TurnOutcome{}, wrapSubprocessError(err, stderrBuf, req.McpBearerToken)
+	}
+	acc.outcome.RemoteSessionID = threadID
+	acc.connecting("tools")
 	var turnStart struct {
 		Turn struct {
 			ID string `json:"id"`
@@ -83,16 +104,40 @@ func (d *CodexDriver) RunTurn(ctx context.Context, req TurnRequest, sink EventSi
 	}
 	turnParams := map[string]any{
 		"threadId": threadID,
-		"input":    []map[string]string{{"type": "text", "text": req.Prompt}},
+		"input":    input,
 	}
 	if m := strings.TrimSpace(req.Model); m != "" {
 		turnParams["model"] = m
+	}
+	if req.Effort != "" {
+		if !ValidEffort(req.Effort) {
+			return acc.outcome, ErrProtocolFailed
+		}
+		turnParams["effort"] = strings.TrimSpace(req.Effort)
 	}
 	if err := rpc.call("turn/start", turnParams, false, &turnStart, acc.handleMessage); err != nil {
 		reapChild()
 		return acc.outcome, wrapSubprocessError(err, stderrBuf, req.McpBearerToken)
 	}
 	activeTurnID := turnStart.Turn.ID
+	if activeTurnID == "" || acc.activeID != "" && acc.activeID != activeTurnID {
+		return acc.outcome, ErrProtocolFailed
+	}
+	acc.activeID = activeTurnID
+	stopStartup()
+	control := &codexControl{rpc: rpc, threadID: threadID, turnID: activeTurnID}
+	defer control.finish()
+	acc.progress.ConnectionStage = ""
+	if req.OnCatalogReady != nil && !acc.done {
+		req.OnCatalogReady(control.listMcpServers)
+	}
+	if req.OnSteerReady != nil && !acc.done {
+		req.OnSteerReady(control.steer)
+		acc.progress.CanSteer = true
+	}
+	if !acc.done {
+		acc.report()
+	}
 
 	cancelWatchDone := make(chan struct{})
 	defer close(cancelWatchDone)
@@ -117,11 +162,13 @@ func (d *CodexDriver) RunTurn(ctx context.Context, req TurnRequest, sink EventSi
 				acc.outcome.Interrupted = true
 				break
 			}
-			if errors.Is(rErr, io.EOF) && acc.contentBuf.Len() > 0 {
-				break
-			}
+
 			reapChild()
 			return acc.outcome, wrapSubprocessError(rErr, stderrBuf, req.McpBearerToken)
+		}
+		if msg.Method == "" {
+			control.resolve(msg)
+			continue
 		}
 		if err := acc.handleMessage(msg); err != nil {
 			reapChild()
@@ -136,49 +183,4 @@ func (d *CodexDriver) RunTurn(ctx context.Context, req TurnRequest, sink EventSi
 		return acc.outcome, ErrInterrupted
 	}
 	return acc.outcome, nil
-}
-
-func parseCodexMcpToolEvent(method string, raw json.RawMessage) (ToolTraceItem, bool) {
-	var ev struct {
-		ToolName, Name, Summary, Status string
-		DurationMs                      int64 `json:"durationMs"`
-	}
-	if json.Unmarshal(raw, &ev) != nil {
-		return ToolTraceItem{}, false
-	}
-	name := firstNonEmpty(ev.ToolName, ev.Name)
-	if name == "" {
-		return ToolTraceItem{}, false
-	}
-	st := ev.Status
-	if st == "" {
-		st = "allowed"
-		if strings.HasSuffix(method, "/started") {
-			st = "running"
-		}
-	}
-	return ToolTraceItem{ToolName: name, Summary: strings.TrimSpace(ev.Summary), Status: st, DurationMs: ev.DurationMs}, true
-}
-
-func (a *codexTurnAccumulator) handleCodexApprovalRequest(msg rpcEnvelope) {
-	lower := strings.ToLower(msg.Method)
-	if !strings.Contains(lower, "approval") && !strings.Contains(lower, "permission") {
-		_ = a.rpc.respondError(msg.ID, -32601, "unsupported method in OmniMail")
-		return
-	}
-	ctx := a.ctx
-	if ctx == nil {
-		ctx = context.Background()
-	}
-	allowed, effTool, denyMsg := ResolveSinkPermission(ctx, a.sink, msg.Method, msg.Params, a.profileDir, a.workDir)
-	if allowed {
-		_ = a.rpc.respondResult(msg.ID, map[string]string{"decision": "accept"})
-		return
-	}
-	tr := ToolTraceItem{ToolName: effTool, Summary: denyMsg, Status: "denied"}
-	a.outcome.ToolTraces = append(a.outcome.ToolTraces, tr)
-	if a.sink != nil {
-		a.sink.OnToolTrace(tr)
-	}
-	_ = a.rpc.respondResult(msg.ID, map[string]string{"decision": "decline"})
 }

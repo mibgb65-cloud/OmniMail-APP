@@ -1,8 +1,11 @@
+import { SettingsGroup } from "./SettingsGroup";
+import { Badge } from "../ui/badge";
 import { useState } from "react";
 import { useI18n } from "../../i18n";
 import { profileApi } from "../../services/backendClient";
 import { useApp } from "../../state/AppContext";
 import type { AppSettings } from "../../types/settings";
+import { AiSharingSettings } from "./ai/AiSharingSettings";
 import { AiProviderCard } from "./ai/AiProviderCard";
 import { LocalAgentEnginesCard } from "./ai/LocalAgentEnginesCard";
 import { OtpExtractCard } from "./ai/OtpExtractCard";
@@ -15,28 +18,31 @@ export function AiSettingsModeBadge() {
   const { t } = useI18n();
   const automatic = settings.aiEnabled && settings.aiAutoSummarizeOnOpen;
   return (
-    <span className={`pill ${automatic ? "pill-ai" : "pill-neutral"}`}>
+    <Badge variant={automatic ? "ai" : "default"}>
       {!settings.aiEnabled
         ? t("settings.aiModeDisabled")
         : automatic
           ? t("settings.aiModeAutoSummarize")
           : t("settings.aiModeOnDemand")}
-    </span>
+    </Badge>
   );
 }
 
-export function AiSettingsTab() {
+export function AiSettingsTab({
+  initialSection,
+}: { initialSection?: "otp" | "model" } = {}) {
   const { workspace, toastStore } = useApp();
   const { t } = useI18n();
   const s = workspace.settings;
   const [saving, setSaving] = useState(false);
 
   const savePrivacy = async (patch: Partial<AppSettings>) => {
+    const profileId = workspace.activeProfileId;
     setSaving(true);
     try {
       // 后端确认保存后再改变提示，避免开关与真正发送范围不一致。
-      await profileApi.updateAppSettings(patch);
-      workspace.applySettingsFromBackend(patch);
+      await profileApi.updateAppSettings(profileId, patch);
+      workspace.applySettingsFromBackend(patch, profileId);
     } catch {
       toastStore.pushToast({
         tone: "warning",
@@ -48,11 +54,8 @@ export function AiSettingsTab() {
   };
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+    <>
       <div className="settings-card">
-        <strong style={{ fontSize: 14 }}>
-          {t("settings.aiPrivacySection")}
-        </strong>
         <SwitchRow
           heading={t("settings.aiEnableTitle")}
           desc={t("settings.aiEnableDesc")}
@@ -60,37 +63,59 @@ export function AiSettingsTab() {
           disabled={saving}
           onChange={(v) => void savePrivacy({ aiEnabled: v })}
         />
-        <SwitchRow
-          heading={t("settings.aiAutoSummarizeTitle")}
-          desc={t("settings.aiAutoSummarizeDesc")}
-          checked={s.aiAutoSummarizeOnOpen}
-          disabled={saving || !s.aiEnabled}
-          onChange={(v) => void savePrivacy({ aiAutoSummarizeOnOpen: v })}
-        />
-        <div className="text-xs text-muted">
-          {t("settings.aiAutoSummarizeFootnote")}
-        </div>
-        <SwitchRow
-          heading={t("settings.aiConfirmEachTimeTitle")}
-          desc={t("settings.aiConfirmEachTimeDesc")}
-          checked={s.aiRequireConfirmEachTime}
-          disabled={saving}
-          onChange={(v) => void savePrivacy({ aiRequireConfirmEachTime: v })}
-        />
-        <SwitchRow
-          heading={t("settings.aiIncludeSubjectTitle")}
-          desc={t("settings.aiIncludeSubjectDesc")}
-          checked={s.aiIncludeSenderAndAttachments}
-          disabled={saving}
-          onChange={(v) =>
-            void savePrivacy({ aiIncludeSenderAndAttachments: v })
-          }
-        />
+        {s.aiEnabled && (
+          <>
+            <SwitchRow
+              heading={t("settings.aiAutoSummarizeTitle")}
+              desc={
+                s.aiAutoSummarizeOnOpen
+                  ? `${t("settings.aiAutoSummarizeDesc")} ${t("settings.aiAutoSummarizeFootnote")}`
+                  : t("settings.aiAutoSummarizeDesc")
+              }
+              checked={s.aiAutoSummarizeOnOpen}
+              disabled={saving || !s.aiEnabled}
+              onChange={(v) => void savePrivacy({ aiAutoSummarizeOnOpen: v })}
+            />
+            <SwitchRow
+              heading={t("settings.aiConfirmEachTimeTitle")}
+              desc={t("settings.aiConfirmEachTimeDesc")}
+              checked={s.aiRequireConfirmEachTime}
+              disabled={saving}
+              onChange={(v) =>
+                void savePrivacy({ aiRequireConfirmEachTime: v })
+              }
+            />
+          </>
+        )}
       </div>
-
-      <LocalAgentEnginesCard key={`agent-${workspace.activeProfileId}`} />
-      <AiProviderCard key={workspace.activeProfileId} />
-      <OtpExtractCard key={`otp-${workspace.activeProfileId}`} />
-    </div>
+      <AiSharingSettings settings={s} saving={saving} onSave={savePrivacy} />
+      <SettingsGroup
+        title={t("settings.aiByokSection")}
+        icon="sliders"
+        defaultOpen={initialSection === "model"}
+        summary={
+          s.aiApiKeyMasked ||
+          s.aiProvider === "ollama" ||
+          s.aiProvider === "custom"
+            ? s.aiModel
+            : t("settings.aiBadgePendingKey")
+        }
+      >
+        <AiProviderCard key={workspace.activeProfileId} />
+      </SettingsGroup>
+      <SettingsGroup title={t("settings.agentGroup")} icon="sparkle">
+        <LocalAgentEnginesCard key={workspace.activeProfileId} />
+      </SettingsGroup>
+      <SettingsGroup
+        title={t("settings.otpGroup")}
+        icon="shield"
+        defaultOpen={initialSection === "otp"}
+        summary={t(
+          s.otpExtractEnabled ? "settings.replyOn" : "settings.replyOff",
+        )}
+      >
+        <OtpExtractCard key={workspace.activeProfileId} />
+      </SettingsGroup>
+    </>
   );
 }

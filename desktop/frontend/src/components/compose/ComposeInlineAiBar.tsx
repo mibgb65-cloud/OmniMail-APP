@@ -1,3 +1,6 @@
+import { Button } from "../ui/button";
+import { Input } from "../ui/input";
+import { Kbd } from "../ui/kbd";
 import { useState } from "react";
 import { useI18n } from "../../i18n";
 import { useApp } from "../../state/AppContext";
@@ -95,23 +98,19 @@ export function ComposeInlineAiBar({ ai }: { ai: InlineComposeAiController }) {
 
           <div className="cia-top-actions">
             {busy && (
-              <button
-                type="button"
+              <Button
+                variant="plain"
                 className="cia-stop-btn"
                 onClick={ai.stopAssist}
               >
                 <span className="cia-stop-square" aria-hidden="true" />
                 <span>{t("compose.stopGeneratingBtn")}</span>
-                <kbd className="cia-stop-esc">Esc</kbd>
-              </button>
+                <Kbd className="cia-stop-esc">Esc</Kbd>
+              </Button>
             )}
-            <button
-              type="button"
-              className="btn btn-ghost btn-sm"
-              onClick={handleCloseBar}
-            >
+            <Button variant="ghost" size="sm" onClick={handleCloseBar}>
               {t("common.close")}
-            </button>
+            </Button>
           </div>
         </div>
 
@@ -120,11 +119,12 @@ export function ComposeInlineAiBar({ ai }: { ai: InlineComposeAiController }) {
             const isActive = lock.highlightedPreset === preset.id;
             const isDimmed = busy && !isActive;
             return (
-              <button
+              <Button
+                variant="secondary"
+                size="sm"
                 key={preset.id}
-                type="button"
                 disabled={lock.presetsDisabled}
-                className={`btn btn-secondary btn-sm cia-preset-btn${isActive ? " is-active-run" : ""}${isDimmed ? " is-dimmed" : ""}`}
+                className={`cia-preset-btn${isActive ? " is-active-run" : ""}${isDimmed ? " is-dimmed" : ""}`}
                 onClick={() =>
                   ai.runAssist(preset.action, preset.tone, "", preset.id)
                 }
@@ -133,7 +133,7 @@ export function ComposeInlineAiBar({ ai }: { ai: InlineComposeAiController }) {
                   <span className="cia-dot-pulse" aria-hidden="true" />
                 )}
                 <span>{t(preset.labelKey)}</span>
-              </button>
+              </Button>
             );
           })}
 
@@ -141,7 +141,8 @@ export function ComposeInlineAiBar({ ai }: { ai: InlineComposeAiController }) {
             {lock.highlightedPreset === "custom" && (
               <span className="cia-dot-pulse" aria-hidden="true" />
             )}
-            <input
+            <Input
+              variant="plain"
               type="text"
               className="cia-prompt-input"
               disabled={lock.promptDisabled}
@@ -164,15 +165,15 @@ export function ComposeInlineAiBar({ ai }: { ai: InlineComposeAiController }) {
                 {t("compose.inputLockedPill")}
               </span>
             ) : (
-              <button
-                type="button"
+              <Button
+                variant="plain"
                 className="cia-send-prompt-btn"
                 disabled={!prompt.trim()}
                 aria-label={t("compose.sendPromptAria")}
                 onClick={submitPrompt}
               >
                 <Icon name="arrowUp" size={13} />
-              </button>
+              </Button>
             )}
           </div>
         </div>

@@ -30,7 +30,7 @@ func EnsureLegacyMailRepaired(db *sql.DB) {
 	_ = MigrateLegacyMailData(db, discoverBlobStore(db))
 }
 
-// MigrateLegacyMailData 在空间打开或首次读取时一次性修复存量乱码邮件头、误报钓鱼标记、畸形联系人及缺失样式的 HTML。
+// MigrateLegacyMailData 修复存量信头、安全标记和联系人，旧版样式在打开对应邮件时恢复。
 func MigrateLegacyMailData(db *sql.DB, blobs *storage.BlobStore) error {
 	if db == nil || hasRepairVersion(db) {
 		return nil
@@ -44,7 +44,7 @@ func MigrateLegacyMailData(db *sql.DB, blobs *storage.BlobStore) error {
 	if err := repairMalformedContacts(db); err != nil {
 		return err
 	}
-	if err := repairLegacyHTMLStyles(db, blobs); err != nil {
+	if err := queueLegacyHTMLStyles(db); err != nil {
 		return err
 	}
 	if err := repairEmptyContentIDBodies(db, blobs); err != nil {

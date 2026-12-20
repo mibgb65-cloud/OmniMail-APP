@@ -1,3 +1,5 @@
+import { Badge } from "../../ui/badge";
+import { Button } from "../../ui/button";
 import { useId, useState } from "react";
 import type { DuplicateGroupDTO } from "../../../../bindings/omnimail/internal/contacts/models";
 import { useI18n } from "../../../i18n";
@@ -67,8 +69,8 @@ export function DuplicateGroupCard({
               }
             />
           )}
-          <button
-            type="button"
+          <Button
+            variant="plain"
             className="contact-dup-primary"
             aria-pressed={isPrimary}
             disabled={busy}
@@ -93,7 +95,7 @@ export function DuplicateGroupCard({
               : excluded
                 ? t("contacts.dupKeepTag")
                 : t("contacts.dupMergeTag")}
-          </button>
+          </Button>
           <span className="contact-dup-email truncate" title={member.email}>
             {member.email}
           </span>
@@ -126,13 +128,13 @@ export function DuplicateGroupCard({
             <strong className="truncate" title={name}>
               {name}
             </strong>
-            <span className="pill pill-neutral">
+            <Badge>
               {t("contacts.dupEmailsCountPill", { count: members.length })}
-            </span>
+            </Badge>
             {group.hasRelay && (
-              <span className="pill pill-neutral contact-dup-relay">
+              <Badge className="contact-dup-relay">
                 {t("contacts.dupHasRelayPill")}
-              </span>
+              </Badge>
             )}
           </div>
           <div className="truncate text-xs text-muted">
@@ -143,22 +145,22 @@ export function DuplicateGroupCard({
           </div>
         </div>
         <div className="contact-dup-group-actions">
-          <button
-            type="button"
-            className="btn btn-secondary btn-sm"
+          <Button
+            variant="secondary"
+            size="sm"
             disabled={busy}
             onClick={onIgnore}
           >
             {t("contacts.dupIgnoreBtn")}
-          </button>
-          <button
-            type="button"
-            className="btn btn-secondary btn-sm"
+          </Button>
+          <Button
+            variant="secondary"
+            size="sm"
             disabled={busy || !plan}
             onClick={onMerge}
           >
             {t("contacts.dupMergeGroupBtn")}
-          </button>
+          </Button>
         </div>
       </header>
       <div className="contact-dup-addresses" id={listId}>
@@ -174,8 +176,8 @@ export function DuplicateGroupCard({
           addresses
         )}
         {extra > 0 && (
-          <button
-            type="button"
+          <Button
+            variant="plain"
             className="contact-dup-expand"
             aria-expanded={expanded}
             aria-controls={listId}
@@ -185,7 +187,7 @@ export function DuplicateGroupCard({
             {expanded
               ? t("contacts.dupCollapseEmails")
               : t("contacts.dupExpandEmails", { count: extra })}
-          </button>
+          </Button>
         )}
       </div>
     </article>

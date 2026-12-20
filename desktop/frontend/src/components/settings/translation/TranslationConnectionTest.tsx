@@ -25,7 +25,7 @@ export function TranslationConnectionTest({ disabled }: { disabled: boolean }) {
     }
   };
   return (
-    <div className="row translation-test-result">
+    <div className="settings-actions translation-test-result">
       <AsyncActionButton
         status={testing ? "loading" : "idle"}
         variant="secondary"

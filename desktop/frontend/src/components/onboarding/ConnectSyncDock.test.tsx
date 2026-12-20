@@ -104,9 +104,9 @@ it("渲染全部 5 种状态与多任务折叠胶囊，且在最小化 ComposeDo
   expect(allCards[0]?.getAttribute("data-phase")).toBe("testing");
   expect(allCards[0]?.textContent).toContain("3/4 IMAP");
   expect(allCards[1]?.textContent).toContain("50%");
-  expect(allCards[2]?.textContent).toContain("已就绪 · 首次同步完成");
+  expect(allCards[2]?.textContent).toContain("首次同步完成");
   expect(allCards[3]?.getAttribute("role")).toBe("alert");
-  expect(allCards[3]?.textContent).toContain("展开修改");
+  expect(allCards[3]?.textContent).toContain("修改设置");
 });
 
 const step = (
@@ -144,11 +144,11 @@ it("支持 OAuth 回调自动收起、智能体网关握手及协议阶段受阻
   await act(async () => root.render(<ConnectSyncDock />));
 
   const cards = Array.from(document.querySelectorAll(".connect-sync-card"));
-  expect(cards[0]?.textContent).toContain("回调自动收起");
-  expect(cards[1]?.textContent).toContain("REST 握手");
+  expect(cards[0]?.textContent).toContain("已授权");
+  expect(cards[1]?.textContent).toContain("验证授权");
   expect(cards[1]?.textContent).toContain("后台执行");
-  expect(cards[2]?.textContent).toContain("4/4 SMTP 受阻");
-  expect(cards[2]?.textContent).toContain("展开排查");
+  expect(cards[2]?.textContent).toContain("4/4 SMTP 失败");
+  expect(cards[2]?.textContent).toContain("查看原因");
 });
 
 it("失败态点击展开修改或卡片本体触发回填，点击右上角关闭按钮不会误触发整卡展开", async () => {

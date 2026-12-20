@@ -38,15 +38,11 @@ vi.mock("../src/services/backendClient", () => ({
   parseBackendError: (err: unknown) => ({ message: String(err) }),
 }));
 
-vi.mock("../src/components/ai/OmniAiSingleMailSection", () => ({
-  OmniAiSingleMailSection: () => <div data-testid="omni-pane" />,
-}));
-
 vi.mock("../src/state/AppContext", () => ({
   useApp: () => useContext(TestCtx),
 }));
 
-function DualTabHarness() {
+function AgentSidebarHarness() {
   const [settings, setSettings] = useState<AppSettings>({
     ...INITIAL_SETTINGS,
     agentActiveEngine: "omni",
@@ -77,8 +73,6 @@ function DualTabHarness() {
       }}
     >
       <AgentCopilotPane
-        isDrawer={false}
-        open={true}
         onClose={vi.fn()}
         resize={{
           min: 280,
@@ -109,19 +103,13 @@ afterEach(async () => {
   await act(async () => root.unmount());
 });
 
-it("侧栏仅保留「Omni AI | 默认外部智能体」双 Tab，并在设置页切换为 WorkBuddy 后实时联动", async () => {
-  await act(async () => root.render(<DualTabHarness />));
+it("旧空间的 Omni 配置直接打开首选智能体，设置页切换后实时联动", async () => {
+  await act(async () => root.render(<AgentSidebarHarness />));
 
-  const tabs = document.querySelectorAll<HTMLButtonElement>(
-    ".agent-engine-switcher [role='tab']",
-  );
-  expect(tabs).toHaveLength(2);
-  expect(tabs[0].textContent).toContain("Omni AI");
-  expect(tabs[1].textContent).toContain("智能体 · Codex");
-  expect(tabs[1].textContent).not.toContain("RPC");
-  expect(tabs[1].textContent).not.toContain("ACP");
-
-  // 在设置页将腾讯 WorkBuddy / CodeBuddy 设为默认外部引擎（保持当前仍停留在 Omni AI 不被打断）
+  const sidebar = document.querySelector(".agent-copilot-pane")!;
+  expect(sidebar.querySelector("[role=combobox]")?.textContent).toBe("Codex");
+  expect(sidebar.textContent).not.toContain("Omni AI");
+  expect(sidebar.querySelector("[role=tablist]")).toBeNull();
   const wbRow = [
     ...document.querySelectorAll<HTMLElement>(".agent-engine-setting-row"),
   ].find((el) => el.textContent?.includes("WorkBuddy / CodeBuddy"))!;
@@ -130,19 +118,10 @@ it("侧栏仅保留「Omni AI | 默认外部智能体」双 Tab，并在设置�
     b.textContent?.includes("设为默认"),
   )!;
   await act(async () => setDefaultBtn.click());
-  expect(mocks.updateSettings).toHaveBeenCalledWith({
-    agentDefaultCliEngine: "codebuddy",
-  });
-
-  // 侧栏第二个 Tab 立即联动变为「智能体 · WorkBuddy」，点击后进入 WorkBuddy 协同界面并展示混元模型
-  const updatedTabs = document.querySelectorAll<HTMLButtonElement>(
-    ".agent-engine-switcher [role='tab']",
+  expect(sidebar.querySelector("[role=combobox]")?.textContent).toBe(
+    "WorkBuddy",
   );
-  expect(updatedTabs).toHaveLength(2);
-  expect(updatedTabs[1].textContent).toContain("智能体 · WorkBuddy");
-
-  await act(async () => updatedTabs[1].click());
-  expect(mocks.updateSettings).toHaveBeenCalledWith({
+  expect(mocks.updateSettings).toHaveBeenCalledWith("work", {
     agentActiveEngine: "codebuddy",
     agentDefaultCliEngine: "codebuddy",
   });
@@ -152,7 +131,7 @@ it("侧栏仅保留「Omni AI | 默认外部智能体」双 Tab，并在设置�
   ).toContain("Auto · 智能路由");
 });
 
-it("WorkBuddy 未安装独立 CLI 但可自动引导时展示「一键安装并扫码授权」按钮并拉起登录", async () => {
+it("WorkBuddy 未安装独立 CLI 但可自动引导时展示「安装并扫码授权」按钮并打开登录页", async () => {
   mocks.probe
     .mockResolvedValueOnce([
       MOCK_AGENT_ENGINES[0],
@@ -166,7 +145,7 @@ it("WorkBuddy 未安装独立 CLI 但可自动引导时展示「一键安装并�
     ])
     .mockResolvedValueOnce(MOCK_AGENT_ENGINES);
 
-  await act(async () => root.render(<DualTabHarness />));
+  await act(async () => root.render(<AgentSidebarHarness />));
   const wbRow = [
     ...document.querySelectorAll<HTMLElement>(".agent-engine-setting-row"),
   ].find((el) => el.textContent?.includes("WorkBuddy / CodeBuddy"))!;
@@ -174,13 +153,9 @@ it("WorkBuddy 未安装独立 CLI 但可自动引导时展示「一键安装并�
     b.textContent?.includes("设为默认"),
   )!;
   await act(async () => setDefaultBtn.click());
-  const tabs = document.querySelectorAll<HTMLButtonElement>(
-    ".agent-engine-switcher [role='tab']",
-  );
-  await act(async () => tabs[1].click());
 
   const installBtn = [...document.querySelectorAll("button")].find((b) =>
-    b.textContent?.includes("一键安装并扫码授权"),
+    b.textContent?.includes("安装并扫码授权"),
   )!;
   expect(installBtn).toBeTruthy();
   await act(async () => installBtn.click());

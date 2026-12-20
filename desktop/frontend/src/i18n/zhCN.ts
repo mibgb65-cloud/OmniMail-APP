@@ -1,3 +1,9 @@
+import { folders } from "./zh/folders.ts";
+import { automation } from "./zh/automation.ts";
+import { mailWorkflow } from "./zh/mailWorkflow.ts";
+import { collab } from "./zh/collab.ts";
+import { agentTools } from "./zh/agentTools.ts";
+import { codexUi } from "./zh/codexUi.ts";
 import { addAccountPicker } from "./zh/addAccountPicker.ts";
 import { agentCopilot } from "./zh/agentCopilot.ts";
 import { chat } from "./zh/chat.ts";
@@ -5,13 +11,16 @@ import { common, sidebar, topbar } from "./zh/commonAndShell.ts";
 import { compose } from "./zh/compose.ts";
 import { composeInlineAi } from "./zh/composeInlineAi.ts";
 import { contacts } from "./zh/contacts.ts";
+import { enterprise } from "./zh/enterprise.ts";
 import { externalLink } from "./zh/externalLink.ts";
 import { fullSync } from "./zh/fullSync.ts";
 import { imageLightbox } from "./zh/imageLightbox.ts";
+import { documentPreview } from "./zh/documentPreview.ts";
 import { mailImport } from "./zh/mailImport.ts";
 import { labelPopover } from "./zh/labelPopover.ts";
 import { jmap, jmapErrors } from "./zh/jmap.ts";
 import { mailList, reader, security } from "./zh/mailAndSecurity.ts";
+import { readerRecipients } from "./zh/readerRecipients.ts";
 import { mailListBackfill } from "./zh/mailListBackfill.ts";
 import { mcp, mcpErrors } from "./zh/mcp.ts";
 import { networkProxy } from "./zh/networkProxy.ts";
@@ -39,6 +48,9 @@ import { workbuddy, workbuddyErrors } from "./zh/workBuddy.ts";
 import { calendarZH } from "./calendar.ts";
 
 export const zhCN = {
+  automation,
+  mailWorkflow,
+  folders,
   calendar: calendarZH,
   common,
   topbar: {
@@ -53,11 +65,15 @@ export const zhCN = {
     ...mailList,
     ...mailListBackfill,
   },
-  reader,
+  reader: {
+    ...reader,
+    ...readerRecipients,
+  },
   chat,
   security,
   externalLink,
   imageLightbox,
+  documentPreview,
   labels: labelPopover,
   translation: {
     ...translation,
@@ -68,11 +84,15 @@ export const zhCN = {
     ...aiSensitiveGuard,
   },
   agentCopilot,
+  agentTools,
+  collab,
+  codexUi,
   compose: {
     ...compose,
     ...composeInlineAi,
   },
   contacts,
+  enterprise,
   settings: {
     ...settingsGeneral,
     ...settingsAdvanced,

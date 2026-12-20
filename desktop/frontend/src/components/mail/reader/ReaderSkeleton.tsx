@@ -1,3 +1,4 @@
+import { Skeleton } from "../../ui/skeleton";
 import { useI18n } from "../../../i18n";
 import { resolveReaderViewPhase } from "../../../state/mailListLoadingPolicy";
 import { Icon } from "../../common/Icon";
@@ -17,63 +18,32 @@ export function ReaderSkeleton() {
     >
       <div className="reader-skeleton-toolbar" aria-hidden="true">
         <div className="row" style={{ gap: 8 }}>
-          <span
-            className="omni-shimmer-bar"
-            style={{ width: 64, height: 28, borderRadius: 8 }}
-          />
-          <span
-            className="omni-shimmer-bar"
-            style={{ width: 64, height: 28, borderRadius: 8 }}
-          />
-          <span
-            className="omni-shimmer-bar"
-            style={{ width: 58, height: 28, borderRadius: 8 }}
-          />
+          <Skeleton style={{ width: 64, height: 28, borderRadius: 8 }} />
+          <Skeleton style={{ width: 64, height: 28, borderRadius: 8 }} />
+          <Skeleton style={{ width: 58, height: 28, borderRadius: 8 }} />
         </div>
-        <span
-          className="omni-shimmer-bar"
-          style={{ width: 78, height: 28, borderRadius: 8 }}
-        />
+        <Skeleton style={{ width: 78, height: 28, borderRadius: 8 }} />
       </div>
 
       <div className="reader-skeleton-content" aria-hidden="true">
         <div className="reader-skeleton-subject">
-          <span
-            className="omni-shimmer-bar"
-            style={{ width: "62%", height: 20, borderRadius: 6 }}
-          />
-          <span
-            className="omni-shimmer-bar"
-            style={{ width: 68, height: 18, borderRadius: 999 }}
-          />
+          <Skeleton style={{ width: "62%", height: 20, borderRadius: 6 }} />
+          <Skeleton style={{ width: 68, height: 18, borderRadius: 999 }} />
         </div>
 
         <div className="reader-skeleton-card">
           <div className="reader-skeleton-sender">
-            <span className="reader-skeleton-avatar omni-shimmer-bar" />
+            <Skeleton className="reader-skeleton-avatar" />
             <div className="reader-skeleton-sender-meta">
-              <span
-                className="omni-shimmer-bar"
-                style={{ width: 148, height: 13 }}
-              />
-              <span
-                className="omni-shimmer-bar"
-                style={{ width: 210, height: 11 }}
-              />
+              <Skeleton style={{ width: 148, height: 13 }} />
+              <Skeleton style={{ width: 210, height: 11 }} />
             </div>
-            <span
-              className="omni-shimmer-bar"
-              style={{ width: 58, height: 11 }}
-            />
+            <Skeleton style={{ width: 58, height: 11 }} />
           </div>
 
           <div className="reader-skeleton-lines">
             {BODY_LINE_WIDTHS.map((width, idx) => (
-              <span
-                key={idx}
-                className="omni-shimmer-bar"
-                style={{ width, height: 13 }}
-              />
+              <Skeleton key={idx} style={{ width, height: 13 }} />
             ))}
           </div>
         </div>
@@ -114,7 +84,6 @@ export function ReaderEmptyOrSkeleton({
           <div style={{ fontWeight: 600, color: "var(--text-ink)" }}>
             {t("reader.noSelectionTitle")}
           </div>
-          <div style={{ fontSize: 12 }}>{t("reader.noSelectionDesc")}</div>
         </div>
       )}
     </section>

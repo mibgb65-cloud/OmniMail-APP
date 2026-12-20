@@ -1,3 +1,6 @@
+import { useWindowSource } from "../components/ai/references/useWindowSource";
+import { referenceSnapshot } from "../components/ai/references/targets";
+import { useAgentReferences } from "./useAgentReferences";
 import type { ChatViewMode } from "../types/chat";
 import type { useAiStore } from "./useAiStore";
 import { useAgentStore } from "./useAgentStore";
@@ -17,7 +20,7 @@ export function useAgentRuntime(params: {
   mailViewMode: ChatViewMode;
   setMailViewMode: (mode: ChatViewMode) => void;
 }) {
-  const { workspace, mailStore, composeStore, aiStore, toastStore } = params;
+  const { workspace, mailStore, composeStore, toastStore, aiStore } = params;
   const mcpStore = useMcpStore({
     activeProfileId: workspace.activeProfileId,
     applySettingsFromBackend: workspace.applySettingsFromBackend,
@@ -37,13 +40,52 @@ export function useAgentRuntime(params: {
     openMail: mailStore.openMail,
     openSavedDraft: composeStore.openSavedDraft,
   });
+  const screen =
+    workspace.screen === "mail" && params.mailViewMode === "chat"
+      ? "chat"
+      : workspace.screen;
+  const windowSource = useWindowSource(
+    workspace.activeProfileId,
+    screen,
+    !!workspace.activeProfile?.locked,
+  );
+  const getTarget = () => {
+    const draft = composeStore.draft;
+    if (draft?.id && !draft.minimized)
+      return {
+        profileId: workspace.activeProfileId,
+        screen: "drafts",
+        references: [{ kind: "draft", id: draft.id }],
+      };
+    const live = agentBridge.getWorkspaceSnapshot();
+    if (!windowSource.current) return live;
+    const target = referenceSnapshot(live, [windowSource.current]);
+    return {
+      ...target,
+      selectedCalendarDate: live.selectedCalendarDate,
+      selectedPeerEmail: live.selectedPeerEmail,
+    };
+  };
   const agentStore = useAgentStore({
+    aiOpen: aiStore.aiOpen,
     activeProfileId: workspace.activeProfileId,
     settings: workspace.settings,
-    aiOpen: aiStore.aiOpen,
     applySettingsFromBackend: workspace.applySettingsFromBackend,
     pushToast: toastStore.pushToast,
-    getWorkspaceSnapshot: agentBridge.getWorkspaceSnapshot,
+    getWorkspaceSnapshot: getTarget,
   });
-  return { mcpStore, agentStore, agentBridge };
+  const references = useAgentReferences({
+    profile: workspace.activeProfileId,
+    engine: agentStore.activeEngine,
+    session: agentStore.activeSessionId,
+    locked: !!workspace.activeProfile?.locked,
+    snapshot: getTarget,
+    open: () => aiStore.setAiOpen(true),
+    onLimit: (title) => toastStore.pushToast({ tone: "warning", title }),
+  });
+  return {
+    mcpStore,
+    agentStore: { ...agentStore, references, windowSource },
+    agentBridge,
+  };
 }

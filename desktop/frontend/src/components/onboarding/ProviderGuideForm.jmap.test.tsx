@@ -62,7 +62,11 @@ it("Fastmail 默认 Bearer 并在高级设置中预填官方 Session 地址", ()
     "Bearer Token",
   );
   expect(document.querySelector('input[autocomplete="username"]')).toBeNull();
-  click("高级 Session 设置");
+  expect(
+    document.querySelector<HTMLInputElement>('input[type="password"]')
+      ?.placeholder,
+  ).toBe("输入 API 令牌");
+  click("高级连接设置");
   expect(
     document.querySelector<HTMLInputElement>('.jmap-fields input[type="url"]')
       ?.value,
@@ -72,7 +76,7 @@ it("Fastmail 默认 Bearer 并在高级设置中预填官方 Session 地址", ()
 it("通用 JMAP 切换 Basic 后提供命名字段并在端点无效时禁止提交", () => {
   act(() => root.render(<ProviderGuideModal provider="jmap" />));
   const select = document.querySelector<HTMLButtonElement>(
-    'button[aria-label="鉴权方式"]',
+    'button[aria-label="登录方式"]',
   );
   expect(select).not.toBeNull();
   act(() => select?.click());
@@ -90,6 +94,10 @@ it("通用 JMAP 切换 Basic 后提供命名字段并在端点无效时禁止提
       .querySelector('input[type="password"]')
       ?.getAttribute("aria-label"),
   ).toBe("密码");
+  expect(
+    document.querySelector<HTMLInputElement>('input[type="password"]')
+      ?.placeholder,
+  ).toBe("输入密码");
   input('input[type="email"]', "user@example.test");
   input('input[autocomplete="username"]', "my-user");
   input('input[type="password"]', "sample-password");

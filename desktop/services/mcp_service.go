@@ -1,16 +1,20 @@
 package services
 
 import (
+	"sync"
+
 	"omnimail/internal/config"
 	"omnimail/internal/events"
+	"omnimail/internal/mcpbridge"
 	"omnimail/internal/mcpserver"
 	"omnimail/internal/profilemgr"
 )
 
 type McpService struct {
-	mgr    *profilemgr.Manager
-	mcpMgr *mcpserver.Manager
-	bus    *events.Bus
+	connectionMu sync.Mutex
+	mgr          *profilemgr.Manager
+	mcpMgr       *mcpserver.Manager
+	bus          *events.Bus
 }
 
 func NewMcpService(mgr *profilemgr.Manager, mcpMgr *mcpserver.Manager, bus *events.Bus) *McpService {
@@ -25,6 +29,8 @@ func (s *McpService) GetStatus() (mcpserver.ServerStatusDTO, error) {
 }
 
 func (s *McpService) UpdateServerConfig(enabled bool, port int) (mcpserver.ServerStatusDTO, error) {
+	s.connectionMu.Lock()
+	defer s.connectionMu.Unlock()
 	if err := config.ValidateMcpPort(port); err != nil {
 		return mcpserver.ServerStatusDTO{}, err
 	}
@@ -52,6 +58,11 @@ func (s *McpService) UpdateServerConfig(enabled bool, port int) (mcpserver.Serve
 			return s.mcpMgr.GetStatus(), rErr
 		}
 	}
+	if prev.McpPort != next.McpPort {
+		if err := syncPluginPorts(sess, next.McpPort); err != nil {
+			return s.mcpMgr.GetStatus(), err
+		}
+	}
 	return s.mcpMgr.GetStatus(), nil
 }
 
@@ -71,7 +82,11 @@ func (s *McpService) ListClientKeys() ([]mcpserver.ClientKeyDTO, error) {
 	if err != nil {
 		return nil, err
 	}
-	return mcpserver.ListActiveClientKeys(sess.DB)
+	keys, err := mcpserver.ListActiveClientKeys(sess.DB)
+	for i := range keys {
+		keys[i].LocalConnection = keys[i].Transport == mcpserver.TransportMCP && mcpbridge.HasSavedConnection(keys[i].ID)
+	}
+	return keys, err
 }
 
 func (s *McpService) CreateClientKey(req mcpserver.CreateClientKeyRequest) (mcpserver.CreateClientKeyResponse, error) {
@@ -100,7 +115,13 @@ func (s *McpService) RevokeClientKey(id string) error {
 	if err != nil {
 		return err
 	}
-	return mcpserver.RevokeClientKey(sess.DB, id)
+	s.connectionMu.Lock()
+	defer s.connectionMu.Unlock()
+	if err := mcpserver.RevokeClientKey(sess.DB, id); err != nil {
+		return err
+	}
+	_ = mcpbridge.Forget(id)
+	return nil
 }
 
 func (s *McpService) ListPendingApprovals() ([]mcpserver.SendApprovalDTO, error) {

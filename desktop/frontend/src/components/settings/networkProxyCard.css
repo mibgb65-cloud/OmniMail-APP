@@ -1,10 +1,3 @@
-.settings-card.network-proxy {
-  display: grid;
-  justify-items: start;
-  gap: 12px;
-  background: var(--bg-card);
-}
-
 .network-proxy[data-highlight] {
   outline: 1px solid var(--brand-accent);
   outline-offset: -1px;
@@ -22,13 +15,13 @@
 
 .network-proxy-head h3 {
   margin: 0;
-  font-size: 14px;
+  font-size: var(--ui-text-md);
 }
 
 .network-proxy-chip {
   max-width: 100%;
   padding: 4px 8px;
-  border-radius: 8px;
+  border-radius: var(--corner-8);
   background: var(--bg-surface);
   overflow-wrap: anywhere;
   font-size: 11px;
@@ -39,6 +32,24 @@
   background: var(--status-success-bg);
 }
 
+.network-proxy .account-proxy-body {
+  grid-template-columns: minmax(0, 1fr);
+}
+.settings-tab-stage .network-proxy-fields {
+  grid-template-columns: minmax(0, 1fr);
+}
+.settings-tab-stage .network-proxy-fields .pcm-field {
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(0, 1fr) var(--settings-control-width);
+  font-size: var(--ui-text-md);
+  font-weight: 600;
+}
+@container settings (max-width: 480px) {
+  .settings-tab-stage .network-proxy-fields .pcm-field {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 .network-proxy-modes {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -47,7 +58,7 @@
   margin: 0;
   padding: 3px;
   border: 1px solid var(--border-default);
-  border-radius: 10px;
+  border-radius: var(--corner-10);
   background: var(--bg-surface);
 }
 
@@ -56,7 +67,7 @@
   cursor: pointer;
   place-items: center;
   padding: 8px 4px;
-  border-radius: 7px;
+  border-radius: var(--corner-7);
   border: 0;
   background: transparent;
   color: inherit;
@@ -82,7 +93,7 @@
   display: grid;
   grid-template-rows: 0fr;
   width: 100%;
-  margin-block-end: -12px;
+  margin-block-end: calc(-1 * var(--settings-gap, 12px));
   opacity: 0;
   transition:
     grid-template-rows 180ms cubic-bezier(0.2, 0, 0, 1),
@@ -119,7 +130,7 @@
   gap: 8px;
   width: 100%;
   padding: 8px 10px;
-  border-radius: 8px;
+  border-radius: var(--corner-8);
   font-size: 12px;
   color: var(--status-success);
   background: var(--status-success-bg);
@@ -134,7 +145,7 @@
 .account-proxy-body,
 .network-proxy-probe {
   display: grid;
-  gap: 10px;
+  gap: var(--settings-gap, 10px);
   width: 100%;
 }
 

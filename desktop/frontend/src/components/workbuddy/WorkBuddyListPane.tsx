@@ -1,3 +1,4 @@
+import { Button } from "../ui/button";
 import { useI18n } from "../../i18n";
 import type { ParsedBackendError } from "../../services/backendClient";
 import type {
@@ -100,13 +101,9 @@ export function WorkBuddyListPane(props: WorkBuddyListPaneProps) {
             {activeError.message}
           </span>
           {activeError.code === "ERR_WB_AUTH_REQUIRED" && (
-            <button
-              type="button"
-              className="btn btn-secondary btn-sm"
-              onClick={onReauthorize}
-            >
+            <Button variant="secondary" size="sm" onClick={onReauthorize}>
               {t("workbuddy.reauthorizeBtn")}
-            </button>
+            </Button>
           )}
         </div>
       )}
@@ -154,16 +151,17 @@ export function WorkBuddyListPane(props: WorkBuddyListPaneProps) {
               />
             ))}
             {hasMore && (
-              <button
-                type="button"
-                className="btn btn-secondary btn-sm wb-load-more-btn"
+              <Button
+                variant="secondary"
+                size="sm"
+                className="wb-load-more-btn"
                 disabled={loadingMore}
                 onClick={onLoadMore}
               >
                 {loadingMore
                   ? t("workbuddy.loadingMoreBtn")
                   : t("workbuddy.loadMoreBtn")}
-              </button>
+              </Button>
             )}
           </>
         )}

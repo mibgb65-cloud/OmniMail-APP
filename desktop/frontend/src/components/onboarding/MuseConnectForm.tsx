@@ -1,3 +1,6 @@
+import { Button } from "../ui/button";
+import { Input } from "../ui/input";
+import { Label } from "../ui/label";
 import { useI18n } from "../../i18n";
 import type { ParsedBackendError } from "../../services/backendClient";
 import type { MuseLoginStage } from "../../types/muse";
@@ -42,7 +45,7 @@ export function MuseConnectForm({
   return (
     <div className="pcm-form-col">
       <div className="pcm-field">
-        <label className="pcm-label">{t("muse.webLoginFieldLabel")}</label>
+        <Label className="pcm-label">{t("muse.webLoginFieldLabel")}</Label>
         <div className="muse-login-card">
           <div className="muse-login-meta">
             <div className="muse-login-title-row">
@@ -54,9 +57,9 @@ export function MuseConnectForm({
             <div className="muse-login-desc">{t("muse.loginCardDesc")}</div>
           </div>
 
-          <button
-            type="button"
-            className="btn btn-secondary muse-open-login-btn"
+          <Button
+            variant="secondary"
+            className="muse-open-login-btn"
             disabled={openingLogin || busy}
             onClick={onOpenLoginWindow}
           >
@@ -66,12 +69,12 @@ export function MuseConnectForm({
                 ? t("muse.reopenLoginWindowBtn")
                 : t("muse.openLoginWindowBtn")}
             </span>
-          </button>
+          </Button>
         </div>
       </div>
 
       <div className="pcm-field">
-        <label className="pcm-label">{t("muse.verifiedEmailLabel")}</label>
+        <Label className="pcm-label">{t("muse.verifiedEmailLabel")}</Label>
         <div
           className={`muse-readonly-field ${isVerified ? "is-verified" : ""}`}
         >
@@ -89,9 +92,8 @@ export function MuseConnectForm({
       </div>
 
       <div className="pcm-field">
-        <label className="pcm-label">{t("muse.accountNameLabel")}</label>
-        <input
-          className="input"
+        <Label className="pcm-label">{t("muse.accountNameLabel")}</Label>
+        <Input
           value={accountName}
           disabled={busy}
           onChange={(e) => onAccountNameChange(e.target.value)}
@@ -100,7 +102,7 @@ export function MuseConnectForm({
       </div>
 
       <div className="pcm-field">
-        <label className="pcm-label">{t("muse.connectionModeLabel")}</label>
+        <Label className="pcm-label">{t("muse.connectionModeLabel")}</Label>
         <div className="muse-readonly-field">
           <span className="truncate">{t("muse.connectionModeValue")}</span>
         </div>

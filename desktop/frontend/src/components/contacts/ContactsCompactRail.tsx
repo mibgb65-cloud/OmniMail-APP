@@ -1,9 +1,10 @@
+import { ProfileSwitcherCard } from "../shell/ProfileSwitcherCard";
+import { Button } from "../ui/button";
 import { useI18n } from "../../i18n";
 import { useApp } from "../../state/AppContext";
-import type { IconName } from "../common/Icon";
 import { Icon } from "../common/Icon";
 import { Tooltip } from "../common/Tooltip";
-import type { ContactNavFilter } from "./ContactsSidebar";
+import type { ContactNavFilter, ContactView } from "./contactViews";
 
 export function ContactsCompactRail({
   navItems,
@@ -12,7 +13,7 @@ export function ContactsCompactRail({
   onSelectNav,
   onSelectGroup,
 }: {
-  navItems: Array<readonly [ContactNavFilter, string, number, IconName]>;
+  navItems: ContactView[];
   navFilter: ContactNavFilter;
   groupFilter: string | null;
   onSelectNav: (nav: ContactNavFilter) => void;
@@ -27,8 +28,6 @@ export function ContactsCompactRail({
     localizeText(
       workspace.activeProfile?.name || t("common.personalWorkspace"),
     );
-  const ownerBadge =
-    Array.from(ownerName.trim())[0] || t("common.personalBadge");
   const manageAccountsLabel = t("contacts.compactManageAccountsTip", {
     name: ownerName,
   });
@@ -44,33 +43,38 @@ export function ContactsCompactRail({
           shortcut="G I"
           placement="right"
         >
-          <button
-            type="button"
+          <Button
+            variant="plain"
             className="icon-rail-btn icon-rail-trigger"
             onClick={() => workspace.setScreen("mail")}
             aria-label={t("contacts.backToInbox")}
           >
             <Icon name="arrowLeft" size={15} />
-          </button>
+          </Button>
         </Tooltip>
 
         <Tooltip label={t("contacts.newContact")} placement="right">
-          <button
-            type="button"
+          <Button
+            variant="plain"
             className="icon-rail-compose"
-            onClick={() => workspace.setOverlay({ type: "contact-edit" })}
+            onClick={() =>
+              workspace.setOverlay({
+                type: "contact-edit",
+                group: groupFilter ?? undefined,
+              })
+            }
             aria-label={t("contacts.newContact")}
           >
             <Icon name="plus" size={15} />
-          </button>
+          </Button>
         </Tooltip>
 
         <div className="icon-rail-divider" />
 
         {navItems.map(([id, label, count, icon]) => (
           <Tooltip key={id} label={label} badge={count} placement="right">
-            <button
-              type="button"
+            <Button
+              variant="plain"
               className={`icon-rail-btn ${navFilter === id && !groupFilter ? "active" : ""}`}
               onClick={() => {
                 onSelectNav(id);
@@ -79,24 +83,25 @@ export function ContactsCompactRail({
               aria-label={label}
             >
               <Icon name={icon} size={15} />
-            </button>
+            </Button>
           </Tooltip>
         ))}
       </div>
 
       <div className="icon-rail-stack">
         <Tooltip label={manageAccountsLabel} placement="right">
-          <button
-            type="button"
-            className="profile-avatar icon-rail-avatar"
+          <Button
+            variant="plain"
+            className="icon-rail-btn"
             onClick={() =>
               workspace.setOverlay({ type: "settings", tab: "accounts" })
             }
             aria-label={manageAccountsLabel}
           >
-            {ownerBadge}
-          </button>
+            <Icon name="mail" size={16} />
+          </Button>
         </Tooltip>
+        <ProfileSwitcherCard rail />
       </div>
     </aside>
   );

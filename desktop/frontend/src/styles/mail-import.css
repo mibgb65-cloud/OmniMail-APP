@@ -15,7 +15,7 @@
   flex-direction: column;
   gap: 4px;
   padding: 10px 12px;
-  border-radius: 10px;
+  border-radius: var(--corner-10);
   background: var(--bg-subtle);
   border: 1px solid var(--border-default);
 }
@@ -38,7 +38,7 @@
   flex-direction: column;
   gap: 8px;
   padding: 10px 12px;
-  border-radius: 10px;
+  border-radius: var(--corner-10);
   background: var(--bg-subtle);
   border: 1px dashed var(--border-strong);
 }
@@ -88,7 +88,7 @@
   flex-direction: column;
   gap: 2px;
   padding: 8px 10px;
-  border-radius: 8px;
+  border-radius: var(--corner-8);
   background: var(--bg-subtle);
   border: 1px solid var(--border-default);
 }
@@ -107,7 +107,7 @@
   max-height: 160px;
   overflow-y: auto;
   padding: 8px 10px;
-  border-radius: 8px;
+  border-radius: var(--corner-8);
   background: var(--bg-subtle);
   border: 1px solid var(--border-default);
   font-size: 12px;
@@ -148,6 +148,40 @@
   background: var(--bg-subtle);
 }
 
+.mail-import-layout {
+  display: flex;
+  align-items: center;
+  min-height: 32px;
+  gap: 7px;
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+.mail-import-pst {
+  display: grid;
+  gap: 4px;
+  padding: 10px 12px;
+  border-radius: var(--corner-8);
+  background: var(--bg-subtle);
+  overflow-wrap: anywhere;
+}
+.mail-import-summary-box .row-between {
+  gap: 12px;
+}
+.mail-import-summary-box .row-between > span {
+  flex: none;
+}
+.mail-import-pst[data-upload="true"] {
+  background: color-mix(in srgb, var(--accent) 8%, var(--bg-card));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 32%, transparent);
+}
+.mail-import-pst .checkbox-row + span {
+  padding-inline-start: 24px;
+}
+@media (max-width: 480px) {
+  .mail-import-section .mail-import-grid {
+    grid-template-columns: 1fr;
+  }
+}
 @media (max-width: 640px) {
   .mail-import-grid,
   .mail-import-stats-grid {

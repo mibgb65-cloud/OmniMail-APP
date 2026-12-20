@@ -1,3 +1,4 @@
+import { Button } from "../../ui/button";
 import { useEffect, useRef } from "react";
 import { useI18n } from "../../../i18n";
 import type { LightboxImageItem } from "../../../types/ui";
@@ -30,8 +31,8 @@ export function LightboxNavButton({
   onTrigger: () => void;
 }) {
   return (
-    <button
-      type="button"
+    <Button
+      variant="plain"
       className={`lightbox-nav-btn ${dir}`}
       aria-label={ariaLabel}
       onClick={(e) => {
@@ -40,7 +41,7 @@ export function LightboxNavButton({
       }}
     >
       <Icon name={dir === "prev" ? "chevronLeft" : "chevronRight"} size={20} />
-    </button>
+    </Button>
   );
 }
 
@@ -82,96 +83,87 @@ export function ImageLightboxControls({
           shortcut="-"
           placement="top"
         >
-          <button
-            type="button"
+          <Button
+            variant="plain"
             className="lightbox-ctrl-btn"
             aria-label={t("imageLightbox.zoomOutTip")}
             onClick={onZoomOut}
           >
             <Icon name="minus" size={14} />
-          </button>
+          </Button>
         </Tooltip>
-
         <span className="lightbox-zoom-pct">{zoomPct}%</span>
-
         <Tooltip
           label={t("imageLightbox.zoomInTip")}
           shortcut="+"
           placement="top"
         >
-          <button
-            type="button"
+          <Button
+            variant="plain"
             className="lightbox-ctrl-btn"
             aria-label={t("imageLightbox.zoomInTip")}
             onClick={onZoomIn}
           >
             <Icon name="plus" size={14} />
-          </button>
+          </Button>
         </Tooltip>
-
         <span className="lightbox-ctrl-sep" aria-hidden="true" />
-
         <Tooltip
           label={t("imageLightbox.fitWindowTip")}
           shortcut="0"
           placement="top"
         >
-          <button
-            type="button"
+          <Button
+            variant="plain"
             className={`lightbox-ctrl-text-btn${fitMode ? " active" : ""}`}
             onClick={onFit}
           >
             {t("imageLightbox.fitWindowTip")}
-          </button>
+          </Button>
         </Tooltip>
-
         <Tooltip
           label={t("imageLightbox.rotateRightTip")}
           shortcut="R"
           placement="top"
         >
-          <button
-            type="button"
+          <Button
+            variant="plain"
             className="lightbox-ctrl-btn"
             aria-label={t("imageLightbox.rotateRightTip")}
             onClick={onRotate}
           >
             <Icon name="refresh" size={14} />
-          </button>
+          </Button>
         </Tooltip>
-
         <span className="lightbox-ctrl-sep" aria-hidden="true" />
-
-        <button
-          type="button"
+        <Button
+          variant="plain"
           className="lightbox-ctrl-text-btn"
           disabled={busyCopy}
           onClick={onCopy}
         >
           <Icon name="copy" size={13} />
           <span>{t("imageLightbox.copyImageBtn")}</span>
-        </button>
-
-        <button
-          type="button"
+        </Button>
+        <Button
+          variant="plain"
           className="lightbox-ctrl-text-btn primary"
           disabled={busySave}
           onClick={onSave}
         >
           <Icon name="download" size={13} />
           <span>{t("imageLightbox.saveOriginalBtn")}</span>
-        </button>
+        </Button>
       </div>
-
       {images.length > 1 && (
         <div className="lightbox-thumb-strip" role="tablist">
           {images.map((item, idx) => {
             const active = idx === activeIndex;
             return (
-              <button
+              <Button
                 key={item.id}
                 ref={active ? activeThumbRef : null}
-                type="button"
+                variant="plain"
                 role="tab"
                 aria-selected={active}
                 aria-label={t("imageLightbox.thumbItemAria", {
@@ -182,7 +174,7 @@ export function ImageLightboxControls({
                 onClick={() => onSelectIndex(idx)}
               >
                 <img src={item.src} alt={item.name} draggable={false} />
-              </button>
+              </Button>
             );
           })}
         </div>

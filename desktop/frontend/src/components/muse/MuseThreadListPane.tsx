@@ -1,3 +1,5 @@
+import { Badge } from "../ui/badge";
+import { Button } from "../ui/button";
 import { useI18n } from "../../i18n";
 import type { MuseThreadSummary } from "../../types/muse";
 import {
@@ -62,33 +64,31 @@ export function MuseThreadListPane({
           <div style={{ minWidth: 0, flex: 1 }}>
             <div className="row" style={{ gap: 6, minWidth: 0 }}>
               <h1 className="list-title truncate">{title}</h1>
-              <span className="pill pill-neutral">
-                {t("muse.readOnlyModeBadge")}
-              </span>
+              <Badge>{t("muse.readOnlyModeBadge")}</Badge>
             </div>
             <p className="list-subtitle truncate">{subtitle}</p>
           </div>
 
           <div className="row" style={{ gap: 5, flexShrink: 0 }}>
             <Tooltip label={refreshLabel}>
-              <button
-                type="button"
-                className={`icon-btn icon-btn-bordered list-head-icon-btn${refreshing ? " is-spinning" : ""}`}
+              <Button
+                variant="iconOutline"
+                className={`list-head-icon-btn${refreshing ? " is-spinning" : ""}`}
                 onClick={onRefreshOrCancel}
                 aria-label={refreshLabel}
               >
                 <Icon name="refresh" size={13} />
-              </button>
+              </Button>
             </Tooltip>
             <Tooltip label={t("muse.disconnectBtn")}>
-              <button
-                type="button"
-                className="icon-btn icon-btn-bordered list-head-icon-btn"
+              <Button
+                variant="iconOutline"
+                className="list-head-icon-btn"
                 onClick={onDisconnect}
                 aria-label={t("muse.disconnectBtn")}
               >
                 <Icon name="x" size={13} />
-              </button>
+              </Button>
             </Tooltip>
           </div>
         </div>
@@ -138,9 +138,9 @@ export function MuseThreadListPane({
                   : t("muse.timeUnknown");
 
               return (
-                <button
+                <Button
+                  variant="plain"
                   key={item.id}
-                  type="button"
                   className={`mail-card muse-thread-card ${selected ? "selected" : ""}`}
                   aria-pressed={selected}
                   onClick={() => onSelectThread(item.id)}
@@ -166,25 +166,26 @@ export function MuseThreadListPane({
                     <span className="source-tag truncate" data-provider="muse">
                       Muse
                     </span>
-                    <span className="pill mail-meta-pill pill-neutral">
+                    <Badge className="mail-meta-pill">
                       {t("muse.messageCountBadge", {
                         count: item.messageCount,
                       })}
-                    </span>
+                    </Badge>
                   </div>
-                </button>
+                </Button>
               );
             })}
 
             {hasMore && (
-              <button
-                type="button"
-                className="btn btn-secondary btn-sm wb-load-more-btn"
+              <Button
+                variant="secondary"
+                size="sm"
+                className="wb-load-more-btn"
                 disabled={loadingMore}
                 onClick={onLoadMore}
               >
                 {loadingMore ? t("muse.loadingMoreBtn") : t("muse.loadMoreBtn")}
-              </button>
+              </Button>
             )}
           </>
         )}

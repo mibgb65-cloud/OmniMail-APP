@@ -22,6 +22,9 @@ func resolveTraceEngine(gctx *GuardContext) string {
 
 func (m *Manager) toolGetWorkspaceContext(gctx *GuardContext, _ json.RawMessage) (toolOutcome, error) {
 	snap := m.GetWorkspaceContext(gctx.Session.Meta.ID)
+	if lease := gctx.InternalLease; lease != nil && lease.PinnedWorkspace != nil {
+		snap = *lease.PinnedWorkspace
+	}
 	res := map[string]any{
 		"screen":               snap.Screen,
 		"activeFolder":         snap.ActiveFolder,
@@ -29,8 +32,11 @@ func (m *Manager) toolGetWorkspaceContext(gctx *GuardContext, _ json.RawMessage)
 		"selectedPeerEmail":    snap.SelectedPeerEmail,
 		"selectedCalendarDate": snap.SelectedCalendarDate,
 	}
+	if internalAgentRead(gctx) && len(snap.References) > 0 {
+		res["references"] = snap.References
+	}
 	if selID := strings.TrimSpace(snap.SelectedMailID); selID != "" {
-		_, allowedMap, err := resolveAllowedRegularAccounts(gctx)
+		_, allowedMap, err := resolveReadableAccounts(gctx)
 		if err != nil {
 			return toolOutcome{}, err
 		}
@@ -42,7 +48,7 @@ func (m *Manager) toolGetWorkspaceContext(gctx *GuardContext, _ json.RawMessage)
 		} else if _, ok := allowedMap[accID]; !ok {
 			res["selectedMailId"] = ""
 		} else {
-			cls := classifyMessageByID(gctx.Session.DB, selID)
+			cls := classifyReadableMessage(gctx, selID)
 			if cls.Tier == ai.SensitiveHard || cls.Tier == ai.SensitiveSoft {
 				return toolOutcome{
 					Data: map[string]any{
@@ -92,7 +98,7 @@ func (m *Manager) toolUINavigate(gctx *GuardContext, raw json.RawMessage) (toolO
 		return toolOutcome{}, apperr.New(apperr.CodeInvalidInput, "calendarView 仅支持 month | week | agenda")
 	}
 	folder := strings.ToLower(strings.TrimSpace(in.Folder))
-	if folder == "spam" || folder == "trash" {
+	if !internalAgentRead(gctx) && (folder == "spam" || folder == "trash") {
 		return toolOutcome{Summary: "拒绝导航至垃圾箱/回收站"}, apperr.New(apperr.CodeMcpSensitiveBlocked, "禁止遥控跳转至垃圾邮件箱或回收站")
 	}
 	payload := events.AgentUINavigatePayload{
@@ -131,7 +137,7 @@ func (m *Manager) toolUIHighlightMessages(gctx *GuardContext, raw json.RawMessag
 	if len(in.MailIDs) == 0 || len(in.MailIDs) > 50 {
 		return toolOutcome{}, apperr.New(apperr.CodeInvalidInput, "mailIds 数量须在 1~50 之间")
 	}
-	_, allowedMap, err := resolveAllowedRegularAccounts(gctx)
+	_, allowedMap, err := resolveReadableAccounts(gctx)
 	if err != nil {
 		return toolOutcome{}, err
 	}
@@ -146,7 +152,7 @@ func (m *Manager) toolUIHighlightMessages(gctx *GuardContext, raw json.RawMessag
 		if gctx.Session.DB.QueryRow(`SELECT account_id, folder FROM messages WHERE id = ?`, id).Scan(&accID, &folder) != nil {
 			continue
 		}
-		if _, ok := allowedMap[accID]; !ok || folder == "spam" || folder == "trash" {
+		if _, ok := allowedMap[accID]; !ok || (!internalAgentRead(gctx) && (folder == "spam" || folder == "trash")) {
 			continue
 		}
 		seen[id] = true

@@ -40,15 +40,12 @@ test("WorkBuddy 官方品牌 PNG 尺寸、双栏设计稿文案与零实验性/�
   // 对齐 OpenPencil 09 · 邮箱接入指引 核心文案
   assert.equal(zhCN.workbuddy.providerName, "WorkBuddy Agent 邮箱");
   assert.equal(zhCN.workbuddy.connectHeading, "连接 WorkBuddy 邮箱");
-  assert.equal(zhCN.workbuddy.summaryPill, "浏览器授权 · 仅客户端接入");
+  assert.equal(zhCN.workbuddy.summaryPill, "浏览器授权");
   assert.equal(zhCN.workbuddy.authCardTitle, "腾讯 WorkBuddy 官方授权");
   assert.equal(zhCN.workbuddy.startAuthBtn, "前往浏览器授权");
   assert.equal(zhCN.workbuddy.authVerifiedPill, "授权已核验");
   assert.equal(zhCN.workbuddy.defaultAccountName, "WorkBuddy 智能体邮箱");
-  assert.equal(
-    zhCN.workbuddy.connectionModeValue,
-    "内置原生 REST 网关（HTTPS 自动续期 · 收发记录与附件下载）",
-  );
+  assert.equal(zhCN.workbuddy.connectionModeValue, "查看收发记录和下载附件");
   assert.equal(zhCN.workbuddy.completeConnectBtn, "完成并接入");
 
   const bannedZh = /实验性|Beta|私有协议|安全边界/i;

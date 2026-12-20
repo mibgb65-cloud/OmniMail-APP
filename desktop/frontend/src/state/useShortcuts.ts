@@ -44,7 +44,7 @@ export function useGlobalShortcuts(handlers: ShortcutHandlers) {
         return;
       }
 
-      if ((e.ctrlKey || e.metaKey) && lower === "k") {
+      if ((e.ctrlKey || e.metaKey) && lower === "k" && !e.defaultPrevented) {
         e.preventDefault();
         handlers.onOpenPalette();
         return;
@@ -79,12 +79,14 @@ export function useGlobalShortcuts(handlers: ShortcutHandlers) {
         handlers.onToggleAi();
         return;
       }
-      if (e.altKey && lower === "a") {
-        e.preventDefault();
-        handlers.onToggleAi();
-        return;
-      }
-      if (e.key === "Escape") {
+      // 正文编辑器会拦截 Esc 的默认行为，浮层仍由工作台按层级关闭。
+      const inEditor =
+        handlers.composeOpen && target?.classList?.contains("compose-editor");
+      if (
+        e.key === "Escape" &&
+        !e.isComposing &&
+        (!e.defaultPrevented || inEditor)
+      ) {
         handlers.onEscape();
         return;
       }

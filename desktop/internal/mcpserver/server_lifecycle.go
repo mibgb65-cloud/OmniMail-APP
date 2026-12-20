@@ -87,3 +87,15 @@ func (m *Manager) GetWorkspaceContext(profileID string) WorkspaceContextDTO {
 	}
 	return WorkspaceContextDTO{Screen: "mail", ActiveFolder: "inbox"}
 }
+
+func (m *Manager) SetWindowWakeCallback(fn func()) {
+	m.mu.Lock()
+	m.wakeWindowFn = fn
+	m.mu.Unlock()
+}
+
+func (m *Manager) SetNotificationCallback(fn func(title, subtitle string)) {
+	m.mu.Lock()
+	m.notifyFn = fn
+	m.mu.Unlock()
+}

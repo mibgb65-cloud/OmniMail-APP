@@ -1,3 +1,4 @@
+import { Button } from "../ui/button";
 import { useEffect, useRef, useState } from "react";
 import { useI18n } from "../../i18n";
 import { useApp } from "../../state/AppContext";
@@ -166,9 +167,9 @@ export function TopBarUpdateChip() {
   return (
     <>
       <Tooltip label={tooltipText}>
-        <button
+        <Button
+          variant="plain"
           ref={btnRef}
-          type="button"
           className={`topbar-update-chip is-${tier}`}
           data-tone={tone}
           aria-expanded={open}
@@ -177,7 +178,7 @@ export function TopBarUpdateChip() {
           onClick={handleChipClick}
         >
           {renderInner()}
-        </button>
+        </Button>
       </Tooltip>
       <TopBarUpdatePopover
         open={open}

@@ -5,53 +5,7 @@
   gap: 8px;
   flex-wrap: wrap;
 }
-.reader-extract-schedule-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  height: 24px;
-  padding: 0 9px;
-  border-radius: 999px;
-  font-size: 11.5px;
-  font-weight: 600;
-  color: var(--brand-ai);
-  background: var(--bg-ai-surface);
-  border: 1px solid var(--border-ai);
-  transition:
-    background var(--dur-fast) var(--ease-standard),
-    border-color var(--dur-fast) var(--ease-standard),
-    transform var(--dur-instant) var(--ease-standard);
-}
-.reader-extract-schedule-chip:hover:not(:disabled) {
-  background: var(--bg-ai-subtle);
-  border-color: var(--brand-ai);
-}
-.reader-extract-schedule-chip:active:not(:disabled) {
-  transform: scale(0.98);
-}
-[data-theme="dark"] .reader-extract-schedule-chip {
-  color: #a5b4fc;
-}
-.cal-consent-scope-card {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.cal-consent-scope-head {
-  color: var(--brand-ai);
-  font-size: 13px;
-  font-weight: 700;
-}
-.cal-consent-scope-list {
-  margin: 0;
-  padding-left: 18px;
-  font-size: 12.5px;
-  line-height: 1.72;
-  color: var(--text-body);
-}
-.cal-consent-scope-list strong {
-  color: var(--text-ink);
-}
+
 .cal-suggestion {
   gap: 10px;
   padding: 12px 14px;
@@ -86,7 +40,7 @@
   align-items: flex-start;
   gap: 11px;
   padding: 10px 11px;
-  border-radius: 10px;
+  border-radius: var(--corner-10);
   background: var(--bg-card);
   border: 1px solid var(--border-default);
 }
@@ -139,7 +93,7 @@
 .cal-ai-spin {
   width: 28px;
   height: 28px;
-  border-radius: 8px;
+  border-radius: var(--corner-8);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -185,7 +139,7 @@
   justify-content: space-between;
   gap: 8px;
   padding: 7px 10px 7px 12px;
-  border-radius: 10px;
+  border-radius: var(--corner-10);
   background: var(--bg-surface);
   border: 1px dashed var(--border-strong);
   font-size: 12px;

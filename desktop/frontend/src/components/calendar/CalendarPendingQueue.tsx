@@ -1,3 +1,4 @@
+import { Button } from "../ui/button";
 import { useI18n } from "../../i18n";
 import type { EmailAccount } from "../../types/account";
 import { CalendarRsvpButtons } from "./CalendarRsvpButtons";
@@ -22,9 +23,7 @@ export function CalendarPendingQueue({
         <span
           className={`cal-queue-badge ${pending.length > 0 ? "is-warn" : ""}`}
         >
-          {pending.length > 0
-            ? t("calendar.pendingTodo", { count: pending.length })
-            : "0"}
+          {pending.length}
         </span>
       </div>
       {pending.length === 0 ? (
@@ -45,13 +44,13 @@ export function CalendarPendingQueue({
               data-status={ev.conflict ? "conflict" : "free"}
             >
               <div className="cal-row cal-pending-top">
-                <button
-                  type="button"
+                <Button
+                  variant="plain"
                   className="cal-event-link truncate"
                   onClick={() => onSelect(eventKey(ev))}
                 >
                   {ev.title}
-                </button>
+                </Button>
                 <span
                   className="cal-pending-tag"
                   data-status={ev.conflict ? "conflict" : "free"}
@@ -64,6 +63,11 @@ export function CalendarPendingQueue({
               <small className="cal-pending-meta truncate">
                 {eventTime(ev.startAtMs, ev.endAtMs, ev.isAllDay, lang)} · {src}
               </small>
+              {ev.schedule?.frequency && (
+                <small className="text-xs text-muted">
+                  {t("calendar.respondSeries")}
+                </small>
+              )}
               <CalendarRsvpButtons event={ev} compact />
             </article>
           );

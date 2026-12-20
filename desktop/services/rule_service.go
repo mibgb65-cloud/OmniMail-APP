@@ -9,12 +9,13 @@ import (
 )
 
 type RuleService struct {
-	mgr *profilemgr.Manager
-	bus *events.Bus
+	mgr    *profilemgr.Manager
+	bus    *events.Bus
+	syncer SyncDriver
 }
 
-func NewRuleService(mgr *profilemgr.Manager, bus *events.Bus) *RuleService {
-	return &RuleService{mgr: mgr, bus: bus}
+func NewRuleService(mgr *profilemgr.Manager, bus *events.Bus, syncer SyncDriver) *RuleService {
+	return &RuleService{mgr: mgr, bus: bus, syncer: syncer}
 }
 
 func (s *RuleService) ListRules() ([]rules.InboxRuleDTO, error) {
@@ -63,6 +64,10 @@ func (s *RuleService) RunRuleNow(ruleID string) (int, error) {
 		return 0, err
 	}
 	hit, err := rules.RunRuleNow(sess.DB, ruleID)
+	if err == nil && hit > 0 && s.syncer != nil {
+		s.syncer.RefreshUnreadCount()
+		_ = s.syncer.TriggerSync("")
+	}
 	if err == nil && hit > 0 && s.bus != nil {
 		counts, _ := search.GetFolderCounts(sess.DB, "")
 		s.bus.Emit(events.MailDelta, events.MailDeltaPayload{FolderCounts: counts.Counts})
@@ -84,10 +89,6 @@ func (s *RuleService) SaveAutoReplyConfig(cfg config.AutoReplyConfig) (config.Au
 	if err != nil {
 		return config.AutoReplyConfig{}, err
 	}
-	settings := config.LoadProfileSettings(sess.ProfileDir)
-	settings.AutoReply = cfg
-	if err := config.SaveProfileSettings(sess.ProfileDir, settings); err != nil {
-		return config.AutoReplyConfig{}, err
-	}
-	return settings.AutoReply, nil
+	settings, err := s.mgr.UpdateSessionSettings(sess, config.AppSettingsPatch{AutoReply: &cfg})
+	return settings.AutoReply, err
 }

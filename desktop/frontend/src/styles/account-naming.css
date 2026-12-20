@@ -117,7 +117,7 @@
 .pcm-preview-card {
   margin-top: 4px;
   padding: 12px;
-  border-radius: 11px;
+  border-radius: var(--corner-11);
   background: var(--pcm-card-bg, var(--bg-card));
   border: 1px solid var(--pcm-div, var(--border-default));
   display: flex;
@@ -134,7 +134,7 @@
 .pcm-preview-row {
   min-height: 46px;
   padding: 5px 9px;
-  border-radius: 10px;
+  border-radius: var(--corner-10);
   background: var(--bg-selected);
   border: 1px solid var(--border-selected);
   display: flex;
@@ -154,11 +154,4 @@
   gap: 8px;
   min-width: 0;
   flex: 1;
-}
-
-.pcm-preview-footnote {
-  margin: 0;
-  font-size: 11px;
-  line-height: 1.45;
-  color: var(--text-muted);
 }

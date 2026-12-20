@@ -1,21 +1,19 @@
+import { ProfileSwitcherCard } from "../shell/ProfileSwitcherCard";
+import { Button } from "../ui/button";
 import { useI18n } from "../../i18n";
 import { useApp } from "../../state/AppContext";
-import { Icon, type IconName } from "../common/Icon";
+import { Icon } from "../common/Icon";
 import { ProviderIcon } from "../common/ProviderIcon";
 import { FadeScroll } from "../common/scroll-fade/FadeScroll";
 import { ContactsCompactRail } from "./ContactsCompactRail";
-
-export type ContactNavFilter =
-  "all" | "vip" | "frequent" | "recent" | "blacklist";
-
-export const CONTACT_GROUPS = [
-  "核心项目组",
-  "设计评审",
-  "财务与法务",
-  "外部供应商",
-];
+import {
+  useContactGroups,
+  useContactViews,
+  type ContactNavFilter,
+} from "./contactViews";
 
 export function ContactsSidebar({
+  collapsed,
   navFilter,
   groupFilter,
   accountFilter,
@@ -23,6 +21,7 @@ export function ContactsSidebar({
   onSelectGroup,
   onSelectAccount,
 }: {
+  collapsed: boolean;
   navFilter: ContactNavFilter;
   groupFilter: string | null;
   accountFilter: string | null;
@@ -33,31 +32,10 @@ export function ContactsSidebar({
   const { viewport, workspace } = useApp();
   const { t, localizeGroup, localizeText } = useI18n();
 
-  const navItems: Array<readonly [ContactNavFilter, string, number, IconName]> =
-    [
-      ["all", t("contacts.navAll"), workspace.contacts.length, "users"],
-      [
-        "vip",
-        t("contacts.navVip"),
-        workspace.contacts.filter((c) => c.vip).length,
-        "star",
-      ],
-      [
-        "frequent",
-        t("contacts.navFrequent"),
-        workspace.contacts.filter((c) => c.mailCount >= 20).length,
-        "zap",
-      ],
-      ["recent", t("contacts.navRecent"), workspace.contacts.length, "clock"],
-      [
-        "blacklist",
-        t("contacts.navBlacklist"),
-        workspace.blacklist.length,
-        "ban",
-      ],
-    ];
+  const navItems = useContactViews();
+  const groups = useContactGroups();
 
-  if (viewport === "compact") {
+  if (collapsed || viewport === "compact") {
     return (
       <ContactsCompactRail
         navItems={navItems}
@@ -75,17 +53,22 @@ export function ContactsSidebar({
       aria-label={t("contacts.sidebarAria")}
     >
       <div className="sidebar-core-fixed">
-        <button
-          type="button"
+        <Button
+          variant="plain"
           className="compose-cta"
-          onClick={() => workspace.setOverlay({ type: "contact-edit" })}
+          onClick={() =>
+            workspace.setOverlay({
+              type: "contact-edit",
+              group: groupFilter ?? undefined,
+            })
+          }
         >
           <Icon name="plus" size={15} />
           <span>{t("contacts.newContact")}</span>
-        </button>
+        </Button>
 
-        <button
-          type="button"
+        <Button
+          variant="plain"
           className="nav-item"
           onClick={() => workspace.setScreen("mail")}
         >
@@ -93,16 +76,16 @@ export function ContactsSidebar({
             <Icon name="arrowLeft" size={14} />
             <span className="nav-item-label">{t("contacts.backToInbox")}</span>
           </span>
-        </button>
+        </Button>
 
         <div className="sidebar-section-head">
           <span>{t("contacts.viewsSection")}</span>
         </div>
         <div className="nav-section">
           {navItems.map(([id, label, count, icon]) => (
-            <button
+            <Button
+              variant="plain"
               key={id}
-              type="button"
               className={`nav-item${navFilter === id && !groupFilter ? " active" : ""}`}
               onClick={() => {
                 onSelectNav(id);
@@ -114,7 +97,7 @@ export function ContactsSidebar({
                 <span className="nav-item-label">{label}</span>
               </span>
               <span className="nav-count">{count}</span>
-            </button>
+            </Button>
           ))}
         </div>
 
@@ -128,11 +111,24 @@ export function ContactsSidebar({
         <div className="nav-section">
           <div className="sidebar-section-head">
             <span>{t("contacts.groupsSection")}</span>
+            <Button
+              variant="plain"
+              className="nav-section-action"
+              aria-label={t("contacts.manageGroups")}
+              onClick={() =>
+                workspace.setOverlay({
+                  type: "contact-groups",
+                  group: groupFilter ?? undefined,
+                })
+              }
+            >
+              {t("contacts.manageShort")}
+            </Button>
           </div>
-          {CONTACT_GROUPS.map((g) => (
-            <button
+          {groups.map(({ name: g, count }) => (
+            <Button
+              variant="plain"
               key={g}
-              type="button"
               className={`nav-item${groupFilter === g ? " active" : ""}`}
               onClick={() => {
                 onSelectNav("all");
@@ -143,10 +139,8 @@ export function ContactsSidebar({
                 <Icon name="tag" size={13} />
                 <span className="nav-item-label">{localizeGroup(g)}</span>
               </span>
-              <span className="nav-count">
-                {workspace.contacts.filter((c) => c.groups.includes(g)).length}
-              </span>
-            </button>
+              <span className="nav-count">{count}</span>
+            </Button>
           ))}
         </div>
 
@@ -155,9 +149,9 @@ export function ContactsSidebar({
             <span>{t("contacts.byAccountSection")}</span>
           </div>
           {workspace.accounts.map((acc) => (
-            <button
+            <Button
+              variant="plain"
               key={acc.id}
-              type="button"
               className={`nav-item${accountFilter === acc.id ? " active" : ""}`}
               onClick={() =>
                 onSelectAccount(accountFilter === acc.id ? null : acc.id)
@@ -169,10 +163,13 @@ export function ContactsSidebar({
                   {localizeText(acc.shortTag)}
                 </span>
               </span>
-            </button>
+            </Button>
           ))}
         </div>
       </FadeScroll>
+      <div className="sidebar-footer">
+        <ProfileSwitcherCard />
+      </div>
     </aside>
   );
 }

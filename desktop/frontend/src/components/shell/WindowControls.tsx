@@ -1,3 +1,4 @@
+import { Button } from "../ui/button";
 import { Window } from "@wailsio/runtime";
 import { type MouseEvent, useEffect, useState } from "react";
 import { useI18n } from "../../i18n";
@@ -143,30 +144,30 @@ export function WindowControls() {
 
   return (
     <div className="win-controls">
-      <button
-        type="button"
-        className="icon-btn win-ctrl-btn win-ctrl-min"
+      <Button
+        variant="icon"
+        className="win-ctrl-btn win-ctrl-min"
         onClick={() => void handleWindowAction("min")}
         aria-label={t("topbar.minimize")}
       >
         <WinGlyph kind="min" />
-      </button>
-      <button
-        type="button"
-        className="icon-btn win-ctrl-btn win-ctrl-max"
+      </Button>
+      <Button
+        variant="icon"
+        className="win-ctrl-btn win-ctrl-max"
         onClick={() => void handleWindowAction("max")}
         aria-label={maxLabel}
       >
         <WinGlyph kind={isMaximised ? "restore" : "max"} />
-      </button>
-      <button
-        type="button"
-        className="icon-btn win-ctrl-btn win-ctrl-close win-close-btn"
+      </Button>
+      <Button
+        variant="icon"
+        className="win-ctrl-btn win-ctrl-close win-close-btn"
         onClick={() => void handleWindowAction("close")}
         aria-label={t("topbar.closeWindow")}
       >
         <WinGlyph kind="close" />
-      </button>
+      </Button>
     </div>
   );
 }

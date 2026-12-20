@@ -11,6 +11,7 @@ import (
 )
 
 type mcpCalendarEventDTO struct {
+	CompletedAtMs  int64                        `json:"completedAtMs"`
 	UID            string                       `json:"uid"`
 	AccountID      string                       `json:"accountId"`
 	MessageID      string                       `json:"messageId,omitempty"`
@@ -52,6 +53,7 @@ func parseTimeOrUnixMs(rawMs int64, rawISO string) (int64, error) {
 
 func (m *Manager) toolListCalendarEvents(gctx *GuardContext, raw json.RawMessage) (toolOutcome, error) {
 	var in struct {
+		readPageInput
 		StartAtMs int64  `json:"startAtMs"`
 		EndAtMs   int64  `json:"endAtMs"`
 		StartDate string `json:"startDate"`
@@ -79,11 +81,11 @@ func (m *Manager) toolListCalendarEvents(gctx *GuardContext, raw json.RawMessage
 	if endMs <= 0 {
 		endMs = startMs + 7*86400_000
 	}
-	if startMs <= 0 || endMs <= startMs || endMs >= 253402300800000 || endMs-startMs > (62*24*time.Hour).Milliseconds() {
+	if startMs <= 0 || endMs <= startMs || endMs >= 253402300800000 || (!internalAgentRead(gctx) && endMs-startMs > (62*24*time.Hour).Milliseconds()) {
 		return toolOutcome{}, apperr.New(apperr.CodeInvalidInput, "日程查询时间范围无效（最长允许 62 天窗口）")
 	}
 
-	_, allowedMap, err := resolveAllowedRegularAccounts(gctx)
+	_, allowedMap, err := resolveReadableAccounts(gctx)
 	if err != nil {
 		return toolOutcome{}, err
 	}
@@ -94,18 +96,38 @@ func (m *Manager) toolListCalendarEvents(gctx *GuardContext, raw json.RawMessage
 		}
 	}
 
-	rows, err := gctx.Session.DB.Query(`
+	pageKey := fmt.Sprintf("events:%d:%d:%s", startMs, endMs, filterAcc)
+	after, limit, err := in.resolve(pageKey)
+	if err != nil {
+		return toolOutcome{}, err
+	}
+	if in.PageSize == 0 {
+		limit = 500
+	}
+	ids := make([]string, 0, len(allowedMap))
+	for id := range allowedMap {
+		if filterAcc == "" || filterAcc == id {
+			ids = append(ids, id)
+		}
+	}
+	accountsJSON, err := json.Marshal(ids)
+	if err != nil {
+		return toolOutcome{}, err
+	}
+	rows, err := gctx.Session.DB.QueryContext(gctx.context(), `
 		SELECT e.uid, e.account_id, COALESCE(e.message_id,''), e.title, e.start_at, e.end_at, e.is_all_day,
 		       e.timezone, e.organizer_name, e.organizer_email, e.location, e.meeting_link, e.description,
-		       e.rsvp_status, e.method, e.source, e.attendees_json,
+		       e.rsvp_status, e.method, e.source, e.attendees_json, e.completed_at,
 		       e.method<>'CANCEL' AND EXISTS(SELECT 1 FROM calendar_events other WHERE
 		         NOT (other.uid=e.uid AND other.account_id=e.account_id) AND other.method<>'CANCEL'
+		         AND other.account_id IN (SELECT value FROM json_each(?3))
 		         AND other.rsvp_status IN ('accepted','tentative','organizer') AND other.is_all_day=e.is_all_day
 		         AND other.start_at<e.end_at AND other.end_at>e.start_at)
 		FROM calendar_events e
-		WHERE e.start_at < ? AND e.end_at > ?
-		ORDER BY e.start_at, e.account_id, e.uid LIMIT 500
-	`, endMs, startMs)
+		WHERE e.start_at < ?1 AND e.end_at > ?2
+		AND e.account_id IN (SELECT value FROM json_each(?3))
+		ORDER BY e.start_at, e.account_id, e.uid LIMIT ?4 OFFSET ?5
+	`, endMs, startMs, string(accountsJSON), limit+1, after)
 	if err != nil {
 		return toolOutcome{}, err
 	}
@@ -113,21 +135,20 @@ func (m *Manager) toolListCalendarEvents(gctx *GuardContext, raw json.RawMessage
 
 	eventsList := make([]mcpCalendarEventDTO, 0)
 	conflictCnt := 0
+	nextCursor := ""
 	for rows.Next() {
+		if len(eventsList) == limit {
+			nextCursor = encodeReadCursor(pageKey, after+int64(limit))
+			break
+		}
 		var it mcpCalendarEventDTO
 		var attJSON string
 		if err := rows.Scan(
 			&it.UID, &it.AccountID, &it.MessageID, &it.Title, &it.StartAtMs, &it.EndAtMs, &it.IsAllDay,
 			&it.Timezone, &it.OrganizerName, &it.OrganizerEmail, &it.Location, &it.MeetingLink, &it.Description,
-			&it.RSVP, &it.Method, &it.Source, &attJSON, &it.Conflict,
+			&it.RSVP, &it.Method, &it.Source, &attJSON, &it.CompletedAtMs, &it.Conflict,
 		); err != nil {
 			return toolOutcome{}, err
-		}
-		if _, ok := allowedMap[it.AccountID]; !ok {
-			continue
-		}
-		if filterAcc != "" && it.AccountID != filterAcc {
-			continue
 		}
 		if json.Unmarshal([]byte(attJSON), &it.Attendees) != nil || it.Attendees == nil {
 			it.Attendees = []mailproto.CalendarAttendee{}
@@ -137,8 +158,11 @@ func (m *Manager) toolListCalendarEvents(gctx *GuardContext, raw json.RawMessage
 		}
 		eventsList = append(eventsList, it)
 	}
+	if err := rows.Err(); err != nil {
+		return toolOutcome{}, err
+	}
 	return toolOutcome{
-		Data:    map[string]any{"events": eventsList, "count": len(eventsList), "conflictCount": conflictCnt, "startAtMs": startMs, "endAtMs": endMs},
+		Data:    map[string]any{"events": eventsList, "nextCursor": nextCursor, "hasMore": nextCursor != "", "count": len(eventsList), "conflictCount": conflictCnt, "startAtMs": startMs, "endAtMs": endMs},
 		Summary: fmt.Sprintf("查询本地日程 · %d 项（冲突 %d 项）", len(eventsList), conflictCnt),
 	}, nil
 }

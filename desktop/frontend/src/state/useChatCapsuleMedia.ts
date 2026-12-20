@@ -6,6 +6,7 @@ import {
   formatFileBytes,
   MAX_TOTAL_ATTACHMENTS_BYTES,
 } from "../services/composeMediaApi";
+import type { DesktopDroppedFileDTO } from "../services/fileDropEvents";
 import type { ComposeDraftState } from "../types/settings";
 import { isWailsDesktop } from "./storageHelpers";
 import type { useToasts } from "./useToasts";
@@ -155,6 +156,26 @@ export function useChatCapsuleMedia(
     setScheduleOpen(false);
   }, []);
 
+  const mergeNativeDroppedCapsuleFiles = useCallback(
+    (files: DesktopDroppedFileDTO[]) => {
+      if (!selectedPeerKey || files.length === 0) return;
+      const now = Date.now();
+      mergePeerAttachments(
+        selectedPeerKey,
+        files.map((f, i) => ({
+          id: `att-${now}-${i}`,
+          name: f.name,
+          sizeBytes: f.sizeBytes,
+          sizeText: f.sizeText || formatFileBytes(f.sizeBytes),
+          filePath: f.path,
+          mimeType: f.mimeType,
+          status: "ready" as const,
+        })),
+      );
+    },
+    [mergePeerAttachments, selectedPeerKey],
+  );
+
   return {
     capsuleAttachments,
     capsuleSchedule,
@@ -167,5 +188,6 @@ export function useChatCapsuleMedia(
     clearCapsuleSchedule,
     clearPeerCapsuleExtras,
     mergePeerAttachments,
+    mergeNativeDroppedCapsuleFiles,
   };
 }

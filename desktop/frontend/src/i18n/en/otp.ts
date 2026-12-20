@@ -1,16 +1,18 @@
 export const otp = {
+  tokenHint: "Enter your Cloudflare API token",
+  accountHint: "Enter the 32-character Cloudflare account ID",
   title: "Verification code extraction",
   enable: "Extract codes from new email",
   privacy:
-    "Only recently received emails that pass local screening are eligible. Sensitive email stays blocked for regular AI summaries.",
+    "Only recent messages likely to contain codes are checked. Sensitive mail stays blocked from AI summaries.",
   cloudNotice:
-    "Clairic sends up to 2,000 characters of plain text to Cloudflare or your gateway. No HTML or attachments are sent. Custom gateways set their own retention policies.",
+    "Clairic sends up to 2,000 characters of plain text to Cloudflare or your gateway. No HTML or attachments are sent. Custom gateways set their own retention policies. If the service is unavailable, extraction runs locally. Uncertain results are skipped.",
   localNotice:
     "Local mode does not send email excerpts to any external service.",
   confirm: "Agree and enable",
   cancel: "Cancel",
-  cloud: "Clairic with local fallback",
-  local: "Local rules (no data sent)",
+  cloud: "Clairic and local extraction",
+  local: "On this device only",
   zeroRetention: "Clairic · Zero retention",
   localSource: "Local extraction",
   disabled: "Off",
@@ -25,7 +27,7 @@ export const otp = {
   markRead: "Mark as read after manual copy",
   account: "Cloudflare Account ID",
   token: "Workers AI API Token",
-  stored: "Saved in encrypted vault",
+  stored: "Token saved securely",
   clear: "Clear token",
   gateway: "Custom Worker gateway URL (optional)",
   test: "Test connection",
@@ -34,9 +36,8 @@ export const otp = {
   testOK:
     "Sample {code} · {confidence}% confidence · {passes} passes · {ms} ms",
   testFail:
-    "ERR_OTP_PROVIDER_FAILED: Check your proxy, gateway, and Workers AI token permissions.",
-  notConfigured:
-    "ERR_OTP_NOT_CONFIGURED: Enter an account ID or gateway and supply a token.",
+    "Connection failed. Check your proxy, gateway and the token’s Workers AI permissions.",
+  notConfigured: "Enter an account ID or gateway URL and an API token.",
   saveFail:
     "Could not save verification code settings. Check the inputs and try again.",
   code: "Code",
@@ -46,7 +47,7 @@ export const otp = {
   expired: "Expired",
   copy: "Copy",
   copyAndRead: "Copy and mark as read",
-  copyOnly: "Copy code",
+  copyOnly: "Copy",
   copied: "✓ Copied",
   copiedRead: "✓ Copied and marked read",
   copyFailed:

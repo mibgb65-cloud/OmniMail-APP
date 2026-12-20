@@ -1,3 +1,4 @@
+import { Button } from "../../ui/button";
 import { useI18n, type TranslationKey } from "../../../i18n";
 import {
   computeMailImportPercent,
@@ -30,7 +31,13 @@ export function MailImportProgressSection({
     <div className="settings-card mail-import-section">
       <div className="row-between">
         <strong style={{ fontSize: 14 }}>
-          {t(STATUS_LABEL_KEY[job.status])}
+          {t(
+            job.uploading
+              ? "mailImport.uploadRunning"
+              : job.uploadFailed && job.status === "completed"
+                ? "mailImport.partial"
+                : STATUS_LABEL_KEY[job.status],
+          )}
         </strong>
         <span className="text-xs text-muted">{pct}%</span>
       </div>
@@ -90,23 +97,51 @@ export function MailImportProgressSection({
         </div>
       </div>
 
+      {job.pstFolders > 0 && (
+        <div className="mail-import-summary-box" role="status">
+          <span>
+            {t("mailImport.pstResult", {
+              folders: job.pstFolders,
+              skipped: job.skippedNonMail,
+            })}
+          </span>
+          {job.uploadRequested && (
+            <>
+              <span>
+                {t("mailImport.cloudResult", {
+                  folders: job.cloudFolders,
+                  total: job.uploadTotal,
+                })}
+              </span>
+              <span>
+                {t("mailImport.uploadResult", {
+                  uploaded: job.uploadedCount,
+                  existing: job.alreadyRemote,
+                  failed: job.uploadFailed,
+                })}
+              </span>
+              {job.uploadFailed > 0 && (
+                <span className="text-xs text-muted">
+                  {t("mailImport.retryHint")}
+                </span>
+              )}
+            </>
+          )}
+        </div>
+      )}
       {failures.length > 0 && (
         <div className="mail-import-section">
           <div className="row-between">
             <span className="text-xs text-muted">
               {t("mailImport.failuresTitle", {
-                total: job.failedCount,
+                total: job.failedCount + job.uploadFailed,
                 shown: failures.length,
               })}
             </span>
-            <button
-              type="button"
-              className="btn btn-secondary btn-sm"
-              onClick={onExportFailures}
-            >
+            <Button variant="secondary" size="sm" onClick={onExportFailures}>
               <Icon name="download" size={13} />
               {t("mailImport.exportFailuresBtn")}
-            </button>
+            </Button>
           </div>
           <div className="mail-import-failures">
             {failures.map((item, idx) => (

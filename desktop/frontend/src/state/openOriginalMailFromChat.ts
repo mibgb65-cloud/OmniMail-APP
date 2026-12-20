@@ -12,6 +12,7 @@ export interface OpenOriginalMailTarget {
 }
 
 export async function openOriginalMailFromChat(params: {
+  signal?: AbortSignal;
   target: OpenOriginalMailTarget;
   mailStore: ReturnType<typeof useMailStore>;
   setViewMode: (mode: ChatViewMode) => void;
@@ -23,6 +24,7 @@ export async function openOriginalMailFromChat(params: {
 
   if (isWailsDesktop()) {
     const detail = await mailApi.getThreadDetail(target.id).catch(() => null);
+    if (params.signal?.aborted) return;
     if (detail && typeof mailStore.notificationActions?.show === "function") {
       // 桌面模式通过 notificationActions.show 锚定目标详情，避免跨目录或暂停态列表回退到首封邮件
       mailStore.notificationActions.show(detail);

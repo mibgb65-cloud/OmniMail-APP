@@ -69,7 +69,7 @@ it("全局基础样式早于 App 导入且 fade-scroll 采用零权重 :where �
   const mainTsx = readFileSync(path.join(rootDir, "src", "main.tsx"), "utf8");
   const fadeIdx = mainTsx.indexOf("./styles/fade-scroll.css");
   const btnIdx = mainTsx.indexOf("./styles/buttons.css");
-  const appIdx = mainTsx.indexOf('import App from "./App"');
+  const appIdx = mainTsx.indexOf('import("./App")');
   expect(fadeIdx).toBeGreaterThan(0);
   expect(btnIdx).toBeGreaterThan(0);
   expect(appIdx).toBeGreaterThan(fadeIdx);

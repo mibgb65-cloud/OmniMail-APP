@@ -1,6 +1,7 @@
 package mcpserver
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -18,6 +19,7 @@ import (
 const MaxRequestBodyBytes = 1 << 20 // 1 MiB
 
 type GuardContext struct {
+	Ctx                 context.Context
 	Session             *profilemgr.Session
 	Client              ClientKeyDTO
 	SessionID           string

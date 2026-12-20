@@ -1,3 +1,5 @@
+import { Button } from "../ui/button";
+import { Input } from "../ui/input";
 import { useI18n } from "../../i18n";
 import type { MailLabel } from "../../types/mail";
 import { Checkbox } from "../common/Checkbox";
@@ -46,8 +48,7 @@ export function LabelManageRow({
   if (isEditing) {
     return (
       <div className="provider-card lmm-edit-row">
-        <input
-          className="input"
+        <Input
           style={{ flex: 1, height: 32 }}
           maxLength={LABEL_NAME_MAX_LEN}
           value={editName}
@@ -63,9 +64,9 @@ export function LabelManageRow({
           aria-label={t("overlays.labelColorGroupAria")}
         >
           {LABEL_PRESET_SWATCHES.map((hex) => (
-            <button
+            <Button
+              variant="plain"
               key={hex}
-              type="button"
               role="radio"
               aria-checked={editColor === hex}
               aria-label={t("overlays.labelColorSwatchAria", { hex })}
@@ -75,14 +76,9 @@ export function LabelManageRow({
             />
           ))}
         </div>
-        <button
-          type="button"
-          className="btn btn-primary btn-sm"
-          disabled={!editName.trim()}
-          onClick={onCommitEdit}
-        >
+        <Button size="sm" disabled={!editName.trim()} onClick={onCommitEdit}>
           {t("common.save")}
-        </button>
+        </Button>
       </div>
     );
   }
@@ -109,22 +105,22 @@ export function LabelManageRow({
         </div>
       )}
       <div className="row" style={{ gap: 4 }}>
-        <button
-          type="button"
-          className="btn btn-ghost btn-sm"
+        <Button
+          variant="ghost"
+          size="sm"
           aria-label={t("labels.sidebarEditBtnAria", { name: dispName })}
           onClick={onStartEdit}
         >
           <Icon name="pencil" size={13} />
-        </button>
-        <button
-          type="button"
-          className="btn btn-ghost btn-sm"
+        </Button>
+        <Button
+          variant="ghost"
+          size="sm"
           style={{ color: "var(--status-danger)" }}
           onClick={onDelete}
         >
           {t("common.delete")}
-        </button>
+        </Button>
       </div>
     </div>
   );

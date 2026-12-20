@@ -1,87 +1,49 @@
-import { useState } from "react";
+import { useComposer } from "./codex/useComposer";
 import { useI18n } from "../../i18n";
 import { useApp } from "../../state/AppContext";
-import {
-  getSelectedEngineModel,
-  isLocalCliEngine,
-  resolvePreferredCliEngine,
-} from "../../state/agentTurnMerge";
-import type { AgentSkillMeta } from "../../types/agent";
 import { FadeScroll } from "../common/scroll-fade/FadeScroll";
+import { AgentConnection } from "./AgentConnection";
 import { AgentComposerBox } from "./AgentComposerBox";
 import { AgentCopilotHeader } from "./AgentCopilotHeader";
-import { AgentEngineSwitcher } from "./AgentEngineSwitcher";
-import { AgentKnowledgeBanner } from "./AgentKnowledgeBanner";
 import { AgentSetupGuideCard } from "./AgentSetupGuideCard";
 import { AgentTurnList } from "./AgentTurnList";
 import { AiResizeHandle, type AiResizeHandleProps } from "./AiResizeHandle";
-import { OmniAiSingleMailSection } from "./OmniAiSingleMailSection";
 import { useAgentStreamScroll } from "./useAiChatScroll";
 
 export function AgentCopilotPane({
-  isDrawer,
-  open,
   onClose,
   resize,
 }: {
-  isDrawer: boolean;
-  open: boolean;
   onClose: () => void;
   resize: AiResizeHandleProps;
 }) {
   const { t } = useI18n();
-  const { workspace, agentStore, composeStore, mcpStore } = useApp();
-  const [promptInput, setPromptInput] = useState("");
-  const [selectedSkillId, setSelectedSkillId] = useState<string | undefined>();
+  const { workspace, agentStore } = useApp();
   const activeEngine = agentStore.activeEngine;
-  const preferredCli = resolvePreferredCliEngine(
-    workspace.settings,
-    agentStore.engines,
-  );
-  const isCli = isLocalCliEngine(activeEngine);
   const credMode = workspace.settings.agentCredentialMode || "reuse_local";
   const engineStatus = agentStore.activeEngineStatus;
   const isReady = Boolean(
     engineStatus?.installed && engineStatus?.authenticated,
   );
   const isRunning = Boolean(agentStore.runningTurn);
-  const streamViewport = useAgentStreamScroll(
-    agentStore.activeSessionId,
-    agentStore.runningTurn?.turnId,
-    agentStore.activeTurns.at(-1),
-  );
-  const sessions = isCli
-    ? (agentStore.sessionsByEngine[activeEngine] ?? [])
-    : [];
-
-  const handleSelectSkill = (skill: AgentSkillMeta) => {
-    setSelectedSkillId(skill.id);
-    if (promptInput.trimStart().startsWith("/")) {
-      const rest = promptInput.trimStart().replace(/^\/\S*\s*/, "");
-      setPromptInput(rest);
-    }
-  };
-
-  const handleSend = () => {
-    if (isRunning || !isCli) return;
-    const raw = promptInput.trim();
-    if (/^\/(login|auth)(\s|$)/i.test(raw)) {
-      setPromptInput("");
-      setSelectedSkillId(undefined);
-      void agentStore.startLogin(activeEngine);
-      return;
-    }
-    let skillId = selectedSkillId;
-    if (!skillId && raw.startsWith("/")) {
-      const token = raw.slice(1).split(/\s+/)[0]?.toLowerCase();
-      if (token) skillId = token;
-    }
-    const finalPrompt = raw || (skillId ? `/${skillId}` : "");
-    if (!finalPrompt) return;
-    void agentStore.sendTurn(finalPrompt, skillId);
-    setPromptInput("");
-    setSelectedSkillId(undefined);
-  };
+  const { probing, sessionLoad, loggingInEngine } = agentStore;
+  const probeFailed =
+    agentStore.probeFailed ||
+    Boolean(
+      activeEngine === "codex" &&
+      !probing &&
+      !isReady &&
+      engineStatus?.installed &&
+      engineStatus.errorMessage,
+    );
+  const loginActive = loggingInEngine === activeEngine;
+  const pending =
+    !loginActive &&
+    !isRunning &&
+    (probing ||
+      probeFailed ||
+      (isReady && (sessionLoad?.loading || sessionLoad?.failed)));
+  const sessions = agentStore.sessionsByEngine[activeEngine] ?? [];
 
   return (
     <aside
@@ -91,9 +53,8 @@ export function AgentCopilotPane({
     >
       <AiResizeHandle {...resize} />
       <AgentCopilotHeader
-        isCli={isCli}
+        engine={activeEngine}
         isRunning={isRunning}
-        credMode={credMode}
         sessions={sessions}
         activeSessionId={agentStore.activeSessionId}
         onSelectSession={(id) => void agentStore.selectSession(id)}
@@ -104,16 +65,14 @@ export function AgentCopilotPane({
         onClose={onClose}
       />
 
-      <AgentEngineSwitcher
-        activeEngine={activeEngine}
-        preferredCli={preferredCli}
-        engines={agentStore.engines}
-        onSelect={(eng) => void agentStore.setActiveEngine(eng)}
-      />
-
-      {!isCli ? (
-        <OmniAiSingleMailSection isDrawer={isDrawer} open={open} />
-      ) : !isReady ? (
+      {(pending || isReady) && (
+        <AgentConnection
+          key={"connection:" + workspace.activeProfileId + ":" + activeEngine}
+          ready={!pending}
+          probeFailed={probeFailed}
+        />
+      )}
+      {!pending && !isReady && (
         <FadeScroll
           className="ai-scroll"
           surface="--agent-pane-surface"
@@ -122,7 +81,7 @@ export function AgentCopilotPane({
           <AgentSetupGuideCard
             status={engineStatus}
             credentialMode={credMode}
-            loggingIn={agentStore.loggingInEngine === activeEngine}
+            loggingIn={loginActive}
             loginAuthUrl={agentStore.loginAuthUrl}
             probing={agentStore.probing}
             wbAuthMode={workspace.settings.agentCodebuddyAuthMode ?? "internal"}
@@ -136,54 +95,68 @@ export function AgentCopilotPane({
             onReprobe={() => void agentStore.refreshProbe()}
           />
         </FadeScroll>
-      ) : (
-        <>
-          <AgentKnowledgeBanner
-            scan={agentStore.kbScan}
-            onPick={() => void agentStore.pickKnowledgeDir()}
-            onClear={() => void agentStore.clearKnowledgeDir()}
-          />
-          <FadeScroll
-            className="ai-scroll"
-            surface="--agent-pane-surface"
-            label={t("agentCopilot.paneTitle")}
-            viewportProps={streamViewport}
-          >
-            <AgentTurnList
-              turns={agentStore.activeTurns}
-              pendingPermissions={agentStore.pendingPermissions}
-              onResolvePermission={(id, dec) =>
-                void agentStore.resolvePermission(id, dec)
-              }
-              onOpenDraft={(id) => composeStore.openSavedDraft(id)}
-              onFocusApproval={(id) => mcpStore.setFocusedApprovalId(id)}
-              onQuickPrompt={(prompt, skillId) => {
-                if (!isRunning) void agentStore.sendTurn(prompt, skillId);
-              }}
-            />
-          </FadeScroll>
-          <AgentComposerBox
-            skills={agentStore.kbScan.skills}
-            promptInput={promptInput}
-            selectedSkillId={selectedSkillId}
-            selectedModel={getSelectedEngineModel(
-              workspace.settings,
-              activeEngine,
-            )}
-            defaultModel={engineStatus?.defaultModel}
-            models={engineStatus?.models}
-            isRunning={isRunning}
-            onChangePrompt={setPromptInput}
-            onSelectSkill={handleSelectSkill}
-            onClearSkill={() => setSelectedSkillId(undefined)}
-            onChangeModel={(m) =>
-              void agentStore.setEngineModel(activeEngine, m)
-            }
-            onSend={handleSend}
-            onInterrupt={() => void agentStore.cancelActiveTurn()}
-          />
-        </>
       )}
+      <ChatDraft
+        key={"draft:" + workspace.activeProfileId + ":" + activeEngine}
+        visible={!pending && isReady}
+      />
     </aside>
+  );
+}
+
+// 重新探测期间暂时收起对话，保留当前引擎中各会话的输入。
+function ChatDraft({ visible }: { visible: boolean }) {
+  const composer = useComposer();
+  return visible ? <ActiveChat composer={composer} /> : null;
+}
+
+function ActiveChat({
+  composer,
+}: {
+  composer: ReturnType<typeof useComposer>;
+}) {
+  const { t } = useI18n();
+  const { workspace, agentStore, composeStore, mcpStore } = useApp();
+  const activeEngine = agentStore.activeEngine;
+  const engineStatus = agentStore.activeEngineStatus;
+  const isRunning = Boolean(agentStore.runningTurn);
+  const streamViewport = useAgentStreamScroll(
+    agentStore.activeSessionId,
+    agentStore.runningTurn?.turnId,
+    agentStore.activeTurns.at(-1),
+  );
+  return (
+    <>
+      <FadeScroll
+        className="ai-scroll"
+        surface="--agent-pane-surface"
+        label={t("agentCopilot.paneTitle")}
+        viewportProps={streamViewport}
+      >
+        <AgentTurnList
+          turns={agentStore.activeTurns}
+          pendingPermissions={agentStore.pendingPermissions}
+          onResolvePermission={(id, dec) =>
+            void agentStore.resolvePermission(id, dec)
+          }
+          onOpenDraft={(id) => composeStore.openSavedDraft(id)}
+          onFocusApproval={(id) => mcpStore.setFocusedApprovalId(id)}
+          onQuickPrompt={(prompt, skillId) => {
+            if (!isRunning && !agentStore.maintaining)
+              void composer.sendWithReferences(prompt, skillId);
+          }}
+        />
+      </FadeScroll>
+      <AgentComposerBox
+        skills={agentStore.kbScan.skills}
+        key={workspace.activeProfileId + activeEngine + agentStore.kbScan.dir}
+        composer={composer}
+        defaultModel={engineStatus?.defaultModel}
+        models={engineStatus?.models}
+        isRunning={isRunning}
+        onChangeModel={(m) => void agentStore.setEngineModel(activeEngine, m)}
+        onInterrupt={() => void agentStore.cancelActiveTurn()}
+      />
+    </>
   );
 }

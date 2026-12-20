@@ -1,14 +1,16 @@
+import { useApp } from "../../state/AppContext";
+import { CustomSelect } from "../common/CustomSelect";
+import { Button } from "../ui/button";
 import { useI18n } from "../../i18n";
-import type { AgentSession } from "../../types/agent";
-import type { AgentCredentialMode } from "../../types/settings";
+import { engineDisplayLabel } from "../../state/agentTurnMerge";
+import type { AgentSession, LocalCliEngineId } from "../../types/agent";
 import { Icon } from "../common/Icon";
 import { Tooltip } from "../common/Tooltip";
 import { AgentSessionPopover } from "./AgentSessionPopover";
 
 export function AgentCopilotHeader({
-  isCli,
+  engine,
   isRunning = false,
-  credMode,
   sessions,
   activeSessionId,
   onSelectSession,
@@ -16,9 +18,8 @@ export function AgentCopilotHeader({
   onOpenSettings,
   onClose,
 }: {
-  isCli: boolean;
+  engine: LocalCliEngineId;
   isRunning?: boolean;
-  credMode: AgentCredentialMode;
   sessions: AgentSession[];
   activeSessionId: string;
   onSelectSession: (id: string) => void;
@@ -27,77 +28,72 @@ export function AgentCopilotHeader({
   onClose: () => void;
 }) {
   const { t } = useI18n();
-  const credFull = t(
-    credMode === "isolated"
-      ? "agentCopilot.credIsolatedBadge"
-      : "agentCopilot.credReuseBadge",
-  );
-  const credShort = t(
-    credMode === "isolated"
-      ? "agentCopilot.credIsolatedShort"
-      : "agentCopilot.credReuseShort",
-  );
+  const { agentStore } = useApp();
+  const locked = isRunning || agentStore.maintaining || agentStore.probing;
+  const sessionLocked = locked || agentStore.sessionLoad?.loading;
+  const engines = agentStore.engines.length
+    ? agentStore.engines
+    : [{ id: engine }];
 
   return (
     <div className="ai-header agent-copilot-header">
       <div className="agent-header-meta">
-        <span
-          className="topbar-mcp-live-dot"
-          data-busy={isRunning ? "true" : "false"}
-          aria-hidden="true"
+        <CustomSelect
+          compact
+          value={engine}
+          ariaLabel={t("codexUi.select")}
+          disabled={locked}
+          options={engines.map(({ id }) => ({
+            value: id,
+            label: engineDisplayLabel(id),
+          }))}
+          onChange={(value) =>
+            void agentStore.setDefaultCliEngine(value as LocalCliEngineId)
+          }
         />
-        <span className="ai-title truncate">{t("agentCopilot.paneTitle")}</span>
-        {isCli && (
-          <Tooltip label={credFull}>
-            <span className="agent-cred-badge" data-mode={credMode}>
-              <Icon name="shield" size={10} />
-              <span className="agent-cred-full">{credFull}</span>
-              <span className="agent-cred-short">{credShort}</span>
-            </span>
-          </Tooltip>
-        )}
       </div>
 
       <div className="agent-header-actions">
-        {isCli && (
-          <>
-            <AgentSessionPopover
-              sessions={sessions}
-              activeSessionId={activeSessionId}
-              onSelectSession={onSelectSession}
-              onNewSession={onNewSession}
-            />
-            <Tooltip label={t("agentCopilot.newSessionBtn")}>
-              <button
-                type="button"
-                className="btn-icon agent-hdr-icon-btn"
-                aria-label={t("agentCopilot.newSessionBtn")}
-                onClick={onNewSession}
-              >
-                <Icon name="plus" size={13} />
-              </button>
-            </Tooltip>
-          </>
-        )}
-        <Tooltip label={t("ai.settingsTip")}>
-          <button
-            type="button"
-            className="btn-icon agent-hdr-icon-btn"
-            aria-label={t("ai.settingsTip")}
-            onClick={onOpenSettings}
-          >
-            <Icon name="sliders" size={13} />
-          </button>
-        </Tooltip>
+        <div className="agent-header-tools">
+          <AgentSessionPopover
+            locked={sessionLocked}
+            loading={agentStore.probing || agentStore.sessionLoad?.loading}
+            manageSession={agentStore.manageSession}
+            sessions={sessions}
+            activeSessionId={activeSessionId}
+            onSelectSession={onSelectSession}
+          />
+          <Tooltip label={t("agentCopilot.newSessionBtn")}>
+            <Button
+              variant="iconCompact"
+              className="agent-hdr-icon-btn"
+              aria-label={t("agentCopilot.newSessionBtn")}
+              disabled={sessionLocked}
+              onClick={onNewSession}
+            >
+              <Icon name="plus" size={18} />
+            </Button>
+          </Tooltip>
+          <Tooltip label={t("ai.settingsTip")}>
+            <Button
+              variant="iconCompact"
+              className="agent-hdr-icon-btn"
+              aria-label={t("ai.settingsTip")}
+              onClick={onOpenSettings}
+            >
+              <Icon name="adjustments" size={18} />
+            </Button>
+          </Tooltip>
+        </div>
         <Tooltip label={t("agentCopilot.closeAria")} shortcut="Esc">
-          <button
-            type="button"
-            className="btn-icon agent-hdr-icon-btn"
+          <Button
+            variant="iconCompact"
+            className="agent-hdr-icon-btn agent-collapse-btn"
             aria-label={t("agentCopilot.closeAria")}
             onClick={onClose}
           >
-            <Icon name="x" size={13} />
-          </button>
+            <Icon name="collapseRight" size={20} />
+          </Button>
         </Tooltip>
       </div>
     </div>

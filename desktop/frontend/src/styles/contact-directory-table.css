@@ -45,8 +45,10 @@
 }
 
 .contacts-table-row {
+  height: 58px;
+  box-sizing: border-box;
   padding: 9px 12px;
-  border-radius: 10px;
+  border-radius: var(--corner-10);
   border: 1px solid var(--border-default);
   background: var(--bg-card);
   cursor: pointer;

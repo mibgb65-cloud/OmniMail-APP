@@ -1,0 +1,82 @@
+.agent-session-context-menu {
+  position: fixed;
+  z-index: 131;
+  display: grid;
+  gap: 2px;
+  max-height: min(360px, calc(100vh - 24px));
+  overflow-y: auto;
+  padding: 6px;
+  border: 1px solid var(--border-popover);
+  border-radius: var(--corner-12);
+  background: var(--bg-popover);
+  box-shadow: var(--shadow-popover);
+}
+.agent-session-menuitem {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 36px;
+  padding: 7px 10px;
+  border-radius: var(--corner-8);
+  color: var(--text-body);
+  text-align: left;
+  font-size: var(--ui-text-md);
+}
+.agent-session-menuitem > svg {
+  flex: none;
+}
+.agent-session-menuitem:hover:not(:disabled),
+.agent-session-menuitem:focus-visible {
+  background: var(--bg-popover-hover);
+  color: var(--text-ink);
+  box-shadow: none;
+}
+.agent-session-menuitem.is-danger {
+  margin-top: 5px;
+  border-top: 1px solid var(--border-default);
+  border-radius: 0 0 var(--corner-8) var(--corner-8);
+  color: var(--status-danger);
+}
+.agent-session-menuitem.is-danger:is(:hover, :focus-visible) {
+  color: var(--status-danger);
+  background: var(--status-danger-bg);
+}
+.agent-session-menu-working {
+  padding: 10px;
+  color: var(--text-secondary);
+  font-size: var(--ui-text-sm);
+}
+.agent-session-edit {
+  display: grid;
+  gap: 16px;
+  padding: 12px 10px 7px;
+}
+.agent-session-edit h3 {
+  margin: 0;
+  font-size: var(--ui-text-lg);
+  font-weight: 600;
+}
+.agent-session-edit p {
+  margin: 0;
+  font-size: var(--ui-text-md);
+  line-height: 1.6;
+  color: var(--text-secondary);
+}
+.agent-session-edit-label {
+  display: grid;
+  gap: 8px;
+  color: var(--text-secondary);
+  font-size: var(--ui-text-sm);
+}
+.agent-session-edit-subject {
+  color: var(--text-ink);
+  font-size: var(--ui-text-md);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.agent-session-edit-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 7px;
+  margin-top: 4px;
+}

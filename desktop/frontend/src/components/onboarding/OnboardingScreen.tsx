@@ -1,3 +1,4 @@
+import { Button } from "../ui/button";
 import { useEffect, useRef, useState } from "react";
 import { useI18n } from "../../i18n";
 import { useApp } from "../../state/AppContext";
@@ -30,7 +31,6 @@ export function OnboardingScreen() {
 
   const dataDir = desktopBridge.storage.dataDir;
   const curVersion = formatVersionTag(updateStore.buildInfo.version);
-  const isLight = workspace.settings.theme === "light";
   const openDoc = (doc: "terms" | "privacy") =>
     workspace.setOverlay({ type: "legal-doc", doc });
 
@@ -89,23 +89,9 @@ export function OnboardingScreen() {
           </div>
         </div>
         <div className="row">
-          <button
-            type="button"
-            className="btn btn-secondary btn-sm"
-            onClick={workspace.toggleTheme}
-          >
-            <Icon name={isLight ? "moon" : "sun"} size={14} />
-            {isLight
-              ? t("onboarding.switchToDark")
-              : t("onboarding.switchToLight")}
-          </button>
-          <button
-            type="button"
-            className="btn btn-ghost btn-sm"
-            onClick={handleDirectEnter}
-          >
+          <Button variant="ghost" size="sm" onClick={handleDirectEnter}>
             {t("onboarding.saveAndEnter")}
-          </button>
+          </Button>
           <WindowControls />
         </div>
       </div>
@@ -138,27 +124,25 @@ export function OnboardingScreen() {
               ariaLabel={t("onboarding.agreeLegalAria")}
             >
               {t("onboarding.readAndAgreePrefix")}
-              <button
-                type="button"
+              <Button
+                variant="plain"
                 className="onboarding-legal-link"
                 onClick={() => openDoc("terms")}
               >
                 {t("onboarding.termsLink")}
-              </button>
+              </Button>
               {t("onboarding.legalAndConj")}
-              <button
-                type="button"
+              <Button
+                variant="plain"
                 className="onboarding-legal-link"
                 onClick={() => openDoc("privacy")}
               >
                 {t("onboarding.privacyLink")}
-              </button>
+              </Button>
             </Checkbox>
           </div>
 
-          <button
-            type="button"
-            className="btn btn-primary"
+          <Button
             style={{ height: 42, fontSize: 14 }}
             disabled={!agreedLegal}
             onClick={() =>
@@ -169,12 +153,12 @@ export function OnboardingScreen() {
           >
             <Icon name="plus" size={16} />
             {t("onboarding.addFirstMailboxBtn")}
-          </button>
+          </Button>
 
           <div className="row-between onboarding-card-footer">
-            <button
-              type="button"
-              className="btn btn-ghost btn-sm"
+            <Button
+              variant="ghost"
+              size="sm"
               disabled={!agreedLegal}
               onClick={() =>
                 void commitAndRun(() =>
@@ -183,7 +167,7 @@ export function OnboardingScreen() {
               }
             >
               {t("onboarding.manualImapDirectBtn")}
-            </button>
+            </Button>
             <span className="text-xs text-muted onboarding-version-badge">
               {t("onboarding.versionEncryptedBadge", { version: curVersion })}
             </span>

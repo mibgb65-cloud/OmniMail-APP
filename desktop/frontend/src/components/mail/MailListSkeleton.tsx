@@ -1,3 +1,4 @@
+import { Skeleton } from "../ui/skeleton";
 import type { CSSProperties } from "react";
 import { useI18n } from "../../i18n";
 
@@ -22,14 +23,8 @@ export function MailListSkeleton({ compact }: { compact: boolean }) {
     >
       {!compact && (
         <div className="list-group-head" aria-hidden="true">
-          <span
-            className="omni-shimmer-bar"
-            style={{ width: 92, height: 11 }}
-          />
-          <span
-            className="omni-shimmer-bar"
-            style={{ width: 54, height: 11 }}
-          />
+          <Skeleton style={{ width: 92, height: 11 }} />
+          <Skeleton style={{ width: 54, height: 11 }} />
         </div>
       )}
       {SKELETON_ROWS.map((row, idx) => (
@@ -41,35 +36,23 @@ export function MailListSkeleton({ compact }: { compact: boolean }) {
         >
           <div className="mail-card-top">
             <div className="mail-card-sender">
-              <span className="mail-skel-dot omni-shimmer-bar" />
-              <span
-                className="omni-shimmer-bar"
-                style={{ width: row.sender, height: 13 }}
-              />
+              <Skeleton className="mail-skel-dot" />
+              <Skeleton style={{ width: row.sender, height: 13 }} />
             </div>
-            <span
-              className="omni-shimmer-bar"
-              style={{ width: 36, height: 11 }}
-            />
+            <Skeleton style={{ width: 36, height: 11 }} />
           </div>
           <div className="mail-skel-line-row">
-            <span
-              className="omni-shimmer-bar"
-              style={{ width: row.subject, height: 13 }}
-            />
+            <Skeleton style={{ width: row.subject, height: 13 }} />
           </div>
           {!compact && (
             <div className="mail-skel-line-row">
-              <span
-                className="omni-shimmer-bar"
-                style={{ width: row.snippet, height: 12 }}
-              />
+              <Skeleton style={{ width: row.snippet, height: 12 }} />
             </div>
           )}
           <div className="mail-card-bottom">
-            <span className="mail-skel-pill omni-shimmer-bar" />
-            <span
-              className="mail-skel-badge omni-shimmer-bar"
+            <Skeleton className="mail-skel-pill" />
+            <Skeleton
+              className="mail-skel-badge"
               style={{ width: row.badge }}
             />
           </div>

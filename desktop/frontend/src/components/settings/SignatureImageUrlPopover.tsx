@@ -1,3 +1,6 @@
+import { Button } from "../ui/button";
+import { Input } from "../ui/input";
+import { Label } from "../ui/label";
 import { useState } from "react";
 import { useI18n } from "../../i18n";
 
@@ -26,11 +29,11 @@ export function SignatureImageUrlPopover({
 
   return (
     <div className="compose-link-popover sig-img-popover">
-      <label className="text-xs text-muted">
+      <Label className="text-xs text-muted">
         {t("settings.signatureImageUrlPrompt")}
-        <input
+        <Input
           type="url"
-          className="input"
+
           style={{ marginTop: 4 }}
           value={imgUrl}
           placeholder={t("settings.signatureImageUrlPlaceholder")}
@@ -47,23 +50,15 @@ export function SignatureImageUrlPopover({
             }
           }}
         />
-      </label>
+      </Label>
       {imgErr && <div className="text-xs text-danger">{imgErr}</div>}
       <div className="row" style={{ justifyContent: "flex-end", gap: 6 }}>
-        <button
-          type="button"
-          className="btn btn-ghost btn-sm"
-          onClick={onClose}
-        >
+        <Button variant="ghost" size="sm" onClick={onClose}>
           {t("common.cancel")}
-        </button>
-        <button
-          type="button"
-          className="btn btn-primary btn-sm"
-          onClick={confirmImage}
-        >
+        </Button>
+        <Button size="sm" onClick={confirmImage}>
           {t("settings.signatureImageConfirmBtn")}
-        </button>
+        </Button>
       </div>
     </div>
   );

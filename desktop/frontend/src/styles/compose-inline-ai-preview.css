@@ -56,7 +56,7 @@
   min-width: 210px;
   height: 32px;
   padding: 0 5px 0 10px;
-  border-radius: 8px;
+  border-radius: var(--corner-8);
   border: 1px solid var(--border-strong);
   background: var(--bg-card);
   display: flex;
@@ -124,7 +124,7 @@
 .cia-send-prompt-btn {
   width: 24px;
   height: 24px;
-  border-radius: 6px;
+  border-radius: var(--corner-6);
   background: var(--brand-ai);
   color: #ffffff;
   display: inline-flex;
@@ -140,7 +140,7 @@
 
 .cia-preview-shell {
   padding: 1.5px;
-  border-radius: 11.5px;
+  border-radius: 11var (--corner-5);
   background: var(--border-default);
   transition:
     background 260ms var(--ease-standard),

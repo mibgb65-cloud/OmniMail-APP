@@ -1,3 +1,4 @@
+import { Button } from "../ui/button";
 import { t, useI18n, zhCN } from "../../i18n";
 import {
   formatFileBytes,
@@ -76,8 +77,8 @@ export function ComposeAttachmentsBar() {
                     : `${att.name}（${att.sizeText}）`}
                 </span>
                 {att.status === "failed" && (
-                  <button
-                    type="button"
+                  <Button
+                    variant="plain"
                     style={{ textDecoration: "underline", fontWeight: 600 }}
                     onClick={() =>
                       composeStore.updateDraft({
@@ -96,10 +97,10 @@ export function ComposeAttachmentsBar() {
                     }
                   >
                     {tr("compose.compressAndRetry")}
-                  </button>
+                  </Button>
                 )}
-                <button
-                  type="button"
+                <Button
+                  variant="plain"
                   aria-label={tr("compose.removeAttachmentAria", {
                     name: att.name,
                   })}
@@ -112,7 +113,7 @@ export function ComposeAttachmentsBar() {
                   }
                 >
                   <Icon name="x" size={12} />
-                </button>
+                </Button>
               </div>
             </Tooltip>
           );

@@ -86,9 +86,9 @@ func (s *ProfileService) GetAppSettings() (config.AppSettings, error) {
 	return s.mgr.GetAppSettings()
 }
 
-func (s *ProfileService) UpdateAppSettings(patch config.AppSettingsPatch) (config.AppSettings, error) {
+func (s *ProfileService) UpdateAppSettings(profileID string, patch config.AppSettingsPatch) (config.AppSettings, error) {
 	if patch.AiProvider != nil || patch.AiModel != nil || patch.AiBaseURL != nil {
 		return config.AppSettings{}, apperr.New(apperr.CodeInvalidInput, "请通过 AI 服务配置保存端点和模型")
 	}
-	return s.mgr.UpdateAppSettings(patch)
+	return s.mgr.UpdateAppSettingsForProfile(profileID, patch)
 }

@@ -1,4 +1,5 @@
 import {
+  AdjustmentsHorizontalIcon,
   AdjustmentsVerticalIcon,
   ArchiveBoxIcon,
   ArrowDownTrayIcon,
@@ -11,6 +12,9 @@ import {
   ArrowUturnLeftIcon,
   ArrowUturnRightIcon,
   ArrowsRightLeftIcon,
+  ArrowsPointingInIcon,
+  ArrowsPointingOutIcon,
+  AtSymbolIcon,
   Bars3Icon,
   BellIcon,
   BoltIcon,
@@ -37,6 +41,7 @@ import {
   EyeIcon,
   EyeSlashIcon,
   FolderIcon,
+  FolderOpenIcon,
   FunnelIcon,
   GlobeAltIcon,
   InboxIcon,
@@ -61,9 +66,11 @@ import {
   ShieldExclamationIcon,
   SignalSlashIcon,
   SparklesIcon,
+  Square3Stack3DIcon,
   StarIcon,
   StopIcon,
   SunIcon,
+  TableCellsIcon,
   TagIcon,
   TrashIcon,
   UsersIcon,
@@ -72,12 +79,20 @@ import {
 } from "@heroicons/react/24/outline";
 
 import { CheckCheckIcon } from "./CheckCheckIcon.ts";
+import { CollapseRightIcon, HistoryIcon, SidebarIcon } from "./PanelIcons.ts";
 import { PlugIcon } from "./PlugIcon.ts";
 // 语义名称供应用复用；组件对应设计稿里的 heroicons:<name> 图层。
 export const appIcons = {
   inbox: InboxIcon,
+  atSymbol: AtSymbolIcon,
   star: StarIcon,
   clock: ClockIcon,
+  history: HistoryIcon,
+  adjustments: AdjustmentsHorizontalIcon,
+  sidebar: SidebarIcon,
+  maximize: ArrowsPointingOutIcon,
+  minimize: ArrowsPointingInIcon,
+  collapseRight: CollapseRightIcon,
   send: PaperAirplaneIcon,
   file: DocumentIcon,
   documentText: DocumentTextIcon,
@@ -88,6 +103,7 @@ export const appIcons = {
   pencil: PencilIcon,
   search: MagnifyingGlassIcon,
   sun: SunIcon,
+  tableCells: TableCellsIcon,
   moon: MoonIcon,
   settings: Cog6ToothIcon,
   globe: GlobeAltIcon,
@@ -132,6 +148,8 @@ export const appIcons = {
   printer: PrinterIcon,
   code: CodeBracketIcon,
   folder: FolderIcon,
+  folderOpen: FolderOpenIcon,
+  workspace: Square3Stack3DIcon,
   mail: EnvelopeIcon,
   mapPin: MapPinIcon,
   zap: BoltIcon,

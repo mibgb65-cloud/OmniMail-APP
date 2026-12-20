@@ -1,0 +1,107 @@
+.sidebar-popup {
+  position: fixed;
+  z-index: 85;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px;
+  background: var(--bg-popover);
+  color: var(--text-ink);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border-popover);
+  box-shadow: var(--shadow-popover), var(--shadow-card);
+  transform-origin: bottom center;
+  --sidebar-popup-enter: translateY(4px);
+  animation: sidebar-popup-appear var(--dur-fast) var(--ease-enter);
+}
+/* 让鼠标可以穿过入口与浮层之间的 6px 间距。 */
+.sidebar-popup::before {
+  content: "";
+  position: absolute;
+  inset: 100% 0 auto;
+  height: 8px;
+}
+.sidebar-popup[data-side="bottom"] {
+  transform-origin: top center;
+  --sidebar-popup-enter: translateY(-4px);
+}
+.sidebar-popup[data-side="bottom"]::before {
+  inset: auto 0 100%;
+}
+.sidebar-popup[data-side="right"] {
+  transform-origin: bottom left;
+  --sidebar-popup-enter: translateX(-4px);
+}
+.sidebar-popup[data-side="right"]::before {
+  inset: auto 100% 0 auto;
+  width: 8px;
+  height: 36px;
+}
+.space-popup-list {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.space-popup {
+  padding: 6px;
+  border-radius: 16px;
+}
+.space-popup .space-option {
+  flex: none;
+  gap: 11px;
+  padding: 7px 11px;
+  border-radius: 10px;
+  color: var(--text-ink);
+  background: transparent;
+  font-weight: 450;
+  line-height: 1.4;
+}
+.space-popup .space-option:hover:enabled,
+.space-popup .space-option:focus-visible {
+  background: var(--control-hover);
+  color: var(--text-ink);
+}
+.space-popup .space-option svg {
+  color: var(--text-secondary);
+}
+.space-identity {
+  display: grid;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+.space-identity .truncate {
+  font-weight: 550;
+}
+.space-identity small,
+.space-menu-actions kbd {
+  color: var(--text-muted);
+  font: 400 var(--ui-text-sm)/1.3 var(--font-sans);
+}
+.space-menu-actions {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  gap: 1px;
+}
+.space-menu-actions kbd {
+  margin-left: auto;
+}
+@keyframes sidebar-popup-appear {
+  from {
+    opacity: 0;
+    transform: var(--sidebar-popup-enter) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sidebar-popup {
+    animation: none;
+  }
+}

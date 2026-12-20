@@ -1,19 +1,12 @@
+import { Button } from "../ui/button";
 import { useEffect, useState } from "react";
 import { useI18n } from "../../i18n";
 import { useApp } from "../../state/AppContext";
 import { useValuePresence } from "../../state/usePresence";
 import { Icon } from "../common/Icon";
 
-export function formatApprovalCountdown(
-  expiresAt: number,
-  nowMs: number,
-): { expired: boolean; clock: string } {
-  const diffSec = Math.max(0, Math.floor((expiresAt - nowMs) / 1000));
-  if (diffSec <= 0) return { expired: true, clock: "00:00" };
-  const mins = String(Math.floor(diffSec / 60)).padStart(2, "0");
-  const secs = String(diffSec % 60).padStart(2, "0");
-  return { expired: false, clock: `${mins}:${secs}` };
-}
+import { formatApprovalCountdown } from "./approvalCountdown";
+export { formatApprovalCountdown };
 
 export function McpSendApprovalDock() {
   const { mcpStore, composeStore, connectStore } = useApp();
@@ -94,25 +87,25 @@ export function McpSendApprovalDock() {
         <div className="row" style={{ gap: 6 }}>
           {approvals.length > 1 && (
             <div className="mcp-approval-pager">
-              <button
-                type="button"
+              <Button
+                variant="plain"
                 className="mcp-pager-btn"
                 aria-label={t("mcp.dockPrevAria")}
                 onClick={() => stepPage(-1)}
               >
                 <Icon name="chevronLeft" size={12} />
-              </button>
+              </Button>
               <span className="mcp-pager-count">
                 {activeIdx + 1} / {approvals.length}
               </span>
-              <button
-                type="button"
+              <Button
+                variant="plain"
                 className="mcp-pager-btn"
                 aria-label={t("mcp.dockNextAria")}
                 onClick={() => stepPage(1)}
               >
                 <Icon name="chevronRight" size={12} />
-              </button>
+              </Button>
             </div>
           )}
           <span
@@ -162,8 +155,8 @@ export function McpSendApprovalDock() {
       </div>
 
       <div className="mcp-approval-actions">
-        <button
-          type="button"
+        <Button
+          variant="plain"
           className="mcp-dock-btn is-reject"
           disabled={busy}
           onClick={() =>
@@ -171,10 +164,10 @@ export function McpSendApprovalDock() {
           }
         >
           {t("mcp.dockRejectBtn")}
-        </button>
+        </Button>
         <div className="row" style={{ gap: 8 }}>
-          <button
-            type="button"
+          <Button
+            variant="plain"
             className="mcp-dock-btn is-secondary"
             disabled={busy || countdown.expired}
             onClick={() =>
@@ -182,9 +175,9 @@ export function McpSendApprovalDock() {
             }
           >
             {t("mcp.dockEditInComposeBtn")}
-          </button>
-          <button
-            type="button"
+          </Button>
+          <Button
+            variant="plain"
             className="mcp-dock-btn is-approve"
             disabled={busy || countdown.expired}
             onClick={() =>
@@ -192,7 +185,7 @@ export function McpSendApprovalDock() {
             }
           >
             {t("mcp.dockApproveBtn")}
-          </button>
+          </Button>
         </div>
       </div>
     </aside>

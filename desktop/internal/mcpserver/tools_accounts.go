@@ -13,6 +13,14 @@ import (
 )
 
 func resolveAllowedRegularAccounts(gctx *GuardContext) ([]accounts.EmailAccountDTO, map[string]accounts.EmailAccountDTO, error) {
+	return resolveAccounts(gctx, true)
+}
+
+func resolveReadableAccounts(gctx *GuardContext) ([]accounts.EmailAccountDTO, map[string]accounts.EmailAccountDTO, error) {
+	return resolveAccounts(gctx, !internalAgentRead(gctx))
+}
+
+func resolveAccounts(gctx *GuardContext, regularOnly bool) ([]accounts.EmailAccountDTO, map[string]accounts.EmailAccountDTO, error) {
 	all, err := accounts.List(gctx.Session.DB, gctx.Session.Vault)
 	if err != nil {
 		return nil, nil, err
@@ -20,7 +28,7 @@ func resolveAllowedRegularAccounts(gctx *GuardContext) ([]accounts.EmailAccountD
 	allowedMap := make(map[string]accounts.EmailAccountDTO)
 	out := make([]accounts.EmailAccountDTO, 0, len(all))
 	for _, a := range all {
-		if !isRegularMailAccount(a.Provider, a.Email) || !clientAllowsAccount(gctx.Client, a.ID) {
+		if (regularOnly && !isRegularMailAccount(a.Provider, a.Email)) || !clientAllowsAccount(gctx.Client, a.ID) {
 			continue
 		}
 		allowedMap[a.ID] = a
@@ -30,7 +38,7 @@ func resolveAllowedRegularAccounts(gctx *GuardContext) ([]accounts.EmailAccountD
 }
 
 func (m *Manager) toolListAccounts(gctx *GuardContext, _ json.RawMessage) (toolOutcome, error) {
-	list, _, err := resolveAllowedRegularAccounts(gctx)
+	list, _, err := resolveReadableAccounts(gctx)
 	if err != nil {
 		return toolOutcome{}, err
 	}
@@ -57,7 +65,7 @@ func (m *Manager) toolListFolders(gctx *GuardContext, raw json.RawMessage) (tool
 		AccountID string `json:"accountId"`
 	}
 	_ = json.Unmarshal(raw, &in)
-	list, allowedMap, err := resolveAllowedRegularAccounts(gctx)
+	list, allowedMap, err := resolveReadableAccounts(gctx)
 	if err != nil {
 		return toolOutcome{}, err
 	}
@@ -83,11 +91,19 @@ func (m *Manager) toolListFolders(gctx *GuardContext, raw json.RawMessage) (tool
 }
 
 func classifyMessageByID(db *sql.DB, msgID string) ai.SensitiveClassification {
+	return classifyStoredMessage(db, msgID, false)
+}
+
+func classifyStoredMessage(db *sql.DB, msgID string, allFolders bool) ai.SensitiveClassification {
 	var folder, subj, body, snippet, headers, secJ string
 	var blocked int
 	if db.QueryRow(`SELECT folder, subject, body_text, snippet, raw_headers, security_json, ai_blocked FROM messages WHERE id = ?`,
 		msgID).Scan(&folder, &subj, &body, &snippet, &headers, &secJ, &blocked) != nil {
 		return ai.SensitiveClassification{Tier: ai.SensitiveHard, Reason: "无法确认邮件的敏感状态"}
+	}
+	// 文件夹只决定业务归类，账户凭据与显式禁读标记仍由内容守卫识别。
+	if allFolders {
+		folder = ""
 	}
 	return ai.ClassifySensitiveMail(folder, subj, body, snippet, headers, secJ, blocked != 0)
 }

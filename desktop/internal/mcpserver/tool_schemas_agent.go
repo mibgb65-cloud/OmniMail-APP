@@ -68,13 +68,15 @@ func buildExtendedToolCatalog() []mcpToolSchema {
 		},
 		{
 			Name:        "list_calendar_events",
-			Description: "查询最多 62 天窗口内的本地日程与会议冲突状态（conflict）",
+			Description: "查询本地日程、待办完成时间和会议冲突。用 nextCursor 续读。外部客户端单次日期范围最多 62 天。",
 			InputSchema: objSchema(map[string]any{
 				"startAtMs": intProp("窗口起始 Unix 毫秒时间戳"),
 				"endAtMs":   intProp("窗口结束 Unix 毫秒时间戳"),
 				"startDate": strProp("可选起始日期 YYYY-MM-DD 或 RFC3339"),
 				"endDate":   strProp("可选结束日期 YYYY-MM-DD 或 RFC3339"),
 				"accountId": strProp("可选筛选特定邮箱账号 ID"),
+				"cursor":    strProp("上页的 nextCursor，保持原查询条件"),
+				"pageSize":  intProp("指定时为 1~100 项"),
 			}),
 			Annotations: readOnlyToolAnnotations(),
 		},

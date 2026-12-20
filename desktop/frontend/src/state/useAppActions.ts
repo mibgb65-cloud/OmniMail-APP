@@ -117,7 +117,6 @@ export function useAppActions(
         return;
       }
       workspace.setLeftNavOpen(false);
-      aiStore.setAiOpen(true);
       if (aiStore.isSensitiveBlocked(cur)) {
         return;
       }

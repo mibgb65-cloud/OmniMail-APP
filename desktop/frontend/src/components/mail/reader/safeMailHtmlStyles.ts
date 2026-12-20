@@ -15,15 +15,25 @@ export const SHADOW_BASE_CSS = `
   transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease, padding 160ms ease;
 }
 img { max-width: 100%; height: auto; border-radius: 6px; }
+.omnimail-content-image img { min-width: 0 !important; max-width: 100% !important; height: auto !important; }
 img[data-zoomable="true"] {
   cursor: zoom-in;
-  transition: outline-color 140ms ease, box-shadow 140ms ease, transform 140ms ease;
-  outline: 2px solid transparent;
-  outline-offset: 2px;
+  vertical-align: middle;
+  transition: box-shadow 140ms ease;
 }
 img[data-zoomable="true"]:hover {
-  outline-color: rgba(59, 130, 246, 0.58);
-  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.14);
+  box-shadow: 0 0 0 1px rgba(100, 116, 139, .26), 0 2px 8px rgba(15, 23, 42, .08);
+}
+.mail-html-inner .omnimail-content-image {
+  display: block !important;
+  box-sizing: border-box !important;
+  max-width: 100% !important;
+  padding: 16px 10px !important;
+  line-height: 0;
+}
+p[data-omnimail-image-block] {
+  margin-block: 0 !important;
+  padding-block: 0 !important;
 }
 .omnimail-img-fallback {
   display: inline-flex;

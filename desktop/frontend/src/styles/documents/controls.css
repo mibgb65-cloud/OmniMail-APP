@@ -1,0 +1,158 @@
+.doc-toolbar,
+.doc-find,
+.doc-controls,
+.doc-status,
+.doc-mode,
+.doc-truncated {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.doc-toolbar,
+.doc-status {
+  background: var(--bg-card);
+  padding: 8px 16px;
+  gap: 18px;
+  justify-content: space-between;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+.doc-toolbar {
+  border-bottom: 1px solid var(--border-default);
+}
+.doc-controls {
+  gap: 3px;
+  white-space: nowrap;
+}
+.doc-toolbar .icon-btn,
+.doc-header .icon-btn {
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+}
+.doc-find {
+  flex: 1;
+  max-width: 330px;
+  min-width: 0;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-sm);
+  padding: 0 5px 0 10px;
+  gap: 4px;
+  height: 32px;
+}
+.doc-find:focus-within,
+.doc-page-number:focus-visible {
+  border-color: var(--brand-accent);
+  box-shadow: 0 0 0 3px var(--focus-ring);
+}
+.doc-find input,
+.doc-page-number {
+  color: var(--text-ink);
+  font-size: 13px;
+  min-width: 0;
+  outline: none;
+  background: transparent;
+  line-height: 1.5;
+}
+.doc-find input {
+  flex: 1;
+  border: 0;
+  padding: 2px;
+}
+.doc-find .icon-btn {
+  width: 23px;
+  height: 24px;
+}
+.doc-counter {
+  color: var(--text-muted);
+  font-size: 11px;
+  white-space: nowrap;
+}
+.doc-scale,
+.doc-page-number {
+  font-weight: 550;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  width: 48px;
+  border-radius: var(--radius-sm);
+  height: 26px;
+}
+.doc-scale:hover {
+  background: var(--bg-subtle);
+}
+.doc-page-number {
+  border: 1px solid var(--border-default);
+  width: 42px;
+  padding: 0;
+  margin-right: 4px;
+}
+.doc-status {
+  font-size: 11.5px;
+  color: var(--text-muted);
+  border-top: 1px solid var(--border-default);
+  min-height: 36px;
+  padding-block: 0;
+  white-space: nowrap;
+}
+.doc-truncated {
+  color: var(--status-warning);
+  margin-right: auto;
+}
+.doc-tabs {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  min-width: 0;
+  scrollbar-width: thin;
+}
+.doc-tabs button {
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex-shrink: 0;
+  padding: 9px 4px;
+  border-bottom: 2px solid transparent;
+  font-size: 12.5px;
+}
+.doc-tabs button:hover {
+  color: var(--text-ink);
+}
+.doc-tabs button[aria-current] {
+  color: var(--brand-accent);
+  border-color: currentColor;
+  font-weight: 600;
+}
+@container (max-width:670px) {
+  .doc-toolbar {
+    gap: 6px;
+    padding-inline: 10px;
+    flex-wrap: wrap;
+  }
+  .doc-find {
+    max-width: none;
+  }
+  .doc-status {
+    gap: 8px;
+    padding-inline: 10px;
+  }
+  .doc-status:has(.doc-truncated) .doc-mode {
+    display: none;
+  }
+}
+@container (max-width:550px) {
+  .doc-toolbar:has(.doc-pages) .doc-find,
+  .doc-find:focus-within,
+  .doc-find:has(.doc-counter) {
+    flex: 1 0 100%;
+  }
+  .doc-status:has(.doc-truncated) span:last-child {
+    display: none;
+  }
+  .doc-controls:last-child {
+    margin-left: auto;
+  }
+}

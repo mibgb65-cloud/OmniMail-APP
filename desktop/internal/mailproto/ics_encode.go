@@ -25,6 +25,7 @@ func BuildICSExportPayload(inv ParsedMeetingInvite) (string, error) {
 		method = "PUBLISH"
 	}
 	cal, ev := newCalendarEvent(method, inv.UID, inv.Sequence, inv.Title, start, end, inv.IsAllDay)
+	addExportSchedule(ev, inv, start, end)
 	if org, err := calendarMailbox(inv.OrganizerEmail); err == nil {
 		ev.Props.Set(calendarAddress(ical.PropOrganizer, inv.OrganizerName, org))
 	}
@@ -52,6 +53,46 @@ func BuildICSExportPayload(inv ParsedMeetingInvite) (string, error) {
 		}
 	}
 	return encodeCalendar(cal)
+}
+
+func addExportSchedule(ev *ical.Event, inv ParsedMeetingInvite, start, end time.Time) {
+	s := inv.Schedule
+	if s == nil || start.IsZero() {
+		return
+	}
+	loc, err := time.LoadLocation(inv.Timezone)
+	if err != nil || inv.IsAllDay || inv.Timezone == "" || inv.Timezone == "Local" {
+		loc = time.UTC
+	}
+	if inviteRule(s.Rule, start.In(loc)) != nil {
+		if !inv.IsAllDay {
+			ev.Props.SetDateTime(ical.PropDateTimeStart, start.In(loc))
+			ev.Props.SetDateTime(ical.PropDateTimeEnd, end.In(loc))
+		}
+		p := ical.NewProp(ical.PropRecurrenceRule)
+		p.Value = s.Rule
+		ev.Props.Set(p)
+		for key, dates := range map[string][]int64{ical.PropExceptionDates: s.Excluded, ical.PropRecurrenceDates: s.Added} {
+			for _, ms := range dates {
+				date := ical.NewProp(key)
+				if inv.IsAllDay {
+					date.SetDate(time.UnixMilli(ms).UTC())
+				} else {
+					date.SetDateTime(time.UnixMilli(ms).In(loc))
+				}
+				ev.Props.Add(date)
+			}
+		}
+	}
+	if s.ReminderMinutes > 0 && s.ReminderMinutes <= 30*24*60 && inv.Method != "CANCEL" {
+		alarm := ical.NewComponent(ical.CompAlarm)
+		alarm.Props.SetText(ical.PropAction, "DISPLAY")
+		alarm.Props.SetText(ical.PropDescription, inv.Title)
+		trigger := ical.NewProp(ical.PropTrigger)
+		trigger.SetDuration(-time.Duration(s.ReminderMinutes) * time.Minute)
+		alarm.Props.Set(trigger)
+		ev.Children = append(ev.Children, alarm)
+	}
 }
 
 func calendarAddress(prop, name, email string) *ical.Prop {

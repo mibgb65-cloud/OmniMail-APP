@@ -54,10 +54,11 @@ export function useLightboxGalleryState(
     manualSurface,
     report: current ? reports[current.id] : undefined,
   });
+  const url = current?.src ?? "";
   const imgSrc =
-    current && retryTick > 0 && !current.src.startsWith("data:")
-      ? `${current.src}${current.src.includes("?") ? "&" : "?"}lb=${retryTick}`
-      : (current?.src ?? "");
+    retryTick > 0 && !/^(data:|blob:)/i.test(url)
+      ? url + (url.includes("?") ? "&" : "?") + "lb=" + retryTick
+      : url;
 
   const handleImgLoad = (e: SyntheticEvent<HTMLImageElement>) => {
     if (!current) return;

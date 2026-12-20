@@ -1,3 +1,4 @@
+import { Button } from "../../ui/button";
 import { useI18n } from "../../../i18n";
 import { useApp } from "../../../state/AppContext";
 import { Icon } from "../../common/Icon";
@@ -30,18 +31,17 @@ export function DuplicateNotice() {
         </span>
       </div>
       <div className="contacts-dup-notice-actions">
-        <button
-          type="button"
-          className="btn btn-secondary btn-sm"
+        <Button
+          variant="secondary"
+          size="sm"
           onClick={() =>
             workspace.setOverlay({ type: "contact-duplicates", mode: "review" })
           }
         >
           {t("contacts.dupReviewCountBtn", { count })}
-        </button>
-        <button
-          type="button"
-          className="btn btn-primary btn-sm"
+        </Button>
+        <Button
+          size="sm"
           disabled={center.busy}
           onClick={() =>
             workspace.setOverlay({
@@ -51,15 +51,14 @@ export function DuplicateNotice() {
           }
         >
           {t("contacts.dupMergeAllBtn")}
-        </button>
-        <button
-          type="button"
-          className="icon-btn"
+        </Button>
+        <Button
+          variant="icon"
           aria-label={t("contacts.dupDismissAria")}
           onClick={center.dismiss}
         >
           <Icon name="x" size={14} />
-        </button>
+        </Button>
       </div>
     </div>
   );

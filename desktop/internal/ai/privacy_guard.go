@@ -37,10 +37,11 @@ func PrepareMailContextWithOverride(ctx context.Context, db *sql.DB, settings co
 	if err != nil {
 		return "", err
 	}
-	return mail.prepare(settings, consentConfirmed, autoTriggered)
+	return mail.prepare(ctx, db, settings, consentConfirmed, autoTriggered)
 }
 
 type guardedMail struct {
+	mailMetadata
 	subject, body, snippet string
 	forceRedactOTP         bool
 }
@@ -57,9 +58,11 @@ func loadGuardedMail(ctx context.Context, db *sql.DB, settings config.AppSetting
 	var folder, rawHeaders, secJSON string
 	var aiBlocked int
 	err := db.QueryRowContext(ctx, `
-		SELECT folder, subject, body_text, snippet, raw_headers, security_json, ai_blocked
+		SELECT folder, subject, body_text, snippet, raw_headers, security_json, ai_blocked,
+		       sender_name, sender_email, to_json, cc_json, sent_at
 		FROM messages WHERE id = ?
-	`, mailID).Scan(&folder, &mail.subject, &mail.body, &mail.snippet, &rawHeaders, &secJSON, &aiBlocked)
+	`, mailID).Scan(&folder, &mail.subject, &mail.body, &mail.snippet, &rawHeaders, &secJSON, &aiBlocked,
+		&mail.sender.Name, &mail.sender.Email, &mail.toJSON, &mail.ccJSON, &mail.sentAt)
 	if err != nil {
 		if ctx.Err() != nil {
 			return guardedMail{}, ctx.Err()
@@ -77,10 +80,13 @@ func loadGuardedMail(ctx context.Context, db *sql.DB, settings config.AppSetting
 		}
 		mail.forceRedactOTP = true
 	}
+	if settings.AiIncludePriority {
+		mail.priority = priorityLabel(rawHeaders)
+	}
 	return mail, nil
 }
 
-func (mail guardedMail) prepare(settings config.AppSettings, consentConfirmed, autoTriggered bool) (string, error) {
+func (mail guardedMail) prepare(ctx context.Context, db *sql.DB, settings config.AppSettings, consentConfirmed, autoTriggered bool) (string, error) {
 	rawBody := strings.TrimSpace(mail.body)
 	if rawBody == "" {
 		rawBody = strings.TrimSpace(mail.snippet)
@@ -89,9 +95,13 @@ func (mail guardedMail) prepare(settings config.AppSettings, consentConfirmed, a
 
 	prepared := trimmedBody
 	scopeNote := "仅邮件正文，不含附件"
-	if settings.AiIncludeSenderAndAttachments {
-		prepared = "邮件主题: " + truncateRunes(mail.subject, 1000) + "\n正文内容:\n" + trimmedBody
-		scopeNote = "邮件主题与正文，不含附件"
+	headers, err := mail.sharedHeaders(ctx, db, settings)
+	if err != nil {
+		return "", err
+	}
+	if len(headers) > 0 {
+		prepared = strings.Join(headers, "\n") + "\n正文内容:\n" + trimmedBody
+		scopeNote = "正文及所选邮件信息，不含附件"
 	}
 
 	if settings.AiRequireConfirmEachTime && !consentConfirmed && !autoTriggered {

@@ -1,5 +1,6 @@
 import { useI18n } from "../../i18n";
 import { useApp } from "../../state/AppContext";
+import { canUseFolders } from "../../state/cloudFolders";
 import { isLocalArchiveAccount, type EmailAccount } from "../../types/account";
 import { resolveSidebarAccountTitle } from "../../utils/accountDisplay";
 import { ActionMenu } from "../common/ActionMenu";
@@ -10,12 +11,14 @@ export function SidebarAccountContextMenu({
   y,
   onClose,
   onRename,
+  onCreateFolder,
 }: {
   account: EmailAccount;
   x: number;
   y: number;
   onClose: () => void;
   onRename: () => void;
+  onCreateFolder: () => void;
 }) {
   const { workspace, triggerSyncAccount, requestMarkAllRead } = useApp();
   const { t, lang } = useI18n();
@@ -43,6 +46,15 @@ export function SidebarAccountContextMenu({
               resolveSidebarAccountTitle(account, lang),
             ),
         },
+        ...(canUseFolders(account)
+          ? [
+              {
+                icon: "folder" as const,
+                label: t("folders.new"),
+                onSelect: onCreateFolder,
+              },
+            ]
+          : []),
         {
           label: t("sidebar.renameAccountBtn"),
           icon: "pencil",

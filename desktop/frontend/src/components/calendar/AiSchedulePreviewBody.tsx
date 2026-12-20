@@ -1,3 +1,4 @@
+import { Button } from "../ui/button";
 import type { ComposeCalendarInput } from "../../../bindings/omnimail/internal/mailproto/models";
 import { useI18n } from "../../i18n";
 import { Icon } from "../common/Icon";
@@ -14,7 +15,7 @@ export function AiScheduleLoadingCard() {
     >
       <div className="cal-ai-loading-row">
         <span className="cal-ai-spin" aria-hidden="true">
-          <Icon name="sparkle" size={15} />
+          <Icon name="omniAi" size={17} />
         </span>
         <div className="cal-ai-loading-copy">
           <strong>{t("calendar.extracting")}</strong>
@@ -41,21 +42,17 @@ export function AiScheduleEmptyBar({
         <span>{t("calendar.noneFound")}</span>
       </span>
       <span className="cal-action-group">
-        <button
-          type="button"
-          className="btn btn-ghost btn-sm"
-          onClick={onRetry}
-        >
+        <Button variant="ghost" size="sm" onClick={onRetry}>
           {t("calendar.noneFoundRetry")}
-        </button>
-        <button
-          type="button"
-          className="icon-btn cal-ai-dismiss-icon"
+        </Button>
+        <Button
+          variant="icon"
+          className="cal-ai-dismiss-icon"
           aria-label={t("calendar.dismiss")}
           onClick={onDismiss}
         >
           <Icon name="x" size={13} />
-        </button>
+        </Button>
       </span>
     </section>
   );

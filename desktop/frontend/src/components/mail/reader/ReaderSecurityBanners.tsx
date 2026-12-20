@@ -1,3 +1,5 @@
+import { ReaderAuthBadges } from "./ReaderAuthBadges";
+import { Button } from "../../ui/button";
 import { useState } from "react";
 import { localizeSecurityWarning, useI18n } from "../../../i18n";
 import { mailApi, parseBackendError } from "../../../services/backendClient";
@@ -6,8 +8,6 @@ import type { MailItem } from "../../../types/mail";
 import { Icon } from "../../common/Icon";
 import { ReaderOutboxBanners } from "./ReaderOutboxBanners";
 import {
-  authStatusPillClass,
-  formatAuthBadgeValue,
   isTrustedSecuritySender,
   rememberTrustedSecuritySender,
 } from "./securityBannerPolicy";
@@ -36,14 +36,6 @@ export function ReaderSecurityBanners({ mail }: { mail: MailItem }) {
     !mail.remoteImagesAllowed &&
     warning?.level !== "danger";
 
-  const authBadges = warning
-    ? [
-        { name: "SPF", value: warning.spf },
-        { name: "DKIM", value: warning.dkim },
-        { name: "DMARC", value: warning.dmarc },
-      ]
-    : [];
-
   return (
     <>
       <ReaderOutboxBanners mail={mail} />
@@ -58,28 +50,16 @@ export function ReaderSecurityBanners({ mail }: { mail: MailItem }) {
               <Icon name="shieldWarning" size={18} />
               <strong>{localizedWarning.title}</strong>
             </div>
-            <div
-              className="phishing-auth-pills"
-              aria-label={t("security.authPillsAria")}
-            >
-              {authBadges.map(({ name, value }) => (
-                <span
-                  key={name}
-                  className={`pill phishing-auth-pill ${authStatusPillClass(value)}`}
-                >
-                  {name}: {formatAuthBadgeValue(value)}
-                </span>
-              ))}
-            </div>
+            <ReaderAuthBadges warning={warning} />
           </div>
 
           <p className="phishing-banner-detail">{localizedWarning.detail}</p>
 
           <div className="phishing-banner-actions">
             <div className="phishing-banner-btn-group">
-              <button
-                type="button"
-                className={`btn btn-sm ${isDanger ? "btn-danger" : "btn-secondary"}`}
+              <Button
+                variant={isDanger ? "destructive" : "secondary"}
+                size="sm"
                 onClick={() => {
                   mailStore.moveMails([mail.id], "spam");
                   toastStore.pushToast({
@@ -89,10 +69,10 @@ export function ReaderSecurityBanners({ mail }: { mail: MailItem }) {
                 }}
               >
                 {t("security.moveToSpam")}
-              </button>
-              <button
-                type="button"
-                className="btn btn-sm btn-secondary"
+              </Button>
+              <Button
+                variant="secondary"
+                size="sm"
                 onClick={() => {
                   workspace.addBlacklist({
                     target: mail.senderEmail,
@@ -115,21 +95,22 @@ export function ReaderSecurityBanners({ mail }: { mail: MailItem }) {
                 }}
               >
                 {t("security.blockSender")}
-              </button>
-              <button
-                type="button"
-                className="btn btn-sm btn-secondary"
+              </Button>
+              <Button
+                variant="secondary"
+                size="sm"
                 onClick={() =>
                   workspace.setOverlay({ type: "mail-source", mailId: mail.id })
                 }
               >
                 {t("security.viewRawHeaders")}
-              </button>
+              </Button>
             </div>
 
-            <button
-              type="button"
-              className="btn btn-sm btn-ghost phishing-trust-btn"
+            <Button
+              variant="ghost"
+              size="sm"
+              className="phishing-trust-btn"
               onClick={() => {
                 rememberTrustedSecuritySender(
                   workspace.activeProfileId,
@@ -148,7 +129,7 @@ export function ReaderSecurityBanners({ mail }: { mail: MailItem }) {
               }}
             >
               {t("security.trustSender")}
-            </button>
+            </Button>
           </div>
         </div>
       )}
@@ -162,9 +143,9 @@ export function ReaderSecurityBanners({ mail }: { mail: MailItem }) {
               {t("security.remoteImagesBlockedDesc")}
             </span>
           </div>
-          <button
-            type="button"
-            className="btn btn-sm btn-secondary"
+          <Button
+            variant="secondary"
+            size="sm"
             onClick={() => {
               void mailApi
                 .allowRemoteImages(mail.id)
@@ -192,7 +173,7 @@ export function ReaderSecurityBanners({ mail }: { mail: MailItem }) {
             }}
           >
             {t("security.showRemoteImagesBtn")}
-          </button>
+          </Button>
         </div>
       )}
     </>

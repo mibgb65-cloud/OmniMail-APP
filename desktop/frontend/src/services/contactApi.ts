@@ -45,6 +45,7 @@ function mapContactDTO(c: ContactItemDTO): ContactItem {
     vip: Boolean(c.vip),
     blocked: Boolean(c.blocked),
     mailCount: c.mailCount ?? 0,
+    lastContactAt: c.lastContactAt,
     lastContactText: c.lastContactText || "暂无往来",
     phone: c.phone,
     note: c.note,
@@ -76,7 +77,7 @@ export const contactApi = {
     const saved = await ContactService.SaveContact({
       ...item,
       alternateEmails: item.alternateEmails ?? [],
-      lastContactAt: Date.now(),
+      lastContactAt: item.lastContactAt ?? Date.now(),
       phone: item.phone ?? "",
       note: item.note ?? "",
     });
@@ -119,11 +120,16 @@ export const contactApi = {
     return ContactService.ListContactMailHistory(profileId, id, cursor);
   },
 
-  async importVCard(): Promise<VCardImportResult> {
+  async importVCard(
+    profileId?: string,
+    group = "",
+  ): Promise<VCardImportResult> {
     if (!isWailsDesktop()) {
       return { imported: 2, updated: 0, skipped: 0, filePath: "demo.vcf" };
     }
-    return ContactService.ImportVCard();
+    return profileId
+      ? ContactService.ImportVCardToGroup(profileId, group)
+      : ContactService.ImportVCard();
   },
 
   async exportVCard(contactIds: string[] = []): Promise<string> {

@@ -29,18 +29,20 @@ export function MailImportModal({
   const [accountId, setAccountId] = useState(
     () => initialAccountId || workspace.accounts[0]?.id || "",
   );
+  const [upload, setUpload] = useState(false);
+  const destination = workspace.accounts.find((a) => a.id === accountId);
+  const uploadPst = Boolean(
+    upload && summary?.pstCount && destination?.protocol === "imap",
+  );
   const [folder, setFolder] = useState("archive");
   const [markAsRead, setMarkAsRead] = useState(true);
   const [skipDuplicates, setSkipDuplicates] = useState(true);
   const [mapSubdirsToLabels, setMapSubdirsToLabels] = useState(true);
   const [tagLabelName, setTagLabelName] = useState("");
-
   const { job } = mailImportStore;
   const active = isMailImportActive(job.status);
   const showProgress = job.status !== "idle";
-
   const closeModal = () => workspace.setOverlay({ type: "none" });
-
   const pickSource = async (mode: "files" | "directory") => {
     setScanning(true);
     try {
@@ -48,7 +50,11 @@ export function MailImportModal({
         mode === "directory"
           ? await mailImportApi.pickDirectory()
           : await mailImportApi.pickFiles();
-      if (res.rootPaths.length > 0) setSummary(res);
+      if (res.rootPaths.length > 0) {
+        setSummary(res);
+        setUpload(false);
+        setMarkAsRead(!res.pstCount);
+      }
     } catch (err) {
       toastStore.pushToast({
         tone: "danger",
@@ -58,7 +64,6 @@ export function MailImportModal({
       setScanning(false);
     }
   };
-
   const handleCreateLocalArchive = async (name: string, email: string) => {
     setCreatingArchive(true);
     try {
@@ -67,6 +72,7 @@ export function MailImportModal({
         email: email.trim(),
       });
       await workspace.refreshAccountsOnly();
+      setUpload(false);
       setAccountId(created.id);
       toastStore.pushToast({
         tone: "success",
@@ -83,20 +89,19 @@ export function MailImportModal({
       setCreatingArchive(false);
     }
   };
-
   const handleStart = async () => {
-    if (!summary || summary.totalFiles === 0 || !accountId) return;
+    if (!summary || !canStart) return;
     await mailImportStore.startImport({
       accountId,
       targetFolder: folder,
       paths: summary.rootPaths,
       markAsRead,
-      skipDuplicates,
+      uploadPst,
+      skipDuplicates: uploadPst || skipDuplicates,
       mapSubdirsToLabels,
       tagLabelName: tagLabelName.trim(),
     });
   };
-
   const handleExportFailures = async () => {
     try {
       const saved = await mailImportApi.exportFailures();
@@ -114,9 +119,12 @@ export function MailImportModal({
       });
     }
   };
-
   const canStart = Boolean(
-    !scanning && summary && summary.totalFiles > 0 && accountId,
+    !scanning &&
+    summary &&
+    summary.totalFiles > 0 &&
+    destination &&
+    !creatingArchive,
   );
 
   return (
@@ -127,6 +135,7 @@ export function MailImportModal({
       onClose={closeModal}
       footer={
         <MailImportFooter
+          uploadPst={uploadPst}
           showProgress={showProgress}
           active={active}
           canStart={canStart}
@@ -167,7 +176,13 @@ export function MailImportModal({
             mapSubdirsToLabels={mapSubdirsToLabels}
             tagLabelName={tagLabelName}
             creatingArchive={creatingArchive}
-            onAccountChange={setAccountId}
+            onAccountChange={(id) => {
+              setUpload(false);
+              setAccountId(id);
+            }}
+            summary={summary}
+            uploadPst={uploadPst}
+            onUpload={setUpload}
             onFolderChange={setFolder}
             onMarkAsReadChange={setMarkAsRead}
             onSkipDuplicatesChange={setSkipDuplicates}

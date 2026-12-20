@@ -19,7 +19,7 @@ afterEach(async () => {
   await act(async () => root.unmount());
 });
 
-it("思考摘要与 MCP 工具轨迹均保持常驻手风琴过渡壳体、箭头旋转标记，并消除重复回声轨迹", async () => {
+it("思考摘要默认折叠，操作记录支持独立展开且合并重复轨迹", async () => {
   const turns: AgentTurn[] = [
     {
       id: "u1",
@@ -85,11 +85,11 @@ it("思考摘要与 MCP 工具轨迹均保持常驻手风琴过渡壳体、箭�
 
   // 1. 冗余的 Run mcp_omnimail_* 回声被收敛为权威审计的 2 步
   expect(document.querySelector(".agent-trace-head")?.textContent).toContain(
-    "MCP 工具协同与界面遥控轨迹 (2 步)",
+    "操作记录（2 步）",
   );
   expect(document.querySelectorAll(".agent-trace-row")).toHaveLength(2);
 
-  // 2. MCP 工具轨迹手风琴展开/收起保持 DOM 常驻，仅切换 data-open 与旋转箭头状态
+  // 2. 默认收起，展开后再次收起仍保留步骤与折叠状态
   const traceHead =
     document.querySelector<HTMLButtonElement>(".agent-trace-head")!;
   const traceShell = document.querySelector<HTMLElement>(
@@ -98,6 +98,10 @@ it("思考摘要与 MCP 工具轨迹均保持常驻手风琴过渡壳体、箭�
   const traceChevron = document.querySelector<HTMLElement>(
     ".agent-trace-card .agent-collapse-chevron",
   )!;
+  expect(traceHead.getAttribute("aria-expanded")).toBe("false");
+  expect(traceHead.getAttribute("aria-controls")).toBe(traceShell.id);
+  expect(traceShell.textContent).toContain("读取邮件会话");
+  await act(async () => traceHead.click());
   expect(traceShell.getAttribute("data-open")).toBe("true");
   expect(traceChevron.getAttribute("data-open")).toBe("true");
 
@@ -108,21 +112,17 @@ it("思考摘要与 MCP 工具轨迹均保持常驻手风琴过渡壳体、箭�
   expect(traceChevron.getAttribute("data-open")).toBe("false");
   expect(document.querySelectorAll(".agent-trace-row")).toHaveLength(2);
 
-  // 3. 推理思考摘要同样采用常驻平滑折叠壳体与旋转箭头
   const reasonToggle = document.querySelector<HTMLButtonElement>(
     ".agent-reasoning-toggle",
   )!;
-  const reasonShell = document.querySelector<HTMLElement>(
-    ".agent-reasoning-box .agent-collapse-shell",
+  const body = document.getElementById(
+    reasonToggle.getAttribute("aria-controls")!,
   )!;
-  const reasonChevron = document.querySelector<HTMLElement>(
-    ".agent-reasoning-box .agent-collapse-chevron",
-  )!;
-  expect(reasonShell.getAttribute("data-open")).toBe("false");
-  expect(reasonChevron.getAttribute("data-open")).toBe("false");
-
+  expect(body.hidden).toBe(true);
+  expect(reasonToggle.getAttribute("aria-expanded")).toBe("false");
   await act(async () => reasonToggle.click());
   expect(reasonToggle.getAttribute("aria-expanded")).toBe("true");
-  expect(reasonShell.getAttribute("data-open")).toBe("true");
-  expect(reasonChevron.getAttribute("data-open")).toBe("true");
+  expect(body.hidden).toBe(false);
+  expect(body.textContent).toContain("先检查工作区焦点");
+  expect(traceShell.getAttribute("data-open")).toBe("false");
 });

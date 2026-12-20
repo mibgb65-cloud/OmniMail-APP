@@ -1,3 +1,4 @@
+import { Button } from "../ui/button";
 import { useI18n } from "../../i18n";
 import { resolveMailListFooterKind } from "../../state/mailListBackfillPolicy";
 
@@ -109,13 +110,13 @@ export function MailListFooter({
               ? t("mailList.remoteMoreAvailableCount", { remaining })
               : t("mailList.remoteMoreAvailable")}
           </span>
-          <button
-            type="button"
+          <Button
+            variant="plain"
             className="mail-list-footer-btn"
             onClick={onManualLoadOlder}
           >
             {t("mailList.loadOlderBtn")}
-          </button>
+          </Button>
         </div>
       </div>
     );
@@ -128,13 +129,13 @@ export function MailListFooter({
           <span className="mail-list-status-text">
             {t("mailList.loadMoreFailed", { reason: loadMoreError })}
           </span>
-          <button
-            type="button"
+          <Button
+            variant="plain"
             className="mail-list-footer-btn is-error"
             onClick={onRetry}
           >
             {t("mailList.retryLoadMoreBtn")}
-          </button>
+          </Button>
         </div>
       </div>
     );

@@ -1,3 +1,6 @@
+import { Badge } from "../ui/badge";
+import { Button } from "../ui/button";
+import { Kbd } from "../ui/kbd";
 import { useState } from "react";
 import { SendTestNotification } from "../../../bindings/omnimail/desktopservice";
 import { useI18n } from "../../i18n";
@@ -59,18 +62,18 @@ export function DesktopExtrasModal({ tab }: { tab: "tray" | "notifications" }) {
       footer={
         <>
           <div className="row" style={{ gap: 6 }}>
-            <button
-              type="button"
-              className={`btn btn-sm ${tab === "tray" ? "btn-primary" : "btn-secondary"}`}
+            <Button
+              variant={tab === "tray" ? "default" : "secondary"}
+              size="sm"
               onClick={() =>
                 workspace.setOverlay({ type: "desktop-extras", tab: "tray" })
               }
             >
               {t("overlays.extrasTrayTab")}
-            </button>
-            <button
-              type="button"
-              className={`btn btn-sm ${tab === "notifications" ? "btn-primary" : "btn-secondary"}`}
+            </Button>
+            <Button
+              variant={tab === "notifications" ? "default" : "secondary"}
+              size="sm"
               onClick={() =>
                 workspace.setOverlay({
                   type: "desktop-extras",
@@ -79,15 +82,11 @@ export function DesktopExtrasModal({ tab }: { tab: "tray" | "notifications" }) {
               }
             >
               {t("overlays.extrasNotificationsTab")}
-            </button>
+            </Button>
           </div>
-          <button
-            type="button"
-            className="btn btn-primary"
-            onClick={() => workspace.setOverlay({ type: "none" })}
-          >
+          <Button onClick={() => workspace.setOverlay({ type: "none" })}>
             {t("common.close")}
-          </button>
+          </Button>
         </>
       }
     >
@@ -97,15 +96,15 @@ export function DesktopExtrasModal({ tab }: { tab: "tray" | "notifications" }) {
             <strong style={{ fontSize: 13 }}>
               {t("overlays.extrasTrayCardTitle")}
             </strong>
-            <span className="pill pill-success">
+            <Badge variant="success">
               {t("overlays.extrasTrayOnlineBadge", {
                 accounts: workspace.accounts.length,
                 unread: totalUnread,
               })}
-            </span>
+            </Badge>
           </div>
-          <button
-            type="button"
+          <Button
+            variant="plain"
             className="context-menu-item"
             onClick={() => {
               workspace.setOverlay({ type: "none" });
@@ -115,12 +114,10 @@ export function DesktopExtrasModal({ tab }: { tab: "tray" | "notifications" }) {
             <span className="row">
               <Icon name="pen" size={14} /> {t("overlays.extrasQuickCompose")}
             </span>
-            <kbd className="kbd">
-              {formatPlatformShortcut("Ctrl N", isMacClient())}
-            </kbd>
-          </button>
-          <button
-            type="button"
+            <Kbd>{formatPlatformShortcut("Ctrl N", isMacClient())}</Kbd>
+          </Button>
+          <Button
+            variant="plain"
             className="context-menu-item"
             onClick={() => {
               workspace.setOverlay({ type: "none" });
@@ -130,9 +127,9 @@ export function DesktopExtrasModal({ tab }: { tab: "tray" | "notifications" }) {
             <span className="row">
               <Icon name="refresh" size={14} /> {t("overlays.extrasSyncAllNow")}
             </span>
-          </button>
-          <button
-            type="button"
+          </Button>
+          <Button
+            variant="plain"
             className="context-menu-item"
             onClick={() =>
               workspace.setOverlay({ type: "profile-manage", mode: "switch" })
@@ -142,7 +139,7 @@ export function DesktopExtrasModal({ tab }: { tab: "tray" | "notifications" }) {
               <Icon name="users" size={14} />{" "}
               {t("overlays.extrasSwitchProfile")}
             </span>
-          </button>
+          </Button>
         </div>
       ) : (
         <div className="settings-card">
@@ -150,8 +147,9 @@ export function DesktopExtrasModal({ tab }: { tab: "tray" | "notifications" }) {
             <strong style={{ fontSize: 14 }}>
               {t("overlays.extrasInAppNotifyTitle")}
             </strong>
-            <span
-              className={`pill ${
+            <Badge
+              variant="base"
+              className={`${
                 workspace.settings.showDesktopNotifications
                   ? "pill-success"
                   : "pill-warning"
@@ -160,15 +158,14 @@ export function DesktopExtrasModal({ tab }: { tab: "tray" | "notifications" }) {
               {workspace.settings.showDesktopNotifications
                 ? t("common.enabled")
                 : t("common.disabled")}
-            </span>
+            </Badge>
           </div>
           <div className="text-xs text-muted" style={{ lineHeight: 1.65 }}>
             {t("overlays.extrasInAppNotifyDesc")}
           </div>
           <div className="row">
-            <button
-              type="button"
-              className="btn btn-primary btn-sm"
+            <Button
+              size="sm"
               disabled={sending}
               aria-busy={sending}
               onClick={() => void sendTestNotification()}
@@ -177,7 +174,7 @@ export function DesktopExtrasModal({ tab }: { tab: "tray" | "notifications" }) {
               {sending
                 ? t("overlays.extrasSendingBtn")
                 : t("overlays.extrasSendTestBtn")}
-            </button>
+            </Button>
           </div>
           {feedback && (
             <div

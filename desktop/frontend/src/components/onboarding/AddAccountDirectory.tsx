@@ -1,3 +1,5 @@
+import { Button } from "../ui/button";
+import { Input } from "../ui/input";
 import { useI18n } from "../../i18n";
 import type { ProviderCatalogItem, ProviderId } from "../../types/account";
 import { Icon } from "../common/Icon";
@@ -74,7 +76,8 @@ export function AddAccountDirectory({
       <div className="aam-toolbar">
         <div className="aam-search-box">
           <Icon name="search" size={14} className="aam-search-icon" />
-          <input
+          <Input
+            variant="plain"
             type="text"
             className="aam-search-input"
             value={searchQuery}
@@ -83,14 +86,14 @@ export function AddAccountDirectory({
             aria-label={t("onboarding.pickerSearchAria")}
           />
           {searchQuery && (
-            <button
-              type="button"
-              className="icon-btn aam-search-clear"
+            <Button
+              variant="icon"
+              className="aam-search-clear"
               aria-label={t("onboarding.pickerClearSearchAria")}
               onClick={() => onSearchChange("")}
             >
               <Icon name="x" size={13} />
-            </button>
+            </Button>
           )}
         </div>
 
@@ -118,22 +121,18 @@ export function AddAccountDirectory({
             <p className="aam-empty-desc">{t("onboarding.pickerEmptyDesc")}</p>
             <div className="aam-empty-actions">
               {directory.hasQuery && (
-                <button
-                  type="button"
-                  className="btn btn-secondary btn-sm"
+                <Button
+                  variant="secondary"
+                  size="sm"
                   onClick={() => onSearchChange("")}
                 >
                   {t("onboarding.pickerClearSearchBtn")}
-                </button>
+                </Button>
               )}
-              <button
-                type="button"
-                className="btn btn-ghost btn-sm"
-                onClick={onOpenManualImap}
-              >
+              <Button variant="ghost" size="sm" onClick={onOpenManualImap}>
                 <Icon name="server" size={13} />
                 <span>{t("onboarding.pickerManualBtn")}</span>
-              </button>
+              </Button>
             </div>
           </div>
         ) : activeCategory === "all" && !directory.hasQuery ? (

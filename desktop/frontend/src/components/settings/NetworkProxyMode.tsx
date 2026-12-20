@@ -1,3 +1,4 @@
+import { Button } from "../ui/button";
 import { useRef, type KeyboardEvent } from "react";
 import { useI18n } from "../../i18n";
 import type { ProxyMode } from "../../types/settings";
@@ -45,15 +46,16 @@ export function NetworkProxyMode({
   return (
     <div
       ref={group}
-      className="network-proxy-modes"
+      className="settings-choice"
       role="radiogroup"
       aria-label={t("networkProxy.mode")}
       onKeyDown={keyboard}
     >
       {modes.map((mode) => (
-        <button
+        <Button
+          variant="plain"
           key={mode}
-          type="button"
+          className="settings-choice-item"
           role="radio"
           value={mode}
           disabled={disabled}
@@ -62,7 +64,7 @@ export function NetworkProxyMode({
           onClick={() => onChange(mode)}
         >
           {t(`networkProxy.${mode}`)}
-        </button>
+        </Button>
       ))}
     </div>
   );

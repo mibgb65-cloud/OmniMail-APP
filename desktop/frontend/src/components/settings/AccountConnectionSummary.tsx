@@ -1,14 +1,11 @@
+import { Badge } from "../ui/badge";
 import { useI18n } from "../../i18n";
 import { isLocalArchiveAccount, type EmailAccount } from "../../types/account";
 
 export function AccountStatusPill({ account }: { account: EmailAccount }) {
   const { t } = useI18n();
   if (isLocalArchiveAccount(account)) {
-    return (
-      <span className="pill pill-neutral">
-        {t("mailImport.localArchiveBadge")}
-      </span>
-    );
+    return <Badge>{t("mailImport.localArchiveBadge")}</Badge>;
   }
   const meta =
     account.status === "connected"
@@ -25,7 +22,11 @@ export function AccountStatusPill({ account }: { account: EmailAccount }) {
               ),
             }
           : { tone: "pill-warning", text: t("settings.statusSyncing") };
-  return <span className={`pill ${meta.tone}`}>{meta.text}</span>;
+  return (
+    <Badge variant="base" className={meta.tone}>
+      {meta.text}
+    </Badge>
+  );
 }
 
 export function AccountConnectionSummary({
@@ -55,9 +56,7 @@ export function AccountConnectionSummary({
       <div className="text-xs text-muted">{`${account.email} · ${receive}${send}`}</div>
       {gmail && (
         <div className="text-xs">
-          <span className="pill pill-success">
-            {t("networkProxy.gmailLane")}
-          </span>{" "}
+          <Badge variant="success">{t("networkProxy.gmailLane")}</Badge>{" "}
           <span className="text-muted">
             {t("networkProxy.gmailDescription")}
           </span>

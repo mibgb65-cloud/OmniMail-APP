@@ -1,3 +1,4 @@
+import { Button } from "../ui/button";
 import { useI18n } from "../../i18n";
 import { useApp } from "../../state/AppContext";
 import { Icon } from "../common/Icon";
@@ -11,8 +12,8 @@ export function TopBarImportChip() {
 
   return (
     <Tooltip label={t("mailImport.topbarChipTooltip")}>
-      <button
-        type="button"
+      <Button
+        variant="plain"
         className="topbar-import-chip"
         onClick={() =>
           workspace.setOverlay({
@@ -25,7 +26,7 @@ export function TopBarImportChip() {
         <span>
           {t("mailImport.topbarChipRunning", { imported: job.importedCount })}
         </span>
-      </button>
+      </Button>
     </Tooltip>
   );
 }

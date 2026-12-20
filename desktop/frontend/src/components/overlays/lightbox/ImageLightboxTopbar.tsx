@@ -1,3 +1,4 @@
+import { Button } from "../../ui/button";
 import { useEffect } from "react";
 import { useI18n } from "../../../i18n";
 import { Icon } from "../../common/Icon";
@@ -71,9 +72,9 @@ export function ImageLightboxTopbar({
           {SURFACE_OPTIONS.map((choice) => {
             const active = activeSurface === choice;
             return (
-              <button
+              <Button
                 key={choice}
-                type="button"
+                variant="plain"
                 className={`lightbox-surface-btn${active ? " active" : ""}`}
                 aria-pressed={active}
                 onClick={() => onSelectSurface(choice)}
@@ -83,7 +84,7 @@ export function ImageLightboxTopbar({
                   aria-hidden="true"
                 />
                 <span>{labelFor(choice)}</span>
-              </button>
+              </Button>
             );
           })}
         </div>
@@ -93,14 +94,14 @@ export function ImageLightboxTopbar({
           shortcut="Esc"
           placement="bottom"
         >
-          <button
-            type="button"
+          <Button
+            variant="plain"
             className="lightbox-close-btn"
             aria-label={t("imageLightbox.closeAria")}
             onClick={onClose}
           >
             <Icon name="x" size={16} />
-          </button>
+          </Button>
         </Tooltip>
       </div>
     </header>
@@ -118,10 +119,10 @@ export function ImageLightboxErrorCard({ onRetry }: { onRetry: () => void }) {
       <div className="lightbox-error-detail">
         {t("imageLightbox.loadFailedDetail")}
       </div>
-      <button type="button" className="lightbox-retry-btn" onClick={onRetry}>
+      <Button variant="plain" className="lightbox-retry-btn" onClick={onRetry}>
         <Icon name="refresh" size={14} />
         <span>{t("imageLightbox.inlineImageRetryBtn")}</span>
-      </button>
+      </Button>
     </div>
   );
 }

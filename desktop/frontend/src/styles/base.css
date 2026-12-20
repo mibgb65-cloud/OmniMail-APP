@@ -18,7 +18,7 @@ body,
   background: var(--bg-canvas);
   color: var(--text-ink);
   font-family: var(--font-sans);
-  font-size: 14px;
+  font-size: var(--ui-text-lg);
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
   user-select: none;
@@ -81,7 +81,7 @@ button:focus-visible,
 }
 
 .text-xs {
-  font-size: 12px;
+  font-size: var(--ui-text-sm);
 }
 
 .text-muted {
@@ -103,7 +103,7 @@ button:focus-visible,
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 13px;
+  font-size: var(--ui-text-md);
   font-weight: 700;
   flex-shrink: 0;
 }

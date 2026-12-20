@@ -1,3 +1,5 @@
+import { Button } from "../ui/button";
+import { Input } from "../ui/input";
 import { useI18n } from "../../i18n";
 import { useApp } from "../../state/AppContext";
 import type { SettingsTabId } from "../../types/settings";
@@ -40,12 +42,12 @@ export function SettingsSidebarNav({
     <nav className="settings-nav" aria-label={t("settings.navAria")}>
       <div className="settings-nav-top">
         <div className="settings-nav-title">{t("settings.navTitle")}</div>
-        <input
+        <Input
           type="search"
-          className="input"
           style={{ height: 32 }}
           value={query}
           onChange={(e) => onQueryChange(e.target.value)}
+          aria-label={t("settings.searchPlaceholder")}
           placeholder={t("settings.searchPlaceholder")}
         />
       </div>
@@ -55,10 +57,16 @@ export function SettingsSidebarNav({
         surface="--bg-surface"
         label={t("settings.navScrollLabel")}
       >
+        {visibleTabs.length === 0 && (
+          <p className="text-xs text-muted" role="status">
+            {t("settings.noResults")}
+          </p>
+        )}
         {visibleTabs.map((item) => (
-          <button
+          <Button
+            variant="plain"
             key={item.id}
-            type="button"
+            aria-current={tab === item.id ? "page" : undefined}
             className={`nav-item${tab === item.id ? " active" : ""}`}
             onClick={() => onSelectTab(item.id)}
           >
@@ -88,12 +96,12 @@ export function SettingsSidebarNav({
                 data-tone={updateTone}
               />
             )}
-          </button>
+          </Button>
         ))}
       </FadeScroll>
 
-      <button
-        type="button"
+      <Button
+        variant="plain"
         className="sidebar-footer-card"
         style={{ width: "100%", textAlign: "left", flexShrink: 0 }}
         onClick={() => onSelectTab("about")}
@@ -123,7 +131,7 @@ export function SettingsSidebarNav({
             version: formatVersionTag(updateStore.buildInfo.version),
           })}
         </div>
-      </button>
+      </Button>
     </nav>
   );
 }

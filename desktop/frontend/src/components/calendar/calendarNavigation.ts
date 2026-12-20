@@ -9,6 +9,7 @@ let target:
       profile: string;
       date: Date;
       uid: string;
+      accountId?: string;
       view?: CalendarMode;
       revision: number;
     }
@@ -48,8 +49,9 @@ export function focusCalendarEvent(
   date: Date,
   uid: string,
   view?: CalendarMode,
+  accountId?: string,
 ) {
-  target = { profile, date, uid, view, revision: ++revision };
+  target = { profile, date, uid, view, accountId, revision: ++revision };
   selectedDayByProfile[profile] = formatIsoLocalDate(date);
   queryProfile = profile;
   query = "";

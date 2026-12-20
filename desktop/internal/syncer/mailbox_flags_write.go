@@ -17,7 +17,7 @@ func reconcileFlagChunk(db *sql.DB, accID, mbID string, requested []imap.UID, lo
 	}
 	hasFlagDiff := false
 	for _, fm := range fetched {
-		if !requestedSet[fm.UID] {
+		if !requestedSet[fm.UID] || slices.Contains(fm.Flags, imap.FlagDeleted) {
 			continue
 		}
 		seen[fm.UID] = true
@@ -37,7 +37,7 @@ func reconcileFlagChunk(db *sql.DB, accID, mbID string, requested []imap.UID, lo
 	tids := map[string]bool{}
 	var updated, removed []string
 	for _, fm := range fetched {
-		if !requestedSet[fm.UID] {
+		if !seen[fm.UID] || slices.Contains(fm.Flags, imap.FlagDeleted) {
 			continue
 		}
 		ls := local[fm.UID]
@@ -66,12 +66,14 @@ func reconcileFlagChunk(db *sql.DB, accID, mbID string, requested []imap.UID, lo
 			tids[ls.thread] = true
 		}
 	}
-	// UID FETCH 成功但未返回的 UID 已不存在。保护仍在原邮箱绑定上的本地移动结果。
+	// 已标记删除的邮件在基础 IMAP 服务器上可能保留到下次清理。
+	var missing []imap.UID
 	for _, uid := range requested {
 		if seen[uid] {
 			continue
 		}
 		ls := local[uid]
+		missing = append(missing, uid)
 		ok, err := deleteMissingMailboxMessage(tx, mbID, uid, ls.id)
 		if err != nil {
 			return err
@@ -79,6 +81,11 @@ func reconcileFlagChunk(db *sql.DB, accID, mbID string, requested []imap.UID, lo
 		if ok {
 			removed = append(removed, ls.id)
 			tids[ls.thread] = true
+		}
+	}
+	if len(missing) != 0 {
+		if err := recoverMissingMoves(tx, accID, mbID, missing, &removed); err != nil {
+			return err
 		}
 	}
 	for tid := range tids {
@@ -97,9 +104,7 @@ func reconcileFlagChunk(db *sql.DB, accID, mbID string, requested []imap.UID, lo
 }
 
 func deleteMissingMailboxMessage(tx *sql.Tx, mbID string, uid imap.UID, id string) (bool, error) {
-	res, err := tx.Exec(`DELETE FROM messages WHERE id=? AND remote_mailbox_id=? AND remote_uid=?
-		AND folder=(SELECT local_folder FROM remote_mailboxes WHERE id=?)
-		AND NOT EXISTS(SELECT 1 FROM imap_op_queue WHERE message_id=messages.id)`, id, mbID, uid, mbID)
+	res, err := tx.Exec(`DELETE FROM messages WHERE id=? AND remote_mailbox_id=? AND remote_uid=?`+removableMissingMessage, id, mbID, uid)
 	if err != nil {
 		return false, err
 	}

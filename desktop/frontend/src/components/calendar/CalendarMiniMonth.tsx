@@ -1,3 +1,4 @@
+import { Button } from "../ui/button";
 import { useI18n } from "../../i18n";
 import { Icon } from "../common/Icon";
 import { Tooltip } from "../common/Tooltip";
@@ -36,47 +37,51 @@ export function CalendarMiniMonth({
       <header className="cal-row cal-mini-head">
         <strong className="cal-mini-title">{title.format(day)}</strong>
         <div className="cal-mini-nav">
-          <button
-            type="button"
+          <Button
+            variant="plain"
             className="cal-nav-icon-btn"
             aria-label={t("calendar.prev")}
             onClick={() => jump(-1)}
           >
             <Icon name="chevronLeft" size={12} />
-          </button>
-          <button
-            type="button"
+          </Button>
+          <Button
+            variant="plain"
             className="cal-today-pill"
             onClick={() => onPick(new Date())}
           >
             {t("calendar.today")}
-          </button>
-          <button
-            type="button"
+          </Button>
+          <Button
+            variant="plain"
             className="cal-nav-icon-btn"
             aria-label={t("calendar.next")}
             onClick={() => jump(1)}
           >
             <Icon name="chevronRight" size={12} />
-          </button>
+          </Button>
         </div>
       </header>
 
       <div className="cal-create-row">
-        <button type="button" className="cal-cta-primary" onClick={onNewInvite}>
+        <Button
+          variant="plain"
+          className="cal-cta-primary"
+          onClick={onNewInvite}
+        >
           <Icon name="plus" size={14} />
           <span className="truncate">{t("calendar.newEvent")}</span>
-        </button>
+        </Button>
         <Tooltip label={t("calendar.newNote")} placement="top">
-          <button
-            type="button"
+          <Button
+            variant="plain"
             className="cal-cta-note"
             aria-label={t("calendar.newNote")}
             disabled={!canCreateLocal}
             onClick={onNewLocal}
           >
             <Icon name="calendar" size={15} />
-          </button>
+          </Button>
         </Tooltip>
       </div>
 
@@ -89,8 +94,8 @@ export function CalendarMiniMonth({
           const other = date.getMonth() !== day.getMonth();
           const isWeekend = date.getDay() === 0 || date.getDay() === 6;
           return (
-            <button
-              type="button"
+            <Button
+              variant="plain"
               key={key}
               aria-label={key}
               aria-pressed={key === selected}
@@ -101,7 +106,7 @@ export function CalendarMiniMonth({
               onClick={() => onPick(date)}
             >
               <span>{String(date.getDate()).padStart(2, "0")}</span>
-            </button>
+            </Button>
           );
         })}
       </div>

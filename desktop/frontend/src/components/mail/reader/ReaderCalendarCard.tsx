@@ -25,5 +25,11 @@ export function ReaderCalendarCard({ mail }: { mail: MailItem }) {
   ) {
     return null;
   }
-  return <AiScheduleSuggestionCard mailId={mail.id} showIdleTrigger={false} />;
+  return (
+    <AiScheduleSuggestionCard
+      mailId={mail.id}
+      accountId={mail.accountId}
+      showIdleTrigger={false}
+    />
+  );
 }

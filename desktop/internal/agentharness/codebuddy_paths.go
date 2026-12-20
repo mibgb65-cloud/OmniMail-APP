@@ -82,10 +82,27 @@ func candidateNodeScriptPairs(home, defaultNode string) []nodeScriptPair {
 			nodeScriptPair{node: defaultNode, script: filepath.Join("/opt/homebrew/lib", scriptRel)},
 			nodeScriptPair{node: defaultNode, script: filepath.Join("/usr/local/lib", scriptRel)},
 		)
+		if home != "" {
+			out = append(out, nodeScriptPair{node: defaultNode, script: filepath.Join(home, ".npm-global", "lib", scriptRel)})
+			nvmVers := filepath.Join(home, ".nvm", "versions", "node")
+			for _, v := range sortedSubdirsDesc(nvmVers) {
+				nBin := filepath.Join(nvmVers, v, "bin", "node")
+				if statRegularFile(nBin) {
+					out = append(out, nodeScriptPair{node: nBin, script: filepath.Join(nvmVers, v, "lib", scriptRel)})
+				}
+			}
+		}
 	default:
 		out = append(out, nodeScriptPair{node: defaultNode, script: filepath.Join("/usr/local/lib", scriptRel)})
 		if home != "" {
 			out = append(out, nodeScriptPair{node: defaultNode, script: filepath.Join(home, ".npm-global", "lib", scriptRel)})
+			nvmVers := filepath.Join(home, ".nvm", "versions", "node")
+			for _, v := range sortedSubdirsDesc(nvmVers) {
+				nBin := filepath.Join(nvmVers, v, "bin", "node")
+				if statRegularFile(nBin) {
+					out = append(out, nodeScriptPair{node: nBin, script: filepath.Join(nvmVers, v, "lib", scriptRel)})
+				}
+			}
 		}
 	}
 	return out
@@ -120,6 +137,11 @@ func resolveTrustedNodeBin(home string) string {
 	}
 	if p, err := exec.LookPath(nodeName); err == nil && filepath.IsAbs(p) {
 		return filepath.Clean(p)
+	}
+	if runtime.GOOS != "windows" {
+		if p, ok := resolveUnixFallbackBinary(runtime.GOOS, home, "node", os.Stat); ok {
+			return p
+		}
 	}
 	return ""
 }

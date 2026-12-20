@@ -90,6 +90,7 @@ func (s *MailService) GetThreadDetail(threadID string) (search.MailItemDTO, erro
 		return search.MailItemDTO{}, err
 	}
 	cfg, _ := s.mgr.GetAppSettings()
+	repairOpenedInvite(sess, s.bus, threadID)
 	return search.GetThreadDetail(sess.DB, strings.TrimSpace(threadID), cfg.BlockRemoteImages)
 }
 

@@ -1,0 +1,44 @@
+/* 工作区内浮层抽屉与遮罩（不挤压底层三栏，仅覆盖在顶栏下方） */
+.workspace-drawer-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 32;
+  pointer-events: auto;
+  overflow: hidden;
+}
+
+.drawer-scrim,
+.ai-slide-scrim {
+  position: absolute;
+  inset: 0;
+  background: var(--drawer-scrim);
+  border-radius: 14px;
+}
+
+.left-nav-drawer {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 228px;
+  min-width: 228px;
+  padding: 10px;
+  gap: 8px;
+  justify-content: space-between;
+  border-radius: 14px;
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow-drawer);
+}
+
+.ai-drawer {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 0;
+  width: 320px;
+  min-width: 320px;
+  border-radius: 14px;
+  background: var(--bg-ai-surface);
+  border-color: var(--border-ai);
+  box-shadow: var(--shadow-drawer);
+}

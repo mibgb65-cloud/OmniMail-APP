@@ -26,8 +26,8 @@
   color: #fde68a;
 }
 .translation-banner[data-phase="partial"] .translation-retry {
-  color: #fff;
-  background: #0f172a;
+  color: var(--brand-primary-ink);
+  background: var(--brand-primary);
 }
 [data-theme="dark"]
   .translation-banner[data-phase="partial"]

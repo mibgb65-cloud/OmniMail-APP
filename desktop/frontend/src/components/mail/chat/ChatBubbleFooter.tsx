@@ -1,3 +1,4 @@
+import { Button } from "../../ui/button";
 import { useEffect, useState } from "react";
 import { useI18n } from "../../../i18n";
 import { useChatView } from "../../../state/ChatViewContext";
@@ -45,8 +46,8 @@ export function ChatBubbleFooter({
   return (
     <div className="chat-bubble-out-transient">
       {undoActive && (
-        <button
-          type="button"
+        <Button
+          variant="plain"
           className="chat-outbox-action-btn"
           onClick={() => void chat.recallBubble(bubble)}
         >
@@ -56,46 +57,46 @@ export function ChatBubbleFooter({
               ? t("chat.recallCountdownBtn", { sec: remainSec })
               : t("chat.recallBtn")}
           </span>
-        </button>
+        </Button>
       )}
 
       {isScheduled && (
         <>
-          <button
-            type="button"
+          <Button
+            variant="plain"
             className="chat-outbox-action-btn"
             onClick={() => void chat.sendScheduledNow(bubble)}
           >
             {t("chat.sendNowBtn")}
-          </button>
-          <button
-            type="button"
+          </Button>
+          <Button
+            variant="plain"
             className="chat-outbox-action-btn"
             onClick={() => void chat.recallBubble(bubble)}
           >
             {t("chat.recallBtn")}
-          </button>
+          </Button>
         </>
       )}
 
       {isFailed && (
         <>
-          <button
-            type="button"
+          <Button
+            variant="plain"
             className="chat-outbox-action-btn is-danger"
             title={bubble.outboxError}
             onClick={() => void chat.retryBubble(bubble)}
           >
             <Icon name="refresh" size={10} />
             <span>{t("chat.retrySendBtn")}</span>
-          </button>
-          <button
-            type="button"
+          </Button>
+          <Button
+            variant="plain"
             className="chat-outbox-action-btn"
             onClick={() => void chat.recallBubble(bubble)}
           >
             {t("chat.recallBtn")}
-          </button>
+          </Button>
         </>
       )}
 

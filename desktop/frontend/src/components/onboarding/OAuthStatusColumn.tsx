@@ -1,3 +1,5 @@
+import { Badge } from "../ui/badge";
+import { Button } from "../ui/button";
 import type { ReactNode } from "react";
 import { useI18n } from "../../i18n";
 import type {
@@ -109,7 +111,7 @@ export function OAuthStatusColumn({
           >
             {titleText}
           </div>
-          <span className={`pill ${topPillTone}`} style={{ flexShrink: 0 }}>
+          <Badge variant="base" className={topPillTone}>
             <Icon
               name={
                 verifying ? "refresh" : waiting ? "external" : "alertCircle"
@@ -117,7 +119,7 @@ export function OAuthStatusColumn({
               size={13}
             />
             <span>{badgeText}</span>
-          </span>
+          </Badge>
         </div>
 
         <div className="text-xs text-muted" style={{ lineHeight: 1.6 }}>
@@ -141,44 +143,44 @@ export function OAuthStatusColumn({
         {!verifying && (extFix || showAppPwd || isConfigErr || showCopyBtn) && (
           <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
             {extFix && (
-              <button
-                type="button"
-                className="btn pcm-btn-back pcm-btn-ext-fix"
+              <Button
+                variant="base"
+                className="pcm-btn-back pcm-btn-ext-fix"
                 onClick={() => void openSafeExternalUrl(extFix.url)}
               >
                 <Icon name="external" size={14} />
                 <span>{`${t(extFix.labelKey)} ↗`}</span>
-              </button>
+              </Button>
             )}
             {showAppPwd && (
-              <button
-                type="button"
-                className="btn pcm-btn-back"
+              <Button
+                variant="base"
+                className="pcm-btn-back"
                 onClick={onSwitchAppPassword}
               >
                 <Icon name="lock" size={14} />
                 <span>{t("onboarding.use16CharAppPwd")}</span>
-              </button>
+              </Button>
             )}
             {isConfigErr && (
-              <button
-                type="button"
-                className="btn pcm-btn-back"
+              <Button
+                variant="base"
+                className="pcm-btn-back"
                 onClick={onOpenOAuthSettings}
               >
                 <Icon name="settings" size={14} />
                 <span>{t("onboarding.oauthConfigureClientIdBtn")}</span>
-              </button>
+              </Button>
             )}
             {showCopyBtn && (
-              <button
-                type="button"
-                className="btn pcm-btn-back"
+              <Button
+                variant="base"
+                className="pcm-btn-back"
                 onClick={onCopyLink}
               >
                 <Icon name="copy" size={13} />
                 <span>{t("onboarding.copyAuthLinkBtn")}</span>
-              </button>
+              </Button>
             )}
           </div>
         )}

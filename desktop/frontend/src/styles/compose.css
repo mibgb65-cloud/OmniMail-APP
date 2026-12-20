@@ -1,4 +1,14 @@
-/* 写信弹窗固定顶栈、独立正文滚动区（保底 >= 240px）与最小化停靠卡 */
+/* 阅读区随工作台伸缩，弹窗单独限制尺寸。 */
+.compose-pane {
+  position: relative;
+  flex: 1;
+  container: compose / size;
+}
+
+.compose-identity-lock {
+  gap: 6px;
+}
+
 .compose-modal-card {
   max-width: min(920px, calc(100vw - 48px));
   height: min(680px, calc(100vh - 48px));
@@ -24,7 +34,7 @@
   min-height: 40px;
   padding: 5px 16px;
   border-bottom: 1px solid var(--border-default);
-  font-size: 13px;
+  font-size: var(--ui-text-md);
   min-width: 0;
 }
 
@@ -32,15 +42,27 @@
   width: 48px;
   color: var(--text-muted);
   flex-shrink: 0;
-  font-size: 12px;
+  font-size: var(--ui-text-sm);
+}
+
+.compose-row-recipients {
+  align-items: flex-start;
+}
+
+.compose-row-recipients .compose-row-label {
+  padding-top: 5px;
 }
 
 .recipient-chips {
   flex: 1;
+  padding-block: 2px;
   min-width: 0;
+  max-height: 96px;
+  overflow-y: auto;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  align-content: flex-start;
   gap: 6px;
 }
 
@@ -54,9 +76,26 @@
   background: var(--bg-selected);
   border: 1px solid var(--border-selected);
   color: var(--brand-accent);
-  font-size: 12px;
+  font-size: var(--ui-text-sm);
   font-weight: 500;
   max-width: 100%;
+  min-width: 0;
+}
+
+.recipient-chip-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.recipient-chip > button {
+  flex-shrink: 0;
+}
+
+.recipient-options .context-menu-item[aria-selected="true"] {
+  background: var(--bg-selected);
+  color: var(--brand-accent);
 }
 
 .recipient-chip.invalid {
@@ -95,7 +134,7 @@
   padding: 14px 18px;
   background: var(--bg-card);
   color: var(--text-ink);
-  font-size: 13px;
+  font-size: var(--ui-text-md);
   line-height: 1.65;
 }
 
@@ -103,6 +142,10 @@
   height: 52px;
   min-height: 52px;
   padding: 0 16px;
+}
+
+.compose-send:focus-visible {
+  box-shadow: 0 0 0 4px var(--compose-cta-focus-ring);
 }
 
 .compose-dock {
@@ -118,7 +161,24 @@
   gap: 10px;
   padding: 10px 14px;
   border-radius: var(--radius-md);
-  background: var(--brand-primary);
-  color: var(--brand-primary-ink);
-  box-shadow: var(--shadow-modal);
+  background: var(--bg-card);
+  color: var(--text-ink);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-card);
+}
+
+.compose-dock-expand {
+  color: var(--brand-accent);
+  background: var(--bg-selected);
+  font-weight: 600;
+}
+
+.compose-dock-expand:hover {
+  background: var(--compose-cta-hover);
+  color: var(--compose-cta-ink);
+}
+
+.compose-editor-loading {
+  width: 42%;
+  height: 14px;
 }

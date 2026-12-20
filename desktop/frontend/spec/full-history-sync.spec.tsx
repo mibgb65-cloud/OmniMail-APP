@@ -121,7 +121,9 @@ it("FullHistorySyncCard 与浮层面板支持启动、勾选垃圾箱、暂停�
     ),
   );
   try {
-    expect(document.body.textContent).toContain("QQ 邮箱、163 / 126 邮箱");
+    expect(document.body.textContent).toContain(
+      "部分邮箱会限制 IMAP 的收信时间范围",
+    );
     const junkBox = document.querySelector<HTMLElement>(
       ".full-sync-junk-toggle [role='checkbox']",
     );
@@ -129,7 +131,7 @@ it("FullHistorySyncCard 与浮层面板支持启动、勾选垃圾箱、暂停�
     act(() => junkBox!.click());
 
     const resumeAllBtn = Array.from(document.querySelectorAll("button")).find(
-      (btn) => btn.textContent?.includes("继续拉取"),
+      (btn) => btn.textContent?.includes("全部继续"),
     );
     expect(resumeAllBtn).toBeDefined();
     act(() => resumeAllBtn!.click());
@@ -166,7 +168,7 @@ it("ChatHistoryCompletenessBar 在历史未完整时可定向补齐往来并在�
     const backfillBtn = document.querySelector<HTMLButtonElement>(
       ".chat-history-backfill-btn",
     );
-    expect(backfillBtn?.textContent).toBe("补齐与 TA 的历史记录");
+    expect(backfillBtn?.textContent).toBe("同步更早的往来邮件");
     await act(async () => {
       backfillBtn!.click();
     });

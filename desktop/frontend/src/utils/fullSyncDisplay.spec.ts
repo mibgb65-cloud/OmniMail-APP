@@ -54,7 +54,7 @@ it("按当前语言格式化全量同步状态文案与文件夹名称，并统�
       localSynced: 150,
       remoteTotal: 500,
     }),
-  ).toBe("正在拉取 收件箱 · 全账户已缓存 150 / 500 封");
+  ).toBe("正在同步“收件箱” · 此邮箱 150 / 500 封");
   expect(
     fmt({
       state: "running",
@@ -64,7 +64,7 @@ it("按当前语言格式化全量同步状态文案与文件夹名称，并统�
       localSynced: 146,
       remoteTotal: 272,
     }),
-  ).toBe("正在拉取 收件箱（120 / 120 封）· 全账户 146 / 272 封");
+  ).toBe("正在同步“收件箱”（120 / 120 封）· 此邮箱 146 / 272 封");
   expect(
     fmt({
       state: "running",
@@ -74,12 +74,12 @@ it("按当前语言格式化全量同步状态文案与文件夹名称，并统�
       localSynced: 146,
       remoteTotal: 272,
     }),
-  ).toBe("正在重试 收件箱（连接超时）· 全账户已缓存 146 / 272 封");
+  ).toBe("正在重试“收件箱”（连接超时）· 此邮箱 146 / 272 封");
   expect(fmt({ state: "paused", localSynced: 180, remoteTotal: 500 })).toBe(
-    "已暂停 · 全账户本地 180 / 500 封",
+    "已暂停 · 此邮箱 180 / 500 封",
   );
   expect(fmt({ state: "completed", localSynced: 500, remoteTotal: 500 })).toBe(
-    "可拉取历史已同步（全账户共 500 封）",
+    "已同步可获取的历史邮件，此邮箱共 500 封",
   );
 
   setCurrentLanguage("en-US");
@@ -103,9 +103,15 @@ it("按当前语言格式化全量同步状态文案与文件夹名称，并统�
       localSynced: 146,
       remoteTotal: 272,
     }),
-  ).toBe("Retrying Inbox (IMAP timeout) · Account 146 / 272 cached");
-  expect(fmt({ state: "error", lastError: "IMAP timeout" })).toContain(
-    "IMAP timeout",
+  ).toBe("Retrying Inbox (Connection timed out) · Account 146 / 272");
+  const downloadError = {
+    state: "error" as const,
+    lastError:
+      "历史 UID=42 未返回完整正文\nUID=42 拉取失败: 拉取邮件超时(20s): context deadline exceeded",
+  };
+  expect(fmt(downloadError)).toBe("Message download timed out");
+  expect(fmt({ state: "error", lastError: "UID=42: unknown" })).toBe(
+    "Sync incomplete",
   );
 
   // R2-P3-1：规则路由使 folderRemote(250) > 全账户 remote(200) 时，全账户文案分母与进度条一致保持 200
@@ -122,8 +128,9 @@ it("按当前语言格式化全量同步状态文案与文件夹名称，并统�
     "Syncing Inbox (250 / 250) · Account 120 / 200",
   );
   setCurrentLanguage("zh-CN");
+  expect(fmt(downloadError)).toBe("邮件下载超时");
   expect(formatFullSyncStatusText(routed, t)).toBe(
-    "正在拉取 收件箱（250 / 250 封）· 全账户 120 / 200 封",
+    "正在同步“收件箱”（250 / 250 封）· 此邮箱 120 / 200 封",
   );
 });
 

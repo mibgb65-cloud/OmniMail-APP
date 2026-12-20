@@ -1,3 +1,5 @@
+import { Input } from "../ui/input";
+import { Label } from "../ui/label";
 import { useI18n } from "../../i18n";
 import { PasswordInput } from "../common/PasswordInput";
 
@@ -29,22 +31,20 @@ export function ImapServerFields({
     <>
       <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr", gap: 10 }}>
         <div>
-          <label className="text-xs text-muted">
+          <Label className="text-xs text-muted">
             {t("overlays.serverImapHostLabel")}
-          </label>
-          <input
-            className="input"
+          </Label>
+          <Input
             style={{ marginTop: 4 }}
             value={imapHost}
             onChange={(e) => onImapHostChange(e.target.value)}
           />
         </div>
         <div>
-          <label className="text-xs text-muted">
+          <Label className="text-xs text-muted">
             {t("overlays.serverImapPortLabel")}
-          </label>
-          <input
-            className="input"
+          </Label>
+          <Input
             style={{ marginTop: 4 }}
             value={imapPort}
             onChange={(e) => onImapPortChange(e.target.value)}
@@ -53,22 +53,20 @@ export function ImapServerFields({
       </div>
       <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr", gap: 10 }}>
         <div>
-          <label className="text-xs text-muted">
+          <Label className="text-xs text-muted">
             {t("overlays.serverSmtpHostLabel")}
-          </label>
-          <input
-            className="input"
+          </Label>
+          <Input
             style={{ marginTop: 4 }}
             value={smtpHost}
             onChange={(e) => onSmtpHostChange(e.target.value)}
           />
         </div>
         <div>
-          <label className="text-xs text-muted">
+          <Label className="text-xs text-muted">
             {t("overlays.serverSmtpPortLabel")}
-          </label>
-          <input
-            className="input"
+          </Label>
+          <Input
             style={{ marginTop: 4 }}
             value={smtpPort}
             onChange={(e) => onSmtpPortChange(e.target.value)}
@@ -76,9 +74,9 @@ export function ImapServerFields({
         </div>
       </div>
       <div>
-        <label className="text-xs text-muted">
+        <Label className="text-xs text-muted">
           {t("overlays.serverUpdatePwdLabel")}
-        </label>
+        </Label>
         <PasswordInput
           style={{ marginTop: 4 }}
           value={newSecret}

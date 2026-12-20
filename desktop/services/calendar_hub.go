@@ -13,6 +13,8 @@ import (
 )
 
 type CalendarEvent struct {
+	Schedule       *mailproto.InviteSchedule    `json:"schedule,omitempty"`
+	CompletedAtMs  int64                        `json:"completedAtMs"`
 	UID            string                       `json:"uid"`
 	AccountID      string                       `json:"accountId"`
 	MessageID      string                       `json:"messageId"`
@@ -51,15 +53,11 @@ func (s *MailService) ListCalendarEvents(ctx context.Context, startAtMs, endAtMs
 }
 
 func listCalendarEvents(ctx context.Context, db *sql.DB, startAtMs, endAtMs int64) ([]CalendarEvent, error) {
-	rows, err := db.QueryContext(ctx, `SELECT e.uid,e.account_id,coalesce(m.id,''),e.title,e.start_at,e.end_at,e.is_all_day,
+	rows, err := db.QueryContext(ctx, `SELECT e.completed_at,e.uid,e.account_id,coalesce(m.id,''),e.title,e.start_at,e.end_at,e.is_all_day,
 		e.timezone,e.organizer_name,e.organizer_email,e.location,e.meeting_link,e.description,e.rsvp_status,e.method,
-		e.source,e.sequence,e.prev_start_at,e.prev_end_at,e.attendees_json,coalesce(m.subject,''),coalesce(m.snippet,''),
-		e.method<>'CANCEL' AND EXISTS(SELECT 1 FROM calendar_events other WHERE
-		  NOT (other.uid=e.uid AND other.account_id=e.account_id) AND other.method<>'CANCEL'
-		  AND other.rsvp_status IN ('accepted','tentative','organizer') AND other.is_all_day=e.is_all_day
-		  AND other.start_at<e.end_at AND other.end_at>e.start_at)
+		e.source,e.sequence,e.prev_start_at,e.prev_end_at,e.attendees_json,coalesce(m.subject,''),coalesce(m.snippet,''),e.schedule_json
 		FROM calendar_events e LEFT JOIN messages m ON m.id=e.message_id
-		WHERE e.start_at<? AND e.end_at>? ORDER BY e.start_at,e.account_id,e.uid LIMIT 2001`, endAtMs, startAtMs)
+		WHERE e.start_at<? AND (e.end_at>? OR e.schedule_json<>'') ORDER BY e.start_at,e.account_id,e.uid`, endAtMs, startAtMs)
 	if err != nil {
 		return nil, err
 	}
@@ -67,21 +65,31 @@ func listCalendarEvents(ctx context.Context, db *sql.DB, startAtMs, endAtMs int6
 	out := []CalendarEvent{}
 	for rows.Next() {
 		var item CalendarEvent
-		var attendeeJSON string
-		if err := rows.Scan(&item.UID, &item.AccountID, &item.MessageID, &item.Title, &item.StartAtMs, &item.EndAtMs,
+		var attendeeJSON, scheduleJSON string
+		if err := rows.Scan(&item.CompletedAtMs, &item.UID, &item.AccountID, &item.MessageID, &item.Title, &item.StartAtMs, &item.EndAtMs,
 			&item.IsAllDay, &item.Timezone, &item.OrganizerName, &item.OrganizerEmail, &item.Location, &item.MeetingLink,
 			&item.Description, &item.RSVP, &item.Method, &item.Source, &item.Sequence, &item.PrevStartAtMs, &item.PrevEndAtMs,
-			&attendeeJSON, &item.MailSubject, &item.MailSnippet, &item.Conflict); err != nil {
+			&attendeeJSON, &item.MailSubject, &item.MailSnippet, &scheduleJSON); err != nil {
 			return nil, err
 		}
-		if len(out) == 2000 {
+		item.Schedule = mailproto.DecodeSchedule(scheduleJSON)
+		duration := item.EndAtMs - item.StartAtMs
+		starts := item.Schedule.Starts(item.StartAtMs, item.Timezone, startAtMs-duration+1, endAtMs, 2001-len(out))
+		if len(starts) == 0 || duration <= 0 {
+			continue
+		}
+		if len(out)+len(starts) > 2000 {
 			return nil, apperr.New(apperr.CodeInvalidInput, "日程数量过多，请缩小查询范围")
 		}
 		if json.Unmarshal([]byte(attendeeJSON), &item.Attendees) != nil || item.Attendees == nil {
 			item.Attendees = []mailproto.CalendarAttendee{}
 		}
-		out = append(out, item)
+		for _, start := range starts {
+			item.StartAtMs, item.EndAtMs = start, start+duration
+			out = append(out, item)
+		}
 	}
+	sortAndMarkConflicts(out)
 	return out, rows.Err()
 }
 

@@ -1,3 +1,4 @@
+import { Badge } from "../ui/badge";
 import { useI18n } from "../../i18n";
 import type { OAuthUiStage } from "./useOAuthFlowSession";
 
@@ -59,15 +60,21 @@ export function OAuthStepRows({
     <div style={{ display: "flex", flexDirection: "column", gap: 7 }}>
       <div className="pcm-oauth-row">
         <span>{t("onboarding.oauthStepBrowserLabel")}</span>
-        <span className={`pill ${step1Tone}`}>{step1Text}</span>
+        <Badge variant="base" className={step1Tone}>
+          {step1Text}
+        </Badge>
       </div>
       <div className="pcm-oauth-row">
         <span>{t("onboarding.oauthStepConsentLabel")}</span>
-        <span className={`pill ${step2Tone}`}>{step2Text}</span>
+        <Badge variant="base" className={step2Tone}>
+          {step2Text}
+        </Badge>
       </div>
       <div className="pcm-oauth-row">
         <span>{t("onboarding.oauthStepCallbackLabel")}</span>
-        <span className={`pill ${step3Tone}`}>{step3Text}</span>
+        <Badge variant="base" className={step3Tone}>
+          {step3Text}
+        </Badge>
       </div>
     </div>
   );

@@ -1,28 +1,44 @@
 package contacts
 
 import (
-	"crypto/sha256"
 	"database/sql"
-	"encoding/hex"
-	"encoding/json"
 	"fmt"
 	"strings"
-	"time"
+	"unicode/utf8"
+
+	"omnimail/internal/apperr"
 )
 
-func ImportVCardContent(db *sql.DB, defaultAccountID, raw string) (VCardImportResult, error) {
+func ImportVCardIntoGroup(db *sql.DB, defaultAccountID, raw, group string) (VCardImportResult, error) {
+	if len(raw) > MaxVCardImportBytes || !utf8.ValidString(raw) {
+		return VCardImportResult{}, apperr.New(apperr.CodeInvalidInput, "vCard 文件过大或编码无效，请拆分后导入")
+	}
+	raw = strings.TrimPrefix(raw, "\xef\xbb\xbf")
+	tx, err := db.Begin()
+	if err != nil {
+		return VCardImportResult{}, err
+	}
+	defer tx.Rollback()
+	idx, err := newGroupIndex(tx)
+	if err != nil {
+		return VCardImportResult{}, err
+	}
+	if group != "" {
+		canonical, ok := idx.find(group)
+		if !ok {
+			return VCardImportResult{}, apperr.New(apperr.CodeInvalidInput, "分组已变更，请重新选择")
+		}
+		group = canonical
+	}
+	normalized := strings.ReplaceAll(raw, "\r\n", "\n")
+	normalized = strings.ReplaceAll(normalized, "\r", "\n")
 	// 展开 RFC6350 折行（CRLF + 空格/Tab）
-	unfolded := strings.ReplaceAll(strings.ReplaceAll(raw, "\r\n ", ""), "\n ", "")
-	unfolded = strings.ReplaceAll(strings.ReplaceAll(unfolded, "\r\n\t", ""), "\n\t", "")
-	lines := strings.Split(strings.ReplaceAll(unfolded, "\r\n", "\n"), "\n")
+	unfolded := strings.ReplaceAll(normalized, "\n ", "")
+	unfolded = strings.ReplaceAll(unfolded, "\n\t", "")
+	lines := strings.Split(unfolded, "\n")
 
 	var res VCardImportResult
-	type vcardRec struct {
-		fn, email, org, title, tel, note string
-		cats                             []string
-	}
 	var cur *vcardRec
-
 	for _, line := range lines {
 		trimmed := strings.TrimSpace(line)
 		upper := strings.ToUpper(trimmed)
@@ -31,7 +47,22 @@ func ImportVCardContent(db *sql.DB, defaultAccountID, raw string) (VCardImportRe
 			continue
 		}
 		if upper == "END:VCARD" && cur != nil {
-			imp, upd, skp := upsertVCardRecord(db, defaultAccountID, *cur)
+			if group != "" && !containsStr(cur.cats, group) {
+				if len(cur.cats) >= maxVCardGroups {
+					cur.invalid = true
+				} else {
+					cur.cats = append(cur.cats, group)
+				}
+			}
+			if cur.invalid {
+				res.Skipped++
+				cur = nil
+				continue
+			}
+			imp, upd, skp, err := upsertVCardRecord(tx, idx, defaultAccountID, *cur)
+			if err != nil {
+				return VCardImportResult{}, err
+			}
 			res.Imported += imp
 			res.Updated += upd
 			res.Skipped += skp
@@ -46,101 +77,84 @@ func ImportVCardContent(db *sql.DB, defaultAccountID, raw string) (VCardImportRe
 			continue
 		}
 		prop, val := strings.ToUpper(trimmed[:colon]), strings.TrimSpace(trimmed[colon+1:])
+		params := ""
 		if semi := strings.IndexByte(prop, ';'); semi > 0 {
+			params = prop[semi+1:]
 			prop = prop[:semi]
 		}
 		switch prop {
 		case "FN":
-			cur.fn = unescapeVCard(val)
+			text, ok := sanitizeVCardText(unescapeVCard(val), maxVCardNameRunes, false)
+			if !ok {
+				cur.invalid = true
+			} else if cur.fn == "" {
+				cur.fn = text
+			}
 		case "EMAIL":
-			if cur.email == "" && strings.Contains(val, "@") {
-				cur.email = strings.ToLower(val)
-			}
-		case "ORG":
-			cur.org = strings.Trim(unescapeVCard(val), ";")
-		case "TITLE":
-			cur.title = unescapeVCard(val)
-		case "TEL":
-			if cur.tel == "" {
-				cur.tel = val
-			}
-		case "NOTE":
-			cur.note = unescapeVCard(val)
-		case "CATEGORIES":
-			for _, cat := range strings.Split(val, ",") {
-				if c := strings.TrimSpace(cat); c != "" {
-					cur.cats = append(cur.cats, c)
+			if cur.email == "" {
+				email, ok := normalizeImportEmail(val)
+				if !ok {
+					cur.invalid = true
+				} else {
+					cur.email = email
 				}
 			}
+		case "ORG":
+			text, ok := sanitizeVCardText(strings.Trim(unescapeVCard(val), ";"), maxVCardOrgRunes, false)
+			if !ok {
+				cur.invalid = true
+			} else if cur.org == "" {
+				cur.org = text
+			}
+		case "TITLE":
+			text, ok := sanitizeVCardText(unescapeVCard(val), maxVCardTitleRunes, false)
+			if !ok {
+				cur.invalid = true
+			} else if cur.title == "" {
+				cur.title = text
+			}
+		case "TEL":
+			if cur.tel == "" {
+				text, ok := sanitizeVCardTel(val, hasVCardParam(params, "VALUE", "URI"))
+				if !ok {
+					cur.invalid = true
+				} else {
+					cur.tel = text
+				}
+			}
+		case "NOTE":
+			text, ok := sanitizeVCardText(unescapeVCard(val), maxVCardNoteRunes, true)
+			if !ok {
+				cur.invalid = true
+			} else if cur.note == "" {
+				cur.note = text
+			}
+		case "CATEGORIES":
+			cats, ok := parseCategories(val, maxVCardGroups)
+			if !ok {
+				cur.invalid = true
+			}
+			for _, name := range cats {
+				if containsStr(cur.cats, name) {
+					continue
+				}
+				if len(cur.cats) >= maxVCardGroups {
+					cur.invalid = true
+					break
+				}
+				cur.cats = append(cur.cats, name)
+			}
 		}
+	}
+	if err := tx.Commit(); err != nil {
+		return VCardImportResult{}, err
 	}
 	return res, nil
 }
 
-func upsertVCardRecord(db *sql.DB, accID string, r struct {
-	fn, email, org, title, tel, note string
-	cats                             []string
-}) (int, int, int) {
-	if !strings.Contains(r.email, "@") {
-		return 0, 0, 1
-	}
-	name := strings.TrimSpace(r.fn)
-	if name == "" {
-		name = r.email[:strings.IndexByte(r.email, '@')]
-	}
-	nowMs := time.Now().UnixMilli()
-	var existID, existComp, existTitle, existPhone, existNote string
-	err := db.QueryRow(`SELECT id, company, title, phone, note FROM contacts
-		WHERE email=? OR id=(SELECT contact_id FROM contact_aliases WHERE email=?)`, r.email, r.email).
-		Scan(&existID, &existComp, &existTitle, &existPhone, &existNote)
-	if err == sql.ErrNoRows {
-		sum := sha256.Sum256([]byte(r.email))
-		id := "cnt-" + hex.EncodeToString(sum[:8])
-		grpJ, _ := json.Marshal(r.cats)
-		if r.cats == nil {
-			grpJ = []byte("[]")
-		}
-		res, err := db.Exec(`
-			INSERT INTO contacts(id, name, email, company, title, phone, note, source_account_id, groups_json, user_edited, updated_at)
-			SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ? WHERE NOT EXISTS (SELECT 1 FROM contact_aliases WHERE email=?)
-			ON CONFLICT(email) DO NOTHING
-		`, id, name, r.email, r.org, r.title, r.tel, r.note, accID, string(grpJ), nowMs, r.email)
-		if err != nil {
-			return 0, 0, 1
-		}
-		if count, err := res.RowsAffected(); err != nil || count == 0 {
-			return 0, 0, 1
-		}
-		return 1, 0, 0
-	}
-	if err != nil {
-		return 0, 0, 1
-	}
-	// 仅补充空白字段，绝不覆盖用户已有备注
-	nextComp, nextTitle, nextPhone, nextNote := existComp, existTitle, existPhone, existNote
-	changed := false
-	if nextComp == "" && r.org != "" {
-		nextComp, changed = r.org, true
-	}
-	if nextTitle == "" && r.title != "" {
-		nextTitle, changed = r.title, true
-	}
-	if nextPhone == "" && r.tel != "" {
-		nextPhone, changed = r.tel, true
-	}
-	if nextNote == "" && r.note != "" {
-		nextNote, changed = r.note, true
-	}
-	if !changed {
-		return 0, 0, 1
-	}
-	_, _ = db.Exec(`UPDATE contacts SET company=?, title=?, phone=?, note=?, updated_at=? WHERE id=?`,
-		nextComp, nextTitle, nextPhone, nextNote, nowMs, existID)
-	return 0, 1, 0
-}
-
 func ExportVCardContent(db *sql.DB, contactIDs []string) (string, error) {
-	all, err := ListContacts(db, ContactQuery{})
+	// 导出必须覆盖完整通讯录，不能受列表分页上限（500）截断。
+	all, err := listContacts(db, ContactQuery{}, -1)
 	if err != nil {
 		return "", err
 	}
@@ -155,7 +169,7 @@ func ExportVCardContent(db *sql.DB, contactIDs []string) (string, error) {
 		}
 		sb.WriteString("BEGIN:VCARD\r\nVERSION:3.0\r\n")
 		sb.WriteString(fmt.Sprintf("FN:%s\r\n", escapeVCard(c.Name)))
-		sb.WriteString(fmt.Sprintf("EMAIL;TYPE=INTERNET:%s\r\n", c.Email))
+		sb.WriteString(fmt.Sprintf("EMAIL;TYPE=INTERNET:%s\r\n", escapeVCard(c.Email)))
 		for _, email := range c.AlternateEmails {
 			sb.WriteString(fmt.Sprintf("EMAIL;TYPE=INTERNET:%s\r\n", escapeVCard(email)))
 		}
@@ -166,23 +180,15 @@ func ExportVCardContent(db *sql.DB, contactIDs []string) (string, error) {
 			sb.WriteString(fmt.Sprintf("TITLE:%s\r\n", escapeVCard(c.Title)))
 		}
 		if c.Phone != "" {
-			sb.WriteString(fmt.Sprintf("TEL;TYPE=CELL:%s\r\n", c.Phone))
+			sb.WriteString(fmt.Sprintf("TEL;TYPE=CELL:%s\r\n", escapeVCard(c.Phone)))
 		}
 		if c.Note != "" {
 			sb.WriteString(fmt.Sprintf("NOTE:%s\r\n", escapeVCard(c.Note)))
 		}
 		if len(c.Groups) > 0 {
-			sb.WriteString(fmt.Sprintf("CATEGORIES:%s\r\n", strings.Join(c.Groups, ",")))
+			sb.WriteString(fmt.Sprintf("CATEGORIES:%s\r\n", formatCategories(c.Groups)))
 		}
 		sb.WriteString("END:VCARD\r\n")
 	}
 	return sb.String(), nil
-}
-
-func unescapeVCard(s string) string {
-	return strings.NewReplacer(`\n`, "\n", `\,`, ",", `\;`, ";", `\\`, `\`).Replace(s)
-}
-
-func escapeVCard(s string) string {
-	return strings.NewReplacer(`\`, `\\`, "\n", `\n`, ",", `\,`, ";", `\;`).Replace(s)
 }

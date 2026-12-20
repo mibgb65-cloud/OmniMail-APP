@@ -4,7 +4,7 @@
   flex-direction: column;
   gap: 5px;
   padding: 9px 12px;
-  border-radius: 10px;
+  border-radius: var(--corner-10);
   background: var(--bg-surface);
   border: 1px solid var(--border-default);
 }
@@ -27,7 +27,7 @@
 }
 .mcp-provider-tag {
   padding: 1px 6px;
-  border-radius: 4px;
+  border-radius: var(--corner-4);
   background: var(--tag-outlook-bg);
   color: var(--tag-outlook-fg);
   font-size: 10px;
@@ -45,7 +45,7 @@
   flex-direction: column;
   gap: 5px;
   padding: 9px 12px;
-  border-radius: 10px;
+  border-radius: var(--corner-10);
   background: var(--bg-ai-surface);
   border: 1px solid var(--border-ai);
 }
@@ -65,7 +65,7 @@
 }
 .mcp-dock-btn {
   padding: 7px 14px;
-  border-radius: 8px;
+  border-radius: var(--corner-8);
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;

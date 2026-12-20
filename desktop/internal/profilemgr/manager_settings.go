@@ -1,6 +1,8 @@
 package profilemgr
 
 import (
+	"strings"
+
 	"omnimail/internal/apperr"
 	"omnimail/internal/config"
 	"omnimail/internal/security"
@@ -45,6 +47,18 @@ func (m *Manager) UpdateAppSettings(patch config.AppSettingsPatch) (config.AppSe
 	sess, err := m.ActiveSession()
 	if err != nil {
 		return config.AppSettings{}, err
+	}
+	return m.UpdateSessionSettings(sess, patch)
+}
+
+// UpdateAppSettingsForProfile 绑定调用方所在空间，切换空间后延迟到达的旧请求不会串写新空间。
+func (m *Manager) UpdateAppSettingsForProfile(profileID string, patch config.AppSettingsPatch) (config.AppSettings, error) {
+	sess, err := m.ActiveSession()
+	if err != nil {
+		return config.AppSettings{}, err
+	}
+	if strings.TrimSpace(profileID) == "" || sess.Meta.ID != strings.TrimSpace(profileID) {
+		return config.AppSettings{}, apperr.New(apperr.CodeInvalidInput, "活动空间已切换，请重新打开设置")
 	}
 	return m.UpdateSessionSettings(sess, patch)
 }

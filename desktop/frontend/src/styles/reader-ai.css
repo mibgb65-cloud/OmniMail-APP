@@ -1,0 +1,184 @@
+.reader-ai {
+  container: reader-ai / inline-size;
+  min-width: 0;
+  background: var(--bg-ai-surface);
+  border: 1px solid var(--border-ai);
+  border-radius: var(--radius-md);
+}
+.reader-ai-bar,
+.reader-ai-result-top {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 4px;
+  padding: 5px 7px;
+}
+.reader-ai-bar {
+  flex-wrap: wrap;
+  user-select: none;
+}
+.reader-ai-brand,
+.reader-ai-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 30px;
+  padding: 0 9px;
+  border-radius: var(--corner-7);
+  white-space: nowrap;
+  font-size: var(--ui-text-md);
+  font-weight: 500;
+  color: var(--text-body);
+  transition:
+    background var(--dur-fast) var(--ease-standard),
+    color var(--dur-fast) var(--ease-standard);
+}
+.reader-ai-brand {
+  color: var(--brand-ai);
+  font-weight: 700;
+  position: relative;
+  margin-inline-end: 9px;
+}
+.reader-ai-brand::after {
+  content: "";
+  position: absolute;
+  right: -7px;
+  height: 16px;
+  width: 1px;
+  background: var(--border-ai);
+}
+.reader-ai-brand:hover,
+.reader-ai-action:is(:hover, [aria-expanded="true"]):not(:disabled) {
+  background: var(--bg-ai-subtle);
+  color: var(--brand-ai);
+}
+.reader-ai-action[aria-expanded="true"] {
+  font-weight: 650;
+}
+.reader-ai-more {
+  padding-inline: 7px;
+}
+.reader-ai-ask {
+  margin-inline-start: auto;
+}
+.reader-ai-ask .reader-ai-action {
+  background: var(--bg-card);
+  border: 1px solid var(--border-ai);
+  color: var(--brand-ai);
+  font-weight: 600;
+}
+.reader-ai-result {
+  padding: 0 var(--space-md) var(--space-md);
+  animation: omni-reader-enter var(--dur-fast) var(--ease-enter) both;
+}
+.reader-ai-result-top {
+  border-top: 1px solid var(--border-ai);
+  padding: 6px 0;
+  justify-content: flex-end;
+  color: var(--text-secondary);
+}
+.reader-result-title {
+  font-size: var(--ui-text-md);
+  color: var(--text-ink);
+  margin-inline: 4px auto;
+  overflow-wrap: anywhere;
+}
+.reader-ai-result-top .btn-icon {
+  flex-shrink: 0;
+}
+.reader-summary-copy {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.reader-deadlines {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 265px), 1fr));
+  gap: 7px;
+}
+.reader-ai-result .ai-privacy-wrap {
+  min-width: 0;
+  flex-shrink: 1;
+  max-width: 55%;
+  padding: 0;
+}
+.reader-ai-result .ai-privacy-pill {
+  font-size: var(--ui-text-sm);
+  height: 26px;
+  border: 0;
+  padding: 0 4px;
+  color: var(--text-secondary);
+  background: transparent;
+  justify-content: flex-start;
+}
+.reader-ai-result .ai-privacy-pill:hover {
+  color: var(--brand-ai);
+}
+.reader-ai-result .ai-card {
+  border: 0;
+  padding: 0 4px;
+  background: transparent;
+}
+.reader-ai-result .ai-card-head,
+.reader-ai-result .ai-card-text {
+  font-size: var(--ui-text-md);
+}
+.reader-ai-result .ai-deadline-row {
+  background: var(--bg-card);
+  border: 0;
+  font-size: var(--ui-text-sm);
+}
+.reader-ai-result .ai-draft-actions {
+  margin-top: 4px;
+}
+.reader-ai-result .ai-status-box + .ai-card,
+.reader-ai-result .ai-processing-row + .ai-card {
+  margin-top: 10px;
+}
+@container reader-ai (max-width: 625px) {
+  .reader-ai-bar {
+    gap: 2px;
+  }
+  .reader-ai-action,
+  .reader-ai-brand {
+    font-size: var(--ui-text-sm);
+    padding-inline: 6px;
+    gap: 4px;
+  }
+  .reader-ai-bar:has(.reader-ai-ask) .reader-ai-brand span {
+    display: none;
+  }
+}
+@container reader-ai (max-width: 505px) {
+  .reader-ai-action:not(
+      .reader-ai-more,
+      .translation-main-action,
+      .translation-menu-action
+    )
+    > svg {
+    display: none;
+  }
+  .reader-ai-result .ai-privacy-pill .truncate {
+    display: none;
+  }
+  .reader-ai-bar .translation-main-action > svg {
+    display: none;
+  }
+  .reader-ai-action {
+    padding-inline: 5px;
+  }
+}
+@container reader-ai (max-width: 418px) {
+  :root[lang="en-US"] .reader-ai-bar .translation-main-action > svg {
+    display: block;
+  }
+  :root[lang="en-US"] .reader-ai-bar .translation-main-action > span {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .reader-ai-result {
+    animation: none;
+  }
+}

@@ -1,0 +1,71 @@
+import { useI18n } from "../../../i18n";
+import { SettingDescription } from "../SettingDescription";
+import { Button } from "../../ui/button";
+import { localTimestamp, runState, type Run, type Task } from "./tasks";
+import type { useAutomations } from "./useAutomations";
+
+type Controls = ReturnType<typeof useAutomations>;
+
+export function RunList({
+  tasks,
+  runs,
+  controls,
+  onResult,
+}: {
+  tasks: Task[];
+  runs: Run[];
+  controls: Controls;
+  onResult: (run: Run) => void;
+}) {
+  const { t, lang } = useI18n();
+  const names = new Map(tasks.map((task) => [task.id, task.name]));
+  return (
+    <>
+      {runs.map((run) => (
+        <div className="settings-row" key={run.id}>
+          <SettingDescription
+            heading={
+              names.get(run.taskId) ||
+              run.subject ||
+              t("automation.unknownTask")
+            }
+            desc={[
+              names.has(run.taskId) && run.subject,
+              localTimestamp(run.queuedAt, lang),
+              run.manual && t("automation.manual"),
+              runState(run),
+            ]
+              .filter(Boolean)
+              .join(" · ")}
+          />
+          {run.status === "running" ? (
+            <Button
+              size="sm"
+              variant="secondary"
+              disabled={controls.busy}
+              onClick={() => controls.stop(run)}
+            >
+              {t("automation.stop")}
+            </Button>
+          ) : run.sessionId ? (
+            <Button
+              size="sm"
+              variant="secondary"
+              disabled={controls.busy}
+              onClick={() => onResult(run)}
+            >
+              {t("automation.result")}
+            </Button>
+          ) : (
+            run.status !== "queued" &&
+            run.turnId && (
+              <span className="text-xs text-muted">
+                {t("automation.deleted")}
+              </span>
+            )
+          )}
+        </div>
+      ))}
+    </>
+  );
+}

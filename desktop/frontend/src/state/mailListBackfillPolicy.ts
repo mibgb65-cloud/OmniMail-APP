@@ -36,7 +36,11 @@ export function canBackfillRemoteFolder(
   ctx: RemoteBackfillEligibility,
   manual = false,
 ): boolean {
-  if (!REMOTE_BACKFILL_FOLDERS.has(ctx.activeFolder)) return false;
+  if (
+    !REMOTE_BACKFILL_FOLDERS.has(ctx.activeFolder) &&
+    !ctx.activeFolder.startsWith("imap:")
+  )
+    return false;
   if (ctx.activeLabelId !== null) return false;
   if (hasActiveSearchCriteria(ctx.searchQuery, ctx.advSearch)) return false;
   if (!manual && ctx.filterTab !== "all") return false;

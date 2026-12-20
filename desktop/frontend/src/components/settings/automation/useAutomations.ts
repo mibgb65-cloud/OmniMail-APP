@@ -1,0 +1,129 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  CancelTurn,
+  DeleteAutomation,
+  ListAutomations,
+  RunAutomationNow,
+  SaveAutomation,
+} from "../../../../bindings/omnimail/services/agentservice";
+import { useI18n } from "../../../i18n";
+import { parseBackendError } from "../../../services/backendClient";
+import { useApp } from "../../../state/AppContext";
+import {
+  AGENT_EVENT_AUTOMATION,
+  onAgentEvent,
+} from "../../../state/agentEventDispatch";
+import { isWailsDesktop } from "../../../state/storageHelpers";
+import { newTask, type Task, type Run } from "./tasks";
+
+export function useAutomations(sender?: string, accountId?: string) {
+  const { workspace } = useApp();
+  const profile = workspace.activeProfileId;
+  const { t } = useI18n();
+  const [state, setState] = useState<{
+    tasks: Task[];
+    runs: Run[];
+    loadedAt: number;
+  }>();
+  const [editing, setEditing] = useState<Task | undefined>(() =>
+    sender ? newTask("mail", sender, accountId) : undefined,
+  );
+  const [busy, setBusy] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const [loadError, setLoadError] = useState("");
+  const [error, setError] = useState("");
+  const version = useRef(0);
+  const alive = useRef(false);
+  const refresh = useCallback(() => {
+    const ticket = ++version.current;
+    const request = isWailsDesktop()
+      ? ListAutomations(profile)
+      : Promise.resolve({ tasks: [], runs: [] });
+    return request
+      .then((data) => {
+        if (!alive.current || ticket !== version.current) return;
+        setState({
+          tasks: data.tasks ?? [],
+          runs: data.runs ?? [],
+          loadedAt: Date.now(),
+        });
+        setLoadError("");
+      })
+      .catch((err) => {
+        if (alive.current && ticket === version.current)
+          setLoadError(parseBackendError(err).message || t("automation.error"));
+      });
+  }, [profile, t]);
+  useEffect(() => {
+    alive.current = true;
+    void refresh();
+    const off = onAgentEvent<{ profileId: string }>(
+      AGENT_EVENT_AUTOMATION,
+      (event) => {
+        if (event.profileId === profile) void refresh();
+      },
+    );
+    return () => {
+      alive.current = false;
+      off();
+    };
+  }, [profile, refresh]);
+  const edit = (task?: Task) => {
+    setSaved(false);
+    setError("");
+    setEditing(task);
+  };
+  async function perform(action: () => Promise<unknown>, after?: () => void) {
+    if (busy) return;
+    setSaved(false);
+    setError("");
+    setBusy(true);
+    try {
+      if (!isWailsDesktop()) throw Error(t("codexUi.demo"));
+      await action();
+      if (!alive.current) return;
+      after?.();
+      await refresh();
+    } catch (err) {
+      if (alive.current) setError(parseBackendError(err).message);
+    } finally {
+      if (alive.current) setBusy(false);
+    }
+  }
+  const save = (task: Task) =>
+    void perform(
+      () => SaveAutomation(profile, task),
+      () => {
+        edit();
+        setSaved(Boolean(editing));
+      },
+    );
+  const remove = (task: Task) =>
+    void perform(
+      () => DeleteAutomation(profile, task.id, task.revision),
+      () => edit(),
+    );
+  const run = (task: Task) =>
+    void perform(() => RunAutomationNow(profile, task.id, task.revision));
+  const stop = (item: Run) => void perform(() => CancelTurn(item.turnId));
+  useEffect(() => {
+    if (!saved) return;
+    const timer = window.setTimeout(() => setSaved(false), 3000);
+    return () => window.clearTimeout(timer);
+  }, [saved]);
+  return {
+    loadedAt: state?.loadedAt ?? 0,
+    state,
+    busy,
+    editing,
+    edit,
+    save,
+    remove,
+    saved,
+    run,
+    stop,
+    error,
+    loadError,
+    refresh,
+  };
+}

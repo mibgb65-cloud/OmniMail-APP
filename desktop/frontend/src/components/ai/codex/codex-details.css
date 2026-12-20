@@ -1,0 +1,39 @@
+.codex-history-list {
+  min-height: 0;
+  max-height: 380px;
+  overflow-y: auto;
+  display: grid;
+  gap: 12px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--text-body);
+  font-size: var(--ui-text-md);
+  line-height: 1.55;
+  padding: 6px;
+}
+.codex-history-list strong {
+  color: var(--text-secondary);
+  font-size: var(--ui-text-sm);
+}
+.codex-quota {
+  display: grid;
+  gap: 6px;
+  font-size: var(--ui-text-md);
+  color: var(--text-secondary);
+  padding-block: 6px;
+}
+.codex-quota strong {
+  color: var(--text-ink);
+}
+.codex-quota-window {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  align-items: center;
+  font-variant-numeric: tabular-nums;
+}
+.codex-quota-window meter {
+  max-width: 100px;
+  flex: 1;
+  min-width: 45px;
+}

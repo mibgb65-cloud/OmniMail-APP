@@ -8,13 +8,12 @@ export function summaryAction(
   return { kind: "summary", sourceLanguage, forceRefresh };
 }
 
-export function originalReplyAction(): Extract<
-  MailAiAction,
-  { kind: "draft" }
-> {
+export function originalReplyAction(
+  sourceLanguage: SourceLanguage = "auto",
+): Extract<MailAiAction, { kind: "draft" }> {
   return {
     kind: "draft",
-    sourceLanguage: "auto",
+    sourceLanguage,
     targetLanguage: "original",
     tone: "formal",
   };

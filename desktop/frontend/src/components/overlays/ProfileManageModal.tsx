@@ -1,3 +1,5 @@
+import { Badge } from "../ui/badge";
+import { Button } from "../ui/button";
 import { useState } from "react";
 import { useI18n } from "../../i18n";
 import { parseBackendError, profileApi } from "../../services/backendClient";
@@ -27,13 +29,9 @@ export function ProfileManageModal({
   const [pinInput, setPinInput] = useState("");
   const [errorMsg, setErrorMsg] = useState("");
   const [busy, setBusy] = useState(false);
-  const [askOnLaunch, setAskOnLaunch] = useState(
-    workspace.launchBehavior === "ask-on-launch",
-  );
+  const askOnLaunch = workspace.launchBehavior === "ask-on-launch";
   const [form, setForm] = useState<CreateProfileFormValues>({
     name: "",
-    badge: "",
-    color: "#2563EB",
     pin: "",
     customDir: "",
   });
@@ -41,7 +39,7 @@ export function ProfileManageModal({
     workspace.activeProfile?.locked && mode === "unlock",
   );
   const closeModal = () =>
-    !mustUnlock && workspace.setOverlay({ type: "none" });
+    !busy && !mustUnlock && workspace.setOverlay({ type: "none" });
   const finishWithToast = async (
     name: string,
     key: "toasts.switchedToProfile" | "toasts.createdProfile",
@@ -73,14 +71,14 @@ export function ProfileManageModal({
   };
 
   const doCreate = async () => {
-    if (!form.name.trim()) return;
+    if (!form.name.trim() || busy) return;
     setBusy(true);
     setErrorMsg("");
     try {
       const created = await profileApi.createProfile({
         name: form.name.trim(),
-        badge: (form.badge.trim() || form.name.trim()).slice(0, 1),
-        color: form.color,
+        badge: Array.from(form.name.trim())[0],
+        color: "#2563EB",
         customDir: form.customDir.trim() || undefined,
         themePreference: workspace.settings.themePreference,
         pin: form.pin.trim() || undefined,
@@ -97,11 +95,16 @@ export function ProfileManageModal({
   const onPrimary = () => {
     if (mode === "create") void doCreate();
     else if (mode === "unlock") void doSwitch(unlockTargetId, pinInput);
-    else setMode("create");
+    else {
+      setErrorMsg("");
+      setMode("create");
+    }
   };
+  const pinLength = Array.from(form.pin.trim()).length;
   const primaryDisabled =
     busy ||
-    (mode === "create" && !form.name.trim()) ||
+    (mode === "create" &&
+      (!form.name.trim() || (pinLength > 0 && pinLength < 4))) ||
     (mode === "unlock" && pinInput.trim().length < 4);
   const heading =
     mode === "unlock"
@@ -121,40 +124,35 @@ export function ProfileManageModal({
   return (
     <ModalShell
       heading={heading}
-      subtitle={t("overlays.profSubtitle")}
-      maxWidth={540}
+      maxWidth={408}
+      cardClassName={mode === "switch" ? "space-manage-modal" : undefined}
       onClose={closeModal}
       footer={
         <>
-          {!mustUnlock && (
-            <button
-              type="button"
-              className="btn btn-ghost"
-              onClick={() =>
-                mode === "switch" ? closeModal() : setMode("switch")
-              }
+          {!mustUnlock && mode !== "switch" && (
+            <Button
+              variant="ghost"
+              disabled={busy}
+              onClick={() => {
+                setPinInput("");
+                setErrorMsg("");
+                setMode("switch");
+              }}
             >
-              {mode === "switch"
-                ? t("common.close")
-                : t("overlays.profBackToListBtn")}
-            </button>
+              {t("overlays.profBackToListBtn")}
+            </Button>
           )}
-          <button
-            type="button"
-            className="btn btn-primary"
-            disabled={primaryDisabled}
-            onClick={onPrimary}
-          >
+          <Button disabled={primaryDisabled} onClick={onPrimary}>
             {mode === "switch" && <Icon name="plus" size={14} />}
             {primaryText}
-          </button>
+          </Button>
         </>
       }
     >
       {errorMsg && (
-        <div className="pill pill-danger" style={{ alignSelf: "flex-start" }}>
+        <Badge variant="destructive" style={{ alignSelf: "flex-start" }}>
           {errorMsg}
-        </div>
+        </Badge>
       )}
       {mode === "unlock" && (
         <div className="settings-card" style={{ gap: 10 }}>
@@ -186,7 +184,8 @@ export function ProfileManageModal({
         <ProfileSwitchList
           busy={busy}
           askOnLaunch={askOnLaunch}
-          onToggleAskOnLaunch={setAskOnLaunch}
+          onError={setErrorMsg}
+          onSaving={setBusy}
           onSelectSwitch={(p) => void doSwitch(p.id)}
           onSelectUnlock={(p) => {
             setUnlockTargetId(p.id);

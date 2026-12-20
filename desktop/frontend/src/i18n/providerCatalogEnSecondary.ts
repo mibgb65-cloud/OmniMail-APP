@@ -23,7 +23,7 @@ export const EN_PROVIDERS_SECONDARY: Partial<
     name: "Naver Mail",
     subtitle: "Naver Mail (@naver.com)",
     domainHint: "naver.com",
-    emailPlaceholder: "Enter your full @naver.com email address",
+    emailPlaceholder: "Enter your @naver.com address",
     badgeText: "App Password",
     guideTitle: "Connect Naver Mail (@naver.com)",
     guideSummary:
@@ -39,7 +39,7 @@ export const EN_PROVIDERS_SECONDARY: Partial<
     name: "Yandex Mail",
     subtitle: "Yandex ID · App Password",
     domainHint: "yandex.com / yandex.ru",
-    emailPlaceholder: "Enter your full Yandex email address",
+    emailPlaceholder: "Enter your Yandex address",
     badgeText: "App Password",
     guideTitle: "Yandex Mail · App Password",
     guideSummary:
@@ -54,7 +54,7 @@ export const EN_PROVIDERS_SECONDARY: Partial<
     name: "iCloud Mail",
     subtitle: "Apple Account · App-Specific Password",
     domainHint: "icloud.com / Custom Domain",
-    emailPlaceholder: "Enter your full iCloud email address",
+    emailPlaceholder: "Enter your iCloud address",
     badgeText: "App Password",
     guideTitle: "iCloud Mail · App-Specific Password",
     guideSummary:
@@ -69,7 +69,7 @@ export const EN_PROVIDERS_SECONDARY: Partial<
     name: "Yahoo Mail",
     subtitle: "Yahoo Account · App Password",
     domainHint: "yahoo.com / Yahoo Account",
-    emailPlaceholder: "Enter your full Yahoo email address",
+    emailPlaceholder: "Enter your Yahoo address",
     badgeText: "App Password",
     guideTitle: "Yahoo Mail · App Password",
     guideSummary:

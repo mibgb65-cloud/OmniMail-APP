@@ -1,3 +1,4 @@
+import { Button } from "../ui/button";
 import { useEffect, useState } from "react";
 import { useI18n } from "../../i18n";
 import {
@@ -138,9 +139,8 @@ export function DiagnosticsModal({ accountId }: { accountId: string }) {
             />
           </div>
           <div className="row" style={{ gap: 6 }}>
-            <button
-              type="button"
-              className="btn btn-secondary"
+            <Button
+              variant="secondary"
               onClick={() => {
                 void navigator.clipboard?.writeText(logText);
                 toastStore.pushToast({
@@ -150,14 +150,10 @@ export function DiagnosticsModal({ accountId }: { accountId: string }) {
               }}
             >
               <Icon name="copy" size={14} /> {t("overlays.diagCopyLogsBtn")}
-            </button>
-            <button
-              type="button"
-              className="btn btn-primary"
-              onClick={() => workspace.setOverlay({ type: "none" })}
-            >
+            </Button>
+            <Button onClick={() => workspace.setOverlay({ type: "none" })}>
               {t("common.close")}
-            </button>
+            </Button>
           </div>
         </>
       }

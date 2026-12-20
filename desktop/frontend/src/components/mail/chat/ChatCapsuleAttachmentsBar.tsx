@@ -1,3 +1,4 @@
+import { Button } from "../../ui/button";
 import { useI18n } from "../../../i18n";
 import { useChatView } from "../../../state/ChatViewContext";
 import { Icon } from "../../common/Icon";
@@ -18,15 +19,15 @@ export function ChatCapsuleAttachmentsBar() {
           <span className="truncate">
             {t("chat.scheduleBadge", { time: capsuleSchedule.text })}
           </span>
-          <button
-            type="button"
+          <Button
+            variant="plain"
             className="chat-capsule-chip-remove"
             aria-label={t("chat.clearScheduleTip")}
             title={t("chat.clearScheduleTip")}
             onClick={chat.clearCapsuleSchedule}
           >
             <Icon name="x" size={11} />
-          </button>
+          </Button>
         </span>
       )}
 
@@ -38,15 +39,15 @@ export function ChatCapsuleAttachmentsBar() {
             <Icon name={vis.icon} size={12} />
             <span className="truncate">{att.name}</span>
             <span className="chat-capsule-att-size">{att.sizeText}</span>
-            <button
-              type="button"
+            <Button
+              variant="plain"
               className="chat-capsule-chip-remove"
               aria-label={t("chat.removeAttachmentTip")}
               title={t("chat.removeAttachmentTip")}
               onClick={() => chat.removeCapsuleAttachment(att.id)}
             >
               <Icon name="x" size={11} />
-            </button>
+            </Button>
           </span>
         );
       })}

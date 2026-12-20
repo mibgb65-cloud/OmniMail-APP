@@ -1,3 +1,4 @@
+import { Button } from "../ui/button";
 import { useI18n } from "../../i18n";
 import { useApp } from "../../state/AppContext";
 import { Icon } from "../common/Icon";
@@ -22,16 +23,16 @@ export function StatusBanner() {
           <span style={{ opacity: 0.85 }}>{t("topbar.offlineBannerDesc")}</span>
         </div>
         <div style={{ display: "flex", gap: 8 }}>
-          <button
-            type="button"
-            className="btn btn-sm btn-secondary"
+          <Button
+            variant="secondary"
+            size="sm"
             onClick={() => {
               workspace.setBannerMode("none");
               triggerSyncAll();
             }}
           >
             {t("topbar.reconnectNow")}
-          </button>
+          </Button>
         </div>
       </div>
     );
@@ -53,7 +54,14 @@ export function StatusBanner() {
         <Icon name="autoReply" size={16} />
         <strong>
           {t("topbar.autoReplyActiveTitle", {
-            account: autoReplyAcc?.name ?? t("topbar.autoReplyDefaultAccount"),
+            account:
+              autoReplyAcc?.name ??
+              t(
+                !settings.autoReply.accountId ||
+                  settings.autoReply.accountId === "all"
+                  ? "topbar.autoReplyDefaultAccount"
+                  : "topbar.autoReplyMissingAccount",
+              ),
           })}
         </strong>
         <span style={{ opacity: 0.88 }}>
@@ -65,18 +73,18 @@ export function StatusBanner() {
         </span>
       </div>
       <div style={{ display: "flex", gap: 8 }}>
-        <button
-          type="button"
-          className="btn btn-sm btn-secondary"
+        <Button
+          variant="secondary"
+          size="sm"
           onClick={() =>
             workspace.setOverlay({ type: "settings", tab: "auto-reply" })
           }
         >
           {t("topbar.adjustReplyContent")}
-        </button>
-        <button
-          type="button"
-          className="btn btn-sm btn-danger-soft"
+        </Button>
+        <Button
+          variant="dangerSoft"
+          size="sm"
           onClick={() => {
             workspace.updateSettings({
               autoReply: { ...settings.autoReply, enabled: false },
@@ -89,7 +97,7 @@ export function StatusBanner() {
           }}
         >
           {t("topbar.disableAutoReplyNow")}
-        </button>
+        </Button>
       </div>
     </div>
   );

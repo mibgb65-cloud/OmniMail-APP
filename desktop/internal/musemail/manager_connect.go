@@ -148,6 +148,7 @@ func (m *Manager) ConfirmConnection(sess *profilemgr.Session, accountName string
 }
 
 func (st *profileRuntimeState) resetLoadedCollectionLocked() {
+	st.agentCursors = make(map[string]agentCursor)
 	st.cursorMap = make(map[string]cursorEntry)
 	st.usedUpstream = make(map[string]struct{})
 	st.seenThreads = make(map[string]struct{})

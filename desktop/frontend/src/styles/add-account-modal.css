@@ -58,7 +58,7 @@
 .aam-btn-close {
   height: 38px;
   padding: 0 15px;
-  border-radius: 9px;
+  border-radius: var(--corner-9);
   font-size: 13px;
   font-weight: 600;
 }
@@ -68,9 +68,12 @@
   min-height: 0;
   display: grid;
   grid-template-columns: 228px minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
 }
 
 .aam-sidebar {
+  min-height: 0;
+  overflow-y: auto;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -110,7 +113,7 @@
   width: 100%;
   height: 36px;
   padding: 0 10px;
-  border-radius: 9px;
+  border-radius: var(--corner-9);
   border: 1px solid transparent;
   background: transparent;
   color: var(--text-body);
@@ -178,7 +181,7 @@
   align-items: center;
   height: 22px;
   padding: 0 8px;
-  border-radius: 6px;
+  border-radius: var(--corner-6);
   background: var(--pcm-card-bg);
   border: 1px solid var(--pcm-div);
   font-size: 11px;

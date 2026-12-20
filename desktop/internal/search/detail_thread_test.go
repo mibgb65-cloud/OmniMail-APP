@@ -39,7 +39,7 @@ func TestGetMessageItemRewritesLegacyColorSchemeAndDedupsGmailAllMail(t *testing
 		t.Fatal(err)
 	}
 
-	// 1) 打开 msg-inbox：会话中 4 条记录应按 rfc_message_id / raw_blob_sha256 去重为 2 条，分别保留 inbox 与 sent，且最后一条展开
+	// 1) 打开 msg-inbox：会话去重保留 inbox 与 sent，只展开当前选中的 inbox。
 	gotInbox, err := GetMessageItem(db, "msg-inbox", true, true)
 	if err != nil {
 		t.Fatal(err)
@@ -47,11 +47,11 @@ func TestGetMessageItemRewritesLegacyColorSchemeAndDedupsGmailAllMail(t *testing
 	if len(gotInbox.Messages) != 2 {
 		t.Fatalf("expected 2 deduplicated thread messages, got %d: %+v", len(gotInbox.Messages), gotInbox.Messages)
 	}
-	if gotInbox.Messages[0].ID != "msg-inbox" || !gotInbox.Messages[0].Collapsed {
-		t.Fatalf("expected first message to keep msg-inbox (collapsed=true), got %+v", gotInbox.Messages[0])
+	if gotInbox.Messages[0].ID != "msg-inbox" || gotInbox.Messages[0].Collapsed {
+		t.Fatalf("expected selected inbox message to expand, got %+v", gotInbox.Messages[0])
 	}
-	if gotInbox.Messages[1].ID != "msg-second-sent" || gotInbox.Messages[1].Collapsed {
-		t.Fatalf("expected last message to keep msg-second-sent (collapsed=false), got %+v", gotInbox.Messages[1])
+	if gotInbox.Messages[1].ID != "msg-second-sent" || !gotInbox.Messages[1].Collapsed {
+		t.Fatalf("expected unselected newer message to collapse, got %+v", gotInbox.Messages[1])
 	}
 
 	// 验证存量 prefers-color-scheme HTML 在读取渲染时即刻改写，无需重新拉取邮件
@@ -68,7 +68,15 @@ func TestGetMessageItemRewritesLegacyColorSchemeAndDedupsGmailAllMail(t *testing
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(gotArchive.Messages) != 2 || gotArchive.Messages[0].ID != "msg-archive" {
+	if len(gotArchive.Messages) != 2 || gotArchive.Messages[0].ID != "msg-archive" || gotArchive.Messages[0].Collapsed {
 		t.Fatalf("expected currently opened msg-archive to be preserved, got %+v", gotArchive.Messages)
+	}
+
+	gotSent, err := GetMessageItem(db, "msg-second-sent", true, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(gotSent.Messages) != 2 || !gotSent.Messages[0].Collapsed || gotSent.Messages[1].Collapsed || gotSent.Messages[1].ID != gotSent.ID {
+		t.Fatalf("expected only selected sent message to expand, got %+v", gotSent.Messages)
 	}
 }

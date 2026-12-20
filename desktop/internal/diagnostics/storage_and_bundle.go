@@ -1,7 +1,6 @@
 package diagnostics
 
 import (
-	"os"
 	"path/filepath"
 	"regexp"
 	"strings"
@@ -114,14 +113,5 @@ func GetStorageBreakdown(sess *profilemgr.Session) StorageBreakdown {
 }
 
 func ClearAttachmentCache(sess *profilemgr.Session) (int64, error) {
-	attDir := filepath.Join(sess.ProfileDir, "blobs", "attachments")
-	freed := dirSize(attDir)
-	_ = os.RemoveAll(attDir)
-	_ = os.MkdirAll(attDir, 0o700)
-	_, _ = sess.DB.Exec(`
-		UPDATE attachments SET status='remote', blob_sha256='', local_path=''
-		WHERE is_inline = 0 AND status = 'ready'
-	`)
-	_, _ = sess.DB.Exec(`PRAGMA optimize`)
-	return freed, nil
+	return sess.Blobs.ClearAllAttachmentCache(sess.DB)
 }

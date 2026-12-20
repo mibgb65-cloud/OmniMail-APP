@@ -1,3 +1,5 @@
+import { Badge } from "../../ui/badge";
+import { Button } from "../../ui/button";
 import { useState } from "react";
 import type { ContactMergeGroup } from "../../../../bindings/omnimail/internal/contacts/models";
 import { useI18n } from "../../../i18n";
@@ -64,26 +66,18 @@ export function DuplicateModal({ mode }: { mode: "review" | "confirm-all" }) {
         footer={
           <div className="contact-dup-footer-actions">
             {mode === "confirm-all" && (
-              <button
-                type="button"
-                className="btn btn-ghost"
-                disabled={center.busy}
-                onClick={toReview}
-              >
+              <Button variant="ghost" disabled={center.busy} onClick={toReview}>
                 {t("contacts.dupReviewFirstBtn")}
-              </button>
+              </Button>
             )}
-            <button
-              type="button"
-              className="btn btn-secondary"
+            <Button
+              variant="secondary"
               disabled={center.busy}
               onClick={cancelConfirmation}
             >
               {t("common.cancel")}
-            </button>
-            <button
-              type="button"
-              className="btn btn-primary"
+            </Button>
+            <Button
               disabled={center.busy || !pending.groups}
               onClick={() =>
                 void center.merge(plans).then((ok) => {
@@ -97,7 +91,7 @@ export function DuplicateModal({ mode }: { mode: "review" | "confirm-all" }) {
               {center.busy
                 ? t("contacts.dupMergingBtn")
                 : t("contacts.dupConfirmMergeBtn")}
-            </button>
+            </Button>
           </div>
         }
       >
@@ -116,9 +110,9 @@ export function DuplicateModal({ mode }: { mode: "review" | "confirm-all" }) {
       subtitle={t("contacts.dupModalSubtitle")}
       badge={
         rows.length > 0 && (
-          <span className="pill contacts-dup-count">
+          <Badge variant="base" className="contacts-dup-count">
             {t("contacts.dupPendingBadge", { count: rows.length })}
-          </span>
+          </Badge>
         )
       }
       maxWidth={710}
@@ -130,23 +124,16 @@ export function DuplicateModal({ mode }: { mode: "review" | "confirm-all" }) {
             {t("contacts.dupFooterSummary", { groups, removed })}
           </span>
           <div className="contact-dup-footer-actions">
-            <button
-              type="button"
-              className="btn btn-secondary"
-              disabled={center.busy}
-              onClick={close}
-            >
+            <Button variant="secondary" disabled={center.busy} onClick={close}>
               {t("common.cancel")}
-            </button>
-            <button
-              type="button"
-              className="btn btn-primary"
+            </Button>
+            <Button
               disabled={center.busy || !groups}
               onClick={() => setConfirmation(selected)}
             >
               <Icon name="check" size={15} />
               {t("contacts.dupMergeSelectedBtn", { count: groups })}
-            </button>
+            </Button>
           </div>
         </div>
       }
@@ -158,13 +145,9 @@ export function DuplicateModal({ mode }: { mode: "review" | "confirm-all" }) {
         {center.error ? (
           <div className="contact-dup-empty">
             <p>{center.error}</p>
-            <button
-              type="button"
-              className="btn btn-secondary"
-              onClick={center.refresh}
-            >
+            <Button variant="secondary" onClick={center.refresh}>
               {t("contacts.dupRedetectBtn")}
-            </button>
+            </Button>
           </div>
         ) : !rows.length ? (
           <p className="contact-dup-empty" role="status">

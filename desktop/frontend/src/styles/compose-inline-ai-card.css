@@ -1,7 +1,7 @@
 /* 19 · 写信内联 AI：预览卡片内容、斜光骨架、呼吸光标与正文只读保护条 */
 .cia-preview-inner {
   padding: 12px 14px;
-  border-radius: 10px;
+  border-radius: var(--corner-10);
   background: var(--bg-card);
   display: flex;
   flex-direction: column;
@@ -183,7 +183,7 @@
 .cia-discard-btn {
   height: 28px;
   padding: 0 8px;
-  border-radius: 7px;
+  border-radius: var(--corner-7);
   color: var(--text-muted);
   font-size: 12px;
   display: inline-flex;

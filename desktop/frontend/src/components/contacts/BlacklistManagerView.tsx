@@ -1,3 +1,6 @@
+import { Badge } from "../ui/badge";
+import { Button } from "../ui/button";
+import { Input } from "../ui/input";
 import { useState } from "react";
 import { useI18n } from "../../i18n";
 import { useApp } from "../../state/AppContext";
@@ -41,35 +44,28 @@ export function BlacklistManagerView() {
               {t("contacts.blacklistCardDesc")}
             </div>
           </div>
-          <span className="pill pill-danger">
+          <Badge variant="destructive">
             {t("contacts.blacklistActiveCount", {
               count: workspace.blacklist.length,
             })}
-          </span>
+          </Badge>
         </div>
         <div className="row" style={{ minWidth: 0 }}>
-          <input
-            className="input"
+          <Input
             style={{ flex: 1, minWidth: 0 }}
             value={newRule}
             onChange={(e) => setNewRule(e.target.value)}
             placeholder={t("contacts.blacklistRulePlaceholder")}
           />
-          <input
-            className="input"
+          <Input
             style={{ width: 180, minWidth: 0 }}
             value={reason}
             onChange={(e) => setCustomReason(e.target.value)}
             placeholder={t("contacts.blacklistNotePlaceholder")}
           />
-          <button
-            type="button"
-            className="btn btn-primary"
-            style={{ flexShrink: 0 }}
-            onClick={handleAdd}
-          >
+          <Button style={{ flexShrink: 0 }} onClick={handleAdd}>
             <Icon name="plus" size={14} /> {t("contacts.blacklistAddBtn")}
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -78,16 +74,16 @@ export function BlacklistManagerView() {
           <div key={entry.id} className="settings-card">
             <div className="row-between">
               <div className="row">
-                <span className="pill pill-danger">
+                <Badge variant="destructive">
                   {entry.kind === "domain"
                     ? t("contacts.blacklistKindDomain")
                     : t("contacts.blacklistKindAddress")}
-                </span>
+                </Badge>
                 <strong style={{ fontSize: 14 }}>{entry.target}</strong>
               </div>
-              <button
-                type="button"
-                className="btn btn-secondary btn-sm"
+              <Button
+                variant="secondary"
+                size="sm"
                 onClick={() => {
                   workspace.removeBlacklist(entry.id);
                   toastStore.pushToast({
@@ -99,7 +95,7 @@ export function BlacklistManagerView() {
                 }}
               >
                 {t("contacts.blacklistRemoveBtn")}
-              </button>
+              </Button>
             </div>
             <div className="row-between text-xs text-muted">
               <span>{localizeText(entry.reason)}</span>

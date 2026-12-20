@@ -5,10 +5,9 @@ import type {
   UpdateProfileRequest,
 } from "../../bindings/omnimail/internal/profilemgr/models";
 import * as ProfileService from "../../bindings/omnimail/services/profileservice";
-import { INITIAL_SETTINGS } from "../data/settingsDefaults";
-import { readStoredLanguage, t } from "../i18n";
 import { isWailsDesktop } from "../state/storageHelpers";
 import type { AppSettings, ProxySettings } from "../types/settings";
+import { browserProfileState } from "./profileBrowserState";
 import { mapBackendSettings } from "./settingsMapper";
 
 export { mapBackendSettings };
@@ -21,37 +20,9 @@ export interface NormalizedProfileList {
   profiles: ProfileSummary[];
 }
 
-let browserProfiles: ProfileSummary[] = [
-  {
-    id: "personal",
-    name: "个人工作空间",
-    badge: "个",
-    color: "#141E2E",
-    profileDir: "%LOCALAPPDATA%\\OmniMail\\Data\\profiles\\personal",
-    themePreference: "system",
-    pinEnabled: false,
-    locked: false,
-    accountCount: 4,
-    createdAt: "2026-11-22T10:00:00Z",
-    lastActiveAt: "2026-11-22T21:20:00Z",
-  },
-];
-let browserActiveId = "personal";
-let browserSettings: AppSettings = {
-  ...INITIAL_SETTINGS,
-  language: readStoredLanguage(),
-};
-
 export const profileApi = {
   async listProfiles(): Promise<NormalizedProfileList> {
-    if (!isWailsDesktop()) {
-      return {
-        activeProfileId: browserActiveId,
-        launchBehavior: "last-profile",
-        requiresUnlock: false,
-        profiles: browserProfiles,
-      };
-    }
+    if (!isWailsDesktop()) return browserProfileState.list();
     const res = await ProfileService.ListProfiles();
     return {
       activeProfileId: res.activeProfileId || "personal",
@@ -65,50 +36,19 @@ export const profileApi = {
   },
 
   async createProfile(req: CreateProfileRequest): Promise<ProfileSummary> {
-    if (!isWailsDesktop()) {
-      const item: ProfileSummary = {
-        id: `prof-${Date.now()}`,
-        name: req.name,
-        badge: req.badge || req.name.slice(0, 1) || t("common.newBadge"),
-        color: req.color || "#2563EB",
-        profileDir: `%LOCALAPPDATA%\\OmniMail\\Data\\profiles\\${req.name}`,
-        themePreference: req.themePreference || "system",
-        pinEnabled: Boolean(req.pin),
-        locked: false,
-        accountCount: 0,
-        createdAt: new Date().toISOString(),
-        lastActiveAt: new Date().toISOString(),
-      };
-      browserProfiles = [...browserProfiles, item];
-      return item;
-    }
+    if (!isWailsDesktop()) return browserProfileState.create(req);
     return ProfileService.CreateProfile(req);
   },
 
   async updateProfile(req: UpdateProfileRequest): Promise<ProfileSummary> {
-    if (!isWailsDesktop()) {
-      const patch: Partial<ProfileSummary> = {};
-      if (req.name) patch.name = req.name;
-      if (req.badge) patch.badge = req.badge;
-      if (req.color) patch.color = req.color;
-      browserProfiles = browserProfiles.map((p) =>
-        p.id === req.id ? { ...p, ...patch } : p,
-      );
-      return browserProfiles.find((p) => p.id === req.id) ?? browserProfiles[0];
-    }
+    if (!isWailsDesktop()) return browserProfileState.update(req);
     return ProfileService.UpdateProfile(req);
   },
-
   async switchProfile(
     profileId: string,
     pin = "",
   ): Promise<{ profile: ProfileSummary; settings: AppSettings }> {
-    if (!isWailsDesktop()) {
-      browserActiveId = profileId;
-      const found =
-        browserProfiles.find((p) => p.id === profileId) ?? browserProfiles[0];
-      return { profile: found, settings: browserSettings };
-    }
+    if (!isWailsDesktop()) return browserProfileState.switchTo(profileId);
     const res = await ProfileService.SwitchProfile(profileId, pin);
     return {
       profile: res.profile,
@@ -122,14 +62,13 @@ export const profileApi = {
     if (!isWailsDesktop()) return;
     await ProfileService.LockProfile(profileId);
   },
-
   async deleteProfile(
     profileId: string,
     deleteLocalFiles: boolean,
     pin = "",
   ): Promise<void> {
     if (!isWailsDesktop()) {
-      browserProfiles = browserProfiles.filter((p) => p.id !== profileId);
+      browserProfileState.remove(profileId);
       return;
     }
     await ProfileService.DeleteProfile(profileId, deleteLocalFiles, pin);
@@ -152,7 +91,7 @@ export const profileApi = {
   },
 
   async getAppSettings(): Promise<AppSettings> {
-    if (!isWailsDesktop()) return browserSettings;
+    if (!isWailsDesktop()) return browserProfileState.getSettings();
     const raw = await ProfileService.GetAppSettings();
     return mapBackendSettings(raw as unknown as Partial<AppSettings>);
   },
@@ -175,12 +114,15 @@ export const profileApi = {
     );
   },
 
-  async updateAppSettings(patch: Partial<AppSettings>): Promise<AppSettings> {
+  async updateAppSettings(
+    profileId: string,
+    patch: Partial<AppSettings>,
+  ): Promise<AppSettings> {
     if (!isWailsDesktop()) {
-      browserSettings = { ...browserSettings, ...patch };
-      return browserSettings;
+      return browserProfileState.updateSettings(profileId, patch);
     }
     const raw = await ProfileService.UpdateAppSettings(
+      profileId,
       patch as unknown as AppSettingsPatch,
     );
     return mapBackendSettings(raw as unknown as Partial<AppSettings>);

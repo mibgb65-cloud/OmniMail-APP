@@ -5,42 +5,36 @@ import type {
 } from "../zh/sensitiveGuard.ts";
 
 export const aiSensitiveGuard = {
-  softBlockTitle: "Sensitive email paused",
-  softBlockBadge: "Soft guard · Overrideable",
-  guardEvidenceLabel: "Local trigger reason",
+  softBlockTitle: "AI analysis paused",
   softBlockDefaultReason:
-    "Matched a verification code, one-time passcode, or password reset pattern.",
+    "This message may contain a verification code or password reset link.",
   softBlockRedactionNote:
-    "Nothing has been sent yet. Before sending, verification codes, phone numbers, and card numbers are redacted locally to [REDACTED_CODE].",
-  softBlockAllowBtn: "Redact & allow AI for this email",
+    "Nothing has been sent to AI. If you continue, OmniMail will hide verification codes, phone numbers and card numbers on this device first.",
+  softBlockAllowBtn: "Hide sensitive details and analyze",
   softBlockFooter:
-    "Applies only to this email in this session · Revoke anytime",
-  hardBlockTitle: "High-risk / private-key email blocked",
-  hardBlockBadge: "Hard block",
+    "Applies only to this message in this session. You can revoke access at any time.",
+  hardBlockTitle: "AI analysis unavailable",
   hardBlockDefaultReason:
-    "High-risk phishing, PEM private keys, Spam/Trash folders, and blocked messages are strictly isolated.",
-  hardBlockDesc:
-    "To prevent key leaks or phishing manipulation, this email is permanently isolated locally and never sent to any AI model.",
-  hardBlockLockedHint: "Permanently locked · Cannot be overridden",
-  overrideActiveLabel: "Allowed with local redaction · Codes masked",
-  overrideRevokeBtn: "Revoke",
+    "AI access is restricted to protect sensitive information.",
+  hardBlockLockedHint: "The message won’t be sent to AI.",
+  overrideActiveLabel: "AI access allowed with sensitive details hidden",
+  overrideRevokeBtn: "Revoke access",
 } satisfies typeof zhAiSensitiveGuard;
 
 export const translationSensitiveGuard = {
   privacyGuardBadge: "Privacy Guard",
-  hardBlockedBadge: "Hard Block",
+  hardBlockedBadge: "Translation unavailable",
   softBlockedDefaultNote:
-    "Possible verification code or login credential detected (auto-sending skipped). Translate once with local redaction if needed.",
-  softBlockedWithReason:
-    "{reason} (auto-sending skipped). Translate once with local redaction if needed.",
+    "Automatic translation paused because this message may contain a code or sign-in details.",
+  softBlockedWithReason: "Automatic translation paused. {reason}",
   hardBlockedDefaultNote:
-    "High-risk, private-key, or restricted email is permanently locked from translation.",
-  translateAnywayBtn: "Translate anyway",
-  overriddenBadge: "Redacted override",
-  revokeOverrideBtn: "Revoke override",
+    "This message can’t be sent for translation because it may contain sensitive information.",
+  translateAnywayBtn: "Hide sensitive details and translate",
+  overriddenBadge: "Sensitive details hidden",
+  revokeOverrideBtn: "Revoke access",
 } satisfies typeof zhTranslationSensitiveGuard;
 
 export const sensitiveGuardErrors = {
   ERR_AI_SENSITIVE_SOFT_BLOCKED:
-    "Possible verification code or password reset email — paused by default; allow once with local redaction to proceed.",
+    "This message may include a code or password reset link. Hide sensitive details to continue.",
 } satisfies typeof zhSensitiveGuardErrors;

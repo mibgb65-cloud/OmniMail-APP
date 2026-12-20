@@ -5,7 +5,7 @@
   align-items: center;
   gap: 10px;
   padding: 10px 11px;
-  border-radius: 10px;
+  border-radius: var(--corner-10);
   background: var(--pcm-card-bg);
   border: 1px solid var(--pcm-div);
   text-align: left;
@@ -22,7 +22,7 @@
 .aam-manual-quick-icon {
   width: 30px;
   height: 30px;
-  border-radius: 8px;
+  border-radius: var(--corner-8);
   background: var(--pcm-surf);
   border: 1px solid var(--pcm-div);
   color: var(--text-secondary);
@@ -87,7 +87,7 @@
   max-width: 380px;
   height: 36px;
   padding: 0 8px 0 11px;
-  border-radius: 9px;
+  border-radius: var(--corner-9);
   background: var(--pcm-surf);
   border: 1px solid var(--pcm-div);
   color: var(--text-muted);

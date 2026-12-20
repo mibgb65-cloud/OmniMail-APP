@@ -17,6 +17,7 @@ type CalendarAttendee struct {
 }
 
 type ParsedMeetingInvite struct {
+	Schedule         *InviteSchedule    `json:"schedule,omitempty"`
 	UID              string             `json:"uid"`
 	Method           string             `json:"method"`
 	Sequence         string             `json:"sequence"`
@@ -129,6 +130,7 @@ func ParseICSInvite(rawICS, fileName, selfEmail, extraBody string) (*ParsedMeeti
 		RSVP:           selfRSVP,
 	}
 	if !startT.IsZero() {
+		invite.Schedule = parseInviteSchedule(ev, startT, allDay)
 		invite.StartAtMs, invite.EndAtMs = startT.UnixMilli(), endT.UnixMilli()
 		invite.MonthLabel = fmt.Sprintf("%d月", int(startT.Month()))
 		invite.DayNumber = fmt.Sprintf("%02d", startT.Day())

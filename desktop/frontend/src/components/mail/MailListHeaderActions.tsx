@@ -1,3 +1,4 @@
+import { Button } from "../ui/button";
 import { useI18n } from "../../i18n";
 import { useApp } from "../../state/AppContext";
 import { Icon } from "../common/Icon";
@@ -22,9 +23,9 @@ export function MailListHeaderActions({
   return (
     <div className="row" style={{ gap: 5, flexShrink: 0 }}>
       {activeFolder === "trash" && trashCount > 0 && (
-        <button
-          type="button"
-          className="btn btn-sm btn-danger-soft"
+        <Button
+          variant="dangerSoft"
+          size="sm"
           onClick={() =>
             workspace.setOverlay({
               type: "danger-confirm",
@@ -36,7 +37,7 @@ export function MailListHeaderActions({
           }
         >
           {t("common.clear")}
-        </button>
+        </Button>
       )}
       {!readOnlyExit &&
         !["drafts", "outbox", "scheduled"].includes(activeFolder) && (
@@ -44,25 +45,25 @@ export function MailListHeaderActions({
         )}
       {!isCompact && (
         <Tooltip label={t("mailList.refreshSyncTip")} shortcut="Ctrl+R">
-          <button
-            type="button"
-            className={`icon-btn icon-btn-bordered list-head-icon-btn${isBusy ? " is-spinning" : ""}`}
+          <Button
+            variant="iconOutline"
+            className={`list-head-icon-btn${isBusy ? " is-spinning" : ""}`}
             onClick={triggerSyncAll}
             aria-label={t("mailList.refreshSyncTip")}
           >
             <Icon name="refresh" size={13} />
-          </button>
+          </Button>
         </Tooltip>
       )}
       <Tooltip label={t("mailList.advancedFilterTip")}>
-        <button
-          type="button"
-          className="icon-btn icon-btn-bordered list-head-icon-btn"
+        <Button
+          variant="iconOutline"
+          className="list-head-icon-btn"
           onClick={() => workspace.setOverlay({ type: "advanced-search" })}
           aria-label={t("mailList.advancedFilterTip")}
         >
           <Icon name="filter" size={13} />
-        </button>
+        </Button>
       </Tooltip>
     </div>
   );

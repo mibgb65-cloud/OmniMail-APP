@@ -56,8 +56,9 @@ func syncSingleMailboxWithOptions(
 	}
 	mbID := acc.ID + ":" + mb.RemoteName
 	var prevValidity, prevLastUID, prevOldestUID, prevTotal uint32
-	err := db.QueryRow(`SELECT uid_validity, last_uid, oldest_uid, total_count FROM remote_mailboxes WHERE id=?`, mbID).
-		Scan(&prevValidity, &prevLastUID, &prevOldestUID, &prevTotal)
+	var historyExhausted bool
+	err := db.QueryRow(`SELECT uid_validity, last_uid, oldest_uid, total_count, history_exhausted FROM remote_mailboxes WHERE id=?`, mbID).
+		Scan(&prevValidity, &prevLastUID, &prevOldestUID, &prevTotal, &historyExhausted)
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {
 		return nil, cli, err
 	}
@@ -98,7 +99,8 @@ func syncSingleMailboxWithOptions(
 	}
 
 	var targetUIDs []imap.UID
-	incremental := prevLastUID > 0
+	// 同步过的空邮箱还没有 UID，首次来信也要经过增量管线。
+	incremental := prevLastUID > 0 || (exists && !reset && historyExhausted && prevOldestUID == 0)
 	if !incremental {
 		targetUIDs, err = discoverInitialUIDs(opts.Ctx, cli, acc.OfflineWindowDays, sel.NumMessages)
 		if err != nil {

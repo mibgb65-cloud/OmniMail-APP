@@ -93,9 +93,11 @@
 
 .fade-scroll[data-scrollable] > .fade-scroll-track {
   display: block;
+  opacity: 0.78;
   pointer-events: auto;
 }
 
+.fade-scroll[data-scrollable]:focus-within > .fade-scroll-track,
 .fade-scroll[data-scrollable][data-scrollbar-visible="true"]
   > .fade-scroll-track {
   opacity: 1;

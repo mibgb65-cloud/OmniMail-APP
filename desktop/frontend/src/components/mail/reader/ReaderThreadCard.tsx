@@ -1,3 +1,5 @@
+import { SenderAvatar } from "../SenderAvatar";
+import { Button } from "../../ui/button";
 import { useState } from "react";
 import { useI18n } from "../../../i18n";
 import { useApp } from "../../../state/AppContext";
@@ -6,6 +8,8 @@ import type { DarkHtmlMode, ThemeMode } from "../../../types/settings";
 import { Icon } from "../../common/Icon";
 import type { BodyTranslation } from "../translation/translatedText";
 import { PlainTextBody } from "./PlainTextParagraph";
+import { ReaderDetailHeaders } from "./ReaderDetailHeaders";
+import { ReaderRecipientSummaryRow } from "./ReaderRecipientSection";
 import { SafeMailHtmlView } from "./SafeMailHtmlView";
 import {
   useReaderImageHandlers,
@@ -26,21 +30,13 @@ const headRightStyle = {
   flexShrink: 0,
 };
 const mutedMetaStyle = { fontSize: 12, color: "var(--text-muted)" };
-const toMetaStyle = { fontSize: 12, color: "var(--text-secondary)" };
-const detailBtnStyle = {
-  color: "var(--brand-accent)",
-  fontSize: 12,
-  flexShrink: 0,
-};
 
 interface ReaderThreadCardProps {
   mail: MailItem;
   msg: ThreadMessage;
   theme: ThemeMode;
   htmlThemeMode: DarkHtmlMode;
-  isLatest: boolean;
-  isExpanded: boolean;
-  onExpand: () => void;
+  isSelected: boolean;
   translation?: BodyTranslation;
 }
 
@@ -49,13 +45,13 @@ export function ReaderThreadCard({
   msg,
   theme,
   htmlThemeMode,
-  isLatest,
-  isExpanded,
-  onExpand,
+  isSelected,
   translation,
 }: ReaderThreadCardProps) {
   const { t, formatTime, localizeText } = useI18n();
   const { mailStore } = useApp();
+  const [opened, setOpened] = useState(false);
+  const isExpanded = isSelected || opened;
   const [showDetailHeaders, setShowDetailHeaders] = useState(false);
   const { onMailto, onExternalLink } = useReaderLinkHandlers(
     mail.securityWarning?.level === "danger",
@@ -67,18 +63,22 @@ export function ReaderThreadCard({
     msg.bodyParagraphs.length > 0
       ? msg.bodyParagraphs
       : [t("common.emptyMailBody")];
-  const toLine = t("reader.recipientsPrefix", { to: msg.recipients });
+  const effectiveBcc =
+    msg.bcc ?? (mail.messages.length <= 1 ? mail.bcc : undefined);
 
   return (
     <article
       className={`thread-card ${isExpanded ? "" : "collapsed"}`}
-      onClick={() => !isExpanded && onExpand()}
+      aria-current={isSelected || undefined}
+      onClick={() => !isExpanded && setOpened(true)}
     >
       <div className="thread-card-head">
         <div style={headLeftStyle}>
-          <div className="avatar-circle" data-tone={mail.avatarTone}>
-            {msg.senderName.slice(0, 1)}
-          </div>
+          <SenderAvatar
+            name={msg.senderName}
+            email={msg.senderEmail}
+            className="reader-sender-avatar"
+          />
           <div style={{ minWidth: 0, flex: 1 }}>
             <div className="row" style={{ gap: 6, minWidth: 0 }}>
               <strong
@@ -91,27 +91,15 @@ export function ReaderThreadCard({
                 &lt;{msg.senderEmail}&gt;
               </span>
             </div>
-            <div className="row" style={{ gap: 6, minWidth: 0 }}>
-              <span className="truncate" style={toMetaStyle}>
-                {toLine}
-              </span>
-              {isLatest && (
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setShowDetailHeaders((v) => !v);
-                  }}
-                  style={detailBtnStyle}
-                >
-                  {t(
-                    showDetailHeaders
-                      ? "reader.hideDetails"
-                      : "reader.showDetails",
-                  )}
-                </button>
-              )}
-            </div>
+            <ReaderRecipientSummaryRow
+              to={msg.recipients}
+              cc={msg.cc}
+              bcc={effectiveBcc}
+              canExpand={isExpanded}
+              alwaysAllowDetailToggle
+              expanded={showDetailHeaders}
+              onToggle={() => setShowDetailHeaders((v) => !v)}
+            />
           </div>
         </div>
 
@@ -119,10 +107,10 @@ export function ReaderThreadCard({
           <span style={{ ...mutedMetaStyle, whiteSpace: "nowrap" }}>
             {formatTime(msg.timeText)}
           </span>
-          {isLatest && (
-            <button
-              type="button"
-              className="icon-btn thread-star-btn"
+          {isSelected && (
+            <Button
+              variant="icon"
+              className="thread-star-btn"
               aria-pressed={mail.starred}
               onClick={(e) => {
                 e.stopPropagation();
@@ -133,27 +121,20 @@ export function ReaderThreadCard({
               )}
             >
               <Icon name="star" size={15} />
-            </button>
+            </Button>
           )}
         </div>
       </div>
 
-      {isLatest && showDetailHeaders && (
-        <div className="thread-detail-headers">
-          <div className="truncate">
-            {t("reader.senderPrefix", {
-              name: msg.senderName,
-              email: msg.senderEmail,
-            })}
-          </div>
-          <div className="truncate">{toLine}</div>
-          {msg.cc && (
-            <div className="truncate">
-              {t("reader.ccPrefix", { cc: msg.cc })}
-            </div>
-          )}
-          <div className="truncate">{t("reader.tlsVerifiedRow")}</div>
-        </div>
+      {isExpanded && showDetailHeaders && (
+        <ReaderDetailHeaders
+          senderName={msg.senderName}
+          senderEmail={msg.senderEmail}
+          to={msg.recipients}
+          cc={msg.cc}
+          bcc={effectiveBcc}
+          showSenderAndSecurity
+        />
       )}
 
       {isExpanded && (

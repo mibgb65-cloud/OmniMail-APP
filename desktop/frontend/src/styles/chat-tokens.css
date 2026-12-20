@@ -1,12 +1,12 @@
 /* 对话视图（Issue #17 · Page 33 旗舰定稿）亮暗双色语义令牌与无动效降级 */
 :root,
 [data-theme="light"] {
-  --chat-stream-bg: #f8fafc;
-  --chat-subbar-bg: #f8fafc;
+  --chat-stream-bg: #fafaf9;
+  --chat-subbar-bg: #ffffff;
   --chat-bubble-in-bg: #ffffff;
-  --chat-bubble-in-border: #e2e7f0;
-  --chat-bubble-out-bg: #edf3ff;
-  --chat-bubble-out-border: #93c5fd;
+  --chat-bubble-in-border: #e2e5e9;
+  --chat-bubble-out-bg: #e8f2ff;
+  --chat-bubble-out-border: #bed5f5;
   --chat-bubble-out-ink: #0f172a;
   --chat-composer-surface: #f7f9fc;
   --chat-composer-border: #cbd5e1;
@@ -127,7 +127,7 @@
   justify-content: center;
   width: 44px;
   height: 44px;
-  border-radius: 12px;
+  border-radius: var(--corner-12);
   background: var(--bg-surface);
   color: var(--brand-accent);
 }

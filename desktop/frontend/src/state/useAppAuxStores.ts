@@ -21,6 +21,7 @@ export function useAppAuxStores(
     workspace.activeProfileId,
     () => {
       void workspace.refreshAccountsOnly().catch(() => undefined);
+      workspace.reloadFolders();
       mailStore.refreshAfterMailDelta();
       onMailDeltaTick();
     },

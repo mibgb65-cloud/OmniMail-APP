@@ -1,3 +1,4 @@
+import { Button } from "../ui/button";
 import { useI18n } from "../../i18n";
 import { accountApi, parseBackendError } from "../../services/backendClient";
 import { useApp } from "../../state/AppContext";
@@ -26,8 +27,8 @@ export function JmapSyncAccountRow({
       )}
       <JmapStatusBadge state={account.jmapPushState} />
       {fallback && account.imapIdle && (
-        <button
-          type="button"
+        <Button
+          variant="plain"
           className="ssp-btn-secondary"
           onClick={() =>
             void accountApi.reconnectJmap(account.id).catch((err: unknown) =>
@@ -39,16 +40,16 @@ export function JmapSyncAccountRow({
           }
         >
           {t("jmap.reconnect")}
-        </button>
+        </Button>
       )}
       {showName && (
-        <button
-          type="button"
+        <Button
+          variant="plain"
           className="ssp-btn-secondary"
           onClick={() => triggerSyncAccount(account.id)}
         >
           {t("jmap.syncNow")}
-        </button>
+        </Button>
       )}
     </div>
   );

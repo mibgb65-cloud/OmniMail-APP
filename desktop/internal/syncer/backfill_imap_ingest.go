@@ -30,7 +30,7 @@ func ingestIMAPHistoryChunk(cli *imapclient.Client, sess *profilemgr.Session, ho
 	var oldest uint32
 	for _, uid := range chunk {
 		msg := byUID[uid]
-		if msg == nil && skipped[uid] {
+		if (msg == nil && skipped[uid]) || (msg != nil && slices.Contains(msg.Flags, imap.FlagDeleted)) {
 			oldest = uint32(uid)
 			continue
 		}

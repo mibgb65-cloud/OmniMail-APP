@@ -1,3 +1,4 @@
+import { Button } from "../ui/button";
 import { useEffect, useRef, useState } from "react";
 import { useI18n } from "../../i18n";
 import {
@@ -80,8 +81,8 @@ export function AccountProxyCollapsible({
   return (
     <div ref={rootRef} className="pcm-field">
       <span className="pcm-label">{t("networkProxy.accountTitle")}</span>
-      <button
-        type="button"
+      <Button
+        variant="plain"
         className="pcm-server-toggle"
         aria-expanded={open}
         data-open={open ? "true" : "false"}
@@ -101,7 +102,7 @@ export function AccountProxyCollapsible({
         <span className="pcm-server-chevron" aria-hidden="true">
           <Icon name="chevronDown" size={15} />
         </span>
-      </button>
+      </Button>
 
       {open && (
         <div className="pcm-server-panel">
@@ -114,9 +115,9 @@ export function AccountProxyCollapsible({
             }}
           />
           <div className="network-proxy-actions">
-            <button
-              type="button"
-              className="btn btn-secondary btn-sm"
+            <Button
+              variant="secondary"
+              size="sm"
               disabled={disabled || testing || !validProxyDraft(value)}
               onClick={() => void runDraftTest()}
             >
@@ -125,7 +126,7 @@ export function AccountProxyCollapsible({
                   ? "networkProxy.accountDraftTesting"
                   : "networkProxy.accountDraftTest",
               )}
-            </button>
+            </Button>
           </div>
           {testResult && (
             <div

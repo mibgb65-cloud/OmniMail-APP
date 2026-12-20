@@ -55,10 +55,7 @@ test("全局统一英文术语表与翻译品牌边界严格符合设计稿规�
   assert.equal(enUS.sidebar.compose, "Compose");
   assert.equal(enUS.sidebar.unifiedInbox, "Unified Inbox");
   assert.equal(enUS.sidebar.addAccountBtn, "Add");
-  assert.equal(
-    enUS.topbar.searchMailPlaceholder,
-    "Search accounts, contacts, subjects, or attachments…",
-  );
+  assert.equal(enUS.topbar.searchMailPlaceholder, "Search mail");
 
   // 列表筛选短词防折行：使用 Files 而非冗长 Attachments
   assert.equal(enUS.mailList.tabAll, "All");
@@ -86,7 +83,7 @@ test("全局统一英文术语表与翻译品牌边界严格符合设计稿规�
     enUS.settings.transBilibiliFreeOption,
     "Bilibili Free Translate (Recommended)",
   );
-  assert.equal(enUS.settings.transAiByokOption, "AI Assistant Model (BYOK)");
+  assert.equal(enUS.settings.transAiByokOption, "Use the AI assistant’s model");
 
   // Omni AI、安全警示横幅与设置 12 页签术语校验
   assert.equal(enUS.ai.emailSummary, "Email Summary");
@@ -169,13 +166,13 @@ test("英文读信工具栏在 1440px/1728px 完整展示且窄屏逐级折叠�
   const desktop1440 = getReaderToolbarLayout(856, "en-US");
   assert.deepEqual(desktop1440.actions, [
     "reply",
+    "reply-all",
     "forward",
     "archive",
     "snooze",
     "label",
   ]);
   assert.equal(desktop1440.showCount, true);
-  assert.equal(desktop1440.aiLabel, "full");
 
   for (let width = 200; width <= 960; width += 2) {
     const layout = getReaderToolbarLayout(width, "en-US");

@@ -20,6 +20,7 @@ import {
   resolveIdleSyncLabel,
 } from "./accountSyncState";
 import { readInitialThemeState } from "./themeTransition";
+import { useManualSyncCounter } from "./useManualSyncCounter";
 import { useWorkspaceCollections } from "./useWorkspaceCollections";
 import { useWorkspaceThemeSettings } from "./useWorkspaceTheme";
 
@@ -36,27 +37,22 @@ export function useWorkspaceStore() {
   const [syncLabel, setSyncLabel] = useState(() =>
     t("topbar.allAccountsSynced"),
   );
-  const [manualSyncCount, setManualSyncCount] = useState(0);
-  const manualSyncCountRef = useRef(0);
+  const {
+    pending: manualSyncPending,
+    begin: beginManualSync,
+    end: endManualSync,
+    reset: resetManualSync,
+    isPending: manualSyncActive,
+  } = useManualSyncCounter();
   const [compactView, setCompactView] = useState<"list" | "reader">("reader");
   const [leftNavOpen, setLeftNavOpen] = useState(false);
 
-  const manualSyncPending = manualSyncCount > 0;
-  const beginManualSync = useCallback(() => {
-    manualSyncCountRef.current += 1;
-    setManualSyncCount(manualSyncCountRef.current);
-  }, []);
-  const endManualSync = useCallback(() => {
-    manualSyncCountRef.current = Math.max(0, manualSyncCountRef.current - 1);
-    setManualSyncCount(manualSyncCountRef.current);
-  }, []);
-  const resetManualSync = useCallback(() => {
-    manualSyncCountRef.current = 0;
-    setManualSyncCount(0);
-  }, []);
-
   const { applySettingsFromBackend, updateSettings, toggleTheme } =
-    useWorkspaceThemeSettings(settings, setSettings);
+    useWorkspaceThemeSettings(
+      settings,
+      setSettings,
+      collections.activeProfileId,
+    );
 
   const {
     nextBannerMode: effectiveBannerMode,
@@ -110,7 +106,7 @@ export function useWorkspaceStore() {
       setAccountsHydrated(true);
       if (
         accs.length > 0 &&
-        manualSyncCountRef.current === 0 &&
+        !manualSyncActive() &&
         deriveAccountSyncState(accs).syncingAccounts.length === 0
       ) {
         const nextLang = appCfg?.language ?? getCurrentLanguage();
@@ -129,6 +125,7 @@ export function useWorkspaceStore() {
     });
     return { ...profList, accounts: accs };
   }, [
+    manualSyncActive,
     setAccounts,
     setActiveProfileId,
     setBlacklist,
@@ -149,22 +146,21 @@ export function useWorkspaceStore() {
     setAccountsHydrated(true);
     if (
       accs.length > 0 &&
-      manualSyncCountRef.current === 0 &&
+      !manualSyncActive() &&
       deriveAccountSyncState(accs).syncingAccounts.length === 0
     ) {
       setSyncLabel(resolveIdleSyncLabel(accs, getCurrentLanguage()));
     }
     return accs;
-  }, [setAccounts]);
+  }, [manualSyncActive, setAccounts]);
 
   const resetLocalData = useCallback(() => {
     hydrateGenRef.current += 1;
     clearCollections();
     setAccountsHydrated(true);
-    manualSyncCountRef.current = 0;
-    setManualSyncCount(0);
+    resetManualSync();
     setScreen("onboarding");
-  }, [clearCollections]);
+  }, [clearCollections, resetManualSync]);
 
   return {
     ...collections,

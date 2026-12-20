@@ -1,3 +1,4 @@
+import { Button } from "../ui/button";
 import { useEffect, useRef } from "react";
 import { useI18n } from "../../i18n";
 
@@ -46,14 +47,14 @@ export function DateTimeSlotBar({
         <span className="text-xs text-muted">{t("common.timeLabel")}</span>
         <div className="dt-quick-chips">
           {QUICK_CHIPS.map((chip) => (
-            <button
+            <Button
+              variant="plain"
               key={chip}
-              type="button"
               className={`dt-time-chip${time === chip ? " active" : ""}`}
               onClick={() => onPickTime(chip, true)}
             >
               {chip}
-            </button>
+            </Button>
           ))}
         </div>
       </div>
@@ -66,17 +67,17 @@ export function DateTimeSlotBar({
         {HALF_HOUR_SLOTS.map((slot) => {
           const isSelected = time === slot;
           return (
-            <button
+            <Button
+              variant="plain"
               key={slot}
               ref={isSelected ? activeRef : undefined}
-              type="button"
               role="option"
               aria-selected={isSelected}
               className={`dt-slot-btn${isSelected ? " active" : ""}`}
               onClick={() => onPickTime(slot, true)}
             >
               {slot}
-            </button>
+            </Button>
           );
         })}
       </div>

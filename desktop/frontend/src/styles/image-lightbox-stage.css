@@ -104,6 +104,7 @@
   max-height: none;
   border-radius: 8px;
   box-shadow: 0 20px 56px rgba(0, 0, 0, 0.42);
+  touch-action: none;
 }
 .lightbox-media-mat .lightbox-canvas-img {
   border-radius: 4px;

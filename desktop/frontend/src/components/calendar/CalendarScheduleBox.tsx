@@ -1,3 +1,4 @@
+import { Button } from "../ui/button";
 import { useI18n, type TranslationKey } from "../../i18n";
 import type { ComposeCalendarInput } from "../../../bindings/omnimail/internal/mailproto/models";
 import { Checkbox } from "../common/Checkbox";
@@ -97,9 +98,9 @@ export function CalendarScheduleBox({
           </span>
           <div className="cal-duration-chips">
             {DURATION_PRESETS.map(([mins, key]) => (
-              <button
+              <Button
+                variant="plain"
                 key={mins}
-                type="button"
                 aria-pressed={spanMin === mins}
                 className="cal-duration-chip"
                 onClick={() =>
@@ -110,7 +111,7 @@ export function CalendarScheduleBox({
                 }
               >
                 {t(key)}
-              </button>
+              </Button>
             ))}
           </div>
           {invalidRange && (

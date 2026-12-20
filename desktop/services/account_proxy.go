@@ -106,6 +106,14 @@ func (s *AccountService) probeExistingAccountWithProxy(
 	return mailproto.TestConnection(ctx, ep), nil
 }
 
+func (s *AccountService) ListProviderPresets() ([]mailproto.ProviderPreset, error) {
+	return mailproto.ListProviderPresets(), nil
+}
+
+func (s *AccountService) ResolveProviderByEmail(email string) (mailproto.ProviderPreset, error) {
+	return s.ResolveProviderWithProxy(email, config.AccountProxy{Mode: config.AccountProxyInherit})
+}
+
 func (s *AccountService) ResolveProviderWithProxy(email string, draft config.AccountProxy) (mailproto.ProviderPreset, error) {
 	if len(email) > 320 || strings.ContainsAny(email, "\x00\r\n") {
 		return mailproto.ProviderPreset{}, invalidAccountProtocol()

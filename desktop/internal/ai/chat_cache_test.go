@@ -114,16 +114,16 @@ func TestChatCacheKeepsRecentPairsAndSummary(t *testing.T) {
 		VALUES ('mail-a','test','{"summary":"已有摘要"}','[{"id":"t-u-1","role":"user","content":"旧版提问"},{"id":"t-a-2","role":"assistant","content":"旧版回复"}]',1)`); err != nil {
 		t.Fatal(err)
 	}
-	if history, err := loadChatHistory(db, "mail-a", false); err != nil || len(history) != 0 {
+	if history, err := loadChatHistory(db, "mail-a", mailSharingScope{Subject: false, History: true}); err != nil || len(history) != 0 {
 		t.Fatalf("旧版问答不应自动外发：%v", err)
 	}
 	for i := range 12 {
 		id := fmt.Sprintf("aireq-%d", i)
-		if err := appendChatTurnsToDB(context.Background(), db, "mail-a", "test", id, "问题", "回复", i%2 == 0); err != nil {
+		if err := appendChatTurnsToDB(context.Background(), db, "mail-a", "test", id, "问题", "回复", mailSharingScope{Subject: i%2 == 0, History: true}); err != nil {
 			t.Fatal(err)
 		}
 	}
-	if history, err := loadChatHistory(db, "mail-a", false); err != nil || len(history) != 10 || history[0].ID != "aireq-3-user" {
+	if history, err := loadChatHistory(db, "mail-a", mailSharingScope{Subject: false, History: true}); err != nil || len(history) != 10 || history[0].ID != "aireq-3-user" {
 		t.Fatalf("不同隐私范围的问答不应自动外发：%v", err)
 	}
 	insight, turns, _ := NewGateway(nil).GetCachedInsight(t.Context(), db, "mail-a")

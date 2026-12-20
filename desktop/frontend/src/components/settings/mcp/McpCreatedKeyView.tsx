@@ -1,3 +1,4 @@
+import { Button } from "../../ui/button";
 import { useState } from "react";
 import { useI18n } from "../../../i18n";
 import {
@@ -7,6 +8,12 @@ import {
 import { buildKeySetupExample } from "../../../services/mcpSnippets";
 import { useApp } from "../../../state/AppContext";
 import type { McpCreateKeyResult } from "../../../types/mcp";
+import { isWailsDesktop } from "../../../state/storageHelpers";
+import {
+  importPlugin,
+  type ImportedPlugin,
+  PluginResult,
+} from "./PluginResult";
 import { Icon } from "../../common/Icon";
 import { ModalShell } from "../../common/ModalShell";
 
@@ -32,21 +39,32 @@ export function McpCreatedKeyView({
     ? buildKeySetupExample(result.client, result.endpointUrl)
     : buildMcpClientSnippet(tab, result.endpointUrl, result.plainToken);
 
-  const copyToken = async () => {
-    await navigator.clipboard
-      ?.writeText(result.plainToken)
-      .catch(() => undefined);
-    toastStore.pushToast({ tone: "success", title: t("mcp.copiedTokenToast") });
+  const [plugin, setPlugin] = useState<ImportedPlugin>();
+  const [installing, setInstalling] = useState(false);
+  const connect = async () => {
+    if (installing) return;
+    setInstalling(true);
+    try {
+      setPlugin(
+        await importPlugin(
+          result,
+          tab === "codex" || tab === "claude_code" ? tab : "generic",
+        ),
+      );
+    } catch (error) {
+      toastStore.pushToast({ tone: "danger", title: String(error) });
+    } finally {
+      setInstalling(false);
+    }
   };
-
-  const copyJson = async () => {
-    await navigator.clipboard?.writeText(snippet.json).catch(() => undefined);
-    toastStore.pushToast({
-      tone: "success",
-      title: t(isAPI ? "mcp.copiedApiExample" : "mcp.copiedSnippetToast"),
-    });
+  const copy = async (value: string, success: string) => {
+    try {
+      await navigator.clipboard.writeText(value);
+      toastStore.pushToast({ tone: "success", title: success });
+    } catch {
+      toastStore.pushToast({ tone: "warning", title: t("codexUi.copyFailed") });
+    }
   };
-
   const tabs: Array<{ id: McpSnippetPreset; label: string }> = [
     { id: "claude_code", label: t("mcp.presetClaudeCode") },
     { id: "deepseek", label: t("mcp.presetDeepSeek") },
@@ -74,69 +92,98 @@ export function McpCreatedKeyView({
         </span>
       }
       footer={
-        <div className="mcp-snippet-footer">
-          <span className="mcp-editor-status is-warn text-xs truncate">
-            <Icon name="shield" size={14} />
-            <span className="truncate">{t("mcp.tokenOnceWarn")}</span>
-          </span>
-          <div className="mcp-editor-actions">
-            <button
-              type="button"
-              className="btn btn-secondary"
-              onClick={() => void copyJson()}
-            >
-              {t(isAPI ? "mcp.copyApiExample" : "mcp.copyJsonBtn")}
-            </button>
-            <button type="button" className="btn btn-primary" onClick={onClose}>
-              {t("mcp.doneBtn")}
-            </button>
+        !plugin && (
+          <div className="mcp-snippet-footer">
+            <span className="mcp-editor-status is-warn text-xs truncate">
+              <Icon name="shield" size={14} />
+              <span className="truncate">{t("mcp.tokenOnceWarn")}</span>
+            </span>
+            <div className="mcp-editor-actions">
+              <Button
+                variant="secondary"
+                onClick={() =>
+                  void copy(
+                    snippet.json,
+                    t(
+                      isAPI ? "mcp.copiedApiExample" : "mcp.copiedSnippetToast",
+                    ),
+                  )
+                }
+              >
+                {t(
+                  isAPI
+                    ? "mcp.copyApiExample"
+                    : tab === "codex"
+                      ? "mcp.copyConfigBtn"
+                      : "mcp.copyJsonBtn",
+                )}
+              </Button>
+              <Button onClick={onClose}>{t("mcp.doneBtn")}</Button>
+            </div>
           </div>
-        </div>
+        )
       }
     >
-      <div className="mcp-snippet-stage">
-        <div className="mcp-plain-token-box">
-          <div className="row-between" style={{ gap: 8 }}>
-            <span className="mcp-field-label">
-              {t("mcp.plainTokenBoxLabel")}
-            </span>
-            <button
-              type="button"
-              className="mcp-row-btn is-strong"
-              onClick={() => void copyToken()}
-            >
-              {t("mcp.copyTokenOnlyBtn")}
-            </button>
-          </div>
-          <code className="mcp-plain-token-value">{result.plainToken}</code>
-        </div>
-
-        {!isAPI && (
-          <div className="mcp-snippet-tabs" role="tablist">
-            {tabs.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                role="tab"
-                aria-selected={tab === item.id}
-                className={`mcp-snippet-tab ${tab === item.id ? "is-active" : ""}`}
-                onClick={() => setTab(item.id)}
-              >
-                {item.label}
-              </button>
-            ))}
-          </div>
-        )}
-        <pre className="mcp-code-block">
-          {snippet.comment && (
-            <span className="mcp-code-comment">
-              {snippet.comment}
-              {"\n"}
-            </span>
+      {plugin ? (
+        <PluginResult result={plugin} onDone={onClose} />
+      ) : (
+        <div className="mcp-snippet-stage">
+          {!isAPI && isWailsDesktop() && (
+            <Button disabled={installing} onClick={() => void connect()}>
+              {installing
+                ? t("codexUi.installing")
+                : tab === "codex"
+                  ? t("codexUi.codexInstall")
+                  : tab === "claude_code"
+                    ? t("codexUi.claudeInstall")
+                    : t("codexUi.generic")}
+            </Button>
           )}
-          <code>{snippet.json}</code>
-        </pre>
-      </div>
+          <div className="mcp-plain-token-box">
+            <div className="row-between" style={{ gap: 8 }}>
+              <span className="mcp-field-label">
+                {t("mcp.plainTokenBoxLabel")}
+              </span>
+              <Button
+                variant="plain"
+                className="mcp-row-btn is-strong"
+                onClick={() =>
+                  void copy(result.plainToken, t("mcp.copiedTokenToast"))
+                }
+              >
+                {t("mcp.copyTokenOnlyBtn")}
+              </Button>
+            </div>
+            <code className="mcp-plain-token-value">{result.plainToken}</code>
+          </div>
+
+          {!isAPI && (
+            <div className="mcp-snippet-tabs" role="tablist">
+              {tabs.map((item) => (
+                <Button
+                  variant="plain"
+                  key={item.id}
+                  role="tab"
+                  aria-selected={tab === item.id}
+                  className={`mcp-snippet-tab ${tab === item.id ? "is-active" : ""}`}
+                  onClick={() => setTab(item.id)}
+                >
+                  {item.label}
+                </Button>
+              ))}
+            </div>
+          )}
+          <pre className="mcp-code-block">
+            {snippet.comment && (
+              <span className="mcp-code-comment">
+                {snippet.comment}
+                {"\n"}
+              </span>
+            )}
+            <code>{snippet.json}</code>
+          </pre>
+        </div>
+      )}
     </ModalShell>
   );
 }

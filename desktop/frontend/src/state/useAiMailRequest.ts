@@ -30,6 +30,11 @@ export function useAiMailRequest(
   const [pending, setPending] = useState<
     (AiMailRun & { answer: string }) | null
   >(null);
+  const [analysis, setAnalysis] = useState<{
+    mailId: string;
+    label: string;
+    answer: string;
+  }>();
   const active = useRef<AiMailRun | null>(null);
 
   const markFailure = useCallback((mailId: string) => {
@@ -70,7 +75,8 @@ export function useAiMailRequest(
       };
       active.current = run;
       setResult({ run, status: "processing", detail: "" });
-      if (action.kind === "chat") setPending({ ...run, answer: "" });
+      if (action.kind === "chat" || action.kind === "analysis")
+        setPending({ ...run, answer: "" });
       return run;
     },
     [],
@@ -79,7 +85,7 @@ export function useAiMailRequest(
   const getActive = useCallback(
     (requestId: string, mailId: string | undefined) => {
       const run = active.current;
-      return run?.action.kind === "chat" &&
+      return (run?.action.kind === "chat" || run?.action.kind === "analysis") &&
         run.requestId === requestId &&
         run.mailId === mailId
         ? run
@@ -100,12 +106,21 @@ export function useAiMailRequest(
     [getActive],
   );
 
+  const saveResponse = useCallback(
+    (run: AiMailRun, answer: string) => {
+      if (run.action.kind === "analysis") {
+        setAnalysis({ mailId: run.mailId, label: run.action.label, answer });
+      } else if (run.action.kind === "chat") saveTurnPair(run, answer);
+    },
+    [saveTurnPair],
+  );
+
   const onDone = useCallback(
     ({ requestId, mailId, fullText }: AiStreamDone) => {
       const run = getActive(requestId, mailId);
-      if (run && settle(run, "idle")) saveTurnPair(run, fullText);
+      if (run && settle(run, "idle")) saveResponse(run, fullText);
     },
-    [getActive, saveTurnPair, settle],
+    [getActive, saveResponse, settle],
   );
 
   const onError = useCallback(
@@ -136,6 +151,7 @@ export function useAiMailRequest(
   const resetRequest = useCallback(() => {
     stopGeneration();
     failed.current.clear();
+    setAnalysis(undefined);
     setResult(idle);
   }, [stopGeneration]);
 
@@ -144,7 +160,16 @@ export function useAiMailRequest(
     dismissStatus: () => setResult(idle),
     markFailure,
     clearMailFailure,
-    pending,
+    pending: pending?.action.kind === "chat" ? pending : null,
+    analysis:
+      pending?.action.kind === "analysis"
+        ? {
+            mailId: pending.mailId,
+            label: pending.action.label,
+            answer: pending.answer,
+          }
+        : analysis,
+    saveResponse,
     getActive,
     begin,
     settle,

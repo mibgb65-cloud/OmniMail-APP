@@ -1,3 +1,4 @@
+import { Badge } from "../ui/badge";
 import { useI18n, type TranslationKey } from "../../i18n";
 import { useApp } from "../../state/AppContext";
 import { formatVersionTag } from "../../utils/updateFormat";
@@ -32,9 +33,7 @@ export function OnboardingHero() {
 
   return (
     <div>
-      <span className="pill pill-accent">
-        {t("onboarding.heroPill", { version })}
-      </span>
+      <Badge variant="accent">{t("onboarding.heroPill", { version })}</Badge>
       <h1 className="onboarding-hero-title">
         {t("onboarding.heroTitleLine1")}
         <br />

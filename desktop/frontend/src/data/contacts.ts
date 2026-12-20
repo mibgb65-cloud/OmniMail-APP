@@ -15,6 +15,7 @@ export const INITIAL_CONTACTS: ContactItem[] = [
     vip: true,
     blocked: false,
     mailCount: 64,
+    lastContactAt: Date.parse("2026-11-15T10:42:00+08:00"),
     lastContactText: "最近 10:42",
     phone: "+86 138-0013-8001",
     note: "负责 0.1 桌面端交互体系与亮暗双模式视觉验收。",
@@ -33,6 +34,7 @@ export const INITIAL_CONTACTS: ContactItem[] = [
     vip: true,
     blocked: false,
     mailCount: 48,
+    lastContactAt: Date.parse("2026-11-15T09:56:00+08:00"),
     lastContactText: "最近 09:56",
     note: "负责 Wails v3 桌面桥接与本地同步引擎。",
   },
@@ -50,6 +52,7 @@ export const INITIAL_CONTACTS: ContactItem[] = [
     vip: false,
     blocked: false,
     mailCount: 23,
+    lastContactAt: Date.parse("2026-11-14T16:00:00+08:00"),
     lastContactText: "最近 昨天",
     note: "负责自建测试邮件服务器与 TLS 证书巡检。",
   },
@@ -67,6 +70,7 @@ export const INITIAL_CONTACTS: ContactItem[] = [
     vip: false,
     blocked: false,
     mailCount: 19,
+    lastContactAt: Date.parse("2026-11-13T12:00:00+08:00"),
     lastContactText: "最近 11月13日",
   },
   {
@@ -83,6 +87,7 @@ export const INITIAL_CONTACTS: ContactItem[] = [
     vip: true,
     blocked: false,
     mailCount: 35,
+    lastContactAt: Date.parse("2026-11-15T09:12:00+08:00"),
     lastContactText: "最近 09:12",
   },
   {
@@ -99,6 +104,7 @@ export const INITIAL_CONTACTS: ContactItem[] = [
     vip: true,
     blocked: false,
     mailCount: 14,
+    lastContactAt: Date.parse("2026-11-11T12:00:00+08:00"),
     lastContactText: "最近 11月11日",
   },
   {
@@ -115,6 +121,7 @@ export const INITIAL_CONTACTS: ContactItem[] = [
     vip: false,
     blocked: false,
     mailCount: 11,
+    lastContactAt: Date.parse("2026-11-08T12:00:00+08:00"),
     lastContactText: "最近 11月08日",
   },
   {
@@ -131,6 +138,7 @@ export const INITIAL_CONTACTS: ContactItem[] = [
     vip: false,
     blocked: false,
     mailCount: 9,
+    lastContactAt: Date.parse("2026-11-05T12:00:00+08:00"),
     lastContactText: "最近 11月05日",
   },
 ];

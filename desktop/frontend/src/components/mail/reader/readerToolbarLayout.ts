@@ -2,12 +2,11 @@ import type { CSSProperties } from "react";
 import type { LanguageCode } from "../../../types/settings.ts";
 
 export type ReaderActionId =
-  "reply" | "forward" | "archive" | "snooze" | "label";
+  "reply" | "reply-all" | "forward" | "archive" | "snooze" | "label";
 
 export interface ReaderToolbarLayout {
   actions: readonly ReaderActionId[];
-  density: "icons" | "compact" | "labels";
-  aiLabel: "icon" | "short" | "full";
+  density: "icons" | "labels";
   showCount: boolean;
   showDelete: boolean;
 }
@@ -15,11 +14,7 @@ export interface ReaderToolbarLayout {
 interface ToolbarLocaleSlots {
   icon: number;
   action: number;
-  actionWidths?: Record<ReaderActionId, number>;
-  translation: number;
-  caret: number;
-  aiShort: number;
-  aiFull: number;
+  actionWidths?: Partial<Record<ReaderActionId, number>>;
   count: number;
   itemGap: number;
   groupGap: number;
@@ -29,10 +24,7 @@ interface ToolbarLocaleSlots {
 const zhSlots: ToolbarLocaleSlots = {
   icon: 30,
   action: 64,
-  translation: 112,
-  caret: 24,
-  aiShort: 50,
-  aiFull: 80,
+  actionWidths: { "reply-all": 88 },
   count: 84,
   itemGap: 6,
   groupGap: 8,
@@ -43,15 +35,12 @@ const enSlots: ToolbarLocaleSlots = {
   action: 86,
   actionWidths: {
     reply: 70,
+    "reply-all": 94,
     forward: 86,
     archive: 82,
     snooze: 82,
     label: 69,
   },
-  translation: 122,
-  caret: 24,
-  aiShort: 54,
-  aiFull: 88,
   count: 68,
   itemGap: 5,
   groupGap: 10,
@@ -61,10 +50,8 @@ function buildSlotStyles(s: ToolbarLocaleSlots): CSSProperties {
   return {
     "--reader-icon-width": `${s.icon}px`,
     "--reader-action-width": `${s.action}px`,
-    "--reader-translation-width": `${s.translation}px`,
-    "--reader-translation-caret-width": `${s.caret}px`,
-    "--reader-ai-short-width": `${s.aiShort}px`,
-    "--reader-ai-full-width": `${s.aiFull}px`,
+    "--reader-reply-all-width":
+      String(s.actionWidths?.["reply-all"] ?? s.action) + "px",
     "--reader-count-width": `${s.count}px`,
     "--reader-item-gap": `${s.itemGap}px`,
     "--reader-group-gap": `${s.groupGap}px`,
@@ -85,27 +72,24 @@ export function getReaderToolbarSlotStyles(
 const fallback: ReaderToolbarLayout = {
   actions: [],
   density: "icons",
-  aiLabel: "icon",
   showCount: false,
   showDelete: false,
 };
 
-const essentials = ["reply", "label"] as const;
+const essentials = ["reply", "reply-all", "label"] as const;
 const compact: ReaderToolbarLayout = {
   ...fallback,
   actions: essentials,
   density: "labels",
-  aiLabel: "short",
   showDelete: true,
 };
 const regular: ReaderToolbarLayout = {
   ...compact,
-  actions: ["reply", "archive", "label"],
-  aiLabel: "full",
+  actions: ["reply", "reply-all", "forward", "label"],
 };
 const expanded: ReaderToolbarLayout = {
   ...regular,
-  actions: ["reply", "forward", "archive", "label"],
+  actions: ["reply", "reply-all", "forward", "archive", "label"],
 };
 
 export function getReaderToolbarRequiredWidth(
@@ -118,17 +102,10 @@ export function getReaderToolbarRequiredWidth(
     ...layout.actions.map((act) =>
       iconOnly ? s.icon : (s.actionWidths?.[act] ?? s.action),
     ),
-    layout.density === "labels" ? s.translation : s.icon + s.caret,
     ...(layout.showDelete ? [s.icon] : []),
     s.icon, // 更多
   ];
-  const aiWidth = { icon: s.icon, short: s.aiShort, full: s.aiFull };
-  const right = [
-    ...(layout.showCount ? [s.count] : []),
-    s.icon,
-    s.icon,
-    aiWidth[layout.aiLabel],
-  ];
+  const right = [...(layout.showCount ? [s.count] : []), s.icon, s.icon];
   const groupWidth = (widths: number[]) =>
     widths.reduce((total, width) => total + width, 0) +
     (widths.length - 1) * s.itemGap;
@@ -138,16 +115,19 @@ export function getReaderToolbarRequiredWidth(
 const tiers: ReaderToolbarLayout[] = [
   {
     ...expanded,
-    actions: ["reply", "forward", "archive", "snooze", "label"],
+    actions: ["reply", "reply-all", "forward", "archive", "snooze", "label"],
     showCount: true,
   },
-  { ...expanded, showCount: true },
+  {
+    ...expanded,
+    actions: ["reply", "reply-all", "forward", "archive", "snooze", "label"],
+  },
   expanded,
   regular,
   compact,
-  { ...compact, density: "compact" },
-  { ...fallback, actions: essentials, showDelete: true, aiLabel: "short" },
+  { ...fallback, actions: essentials, showDelete: true },
   { ...fallback, actions: essentials },
+  { ...fallback, actions: ["reply", "reply-all"] },
   { ...fallback, actions: ["reply"] },
 ];
 
