@@ -16,23 +16,21 @@ type Mailbox struct {
 	CreatedAt int64
 	Revision  int64
 	UpdatedAt int64
-	SourceURL string
 }
 
 func LookupMailbox(ctx context.Context, db *sql.DB, id string) (Mailbox, error) {
 	var m Mailbox
-	err := db.QueryRowContext(ctx, `SELECT a.id,lower(trim(a.email)),a.created_at,coalesce(d.revision,0),coalesce(d.updated_at,0),coalesce(d.source_url,'')
+	err := db.QueryRowContext(ctx, `SELECT a.id,lower(trim(a.email)),a.created_at,coalesce(d.revision,0),coalesce(d.updated_at,0)
  FROM accounts a LEFT JOIN enterprise_directory d ON d.account_id=a.id WHERE a.id=? AND `+eligibleMailbox, id).
-		Scan(&m.ID, &m.Email, &m.CreatedAt, &m.Revision, &m.UpdatedAt, &m.SourceURL)
+		Scan(&m.ID, &m.Email, &m.CreatedAt, &m.Revision, &m.UpdatedAt)
 	if err != nil || !validEmail(m.Email) {
 		return Mailbox{}, ErrAccount
 	}
 	return m, nil
 }
 
-func SyncMailboxIDs(ctx context.Context, db *sql.DB) ([]string, error) {
-	rows, err := db.QueryContext(ctx, `SELECT id FROM accounts JOIN enterprise_directory ON account_id=id
- WHERE source_url<>'' AND `+eligibleMailbox+` ORDER BY is_default DESC,created_at`)
+func MailboxIDs(ctx context.Context, db *sql.DB) ([]string, error) {
+	rows, err := db.QueryContext(ctx, `SELECT id FROM accounts WHERE `+eligibleMailbox+` ORDER BY is_default DESC,created_at`)
 	if err != nil {
 		return nil, err
 	}

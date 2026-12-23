@@ -103,7 +103,16 @@ beforeEach(() => {
   );
   document.body.innerHTML = "<div id='mount'></div>";
   root = createRoot(document.getElementById("mount")!);
-  api.load.mockResolvedValue({ members: [member], updatedAt: 1, revision: 1 });
+  api.load.mockResolvedValue({
+    members: [member],
+    updatedAt: Date.now(),
+    revision: 1,
+  });
+  api.sync.mockResolvedValue({
+    members: [member],
+    updatedAt: Date.now(),
+    revision: 1,
+  });
 });
 afterEach(async () => {
   await act(async () => root.unmount());
@@ -116,10 +125,11 @@ it("没有联网来源时可查看缓存并切换本机通讯录", async () => {
   expect(api.sync).not.toHaveBeenCalled();
   expect(document.body.textContent).toContain("本机联系人");
   await act(async () => button("企业通讯录").click());
-  expect(document.body.textContent).not.toContain("联网同步已停用");
-  expect(button("重新读取本机名单").disabled).toBe(false);
+  expect(button("刷新通讯录").disabled).toBe(false);
   expect(document.body.textContent).toContain("王明");
-  expect(document.querySelector('button[aria-label="刷新通讯录"]')).toBeNull();
+  expect(
+    document.querySelector('button[aria-label="刷新通讯录"]'),
+  ).not.toBeNull();
   expect(api.sync).not.toHaveBeenCalled();
   await act(async () => button("本地通讯录").click());
   expect(document.body.textContent).toContain("本机联系人");
@@ -128,8 +138,8 @@ it("没有联网来源时可查看缓存并切换本机通讯录", async () => {
   expect(button("添加").disabled).toBe(false);
 });
 
-it("本机名单读取失败后可以重试，重读会核对已选成员与拦截状态", async () => {
-  const reload = "重新读取本机名单";
+it("名单读取失败后可以重试，刷新会核对已选成员与拦截状态", async () => {
+  const reload = "刷新通讯录";
   const person = member.name + " " + member.email;
   api.load.mockRejectedValueOnce(new Error("read failed"));
   await act(async () => root.render(<EnterpriseDirectoryModal />));
@@ -138,11 +148,15 @@ it("本机名单读取失败后可以重试，重读会核对已选成员与拦�
   );
   await act(async () => button(reload).click());
   await act(async () => button(person).click());
-  api.load.mockRejectedValueOnce(new Error("retry"));
-  await act(async () => button(reload).click());
   expect(button("写邮件").disabled).toBe(false);
+  const blocked = {
+    members: [{ ...member, blocked: true }],
+    updatedAt: Date.now(),
+    revision: 2,
+  };
   let finish!: (value: unknown) => void;
-  api.load.mockReturnValueOnce(
+  api.load.mockResolvedValueOnce(blocked);
+  api.sync.mockReturnValueOnce(
     new Promise((resolve) => {
       finish = resolve;
     }),
@@ -150,16 +164,11 @@ it("本机名单读取失败后可以重试，重读会核对已选成员与拦�
   await act(async () => button(reload).click());
   expect(button(reload).disabled).toBe(true);
   expect(button("写邮件").disabled).toBe(true);
-  await act(async () =>
-    finish({ members: [{ ...member, blocked: true }], updatedAt: 1 }),
-  );
+  await act(async () => finish(blocked));
   expect(button(person).disabled).toBe(true);
   expect(document.querySelector('[role="alert"]')).toBeNull();
-  await act(async () => button(reload).click());
-  expect(button(person).disabled).toBe(false);
-  expect(button("写邮件").disabled).toBe(true);
   expect(api.load).toHaveBeenLastCalledWith("p", "b");
-  expect(api.sync).not.toHaveBeenCalled();
+  expect(api.sync).toHaveBeenLastCalledWith("p", "b", true);
 });
 
 it("写信时按分组全选包含大小写差异的成员，跳过屏蔽地址", async () => {

@@ -10,21 +10,6 @@ import (
 	"golang.org/x/text/encoding/unicode"
 )
 
-func parseDirectory(data []byte) (Snapshot, error) {
-	if len(data) > MaxBytes {
-		return Snapshot{}, ErrLimit
-	}
-	value, err := decode(data)
-	if err != nil {
-		return Snapshot{}, err
-	}
-	c := collector{seen: make(map[string]bool)}
-	if err := c.vendorXML(value); err != nil {
-		return Snapshot{}, err
-	}
-	return c.Snapshot, nil
-}
-
 func xmlCharset(label string, input io.Reader) (io.Reader, error) {
 	switch strings.ToLower(label) {
 	case "utf-16", "gbk", "gb2312", "gb18030":

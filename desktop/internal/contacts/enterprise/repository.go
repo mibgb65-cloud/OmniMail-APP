@@ -12,7 +12,6 @@ type Directory struct {
 	Members   []Member `json:"members"`
 	Revision  int64    `json:"revision"`
 	UpdatedAt int64    `json:"updatedAt"`
-	SourceURL string   `json:"sourceUrl,omitempty"`
 }
 
 // 同一读事务保证版本、更新时间与成员来自同一份目录。
@@ -23,8 +22,8 @@ func Load(ctx context.Context, db *sql.DB, id string) (Directory, error) {
 	}
 	defer tx.Rollback()
 	d := Directory{Members: []Member{}}
-	err = tx.QueryRowContext(ctx, `SELECT revision,updated_at,source_url FROM enterprise_directory WHERE account_id=?`, id).
-		Scan(&d.Revision, &d.UpdatedAt, &d.SourceURL)
+	err = tx.QueryRowContext(ctx, `SELECT revision,updated_at FROM enterprise_directory WHERE account_id=?`, id).
+		Scan(&d.Revision, &d.UpdatedAt)
 	if errors.Is(err, sql.ErrNoRows) {
 		return d, nil
 	}
@@ -36,11 +35,6 @@ func Load(ctx context.Context, db *sql.DB, id string) (Directory, error) {
 }
 
 func Replace(ctx context.Context, db *sql.DB, mailbox Mailbox, data Snapshot) error {
-	if mailbox.SourceURL != "" {
-		if _, err := SourceURL(mailbox.Email, mailbox.SourceURL); err != nil {
-			return err
-		}
-	}
 	if len(data.Members) == 0 || data.Skipped != 0 || data.Duplicates != 0 {
 		return ErrFormat
 	}
@@ -70,10 +64,10 @@ func Replace(ctx context.Context, db *sql.DB, mailbox Mailbox, data Snapshot) er
 	if err != nil {
 		return err
 	}
-	result, err := tx.ExecContext(ctx, `UPDATE enterprise_directory SET revision=revision+1,updated_at=?,source_url=?
+	result, err := tx.ExecContext(ctx, `UPDATE enterprise_directory SET revision=revision+1,updated_at=?
  WHERE account_id=? AND revision=? AND EXISTS (SELECT 1 FROM accounts WHERE id=account_id
  AND lower(trim(email))=? AND created_at=? AND `+eligibleMailbox+`)`,
-		time.Now().UnixMilli(), mailbox.SourceURL, mailbox.ID, mailbox.Revision, mailbox.Email, mailbox.CreatedAt)
+		time.Now().UnixMilli(), mailbox.ID, mailbox.Revision, mailbox.Email, mailbox.CreatedAt)
 	if err != nil {
 		return err
 	}
@@ -97,19 +91,4 @@ func Replace(ctx context.Context, db *sql.DB, mailbox Mailbox, data Snapshot) er
 		}
 	}
 	return tx.Commit()
-}
-
-// 递增版本使已经在途的旧请求失效，保留上次成功同步时间和成员。
-func Disconnect(ctx context.Context, db *sql.DB, mailbox Mailbox) error {
-	result, err := db.ExecContext(ctx, `UPDATE enterprise_directory SET revision=revision+1,source_url=''
- WHERE account_id=? AND revision=? AND source_url<>'' AND EXISTS (SELECT 1 FROM accounts WHERE id=account_id
- AND lower(trim(email))=? AND created_at=? AND `+eligibleMailbox+`)`,
-		mailbox.ID, mailbox.Revision, mailbox.Email, mailbox.CreatedAt)
-	if err != nil {
-		return err
-	}
-	if count, err := result.RowsAffected(); err != nil || count != 1 {
-		return ErrChanged
-	}
-	return nil
 }

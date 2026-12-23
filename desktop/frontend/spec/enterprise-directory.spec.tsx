@@ -111,7 +111,11 @@ afterEach(async () => {
   vi.unstubAllGlobals();
 });
 it("已有缓存的邮箱直接选人，不要求输入地址或管理员凭据", async () => {
-  api.load.mockResolvedValue({ members: [one], updatedAt: 1, revision: 1 });
+  api.load.mockResolvedValue({
+    members: [one],
+    updatedAt: Date.now(),
+    revision: 1,
+  });
   await act(async () => root.render(<EnterpriseDirectoryModal />));
   expect(api.load).toHaveBeenCalledWith("p", "b");
   expect(api.sync).not.toHaveBeenCalled();
@@ -120,17 +124,12 @@ it("已有缓存的邮箱直接选人，不要求输入地址或管理员凭据"
     document.querySelectorAll("input:not([type=search]):not([type=checkbox])"),
   ).toHaveLength(0);
   expect(document.body.textContent).toContain("上次同步");
-  expect(document.querySelector('button[aria-label="刷新通讯录"]')).toBeNull();
+  expect(button("刷新通讯录")).toBeTruthy();
   await click(one.name + " " + one.email);
   expect(button("写邮件").disabled).toBe(false);
 });
-it("已连接的邮箱打开时检查更新，手动刷新后移除失效的选择", async () => {
-  const cache = {
-    members: [one],
-    sourceUrl: "https://example.test/team",
-    updatedAt: 1,
-    revision: 1,
-  };
+it("过期名单打开时自动同步，手动刷新后移除失效的选择", async () => {
+  const cache = { members: [one], updatedAt: 1, revision: 1 };
   api.load.mockResolvedValue(cache);
   api.sync
     .mockResolvedValueOnce(cache)

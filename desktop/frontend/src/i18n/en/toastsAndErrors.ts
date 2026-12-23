@@ -186,5 +186,11 @@ export const errors = {
     "Couldn’t connect to the server. Check the address, port, network and proxy settings.",
   ERR_CERT_UNTRUSTED:
     "Untrusted TLS server certificate — verify the SHA-256 fingerprint before pinning",
+  ERR_DIRECTORY_EA_ACCOUNT:
+    "Enter the 263 mailbox password in Account Settings to sync the company directory automatically.",
+  ERR_DIRECTORY_EA_AUTH:
+    "The 263 mailbox account or password is incorrect. Update it in Account Settings and try again.",
+  ERR_DIRECTORY_EA_SERVICE:
+    "The 263 company directory service returned an error. Try again later.",
   ERR_INTERNAL: "Internal local service error — please try again shortly",
 } satisfies typeof zhErrors;

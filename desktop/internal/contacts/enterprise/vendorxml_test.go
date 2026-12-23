@@ -27,7 +27,13 @@ const vendorXMLSample = `<?xml version="1.0" encoding="gb18030" ?>
 </address>`
 
 func parseVendorSample(raw string) (Snapshot, error) {
-	return parseDirectory([]byte(raw))
+	value, err := decode([]byte(raw))
+	if err != nil {
+		return Snapshot{}, err
+	}
+	c := collector{seen: map[string]bool{}}
+	err = c.vendorXML(value)
+	return c.Snapshot, err
 }
 
 func TestVendorDirectoryXML(t *testing.T) {

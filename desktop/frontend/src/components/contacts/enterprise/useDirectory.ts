@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useI18n } from "../../../i18n";
 import { useApp } from "../../../state/AppContext";
+import { parseBackendError } from "../../../services/backendClient";
 import {
   enterpriseDirectory,
   type Directory,
@@ -8,7 +9,7 @@ import {
 
 const maxCacheAge = 60 * 60 * 1000;
 
-// 先重读本机名单和拦截状态，只有当前邮箱已绑定来源时才请求更新。
+// 先重读本机名单和拦截状态，缓存为空或超过一小时时使用邮箱授权自动同步。
 export function useDirectory(accountId: string) {
   const { workspace } = useApp();
   const profileId = workspace.activeProfileId;
@@ -19,7 +20,7 @@ export function useDirectory(accountId: string) {
     accountId: string;
     reload: number;
     directory?: Directory;
-    failure?: "readFailed" | "refreshFailed";
+    failure?: string;
     syncing?: boolean;
   }>();
   const current =
@@ -39,7 +40,7 @@ export function useDirectory(accountId: string) {
         if (!active) return;
         setResult((last) => ({
           ...request,
-          failure: "readFailed",
+          failure: t("enterprise.readFailed"),
           directory:
             last?.profileId === profileId && last.accountId === accountId
               ? last.directory
@@ -50,7 +51,7 @@ export function useDirectory(accountId: string) {
       if (!active) return;
       const age = Date.now() - (directory?.updatedAt ?? 0);
       const fresh = directory?.members?.length && age >= 0 && age < maxCacheAge;
-      if (!directory?.sourceUrl || (!reload && fresh)) {
+      if (!reload && fresh) {
         setResult({ ...request, directory });
         return;
       }
@@ -62,27 +63,30 @@ export function useDirectory(accountId: string) {
           reload > 0,
         );
         if (active) setResult({ ...request, directory: updated });
-      } catch {
+      } catch (err) {
         if (active)
-          setResult({ ...request, directory, failure: "refreshFailed" });
+          setResult({
+            ...request,
+            directory,
+            failure:
+              parseBackendError(err).message || t("enterprise.refreshFailed"),
+          });
       }
     }
     void update();
     return () => {
       active = false;
     };
-  }, [accountId, profileId, reload]);
+  }, [accountId, profileId, reload, t]);
   function refresh() {
     if (!accountId || busy) return;
     setReload((n) => n + 1);
   }
-  const error =
-    !busy && current?.failure ? t(`enterprise.${current.failure}`) : "";
   return {
     directory: current?.directory,
     busy,
     syncing: current?.syncing,
-    error,
+    error: !busy && current?.failure ? current.failure : "",
     refresh,
   };
 }

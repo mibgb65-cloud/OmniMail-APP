@@ -9,7 +9,6 @@ interface Props {
   query: string;
   setQuery: (value: string) => void;
   busy: boolean;
-  connected: boolean;
   syncing?: boolean;
   error: string;
   updatedAt?: number;
@@ -22,7 +21,6 @@ export function DirectoryToolbar({
   query,
   setQuery,
   busy,
-  connected,
   syncing,
   error,
   updatedAt,
@@ -31,9 +29,6 @@ export function DirectoryToolbar({
 }: Props) {
   const { t, lang } = useI18n();
   const search = t(local ? "enterprise.localSearch" : "enterprise.search");
-  const refreshLabel = t(
-    connected ? "enterprise.refresh" : "enterprise.reloadLocal",
-  );
   const date = updatedAt
     ? new Date(updatedAt).toLocaleString(lang, {
         month: "numeric",
@@ -74,16 +69,13 @@ export function DirectoryToolbar({
               {busy
                 ? t(syncing ? "enterprise.syncing" : "enterprise.reading")
                 : date
-                  ? t(
-                      connected ? "enterprise.stats" : "enterprise.cachedStats",
-                      { date },
-                    )
+                  ? t("enterprise.stats", { date })
                   : null}
             </span>
             <Button
               variant="icon"
-              title={refreshLabel}
-              aria-label={refreshLabel}
+              title={t("enterprise.refresh")}
+              aria-label={t("enterprise.refresh")}
               disabled={busy}
               onClick={refresh}
             >

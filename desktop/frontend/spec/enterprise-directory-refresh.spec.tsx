@@ -13,9 +13,8 @@ vi.mock("../src/services/enterpriseDirectory", () => ({
 }));
 
 const cache = {
-  sourceUrl: "https://example.test/team",
   members: [{ name: "甲", blocked: false }],
-  updatedAt: 1,
+  updatedAt: Date.now(),
   revision: 1,
 };
 let root: Root;
@@ -36,37 +35,41 @@ afterEach(async () => {
   vi.unstubAllGlobals();
 });
 
-it("联网失败保留重读后的拦截状态，手动刷新成功后清除错误", async () => {
-  api.load.mockResolvedValue({ ...cache, updatedAt: Date.now() });
+it("缓存新鲜时不联网，过期后自动同步，失败保留缓存并清除错误", async () => {
+  api.load.mockResolvedValue(cache);
+  await act(async () => root.render(<Directory id="a" />));
+  expect(api.sync).not.toHaveBeenCalled();
+  expect(state.busy).toBe(false);
+  const stale = { ...cache, updatedAt: 1 };
+  api.load.mockResolvedValue(stale);
   api.sync
     .mockRejectedValueOnce(new Error("offline"))
     .mockResolvedValueOnce(cache);
-  await act(async () => root.render(<Directory id="a" />));
-  expect(api.sync).not.toHaveBeenCalled();
-  api.load.mockResolvedValue({
-    ...cache,
-    members: [{ name: "甲", blocked: true }],
-  });
   await act(async () => state.refresh());
-  expect(state.error).toContain("同步失败");
-  expect(state.directory?.members?.[0].blocked).toBe(true);
+  expect(api.sync).toHaveBeenLastCalledWith("p", "a", true);
+  expect(state.error).toContain("offline");
+  expect(state.directory).toEqual(stale);
   await act(async () => state.refresh());
   expect(state.error).toBe("");
   expect(state.directory).toEqual(cache);
 });
 
-it("切换邮箱后忽略迟到的更新，空名单也能触发首次更新", async () => {
+it("空名单或过期缓存打开时自动同步，切换邮箱后忽略迟到的结果", async () => {
   let resolveSync!: (value: unknown) => void;
   api.sync.mockReturnValueOnce(
     new Promise((resolve) => {
       resolveSync = resolve;
     }),
   );
-  api.load.mockResolvedValueOnce({ ...cache, members: null, updatedAt: 0 });
+  api.load.mockResolvedValueOnce({ members: [], updatedAt: 0, revision: 0 });
   await act(async () => root.render(<Directory id="a" />));
   expect(api.sync).toHaveBeenCalledWith("p", "a", false);
   expect(state.busy).toBe(true);
-  const other = { members: [], revision: 0, updatedAt: 0 };
+  const other = {
+    members: [{ name: "乙", blocked: false }],
+    updatedAt: Date.now(),
+    revision: 2,
+  };
   api.load.mockResolvedValueOnce(other);
   await act(async () => root.render(<Directory id="b" />));
   await act(async () => resolveSync(cache));

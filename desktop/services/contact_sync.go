@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"omnimail/internal/accounts"
+	"omnimail/internal/apperr"
 	"omnimail/internal/config"
 	"omnimail/internal/contacts/enterprise"
 	"omnimail/internal/profilemgr"
@@ -15,6 +16,7 @@ import (
 const (
 	directoryInterval      = time.Hour
 	directoryCheckInterval = 5 * time.Minute
+	eaDirectoryAddr        = "ea.263.net:443"
 )
 
 type directoryKey struct {
@@ -26,16 +28,13 @@ type directoryJob struct {
 	done       chan struct{}
 	err        error
 	retryAfter time.Time
-	revision   int64
-	createdAt  int64
 }
 
 type directorySync struct {
-	mu      sync.Mutex
-	active  *profilemgr.Session
-	jobs    map[directoryKey]*directoryJob
-	pending *directoryPreview
-	fetch   func(context.Context, enterprise.Mailbox) (enterprise.Snapshot, error)
+	mu     sync.Mutex
+	active *profilemgr.Session
+	jobs   map[directoryKey]*directoryJob
+	fetch  func(context.Context, string, string, string) (enterprise.Snapshot, error)
 }
 
 func (s *AccountService) refreshDirectory(sess *profilemgr.Session, id string) {
@@ -73,7 +72,7 @@ func (d *directorySync) OnSessionOpened(sess *profilemgr.Session) {
 }
 
 func (d *directorySync) checkDue(sess *profilemgr.Session) {
-	ids, err := enterprise.SyncMailboxIDs(sess.Ctx, sess.DB)
+	ids, err := enterprise.MailboxIDs(sess.Ctx, sess.DB)
 	if err != nil {
 		return
 	}
@@ -91,9 +90,6 @@ func (d *directorySync) OnSessionClosing(sess *profilemgr.Session) {
 	if d.active == sess {
 		d.active = nil
 	}
-	if d.pending != nil && d.pending.session == sess {
-		d.clearPreview()
-	}
 	for key := range d.jobs {
 		if key.session == sess {
 			delete(d.jobs, key)
@@ -103,7 +99,7 @@ func (d *directorySync) OnSessionClosing(sess *profilemgr.Session) {
 
 func (*directorySync) OnSettingsChanged(*profilemgr.Session, config.AppSettings) {}
 
-// 同一空间和邮箱的同一版本只请求一次。强制刷新可以跳过新鲜度和失败退避。
+// 同一空间和邮箱共用一次刷新。失败后保留错误并退避，强制刷新可立即重试。
 func (d *directorySync) refresh(sess *profilemgr.Session, id string, force bool) error {
 	box, err := enterprise.LookupMailbox(sess.Ctx, sess.DB, id)
 	if sess.Ctx.Err() != nil {
@@ -112,13 +108,10 @@ func (d *directorySync) refresh(sess *profilemgr.Session, id string, force bool)
 	if err != nil {
 		return err
 	}
-	if box.SourceURL == "" {
-		return enterprise.ErrDirectoryDisabled
-	}
 	key := directoryKey{sess, id}
 	d.mu.Lock()
-	if job := d.jobs[key]; job != nil && job.revision == box.Revision && job.createdAt == box.CreatedAt {
-		if job.retryAfter.IsZero() || (!force && time.Now().Before(job.retryAfter)) {
+	if job := d.jobs[key]; job != nil {
+		if job.retryAfter.IsZero() {
 			d.mu.Unlock()
 			select {
 			case <-job.done:
@@ -127,20 +120,21 @@ func (d *directorySync) refresh(sess *profilemgr.Session, id string, force bool)
 				return enterprise.ErrChanged
 			}
 		}
+		if !force && time.Now().Before(job.retryAfter) {
+			d.mu.Unlock()
+			return job.err
+		}
 	}
 	age := time.Since(time.UnixMilli(box.UpdatedAt))
-	if !force && age >= 0 && age < directoryInterval {
+	if !force && box.Revision > 0 && age >= 0 && age < directoryInterval {
 		d.mu.Unlock()
 		return nil
 	}
-	job := &directoryJob{done: make(chan struct{}), revision: box.Revision, createdAt: box.CreatedAt}
+	job := &directoryJob{done: make(chan struct{})}
 	d.jobs[key] = job
 	d.mu.Unlock()
 
-	data, err := d.download(sess, box)
-	if err == nil {
-		err = enterprise.Replace(sess.Ctx, sess.DB, box, data)
-	}
+	err = d.update(sess, box)
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	if sess.Ctx.Err() != nil {
@@ -148,29 +142,51 @@ func (d *directorySync) refresh(sess *profilemgr.Session, id string, force bool)
 	}
 	job.err = err
 	if d.jobs[key] == job {
-		if err == nil || errors.Is(err, enterprise.ErrChanged) {
+		if err == nil || errors.Is(err, enterprise.ErrAccount) || errors.Is(err, enterprise.ErrChanged) {
 			delete(d.jobs, key)
 		} else {
-			job.retryAfter = time.Now().Add(directoryCheckInterval)
+			delay := directoryCheckInterval
+			if errors.Is(err, enterprise.ErrEAAuth) || errors.Is(err, enterprise.ErrEAAccount) {
+				delay = directoryInterval
+			}
+			job.retryAfter = time.Now().Add(delay)
 		}
 	}
 	close(job.done)
 	return err
 }
 
-func (d *directorySync) download(sess *profilemgr.Session, box enterprise.Mailbox) (enterprise.Snapshot, error) {
+func (d *directorySync) update(sess *profilemgr.Session, box enterprise.Mailbox) error {
 	ctx, cancel := context.WithTimeout(sess.Ctx, 40*time.Second)
 	defer cancel()
 	ctx, err := accounts.ContextWithProxy(ctx, sess.DB, box.ID)
 	if err != nil {
-		return enterprise.Snapshot{}, enterprise.ErrSource
+		return enterprise.ErrSource
 	}
-	data, err := d.fetch(ctx, box)
+	if sess.Vault == nil {
+		return enterprise.ErrEAAccount
+	}
+	secret, ok := sess.Vault.Get(accounts.VaultImapPassKey(box.ID))
+	if !ok || secret == "" {
+		return enterprise.ErrEAAccount
+	}
+	data, err := d.fetch(ctx, eaDirectoryAddr, box.Email, secret)
 	if sess.Ctx.Err() != nil {
-		return enterprise.Snapshot{}, enterprise.ErrChanged
+		return enterprise.ErrChanged
 	}
 	if ctx.Err() != nil {
-		return enterprise.Snapshot{}, enterprise.ErrSource
+		return enterprise.ErrSource
 	}
-	return data, err
+	if err != nil {
+		return err
+	}
+	if err = enterprise.Replace(ctx, sess.DB, box, data); err != nil {
+		switch err {
+		case enterprise.ErrChanged, enterprise.ErrFormat, enterprise.ErrLimit:
+			return err
+		default:
+			return apperr.New(apperr.CodeInternal, "企业通讯录保存失败，请稍后重试")
+		}
+	}
+	return nil
 }

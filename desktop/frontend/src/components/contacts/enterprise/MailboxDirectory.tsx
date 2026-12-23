@@ -106,7 +106,6 @@ export function MailboxDirectory({
         query={query}
         setQuery={setQuery}
         busy={remote.busy}
-        connected={!!remote.directory?.sourceUrl}
         syncing={remote.syncing}
         error={remote.error}
         updatedAt={remote.directory?.updatedAt}

@@ -28,7 +28,7 @@ type ContactService struct {
 func NewContactService(mgr *profilemgr.Manager) *ContactService {
 	return &ContactService{
 		mgr: mgr, tokenMgr: oauth.NewTokenManager(),
-		directory: directorySync{fetch: enterprise.Fetch, jobs: make(map[directoryKey]*directoryJob)},
+		directory: directorySync{fetch: enterprise.FetchEADirectory, jobs: make(map[directoryKey]*directoryJob)},
 	}
 }
 

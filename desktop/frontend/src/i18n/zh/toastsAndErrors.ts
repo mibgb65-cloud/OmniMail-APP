@@ -159,5 +159,10 @@ export const errors = {
   ERR_NOT_FOUND: "未找到目标记录，可能已被移动或删除",
   ERR_CONN_FAILED: "无法连接服务器，请检查地址、端口、网络和代理设置",
   ERR_CERT_UNTRUSTED: "服务器安全证书不受信任，请核对指纹后再决定是否信任",
+  ERR_DIRECTORY_EA_ACCOUNT:
+    "请在账户设置中填写 263 邮箱密码，之后会自动同步企业通讯录。",
+  ERR_DIRECTORY_EA_AUTH:
+    "263 企业邮箱账号或密码错误，请在账户设置中更新后重试。",
+  ERR_DIRECTORY_EA_SERVICE: "263 企业通讯录服务返回异常，请稍后重试。",
   ERR_INTERNAL: "内部处理失败，请稍后重试",
 };
