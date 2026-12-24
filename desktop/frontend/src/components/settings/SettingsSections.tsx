@@ -7,7 +7,6 @@ import {
 } from "react";
 import { useI18n, type TranslationKey } from "../../i18n";
 import { Button } from "../ui/button";
-import { Icon, type IconName } from "../common/Icon";
 import "./settings-sections.css";
 
 export function SettingsSections<Id extends string>({
@@ -18,7 +17,7 @@ export function SettingsSections<Id extends string>({
   pages,
 }: {
   label: string;
-  tabs: readonly { id: Id; title: TranslationKey; icon: IconName }[];
+  tabs: readonly { id: Id; title: TranslationKey }[];
   active: Id;
   onSelect: (id: Id) => void;
   pages: Record<Id, ReactNode>;
@@ -41,7 +40,7 @@ export function SettingsSections<Id extends string>({
         role="tablist"
         aria-label={label}
       >
-        {tabs.map(({ id, title, icon }, index) => (
+        {tabs.map(({ id, title }, index) => (
           <Button
             key={id}
             variant="plain"
@@ -68,7 +67,6 @@ export function SettingsSections<Id extends string>({
               buttons?.[next]?.focus({ preventScroll: true });
             }}
           >
-            <Icon name={icon} size={16} />
             {t(title)}
           </Button>
         ))}

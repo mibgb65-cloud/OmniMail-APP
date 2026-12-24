@@ -3,6 +3,7 @@ package outbox
 import (
 	"database/sql"
 	"encoding/json"
+	"io"
 	"strings"
 	"time"
 
@@ -20,20 +21,13 @@ func (s *Scheduler) EnqueueDirect(sess *profilemgr.Session, accountID string, in
 
 // EnqueueDirectWithUpdate 将本地状态更新和入队放在同一笔事务内。
 func (s *Scheduler) EnqueueDirectWithUpdate(sess *profilemgr.Session, accountID string, in mailproto.BuildMessageInput, update func(*sql.Tx) error) (OutboxJobDTO, error) {
-	built, err := mailproto.BuildRFC5322(in)
-	if err != nil {
-		return OutboxJobDTO{}, err
-	}
-	nowMs := time.Now().UnixMilli()
-	return s.persistJob(sess, accountID, nil, in, built, "undo_pending", nowMs, nil, update, nil, "")
+	return s.persistJob(sess, accountID, nil, in, 0, 0, nil, update, nil, "")
 }
 
 func (s *Scheduler) persistJob(
 	sess *profilemgr.Session,
 	accountID string, draft *ComposeDraftState, in mailproto.BuildMessageInput,
-	built *mailproto.BuiltMessage,
-	state string,
-	notBeforeMs int64,
+	scheduledAt int64, undoSec int,
 	invite *mailproto.ParsedMeetingInvite,
 	update func(*sql.Tx) error, guard *approvedDraft, token string,
 ) (OutboxJobDTO, error) {
@@ -46,17 +40,29 @@ func (s *Scheduler) persistJob(
 	if err != nil {
 		return OutboxJobDTO{}, err
 	}
-	switch mode {
-	case accounts.SendReceiveOnly:
+	if mode == accounts.SendReceiveOnly {
 		return OutboxJobDTO{}, accounts.ReceiveOnlyError()
-	case accounts.SendGraph:
-		if _, err := graphBccHeader(built.RawBytes, built.BccAddrs); err != nil {
+	}
+	unpin := sess.Blobs.ProtectRawWrite()
+	defer unpin()
+	var built *mailproto.BuiltMessage
+	rawSHA, rawSize, err := sess.Blobs.WriteRawEML(func(w io.Writer) error {
+		var err error
+		built, err = mailproto.WriteRFC5322(w, in)
+		return err
+	})
+	if err != nil {
+		return OutboxJobDTO{}, err
+	}
+	if mode == accounts.SendGraph {
+		if _, err := graphBccHeader(rawSize, built.BccAddrs); err != nil {
 			return OutboxJobDTO{}, err
 		}
 	}
-	rawSHA, err := sess.Blobs.PutRawEML(built.RawBytes)
-	if err != nil {
-		return OutboxJobDTO{}, err
+	preparedAt := time.Now().UnixMilli()
+	state, notBeforeMs := "undo_pending", preparedAt+int64(undoSec)*1000
+	if scheduledAt > preparedAt {
+		state, notBeforeMs = "scheduled", scheduledAt
 	}
 	jobID := newRandomJobID("job")
 	msgID := "outmsg-" + jobID
@@ -120,7 +126,7 @@ func (s *Scheduler) persistJob(
 		) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?)
 	`, msgID, accountID, tid, built.RFCMessageID, inReplyTo, refsJSON, folder, fromName, fromEmail,
 		string(toJ), string(ccJ), string(bccJ), cleanSubj, snippet, bodyText, htmlBody,
-		rawSHA, nowMs, nowMs, schedVal, int64(len(built.RawBytes)), len(built.Files) > 0); err != nil {
+		rawSHA, nowMs, nowMs, schedVal, rawSize, len(built.Files) > 0); err != nil {
 		return OutboxJobDTO{}, err
 	}
 	if len(built.Files) > 0 {
@@ -182,9 +188,6 @@ func (s *Scheduler) persistJob(
 	s.emitOutboxAndDelta(sess.DB, accountID, jobID, state, notBeforeMs, "")
 	if invite != nil {
 		s.emitCalendarChanged(sess, accountID, msgID)
-	}
-	if notBeforeMs <= nowMs {
-		s.spawnProcessDueJobs(sess)
 	}
 	return dto, nil
 }

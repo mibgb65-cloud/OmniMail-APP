@@ -4,6 +4,8 @@ import (
 	"context"
 	"database/sql"
 	"strings"
+
+	"omnimail/internal/mailrepair"
 )
 
 func buildMessageWhere(q MailSearchQuery) (string, []any) {
@@ -54,6 +56,14 @@ func buildMessageWhere(q MailSearchQuery) (string, []any) {
 	}
 	if q.Tab == "attachments" || (q.HasAttachment != nil && *q.HasAttachment) || (parsed.HasAttachment != nil && *parsed.HasAttachment) {
 		wheres = append(wheres, "m.has_attachments = 1")
+	}
+	if q.ExactSender != nil {
+		sender, err := q.ExactSender.normalized()
+		if err != nil {
+			return " WHERE 0", nil
+		}
+		wheres = append(wheres, "lower(trim(m.sender_email))=? AND trim(m.sender_name)=?")
+		args = append(args, sender.Email, sender.Name)
 	}
 	fromVal := firstNonEmptyStr(q.From, parsed.From)
 	if fromVal != "" {
@@ -107,6 +117,10 @@ func buildMessageWhere(q MailSearchQuery) (string, []any) {
 }
 
 func ListMessages(db *sql.DB, q MailSearchQuery, blockRemoteImages bool) (MessageListPage, error) {
+	if q.GroupBySender || q.ExactSender != nil {
+		// 旧库首次修复可能会改写发件人，先修复再确定本页的聚合范围。
+		mailrepair.EnsureLegacyMailRepaired(db)
+	}
 	whereSQL, args := buildMessageWhere(q)
 	// 短词无法使用 trigram。第一页用同一次正文扫描取得匹配总数和页面，避免重读大邮件。
 	countWithPage := q.Cursor == "" && strings.Contains(whereSQL, "m.body_text LIKE")

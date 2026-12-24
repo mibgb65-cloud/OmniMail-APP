@@ -58,6 +58,9 @@ func GetDraft(db interface{ QueryRow(string, ...any) *sql.Row }, draftID string)
 	}
 	d.ShowCcBcc = len(d.Cc) > 0 || len(d.Bcc) > 0
 	d.SavedAt = time.UnixMilli(d.UpdatedAtUnixMs).Format("15:04")
+	if d.ScheduledAtUnixMs > 0 {
+		d.ScheduledAt = time.UnixMilli(d.ScheduledAtUnixMs).Format("2006-01-02 15:04")
+	}
 	return d, nil
 }
 

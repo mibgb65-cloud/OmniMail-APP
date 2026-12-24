@@ -42,6 +42,7 @@ export function LeftNavDrawer({
       className="workspace-drawer-layer"
       data-closing={closing ? "true" : "false"}
       role="dialog"
+      inert={closing}
       aria-label={t("sidebar.drawerAria")}
     >
       <div
@@ -60,7 +61,7 @@ export function LeftNavDrawer({
             </div>
             <Tooltip label={t("sidebar.closeDrawerTip")} shortcut="Esc">
               <Button
-                variant="iconOutline"
+                variant="icon"
                 className="drawer-close-btn"
                 onClick={close}
                 aria-label={t("sidebar.closeDrawerTip")}
@@ -78,7 +79,7 @@ export function LeftNavDrawer({
               composeStore.openNewCompose();
             }}
           >
-            <Icon name="pen" size={14} />
+            <Icon name="pen" size={15} />
             <span>{t("sidebar.compose")}</span>
           </Button>
 
@@ -100,6 +101,8 @@ export function LeftNavDrawer({
                     variant="plain"
                     onContextMenu={(e) => menu.open(e, item.id, item.label)}
                     className={`nav-item nav-item-drawer ${isActive ? "active" : ""}`}
+                    data-nav-current={isActive}
+                    aria-current={isActive ? "page" : undefined}
                     onClick={() => openDrawerFolder(item.id)}
                   >
                     <span className="nav-item-main">
@@ -113,6 +116,8 @@ export function LeftNavDrawer({
                     <Button
                       variant="plain"
                       className={`nav-item nav-item-drawer ${inMail && isChatMode ? "active" : ""}`}
+                      data-nav-current={inMail && isChatMode}
+                      aria-current={inMail && isChatMode ? "page" : undefined}
                       onClick={() => {
                         chatView.openChatInbox();
                         close();

@@ -2,15 +2,17 @@ import { useI18n } from "../../i18n";
 import { Icon } from "../common/Icon";
 
 export function SpaceMark({ label, color }: { label: string; color?: string }) {
+  // 内置个人空间的旧默认色接近黑色，徽标随主题取色。
   const tint =
-    color && /^#[a-f0-9]{6}$/i.test(color) ? color : "var(--brand-accent)";
+    color && /^#[a-f0-9]{6}$/i.test(color) && color.toLowerCase() !== "#141e2e"
+      ? color
+      : "var(--space-default-tint)";
   return (
     <span
       aria-hidden="true"
       className="space-symbol"
       style={{
-        backgroundColor:
-          "color-mix(in srgb, " + tint + " 16%, var(--bg-popover))",
+        backgroundColor: `color-mix(in srgb, ${tint} 14%, var(--bg-sheet))`,
       }}
     >
       {Array.from(label.trim())[0]?.toUpperCase() || (
@@ -36,7 +38,7 @@ export function SpaceChoice({
   const { t, plural, isEn } = useI18n();
   return (
     <>
-      {accounts !== undefined && <SpaceMark label={name} color={color} />}
+      <SpaceMark label={name} color={color} />
       <span className="space-identity">
         <span
           className="truncate"
@@ -47,7 +49,7 @@ export function SpaceChoice({
         >
           {name}
         </span>
-        {current && accounts !== undefined && (
+        {accounts !== undefined && (
           <small>
             {isEn
               ? plural(accounts, "account")
@@ -64,7 +66,7 @@ export function SpaceChoice({
           <Icon name="lock" size={14} />
         </span>
       )}
-      {current && <Icon name="check" className="space-check" size={16} />}
+      {current && <Icon name="check" className="space-check" size={14} />}
     </>
   );
 }

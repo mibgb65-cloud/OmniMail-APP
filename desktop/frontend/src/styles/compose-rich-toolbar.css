@@ -27,13 +27,13 @@
 }
 
 .compose-fmt-pill:hover:not(:disabled) {
-  background: var(--bg-hover);
+  background: var(--control-hover);
   color: var(--text-ink);
 }
 
 .compose-fmt-pill.active {
   background: var(--bg-selected);
-  border-color: var(--border-selected);
+
   color: var(--brand-accent);
 }
 
@@ -49,10 +49,10 @@
   z-index: 65;
   min-width: 132px;
   padding: 5px;
-  background: var(--bg-card);
-  border: 1px solid var(--border-default);
-  border-radius: var(--corner-10);
-  box-shadow: var(--shadow-modal);
+  background: var(--bg-popover);
+  border: 1px solid var(--border-popover);
+  border-radius: var(--radius-popover);
+  box-shadow: var(--shadow-popover);
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -76,7 +76,7 @@
 }
 
 .compose-fmt-menu-item:hover {
-  background: var(--bg-hover);
+  background: var(--control-hover);
   color: var(--text-ink);
 }
 
@@ -117,7 +117,7 @@
   width: 22px;
   height: 22px;
   border-radius: var(--corner-6);
-  border: 1px solid rgba(15, 23, 42, 0.16);
+  border: 1px solid var(--border-control);
   cursor: pointer;
   transition: transform 0.12s ease;
 }
@@ -127,13 +127,13 @@
 }
 
 .compose-color-swatch.active {
-  outline: 2px solid var(--brand-accent);
+  outline: 2px solid var(--focus-stroke);
   outline-offset: 1px;
 }
 
 .compose-color-reset {
   justify-content: center;
-  border-top: 1px solid var(--border-default);
+  border-top: 1px solid var(--border-hairline);
   border-radius: 0 0 var(--corner-6) var(--corner-6);
   margin-top: 2px;
   padding-top: 6px;

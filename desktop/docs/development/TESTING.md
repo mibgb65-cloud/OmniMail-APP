@@ -20,6 +20,12 @@
 - **纯 Go 单元测试（离线可重复执行）**：覆盖桌面引导与双轨版本号解析（`desktop`）、DPAPI 凭据盒与 Argon2id PIN 锁及 HTML/CSS 净化（含可逆远程背景图拦截还原）（`internal/security`）、SQLite WAL 21 表（含 v8 本地 MCP 迁移幂等与级联删除）与 Zstd CAS 存储（`internal/storage`、`internal/profilemgr`）、10 家服务商解析与 CJK 解码及 `.ics` 冲突检测（`internal/mailproto`、`internal/oauth`）、Muse Mail `http/1.1` ALPN 与系统代理隧道/阶段脱敏诊断/WebView2 虚表与自动关窗生命周期（`internal/musemail`）、幂等同步与 FTS5 混合检索（`internal/syncer`）、RFC5322 BCC 零头泄露与零网络真撤回（`internal/outbox`）、本地 Streamable HTTP MCP 回环/Host/Origin/锁屏/暂停守卫与工具敏感分级脱敏及发信审批/受控直发限流（`internal/mcpserver`）、联系人/黑名单/规则干跑/防循环自动回复（`internal/contacts`、`internal/rules`）、5 步 `PrivacyGuard` 与脱敏诊断包（`internal/ai`、`internal/diagnostics`）。
 - **可选真实邮局非破坏性协议验证（`//go:build live`）**：在配置本地临时环境变量 `OMNIMAIL_LIVE_ACCOUNTS_FILE` 时，可在 `desktop/` 下执行 `go test -tags=live ./internal/syncer ./internal/outbox` 进行只读 `BODY.PEEK[]` 多邮局连通验证（严禁在仓库内写入任何真实账号或凭据）。
 
+## 收发性能
+
+- 在 `desktop/` 运行 `go test ./internal/outbox ./internal/syncer -run 'Test(SlowMailboxDoesNotBlockOtherAccounts|ConcurrentDeliveryLimitAndSessionClose|IMAPInboxPublishesCommittedBatchBeforeNextFetch|IMAPSmallIncrementalDiscovery|IDLECanUseReservedSlotWhileFullSyncWaits|IMAPTruncatedAttachmentIsNotPublished|IMAPLargeMailFetchesBodyBeforeAttachment|SMTPTransferWaitsForFinalReply)'`，覆盖本地模拟的收发调度、附件落盘和确认时序。
+- 在 `desktop/` 运行 `go test ./internal/outbox ./internal/syncer -run '^$' -bench 'Benchmark(QueuedMIME20MiB|IMAPAttachmentDecode)$' -benchmem -benchtime=5x -count=3`。Windows x64 本机三轮中位数中，20 MiB 附件组装、压缩入库并读取时的分配量从约 223 MiB 降至 2.9 MiB，耗时 126 ms 与 125 ms。15 MiB IMAP 附件解码基准从约 101 MiB 降至 13 KiB，耗时从 52 ms 降至 35 ms。
+- 合成 IMAP 三批 75 封的首批事件在 136–178 ms 出现，整轮在 345–556 ms 完成。发件测试保持首个邮箱阻塞，第二个邮箱的即时任务在入队后 8–17 ms 进入模拟传输，并在慢任务释放前接续处理定时邮件。以上数字来自本地样本，连网耗时会随服务商和网络条件变化。
+
 ## 历史邮件与日常操作
 
 在 `desktop/` 下执行下列基准。它会在临时 SQLite 库中写入 20 万封短正文、10 万个会话及全文索引，按 50 封一页检查收件箱、历史翻页、账户筛选、全文、两字中文检索、单封详情和目录计数。邮件大小列为模拟值，容量验证须另用真实文件导入。计时范围是本地数据库调用。
@@ -99,11 +105,11 @@ go test ./internal/mcpbridge -run '^TestIsolatedPluginCLI$' -count=1
 - 在亮色、暗色以及窄屏抽屉中查看「我的邮箱」，用长短账号名和 `0`、`8`、`19`、`128` 未读数确认状态点和数字右对齐，且点击仍能切换筛选。
 - 搜索「记忆」「共享」「验证码」「端口」「调用记录」后进入匹配分区。检查方向键与 `Home`、`End` 切换，分区切换后保留草稿，切换工作空间后不沿用。检查中英文、窄窗口和深浅主题。
 - 首次进入 AI 助手，核对模型默认值不会触发未保存提示。更换密钥后重新获取模型，测试连接后仍需保存。
-- 在「设置 → AI 助手 → 常规」选 DeepSeek 等官方服务，确认没有 Base URL 输入，填入自己的密钥后获取模型，检查搜索选择和留空复用已保存密钥；切换提供方不应沿用上一家模型或临时密钥。自定义端点不支持 `/models` 时仍可手填并保存，测试连通性不应提前保存；同样检查免密 Ollama 与带密钥的内网 HTTP / 公网 HTTPS 自定义网关。
+- 在「设置 → AI 助手 → 模型与密钥」选 DeepSeek 等官方服务，确认没有 Base URL 输入，填入自己的密钥后获取模型，检查搜索选择和留空复用已保存密钥；切换提供方不应沿用上一家模型或临时密钥。自定义端点不支持 `/models` 时仍可手填并保存，测试连通性不应提前保存；同样检查免密 Ollama 与带密钥的内网 HTTP / 公网 HTTPS 自定义网关。
 - 在亮色、暗色下分别检查工作台三栏、AI 抽屉、写信、设置和长下拉列表。短内容不出现遮罩；底部还有内容时显示渐变，滚到底后最后一行不被遮挡。拖动窗口或加载更多邮件后确认渐变自动更新，滚轮、触控板、方向键、底部点击和选中文本仍能使用；阅读区切换邮件回到顶部。PDF 附件的内嵌原生查看器不受应用 CSS 控制。
 - 在 960、1024、1025、1200、1201、1280、1281、1680、1681 像素宽度下显示导入进度和更新提示。宽度超过 1024 像素时加上日程倒计时。切换多账号手动同步、完成和需要授权状态，在中英文下检查搜索框、清空按钮、进度、倒计时和窗口控件的点击区域。
 - 从工作空间菜单和 `Ctrl+,` 打开设置。检查 `Tab` 和 `Shift+Tab` 在弹窗内循环，`Esc` 后焦点返回原入口。选择主题或圆角后通过侧栏或系统托盘立即切换空间并返回，检查原空间的外观和保存失败重试。锁定后解锁，检查旧会话保存失败时能否继续切换。在另一空间中改变系统主题，切回跟随系统的空间确认外观。
-- 在首次引导页和「工作空间菜单 → 设置 → 通用 → 界面语言」切换 `简体中文 ↔ English`，确认 `:root[lang="en-US"]` 同步生效且重启后保持；亮/暗主题及 1728px 与窄窗口宽度下，核对列表 `All / Unread / Starred / Files` 分段 Tab、读信工具栏、AI 卡片头部芯片、快速回复发件锁及 12 个设置导航项均单行无溢出，读信主界面显示中性 `Built-in free engine` 而设置页显示 `Bilibili Free Translate (Recommended)`，且全部品牌与操作图标保持一致。
+- 在首次引导页和「工作空间菜单 → 设置 → 通用 → 界面语言」切换 `简体中文 ↔ English`，确认 `:root[lang="en-US"]` 同步生效且重启后保持；亮/暗主题及 1728px 与窄窗口宽度下，核对列表 `All / Unread / Starred / Files` 分段 Tab、读信工具栏、AI 卡片头部芯片、快速回复发件锁均单行无溢出，检查设置左侧四组导航和底部关于入口的图标与文字完整，右侧各组标题可见，设置项使用纯文字，读信主界面显示中性 `Built-in free engine` 而设置页显示 `Bilibili Free Translate (Recommended)`，且全部品牌与操作图标保持一致。
 
 ### macOS 外观与视图切换
 
@@ -116,6 +122,6 @@ go test ./internal/mcpbridge -run '^TestIsolatedPluginCLI$' -count=1
 
 ## 工作台回归检查
 
-- 进入通用设置，切换界面语言、外观和三档圆角。展开收件箱与阅读，切换垃圾邮件和回收站位置，核对常规侧栏、折叠栏和抽屉。
+- 进入通用设置，切换界面语言、外观和三档圆角。在设置侧栏选择「收件箱与阅读」，切换垃圾邮件和回收站位置，核对常规侧栏、折叠栏和抽屉。
 - 用本机图片核对延迟悬停、移开、点击打开灯箱、键盘切图与 Esc 退出。未缓存的远程附件在点击后才下载。
 - 在待办中创建事项，切换日期、筛选和搜索，进入日历确认选中项，在两种视图之间完成和恢复。验证同 UID 多邮箱、跨周和全天日程。

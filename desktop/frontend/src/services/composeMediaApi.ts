@@ -53,6 +53,33 @@ function mapInlineDto(raw: DraftInlineImageDTO): DraftInlineImageResult {
 }
 
 export const composeMediaApi = {
+  async saveSignatureImage(profile: string, file: File, signal: AbortSignal) {
+    if (file.size > MAX_INLINE_IMAGE_BYTES) {
+      throw new Error(t("compose.inlineImageTooLarge"));
+    }
+    if (!file.size) throw new Error(t("settings.signatureImageInvalid"));
+    const response = await fetch("/omnimail-signature-image", {
+      method: "POST",
+      headers: { "X-OmniMail-Profile": profile },
+      body: file,
+      redirect: "error",
+      signal,
+    });
+    if (response.status === 413)
+      throw new Error(t("compose.inlineImageTooLarge"));
+    if (response.status === 415)
+      throw new Error(t("settings.signatureImageInvalid"));
+    if (!response.ok) throw new Error(t("compose.inlineImageUploadFailed"));
+    const { url } = await response.json();
+    if (
+      typeof url !== "string" ||
+      !/^[/]omnimail-cid[/]simg-[a-z0-9-]+$/.test(url)
+    ) {
+      throw new Error(t("compose.inlineImageUploadFailed"));
+    }
+    return url;
+  },
+
   async saveDraftInlineImage(
     draftId: string,
     file: File,

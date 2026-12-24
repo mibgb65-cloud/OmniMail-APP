@@ -10,15 +10,12 @@ import type { ProviderId } from "../../types/account";
 import type { OverlayModal } from "../../types/ui";
 import {
   OAuthPreLaunchFields,
-  OAuthPrimaryConnectButton,
+  OAuthConnectActions,
 } from "./OAuthPreLaunchFields";
 import { OAuthStatusColumn } from "./OAuthStatusColumn";
 import { OutlookMailboxConfirm } from "./OutlookMailboxConfirm";
 import { PreparationGuideCard } from "./ProbeReportList";
-import {
-  ProviderConnectShell,
-  ProviderSummaryCard,
-} from "./ProviderConnectShell";
+import { ProviderConnectShell } from "./ProviderConnectShell";
 import { useOAuthFlowSession } from "./useOAuthFlowSession";
 
 export function OAuthFlowModal({
@@ -87,11 +84,21 @@ export function OAuthFlowModal({
 
   return (
     <ProviderConnectShell
+      provider={provider}
+      domainHint={meta.domainHint}
+      methodLabel={t("onboarding.summaryOAuthPill")}
+      guide={
+        <PreparationGuideCard
+          title={t("networkProxy.accountOAuthReadyTitle")}
+          steps={meta.oauthSteps ?? meta.steps}
+          officialGuideUrl={meta.officialGuideUrl}
+        />
+      }
       heading={t("onboarding.connectHeading", { provider: meta.name })}
       onClose={() => leaveTo({ type: "none" })}
       onBack={() => leaveTo({ type: "add-account" })}
       primaryAction={
-        <OAuthPrimaryConnectButton
+        <OAuthConnectActions
           verifying={verifying}
           confirmMailbox={confirmMailbox}
           isProbeReverify={isProbeReverify}
@@ -102,85 +109,74 @@ export function OAuthFlowModal({
           proxy={proxy}
           emailReady={emailReady}
           onStart={start}
+          onSwitchAppPassword={
+            provider === "outlook"
+              ? undefined
+              : () => leaveTo({ type: "provider-guide", provider, proxy })
+          }
         />
       }
     >
-      <ProviderSummaryCard
+      <OAuthStatusColumn
         provider={provider}
-        name={meta.name}
-        domainHint={meta.domainHint}
-        mode="oauth"
+        stage={stage}
+        verifyingEmail={verifyingEmail}
+        authUrl={authUrl}
+        errorMsg={errorMsg}
+        failurePhase={failurePhase}
+        actionKind={actionKind}
+        report={report}
+        preLaunchSlot={
+          !accountId &&
+          !verifying && (
+            <OAuthPreLaunchFields
+              showEmailField={!confirmMailbox}
+              requiresEmail={requiresEmail}
+              email={email}
+              emailPlaceholder={meta.emailPlaceholder}
+              proxy={proxy}
+              proxyOpenSignal={proxyOpenSignal}
+              onEmailChange={(val) => {
+                setEmail(val);
+                if (authUrl) setDirtyWhileWaiting(true);
+              }}
+              onProxyChange={(next) => {
+                setProxy(next);
+                if (authUrl) setDirtyWhileWaiting(true);
+              }}
+            />
+          )
+        }
+        mailboxForm={
+          confirmMailbox && (
+            <OutlookMailboxConfirm
+              formId={mailboxFormId}
+              initialEmail={verifyingEmail ?? ""}
+              onConfirm={(confirmed) => start(confirmed, true)}
+            />
+          )
+        }
+        onOpenOAuthSettings={() =>
+          leaveTo({ type: "settings", tab: "accounts" })
+        }
+        onConfigureProxy={() =>
+          accountId
+            ? leaveTo({
+                type: "settings",
+                tab: "accounts",
+                accountId,
+                focusProxy: true,
+              })
+            : setProxyOpenSignal((n) => n + 1)
+        }
+        onCopyLink={() => {
+          void navigator.clipboard?.writeText(authUrl);
+          toastStore.pushToast({
+            tone: "info",
+            title: t("toasts.copiedAuthUrl"),
+          });
+        }}
       />
-      <div className="pcm-columns">
-        <PreparationGuideCard
-          provider={provider}
-          steps={meta.oauthSteps ?? meta.steps}
-          officialGuideUrl={meta.officialGuideUrl}
-        />
-        <OAuthStatusColumn
-          provider={provider}
-          stage={stage}
-          verifyingEmail={verifyingEmail}
-          authUrl={authUrl}
-          errorMsg={errorMsg}
-          failurePhase={failurePhase}
-          actionKind={actionKind}
-          report={report}
-          preLaunchSlot={
-            !accountId &&
-            !verifying && (
-              <OAuthPreLaunchFields
-                showEmailField={!confirmMailbox}
-                requiresEmail={requiresEmail}
-                email={email}
-                emailPlaceholder={meta.emailPlaceholder}
-                proxy={proxy}
-                proxyOpenSignal={proxyOpenSignal}
-                onEmailChange={(val) => {
-                  setEmail(val);
-                  if (authUrl) setDirtyWhileWaiting(true);
-                }}
-                onProxyChange={(next) => {
-                  setProxy(next);
-                  if (authUrl) setDirtyWhileWaiting(true);
-                }}
-              />
-            )
-          }
-          mailboxForm={
-            confirmMailbox && (
-              <OutlookMailboxConfirm
-                formId={mailboxFormId}
-                initialEmail={verifyingEmail ?? ""}
-                onConfirm={(confirmed) => start(confirmed, true)}
-              />
-            )
-          }
-          onSwitchAppPassword={() =>
-            leaveTo({ type: "provider-guide", provider, proxy })
-          }
-          onOpenOAuthSettings={() =>
-            leaveTo({ type: "settings", tab: "accounts" })
-          }
-          onConfigureProxy={() =>
-            accountId
-              ? leaveTo({
-                  type: "settings",
-                  tab: "accounts",
-                  accountId,
-                  focusProxy: true,
-                })
-              : setProxyOpenSignal((n) => n + 1)
-          }
-          onCopyLink={() => {
-            void navigator.clipboard?.writeText(authUrl);
-            toastStore.pushToast({
-              tone: "info",
-              title: t("toasts.copiedAuthUrl"),
-            });
-          }}
-        />
-      </div>
     </ProviderConnectShell>
   );
 }

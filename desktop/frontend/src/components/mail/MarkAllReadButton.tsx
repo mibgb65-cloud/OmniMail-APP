@@ -16,7 +16,7 @@ export function MarkAllReadButton({ busy }: { busy: boolean }) {
   return (
     <Tooltip label={label} shortcut="Shift+Ctrl+A">
       <Button
-        variant="iconOutline"
+        variant="icon"
         className="list-head-icon-btn list-mark-all-btn"
         aria-label={label}
         disabled={!count || busy}

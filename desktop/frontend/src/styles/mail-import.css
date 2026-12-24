@@ -17,7 +17,6 @@
   padding: 10px 12px;
   border-radius: var(--corner-10);
   background: var(--bg-subtle);
-  border: 1px solid var(--border-default);
 }
 
 .mail-import-grid {
@@ -40,7 +39,6 @@
   padding: 10px 12px;
   border-radius: var(--corner-10);
   background: var(--bg-subtle);
-  border: 1px dashed var(--border-strong);
 }
 
 .mail-import-options {
@@ -51,17 +49,16 @@
 
 .mail-import-progress-track {
   width: 100%;
-  height: 8px;
+  height: 4px;
   border-radius: 999px;
   background: var(--bg-subtle);
   overflow: hidden;
-  border: 1px solid var(--border-default);
 }
 
 .mail-import-progress-fill {
   height: 100%;
   border-radius: 999px;
-  background: var(--accent);
+  background: var(--brand-accent);
   transition: width 200ms ease;
 }
 
@@ -87,16 +84,13 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
-  padding: 8px 10px;
-  border-radius: var(--corner-8);
-  background: var(--bg-subtle);
-  border: 1px solid var(--border-default);
+  padding-block: 6px;
 }
 
 .mail-import-stat-value {
   font-size: 16px;
   font-weight: 700;
-  color: var(--text-primary);
+  color: var(--text-ink);
   font-variant-numeric: tabular-nums;
 }
 
@@ -109,16 +103,16 @@
   padding: 8px 10px;
   border-radius: var(--corner-8);
   background: var(--bg-subtle);
-  border: 1px solid var(--border-default);
   font-size: 12px;
 }
 
 .mail-import-failure-row {
+  overflow-wrap: anywhere;
   display: flex;
   flex-direction: column;
   gap: 1px;
   padding-bottom: 5px;
-  border-bottom: 1px solid var(--border-subtle);
+  border-bottom: 1px solid var(--border-hairline);
 }
 
 .mail-import-failure-row:last-child {
@@ -135,7 +129,7 @@
   border-radius: 999px;
   border: 1px solid var(--border-default);
   background: var(--bg-card);
-  color: var(--accent);
+  color: var(--brand-accent);
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
@@ -144,7 +138,7 @@
 }
 
 .topbar-import-chip:hover {
-  border-color: var(--accent);
+  border-color: var(--border-selected);
   background: var(--bg-subtle);
 }
 
@@ -171,8 +165,9 @@
   flex: none;
 }
 .mail-import-pst[data-upload="true"] {
-  background: color-mix(in srgb, var(--accent) 8%, var(--bg-card));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 32%, transparent);
+  background: color-mix(in srgb, var(--brand-accent) 8%, var(--bg-card));
+  box-shadow: inset 0 0 0 1px
+    color-mix(in srgb, var(--brand-accent) 32%, transparent);
 }
 .mail-import-pst .checkbox-row + span {
   padding-inline-start: 24px;

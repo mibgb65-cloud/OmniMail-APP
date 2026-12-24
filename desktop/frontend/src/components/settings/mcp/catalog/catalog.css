@@ -9,7 +9,6 @@
   line-height: 1.55;
 }
 .access-heading,
-.access-facts,
 .access-group-header,
 .access-grant-scope {
   display: flex;
@@ -18,12 +17,10 @@
   justify-content: space-between;
   gap: 6px 12px;
 }
-.access-facts,
 .access-grant-scope {
   justify-content: flex-start;
   color: var(--text-secondary);
 }
-.access-facts strong,
 .access-totals {
   font-size: var(--ui-text-sm);
   color: var(--brand-accent);
@@ -38,25 +35,39 @@
 .access-note > div {
   margin-top: 5px;
 }
-.access-filter {
-  position: relative;
+.access-policies {
+  display: grid;
+  gap: 12px;
+  color: var(--text-ink);
+}
+.access-policies p {
+  color: var(--text-secondary);
+  margin: 2px 0 0;
+}
+.access-search-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 18px;
   margin-bottom: 12px;
 }
-.access-filter > svg {
-  position: absolute;
-  top: 50%;
-  transform: translateY(-50%);
-  left: 10px;
-  color: var(--text-secondary);
-  pointer-events: none;
+.access-filter {
+  position: relative;
+  min-width: 0;
+  flex: 1 1 225px;
+}
+.access-directory .access-group {
+  padding-block: 12px;
+}
+.access-directory .access-endpoints {
+  padding-inline-start: var(--settings-indent);
 }
 .access-filter .input {
   width: 100%;
-  padding-inline-start: 32px;
 }
 .access-group {
   padding: 12px 0;
-  border-top: 1px solid var(--border-default);
+  border-top: 1px solid var(--border-hairline);
 }
 .access-group:last-child {
   padding-bottom: 0;
@@ -83,7 +94,7 @@
 }
 .access-endpoint {
   display: grid;
-  grid-template-columns: minmax(0, 35%) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 39%) minmax(0, 1fr);
   align-items: baseline;
   gap: 2px 12px;
   color: var(--text-body);
@@ -91,8 +102,10 @@
 .access-endpoint code {
   color: var(--brand-accent);
 }
+.access-endpoint .access-condition {
+  margin-inline-start: 8px;
+}
 .access-condition {
-  display: block;
   color: var(--text-secondary);
   font-size: var(--ui-text-sm);
 }
@@ -145,19 +158,8 @@
 .mcp-client-name {
   overflow-wrap: anywhere;
 }
-@container (max-width: 500px) {
+@container (max-width: 420px) {
   .access-endpoint {
     grid-template-columns: minmax(0, 1fr);
-  }
-}
-@container settings (max-width: 680px) {
-  .settings-section-tabs:has([aria-controls$="internal-panel"]) [role="tab"] {
-    padding-inline: 7px;
-    gap: 4px;
-  }
-}
-@container settings (max-width: 610px) {
-  .settings-section-tabs:has([aria-controls$="internal-panel"]) svg {
-    display: none;
   }
 }

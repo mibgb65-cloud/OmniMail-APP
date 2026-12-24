@@ -78,6 +78,9 @@ func DeleteDraft(db *sql.DB, draftID string) error {
 
 func deleteDraft(db *sql.DB, draftID, version string) error {
 	id := strings.TrimPrefix(strings.TrimSpace(draftID), "draftmsg-")
+	if id == "" {
+		return apperr.New(apperr.CodeInvalidInput, "草稿 ID 不能为空")
+	}
 	msgID := DraftMessageID(id)
 	tx, err := db.Begin()
 	if err != nil {

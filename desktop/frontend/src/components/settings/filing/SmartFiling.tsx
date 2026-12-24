@@ -13,11 +13,9 @@ import { parseBackendError } from "../../../services/backendClient";
 import { useApp } from "../../../state/AppContext";
 import { canUseFolders } from "../../../state/cloudFolders";
 import { isWailsDesktop } from "../../../state/storageHelpers";
-import { ProviderIcon } from "../../common/ProviderIcon";
 import { Button } from "../../ui/button";
 import { Switch } from "../../ui/switch";
-import { Icon } from "../../common/Icon";
-import { SettingsGroup } from "../SettingsGroup";
+import { SettingsSection } from "../SettingsGroup";
 import { FilingPreview } from "./FilingPreview";
 import "./filing.css";
 
@@ -58,13 +56,9 @@ export function SmartFiling() {
     };
   }, [profile, attempt, workspace.accounts, workspace.folders]);
   return (
-    <SettingsGroup
-      title={t("mailWorkflow.filing")}
-      summary={t("mailWorkflow.filingDesc")}
-      icon="folder"
-    >
+    <SettingsSection title={t("mailWorkflow.filing")}>
       <div className="filing-panel">
-        <p>{t("mailWorkflow.filingScope")}</p>
+        {Boolean(prefs?.length) && <p>{t("mailWorkflow.filingScope")}</p>}
         {error && (
           <div role="alert">
             {error}{" "}
@@ -90,7 +84,7 @@ export function SmartFiling() {
           />
         ))}
       </div>
-    </SettingsGroup>
+    </SettingsSection>
   );
 }
 
@@ -136,7 +130,6 @@ function FilingAccount({
   return (
     <div className="filing-account">
       <div className="filing-line">
-        <ProviderIcon provider={account.provider} size={20} />
         <div className="filing-address">
           <span className="truncate" title={account.email}>
             {account.email}
@@ -171,8 +164,9 @@ function FilingAccount({
               aria-expanded={Boolean(examples)}
               onClick={() => (examples ? setExamples(undefined) : void act())}
             >
-              {t("mailWorkflow.preview")}
-              <Icon name={examples ? "chevronUp" : "chevronDown"} size={13} />
+              {t(
+                examples ? "mailWorkflow.hidePreview" : "mailWorkflow.preview",
+              )}
             </Button>
           </div>
         ) : (

@@ -31,7 +31,7 @@ export function formatFullSyncFolder(
 
 export function calcFullSyncPercent(st?: FullSyncState): number {
   if (!st) return 0;
-  if (st.state === "completed") return 100;
+  if (st.state === "completed" && !st.pendingBodies) return 100;
   const remote = Math.max(st.remoteTotal, st.localSynced);
   if (remote > 0) {
     const pct = Math.round((st.localSynced / remote) * 100);
@@ -81,6 +81,12 @@ export function formatFullSyncStatusText(
   }
   if (st.state === "paused") {
     return t("fullSync.statusPaused", { local, remote });
+  }
+  if (st.pendingBodies && (st.state === "completed" || st.state === "idle")) {
+    return t("fullSync.statusPendingBodies", {
+      local,
+      count: st.pendingBodies,
+    });
   }
   if (st.state === "completed") {
     return t("fullSync.statusCompleted", { local });

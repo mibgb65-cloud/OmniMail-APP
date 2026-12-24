@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 import { Button } from "../ui/button";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useI18n } from "../../i18n";
@@ -139,7 +140,7 @@ export function ExternalLinkConfirmModal({
     </>
   );
 
-  return (
+  const dialog = (
     <ModalShell
       maxWidth={520}
       noPadding
@@ -178,4 +179,6 @@ export function ExternalLinkConfirmModal({
       />
     </ModalShell>
   );
+  // 接入页的转场会创建定位上下文，子窗需要覆盖整个视口。
+  return onDismiss ? createPortal(dialog, document.body) : dialog;
 }

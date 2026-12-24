@@ -1,4 +1,8 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useLayoutEffect, useState } from "react";
+import {
+  translationAiReady,
+  translationScope,
+} from "../components/mail/translation/translationChannels";
 import { getCurrentLanguage, t } from "../i18n";
 import { parseBackendError } from "../services/backendClient";
 import type { ChatBubble } from "../types/chat";
@@ -26,12 +30,29 @@ export function useChatTranslations(
   const [entries, setEntries] = useState<
     Record<string, BubbleTranslationState>
   >({});
-  const inflightRef = useRef<Set<string>>(new Set());
+  const scope = translationScope(profileId, settings);
+  const [session, setSession] = useState(() => ({
+    scope,
+    pending: new Map<string, AbortController>(),
+  }));
+  if (session.scope !== scope) {
+    setSession({ scope, pending: new Map() });
+    setEntries({});
+    setBilingualMode(false);
+  }
+  useLayoutEffect(
+    () => () => {
+      for (const request of session.pending.values()) request.abort();
+    },
+    [session],
+  );
+  const needsAi =
+    settings.translationProvider === "ai" && !translationAiReady(settings);
 
   const runTranslateBubble = useCallback(
     async (bubble: ChatBubble, silent = false) => {
       const mailId = bubble.id;
-      if (!mailId || inflightRef.current.has(mailId)) return;
+      if (!mailId || session.pending.has(mailId)) return;
       const target = getCurrentLanguage().startsWith("en") ? "en" : "zh-CN";
 
       if (!isWailsDesktop()) {
@@ -46,53 +67,55 @@ export function useChatTranslations(
         return;
       }
 
-      if (!settings.translationEnabled) {
+      if (!settings.translationEnabled || needsAi) {
         if (!silent) {
           toastStore.pushToast({
             tone: "warning",
-            title: t("translation.disabledInSettings"),
+            title: t(
+              needsAi
+                ? "translation.aiEngineNotReady"
+                : "translation.disabledInSettings",
+            ),
           });
         }
         return;
       }
 
-      inflightRef.current.add(mailId);
-      setEntries((prev) => ({
-        ...prev,
-        [mailId]: {
-          phase: "pending",
-          visible: true,
-          segments: prev[mailId]?.segments ?? {},
-        },
-      }));
-
-      try {
-        const segments = await fetchDesktopBubbleTranslation({
-          profileId,
-          mailId,
-          provider: settings.translationProvider,
-          target,
-          onBatch: (batchSegs) =>
-            setEntries((prev) => ({
-              ...prev,
-              [mailId]: {
-                phase: "pending",
-                visible: true,
-                segments: { ...(prev[mailId]?.segments ?? {}), ...batchSegs },
-              },
-            })),
-        });
+      const request = new AbortController();
+      session.pending.set(mailId, request);
+      const pending = (delta: BubbleTranslationState["segments"] = {}) =>
         setEntries((prev) => ({
           ...prev,
           [mailId]: {
-            phase: "ready",
+            phase: "pending",
             visible: true,
-            segments: Object.keys(segments).length
-              ? segments
-              : (prev[mailId]?.segments ?? {}),
+            segments: { ...prev[mailId]?.segments, ...delta },
+          },
+        }));
+      pending();
+      try {
+        const result = await fetchDesktopBubbleTranslation({
+          profileId,
+          mailId,
+          signal: request.signal,
+          provider: settings.translationProvider,
+          target,
+          onBatch: pending,
+        });
+        if (request.signal.aborted) return;
+        setEntries((prev) => ({
+          ...prev,
+          [mailId]: {
+            phase:
+              result.completedSegments === result.totalSegments
+                ? "ready"
+                : "failed",
+            visible: true,
+            segments: result.segments ?? {},
           },
         }));
       } catch (err) {
+        if (request.signal.aborted) return;
         setEntries((prev) => ({
           ...prev,
           [mailId]: {
@@ -108,11 +131,13 @@ export function useChatTranslations(
           });
         }
       } finally {
-        inflightRef.current.delete(mailId);
+        session.pending.delete(mailId);
       }
     },
     [
       profileId,
+      session,
+      needsAi,
       settings.translationEnabled,
       settings.translationProvider,
       toastStore,
@@ -136,31 +161,24 @@ export function useChatTranslations(
 
   const toggleBilingualStream = useCallback(
     (messages: ChatBubble[]) => {
-      setBilingualMode((prev) => {
-        const next = !prev;
-        if (next) {
-          const uiLang = getCurrentLanguage();
-          for (const b of messages
-            .filter(
-              (m) =>
-                m.direction === "in" &&
-                isForeignLanguageParagraphs(m.cleanParagraphs, uiLang),
-            )
-            .slice(-6)) {
-            if (!entries[b.id] || entries[b.id].phase === "failed") {
-              void runTranslateBubble(b, true);
-            } else if (!entries[b.id].visible) {
-              setEntries((cur) => ({
-                ...cur,
-                [b.id]: { ...cur[b.id], visible: true },
-              }));
-            }
-          }
+      setBilingualMode(!bilingualMode);
+      if (bilingualMode) return;
+      const uiLang = getCurrentLanguage();
+      const incoming = messages.filter(
+        (m) =>
+          m.direction === "in" &&
+          isForeignLanguageParagraphs(m.cleanParagraphs, uiLang),
+      );
+      for (const bubble of incoming.slice(-6)) {
+        const existing = entries[bubble.id];
+        if (!existing || existing.phase === "failed") {
+          void runTranslateBubble(bubble, true);
+        } else if (!existing.visible) {
+          toggleBubbleTranslation(bubble);
         }
-        return next;
-      });
+      }
     },
-    [entries, runTranslateBubble],
+    [bilingualMode, entries, runTranslateBubble, toggleBubbleTranslation],
   );
 
   return {

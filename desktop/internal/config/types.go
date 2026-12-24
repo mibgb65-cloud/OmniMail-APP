@@ -66,6 +66,7 @@ type AppSettings struct {
 	TranslationEnabled         bool   `json:"translationEnabled"`
 	TranslationProvider        string `json:"translationProvider"`
 	TranslationEndpoint        string `json:"translationEndpoint"`
+	TranslationLibreEndpoint   string `json:"translationLibreEndpoint"`
 	TranslationTimeoutSec      int    `json:"translationTimeoutSec"`
 	AiAutoSummarizeOnOpen      bool   `json:"aiAutoSummarizeOnOpen"`
 	AiRequireConfirmEachTime   bool   `json:"aiRequireConfirmEachTime"`
@@ -141,6 +142,7 @@ type AppSettingsPatch struct {
 	TranslationEnabled            *bool            `json:"translationEnabled,omitempty"`
 	TranslationProvider           *string          `json:"translationProvider,omitempty"`
 	TranslationEndpoint           *string          `json:"translationEndpoint,omitempty"`
+	TranslationLibreEndpoint      *string          `json:"translationLibreEndpoint,omitempty"`
 	TranslationTimeoutSec         *int             `json:"translationTimeoutSec,omitempty"`
 	AiAutoSummarizeOnOpen         *bool            `json:"aiAutoSummarizeOnOpen,omitempty"`
 	AiRequireConfirmEachTime      *bool            `json:"aiRequireConfirmEachTime,omitempty"`

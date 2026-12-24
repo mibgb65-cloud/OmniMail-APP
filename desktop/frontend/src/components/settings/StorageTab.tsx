@@ -10,8 +10,8 @@ import {
 import { useApp } from "../../state/AppContext";
 import { formatBytes, isWailsDesktop } from "../../state/storageHelpers";
 import { CustomSelect } from "../common/CustomSelect";
-import { Icon } from "../common/Icon";
 import { StorageUsage } from "./StorageUsage";
+import { SettingsSection } from "./SettingsGroup";
 import { StorageImportCard } from "./StorageImportCard";
 
 export function StorageTab() {
@@ -63,6 +63,9 @@ export function StorageTab() {
   return (
     <>
       <div className="settings-card">
+        <h3 className="settings-section-title">
+          {t("settings.storageDirHeading")}
+        </h3>
         <div className="settings-row">
           <SettingDescription
             heading={t("settings.storageDirTitle")}
@@ -76,13 +79,12 @@ export function StorageTab() {
               size="sm"
               onClick={() => void desktopBridge.openDataDir()}
             >
-              <Icon name="folder" size={14} /> {t("settings.storageOpenDirBtn")}
+              {t("settings.storageOpenDirBtn")}
             </Button>
             <Button
               size="sm"
               onClick={() => workspace.setOverlay({ type: "data-dir-migrate" })}
             >
-              <Icon name="external" size={14} />{" "}
               {t("settings.storageMigrateDirBtn")}
             </Button>
           </div>
@@ -92,9 +94,7 @@ export function StorageTab() {
         </div>
       </div>
 
-      <StorageImportCard />
-
-      <div className="settings-card">
+      <SettingsSection title={t("settings.storageUsageHeading")}>
         <div className="settings-row">
           <SettingDescription heading={t("settings.storageCasTitle")} />
           <div className="settings-actions">
@@ -108,9 +108,6 @@ export function StorageTab() {
         </div>
 
         <StorageUsage breakdown={breakdown} />
-      </div>
-
-      <div className="settings-card">
         <div className="settings-row">
           <SettingDescription
             heading={t("settings.storageQuotaTitle")}
@@ -138,7 +135,9 @@ export function StorageTab() {
             }
           />
         </div>
-
+      </SettingsSection>
+      <SettingsSection title={t("settings.storageTransferHeading")}>
+        <StorageImportCard />
         <div className="settings-row">
           <SettingDescription
             heading={t("settings.storageBackupTitle")}
@@ -152,7 +151,7 @@ export function StorageTab() {
             {t("settings.storageOpenBackupBtn")}
           </Button>
         </div>
-      </div>
+      </SettingsSection>
     </>
   );
 }

@@ -91,7 +91,7 @@ export function TopBarSyncChip() {
         <Button
           variant="plain"
           ref={chipRef}
-          aria-label={isIconOnly ? tipLabel : undefined}
+          aria-label={isIconOnly ? tipLabel : chipModel.text}
           aria-busy={syncPhase === "syncing" ? "true" : undefined}
           aria-expanded={chipModel.opensPopover ? popoverOpen : undefined}
           aria-haspopup={chipModel.opensPopover ? "dialog" : undefined}

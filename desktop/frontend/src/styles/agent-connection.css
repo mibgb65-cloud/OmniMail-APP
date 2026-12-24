@@ -39,10 +39,10 @@
 }
 .agent-connect-done {
   position: absolute;
-  inset: 53px 0 0;
+  inset: var(--sheet-head-height) 0 0;
   z-index: 2;
   pointer-events: auto;
-  animation: agent-connect-exit 0.2s 0.42s ease-out both;
+  animation: agent-connect-exit var(--dur-base) 0.42s ease-out both;
 }
 .agent-copilot-pane:has(
     .agent-input-footer:focus-within,

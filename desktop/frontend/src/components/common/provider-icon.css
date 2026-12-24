@@ -1,0 +1,120 @@
+/* 圆角只裁最外层，标志在原有布局尺寸内铺开。 */
+.provider-icon {
+  --radius-provider: 23%;
+  --mark-size: 100%;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  vertical-align: middle;
+  border-radius: var(--radius-provider);
+  color: var(--text-secondary);
+  isolation: isolate;
+}
+
+.provider-icon > img {
+  flex: none;
+  width: var(--mark-size);
+  height: var(--mark-size);
+  object-fit: contain;
+}
+
+.provider-icon > svg {
+  background: var(--bg-selected);
+}
+
+/* 在浅蓝色上叠印，消除原图白底，同时校正素材的视觉中心。 */
+.provider-icon:is([data-provider="outlook"], [data-provider="icloud"]) {
+  background: linear-gradient(150deg, #d6f1ff, #b0d7ff);
+}
+.provider-icon:is([data-provider="outlook"], [data-provider="icloud"]) img {
+  mix-blend-mode: multiply;
+  position: relative;
+}
+.provider-icon[data-provider="outlook"] img {
+  --mark-size: 125%;
+  left: 4.5%;
+}
+.provider-icon[data-provider="icloud"] img {
+  --mark-size: 116%;
+  top: 2%;
+}
+
+/* 透明图形用品牌浅色延伸到四角，避免再出现一圈白边。 */
+.provider-icon[data-provider="gmail"] {
+  --mark-size: 103%;
+  background: linear-gradient(155deg, #ffd2c4, #bcdfff);
+}
+.provider-icon[data-provider="netease"] {
+  --mark-size: 88%;
+  background: linear-gradient(155deg, #ffe5e3, #ffc5c4);
+}
+.provider-icon[data-provider="aliyun_exmail"] {
+  background: linear-gradient(155deg, #ffe7dd, #ffc5bd);
+}
+.provider-icon[data-provider="netease_exmail"] {
+  background: linear-gradient(150deg, #e3eaff, #b7c6ff);
+}
+.provider-icon[data-provider="feishu"] {
+  background: linear-gradient(150deg, #d4f9f1, #bad4ff);
+}
+.provider-icon[data-provider="tencent_exmail"] {
+  --mark-size: 106%;
+  background: linear-gradient(150deg, #e1f6ff, #bce3ff);
+}
+.provider-icon[data-provider="tencent_exmail"] img {
+  position: relative;
+  right: 3%;
+  top: 6%;
+}
+.provider-icon[data-provider="zoho_exmail"] {
+  --mark-size: 96%;
+  background: linear-gradient(150deg, #e0f6ff, #bee0fc);
+}
+.provider-icon[data-provider="muse"] {
+  --mark-size: 91%;
+  background: linear-gradient(150deg, #d4f5ff, #aad4ff);
+}
+
+/* 裁掉原图的透明区、实色外沿及内置圆角。 */
+.provider-icon[data-provider="qq"],
+.provider-icon[data-provider="mail263"] {
+  --mark-size: 111%;
+}
+.provider-icon[data-provider="nevermail"] {
+  --mark-size: 122%;
+}
+.provider-icon[data-provider="fastmail"] {
+  --mark-size: 104%;
+}
+.provider-icon[data-provider="workbuddy"] {
+  --mark-size: 126%;
+}
+.provider-icon[data-provider="yandex"] {
+  --mark-size: 112%;
+  background: linear-gradient(#ff5b10 35%, #ffc550 35%);
+}
+
+/* 只取圆形标志中间的三条色带，保留上下两条色带的高度。 */
+.provider-icon[data-provider="linuxdo"] img {
+  width: 200%;
+  height: 134%;
+  object-fit: fill;
+}
+[data-theme="dark"] .provider-icon[data-provider="linuxdo"] img {
+  filter: contrast(0.72);
+}
+
+/* 小尺寸下略微放大细线和镂空标志。 */
+.provider-icon[data-compact="true"]:is(
+    [data-provider="gmail"],
+    [data-provider="netease"],
+    [data-provider="tencent_exmail"],
+    [data-provider="zoho_exmail"],
+    [data-provider="feishu"]
+  )
+  img {
+  width: calc(var(--mark-size) + 4%);
+  height: calc(var(--mark-size) + 4%);
+}

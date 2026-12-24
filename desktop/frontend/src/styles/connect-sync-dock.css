@@ -1,24 +1,10 @@
-/* 连接与首次同步右下角非阻塞悬浮进度容器、5 态表面与动效（1123188272:7 / 291） */
+/* 同步任务在一个可滚动的浮面内分组，最新位置沿用原有倒序。 */
 .connect-sync-dock {
-  position: fixed;
-  right: 20px;
-  bottom: 16px;
-  max-height: calc(100vh - 32px);
-  overflow-y: auto;
-  width: 344px;
-  max-width: calc(100vw - 32px);
   z-index: 49;
   display: flex;
   flex-direction: column-reverse;
-  gap: 10px;
-  transition: bottom 200ms var(--ease-standard);
+  padding: 1px;
 }
-
-.connect-sync-dock[data-has-compose-dock="true"] {
-  bottom: 84px;
-  max-height: calc(100vh - 100px);
-}
-
 .connect-sync-dock-overflow {
   flex-shrink: 0;
   align-self: flex-end;
@@ -28,12 +14,12 @@
   height: 28px;
   padding: 0 12px;
   border-radius: var(--radius-pill);
-  background: var(--bg-popover);
-  border: 1px solid var(--border-strong);
+  border: 0;
+  margin: 6px;
+  background: var(--bg-surface);
   color: var(--text-body);
   font-size: 11.5px;
   font-weight: 600;
-  box-shadow: var(--shadow-popover);
 }
 
 .connect-sync-dock-overflow:hover {
@@ -47,67 +33,26 @@
   flex-direction: column;
   gap: 10px;
   padding: 14px;
-  border-radius: var(--corner-14);
-  background: var(--bg-card);
-  border: 1px solid var(--border-strong);
-  box-shadow: var(--shadow-popover);
-  animation: csd-card-in 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: csd-card-in var(--dur-base) var(--ease-enter) both;
 }
-
-.connect-sync-card[data-phase="testing"] {
-  border-color: var(--border-selected);
+.connect-sync-card + .connect-sync-card {
+  border-block-end: 1px solid var(--border-hairline);
 }
-
-[data-theme="dark"] .connect-sync-card {
-  background: var(--bg-popover);
-  border-color: var(--border-strong);
-}
-
-[data-theme="dark"] .connect-sync-card[data-phase="testing"] {
-  border-color: var(--border-selected);
-}
-
-.connect-sync-card[data-phase="done"] {
-  background: var(--status-success-bg);
-  border-color: #86efac;
-}
-
-[data-theme="dark"] .connect-sync-card[data-phase="done"] {
-  background: var(--status-success-bg);
-  border-color: #166534;
-}
-
 .connect-sync-card[data-phase="connect-failed"] {
-  border-color: #fca5a5;
   cursor: pointer;
 }
-
 .connect-sync-card[data-phase="connect-failed"]:focus-visible {
-  outline: 2px solid var(--status-danger);
-  outline-offset: 2px;
+  outline: 2px solid var(--focus-stroke);
+  outline-offset: -3px;
+  border-radius: var(--radius-control);
 }
-
-[data-theme="dark"] .connect-sync-card[data-phase="connect-failed"] {
-  border-color: #b91c1c;
-}
-
-.connect-sync-card[data-phase="sync-issue"] {
-  background: #fffbeb;
-  border-color: #fcd34d;
-}
-
-[data-theme="dark"] .connect-sync-card[data-phase="sync-issue"] {
-  background: var(--status-warning-bg);
-  border-color: #b45309;
-}
-
 .connect-sync-card[data-exiting="true"] {
   pointer-events: none;
-  animation: csd-card-out 180ms cubic-bezier(0.3, 0, 0.8, 0.15) both;
+  animation: csd-card-out 180ms var(--ease-exit) both;
 }
 
 .overlay-motion-root.is-connect-suite[data-closing="true"] .modal-card {
-  animation: omni-modal-out 180ms cubic-bezier(0.3, 0, 0.8, 0.15) both;
+  animation: omni-modal-out 180ms var(--ease-exit) both;
 }
 
 @keyframes csd-card-in {
@@ -179,7 +124,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .connect-sync-dock {
+  .csd-progress-fill,
+  .csd-step-seg {
     transition: none;
   }
 

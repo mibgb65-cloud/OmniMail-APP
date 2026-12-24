@@ -3,8 +3,7 @@
 .reader-ai,
 .mail-question,
 .mail-question-restore,
-.reader-body .cal-suggestion,
-.ai-slide-layer {
+.reader-body .cal-suggestion {
   --bg-ai-surface: var(--bg-surface);
   --bg-ai-subtle: var(--bg-selected);
   --border-ai: var(--border-default);
@@ -24,7 +23,7 @@
   justify-content: space-between;
   gap: 8px;
   padding: 11px 12px 9px;
-  border-bottom: 1px solid var(--border-default);
+  border-bottom: 1px solid var(--border-hairline);
   flex-shrink: 0;
   overflow: hidden;
 }
@@ -40,7 +39,7 @@
 
 .ai-scroll {
   --scroll-padding: 10px 12px;
-  --scroll-gap: 9px;
+  --scroll-gap: 16px;
 }
 
 .ai-privacy-pill {
@@ -72,7 +71,7 @@
   padding: 11px;
   border-radius: var(--corner-11);
   background: var(--bg-card);
-  border: 1px solid var(--border-default);
+  border: 1px solid var(--border-hairline);
   flex-shrink: 0;
   min-width: 0;
 }
@@ -104,7 +103,7 @@
   padding: 6px 8px;
   border-radius: var(--corner-7);
   background: var(--bg-surface);
-  border: 1px solid var(--border-default);
+  border: 1px solid var(--border-hairline);
   font-size: var(--ui-text-xs);
   min-width: 0;
 }
@@ -119,12 +118,8 @@
 .ai-chat-bubble.user {
   align-self: flex-end;
   max-width: 90%;
-  background: #202733;
-  color: #fff;
-}
-[data-theme="dark"] .ai-chat-bubble.user {
-  background: #f1f5f9;
-  color: #0f172a;
+  background: var(--bg-subtle);
+  color: var(--text-ink);
 }
 .ai-chat-bubble.assistant {
   background: var(--bg-card);
@@ -137,24 +132,22 @@
   gap: 6px;
   padding: 11px;
   border-radius: var(--corner-11);
-  border: 1px solid var(--border-default);
+  border: 1px solid var(--border-hairline);
   background: var(--bg-card);
   font-size: var(--ui-text-sm);
 }
 .ai-status-box.warning {
   background: var(--status-warning-bg);
-  border-color: color-mix(in srgb, var(--status-warning) 35%, transparent);
   color: var(--status-warning);
 }
 .ai-status-box.danger {
   background: var(--status-danger-bg);
-  border-color: color-mix(in srgb, var(--status-danger) 35%, transparent);
   color: var(--status-danger);
 }
 
 .ai-input-footer {
   padding: 8px 12px 10px;
-  border-top: 1px solid var(--border-default);
+  border-top: 1px solid var(--border-hairline);
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -169,11 +162,12 @@
   padding: 6px 8px 6px 10px;
   border-radius: var(--corner-10);
   background: var(--bg-card);
-  border: 1px solid var(--border-strong);
+  border: 1px solid var(--border-default);
 }
 
 .ai-composer:focus-within {
-  border-color: var(--brand-ai);
+  border-color: var(--border-selected);
+  box-shadow: 0 0 0 2px var(--focus-ring);
 }
 
 .ai-composer input {

@@ -1,6 +1,5 @@
 import { useI18n } from "../../../i18n";
 import type { McpScope } from "../../../types/mcp";
-import { Icon } from "../../common/Icon";
 import { SwitchRow } from "../SwitchRow";
 import type { McpKeyFormState } from "./McpKeyModal";
 import { McpKeySection } from "./McpKeySection";
@@ -85,8 +84,10 @@ export function McpPermissionFields({
               />
               {group && (
                 <details className="access-disclosure">
-                  <summary>
-                    {scope} · {t("access.details")}
+                  <summary
+                    aria-label={[t(heading), t("access.details")].join(" · ")}
+                  >
+                    <code>{scope}</code>
                   </summary>
                   <EndpointList
                     group={group}
@@ -120,7 +121,6 @@ export function McpPermissionFields({
           ) : (
             sendEnabled && (
               <p className="mcp-perm-callout is-warn text-xs">
-                <Icon name="shield" size={14} />
                 <span>{t("mcp.sendRequiresApproval")}</span>
               </p>
             )

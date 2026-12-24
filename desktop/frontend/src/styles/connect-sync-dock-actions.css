@@ -1,5 +1,7 @@
 /* ConnectSyncDock 底部说明、错误摘要槽、OAuth 协议诊断高对比胶囊与操作按钮 */
 .csd-meta-row {
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -36,36 +38,15 @@
   word-break: break-word;
 }
 
-.csd-reason-box[data-tone="danger"] {
-  background: #fef2f2;
-  border: 1px solid #fca5a5;
-  color: #991b1b;
+.csd-reason-box[data-tone="danger"],
+.pcm-oauth-box .pill-danger {
+  background: var(--status-danger-bg);
+  color: var(--status-danger);
 }
-
-[data-theme="dark"] .csd-reason-box[data-tone="danger"] {
-  background: #2a1619;
-  border-color: #b91c1c;
-  color: #fecaca;
-}
-
-[data-theme="dark"] .csd-pill[data-tone="danger"] {
-  background: #2a1619;
-  border-color: #b91c1c;
-  color: #fecaca;
-}
-
 .csd-reason-box[data-tone="warning"] {
-  background: #ffffff;
-  border: 1px solid #fde68a;
-  color: #92400e;
+  background: var(--status-warning-bg);
+  color: var(--status-warning);
 }
-
-[data-theme="dark"] .csd-reason-box[data-tone="warning"] {
-  background: #131822;
-  border-color: #78350f;
-  color: #fde68a;
-}
-
 .csd-action-row {
   display: flex;
   align-items: center;
@@ -84,14 +65,12 @@
 }
 
 .csd-action-hint[data-tone="warning"] {
-  color: #92400e;
+  color: var(--status-warning);
 }
-
-[data-theme="dark"] .csd-action-hint[data-tone="warning"] {
-  color: #fcd34d;
-}
-
 .csd-btn-group {
+  flex-wrap: wrap;
+  max-width: 100%;
+  justify-content: flex-end;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -99,8 +78,11 @@
 }
 
 .csd-btn {
-  height: 27px;
-  padding: 0 11px;
+  min-height: 28px;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  padding: 4px 10px;
   border-radius: var(--corner-7);
   font-size: 11.5px;
   font-weight: 600;
@@ -113,16 +95,14 @@
 }
 
 .csd-btn-danger {
-  background: var(--status-danger);
-  border: 1px solid var(--status-danger);
-  color: #ffffff;
+  background: var(--danger-solid);
+  border: 0;
+  color: var(--brand-primary-ink);
   margin-left: auto;
 }
-
-[data-theme="dark"] .csd-btn-danger {
-  color: #0f172a;
+.csd-btn-danger:hover {
+  background: var(--danger-hover);
 }
-
 .csd-btn-secondary {
   background: var(--bg-card);
   border: 1px solid var(--border-strong);
@@ -136,31 +116,13 @@
 }
 
 .pcm-oauth-box .pill-success {
-  background: #ecfdf3;
-  border: 1px solid #86efac;
-  color: #15803d;
+  background: var(--status-success-bg);
+  color: var(--status-success);
+}
+.pcm-oauth-box :is(.pill-success, .pill-danger) {
+  border: 0;
   font-weight: 600;
 }
-
-[data-theme="dark"] .pcm-oauth-box .pill-success {
-  background: #0f291e;
-  border-color: #166534;
-  color: #4ade80;
-}
-
-.pcm-oauth-box .pill-danger {
-  background: #fef2f2;
-  border: 1px solid #fca5a5;
-  color: #991b1b;
-  font-weight: 600;
-}
-
-[data-theme="dark"] .pcm-oauth-box .pill-danger {
-  background: #2a1619;
-  border-color: #b91c1c;
-  color: #fecaca;
-}
-
 .pcm-btn-back.pcm-btn-ext-fix {
   border-color: var(--border-selected);
   color: var(--brand-accent);

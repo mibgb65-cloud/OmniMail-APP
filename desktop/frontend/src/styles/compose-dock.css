@@ -1,0 +1,49 @@
+/* 只在草稿最小化期间预留胶囊高度和底边间距。 */
+.app-boot-stage:has(> .compose-dock) {
+  --draft-height: 56px;
+  --workspace-dock-inset: calc(
+    var(--dock-floor) + var(--draft-height) + var(--dock-gap)
+  );
+}
+.app-boot-stage:has(> .compose-dock) > .app-shell {
+  padding-block-end: var(--workspace-dock-inset);
+}
+.compose-dock {
+  position: fixed;
+  right: var(--dock-edge);
+  bottom: var(--dock-floor);
+  height: var(--draft-height, 56px);
+  z-index: 48;
+  width: min(320px, calc(100vw - 2 * var(--dock-edge)));
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 12px 6px 20px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-popover);
+  color: var(--text-ink);
+  box-shadow: var(--shadow-float-soft);
+}
+.compose-dock-summary {
+  min-width: 0;
+  flex: 1;
+  line-height: 1.5;
+}
+.compose-dock-title {
+  font-size: 13px;
+  font-weight: 650;
+}
+.compose-dock-expand {
+  color: var(--brand-accent);
+  background: var(--bg-selected);
+  border-radius: var(--radius-pill);
+  font-weight: 600;
+}
+.compose-dock-expand:hover {
+  background: var(--control-hover);
+  color: var(--control-ink);
+}
+.compose-dock button:focus-visible {
+  outline: 2px solid var(--focus-stroke);
+  outline-offset: 1px;
+}

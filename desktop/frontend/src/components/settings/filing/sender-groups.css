@@ -1,0 +1,26 @@
+.sender-group-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  padding-block: 4px 16px;
+  border-bottom: 1px solid var(--border-hairline);
+}
+.sender-group-form .input {
+  flex: 1 1 126px;
+  min-width: 0;
+}
+.sender-group-form .input[inputmode="email"] {
+  flex: 2 1 190px;
+}
+.sender-group-setting .settings-copy {
+  overflow-wrap: anywhere;
+}
+.sender-group-setting .btn {
+  flex: none;
+}
+.sender-group-empty {
+  padding: 32px 12px;
+  text-align: center;
+  font-size: var(--ui-text-sm);
+}

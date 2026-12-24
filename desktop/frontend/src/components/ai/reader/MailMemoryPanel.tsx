@@ -34,6 +34,7 @@ export function MailMemoryPanel({
   return (
     <FadeScroll
       className="mail-question-history mail-memory selectable"
+      surface="--bg-popover"
       label={t("ai.memoryPreview")}
     >
       <div className="mail-memory-actions">

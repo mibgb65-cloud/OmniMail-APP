@@ -40,6 +40,11 @@ func saveBackfillProgress(ctx context.Context, db *sql.DB, mb backfillMailboxRow
 		current = oldest
 	}
 	flipped := exhausted && !done
+	// 已确认的连续区间可以清掉未达隔离门槛的失败计数，保留正式补拉任务。
+	if _, err = tx.ExecContext(ctx, `DELETE FROM imap_body_retries WHERE mailbox_id=? AND uid_validity=?
+		AND retry_at=0 AND (remote_uid>=? OR ?)`, mb.ID, mb.UIDValidity, current, exhausted); err != nil {
+		return step, err
+	}
 	// 回填只移动低水位；增量 worker 独占高水位，避免跳过新信。
 	_, err = tx.ExecContext(ctx, `UPDATE remote_mailboxes SET oldest_uid=?, history_exhausted=?, total_count=?, updated_at=?
 		WHERE id=? AND uid_validity=?`, current, done || exhausted, total, time.Now().UnixMilli(), mb.ID, mb.UIDValidity)

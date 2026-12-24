@@ -99,17 +99,15 @@ export function SidebarLivePreviewCard({
   provider,
   displayName,
   email,
-  placeholderEmail = "name@your-company.com",
 }: {
   provider: ProviderId;
   displayName: string;
   email: string;
-  placeholderEmail?: string;
 }) {
   const { lang, t } = useI18n();
   const title =
     displayName.trim() || resolveConciseProviderLabel(provider, email, lang);
-  const subEmail = email.trim() || placeholderEmail;
+  const subEmail = email.trim();
 
   return (
     <div className="pcm-preview-card">
@@ -117,24 +115,19 @@ export function SidebarLivePreviewCard({
         {t("onboarding.sidebarPreviewTitle")}
       </div>
       <div className="pcm-preview-row">
-        <div className="pcm-preview-row-left">
-          <ProviderIcon provider={provider} size={28} />
-          <div className="account-row-meta">
-            <span className="account-row-name truncate">{title}</span>
-            <span className="account-row-sub truncate">{subEmail}</span>
-          </div>
-        </div>
-        <div className="account-row-stats">
-          <span className="account-status-line">
-            <span
-              className="account-status-dot"
-              data-status="connected"
-              aria-hidden="true"
-            />
+        <ProviderIcon provider={provider} size={24} />
+        <div className="account-row-meta">
+          <span className="account-row-name truncate" title={title}>
+            {title}
           </span>
-          <span className="account-unread-count">0</span>
+          {subEmail && (
+            <span className="account-row-sub truncate" title={subEmail}>
+              {subEmail}
+            </span>
+          )}
         </div>
       </div>
+      <p className="pcm-prep-footnote">{t("onboarding.namingInfoNote")}</p>
     </div>
   );
 }

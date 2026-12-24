@@ -1,12 +1,13 @@
-/* 模块化浮层卡片工作台与浮层抽屉架构（外边距恒定 10px，顶栏垂直间距恒定 8px，工作区顶部基准线恒定 70px） */
 .app-shell {
   display: flex;
   flex-direction: column;
   width: 100%;
   height: 100vh;
-  padding: 10px;
-  gap: 8px;
-  background: var(--bg-canvas);
+  --shell-inset: 12px;
+  padding: 0 var(--shell-inset) var(--shell-inset) 0;
+  gap: 0;
+  background-color: var(--bg-canvas);
+  background-image: var(--bg-shell-mist);
   overflow: hidden;
 }
 
@@ -29,6 +30,7 @@
 
 /* 顶部状态横幅（离线 / 授权失效 / 休假自动回复 / 局部同步失败） */
 .runtime-banner {
+  margin: 0 0 8px var(--shell-inset);
   flex-shrink: 0;
   display: flex;
   align-items: center;
@@ -62,7 +64,7 @@
 
 /* 工作区舞台：承载底层三栏与位于顶栏下方的浮层抽屉 */
 .workspace-stage {
-  --workspace-column-gap: 10px;
+  --workspace-column-gap: 4px;
   --mail-sidebar-width: 224px;
   --mail-list-width: 328px;
   position: relative;
@@ -70,7 +72,7 @@
   min-width: 0;
   min-height: 0;
   display: flex;
-  overflow: hidden;
+  overflow: visible;
 }
 
 .workspace-grid {
@@ -79,7 +81,7 @@
   min-height: 0;
   display: flex;
   gap: var(--workspace-column-gap);
-  overflow: hidden;
+  overflow: visible;
 }
 
 .panel-card {
@@ -123,15 +125,14 @@
 }
 
 .sidebar-pane {
-  padding: 12px;
-  gap: 10px;
+  --sidebar-padding-inline: 12px;
+  padding: 6px var(--sidebar-padding-inline) 6px 14px;
   justify-content: space-between;
 }
 
 .mail-list-pane {
   width: var(--mail-list-width);
-  min-width: var(--mail-list-width);
-  flex-shrink: 0;
+  flex: 0 0 var(--mail-list-width);
 }
 
 .mail-reader-pane {
@@ -146,23 +147,21 @@
   background: var(--bg-card);
 }
 
-.route-slot-wrap,
 .route-main-stage {
   flex: 1;
   min-width: 0;
   min-height: 0;
   display: flex;
-  gap: inherit;
   overflow: hidden;
+  will-change: opacity, transform;
 }
-.route-slot-wrap {
-  position: relative;
+@media (min-width: 1680px) {
+  .workspace-stage {
+    --mail-list-width: 404px;
+  }
 }
 /* 主视图切换：新视图按方向轻滑淡入，旧视图同步淡出并在后台加深，
    形成有层次的空间感；时长与缓动取自 --dur-route-enter / --dur-route-exit。 */
-.route-main-stage {
-  will-change: opacity, transform;
-}
 .route-main-stage[data-dir="fwd"] {
   --route-shift: 18px;
 }
@@ -178,7 +177,6 @@
   inset: 0;
   z-index: 2;
   display: flex;
-  gap: inherit;
   pointer-events: none;
   overflow: hidden;
   /* 旧视图留在原位，只做淡出与轻微下沉，避免两层反向平移造成的“发抖” */

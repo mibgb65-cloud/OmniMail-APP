@@ -36,7 +36,7 @@
   background: var(--bg-selected);
   color: var(--brand-accent);
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   flex-shrink: 0;
 }
@@ -97,36 +97,56 @@
 }
 
 .batch-bar {
-  container-type: inline-size;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 3px;
-  padding: 2px 8px 8px;
-  background: var(--bg-selected);
-  border-bottom: 1px solid var(--border-selected);
+  column-gap: 10px;
+  padding: 5px 10px 5px 12px;
+  border-bottom: 1px solid var(--border-hairline);
   font-size: var(--ui-text-sm);
-  color: var(--brand-accent);
-  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-secondary);
+}
+
+.batch-summary {
+  display: flex;
+  align-items: center;
+  gap: 2px;
 }
 
 .batch-actions {
-  grid-column: 1 / -1;
   display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
+  /* 六个图标各保留至少 24px，给多位数计数留出弹性空间。 */
+  flex: 1 0 144px;
+  min-width: 0;
+  justify-content: space-between;
+  max-width: 222px;
+  margin-inline-start: auto;
 }
 
-.batch-actions .btn {
-  flex: 1 0 auto;
-  padding-inline: 6px;
-  min-height: var(--ui-control-icon);
+.batch-bar .icon-btn {
+  width: 28px;
+  height: 28px;
 }
 
-/* 窄栏长文案按三项、两项分行，让移动与删除保持相邻。 */
-@container (width < 300px) {
-  .batch-actions:lang(en) .btn {
-    flex-basis: 30%;
+.batch-bar [aria-expanded="true"] {
+  background: var(--control-hover);
+  color: var(--control-ink);
+}
+
+.batch-bar .danger:is(:hover, :focus-visible) {
+  background: var(--status-danger-bg);
+  color: var(--status-danger);
+}
+
+@container inbox (width < 290px) {
+  .batch-summary {
+    flex-basis: 100%;
+    justify-content: space-between;
+  }
+  .batch-actions {
+    max-width: none;
   }
 }
 

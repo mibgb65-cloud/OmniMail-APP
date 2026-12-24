@@ -13,7 +13,7 @@ func folderCountsSQL(accountFilter string) string {
 // 普通列表的筛选条件只涉及计数表里的账户、文件夹、未读和星标。
 func messageCountSQL(q MailSearchQuery, where string) string {
 	if strings.TrimSpace(q.Keyword) == "" && q.From == "" && q.To == "" && q.DateFrom <= 0 && q.DateTo <= 0 && len(q.LabelIDs) == 0 &&
-		q.Tab != "attachments" && (q.HasAttachment == nil || !*q.HasAttachment) {
+		q.ExactSender == nil && q.Tab != "attachments" && (q.HasAttachment == nil || !*q.HasAttachment) {
 		return "SELECT coalesce(sum(m.total),0) FROM mail_folder_counts m" + where
 	}
 	return "SELECT COUNT(*) FROM messages m" + where

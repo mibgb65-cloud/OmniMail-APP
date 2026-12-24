@@ -1,5 +1,4 @@
 import type { Messages } from "../../../i18n";
-import type { IconName } from "../../common/Icon";
 export type EventName = keyof Messages["workflowEvents"];
 export const events = {
   mail: [
@@ -88,13 +87,3 @@ export const events = {
 } satisfies Record<string, EventName[]>;
 export type Category = keyof typeof events;
 export const categories = Object.keys(events) as Category[];
-export const icons: Record<Category, IconName> = {
-  mail: "mail",
-  send: "send",
-  follow: "reply",
-  file: "paperclip",
-  calendar: "calendar",
-  contacts: "users",
-  time: "clock",
-  other: "zap",
-};

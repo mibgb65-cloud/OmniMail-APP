@@ -69,7 +69,7 @@ export function McpSendApprovalDock() {
 
   return (
     <aside
-      className="mcp-approval-dock"
+      className="mcp-approval-dock floating-surface"
       data-offset={dockOffset}
       data-exiting={closing ? "true" : undefined}
       role="region"

@@ -2,6 +2,7 @@ import { Button } from "../ui/button";
 import type { KeyboardEvent } from "react";
 import { useI18n } from "../../i18n";
 import type { AccountConnectTask } from "../../state/useAccountConnectStore";
+import { DownloadProgress } from "../common/DownloadProgress";
 import { Icon } from "../common/Icon";
 import { ProviderIcon } from "../common/ProviderIcon";
 import { ConnectSyncCardBody } from "./ConnectSyncCardBody";
@@ -117,6 +118,9 @@ export function ConnectSyncDockCard(p: ConnectSyncDockCardProps) {
         onRetrySync={p.onRetrySync}
         onViewDetails={p.onViewDetails}
       />
+      {task.phase === "syncing" && task.accountId && (
+        <DownloadProgress scope="sync" accountId={task.accountId} />
+      )}
     </article>
   );
 }

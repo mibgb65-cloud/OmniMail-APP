@@ -11,75 +11,61 @@ type rateControl struct {
 	allowDowngrade bool
 	serial         atomic.Bool
 	sem            chan struct{}
+	slots          chan struct{}
 }
 
-func newRateControl(allowDowngrade bool) *rateControl {
-	return &rateControl{
-		allowDowngrade: allowDowngrade,
-		sem:            make(chan struct{}, 1),
+func newRateControl(allowDowngrade bool, slots chan struct{}) *rateControl {
+	return &rateControl{allowDowngrade: allowDowngrade, sem: make(chan struct{}, 1), slots: slots}
+}
+
+func controlledTranslation[T any](ctx context.Context, rc *rateControl, run func() (string, T, error)) (string, T, error) {
+	var empty T
+	for {
+		select {
+		case rc.slots <- struct{}{}:
+		case <-ctx.Done():
+			return "", empty, ctx.Err()
+		}
+		serial := rc.serial.Load()
+		if serial {
+			select {
+			case rc.sem <- struct{}{}:
+			case <-ctx.Done():
+				<-rc.slots
+				return "", empty, ctx.Err()
+			}
+		}
+		src, output, err := run()
+		retry := err != nil && rc.allowDowngrade && !serial && isRateLimitedError(err) && ctx.Err() == nil
+		if retry {
+			rc.serial.Store(true)
+		}
+		if serial {
+			<-rc.sem
+		}
+		<-rc.slots
+		if !retry {
+			return src, output, err
+		}
+		if err := waitTranslationRetry(ctx, translationRetryDelay); err != nil {
+			return "", empty, err
+		}
 	}
 }
-
-func (rc *rateControl) acquire(ctx context.Context) bool {
-	select {
-	case rc.sem <- struct{}{}:
-		return true
-	case <-ctx.Done():
-		return false
-	}
-}
-
-func (rc *rateControl) release() { <-rc.sem }
 
 func (rc *rateControl) wrapEngine(engine translationEngine) translationEngine {
-	return translationEngine{
-		provider:      engine.provider,
-		singleTimeout: engine.singleTimeout,
-		batch: func(ctx context.Context, source, target string, segments []string) (string, []string, error) {
-			wasSerial := rc.serial.Load()
-			if wasSerial {
-				if !rc.acquire(ctx) {
-					return "", nil, ctx.Err()
-				}
-				defer rc.release()
-			}
-			src, items, err := engine.batch(ctx, source, target, segments)
-			if err != nil && rc.allowDowngrade && !wasSerial && isRateLimitedError(err) && ctx.Err() == nil {
-				rc.serial.Store(true)
-				if wErr := waitTranslationRetry(ctx, translationRetryDelay); wErr != nil {
-					return "", nil, wErr
-				}
-				if !rc.acquire(ctx) {
-					return "", nil, ctx.Err()
-				}
-				defer rc.release()
-				return engine.batch(ctx, source, target, segments)
-			}
-			return src, items, err
-		},
-		single: func(ctx context.Context, source, target, segment string) (string, string, error) {
-			wasSerial := rc.serial.Load()
-			if wasSerial {
-				if !rc.acquire(ctx) {
-					return "", "", ctx.Err()
-				}
-				defer rc.release()
-			}
-			src, text, err := engine.single(ctx, source, target, segment)
-			if err != nil && rc.allowDowngrade && !wasSerial && isRateLimitedError(err) && ctx.Err() == nil {
-				rc.serial.Store(true)
-				if wErr := waitTranslationRetry(ctx, translationRetryDelay); wErr != nil {
-					return "", "", wErr
-				}
-				if !rc.acquire(ctx) {
-					return "", "", ctx.Err()
-				}
-				defer rc.release()
-				return engine.single(ctx, source, target, segment)
-			}
-			return src, text, err
-		},
+	wrapped := engine
+	wrapped.batch = func(ctx context.Context, source, target string, segments []string) (string, []string, error) {
+		return controlledTranslation(ctx, rc, func() (string, []string, error) {
+			return engine.batch(ctx, source, target, segments)
+		})
 	}
+	wrapped.single = func(ctx context.Context, source, target, segment string) (string, string, error) {
+		return controlledTranslation(ctx, rc, func() (string, string, error) {
+			return engine.single(ctx, source, target, segment)
+		})
+	}
+	return wrapped
 }
 
 type batchOutcome struct {
@@ -122,7 +108,7 @@ func resolveBatchResilient(
 		out.fatalErr = ctx.Err()
 		return out
 	}
-	safeMax := safeSegmentRunes(engine.provider)
+	safeMax := segmentSplitLimit(engine.provider, outBatch[0])
 	if len(origBatch) == 1 && utf8.RuneCountInString(outBatch[0]) > safeMax {
 		return resolveLongSegment(ctx, engine, source, target, origBatch[0], outBatch[0], safeMax, hooks)
 	}

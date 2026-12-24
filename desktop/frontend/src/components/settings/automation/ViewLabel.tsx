@@ -13,6 +13,8 @@ export function ViewLabel({ view }: { view: MailSearchQuery }) {
   }
   const parts = [
     view.keyword,
+    view.exactSender &&
+      [view.exactSender.name, view.exactSender.email].filter(Boolean).join(" "),
     view.from && t("conditionFields.sender") + " " + view.from,
     view.to && t("conditionFields.recipient") + " " + view.to,
     view.folder &&

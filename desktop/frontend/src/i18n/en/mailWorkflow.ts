@@ -1,8 +1,7 @@
 export const mailWorkflow = {
   filing: "Smart filing",
-  filingDesc: "Match the subject and body to folder names in this mailbox.",
   filingScope:
-    "Custom rules take priority. OmniMail moves only new emails with a clear match and syncs changes to the server.",
+    "Custom rules take priority. File new messages by content and sync moves to the server.",
   incoming: "Incoming",
   outgoing: "Sent",
   folderCount:
@@ -10,6 +9,8 @@ export const mailWorkflow = {
   noFolders: "No folders available on the server",
   noImap: "Connect an IMAP mailbox first.",
   preview: "Preview matches",
+  hidePreview: "Hide preview",
+  matchedFolder: "To",
   previewHint: "Showing matches from the last 20 incoming and 20 sent emails.",
   noMatch: "No matching messages.",
   created: "New folder",

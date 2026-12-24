@@ -1,35 +1,19 @@
-:root {
-  --contact-warning-bg: #fffbeb;
-  --contact-warning-border: #fde68a;
-  --contact-warning-text: #92400e;
-  --contact-warning-pill: #fef3c7;
-}
-
-:root[data-theme="dark"] {
-  --contact-warning-bg: #261d0f;
-  --contact-warning-border: #78501a;
-  --contact-warning-text: #fcd980;
-  --contact-warning-pill: #422e11;
-}
-
 .contact-dup-review-scroll {
   max-height: 65vh;
   --scroll-padding: 14px 18px;
-  --scroll-gap: 10px;
+  --scroll-gap: 12px;
 }
 
 .contact-dup-group {
   min-width: 0;
-  border: 1px solid var(--border-default);
-  background: var(--bg-card);
-  border-radius: var(--corner-11);
-  padding: 10px;
 }
-
-.contact-dup-group[data-selected="true"] {
-  border-color: var(--border-selected);
+.contact-dup-group + .contact-dup-group {
+  border-top: 1px solid var(--border-hairline);
+  padding-top: 12px;
 }
-
+.contact-dup-group[data-selected="true"] .contact-dup-group-header {
+  background: color-mix(in srgb, var(--nav-selected) 54%, transparent);
+}
 .contact-dup-group-header,
 .contact-dup-group-title,
 .contact-dup-group-actions {
@@ -41,7 +25,9 @@
 
 .contact-dup-group-header {
   gap: 8px;
-  margin-bottom: 8px;
+  margin-bottom: 4px;
+  padding: 8px;
+  border-radius: var(--corner-10);
 }
 
 .contact-dup-group-label {
@@ -72,13 +58,6 @@
   white-space: nowrap;
 }
 
-.contact-dup-addresses {
-  border: 1px solid var(--border-default);
-  border-radius: var(--corner-8);
-  overflow: hidden;
-  background: var(--bg-surface);
-}
-
 .contact-dup-address-scroll {
   max-height: 180px;
   --scroll-gap: 0;
@@ -99,8 +78,11 @@
   white-space: nowrap;
 }
 
-.contact-dup-address + .contact-dup-address {
-  border-top: 1px solid var(--border-default);
+.contact-dup-address:has(.contact-dup-primary[aria-pressed="true"]) {
+  color: var(--text-ink);
+  background: var(--bg-surface);
+  border-radius: var(--corner-7);
+  font-weight: 600;
 }
 
 .contact-dup-email {
@@ -119,15 +101,13 @@
   min-width: 42px;
   border-radius: var(--corner-4);
   padding: 2px 4px;
-  background: var(--bg-card);
-  border: 1px solid var(--border-default);
+  background: var(--bg-subtle);
   color: var(--text-secondary);
   font-size: 11px;
 }
 
 .contact-dup-primary[aria-pressed="true"] {
   background: var(--bg-selected);
-  border-color: var(--border-selected);
   color: var(--brand-accent);
 }
 
@@ -139,7 +119,6 @@
   text-align: start;
   min-height: 28px;
   padding-inline: 8px;
-  border-top: 1px solid var(--border-default);
   color: var(--brand-accent);
   font-size: 12px;
 }

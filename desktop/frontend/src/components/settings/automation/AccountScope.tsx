@@ -1,7 +1,6 @@
 import { useI18n } from "../../../i18n";
 import { useApp } from "../../../state/AppContext";
 import { Checkbox } from "../../common/Checkbox";
-import { ProviderIcon } from "../../common/ProviderIcon";
 import { isEligibleMcpAccount } from "../mcp/McpKeyAccountFields";
 import type { EditWorkflow, Workflow } from "./workflow";
 
@@ -42,7 +41,6 @@ export function AccountScope({ w, change }: EditWorkflow) {
       <div className="automation-accounts">
         {fixed && (!selected.length || selected.includes(fixed.id)) ? (
           <span className="automation-account" title={fixed.email}>
-            <ProviderIcon provider={fixed.provider} size={15} />
             <span className="truncate">{fixed.email}</span>
           </span>
         ) : fixed ? (
@@ -77,7 +75,6 @@ export function AccountScope({ w, change }: EditWorkflow) {
                 }
               >
                 <span className="automation-account" title={a.email}>
-                  <ProviderIcon provider={a.provider} size={15} />
                   <span className="truncate">{a.email}</span>
                 </span>
               </Checkbox>

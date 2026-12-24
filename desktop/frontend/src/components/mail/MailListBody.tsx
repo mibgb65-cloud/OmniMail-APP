@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, type MouseEvent } from "react";
 import { useI18n } from "../../i18n";
 import { useApp } from "../../state/AppContext";
+import { messageCount } from "../../state/senderGroups";
 import { resolveMailListViewPhase } from "../../state/mailListLoadingPolicy";
 import type { MailItem } from "../../types/mail";
 import {
@@ -45,6 +46,7 @@ export function MailListBody({
     itemCount: filteredMails.length,
   });
   const isReady = phase === "ready";
+  const shown = messageCount(filteredMails);
   const visible = showPill && !readOnlyExit;
   const topFromToday = TODAY_TIME_RE.test(
     filteredMails[0]?.timeText.trim() ?? "",
@@ -124,7 +126,7 @@ export function MailListBody({
               )}
             </span>
             <span className="list-group-range">
-              1–{filteredMails.length} / {displayTotal}
+              1–{shown} / {displayTotal}
             </span>
           </div>
         )}
@@ -139,12 +141,14 @@ export function MailListBody({
           />
         </div>
         <MailListFooter
+          accountId={mailStore.activeAccountId}
+          folder={mailStore.activeFolder}
           loadingMore={mailStore.loadingMore}
           loadingRemoteOlder={mailStore.loadingRemoteOlder}
           loadMoreError={mailStore.loadMoreError}
           hasMore={mailStore.hasMore}
           hasRemoteMore={mailStore.hasRemoteMore}
-          loadedCount={filteredMails.length}
+          loadedCount={shown}
           displayTotal={displayTotal}
           remoteTotalCount={mailStore.remoteTotalCount}
           canManualBackfill={mailStore.canManualBackfill}

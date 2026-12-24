@@ -124,9 +124,9 @@ it("切换凭据模式、展示三引擎探测状态、设置默认引擎并支�
   expect(document.body.textContent).toContain("已登录");
   expect(document.body.textContent).toContain("待登录");
   expect(document.body.textContent).toContain("未安装");
-  expect(
-    document.querySelector(".agent-kb-settings-box strong")?.textContent,
-  ).toBe("资料库");
+  expect(document.querySelector(".agent-kb-settings-box h3")?.textContent).toBe(
+    "资料库",
+  );
   expect(document.body.textContent).toContain("尚未选择文件夹");
 
   const isolatedRadio = [...document.querySelectorAll('[role="radio"]')].find(

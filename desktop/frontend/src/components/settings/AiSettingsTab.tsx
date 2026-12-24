@@ -4,23 +4,24 @@ import { profileApi } from "../../services/backendClient";
 import { useApp } from "../../state/AppContext";
 import type { AppSettings } from "../../types/settings";
 import type { AiSettingsSection } from "../../types/ui";
-import { Icon } from "../common/Icon";
+import { SettingsSection } from "./SettingsGroup";
 import { Badge } from "../ui/badge";
 import { SwitchRow } from "./SwitchRow";
 import { SettingsSections } from "./SettingsSections";
 import { AiSharingSettings } from "./ai/AiSharingSettings";
 import { AiPersonalMemory } from "./ai/AiPersonalMemory";
 import { AiProviderCard } from "./ai/AiProviderCard";
+import { resolveAiProvider } from "./ai/providerOptions";
 import { LocalAgentEnginesCard } from "./ai/LocalAgentEnginesCard";
 import { OtpExtractCard } from "./ai/OtpExtractCard";
 import "./ai/ai-settings.css";
 
 const aiTabs = [
-  { id: "model", title: "settings.aiGeneralTab", icon: "adjustments" },
-  { id: "memory", title: "settings.aiMemoryTab", icon: "chatBubble" },
-  { id: "sharing", title: "settings.aiPrivacyTab", icon: "shield" },
-  { id: "agents", title: "settings.aiAgentsTab", icon: "sparkle" },
-  { id: "otp", title: "settings.otpGroup", icon: "lock" },
+  { id: "model", title: "settings.aiByokSection" },
+  { id: "memory", title: "settings.aiMemoryTab" },
+  { id: "sharing", title: "settings.aiPrivacyTab" },
+  { id: "agents", title: "settings.aiAgentsTab" },
+  { id: "otp", title: "settings.otpGroup" },
 ] as const;
 
 export function AiSettingsModeBadge() {
@@ -29,10 +30,10 @@ export function AiSettingsModeBadge() {
   } = useApp();
   const { t } = useI18n();
   if (!s.aiEnabled) return <Badge>{t("settings.aiModeDisabled")}</Badge>;
+  const { mode } = resolveAiProvider(s.aiProvider, t);
   const ready =
     s.aiModel &&
-    (s.aiProvider === "ollama" ||
-      (s.aiProvider === "custom" ? s.aiBaseUrl : s.aiApiKeyMasked));
+    (mode === "preset" ? s.aiApiKeyMasked : mode === "ollama" || s.aiBaseUrl);
   if (!ready)
     return <Badge variant="accent">{t("settings.aiSetupNeeded")}</Badge>;
   return s.aiAutoSummarizeOnOpen ? (
@@ -81,8 +82,7 @@ export function AiSettingsTab({
         pages={{
           model: (
             <>
-              <div className="ai-settings-intro">
-                <Icon name="omniAi" size={32} />
+              <SettingsSection title={t("settings.aiMailHeading")}>
                 <SwitchRow
                   heading={t("settings.aiEnableTitle")}
                   desc={t("settings.aiEnableDesc")}
@@ -90,27 +90,27 @@ export function AiSettingsTab({
                   disabled={saving}
                   onChange={(aiEnabled) => void save({ aiEnabled })}
                 />
-              </div>
+                {s.aiEnabled && (
+                  <div className="settings-dependent">
+                    <SwitchRow
+                      heading={t("settings.aiAutoSummarizeTitle")}
+                      desc={t("settings.aiAutoSummarizeDesc")}
+                      checked={s.aiAutoSummarizeOnOpen}
+                      disabled={saving}
+                      onChange={(aiAutoSummarizeOnOpen) =>
+                        void save({ aiAutoSummarizeOnOpen })
+                      }
+                    />
+                  </div>
+                )}
+              </SettingsSection>
               <AiProviderCard />
-              {s.aiEnabled && (
-                <div className="settings-card">
-                  <SwitchRow
-                    heading={t("settings.aiAutoSummarizeTitle")}
-                    desc={t("settings.aiAutoSummarizeDesc")}
-                    checked={s.aiAutoSummarizeOnOpen}
-                    disabled={saving}
-                    onChange={(aiAutoSummarizeOnOpen) =>
-                      void save({ aiAutoSummarizeOnOpen })
-                    }
-                  />
-                </div>
-              )}
             </>
           ),
           memory: (
             <>
               <AiPersonalMemory key={workspace.activeProfileId} />
-              <div className="settings-card">
+              <SettingsSection title={t("settings.historyHeading")}>
                 <SwitchRow
                   heading={t("omni.history")}
                   desc={t("omni.historyHelp")}
@@ -118,22 +118,19 @@ export function AiSettingsTab({
                   disabled={saving}
                   onChange={(omniMemory) => void save({ omniMemory })}
                 />
-              </div>
-              <div className="settings-card">
                 <SwitchRow
                   heading={t("settings.aiShareChatHistory")}
-                  desc={t("settings.aiSharingHistoryHint")}
+                  desc={[
+                    t("settings.aiSharingHistoryHint"),
+                    t("settings.aiHistoryCost"),
+                  ].join(" ")}
                   checked={s.aiIncludeChatHistory}
                   disabled={saving}
                   onChange={(aiIncludeChatHistory) =>
                     void save({ aiIncludeChatHistory })
                   }
                 />
-                <div className="ai-settings-note">
-                  <Icon name="info" size={15} />
-                  {t("settings.aiHistoryCost")}
-                </div>
-              </div>
+              </SettingsSection>
             </>
           ),
           sharing: (

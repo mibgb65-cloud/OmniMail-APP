@@ -121,17 +121,8 @@ it("外部访问按组合授权筛选，API 密钥仅列出授权的 GET 路径"
     "ui_highlight_messages",
   ]);
   expect(endpoints(keys[1])).toEqual(["GET /api/v1/threads/{id}"]);
-  const dir = active().querySelector(".access-directory")!;
-  expect(endpoints(dir)).toHaveLength(37);
-  expect(endpoints(dir)).toContain("run_automation");
   expect(endpoints(keys[0])).not.toContain("run_automation");
-  expect(endpoints(dir)).not.toContain("get_message");
-  await click("HTTP API");
-  expect(endpoints(dir)).toEqual([
-    "GET /api/v1/accounts",
-    "GET /api/v1/messages",
-    "GET /api/v1/threads/{id}",
-  ]);
+  expect(active().querySelector(".access-directory")).toBeNull();
 });
 
 it("业务资料的说明只显示密钥可读的关联数据", async () => {

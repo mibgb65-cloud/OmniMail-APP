@@ -1,12 +1,11 @@
 export const otp = {
-  tokenHint: "Enter your Cloudflare API token",
-  accountHint: "Enter the 32-character Cloudflare account ID",
+  tokenHint: "Cloudflare API token",
+  accountHint: "32-character ID",
   title: "Verification code extraction",
   enable: "Extract codes from new email",
-  privacy:
-    "Only recent messages likely to contain a code are checked. This works independently of Omni AI. Sensitive mail stays blocked from AI summaries.",
+  privacy: "Check recent likely matches only. AI privacy filters still apply.",
   cloudNotice:
-    "Clairic sends up to 2,000 characters of plain text to Cloudflare or your gateway. No HTML or attachments are sent. Custom gateways set their own retention policies. If the service is unconfigured or unavailable, codes are extracted on this device. Uncertain results are skipped.",
+    "Send up to 2,000 characters of plain text to Cloudflare or your gateway. HTML and attachments stay local. Gateway retention policies vary. If unavailable, use local extraction and skip uncertain results.",
   localNotice: "Email stays on this device. No account or token is needed.",
   confirm: "Agree and enable",
   cancel: "Cancel",
@@ -18,11 +17,10 @@ export const otp = {
   gatewayMode: "Clairic · Custom gateway",
   cloudPending: "Clairic not configured · Local extraction",
   showInToast: "Show the code in system notifications",
-  toastHint:
-    "The code may be visible on the lock screen or in notification history.",
+  toastHint: "Codes may appear on the lock screen or in notification history.",
   autoCopy: "Automatically copy on arrival",
   clipboardHint:
-    "Replaces the current clipboard and may appear in clipboard history.",
+    "Replaces clipboard contents and may appear in clipboard history.",
   markRead: "Mark as read after manual copy",
   account: "Cloudflare Account ID",
   token: "Workers AI API Token",

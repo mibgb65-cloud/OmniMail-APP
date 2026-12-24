@@ -14,6 +14,7 @@ import { CalendarRsvpButtons } from "./CalendarRsvpButtons";
 import { CalendarSourceMail } from "./CalendarSourceMail";
 import { dateLeafParts, eventTime } from "./calendarDates";
 import type { CalendarEvent } from "./calendarEvents";
+import "./calendar-details.css";
 
 export function CalendarDetails({
   event,
@@ -35,7 +36,7 @@ export function CalendarDetails({
 
   if (!event) {
     return (
-      <aside className="panel-card cal-details">
+      <aside className="panel-card cal-details sheet-pane sheet-divider-start">
         <header className="cal-row cal-details-head">
           <h2>{t("calendar.details")}</h2>
         </header>
@@ -85,7 +86,7 @@ export function CalendarDetails({
             : t("calendar.todoMeeting");
 
   return (
-    <aside className="panel-card cal-details">
+    <aside className="panel-card cal-details sheet-pane sheet-divider-start">
       <header className="cal-row cal-details-head">
         <h2>{t("calendar.details")}</h2>
         <span

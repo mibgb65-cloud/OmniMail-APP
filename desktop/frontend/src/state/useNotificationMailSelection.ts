@@ -13,6 +13,7 @@ import {
 } from "./notificationMailAnchor";
 
 interface SelectionState {
+  clearFocus: () => void;
   mails: MailItem[];
   loaded: boolean;
   activeFolder: FolderId;
@@ -65,6 +66,7 @@ export function useNotificationMailSelection(state: SelectionState) {
         );
       },
       show: (item: MailItem | null) => {
+        state.clearFocus();
         state.setActiveFolder(notificationFolder(item?.folder));
         state.setActiveAccountId(item?.accountId ?? null);
         state.setActiveLabelId(null);

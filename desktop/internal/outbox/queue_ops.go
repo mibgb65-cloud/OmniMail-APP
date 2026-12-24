@@ -4,6 +4,7 @@ import (
 	"time"
 
 	"omnimail/internal/apperr"
+	"omnimail/internal/events"
 	"omnimail/internal/mailproto"
 	"omnimail/internal/profilemgr"
 )
@@ -40,24 +41,28 @@ func prepareDraftForSend(sess *profilemgr.Session, req SendDraftRequest) (Compos
 }
 
 func (s *Scheduler) SendNow(sess *profilemgr.Session, jobID string) error {
+	return s.expediteJob(sess, jobID, false)
+}
+
+func (s *Scheduler) expediteJob(sess *profilemgr.Session, jobID string, retry bool) error {
 	jobID = resolveJobID(sess.DB, jobID)
 	nowMs := time.Now().UnixMilli()
 	res, err := sess.DB.Exec(`
 		UPDATE outbox_jobs SET state='undo_pending', not_before_at=?, updated_at=?
-		WHERE id=? AND state IN ('undo_pending', 'scheduled', 'failed', 'failed_retry')
-	`, nowMs, nowMs, jobID)
+		WHERE id=? AND ((state IN ('undo_pending','scheduled') AND not_before_at>?)
+        OR (? AND state IN ('failed','failed_retry')))
+	`, nowMs, nowMs, jobID, nowMs, retry)
 	if err != nil {
 		return err
 	}
 	if n, _ := res.RowsAffected(); n == 0 {
 		return apperr.New(apperr.CodeNotFound, "发件任务不存在或正在发送中")
 	}
+	s.bus.Emit(events.OutboxUpdated, events.OutboxUpdatedPayload{JobID: jobID, State: "undo_pending", NotBeforeAt: nowMs})
 	s.notifyWake()
-	s.spawnProcessDueJobs(sess)
 	return nil
 }
 
 func (s *Scheduler) RetryJob(sess *profilemgr.Session, jobIDOrMsgID string) error {
-	jobID := resolveJobID(sess.DB, jobIDOrMsgID)
-	return s.SendNow(sess, jobID)
+	return s.expediteJob(sess, jobIDOrMsgID, true)
 }

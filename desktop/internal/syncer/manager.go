@@ -30,6 +30,7 @@ type Manager struct {
 	fullSyncBatchHook fullSyncBatchFunc
 	diskFreeProbe     func(dir string) uint64
 	syncSem           chan struct{}
+	inboxSem          chan struct{}
 	pollCancel        context.CancelFunc
 	pollMinutes       int
 	offlineDays       int
@@ -49,7 +50,8 @@ func NewManager(tm *oauth.TokenManager, bus *events.Bus) *Manager {
 		backfillLocks: make(map[string]*backfillLock),
 		fullSyncJobs:  make(map[string]*fullSyncRunner),
 		fullSyncSem:   make(chan struct{}, fullSyncMaxConcurrency),
-		syncSem:       make(chan struct{}, maxConcurrentAccountSyncs),
+		syncSem:       make(chan struct{}, maxConcurrentAccountSyncs-1),
+		inboxSem:      make(chan struct{}, 1),
 		pollMinutes:   5,
 		offlineDays:   90,
 	}
@@ -112,7 +114,7 @@ func (m *Manager) StartAccount(accountID string) {
 	if _, exists := m.workers[accountID]; exists {
 		return
 	}
-	m.workers[accountID] = newSyncWorker(m.sess.Ctx, m.sess, accountID, m.tm, m.bus, m.hooks, m.syncSem)
+	m.workers[accountID] = newSyncWorker(m.sess.Ctx, m.sess, accountID, m.tm, m.bus, m.hooks, m.syncSem, m.inboxSem)
 }
 
 func (m *Manager) StopAccount(accountID string) {
@@ -156,7 +158,7 @@ func (m *Manager) triggerSyncWithSource(accountID, source string) error {
 		if w, ok := m.workers[accountID]; ok {
 			w.TriggerWithSource(source)
 		} else {
-			m.workers[accountID] = newSyncWorker(m.sess.Ctx, m.sess, accountID, m.tm, m.bus, m.hooks, m.syncSem)
+			m.workers[accountID] = newSyncWorker(m.sess.Ctx, m.sess, accountID, m.tm, m.bus, m.hooks, m.syncSem, m.inboxSem)
 		}
 		return nil
 	}

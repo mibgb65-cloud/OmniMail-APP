@@ -12,7 +12,7 @@ import (
 )
 
 func (s *AiService) SaveAiProviderConfig(req ai.SaveConfigRequest) (config.AppSettings, error) {
-	sess, cfg, err := s.resolveAiConfig(ai.ProviderConfig(req), true)
+	sess, cfg, err := s.resolveAiConfig(req.Config(), true)
 	if err != nil {
 		return config.AppSettings{}, err
 	}
@@ -24,11 +24,16 @@ func (s *AiService) SaveAiProviderConfig(req ai.SaveConfigRequest) (config.AppSe
 			return config.AppSettings{}, apperr.New(apperr.CodeInternal, "无法保存当前工作空间的 API 密钥")
 		}
 	}
-	return s.mgr.UpdateSessionSettings(sess, config.AppSettingsPatch{
+	patch := config.AppSettingsPatch{
 		AiProvider: &cfg.Provider,
 		AiModel:    &cfg.Model,
 		AiBaseURL:  &cfg.BaseURL,
-	})
+	}
+	// 首次配置显式启用，设置页单独保存渠道时沿用原开关。
+	if req.Enable {
+		patch.AiEnabled = &req.Enable
+	}
+	return s.mgr.UpdateSessionSettings(sess, patch)
 }
 
 func (s *AiService) GetAiApiKeyMask(provider, baseURL string) (string, error) {
@@ -75,7 +80,7 @@ func (s *AiService) FetchAiModels(ctx context.Context, req ai.ModelsRequest) ([]
 }
 
 func (s *AiService) TestAiConnection(ctx context.Context, req ai.SaveConfigRequest) (ai.TestResult, error) {
-	sess, cfg, err := s.resolveAiConfig(ai.ProviderConfig(req), true)
+	sess, cfg, err := s.resolveAiConfig(req.Config(), true)
 	if err != nil {
 		return ai.TestResult{}, err
 	}

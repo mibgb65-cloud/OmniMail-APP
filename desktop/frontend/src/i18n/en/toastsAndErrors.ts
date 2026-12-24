@@ -4,6 +4,9 @@ import type {
 } from "../zh/toastsAndErrors.ts";
 
 export const toasts = {
+  sendUploading: "Uploading {percent}%",
+  sendConfirming: "Awaiting confirmation",
+  sendCountdown: "Sending in {seconds}s",
   markedAllReadCount: "Marked {count} emails as read",
   undoMarkAllReadDetail: "Undo within 6s to restore unread state",
   restoredUnreadCount: "Restored {count} emails to unread",
@@ -104,7 +107,7 @@ export const toasts = {
   runRuleFailed: "Failed to run rule",
   autoReplySavedTitle: "Auto-reply settings saved",
   autoReplyActiveDetail:
-    "Replies will follow the selected schedule and recipient rules.",
+    "Replies will follow the selected schedule and recipient rules. Keep the app running.",
   autoReplyInactiveDetail: "Auto-reply is currently turned off",
   saveFailedGeneric: "Save failed",
   clearedAttCacheTitle: "Freed {size} from the attachment cache",

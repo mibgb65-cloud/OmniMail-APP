@@ -49,7 +49,7 @@ func assertV23Upgraded(t *testing.T, db *sql.DB) {
 		t.Fatal("缺少 v24、v25、v36、v37 或 v38 迁移记录")
 	}
 	var maxVersion int
-	if err := db.QueryRow(`SELECT MAX(version) FROM schema_migrations`).Scan(&maxVersion); err != nil || maxVersion != enterpriseSourceVersion {
+	if err := db.QueryRow(`SELECT MAX(version) FROM schema_migrations`).Scan(&maxVersion); err != nil || maxVersion != senderGroupsVersion {
 		t.Fatalf("升级后最大版本错误：%d %v", maxVersion, err)
 	}
 	var completed int64
@@ -78,7 +78,7 @@ func assertV23Upgraded(t *testing.T, db *sql.DB) {
 	if err := db.QueryRow(`SELECT groups_json FROM contacts WHERE id='c1'`).Scan(&raw); err != nil || raw != `["核心项目组","旧分组"]` {
 		t.Fatalf("旧分组数据被改写：%q %v", raw, err)
 	}
-	for _, table := range []string{"contact_sync", "enterprise_directory", "agent_automations", "mail_folder_counts"} {
+	for _, table := range []string{"contact_sync", "enterprise_directory", "agent_automations", "mail_folder_counts", "sender_groups"} {
 		if !legacyTableExists(t, db, table) {
 			t.Fatalf("升级后缺少表 %s", table)
 		}

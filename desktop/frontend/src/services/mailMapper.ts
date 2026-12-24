@@ -56,6 +56,7 @@ export function mapMailDTO(dto: MailItemDTO): MailItem {
     folder: (dto.folder || "inbox") as FolderId,
     senderName: dto.senderName,
     senderEmail: dto.senderEmail,
+    ...(dto.senderGroup && { senderGroup: dto.senderGroup }),
     replyTo: dto.replyTo,
     avatarText: dto.avatarText || "M",
     avatarTone: tone,

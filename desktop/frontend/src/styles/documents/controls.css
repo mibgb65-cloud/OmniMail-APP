@@ -10,7 +10,7 @@
 }
 .doc-toolbar,
 .doc-status {
-  background: var(--bg-card);
+  background: var(--bg-sheet);
   padding: 8px 16px;
   gap: 18px;
   justify-content: space-between;
@@ -20,7 +20,7 @@
   flex-shrink: 0;
 }
 .doc-toolbar {
-  border-bottom: 1px solid var(--border-default);
+  border-bottom: 1px solid var(--border-hairline);
 }
 .doc-controls {
   gap: 3px;
@@ -37,7 +37,7 @@
   max-width: 330px;
   min-width: 0;
   background: var(--bg-surface);
-  border: 1px solid var(--border-default);
+  border: 1px solid var(--border-control);
   border-radius: var(--radius-sm);
   padding: 0 5px 0 10px;
   gap: 4px;
@@ -45,8 +45,8 @@
 }
 .doc-find:focus-within,
 .doc-page-number:focus-visible {
-  border-color: var(--brand-accent);
-  box-shadow: 0 0 0 3px var(--focus-ring);
+  border-color: var(--border-selected);
+  box-shadow: 0 0 0 2px var(--focus-ring);
 }
 .doc-find input,
 .doc-page-number {
@@ -84,7 +84,7 @@
   background: var(--bg-subtle);
 }
 .doc-page-number {
-  border: 1px solid var(--border-default);
+  border: 1px solid var(--border-control);
   width: 42px;
   padding: 0;
   margin-right: 4px;
@@ -92,7 +92,7 @@
 .doc-status {
   font-size: 11.5px;
   color: var(--text-muted);
-  border-top: 1px solid var(--border-default);
+  border-top: 1px solid var(--border-hairline);
   min-height: 36px;
   padding-block: 0;
   white-space: nowrap;
@@ -123,7 +123,7 @@
 }
 .doc-tabs button[aria-current] {
   color: var(--brand-accent);
-  border-color: currentColor;
+  border-color: var(--border-selected);
   font-weight: 600;
 }
 @container (max-width:670px) {
@@ -144,9 +144,7 @@
   }
 }
 @container (max-width:550px) {
-  .doc-toolbar:has(.doc-pages) .doc-find,
-  .doc-find:focus-within,
-  .doc-find:has(.doc-counter) {
+  .doc-find {
     flex: 1 0 100%;
   }
   .doc-status:has(.doc-truncated) span:last-child {

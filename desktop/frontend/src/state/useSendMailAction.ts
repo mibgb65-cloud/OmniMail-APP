@@ -1,4 +1,5 @@
 import { useProfileGuard } from "./useProfileGuard";
+import { showSendWindow } from "./sendWindow";
 import { useCallback } from "react";
 import { t } from "../i18n";
 import { composeApi, parseBackendError } from "../services/backendClient";
@@ -55,6 +56,16 @@ export function useSendMailAction(
                   account:
                     account?.shortTag ?? t("toasts.defaultMailboxFallback"),
                 }),
+            sendWindow: payload.scheduledAt
+              ? undefined
+              : {
+                  jobId: created.id,
+                  deadline: Date.now() + undoSendSeconds * 1000,
+                  sendNow: () =>
+                    mailStore.updateMail(created.id, {
+                      statusBadge: undefined,
+                    }),
+                },
             detail: t("toasts.undoSecondsDetail", {
               seconds: undoSendSeconds,
             }),
@@ -110,56 +121,26 @@ export function useSendMailAction(
             const job = await send();
             if (!job || !current()) return;
             void mailStore.reloadMessages();
-            toastStore.pushToast(
-              {
-                tone: "success",
-                title:
-                  job.state === "scheduled"
-                    ? t("toasts.queuedScheduled", {
-                        time:
-                          payload.scheduledAt ??
-                          t("toasts.scheduledFallbackTime"),
-                      })
-                    : t("toasts.queuedOutbox", {
-                        account:
-                          account?.shortTag ??
-                          t("toasts.defaultMailboxFallback"),
-                      }),
-                detail:
-                  job.state === "scheduled"
-                    ? t("toasts.scheduledPersistsDetail")
-                    : t("toasts.undoZeroNetDetail", {
-                        seconds: undoSendSeconds,
-                      }),
-                actionLabel:
-                  job.state === "undo_pending"
-                    ? t("toasts.undoSendAction")
-                    : undefined,
-                onAction:
-                  job.state === "undo_pending"
-                    ? () => {
-                        if (!current()) return;
-                        void composeApi
-                          .undoSend(job.id)
-                          .then((restored) => {
-                            if (!current()) return;
-                            if (restored) composeStore.setDraft(restored);
-                            toastStore.pushToast({
-                              tone: "info",
-                              title: t("toasts.undoRestoredDraft"),
-                            });
-                          })
-                          .catch((err) =>
-                            toastStore.pushToast({
-                              tone: "warning",
-                              title: t("toasts.undoFailedTitle"),
-                              detail: parseBackendError(err).message,
-                            }),
-                          );
-                      }
-                    : undefined,
-              },
-              undoSendSeconds * 1000,
+            if (job.state === "scheduled") {
+              toastStore.pushToast(
+                {
+                  tone: "success",
+                  title: t("toasts.queuedScheduled", {
+                    time:
+                      payload.scheduledAt ?? t("toasts.scheduledFallbackTime"),
+                  }),
+                  detail: t("toasts.scheduledPersistsDetail"),
+                },
+                undoSendSeconds * 1000,
+              );
+              return;
+            }
+            showSendWindow(
+              job,
+              account?.shortTag,
+              current,
+              composeStore.setDraft,
+              toastStore.pushToast,
             );
           };
           if (check.blocks?.length || check.confirmations?.length) {

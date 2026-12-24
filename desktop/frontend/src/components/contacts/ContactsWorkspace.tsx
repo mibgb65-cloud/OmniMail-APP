@@ -123,7 +123,7 @@ export function ContactsWorkspace({
   return (
     <>
       <section
-        className="panel-card contacts-directory-card"
+        className="panel-card contacts-directory-card sheet-pane"
         aria-label={t("contacts.directoryAria")}
       >
         <ContactsDirectoryHeader

@@ -6,8 +6,9 @@
   flex-direction: column;
   gap: 10px;
   padding: 10px 16px;
-  background: var(--bg-card);
-  border-bottom: 1px solid var(--border-default);
+  background: var(--bg-surface);
+  margin: 10px 12px 0;
+  border-radius: var(--radius-list-row);
 }
 .cia-controls-row,
 .cia-presets,
@@ -27,6 +28,7 @@
   padding-inline: 8px;
   gap: 5px;
   color: var(--text-body);
+  border-radius: var(--radius-pill);
 }
 .cia-preset-btn[data-active="true"]:disabled {
   color: var(--brand-accent);
@@ -39,14 +41,14 @@
   height: 36px;
   padding: 0 5px 0 11px;
   border-radius: var(--radius-md);
-  border: 1px solid var(--border-strong);
+  border: 1px solid var(--border-hairline);
   background: var(--bg-card);
   transition:
     border-color var(--dur-fast),
     box-shadow var(--dur-fast);
 }
 .cia-prompt-wrap:focus-within {
-  border-color: var(--brand-accent);
+  border-color: var(--border-selected);
   box-shadow: 0 0 0 2px var(--focus-ring);
 }
 .cia-prompt-wrap:has(input:disabled) {

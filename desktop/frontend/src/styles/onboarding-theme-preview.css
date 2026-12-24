@@ -1,86 +1,77 @@
-/* 首次启动配置页：微缩 OmniMail 三栏窗口示意图 */
+/* 内部 data-theme 固定各自色板，系统预览在阅读栏左缘切换。 */
 .ob-mini-win {
-  --mw-bg: #f4f5f6;
-  --mw-pane: #ffffff;
-  --mw-border: #e5e7eb;
-  --mw-line: #d4dae3;
-  --mw-line-strong: #94a3b8;
-  --mw-accent: #2563eb;
-  --mw-accent-soft: #dbeafe;
-  --mw-dot: #cbd5e1;
   display: flex;
   flex-direction: column;
   width: 100%;
   height: 100%;
-  padding: 6px;
+  padding-block: 6px;
   gap: 5px;
-  background: var(--mw-bg);
+  background: var(--bg-shell-mist);
 }
-
-.ob-mini-win.is-dark {
-  --mw-bg: #111724;
-  --mw-pane: #192233;
-  --mw-border: #2a364d;
-  --mw-line: #324159;
-  --mw-line-strong: #70829d;
-  --mw-accent: #3b82f6;
-  --mw-accent-soft: #1d3154;
-  --mw-dot: #3a4a63;
-}
-
 .ob-mini-bar {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 6px;
   height: 7px;
+  padding-inline: 6px;
   flex-shrink: 0;
 }
 
 .ob-mini-brand {
   width: 11px;
   height: 4px;
-  border-radius: 99px;
-  background: var(--mw-accent);
+  border-radius: var(--radius-pill);
+  background: var(--unread-dot);
   opacity: 0.72;
 }
 
 .ob-mini-search {
   width: 34%;
   height: 5px;
-  border-radius: 99px;
-  background: var(--mw-pane);
-  border: 0.5px solid var(--mw-border);
+  border-radius: var(--radius-pill);
+  background: var(--bg-sheet);
+  border: 0.5px solid var(--border-hairline);
 }
 
 .ob-mini-body {
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template-columns: 23% 31% 1fr;
-  gap: 4px;
+  grid-template-columns: 23% calc(var(--preview-seam) - 23%) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
 }
-
 .ob-mini-sidebar,
 .ob-mini-list,
 .ob-mini-reader {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  padding: 5px 4px;
-  border-radius: 4px;
-  background: var(--mw-pane);
-  border: 0.5px solid var(--mw-border);
+  min-width: 0;
+  padding: 4px;
+  min-height: 0;
 }
-
+.ob-mini-list,
+.ob-mini-reader {
+  background: var(--bg-sheet);
+}
+.ob-mini-list {
+  border-radius: var(--corner-5) 0 0 var(--corner-5);
+}
+.ob-mini-reader {
+  margin-right: 6px;
+  border-inline-start: 1px solid var(--border-default);
+  border-radius: 0 var(--corner-5) var(--corner-5) 0;
+}
 .ob-mini-nav {
   height: 4px;
-  border-radius: 2px;
-  background: var(--mw-line);
+  border-radius: var(--radius-pill);
+  background: var(--border-strong);
 }
 
 .ob-mini-nav.is-active {
-  background: var(--mw-accent);
+  height: 6px;
+  background: var(--nav-active-bg);
 }
 
 .ob-mini-nav.is-short {
@@ -91,28 +82,28 @@
   display: flex;
   align-items: center;
   gap: 3px;
-  padding: 3px;
-  border-radius: 3px;
-  background: color-mix(in srgb, var(--mw-bg) 72%, transparent);
+  padding: 2px;
+  border-radius: var(--corner-4);
+  background: var(--bg-surface);
 }
 
 .ob-mini-mail.is-unread {
-  background: var(--mw-accent-soft);
+  background: var(--list-selected-bg);
 }
 
 .ob-mini-dot {
   width: 3.5px;
   height: 3.5px;
   border-radius: 50%;
-  background: var(--mw-accent);
+  background: var(--unread-dot);
   flex-shrink: 0;
 }
 
 .ob-mini-line {
   height: 3.5px;
   flex: 1;
-  border-radius: 2px;
-  background: var(--mw-line-strong);
+  border-radius: var(--radius-pill);
+  background: var(--text-muted);
   opacity: 0.55;
 }
 
@@ -123,8 +114,8 @@
 .ob-mini-heading {
   height: 5px;
   width: 66%;
-  border-radius: 2px;
-  background: var(--mw-line-strong);
+  border-radius: var(--radius-pill);
+  background: var(--text-muted);
   opacity: 0.72;
   margin-bottom: 2px;
 }
@@ -132,8 +123,8 @@
 .ob-mini-para {
   height: 3.5px;
   width: 100%;
-  border-radius: 2px;
-  background: var(--mw-line);
+  border-radius: var(--radius-pill);
+  background: var(--border-strong);
 }
 
 .ob-mini-para.is-mid {

@@ -100,7 +100,7 @@ export function ReaderMoreMenu({
     <>
       <Tooltip label={t("reader.moreActionsTip")}>
         <Button
-          variant="iconOutline"
+          variant="icon"
           ref={(node) => {
             btnRef.current = node;
             if (triggerRef) triggerRef.current = node;
@@ -121,7 +121,7 @@ export function ReaderMoreMenu({
             if (rect) setMenuPos({ left: rect.left, top: rect.bottom + 6 });
           }}
         >
-          <Icon name="more" size={14} />
+          <Icon name="more" size={16} />
         </Button>
       </Tooltip>
 

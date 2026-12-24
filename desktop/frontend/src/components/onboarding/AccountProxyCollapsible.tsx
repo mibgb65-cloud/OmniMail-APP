@@ -80,10 +80,9 @@ export function AccountProxyCollapsible({
 
   return (
     <div ref={rootRef} className="pcm-field">
-      <span className="pcm-label">{t("networkProxy.accountTitle")}</span>
       <Button
         variant="plain"
-        className="pcm-server-toggle"
+        className="pcm-server-toggle pcm-setting-toggle"
         aria-expanded={open}
         data-open={open ? "true" : "false"}
         onClick={() => {
@@ -95,10 +94,9 @@ export function AccountProxyCollapsible({
           }
         }}
       >
-        <span className="row" style={{ gap: 8, minWidth: 0, flex: 1 }}>
-          <Icon name="globe" size={14} />
-          <span className="truncate">{badge}</span>
-        </span>
+        <Icon name="globe" size={15} />
+        <span className="pcm-label">{t("networkProxy.accountTitle")}</span>
+        <span className="pcm-setting-value truncate">{badge}</span>
         <span className="pcm-server-chevron" aria-hidden="true">
           <Icon name="chevronDown" size={15} />
         </span>

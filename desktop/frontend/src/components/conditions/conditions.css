@@ -7,14 +7,15 @@
 }
 .condition-tree[data-nested="true"],
 .condition-tree[data-negated="true"] {
-  padding: 10px;
-  background: var(--bg-subtle);
-  border: 1px solid var(--border-default);
-  border-inline-start: 2px solid var(--brand-accent);
-  border-radius: var(--radius-sm);
+  padding-inline-start: 12px;
+  border-inline-start: 2px solid var(--border-selected);
 }
 .condition-tree[data-negated="true"] {
-  border-inline-start-color: var(--text-muted);
+  border-inline-start-color: color-mix(
+    in srgb,
+    var(--text-muted) 42%,
+    transparent
+  );
 }
 .condition-toolbar,
 .condition-add {
@@ -66,7 +67,7 @@
     grid-column: 3;
   }
   .condition-line + .condition-line {
-    border-top: 1px solid var(--border-default);
+    border-top: 1px solid var(--border-hairline);
     padding-top: 8px;
   }
 }

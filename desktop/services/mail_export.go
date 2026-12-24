@@ -14,6 +14,7 @@ import (
 	"omnimail/internal/mailproto"
 	"omnimail/internal/profilemgr"
 	"omnimail/internal/search"
+	"omnimail/internal/syncer"
 )
 
 func (s *MailService) RespondMeetingInvite(mailID string, rsvp string) (search.MeetingInviteDTO, error) {
@@ -61,6 +62,9 @@ func (s *MailService) ExportMessageEML(mailID string) (string, error) {
 	if err != nil {
 		return "", err
 	}
+	if err := syncer.EnsureIMAPOriginal(sess, s.tokenMgr, strings.TrimSpace(mailID)); err != nil {
+		return "", err
+	}
 	var subject, sha, rawHeaders, bodyTxt string
 	if err := sess.DB.QueryRow(`SELECT subject, raw_blob_sha256, raw_headers, body_text FROM messages WHERE id=?`, strings.TrimSpace(mailID)).
 		Scan(&subject, &sha, &rawHeaders, &bodyTxt); err != nil {
@@ -98,6 +102,9 @@ func (s *MailService) ExportFolderMBOX(folder string) (string, error) {
 	f := strings.TrimSpace(folder)
 	if f == "" {
 		f = "inbox"
+	}
+	if err := s.prepareFolderOriginals(sess, f); err != nil {
+		return "", err
 	}
 	rows, err := sess.DB.Query(`SELECT sender_email, sent_at, raw_blob_sha256, raw_headers, body_text FROM messages WHERE folder=? ORDER BY sent_at ASC`, f)
 	if err != nil {
@@ -137,6 +144,32 @@ func (s *MailService) ExportFolderMBOX(folder string) (string, error) {
 	}
 	_ = os.MkdirAll(filepath.Dir(target), 0o700)
 	return target, os.WriteFile(target, buf.Bytes(), 0o600)
+}
+
+func (s *MailService) prepareFolderOriginals(sess *profilemgr.Session, folder string) error {
+	rows, err := sess.DB.QueryContext(sess.Ctx, `SELECT DISTINCT m.id FROM messages m JOIN attachments a ON a.message_id=m.id
+        WHERE m.folder=? AND m.raw_blob_sha256='' AND a.remote_blob_id LIKE 'imap-part:%'`, folder)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	var pending []string
+	for rows.Next() {
+		var id string
+		if err := rows.Scan(&id); err != nil {
+			return err
+		}
+		pending = append(pending, id)
+	}
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	for _, id := range pending {
+		if err := syncer.EnsureIMAPOriginal(sess, s.tokenMgr, id); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func (s *MailService) kickSyncAndEmitDelta(sess *profilemgr.Session, accs, updatedIDs, removedIDs []string) {

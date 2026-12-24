@@ -119,6 +119,7 @@ export function LocalAgentEngineRow({
         >
           {engine.installed && (
             <AgentModelPicker
+              compact
               value={selectedModel}
               defaultModel={engine.defaultModel}
               models={engine.models}

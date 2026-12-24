@@ -17,6 +17,7 @@ type Gateway struct {
 	chatOperations      sync.Map
 	chatStreams         sync.Map
 	translating         sync.Map
+	translationSlots    sync.Map
 	mu                  sync.Mutex
 	bus                 *events.Bus
 	cancels             map[string]context.CancelFunc

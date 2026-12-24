@@ -45,16 +45,9 @@ export function QuickConnect({
   return (
     <>
       <section className="settings-card quick-connect">
-        <div>
-          <strong className="settings-section-title">
-            {t("mcp.quickTitle")}
-          </strong>
-          {!result && (
-            <div className="settings-field-description text-xs">
-              {t("mcp.quickHint")}
-            </div>
-          )}
-        </div>
+        <h3 className="settings-section-title">
+          {t("settings.mcpTargetHeading")}
+        </h3>
         {result ? (
           <PluginResult result={result} onDone={reset} />
         ) : (
@@ -166,7 +159,9 @@ export function QuickConnect({
           </>
         )}
       </section>
-      {!result && <QuickConnectHelp onNavigate={onNavigate} />}
+      {!result && (
+        <QuickConnectHelp onNavigate={unavailable ? undefined : onNavigate} />
+      )}
     </>
   );
 }

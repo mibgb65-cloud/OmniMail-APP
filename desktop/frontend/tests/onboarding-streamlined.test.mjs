@@ -57,7 +57,7 @@ test("首次配置页已移除冗余工程路径条、营销卡片及与安装�
   assert.match(pickerSrc, /ob-lang-segment/);
 });
 
-test("OnboardingScreen 保留就地协议校验、焦点引导与三个核心入口", () => {
+test("首次配置先校验协议，再连接邮箱和启用 AI", () => {
   const screenSrc = readFileSync(
     path.join(rootDir, "src/components/onboarding/OnboardingScreen.tsx"),
     "utf8",
@@ -65,8 +65,14 @@ test("OnboardingScreen 保留就地协议校验、焦点引导与三个核心入
   assert.match(screenSrc, /completeInitialSetup\(dataDir\)/);
   assert.match(screenSrc, /role="alert"/);
   assert.match(screenSrc, /\[role="checkbox"\][\s\S]*?focus\(\)/);
-  assert.match(screenSrc, /type: "add-account"/);
-  assert.match(screenSrc, /type: "manual-imap"/);
+  const mailStep = readFileSync(
+    path.join(rootDir, "src/components/onboarding/setup/MailStep.tsx"),
+    "utf8",
+  );
+  assert.match(screenSrc, /<SetupProgress/);
+  assert.match(mailStep, /type: "add-account"/);
+  assert.match(mailStep, /<ManualImapInputs/);
+  assert.match(screenSrc, /<AiStep/);
   assert.match(screenSrc, /setScreen\("mail"\)/);
   assert.match(screenSrc, /onAgree:/);
   const modalSrc = readFileSync(
@@ -96,6 +102,13 @@ test("中英文 onboarding 首次配置词条完全对称且无空值", () => {
     "addFirstMailboxBtn",
     "manualImapDirectBtn",
     "skipForNowBtn",
+    "welcome",
+    "mailStep",
+    "aiStep",
+    "local",
+    "domestic",
+    "global",
+    "aiEnable",
   ]) {
     assert.ok(zhCN.onboarding[requiredKey]?.length > 0, `zh.${requiredKey}`);
     assert.ok(enUS.onboarding[requiredKey]?.length > 0, `en.${requiredKey}`);

@@ -155,3 +155,24 @@ func TestFreeTranslationDoesNotResendTextThroughRedirect(t *testing.T) {
 		t.Fatal("翻译服务不能跟随重定向把正文转发到其他地址")
 	}
 }
+
+func decodeFreePrompt(t *testing.T, r *http.Request) (isBatch bool, batch map[string]string, single string) {
+	t.Helper()
+	var input struct {
+		Messages []ChatMessage `json:"messages"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&input); err != nil || len(input.Messages) != 1 {
+		t.Fatalf("无效免费翻译请求载荷: %v", err)
+	}
+	head, body, ok := strings.Cut(input.Messages[0].Content, "\n\n")
+	if !ok {
+		t.Fatalf("缺少双换行分隔的提示头: %q", input.Messages[0].Content)
+	}
+	if strings.Contains(head, "JSON 对象") {
+		if err := json.Unmarshal([]byte(body), &batch); err != nil {
+			t.Fatalf("批量 JSON 解析失败: %v", err)
+		}
+		return true, batch, ""
+	}
+	return false, nil, body
+}

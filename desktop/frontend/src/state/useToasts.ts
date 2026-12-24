@@ -59,5 +59,20 @@ export function useToasts() {
     [dismissToast],
   );
 
-  return { toasts, pushToast, dismissToast, pauseToast, resumeToast };
+  const dismissSendWindow = useCallback((jobId?: string) => {
+    setToasts((items) =>
+      items.filter(
+        (item) =>
+          !item.sendWindow || (jobId && item.sendWindow.jobId !== jobId),
+      ),
+    );
+  }, []);
+  return {
+    toasts,
+    pushToast,
+    dismissToast,
+    pauseToast,
+    resumeToast,
+    dismissSendWindow,
+  };
 }

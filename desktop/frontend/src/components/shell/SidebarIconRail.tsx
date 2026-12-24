@@ -19,8 +19,14 @@ export function SidebarIconRail({ onContactView }: ContactsEntryProps) {
   const { mails, folderCounts, activeFolder, activeLabelId, searchQuery } =
     mailStore;
   const folders = getMainFolders(t);
-  const inMail = workspace.screen === "mail";
+  const inMail = workspace.screen === "mail" && !workspace.leftNavOpen;
   const isChatMode = chatView?.viewMode === "chat";
+  const cloudCurrent =
+    inMail &&
+    !isChatMode &&
+    !activeLabelId &&
+    !searchQuery &&
+    activeFolder.startsWith("imap:");
   const inboxCount = countForFolder(mails, "inbox", folderCounts);
 
   return (
@@ -65,6 +71,8 @@ export function SidebarIconRail({ onContactView }: ContactsEntryProps) {
                 <Button
                   variant="plain"
                   className={`icon-rail-btn ${isActive ? "active" : ""}`}
+                  data-nav-current={isActive}
+                  aria-current={isActive ? "page" : undefined}
                   onClick={() => {
                     chatView?.setViewMode("list");
                     workspace.setScreen("mail");
@@ -86,6 +94,8 @@ export function SidebarIconRail({ onContactView }: ContactsEntryProps) {
                   <Button
                     variant="plain"
                     className={`icon-rail-btn ${inMail && isChatMode ? "active" : ""}`}
+                    data-nav-current={inMail && isChatMode}
+                    aria-current={inMail && isChatMode ? "page" : undefined}
                     onClick={chatView.openChatInbox}
                     aria-label={t("chat.navLabel")}
                   >
@@ -100,7 +110,9 @@ export function SidebarIconRail({ onContactView }: ContactsEntryProps) {
           <Button
             variant="plain"
             aria-label={t("folders.title")}
-            className={`icon-rail-btn ${activeFolder.startsWith("imap:") ? "active" : ""}`}
+            className={`icon-rail-btn ${cloudCurrent ? "active" : ""}`}
+            data-nav-current={cloudCurrent}
+            aria-current={cloudCurrent ? "page" : undefined}
             onClick={() => workspace.setOverlay({ type: "folders" })}
           >
             <Icon name="folder" size={15} />

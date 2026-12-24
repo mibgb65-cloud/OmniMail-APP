@@ -2,10 +2,6 @@
 .topbar-update-popover {
   position: fixed;
   z-index: 1250;
-  border-radius: 14px;
-  background: var(--bg-card);
-  border: 1px solid var(--border-strong);
-  box-shadow: var(--shadow-modal);
   padding: 14px 16px;
   display: flex;
   flex-direction: column;
@@ -31,7 +27,7 @@
   flex-direction: column;
   gap: 5px;
   padding-bottom: 10px;
-  border-bottom: 1px solid var(--border-default);
+  border-bottom: 1px solid var(--border-hairline);
 }
 
 .tup-title-row {
@@ -50,21 +46,14 @@
 .tup-ver-badge {
   height: 22px;
   padding: 0 9px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   font-family: var(--font-mono);
   font-size: 11.5px;
   font-weight: 700;
   display: inline-flex;
   align-items: center;
-  background: rgba(37, 99, 235, 0.1);
-  border: 1px solid rgba(37, 99, 235, 0.28);
+  background: var(--bg-selected);
   color: var(--brand-accent);
-}
-
-[data-theme="dark"] .tup-ver-badge {
-  background: rgba(59, 130, 246, 0.18);
-  border-color: rgba(96, 165, 250, 0.36);
-  color: #93c5fd;
 }
 
 .tup-meta-strip {
@@ -108,26 +97,19 @@
   align-items: flex-start;
   gap: 7px;
   padding: 8px 10px;
-  border-radius: 9px;
+  border-radius: var(--corner-9);
   background: var(--status-success-bg);
-  border: 1px solid rgba(22, 163, 74, 0.22);
   color: var(--status-success);
   font-size: 11.5px;
   line-height: 1.45;
   flex-shrink: 0;
 }
 
-[data-theme="dark"] .tup-silent-tip {
-  background: rgba(34, 197, 94, 0.12);
-  border-color: rgba(74, 222, 128, 0.25);
-  color: #86efac;
-}
-
 .tup-progress-box {
   padding: 8px 10px;
-  border-radius: 9px;
+  border-radius: var(--corner-9);
   background: var(--bg-surface);
-  border: 1px solid var(--border-default);
+  border: 1px solid var(--border-hairline);
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -138,7 +120,6 @@
 
 .tup-progress-box[data-state="error"] {
   background: var(--status-danger-bg);
-  border-color: rgba(220, 38, 38, 0.28);
   color: var(--status-danger);
 }
 
@@ -157,15 +138,15 @@
 }
 
 .tup-progress-track {
-  height: 5px;
-  border-radius: 999px;
+  height: 4px;
+  border-radius: var(--radius-pill);
   background: var(--border-default);
   overflow: hidden;
 }
 
 .tup-progress-fill {
   height: 100%;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--brand-accent);
   transition: width 160ms linear;
 }
@@ -180,7 +161,7 @@
   justify-content: space-between;
   gap: 8px;
   padding-top: 8px;
-  border-top: 1px solid var(--border-default);
+  border-top: 1px solid var(--border-hairline);
   flex-shrink: 0;
 }
 
@@ -192,7 +173,12 @@
 }
 
 .tup-btn-ready {
-  background: var(--status-success);
-  border-color: var(--status-success);
-  color: #ffffff;
+  background: var(--brand-primary);
+  color: var(--brand-primary-ink);
+}
+.tup-btn-ready:hover:enabled {
+  background: var(--action-hover);
+}
+.tup-btn-ready:active:enabled {
+  background: var(--action-pressed);
 }

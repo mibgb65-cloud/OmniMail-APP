@@ -31,6 +31,7 @@ export function AttachmentTransferModal({
 
   return (
     <ModalShell
+      cardClassName="modal-flat-sections"
       heading={
         mode === "oversized"
           ? t("overlays.attOversizedHeading")

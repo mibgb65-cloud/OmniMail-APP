@@ -19,7 +19,7 @@ func (s *MailService) LoadOlderMessages(accountID string, folder string, limit i
 	if s.syncer == nil {
 		return syncer.LoadOlderResult{}, apperr.New(apperr.CodeInternal, "邮件同步服务尚未初始化")
 	}
-	ctx, cancel := context.WithTimeout(sess.Ctx, 45*time.Second)
+	ctx, cancel := context.WithTimeout(sess.Ctx, 5*time.Minute)
 	defer cancel()
 	return s.syncer.LoadOlderMessages(ctx, strings.TrimSpace(accountID), strings.TrimSpace(folder), limit)
 }
@@ -40,7 +40,7 @@ func (s *MailService) BackfillChatContactHistory(peerKey string, accountIDs []st
 	if len(emails) == 0 {
 		return syncer.ContactBackfillResult{}, nil
 	}
-	ctx, cancel := context.WithTimeout(sess.Ctx, 60*time.Second)
+	ctx, cancel := context.WithTimeout(sess.Ctx, 5*time.Minute)
 	defer cancel()
 	return s.syncer.BackfillContactHistory(ctx, emails, accountIDs)
 }

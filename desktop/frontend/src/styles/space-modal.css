@@ -1,0 +1,91 @@
+.space-modal {
+  --settings-indent: 0px;
+  --settings-gap: 14px;
+}
+.space-modal .modal-header {
+  border-bottom: 0;
+  padding: 20px 22px 10px;
+}
+.space-modal .modal-header .icon-btn-bordered {
+  border-color: transparent;
+  background: transparent;
+}
+.space-modal .modal-body {
+  --scroll-padding: 6px 22px 16px;
+  --scroll-gap: 14px;
+}
+.space-modal .modal-footer {
+  border-top: 0;
+  padding: 6px 22px 20px;
+}
+.space-manage-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.space-manage-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+.space-manage-row .space-option {
+  flex: 1;
+}
+.space-manage-row > .icon-btn {
+  color: var(--text-muted);
+}
+.space-modal .space-manage-row > .icon-btn:hover:enabled {
+  color: var(--status-danger);
+  background: var(--status-danger-bg);
+}
+.space-launch-choice {
+  margin-top: 8px;
+  border-top: 1px solid var(--border-hairline);
+  padding-top: 12px;
+  color: var(--text-body);
+  cursor: pointer;
+}
+.space-unlock-target {
+  gap: 10px;
+  font-weight: 550;
+}
+.space-field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+.space-modal .input {
+  min-width: 0;
+  height: 38px;
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--corner-10);
+  background: var(--bg-surface);
+  transition-property: background-color, border-color, box-shadow;
+}
+.space-modal .input:enabled:hover {
+  border-color: var(--border-default);
+}
+.space-modal .input:enabled:focus {
+  background: var(--bg-sheet);
+  border-color: var(--border-selected);
+  box-shadow: 0 0 0 2px var(--focus-ring);
+}
+.space-modal .settings-group-toggle {
+  color: var(--text-secondary);
+}
+.space-modal .settings-group-title {
+  font-size: 13px;
+  font-weight: 550;
+}
+.space-modal .settings-group-toggle:hover:enabled {
+  color: var(--text-ink);
+  background: transparent;
+}
+.space-directory .btn-secondary {
+  height: 38px;
+  color: var(--text-secondary);
+}

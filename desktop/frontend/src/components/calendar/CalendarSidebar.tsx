@@ -18,11 +18,13 @@ import {
   partitionAccountLayers,
   type CalendarLayerItem,
 } from "./calendarSources";
+import "./calendar-sidebar.css";
 
 export function CalendarSidebar({
   day,
   onDay,
   items,
+  layers,
   visible,
   hidden,
   onHidden,
@@ -32,7 +34,8 @@ export function CalendarSidebar({
 }: {
   day: Date;
   onDay: (day: Date) => void;
-  items: CalendarEvent[];
+  items?: CalendarEvent[];
+  layers?: ReturnType<typeof buildCalendarLayers>;
   visible: CalendarEvent[];
   hidden: string[];
   onHidden: (next: string[]) => void;
@@ -60,14 +63,15 @@ export function CalendarSidebar({
 
   const { accountLayers, specialLayers } = useMemo(
     () =>
+      layers ??
       buildCalendarLayers(
         workspace.accounts,
-        items,
+        items ?? [],
         lang,
         t("calendar.aiSource"),
         t("calendar.manualSource"),
       ),
-    [items, lang, t, workspace.accounts],
+    [layers, items, lang, t, workspace.accounts],
   );
 
   const { visibleAccounts, collapsedCount } = partitionAccountLayers(
@@ -108,7 +112,7 @@ export function CalendarSidebar({
   };
 
   return (
-    <aside className="panel-card cal-side">
+    <aside className="panel-card cal-side sheet-pane sheet-divider-end">
       <CalendarMiniMonth
         day={day}
         eventDaySet={eventDaySet}

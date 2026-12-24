@@ -1,9 +1,9 @@
 import { useState } from "react";
 import type { AgentToolInfo } from "../../../../../bindings/omnimail/internal/mcpserver/models";
 import { useI18n } from "../../../../i18n";
+import { Checkbox } from "../../../common/Checkbox";
 import { Input } from "../../../ui/input";
-import { Icon } from "../../../common/Icon";
-import { endpointText, scopeTitle } from "./endpointText";
+import { endpointLabel, endpointText, scopeTitle } from "./endpointText";
 import { EndpointList } from "./EndpointList";
 import { groupTools, type Access, type Audience } from "./permissions";
 
@@ -20,7 +20,9 @@ export function PermissionList({
 }) {
   const { t } = useI18n();
   const [search, setSearch] = useState("");
+  const [detailed, setDetailed] = useState(false);
   const needle = search.trim().toLowerCase();
+  const compact = searchable && !detailed;
   const groups = groupTools(tools)
     .map((group) => {
       const title = t(scopeTitle(group.scope, audience, access));
@@ -32,6 +34,7 @@ export function PermissionList({
         : group.tools.filter((tool) =>
             [
               audience === "api" ? tool.http : tool.name,
+              endpointLabel(tool.name),
               endpointText(tool.name, audience, access),
             ].some((value) => value?.toLowerCase().includes(needle)),
           );
@@ -41,15 +44,23 @@ export function PermissionList({
   return (
     <div className="access-list">
       {searchable && (
-        <div className="access-filter">
-          <Icon name="search" size={15} />
-          <Input
-            type="search"
-            value={search}
-            placeholder={t("access.search")}
-            aria-label={t("access.search")}
-            onChange={(event) => setSearch(event.target.value)}
-          />
+        <div className="access-search-row">
+          <div className="access-filter">
+            <Input
+              type="search"
+              value={search}
+              placeholder={t("access.search")}
+              aria-label={t("access.search")}
+              onChange={(event) => setSearch(event.target.value)}
+            />
+          </div>
+          <Checkbox
+            checked={detailed}
+            onChange={setDetailed}
+            ariaLabel={t("access.showDetails")}
+          >
+            {t("access.showDetails")}
+          </Checkbox>
         </div>
       )}
       {groups.length === 0 && (
@@ -61,9 +72,17 @@ export function PermissionList({
         <section className="access-group" key={group.scope}>
           <div className="access-group-header">
             <strong>{group.title}</strong>
-            <code className="selectable">{group.scope}</code>
+            {(!compact || (needle && group.scope.includes(needle))) && (
+              <code className="selectable">{group.scope}</code>
+            )}
           </div>
-          <EndpointList group={group} audience={audience} access={access} />
+          <EndpointList
+            group={group}
+            audience={audience}
+            access={access}
+            compact={compact}
+            search={needle}
+          />
         </section>
       ))}
     </div>

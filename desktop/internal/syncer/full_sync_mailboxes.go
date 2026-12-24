@@ -42,7 +42,7 @@ func pickNextFullSyncMailbox(ctx context.Context, db *sql.DB, id string, junk bo
 }
 
 func (m *Manager) runFullSyncStep(ctx context.Context, sess *profilemgr.Session, mb backfillMailboxRow,
-	cli **imapclient.Client, report func(backfillStep)) error {
+	cli **imapclient.Client, download *imapDownload, report func(backfillStep)) error {
 	unlock, err := m.lockBackfill(ctx, mb.ID)
 	if err != nil {
 		return err
@@ -76,6 +76,6 @@ func (m *Manager) runFullSyncStep(ctx context.Context, sess *profilemgr.Session,
 			return err
 		}
 	}
-	*cli, err = backfillMailboxIMAPWithClient(ctx, *cli, reconnect, sess, hooks, acc, mb, fullSyncBatchLimit, report)
+	*cli, err = backfillMailboxIMAPWithClient(ctx, *cli, reconnect, sess, hooks, acc, mb, fullSyncBatchLimit, download, report)
 	return err
 }

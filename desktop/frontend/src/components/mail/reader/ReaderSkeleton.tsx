@@ -27,7 +27,7 @@ export function ReaderSkeleton() {
 
       <div className="reader-skeleton-content" aria-hidden="true">
         <div className="reader-skeleton-subject">
-          <Skeleton style={{ width: "62%", height: 20, borderRadius: 6 }} />
+          <Skeleton style={{ width: "62%", height: 22, borderRadius: 6 }} />
           <Skeleton style={{ width: 68, height: 18, borderRadius: 999 }} />
         </div>
 
@@ -71,7 +71,7 @@ export function ReaderEmptyOrSkeleton({
 
   return (
     <section
-      className="panel-card mail-reader-pane"
+      className="panel-card mail-reader-pane sheet-pane mail-reading-sheet"
       aria-label={t("reader.ariaPane")}
     >
       {phase === "no-accounts" ? (

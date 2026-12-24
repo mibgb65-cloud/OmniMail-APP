@@ -38,6 +38,7 @@ export const INITIAL_SETTINGS: AppSettings = {
   translationEnabled: true,
   translationProvider: "bilibili",
   translationEndpoint: "https://api.bilibili.com/x/intl/translate/v2",
+  translationLibreEndpoint: "http://127.0.0.1:5000/translate",
   translationTimeoutSec: 8,
   aiAutoSummarizeOnOpen: false,
   aiRequireConfirmEachTime: true,

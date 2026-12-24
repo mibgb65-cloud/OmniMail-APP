@@ -29,6 +29,7 @@ export function LegalDocModal({
 
   return (
     <ModalShell
+      cardClassName="modal-flat-sections"
       heading={`OmniMail ${data.title}`}
       badge={<Badge variant="accent">{data.badge}</Badge>}
       subtitle={data.updatedAt}

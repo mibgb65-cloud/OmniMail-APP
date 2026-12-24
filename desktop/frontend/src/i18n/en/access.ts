@@ -8,21 +8,18 @@ export const access = {
   internalMode: "Run mode",
   externalStatus: "External service · {status}",
   omniSidebar:
-    "Ask first prompts before reading other data, making changes or sending mail. Automatic performs these actions directly. Both modes require confirmation in Settings to create or edit automations.",
+    "Manual mode asks before accessing other data, editing or sending. Automatic mode can perform those actions directly. Automation changes still require confirmation.",
   omniBackground:
     "Can read the triggering email, ask for missing details and preview a reply. Tasks pause when they need your input.",
-  cliEngines: "Local agents connected through MCP",
+  cliEngines: "Local MCP agents",
   internalInfo:
-    "Built-in MCP sessions get temporary access to all accounts in the unlocked workspace. Access ends with the turn or when you lock or switch workspaces. These tools remain available while external access is paused.",
+    "Temporary access to all accounts ends with the task or when you lock or switch workspaces.",
   backgroundInfo:
-    "Background tasks can read data, organize messages, set reply reminders, create and edit drafts, update events and to-dos, and request sending. Navigation, highlighting, opening the composer, draft deletion, cancellation, proposing new or edited automations, and changing workspace rules or settings require an interactive session.",
-  internalPolicy: "Approval for every send · Verification codes masked",
-  directory: "Available permissions",
-  directoryHint:
-    "Review what you can grant here. Each key above shows its own access.",
-  protocol: "Protocol",
+    "Only sidebar sessions can control the interface or change settings.",
+  internalPolicy: "Each send requires approval. Verification codes are masked.",
   scopeCount: "{count, plural, one {# permission} other {# permissions}}",
   toolCount: "{count, plural, one {# endpoint} other {# endpoints}}",
+  showDetails: "Show details",
   details: "Show endpoints and actions",
   preview: "Selected access",
   search: "Search permissions, endpoints or actions",
@@ -53,8 +50,6 @@ export const access = {
   apiAccounts: "List authorized accounts, providers and sending modes.",
   attachmentExternal:
     "Download and read documents, inline images and original files in chunks. Sensitive attachments stay protected even when verification codes are visible.",
-  apiHint:
-    "The HTTP API is read-only. Use a separate API key. Verification codes are masked.",
   ui: "Workspace context and controls",
   business: "Read workspace business data",
   internalBody: "Read threads and individual messages",
@@ -89,14 +84,14 @@ export const access = {
   restoreQuick: "Restore defaults",
   quickOtp: "Read verification and password-reset codes",
   otpDetail:
-    "Allows access to verification and password-reset codes. High-risk phishing, private keys, spam and trash remain protected.",
+    "High-risk phishing, private keys, spam and trash remain protected.",
   workspaceRead:
     "Read the current screen, selected contact and date. Also see the subject and sender of eligible selected mail.",
   calendarExternal:
     "Read events, attendees, meeting links and conflicts for authorized accounts, up to 62 days per query.",
   automationDetail:
     "Propose a schedule or mail trigger. Once you enable it in Settings → Automations, the built-in agent runs it with background permissions.",
-  externalPaused: "External access is offline. Saved grants are shown below.",
+  externalPaused: "Saved permissions take effect when the service resumes.",
   permManageMail: "Organize mail, labels, and reminders",
   permManageSettings: "Manage rules, contacts, and workspace settings",
 } satisfies typeof zhAccess;

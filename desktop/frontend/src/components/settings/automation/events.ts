@@ -1,6 +1,6 @@
 import { t } from "../../../i18n";
 import { categories, events, type EventName } from "./eventCatalog";
-export { categories, events, icons, type Category } from "./eventCatalog";
+export { categories, events, type Category } from "./eventCatalog";
 import type { Workflow } from "../../../../bindings/omnimail/internal/automation/models";
 
 export function category(event: string) {

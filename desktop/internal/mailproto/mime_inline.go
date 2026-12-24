@@ -2,6 +2,7 @@ package mailproto
 
 import (
 	"bytes"
+	"io"
 	"mime"
 	"path/filepath"
 	"strings"
@@ -21,7 +22,7 @@ func BuildArchivedMIME(header mail.Header, content BuildMessageInput) ([]byte, e
 
 // writeMimeBodyHierarchy 按需拼装标准 MIME 层次：
 // 纯文本 → text/plain；富文本 → multipart/alternative；带内嵌图 → multipart/related；混普通附件 → 最外层 multipart/mixed。
-func writeMimeBodyHierarchy(buf *bytes.Buffer, baseHdr mail.Header, in BuildMessageInput, files []BuiltAttachment) error {
+func writeMimeBodyHierarchy(buf io.Writer, baseHdr mail.Header, in BuildMessageInput, files []BuiltAttachment) error {
 	rewrittenHTML, usedInline := rewriteInlineImageSources(in.BodyHTML, in.InlineImages)
 	hasHTML := strings.TrimSpace(rewrittenHTML) != ""
 	hasCal := strings.TrimSpace(in.CalendarICS) != ""

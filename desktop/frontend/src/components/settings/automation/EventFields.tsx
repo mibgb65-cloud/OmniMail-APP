@@ -2,7 +2,6 @@ import { Label } from "../../ui/label";
 import { useI18n } from "../../../i18n";
 import { useApp } from "../../../state/AppContext";
 import { CustomSelect } from "../../common/CustomSelect";
-import { Icon } from "../../common/Icon";
 import { Input } from "../../ui/input";
 import { SettingDescription } from "../SettingDescription";
 import { useOptions, withPlaceholder } from "../../conditions/options";
@@ -12,7 +11,6 @@ import {
   category,
   events,
   eventName,
-  icons,
   targets,
   counted,
   intervals,
@@ -70,7 +68,6 @@ export function EventFields({
             options={categories.map((value) => ({
               value,
               label: t(`workflow.${value}`),
-              icon: <Icon name={icons[value]} size={15} />,
             }))}
             onChange={(next) => {
               if (group !== next) select(events[next as Category][0]);

@@ -70,7 +70,6 @@ it.each(["ERR_CONN_FAILED", "ERR_PROXY_UNREACHABLE"])(
             ],
           }}
           onCopyLink={() => {}}
-          onSwitchAppPassword={() => {}}
           onOpenOAuthSettings={() => {}}
           onConfigureProxy={() => leaveTo(proxySettingsOverlay)}
         />,

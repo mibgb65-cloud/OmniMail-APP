@@ -4,7 +4,6 @@ import { profileApi } from "../../../services/backendClient";
 import { useApp } from "../../../state/AppContext";
 import { FadeTextarea } from "../../common/scroll-fade/FadeTextarea";
 import { Button } from "../../ui/button";
-import { Icon } from "../../common/Icon";
 
 export function AiPersonalMemory() {
   const { t } = useI18n();
@@ -44,8 +43,8 @@ export function AiPersonalMemory() {
   };
   return (
     <section className="settings-card ai-memory-editor" aria-label={title}>
-      <div>
-        <strong className="settings-section-title">{title}</strong>
+      <div className="settings-section-head">
+        <h3 className="settings-section-title">{title}</h3>
         <div className="settings-field-description text-xs">
           {t("settings.aiMemoryHint")}
         </div>
@@ -81,10 +80,6 @@ export function AiPersonalMemory() {
             {t(saving ? "settings.aiSaveConfigLoading" : "common.save")}
           </Button>
         </div>
-      </div>
-      <div className="ai-settings-note">
-        <Icon name="lock" size={15} />
-        {t("settings.aiMemoryScope")}
       </div>
     </section>
   );

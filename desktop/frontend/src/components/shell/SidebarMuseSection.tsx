@@ -36,6 +36,8 @@ export function SidebarMuseSection({
           <Button
             variant="plain"
             className={`account-row muse-sidebar-row ${active ? "active" : ""}`}
+            data-nav-current={active}
+            aria-current={active ? "page" : undefined}
             aria-pressed={active}
             aria-label={t("muse.sidebarEntryAria", { name: displayName })}
             onClick={() => {

@@ -1,4 +1,7 @@
 export const fullSync = {
+  downloaded: "已下载 {size}",
+  liveBatch: "本批 {done}/{total} 封",
+  liveBatches: "{count} 批共 {done}/{total} 封",
   last365Days: "最近 1 年",
   allHistoryOption: "全部历史邮件",
   cardTitle: "同步历史邮件",
@@ -23,6 +26,7 @@ export const fullSync = {
     "正在重试同步“{folder}”（{error}）· 本次已同步 {fetched} 封",
   statusPaused: "已暂停 · 此邮箱 {local} / {remote} 封",
   statusCompleted: "已同步可获取的历史邮件，此邮箱共 {local} 封",
+  statusPendingBodies: "已同步 {local} 封，另有 {count} 封将在后台重试",
   folderInbox: "收件箱",
   folderSent: "已发送",
   folderArchive: "归档",

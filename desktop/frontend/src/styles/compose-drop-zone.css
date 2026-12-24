@@ -9,10 +9,10 @@
   left: 0;
   z-index: 60;
   width: 300px;
-  background: var(--bg-card);
-  border: 1px solid var(--border-default);
-  border-radius: var(--corner-10);
-  box-shadow: var(--shadow-modal);
+  background: var(--bg-popover);
+  border: 1px solid var(--border-popover);
+  border-radius: var(--radius-popover);
+  box-shadow: var(--shadow-popover);
   padding: 10px 12px;
 }
 
@@ -62,9 +62,9 @@
   inset: 10px;
   z-index: 70;
   border-radius: var(--corner-12);
-  border: 2px dashed var(--brand-accent);
+  border: 2px dashed var(--focus-stroke);
   background: color-mix(in srgb, var(--bg-card) 88%, var(--brand-accent) 12%);
-  backdrop-filter: blur(4px);
+  backdrop-filter: blur(var(--overlay-blur));
   display: flex;
   align-items: center;
   justify-content: center;
@@ -105,7 +105,7 @@
 
 .compose-att-bar {
   padding: 8px 20px;
-  border-top: 1px solid var(--border-default);
+  border-top: 1px solid var(--border-hairline);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -129,17 +129,17 @@
   padding: 2px 8px;
   border-radius: 999px;
   background: var(--bg-surface);
-  border: 1px solid var(--border-default);
+  border: 1px solid var(--border-hairline);
 }
 
 .compose-att-quota.warn {
   color: var(--status-warning, #d97706);
-  border-color: var(--status-warning, #d97706);
+  border-color: color-mix(in srgb, var(--status-warning) 35%, transparent);
   background: rgba(217, 119, 6, 0.1);
 }
 
 .compose-att-quota.over {
   color: var(--status-danger);
-  border-color: var(--status-danger);
+  border-color: color-mix(in srgb, var(--status-danger) 35%, transparent);
   background: var(--status-danger-bg);
 }

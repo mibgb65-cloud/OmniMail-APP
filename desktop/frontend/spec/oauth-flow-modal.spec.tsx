@@ -98,7 +98,7 @@ it("收到 oauth-progress 立即自动关闭弹窗缩小至 testing 浮卡，成
   });
 
   expect(latestSnap().overlay).toEqual({ type: "none" });
-  expect(latestSnap().screen).toBe("mail");
+  expect(latestSnap().screen).toBe("onboarding");
   expect(cancelOAuthMock).not.toHaveBeenCalled();
   expect(latestSnap().store.tasks).toHaveLength(1);
   const testingTask = latestSnap().store.tasks[0]!;

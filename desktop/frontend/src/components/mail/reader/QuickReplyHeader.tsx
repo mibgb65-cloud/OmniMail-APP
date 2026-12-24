@@ -37,6 +37,7 @@ export function QuickReplyHeader({
   const measureHostRef = useRef<HTMLDivElement | null>(null);
   const identity = resolveQuickReplyIdentity(account, lang);
   const provider = account?.provider ?? fallbackProvider;
+  const providerIcon = <ProviderIcon provider={provider} size={16} />;
   const headerTitle = t("reader.quickReplyOpenHeader", { sender: senderName });
 
   const stage = useQuickReplyPillLayout(
@@ -64,7 +65,7 @@ export function QuickReplyHeader({
               data-stage={stage}
               aria-label={identity.tooltipText}
             >
-              <ProviderIcon provider={provider} size={15} bare />
+              {providerIcon}
               {!hidePrefix && (
                 <span className="quick-reply-pill-prefix">
                   {identity.prefixText}
@@ -101,13 +102,13 @@ export function QuickReplyHeader({
           <span style={titleStyle}>{headerTitle}</span>
         </span>
         <Badge data-measure="full" className="quick-reply-lock-pill">
-          <ProviderIcon provider={provider} size={15} bare />
+          {providerIcon}
           <span className="quick-reply-pill-prefix">{identity.prefixText}</span>
           <span className="quick-reply-pill-email">{identity.coreEmail}</span>
           <Icon name="lock" size={11} />
         </Badge>
         <Badge data-measure="email" className="quick-reply-lock-pill">
-          <ProviderIcon provider={provider} size={15} bare />
+          {providerIcon}
           <span className="quick-reply-pill-email">{identity.coreEmail}</span>
           <Icon name="lock" size={11} />
         </Badge>

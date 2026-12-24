@@ -31,7 +31,7 @@
 .cal-fields input:not([type="checkbox"]),
 .cal-fields textarea {
   color: var(--text-ink);
-  border: 1px solid var(--border-strong);
+  border: 1px solid var(--border-control);
   background: var(--bg-card);
   border-radius: var(--corner-10);
   padding: 8px 11px;
@@ -50,16 +50,12 @@
 }
 .cal-fields input:not([type="checkbox"]):hover,
 .cal-fields textarea:hover {
-  border-color: color-mix(
-    in srgb,
-    var(--brand-accent) 52%,
-    var(--border-strong)
-  );
+  border-color: var(--border-strong);
 }
 .cal-fields input:not([type="checkbox"]):focus,
 .cal-fields textarea:focus {
-  border-color: var(--brand-accent);
-  box-shadow: 0 0 0 3px var(--focus-ring);
+  border-color: var(--border-selected);
+  box-shadow: 0 0 0 2px var(--focus-ring);
 }
 .cal-fields .cal-title-input {
   height: 38px;
@@ -97,10 +93,10 @@
   padding: 11px 12px;
   border-radius: var(--corner-12);
   background: var(--bg-surface);
-  border: 1px solid var(--border-default);
 }
 .cal-suggestion .cal-schedule-box {
-  background: color-mix(in srgb, var(--bg-card) 74%, transparent);
+  padding: 0;
+  background: transparent;
 }
 .cal-schedule-head,
 .cal-schedule-meta {
@@ -129,9 +125,6 @@
   gap: 4px;
   height: 23px;
   padding: 0 8px;
-  border-radius: 999px;
-  background: var(--bg-card);
-  border: 1px solid var(--border-default);
   font: 500 11px var(--font-mono);
   color: var(--text-secondary);
 }
@@ -146,7 +139,7 @@
   gap: 7px;
   flex-wrap: wrap;
   padding-top: 7px;
-  border-top: 1px dashed var(--border-default);
+  border-top: 1px solid var(--border-hairline);
 }
 .cal-duration-caption {
   font-size: 11px;
@@ -154,28 +147,14 @@
   color: var(--text-muted);
 }
 .cal-duration-chips {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
   flex-wrap: wrap;
 }
-.cal-duration-chip {
-  height: 23px;
-  padding: 0 8px;
-  border-radius: 999px;
-  border: 1px solid var(--border-default);
-  background: var(--bg-card);
-  font-size: 11px;
-  font-weight: 500;
-  color: var(--text-secondary);
-}
 .cal-duration-chip:hover {
-  background: var(--bg-subtle);
   color: var(--text-ink);
 }
-.cal-duration-chip[aria-pressed="true"] {
-  background: var(--cal-event-accepted);
-  border-color: var(--cal-event-accepted-border);
-  color: var(--cal-event-accepted-ink);
-  font-weight: 600;
+@container (max-width: 420px) {
+  .cal-schedule-pickers,
+  .cal-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }

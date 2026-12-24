@@ -8,6 +8,7 @@ import { Icon } from "../common/Icon";
 import { Tooltip } from "../common/Tooltip";
 import { TopBarAgentToggle } from "./TopBarAgentControls";
 import { TopBarImportChip } from "./TopBarImportChip";
+import { TopBarSendProgress } from "./TopBarSendProgress";
 import { TopBarSyncChip } from "./TopBarSyncChip";
 import { TopBarUpdateChip } from "./TopBarUpdateChip";
 import { TopBarSearch } from "./TopBarSearch";
@@ -60,13 +61,14 @@ export function TopBar({ sidebar }: TopBarProps) {
         </Tooltip>
         <Button
           variant="plain"
-          className="topbar-brand-btn"
+          className="topbar-brand-btn topbar-pill"
           onClick={() => workspace.setScreen("mail")}
           aria-label={t("topbar.backToInbox")}
         >
-          <BrandLogo size={28} showWordmark />
+          <BrandLogo size={30} planeOnly />
         </Button>
 
+        <TopBarSendProgress />
         <TopBarSyncChip />
         <TopBarImportChip />
         {!isCompact && <CalendarCountdown />}

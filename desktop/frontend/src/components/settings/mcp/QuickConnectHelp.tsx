@@ -1,23 +1,23 @@
 import { useI18n } from "../../../i18n";
 import { useApp } from "../../../state/AppContext";
 import { Button } from "../../ui/button";
-import { Icon } from "../../common/Icon";
 import { SettingDescription } from "../SettingDescription";
 import type { McpSettingsSection } from "../settingsTopics";
 
 export function QuickConnectHelp({
   onNavigate,
 }: {
-  onNavigate: (id: McpSettingsSection) => void;
+  onNavigate?: (id: McpSettingsSection) => void;
 }) {
   const { t } = useI18n();
   const { mcpStore } = useApp();
   return (
     <section className="settings-card">
-      <div className="settings-row">
+      <div className="settings-row settings-section-head">
         <SettingDescription
+          section
           heading={t("mcp.otherSetup")}
-          desc={t("mcp.otherSetupHint")}
+          desc={t("mcp.keyHelp")}
         />
         <div className="settings-actions">
           <Button
@@ -25,7 +25,6 @@ export function QuickConnectHelp({
             size="sm"
             onClick={() => mcpStore.setKeyModalMode({ open: true })}
           >
-            <Icon name="plus" size={15} />
             {t("codexUi.createMcpKey")}
           </Button>
           <Button
@@ -35,17 +34,21 @@ export function QuickConnectHelp({
               mcpStore.setKeyModalMode({ open: true, transport: "api" })
             }
           >
-            <Icon name="plus" size={15} />
             {t("codexUi.createApiKey")}
           </Button>
         </div>
       </div>
       <div className="settings-row">
         <span className="text-xs text-muted">{t("mcp.privacyNote")}</span>
-        <Button variant="ghost" size="sm" onClick={() => onNavigate("service")}>
-          {t("mcp.manageService")}
-          <Icon name="arrowRight" size={14} />
-        </Button>
+        {onNavigate && (
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => onNavigate("service")}
+          >
+            {t("mcp.manageService")}
+          </Button>
+        )}
       </div>
     </section>
   );

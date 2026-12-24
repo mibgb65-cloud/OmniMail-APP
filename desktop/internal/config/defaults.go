@@ -35,6 +35,7 @@ func DefaultAppSettings() AppSettings {
 		TranslationEnabled:            true,
 		TranslationProvider:           TranslationProviderFree,
 		TranslationEndpoint:           DefaultTranslationEndpoint,
+		TranslationLibreEndpoint:      DefaultLibreEndpoint,
 		TranslationTimeoutSec:         DefaultTranslationTimeoutSec,
 		AiAutoSummarizeOnOpen:         false,
 		AiRequireConfirmEachTime:      true,
@@ -127,20 +128,7 @@ func ApplySettingsPatch(cur AppSettings, p AppSettingsPatch) AppSettings {
 	if p.AiEnabled != nil {
 		out.AiEnabled = *p.AiEnabled
 	}
-	if p.TranslationEnabled != nil {
-		out.TranslationEnabled = *p.TranslationEnabled
-	}
-	if p.TranslationProvider != nil {
-		out.TranslationProvider = *p.TranslationProvider
-	}
-	if p.TranslationEndpoint != nil {
-		if endpoint, err := NormalizeTranslationEndpoint(*p.TranslationEndpoint); err == nil {
-			out.TranslationEndpoint = endpoint
-		}
-	}
-	if p.TranslationTimeoutSec != nil {
-		out.TranslationTimeoutSec = *p.TranslationTimeoutSec
-	}
+	applyTranslationPatch(&out, p)
 	if p.AiAutoSummarizeOnOpen != nil {
 		out.AiAutoSummarizeOnOpen = *p.AiAutoSummarizeOnOpen
 	}

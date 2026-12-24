@@ -83,6 +83,7 @@ func syncSingleMailboxWithOptions(
 		prevLastUID, prevOldestUID = 0, 0
 	}
 	opts.ExpectedUIDValidity = &validity
+	opts.mailboxID = mbID
 	if opts.bodyFailures == nil {
 		opts.bodyFailures = &imapBodyFailures{}
 	}
@@ -123,7 +124,7 @@ func syncSingleMailboxWithOptions(
 		if shouldSkipIncrementalDiscovery(prevLastUID, sel.UIDNext) {
 			return nil, cli, nil
 		}
-		targetUIDs, cli, err = discoverIncrementalUIDs(cli, mb.RemoteName, prevLastUID, opts)
+		targetUIDs, cli, err = discoverIncrementalUIDs(cli, mb.RemoteName, prevLastUID, sel.UIDNext, &opts)
 		if err != nil {
 			return nil, cli, err
 		}

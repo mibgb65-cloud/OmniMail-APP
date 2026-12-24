@@ -22,17 +22,19 @@ export function TodoFilters({ total, done, filter, onChange }: Props) {
       role="group"
       aria-label={t("calendar.todoNav")}
     >
-      {filters.map(([key, label, count]) => (
-        <Button
-          key={key}
-          variant="plain"
-          aria-pressed={key === filter}
-          onClick={() => onChange(key)}
-        >
-          {label}
-          <span>{count}</span>
-        </Button>
-      ))}
+      <div className="segmented">
+        {filters.map(([key, label, count]) => (
+          <Button
+            key={key}
+            variant="plain"
+            aria-pressed={key === filter}
+            onClick={() => onChange(key)}
+          >
+            {label}
+            <span>{count}</span>
+          </Button>
+        ))}
+      </div>
       {total > 0 && (
         <div className="todo-progress">
           <progress

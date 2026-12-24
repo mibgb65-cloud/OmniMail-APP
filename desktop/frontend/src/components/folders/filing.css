@@ -38,7 +38,7 @@
 .filing-choice:hover,
 .filing-add:hover {
   color: var(--brand-accent);
-  background: var(--bg-selected);
+  background: var(--control-hover);
 }
 .filing-choice svg,
 .filing-add svg {
@@ -69,7 +69,7 @@
   flex-shrink: 0;
 }
 .filing-separator {
-  border-top: 1px solid var(--border-default);
+  border-top: 1px solid var(--border-hairline);
   margin: 7px 0;
 }
 .filing-controls {
@@ -106,7 +106,13 @@
   color: var(--text-body);
   overflow-wrap: anywhere;
 }
+.filing-summary strong {
+  color: var(--text-secondary);
+  margin-inline-end: 6px;
+}
 .filing-review {
+  padding-top: 10px;
+  border-top: 1px solid var(--border-hairline);
   scroll-margin-block: 44px;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -114,7 +120,10 @@
   min-width: 0;
 }
 .filing-review .settings-card {
-  background: var(--bg-subtle);
+  background: var(--bg-surface);
+  border: 0;
+  box-shadow: none;
+  padding: 10px 12px;
   min-width: 0;
 }
 .filing-review .truncate {

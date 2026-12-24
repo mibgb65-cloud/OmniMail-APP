@@ -1,7 +1,6 @@
 import { useI18n } from "../../../i18n";
 import { resolveSidebarAccountTitle } from "../../../utils/accountDisplay";
 import { Checkbox } from "../../common/Checkbox";
-import { ProviderIcon } from "../../common/ProviderIcon";
 import type { McpKeyAccount } from "./McpKeyAccountFields";
 import "./mcpKeyAccountPicker.css";
 
@@ -21,7 +20,7 @@ export function McpAccountGrid({
   return (
     <div className="mcp-accounts-grid">
       {accounts.map((account) => {
-        const { id, email, provider } = account;
+        const { id, email } = account;
         const checked = selectedIds.has(id);
         const title = resolveSidebarAccountTitle(account, lang);
         return (
@@ -43,9 +42,6 @@ export function McpAccountGrid({
               }
             >
               <span className="mcp-account-label" title={email}>
-                <span className="mcp-account-icon" aria-hidden="true">
-                  <ProviderIcon provider={provider} size={20} />
-                </span>
                 <span className="mcp-account-text">
                   {title !== email && (
                     <strong className="truncate">{title}</strong>

@@ -105,7 +105,7 @@
   max-height: min(310px, 43vh);
   background: var(--bg-popover);
   border: 1px solid var(--border-popover);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-popover);
   box-shadow: var(--shadow-popover);
   padding: 5px;
 }
@@ -116,7 +116,7 @@
 }
 .agent-reference-list button {
   display: grid;
-  grid-template-columns: 18px 1fr auto;
+  grid-template-columns: 18px minmax(0, 1fr) auto;
   align-items: center;
   gap: 9px;
   text-align: start;
@@ -129,8 +129,11 @@
   border: 0;
   color: var(--text-body);
 }
-.agent-reference-list button[aria-selected="true"],
-.agent-reference-list button:hover {
+.agent-reference-list button[aria-selected="true"] {
+  background: var(--list-selected-bg);
+  color: var(--list-selected-fg);
+}
+.agent-reference-list button:hover:not([aria-selected="true"]) {
   background: var(--bg-popover-hover);
   color: var(--text-ink);
 }

@@ -1,7 +1,9 @@
+@import "../shared-surfaces.css";
 @import "../custom-controls.css";
 @import "../tooltip.css";
 @import "../datetime-picker.css";
 @import "../layout.css";
+@import "../workspace-sheet.css";
 @import "../workspace-drawers.css";
 @import "../topbar.css";
 @import "../topbar-update.css";
@@ -10,6 +12,7 @@
 @import "../sync-status-popover-cards.css";
 @import "../sync-status-popover-healthy.css";
 @import "../full-sync.css";
+@import "../mail-transfer.css";
 @import "../mail-import.css";
 @import "../sidebar.css";
 @import "../../components/folders/folders.css";

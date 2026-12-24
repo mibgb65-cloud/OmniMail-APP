@@ -3,7 +3,6 @@ package syncer
 import (
 	"database/sql"
 	"errors"
-	"fmt"
 
 	"github.com/emersion/go-imap/v2"
 
@@ -113,10 +112,12 @@ func applyOrdinaryBodyBudget(db *sql.DB, opts syncMailboxOptions, account string
 			}
 			continue
 		}
+		if _, err := recordBodyFailure(db, opts, opts.mailboxID, uid, maxIMAPBodyFailureCycles); err != nil {
+			return err
+		}
 		confirmed[uid] = true
 		s.highestSkipped = max(s.highestSkipped, uint32(uid))
-		AppendSyncLog(db, opts.ProfileDir, account, "IMAP", "warn", "message-fetch-skip", 0,
-			fmt.Sprintf("UID=%d 连续 %d 轮确认单信正文不可用，普通同步已跳过该邮件", uid, maxIMAPBodyFailureCycles), "")
+		logPendingBody(db, opts, account, uid)
 	}
 	return firstErr
 }

@@ -1,6 +1,5 @@
 import { McpClientDetails } from "./McpClientDetails";
 import { GrantedAccess } from "./catalog/GrantedAccess";
-import { Icon } from "../../common/Icon";
 import { ConnectionActions } from "./LocalConnectionActions";
 import { Button } from "../../ui/button";
 import { useEffect, useState } from "react";
@@ -31,25 +30,23 @@ export function McpClientsCard() {
   }, []);
   return (
     <div className="settings-card mcp-clients-card">
-      <div className="settings-row">
+      <div className="settings-row settings-section-head">
         <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
-          <strong className="settings-section-title">
+          <h3 className="settings-section-title">
             {t("mcp.clientsSectionTitle")}
-          </strong>
-          <span className="mcp-mono-pill">
-            {t("mcp.clientsCountBadge", { count: mcpStore.keys.length })}
-          </span>
+          </h3>
+          {mcpStore.keys.length > 0 && (
+            <span className="mcp-mono-pill">{mcpStore.keys.length}</span>
+          )}
         </div>
         <Button
           size="sm"
           onClick={() => mcpStore.setKeyModalMode({ open: true })}
         >
-          <Icon name="plus" size={15} />
           {t("mcp.newKeyPrimaryBtn")}
         </Button>
       </div>
 
-      <span className="text-xs text-muted">{t("mcp.keyHelp")}</span>
       {!mcpStore.status.running && mcpStore.keys.length > 0 && (
         <span className="access-note">{t("access.externalPaused")}</span>
       )}

@@ -22,12 +22,8 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 2px 9px;
-  border-radius: var(--radius-pill);
   font-size: 11px;
   font-weight: 600;
-  border: 1px solid var(--border-default);
-  background: var(--bg-subtle);
   color: var(--text-secondary);
 }
 .mcp-status-dot {
@@ -37,18 +33,12 @@
   background: currentColor;
 }
 .mcp-status-badge[data-tone="running"] {
-  background: var(--status-success-bg);
-  border-color: rgba(21, 128, 61, 0.25);
   color: var(--status-success);
 }
 .mcp-status-badge[data-tone="paused"] {
-  background: var(--status-warning-bg);
-  border-color: rgba(180, 83, 9, 0.28);
   color: var(--status-warning);
 }
 .mcp-status-badge[data-tone="conflict"] {
-  background: var(--status-danger-bg);
-  border-color: rgba(220, 38, 38, 0.28);
   color: var(--status-danger);
 }
 
@@ -66,8 +56,8 @@
   flex-wrap: wrap;
 }
 .mcp-endpoint-pill {
-  background: var(--bg-card);
-  border: 1px solid var(--border-default);
+  background: var(--bg-surface);
+  overflow-wrap: anywhere;
   padding: 4px 6px 4px 12px;
   border-radius: var(--radius-sm);
   justify-content: space-between;

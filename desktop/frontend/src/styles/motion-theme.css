@@ -43,7 +43,7 @@
   animation: omni-toast-countdown var(--toast-dur, 6000ms) linear forwards;
 }
 
-.toast-item:hover .toast-progress-bar {
+.toast-item:not([data-send-window]):hover .toast-progress-bar {
   animation-play-state: paused;
 }
 
@@ -100,7 +100,7 @@ html[data-vt-switching="true"] *::after {
 html[data-theme-sync="true"],
 html[data-theme-sync="true"] .app-shell,
 html[data-theme-sync="true"] .topbar,
-html[data-theme-sync="true"] .left-sidebar,
+html[data-theme-sync="true"] .sidebar-pane,
 html[data-theme-sync="true"] .panel-card,
 html[data-theme-sync="true"] .modal-card,
 html[data-theme-sync="true"] .settings-card,
@@ -115,6 +115,10 @@ html[data-theme-sync="true"] .btn {
 
 /* 无障碍降级：移除所有 translate / scale / rotate 位移缩放，统一 100ms 纯 opacity */
 @media (prefers-reduced-motion: reduce) {
+  html[data-platform="darwin"] .topbar,
+  html[data-platform="darwin"] .onboarding-page .window-drag-region {
+    transition: none;
+  }
   /* 主视图切换在降级模式下只保留纯淡入淡出，去掉横向位移与缩放 */
   .route-main-stage[data-dir="fwd"],
   .route-main-stage[data-dir="back"] {

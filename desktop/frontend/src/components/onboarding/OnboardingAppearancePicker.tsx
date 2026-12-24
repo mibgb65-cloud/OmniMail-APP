@@ -1,7 +1,7 @@
 import { useI18n, type TranslationKey } from "../../i18n";
 import { useApp } from "../../state/AppContext";
 import type { LanguageCode, ThemePreference } from "../../types/settings";
-import { Icon } from "../common/Icon";
+import { ThemePreviewArt } from "./ThemePreviewArt";
 import { Button } from "../ui/button";
 
 const THEME_OPTIONS: ReadonlyArray<{
@@ -20,42 +20,6 @@ const LANGUAGE_OPTIONS: ReadonlyArray<{
   { value: "zh-CN", label: "简体中文" },
   { value: "en-US", label: "English" },
 ];
-
-function MiniWindowArt({ variant }: { variant: "light" | "dark" }) {
-  return (
-    <span className={`ob-mini-win is-${variant}`} aria-hidden="true">
-      <span className="ob-mini-bar">
-        <span className="ob-mini-brand" />
-        <span className="ob-mini-search" />
-      </span>
-      <span className="ob-mini-body">
-        <span className="ob-mini-sidebar">
-          <span className="ob-mini-nav is-active" />
-          <span className="ob-mini-nav" />
-          <span className="ob-mini-nav is-short" />
-        </span>
-        <span className="ob-mini-list">
-          <span className="ob-mini-mail is-unread">
-            <span className="ob-mini-dot" />
-            <span className="ob-mini-line" />
-          </span>
-          <span className="ob-mini-mail">
-            <span className="ob-mini-line" />
-          </span>
-          <span className="ob-mini-mail">
-            <span className="ob-mini-line is-short" />
-          </span>
-        </span>
-        <span className="ob-mini-reader">
-          <span className="ob-mini-heading" />
-          <span className="ob-mini-para" />
-          <span className="ob-mini-para is-mid" />
-          <span className="ob-mini-para is-short" />
-        </span>
-      </span>
-    </span>
-  );
-}
 
 export function OnboardingAppearancePicker() {
   const { workspace } = useApp();
@@ -86,24 +50,7 @@ export function OnboardingAppearancePicker() {
                   workspace.updateSettings({ themePreference: opt.value })
                 }
               >
-                <span className="ob-theme-frame">
-                  {opt.value === "system" ? (
-                    <span className="ob-theme-split" aria-hidden="true">
-                      <MiniWindowArt variant="light" />
-                      <span className="ob-theme-split-dark">
-                        <MiniWindowArt variant="dark" />
-                      </span>
-                      <span className="ob-theme-split-seam" />
-                    </span>
-                  ) : (
-                    <MiniWindowArt variant={opt.value} />
-                  )}
-                  {active && (
-                    <span className="ob-theme-check" aria-hidden="true">
-                      <Icon name="check" size={11} />
-                    </span>
-                  )}
-                </span>
+                <ThemePreviewArt theme={opt.value} active={active} />
                 <span className="ob-theme-name">{t(opt.labelKey)}</span>
               </Button>
             );

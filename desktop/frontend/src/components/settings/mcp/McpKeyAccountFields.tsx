@@ -4,7 +4,6 @@ import { useRef, useState } from "react";
 import { useI18n } from "../../../i18n";
 import type { EmailAccount } from "../../../types/account";
 import { McpAccountGrid } from "./McpAccountGrid";
-import { Icon } from "../../common/Icon";
 import { FadeScroll } from "../../common/scroll-fade/FadeScroll";
 import { SwitchRow } from "../SwitchRow";
 import type { McpKeyFormState } from "./McpKeyModal";
@@ -59,14 +58,16 @@ export function McpKeyAccountFields({
           <div className="mcp-key-section-label">
             <h3>{t("mcp.accountSectionTitle")}</h3>
           </div>
-          <span
-            className={`mcp-tag ${form.allAccounts || selected.length ? "is-accent" : "is-neutral"}`}
-            aria-live="polite"
-          >
-            {form.allAccounts
-              ? t("mcp.accountScopeAll")
-              : t("mcp.accountScopeCount", { count: selected.length })}
-          </span>
+          {!form.allAccounts && (
+            <span
+              className={
+                selected.length ? "mcp-tag is-accent" : "mcp-tag is-neutral"
+              }
+              aria-live="polite"
+            >
+              {t("mcp.accountScopeCount", { count: selected.length })}
+            </span>
+          )}
         </header>
 
         <div
@@ -95,7 +96,6 @@ export function McpKeyAccountFields({
 
         {!form.allAccounts && accounts.length >= 8 && (
           <Label className="mcp-scope-search">
-            <Icon name="search" size={14} className="mcp-scope-search-icon" />
             <Input
               type="search"
               aria-label={t("mcp.accountSearch")}
@@ -113,9 +113,6 @@ export function McpKeyAccountFields({
 
       {form.allAccounts ? (
         <div className="mcp-scope-all-state">
-          <span className="mcp-scope-all-icon" aria-hidden="true">
-            <Icon name="checkCircle" size={20} />
-          </span>
           <strong className="mcp-scope-all-title">
             {t("mcp.summaryAllAccounts", { count: accounts.length })}
           </strong>

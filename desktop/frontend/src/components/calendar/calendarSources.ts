@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import type { EmailAccount, ProviderId } from "../../types/account";
 import type { LanguageCode } from "../../types/settings";
 import {
@@ -51,7 +52,7 @@ export function buildCalendarLayers(
   lang: LanguageCode,
   aiLabel: string,
   manualLabel: string,
-): { accountLayers: CalendarLayerItem[]; specialLayers: CalendarLayerItem[] } {
+) {
   const counts = new Map<string, number>();
   for (const ev of items) {
     const bucket = eventSourceBucket(ev);
@@ -64,7 +65,14 @@ export function buildCalendarLayers(
     titleFreq.set(title, (titleFreq.get(title) ?? 0) + 1);
   }
 
+  const used = new Set<string>();
   const accountLayers: CalendarLayerItem[] = accounts.map((acc, idx) => {
+    const fallback = FALLBACK_PALETTE[idx % FALLBACK_PALETTE.length];
+    const preferred = PROVIDER_SWATCHES[acc.provider] ?? fallback;
+    const swatch = used.has(preferred)
+      ? (FALLBACK_PALETTE.find((color) => !used.has(color)) ?? fallback)
+      : preferred;
+    used.add(swatch);
     const baseTitle = titles[idx];
     const local = extractEmailLocalPart(acc.email);
     const needSuffix =
@@ -76,9 +84,7 @@ export function buildCalendarLayers(
       id: acc.id,
       label,
       tooltip: acc.email ? `${baseTitle} · ${acc.email}` : baseTitle,
-      swatch:
-        PROVIDER_SWATCHES[acc.provider] ??
-        FALLBACK_PALETTE[idx % FALLBACK_PALETTE.length],
+      swatch,
       count: counts.get(acc.id) ?? 0,
     };
   });
@@ -96,12 +102,37 @@ export function buildCalendarLayers(
       id: "manual",
       label: manualLabel,
       tooltip: manualLabel,
-      swatch: "#10b981",
+      swatch: "#059669",
       count: counts.get("manual") ?? 0,
       isSpecial: true,
     },
   ];
-  return { accountLayers, specialLayers };
+  const sources = new Map(
+    [...accountLayers, ...specialLayers].map((layer) => [layer.id, layer]),
+  );
+  // 智能体创建的日程随本地图层筛选，展示时仍标为 AI。
+  const sourceFor: CalendarSourceLookup = (event) =>
+    sources.get(
+      event.source === "agent" ? "ai_extracted" : eventSourceBucket(event),
+    );
+  return { accountLayers, specialLayers, sourceFor };
+}
+
+export type CalendarSourceLookup = (
+  event: CalendarEvent,
+) => CalendarLayerItem | undefined;
+
+export function calendarEventProps(
+  event: CalendarEvent,
+  source?: CalendarLayerItem,
+  style?: CSSProperties,
+) {
+  return {
+    title: [event.title, event.location, source?.tooltip]
+      .filter(Boolean)
+      .join(" · "),
+    style: { ...style, "--cal-source": source?.swatch } as CSSProperties,
+  };
 }
 
 export function partitionAccountLayers(

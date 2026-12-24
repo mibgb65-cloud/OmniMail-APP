@@ -1,5 +1,4 @@
 import { DialogHeader, DialogTitle, DialogFooter } from "../ui/dialog";
-import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
 import { useI18n } from "../../i18n";
 import type { ComposeDraftState } from "../../types/settings";
@@ -30,7 +29,9 @@ export function ComposeHeader({
     <DialogHeader className="compose-modal-header">
       <div className="row" style={{ gap: 8, minWidth: 0 }}>
         <DialogTitle className="truncate">{modeTitle}</DialogTitle>
-        <Badge className="truncate">{savedAtText}</Badge>
+        <span className="compose-saved truncate" title={savedAtText}>
+          {savedAtText}
+        </span>
       </div>
       <div className="row" style={{ gap: 6, flexShrink: 0 }}>
         <Tooltip label={t("compose.minimizeTip")}>
@@ -50,7 +51,7 @@ export function ComposeHeader({
           shortcut={aiBusy ? undefined : "Esc"}
         >
           <Button
-            variant="iconOutline"
+            variant="icon"
             style={{ width: 28, height: 28 }}
             aria-label={t("compose.closeComposeAria")}
             onClick={onMinimize}
@@ -71,6 +72,7 @@ interface ComposeFooterBarProps {
   receiveOnly?: boolean;
   onSend: () => void;
   onSchedule: () => void;
+  onCancelSchedule: () => void;
   onDiscard: () => void;
 }
 
@@ -82,11 +84,15 @@ export function ComposeFooterBar({
   receiveOnly = false,
   onSend,
   onSchedule,
+  onCancelSchedule,
   onDiscard,
 }: ComposeFooterBarProps) {
   const { t } = useI18n();
   return (
-    <DialogFooter className="compose-footer-fixed">
+    <DialogFooter
+      className="compose-footer-fixed"
+      data-scheduled={Boolean(scheduledAt)}
+    >
       <div className="row" style={{ gap: 8, minWidth: 0 }}>
         <Button
           className="compose-send"
@@ -101,12 +107,21 @@ export function ComposeFooterBar({
           <Icon name="send" size={13} />
         </Button>
         <Button
-          variant="secondary"
+          variant="ghost"
           disabled={aiBusy || receiveOnly}
           onClick={onSchedule}
         >
-          <Icon name="clock" size={13} /> {t("compose.scheduleSendBtn")}
+          <Icon name="clock" size={13} />
+          {t(
+            scheduledAt ? "compose.editScheduleBtn" : "compose.scheduleSendBtn",
+          )}
         </Button>
+        {scheduledAt && (
+          <Button variant="ghost" disabled={aiBusy} onClick={onCancelSchedule}>
+            <Icon name="x" size={13} />
+            {t("reader.cancelSchedule")}
+          </Button>
+        )}
         {receiveOnly ? (
           <span className="text-xs text-muted">
             {t("onboarding.oauthOutlookSendBlocked")}
@@ -134,7 +149,7 @@ export function ComposeFooterBar({
         )}
         <Tooltip label={t("compose.deleteDraftTip")} placement="top">
           <Button
-            variant="iconOutline"
+            variant="icon"
             style={{ width: 32, height: 32, color: "var(--status-danger)" }}
             aria-label={t("compose.deleteDraftTip")}
             onClick={onDiscard}

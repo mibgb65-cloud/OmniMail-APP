@@ -27,7 +27,7 @@ export function ContactDetailPanel({
 
   const pane = (
     <aside
-      className={`panel-card ai-pane ${isDrawer ? "ai-drawer" : "ai-pane-inline"}`}
+      className={`panel-card ai-pane contact-detail-pane ${isDrawer ? "ai-drawer" : "ai-pane-inline sheet-pane sheet-divider-start"}`}
       data-closing={!isDrawer && closing ? "true" : "false"}
       aria-label={t("contacts.detailAria")}
     >
@@ -47,7 +47,7 @@ export function ContactDetailPanel({
 
       <FadeScroll
         className="ai-scroll"
-        surface={isDrawer ? "--bg-ai-surface" : "--bg-card"}
+        surface={isDrawer ? "--bg-ai-surface" : "--bg-sheet"}
         label={t("contacts.detailScrollLabel")}
       >
         <div className="row" style={{ gap: 12 }}>
@@ -117,7 +117,7 @@ export function ContactDetailPanel({
             {t("contacts.groupsAndSourceLabel")}
           </div>
           <div className="row" style={{ flexWrap: "wrap", gap: 6 }}>
-            <Badge variant="accent">{localizeText(contact.sourceTag)}</Badge>
+            <Badge>{localizeText(contact.sourceTag)}</Badge>
             {contact.groups.map((g) => (
               <Badge key={g}>{localizeGroup(g)}</Badge>
             ))}

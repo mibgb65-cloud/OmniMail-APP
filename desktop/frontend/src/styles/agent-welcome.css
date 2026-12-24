@@ -9,7 +9,7 @@
 }
 .agent-welcome-flight {
   display: block;
-  width: clamp(160px, 50cqi, 220px);
+  width: clamp(144px, 50cqi, 180px);
   height: auto;
   margin-bottom: 14px;
   pointer-events: none;
@@ -18,7 +18,7 @@
 .agent-welcome-wrap h2 {
   margin: 0;
   color: var(--text-ink);
-  font-size: clamp(19px, 4.9cqi, 23px);
+  font-size: clamp(18px, 4.9cqi, 20px);
   font-weight: 600;
   line-height: 1.45;
   letter-spacing: -0.025em;
@@ -28,7 +28,8 @@
 .agent-welcome-prompts {
   display: grid;
   width: 100%;
-  margin-top: 22px;
+  margin-top: 18px;
+  gap: 5px;
   grid-template-columns: minmax(0, 1fr);
 }
 .agent-starter-card {
@@ -37,8 +38,9 @@
   grid-template-columns: 18px minmax(0, 1fr) 15px;
   align-items: center;
   gap: 13px;
-  padding: 13px 14px;
-  min-height: 51px;
+  padding: 10px 12px;
+  min-height: 42px;
+  background: var(--bg-surface);
   border-radius: var(--radius-md);
   color: var(--text-body);
   font-size: var(--ui-text-lg);
@@ -49,14 +51,7 @@
     background-color var(--dur-fast),
     color var(--dur-fast);
 }
-.agent-starter-card + .agent-starter-card::before {
-  content: "";
-  position: absolute;
-  inset: 0 14px auto 45px;
-  height: 1px;
-  background: var(--border-default);
-  opacity: 0.72;
-}
+
 .agent-starter-card > svg {
   color: var(--text-secondary);
 }
@@ -67,33 +62,27 @@
 }
 .agent-starter-card:is(:hover, :focus-visible) {
   color: var(--text-ink);
-  background: var(--bg-surface);
+  background: var(--control-hover);
 }
 .agent-starter-card:is(:hover, :focus-visible) > svg {
   color: var(--brand-accent);
   opacity: 1;
 }
-.agent-starter-card:is(:hover, :focus-visible)::before,
-.agent-starter-card:is(:hover, :focus-visible) + .agent-starter-card::before {
-  opacity: 0;
-}
+
 .agent-starter-card:active {
-  background: var(--bg-subtle);
+  background: var(--control-pressed);
 }
 .agent-starter-card:focus-visible {
-  outline: 2px solid var(--brand-accent);
+  outline: 2px solid var(--focus-stroke);
   outline-offset: -2px;
   box-shadow: none;
 }
 @container agent-pane (max-width:340px) {
   .agent-starter-card {
-    padding: 11px 9px;
+    padding: 8px 9px;
     gap: 10px;
     font-size: var(--ui-text-md);
-    min-height: 47px;
-  }
-  .agent-starter-card + .agent-starter-card::before {
-    inset-inline: 37px 9px;
+    min-height: 38px;
   }
 }
 @media (max-height: 750px) {
@@ -101,7 +90,7 @@
     padding-block: 6px;
   }
   .agent-welcome-flight {
-    width: 150px;
+    width: 120px;
     margin-bottom: 8px;
   }
   .agent-welcome-prompts {

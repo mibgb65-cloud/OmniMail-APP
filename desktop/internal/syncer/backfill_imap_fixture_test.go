@@ -16,11 +16,14 @@ import (
 	"omnimail/internal/accounts"
 	"omnimail/internal/mailproto"
 	"omnimail/internal/profilemgr"
+	"omnimail/internal/security"
 )
 
 type historyIMAPBehavior struct {
-	fetch  func(*imapserver.Conn, *imapserver.FetchWriter, imapserver.Session, imap.NumSet, *imap.FetchOptions) error
-	search func(*imapserver.Conn, *imap.SearchCriteria) error
+	profile *profilemgr.Session
+	raw     func(int) string
+	fetch   func(*imapserver.Conn, *imapserver.FetchWriter, imapserver.Session, imap.NumSet, *imap.FetchOptions) error
+	search  func(*imapserver.Conn, *imap.SearchCriteria) error
 }
 
 type historyIMAPSession struct {
@@ -54,6 +57,9 @@ func newHistoryIMAP(t *testing.T, size int, behavior historyIMAPBehavior) imapRe
 	}
 	for i := 1; i <= size; i++ {
 		raw := fmt.Sprintf("From: sender@example.test\r\nTo: qq@example.test\r\nMessage-ID: <history%d@example.test>\r\nSubject: History %d\r\n\r\nBody\r\n", i, i)
+		if behavior.raw != nil {
+			raw = behavior.raw(i)
+		}
 		if _, err := user.Append("INBOX", strings.NewReader(raw), &imap.AppendOptions{}); err != nil {
 			t.Fatal(err)
 		}
@@ -68,6 +74,16 @@ func newHistoryIMAP(t *testing.T, size int, behavior historyIMAPBehavior) imapRe
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = srv.Close(); _ = ln.Close() })
+	if sess := behavior.profile; sess != nil {
+		sess.Vault, err = security.OpenVault("imap-fixture", sess.ProfileDir)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err = sess.Vault.Set(accounts.VaultImapPassKey("acc-qq"), "pass"); err != nil {
+			t.Fatal(err)
+		}
+		mustHistoryExec(t, sess.DB, `UPDATE accounts SET username='qq',imap_host='127.0.0.1',imap_port=?,imap_security='none' WHERE id='acc-qq'`, ln.Addr().(*net.TCPAddr).Port)
+	}
 	go func() { _ = srv.Serve(ln) }()
 	return func() (*imapclient.Client, error) { return dialFixtureIMAP(ln.Addr().String()) }
 }
@@ -113,7 +129,7 @@ func dialHistoryFixture(t *testing.T, dial imapReconnectFunc) *imapclient.Client
 func runHistoryFixture(sess *profilemgr.Session, mb backfillMailboxRow, cli *imapclient.Client, dial imapReconnectFunc,
 	hooks PipelineHooks, report func(backfillStep)) error {
 	acc := accounts.EmailAccountDTO{ID: mb.AccountID, Email: "qq@example.test"}
-	next, err := backfillMailboxIMAPWithClient(sess.Ctx, cli, dial, sess, hooks, acc, mb, fullSyncBatchLimit, report)
+	next, err := backfillMailboxIMAPWithClient(sess.Ctx, cli, dial, sess, hooks, acc, mb, fullSyncBatchLimit, nil, report)
 	closeIMAPQuietly(next, err != nil)
 	return err
 }

@@ -9,25 +9,23 @@
   scroll-padding: 34px;
 }
 .doc-viewport:focus-visible {
-  outline: 2px solid var(--border-selected);
+  outline: 2px solid var(--focus-stroke);
   outline-offset: -2px;
 }
 .doc-paper,
 .doc-pdf-paper {
-  box-shadow:
-    0 1px 3px rgb(15 23 42 / 0.08),
-    var(--shadow-card);
+  box-shadow: var(--shadow-card);
   margin: 0 auto;
 }
 .doc-paper {
-  background: var(--bg-card);
+  background: var(--bg-sheet);
   padding: clamp(22px, 6cqi, 76px);
   width: min(100%, 836px);
   min-height: 100%;
   font-size: calc(16px * var(--doc-size));
   line-height: 1.85;
   overflow-wrap: anywhere;
-  border-radius: 4px;
+  border-radius: var(--corner-4);
 }
 .doc-paper :is(h1, h2, h3, h4) {
   line-height: 1.4;
@@ -132,4 +130,15 @@
 }
 .doc-match {
   background: rgb(251 146 60 / 0.72);
+}
+[data-theme="dark"]
+  .doc-viewport:not(:has(.doc-pdf-layer))
+  ::highlight(doc-hits) {
+  background: rgb(250 204 21 / 22%);
+}
+[data-theme="dark"]
+  .doc-viewport:not(:has(.doc-pdf-layer))
+  ::highlight(doc-current),
+[data-theme="dark"] .doc-match {
+  background: rgb(251 146 60 / 36%);
 }

@@ -78,16 +78,6 @@
     opacity: 0;
   }
 }
-@keyframes tile-recede {
-  from {
-    opacity: 1;
-    transform: none;
-  }
-  to {
-    opacity: 0;
-    transform: scale(0.91);
-  }
-}
 @keyframes flight-trace {
   0%,
   20% {
@@ -102,9 +92,6 @@
     opacity: 0;
     clip-path: inset(0);
   }
-}
-.splash-tile-layer {
-  animation: wordmark-in 360ms var(--ease-enter) both;
 }
 .splash-letter {
   opacity: 1;
@@ -139,9 +126,6 @@
 }
 .launch-splash[data-exiting="true"] .flight-path {
   animation: plane-depart 260ms linear both;
-}
-.launch-splash[data-exiting="true"] .splash-tile-layer {
-  animation: tile-recede 145ms ease-in both;
 }
 .launch-splash[data-exiting="true"] .flight-path::before {
   content: "";

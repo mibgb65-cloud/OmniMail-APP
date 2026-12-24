@@ -1,3 +1,4 @@
+import { DownloadProgress } from "../common/DownloadProgress";
 import { Button } from "../ui/button";
 import { useEffect, useState } from "react";
 import { useI18n } from "../../i18n";
@@ -6,6 +7,7 @@ import {
   diagnosticApi,
   parseBackendError,
 } from "../../services/backendClient";
+import { useDownloads } from "../../state/transferProgress";
 import { useApp } from "../../state/AppContext";
 import type { LiveSyncProgress } from "../../state/syncProgress";
 import type { EmailAccount } from "../../types/account";
@@ -73,9 +75,18 @@ export function SyncingAccountRows({
     }
   };
 
+  const transfers = useDownloads();
+  const recentDownload = (accountId: string) =>
+    transfers.some(
+      (d) =>
+        d.accountId === accountId &&
+        d.scope === "sync" &&
+        (nowMs - d.lastActivity) / 1000 < SLOW_SYNC_THRESHOLD_SEC,
+    );
   const hasSlowAccount = accounts.some((acc) => {
     const startedAt = progressMap?.get(acc.id)?.startedAt ?? 0;
     return (
+      !recentDownload(acc.id) &&
       startedAt > 0 &&
       Math.floor((nowMs - startedAt) / 1000) >= SLOW_SYNC_THRESHOLD_SEC
     );
@@ -83,7 +94,11 @@ export function SyncingAccountRows({
 
   return (
     <div className="ssp-syncing-section">
-      <FadeScroll className="ssp-card-list" style={{ maxHeight: 240 }}>
+      <FadeScroll
+        surface="--bg-popover"
+        className="ssp-card-list"
+        style={{ maxHeight: 240 }}
+      >
         {accounts.map((acc) => {
           const prog = progressMap?.get(acc.id);
           const startedAt = prog?.startedAt ?? 0;
@@ -91,7 +106,8 @@ export function SyncingAccountRows({
             startedAt > 0
               ? Math.max(0, Math.floor((nowMs - startedAt) / 1000))
               : 0;
-          const isSlow = elapsedSec >= SLOW_SYNC_THRESHOLD_SEC;
+          const isSlow =
+            !recentDownload(acc.id) && elapsedSec >= SLOW_SYNC_THRESHOLD_SEC;
           const stageLabel = prog?.stage
             ? localizeText(prog.stage)
             : t("topbar.popSyncingStageFallback");
@@ -121,6 +137,7 @@ export function SyncingAccountRows({
               <div className="ssp-syncing-stage truncate">
                 {`${stageLabel}${boxPart}${countPart}`}
               </div>
+              <DownloadProgress scope="sync" accountId={acc.id} />
               <div className="ssp-syncing-actions">
                 <Button
                   variant="plain"

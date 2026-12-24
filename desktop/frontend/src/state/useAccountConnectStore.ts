@@ -10,7 +10,7 @@ import {
 } from "../services/backendClient";
 import type { EmailAccount } from "../types/account";
 import type { MuseStatus } from "../types/muse";
-import type { OverlayModal, WorkspaceScreen } from "../types/ui";
+import type { OverlayModal } from "../types/ui";
 import type { WorkBuddyAccount } from "../types/workbuddy";
 import {
   createAccountConnectController,
@@ -35,13 +35,11 @@ export type {
 
 interface UseAccountConnectStoreDeps {
   workspace: {
-    screen?: WorkspaceScreen;
     accounts: EmailAccount[];
     overlay: OverlayModal;
     addAccount: (account: EmailAccount) => void;
     refreshProfilesAndAccounts: () => Promise<unknown>;
     setOverlay: (ov: OverlayModal) => void;
-    setScreen?: (next: WorkspaceScreen) => void;
   };
   desktopBridge: {
     syncProgressByAccount: ReadonlyMap<string, LiveSyncProgress>;
@@ -68,8 +66,6 @@ function buildDeps(p: UseAccountConnectStoreDeps): ConnectControllerDeps {
     },
     setOverlay: p.workspace.setOverlay,
     getOverlay: () => p.workspace.overlay,
-    getScreen: () => p.workspace.screen ?? "mail",
-    setScreen: p.workspace.setScreen,
     refreshProfilesAndAccounts: p.workspace.refreshProfilesAndAccounts,
     notifyOutlookReceiveOnly: () =>
       p.pushToast?.({

@@ -1,7 +1,6 @@
 import { AgentCompanion } from "./components/ai/collaboration/AgentCompanion";
 import { useRef, type CSSProperties, type MouseEvent } from "react";
 import { MailAiSidebar } from "./components/ai/MailAiSidebar";
-import { useAiPanelResize } from "./components/ai/useAiPanelResize";
 import { ToastStack } from "./components/common/ToastStack";
 import { OtpFloatingOverlay } from "./components/common/OtpFloatingCard";
 import { ComposeDock } from "./components/compose/ComposeDock";
@@ -16,7 +15,8 @@ import { OverlayRouter } from "./components/overlays/OverlayRouter";
 import { LaunchSplash } from "./components/shell/LaunchSplash";
 import { LeftNavDrawer } from "./components/shell/LeftNavDrawer";
 import { Sidebar } from "./components/shell/Sidebar";
-import { useSidebarLayout } from "./components/shell/useSidebarLayout";
+import { MailListResizeContext } from "./components/shell/useMailListLayout";
+import { useWorkspaceStageLayout } from "./components/shell/useWorkspaceStageLayout";
 import { StatusBanner } from "./components/shell/StatusBanner";
 import { TopBar } from "./components/shell/TopBar";
 import {
@@ -68,12 +68,12 @@ function OmniMailShell() {
   const isOnboarding = workspace.screen === "onboarding";
   const dockAi = !isOnboarding && viewport === "wide";
   const stageRef = useRef<HTMLDivElement>(null);
-  const sidebar = useSidebarLayout(viewport, !isOnboarding);
-  const aiPanel = useAiPanelResize(
+  const { sidebar, mailList, aiPanel, gridStyle } = useWorkspaceStageLayout(
     stageRef,
-    dockAi,
+    viewport,
     !isOnboarding,
-    sidebar.effectiveWidth,
+    dockAi,
+    aiStore.aiOpen,
   );
   const leftDrawer = usePresence(
     !isOnboarding && viewport === "compact" && workspace.leftNavOpen,
@@ -108,33 +108,32 @@ function OmniMailShell() {
               className="workspace-stage"
               data-ai-resizing={aiPanel.isResizing}
               data-sidebar-resizing={sidebar.isResizing}
-              style={
-                {
-                  "--mail-sidebar-width": `${sidebar.effectiveWidth}px`,
-                } as CSSProperties
-              }
+              data-list-resizing={mailList.isResizing}
             >
-              <main
-                className="workspace-grid"
-                aria-label={t("common.mainWorkspace")}
-              >
-                <div className="sidebar-frame">
-                  {activeRoute === "contacts" ? (
-                    <ContactsSidebar {...nav} collapsed={sidebar.collapsed} />
-                  ) : (
-                    <Sidebar
-                      onContactView={nav.openView}
-                      collapsed={sidebar.collapsed}
-                      resize={sidebar.resize}
-                    />
-                  )}
-                </div>
-                <WorkspaceStageSlot
-                  activeRoute={activeRoute}
-                  contactsNav={nav}
-                  aiDocked={dockAi ? aiStore.aiOpen : undefined}
-                />
-              </main>
+              <MailListResizeContext.Provider value={mailList.resize}>
+                <main
+                  className="workspace-grid"
+                  style={gridStyle}
+                  aria-label={t("common.mainWorkspace")}
+                >
+                  <div className="sidebar-frame">
+                    {activeRoute === "contacts" ? (
+                      <ContactsSidebar {...nav} collapsed={sidebar.collapsed} />
+                    ) : (
+                      <Sidebar
+                        onContactView={nav.openView}
+                        collapsed={sidebar.collapsed}
+                        resize={sidebar.resize}
+                      />
+                    )}
+                  </div>
+                  <WorkspaceStageSlot
+                    activeRoute={activeRoute}
+                    contactsNav={nav}
+                    aiDocked={dockAi ? aiStore.aiOpen : undefined}
+                  />
+                </main>
+              </MailListResizeContext.Provider>
 
               {leftDrawer.mounted && (
                 <LeftNavDrawer
@@ -159,7 +158,7 @@ function OmniMailShell() {
             )}
           </>
         )}
-        <ConnectSyncDock />
+        {!isOnboarding && <ConnectSyncDock />}
         <OverlayRouter />
         {!isOnboarding && <OtpFloatingOverlay />}
         <ToastStack

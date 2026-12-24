@@ -75,8 +75,9 @@ export function RunResult({
       busy={opening}
     >
       <section className="settings-card">
-        <div className="settings-row">
+        <div className="settings-row settings-section-head">
           <SettingDescription
+            section
             heading={name || run.subject || t("automation.unknownTask")}
             desc={[
               name && run.subject,

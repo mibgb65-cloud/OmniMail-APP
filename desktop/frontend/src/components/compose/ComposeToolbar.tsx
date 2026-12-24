@@ -161,7 +161,7 @@ export function ComposeToolbar(props: ComposeToolbarProps) {
       </div>
 
       <Button
-        variant="secondary"
+        variant="ghost"
         size="sm"
         aria-pressed={Boolean(draft.inlineAiOpen)}
         style={{ flexShrink: 0 }}

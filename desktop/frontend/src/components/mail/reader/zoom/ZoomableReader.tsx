@@ -27,6 +27,7 @@ type ReaderProps = Pick<
   "children" | "className" | "ref"
 > & {
   footerStart?: ReactNode;
+  footerEndRef?: ComponentPropsWithRef<"div">["ref"];
 };
 
 function isZoom(value: number) {
@@ -55,6 +56,7 @@ function ReaderArea({
   className,
   children,
   footerStart,
+  footerEndRef,
 }: ReaderProps & { storageKey: string }) {
   const { t } = useI18n();
   const [zoom, setZoom] = useState(() => readZoom(storageKey));
@@ -160,6 +162,9 @@ function ReaderArea({
             </Button>
           </Tooltip>
         </div>
+        {footerEndRef && (
+          <div className="reader-footer-end" ref={footerEndRef} />
+        )}
       </div>
     </>
   );

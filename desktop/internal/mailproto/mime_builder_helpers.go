@@ -1,8 +1,8 @@
 package mailproto
 
 import (
+	"io"
 	"mime"
-	"os"
 	"path/filepath"
 	"strings"
 	"time"
@@ -62,16 +62,13 @@ func buildMessageHeader(in BuildMessageInput, fromAddr, cleanMsgID string, toLis
 func writeRawAttachmentParts(parent *message.Writer, attachments []OutgoingAttachment, files []BuiltAttachment) error {
 	var totalAttBytes int64
 	for i, att := range attachments {
-		data := att.Data
-		if len(data) == 0 && strings.TrimSpace(att.FilePath) != "" {
-			loaded, readErr := os.ReadFile(filepath.Clean(att.FilePath))
-			if readErr != nil {
-				return apperr.New(apperr.CodeInvalidInput, "无法读取本地附件文件："+filepath.Base(att.FilePath))
-			}
-			data = loaded
+		reader, size, readErr := openOutgoingAttachment(att)
+		if readErr != nil {
+			return apperr.New(apperr.CodeInvalidInput, "无法读取本地附件文件："+filepath.Base(att.FilePath))
 		}
-		totalAttBytes += int64(len(data))
-		if totalAttBytes > 50*1024*1024 {
+		remaining := int64(50*1024*1024) - totalAttBytes
+		if size > remaining {
+			_ = reader.Close()
 			return apperr.New(apperr.CodeInvalidInput, "单封邮件附件总大小超过 50 MB 上限")
 		}
 		fn := SanitizeFilename(att.Filename)
@@ -79,7 +76,7 @@ func writeRawAttachmentParts(parent *message.Writer, attachments []OutgoingAttac
 			fn = SanitizeFilename(filepath.Base(att.FilePath))
 		}
 		if files != nil {
-			files[i] = BuiltAttachment{Filename: fn, Ext: filepath.Ext(fn), RemoteSize: int64(len(data))}
+			files[i] = BuiltAttachment{Filename: fn, Ext: filepath.Ext(fn), RemoteSize: size}
 		}
 		mt := strings.TrimSpace(att.MimeType)
 		if mt == "" {
@@ -94,10 +91,21 @@ func writeRawAttachmentParts(parent *message.Writer, attachments []OutgoingAttac
 		h.Set("Content-Transfer-Encoding", "base64")
 		pw, aErr := parent.CreatePart(h)
 		if aErr != nil {
+			_ = reader.Close()
 			return aErr
 		}
-		if _, err := pw.Write(data); err != nil {
+		copied, err := io.Copy(pw, &io.LimitedReader{R: reader, N: remaining + 1})
+		if err != nil {
+			_ = reader.Close()
 			return err
+		}
+		_ = reader.Close()
+		if copied > remaining {
+			return apperr.New(apperr.CodeInvalidInput, "单封邮件附件总大小超过 50 MB 上限")
+		}
+		totalAttBytes += copied
+		if files != nil {
+			files[i].RemoteSize = copied
 		}
 		if err := pw.Close(); err != nil {
 			return err

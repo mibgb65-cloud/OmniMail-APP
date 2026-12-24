@@ -57,6 +57,21 @@ async function click(label: string) {
 it("从收件规则切换到自动化、新建和返回时始终只有一个页头及关闭入口", async () => {
   await act(async () => root.render(<SettingsModal initialTab="rules" />));
   expectPage("收件规则");
+  const links = document.querySelectorAll(
+    ".settings-nav .nav-item, .settings-nav-footer",
+  );
+  expect(links.length).toBeGreaterThan(0);
+  for (const link of links) expect(link.querySelector("svg, img")).toBeTruthy();
+  expect(
+    document.querySelector(".settings-section-tabs :is(svg, img)"),
+  ).toBeNull();
+  for (const card of document.querySelectorAll(
+    ".settings-tab-stage .settings-card",
+  )) {
+    expect(
+      card.querySelector("h3.settings-section-title")?.textContent,
+    ).toBeTruthy();
+  }
   await click("自动化");
   expectPage("自动化");
   await click("新建任务");

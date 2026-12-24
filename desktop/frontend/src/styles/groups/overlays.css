@@ -1,5 +1,7 @@
 @import "../modals.css";
 @import "../dialog.css";
+@import "../space-modal.css";
+@import "../command-palette.css";
 @import "../provider-connect-modal.css";
 @import "../provider-connect-form.css";
 @import "../provider-connect-extras.css";

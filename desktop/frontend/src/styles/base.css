@@ -18,7 +18,7 @@ body,
   background: var(--bg-canvas);
   color: var(--text-ink);
   font-family: var(--font-sans);
-  font-size: var(--ui-text-lg);
+  font-size: var(--ui-text-md);
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
   user-select: none;
@@ -50,18 +50,32 @@ button {
   outline: none;
 }
 
-button:disabled {
-  opacity: 0.48;
+button:disabled,
+input:disabled,
+textarea:disabled {
   cursor: not-allowed;
+  color: var(--text-muted);
 }
-
-button:focus-visible,
-[role="button"]:focus-visible,
-[role="combobox"]:focus-visible,
-[role="checkbox"]:focus-visible,
-[role="switch"]:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 3px var(--focus-ring);
+:is(
+  button,
+  a[href],
+  [role="button"],
+  [role="combobox"],
+  [role="checkbox"],
+  [role="switch"],
+  [role="separator"],
+  [tabindex]
+):focus-visible {
+  outline: 1.5px solid color-mix(in srgb, var(--focus-stroke) 65%, transparent);
+  outline-offset: 1px;
+}
+:is(.fade-scroll-viewport, .icon-rail-pane, .sidebar-footer) :focus-visible,
+[role="separator"]:focus-visible {
+  outline-offset: -2px;
+}
+:is(input, textarea)::placeholder {
+  color: var(--text-muted);
+  opacity: 1;
 }
 
 /* 通用排版与布局工具类 */
@@ -112,7 +126,6 @@ button:focus-visible,
 .avatar-circle[data-tone="blue"] {
   background: var(--bg-selected);
   color: var(--brand-accent);
-  border: 1px solid var(--border-selected);
 }
 
 .avatar-indigo,

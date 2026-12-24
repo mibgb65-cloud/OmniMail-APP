@@ -77,16 +77,18 @@ export function McpClientDetails({
   };
 
   const badge = resolveModeBadge(k);
+  const title = formatClientDisplayTitle(k);
+  const protocol = t(
+    k.transport === "api" ? "mcp.transportApi" : "mcp.transportMcp",
+  );
   return (
     <div className="mcp-client-meta">
       <div className="mcp-client-line1">
-        <strong className="mcp-client-name">
-          {formatClientDisplayTitle(k)}
-        </strong>
+        <strong className="mcp-client-name">{title}</strong>
         <code className="mcp-token-prefix">{k.tokenPrefix}</code>
-        <span className="mcp-tag is-neutral">
-          {t(k.transport === "api" ? "mcp.transportApi" : "mcp.transportMcp")}
-        </span>
+        {title.toLowerCase() !== protocol.toLowerCase() && (
+          <span className="mcp-tag is-neutral">{protocol}</span>
+        )}
         {badge && <span className={`mcp-tag ${badge.cls}`}>{badge.text}</span>}
         {k.scopes.includes("read_body") &&
           (k.allowOtpPlaintext && k.transport === "mcp" ? (
@@ -109,15 +111,17 @@ export function McpClientDetails({
               time: formatLastUsed(k.lastUsedAt),
             })
           : t("mcp.lastUsedNever")}
+        {catalog.length > 0 && (
+          <>
+            {" "}
+            ·{" "}
+            {t("access.scopeCount", {
+              count: new Set(tools.map((tool) => tool.scope)).size,
+            })}{" "}
+            · {t("access.toolCount", { count: tools.length })}
+          </>
+        )}
       </div>
-      {catalog.length > 0 && (
-        <strong className="access-totals">
-          {t("access.scopeCount", {
-            count: new Set(tools.map((tool) => tool.scope)).size,
-          })}{" "}
-          · {t("access.toolCount", { count: tools.length })}
-        </strong>
-      )}
     </div>
   );
 }

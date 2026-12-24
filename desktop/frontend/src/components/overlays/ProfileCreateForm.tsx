@@ -51,14 +51,14 @@ export function ProfileCreateForm({
           <Label htmlFor="space-directory">
             {t("overlays.profCustomDirLabel")}
           </Label>
-          <div className="row">
+          <div className="row space-directory">
             <Input
               id="space-directory"
               value={val.customDir}
               onChange={(e) => onChange({ customDir: e.target.value })}
               placeholder={t("overlays.profCustomDirPlaceholder")}
             />
-            <Button variant="secondary" size="sm" onClick={onPickDir}>
+            <Button variant="secondary" onClick={onPickDir}>
               {t("common.browse")}
             </Button>
           </div>

@@ -27,6 +27,7 @@ export function MailReaderPane() {
   const { workspace, mailStore, composeStore } = useApp();
   const t = useTranslation();
   const { filteredMails, selectedMail, labels } = mailStore;
+  const [footerEnd, setFooterEnd] = useState<HTMLDivElement | null>(null);
   const [layer, setLayer] = useState<HTMLDivElement | null>(null);
   const [summaryProfile, setSummaryProfile] = useState<string>();
   const [quickReplyScope, setQuickReplyScope] = useState("");
@@ -83,7 +84,7 @@ export function MailReaderPane() {
 
   return (
     <section
-      className="panel-card mail-reader-pane"
+      className="panel-card mail-reader-pane sheet-pane mail-reading-sheet"
       aria-label={tr("reader.ariaBodyPane")}
     >
       <ReaderToolbar
@@ -103,6 +104,7 @@ export function MailReaderPane() {
       <ZoomableReader
         className="reader-body"
         ref={setLayer}
+        footerEndRef={setFooterEnd}
         footerStart={
           !quickReplyOpen ? (
             <QuickReplyTrigger
@@ -133,6 +135,7 @@ export function MailReaderPane() {
             <ReaderAi
               mail={selectedMail}
               layer={layer}
+              footerEnd={footerEnd}
               followSummary={summaryProfile === workspace.activeProfileId}
               onFollowSummary={(v) =>
                 setSummaryProfile(v ? workspace.activeProfileId : undefined)

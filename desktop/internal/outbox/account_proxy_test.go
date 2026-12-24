@@ -40,7 +40,7 @@ func TestDedicatedProxyFailureKeepsMessageQueued(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	sched.processDueJobs(sess.Ctx, sess)
+	sched.runQueue(sess.Ctx, sess, false)
 	var state string
 	var retry int
 	var notBefore int64

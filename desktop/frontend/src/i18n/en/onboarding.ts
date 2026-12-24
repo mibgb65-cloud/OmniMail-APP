@@ -2,6 +2,42 @@ import type { onboarding as zhOnboarding } from "../zh/onboarding.ts";
 import { connectDock } from "./connectDock.ts";
 
 export const onboarding = {
+  welcome: "Welcome",
+  mailStep: "Connect email",
+  aiStep: "Enable AI",
+  stepCount: "Step {step} of 3",
+  nextStep: "Next",
+  prevStep: "Back",
+  later: "Set up later",
+  prefsTitle: "Appearance and language",
+  featureInbox: "Unified inbox",
+  inboxDetail: "Read new messages from all your accounts in one inbox.",
+  featureCalendar: "Calendar and tasks",
+  calendarDetail: "Add meetings and deadlines from email to your calendar.",
+  featureAi: "AI assistance",
+  aiDetail: "Summarize long threads, translate messages and draft replies.",
+  mailHelp:
+    "Select your provider or enter the incoming and outgoing server details.",
+  allMail: "More providers",
+  mailForm: "Add an email account",
+  mailConnected: "Connected accounts: {count}",
+  aiHelp:
+    "Choose a model provider. You can change it later in Settings → AI assistant.",
+  local: "Local & gateways",
+  domestic: "China",
+  global: "Global",
+  aiEnable: "Save and enable AI",
+  aiSending:
+    "When you use AI, relevant content is sent to the selected service.",
+  lmStudioHint: "Load a model in LM Studio and start its local server.",
+  kettuHint:
+    "Enter the OpenAI-compatible gateway URL and model name used by Kettu.",
+  cloudModelHint:
+    "Enter your API key, then load models or enter the model ID from your provider.",
+  qwen: "Qwen",
+  zhipu: "Zhipu GLM",
+  doubao: "Doubao",
+  siliconflow: "SiliconFlow",
   pageScrollLabel: "Initial setup",
   setupHeading: "Welcome to OmniMail",
   setupSubtitle: "All your email accounts, unified in one calm workspace.",

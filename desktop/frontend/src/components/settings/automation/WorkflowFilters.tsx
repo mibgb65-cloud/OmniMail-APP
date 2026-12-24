@@ -7,13 +7,11 @@ import { isWailsDesktop } from "../../../state/storageHelpers";
 import { parseBackendError } from "../../../services/backendClient";
 import { previewWorkflow } from "../../../services/browserConditions";
 import { ConditionTree } from "../../conditions/ConditionTree";
-import { Icon } from "../../common/Icon";
 import { Button } from "../../ui/button";
 import { Checkbox } from "../../common/Checkbox";
 import { isMail } from "./events";
 import { scopeOf, type EditWorkflow } from "./workflow";
 import { ViewLabel } from "./ViewLabel";
-
 export function WorkflowFilters({ w, change }: EditWorkflow) {
   const { t } = useI18n();
   const { workspace, mailStore } = useApp();
@@ -48,11 +46,11 @@ export function WorkflowFilters({ w, change }: EditWorkflow) {
         <div className="settings-row">
           <ViewLabel view={w.view} />
           <Button
-            variant="icon"
-            aria-label={t("workflow.viewRemove")}
+            variant="ghost"
+            size="sm"
             onClick={() => change({ view: undefined })}
           >
-            <Icon name="x" size={14} />
+            {t("workflow.viewRemove")}
           </Button>
         </div>
       )}
@@ -82,7 +80,6 @@ export function WorkflowFilters({ w, change }: EditWorkflow) {
               disabled={busy}
               onClick={() => void load()}
             >
-              <Icon name="eye" size={14} />
               {t(busy ? "automation.loading" : "workflow.matches")}
             </Button>
           )}

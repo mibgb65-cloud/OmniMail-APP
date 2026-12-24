@@ -7,33 +7,26 @@
   gap: 4px;
   padding: 0 7px 0 0;
   border-radius: var(--corner-10);
-  border: 1px solid transparent;
+  border: 0;
   text-align: left;
   min-width: 0;
-  --account-status-online: #15803d;
-  --account-status-sync: #2563eb;
-  --account-status-error: #dc2626;
+  --account-status-online: var(--status-success);
+  --account-status-sync: var(--brand-accent);
+  --account-status-error: var(--status-danger);
 }
-
-[data-theme="dark"] .account-row {
-  --account-status-online: #4ade80;
-  --account-status-sync: #60a5fa;
-  --account-status-error: #f87171;
-}
-
 .account-row:hover {
-  background: var(--control-hover);
+  background: var(--shell-hover);
 }
 
 .account-row:active {
-  background: var(--control-pressed);
+  background: var(--shell-pressed);
 }
 
 .account-branch .account-row {
-  min-height: 30px;
+  min-height: 32px;
   gap: 5px;
   padding-inline: 4px 7px;
-  border-radius: var(--corner-6);
+  border-radius: var(--radius-nav);
 }
 
 .account-row-main-btn {
@@ -47,7 +40,8 @@
 }
 
 .account-row-meta,
-.account-row-stats {
+.account-row-stats,
+.workbuddy-row-stats {
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -68,18 +62,19 @@
 
 .account-row-sub,
 .account-unread-count {
-  color: var(--text-muted);
+  color: var(--shell-muted);
   font-size: 12px;
   line-height: 15px;
 }
 
 .account-issue-pill {
+  position: relative;
   display: grid;
   place-items: center;
   width: 24px;
   height: 24px;
   flex: none;
-  border-radius: var(--corner-6);
+  border-radius: var(--radius-nav);
   color: var(--status-warning);
 }
 
@@ -91,7 +86,8 @@
   background: var(--bg-card);
 }
 
-.account-row-stats {
+.account-row-stats,
+.workbuddy-row-stats {
   min-width: 24px;
   align-items: flex-end;
   flex-shrink: 0;
@@ -123,4 +119,35 @@
   text-align: right;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
+}
+
+.account-branch .account-row-name {
+  font-weight: 500;
+}
+.account-branch .active .account-row-name {
+  font-weight: 600;
+}
+.account-branch .account-unread-count {
+  font-size: 11px;
+}
+.account-skeleton-row {
+  height: 32px;
+  padding-inline: 8px;
+}
+.account-issue-pill::after {
+  content: "";
+  position: absolute;
+  inset: 1px 0 auto auto;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+@media (max-width: 1439px) {
+  .account-branch .account-row {
+    min-height: 30px;
+  }
+  .account-skeleton-row {
+    height: 30px;
+  }
 }

@@ -1,3 +1,4 @@
+import type { CalendarSourceLookup } from "./calendarSources";
 import { useEffect, useState, type CSSProperties } from "react";
 import { useI18n } from "../../i18n";
 import { FadeScroll } from "../common/scroll-fade/FadeScroll";
@@ -12,6 +13,9 @@ import {
   type CalendarEvent,
   type CalendarMode,
 } from "./calendarEvents";
+import "./calendar-timeline.css";
+import "./calendar-items.css";
+import "./calendar-month-agenda.css";
 
 type Props = {
   days: Date[];
@@ -19,7 +23,7 @@ type Props = {
   selectedDay: Date;
   events: CalendarEvent[];
   selected?: string;
-  sourceLabel?: (event: CalendarEvent) => string;
+  sourceFor?: CalendarSourceLookup;
   onPick: (event: CalendarEvent) => void;
   onPickDay?: (day: Date) => void;
   onCreateSlot?: (day: Date, hour: number) => void;
@@ -55,7 +59,7 @@ function computeHourRange(
 }
 
 export function CalendarTimeline(props: Props) {
-  const { days, mode, selectedDay, events, sourceLabel, onCreateSlot } = props;
+  const { days, mode, selectedDay, events, sourceFor, onCreateSlot } = props;
   const { t } = useI18n();
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
@@ -71,7 +75,7 @@ export function CalendarTimeline(props: Props) {
         selectedDay={selectedDay}
         events={events}
         selected={props.selected}
-        sourceLabel={sourceLabel}
+        sourceFor={sourceFor}
         onPick={props.onPick}
         onPickDay={props.onPickDay}
         onCreateSlot={onCreateSlot}
@@ -102,13 +106,13 @@ export function CalendarTimeline(props: Props) {
         now={now}
         selectedDay={selectedDay}
         selected={props.selected}
-        sourceLabel={sourceLabel}
+        sourceFor={sourceFor}
         onPick={props.onPick}
         onPickDay={props.onPickDay}
       />
       <FadeScroll
         className="cal-week-scroll"
-        surface="--cal-grid-canvas"
+        surface="--bg-sheet"
         label={t("calendar.week")}
       >
         <div
@@ -161,7 +165,7 @@ export function CalendarTimeline(props: Props) {
                       key={eventKey(event)}
                       event={event}
                       selected={props.selected}
-                      sourceLabel={sourceLabel}
+                      sourceFor={sourceFor}
                       onPick={props.onPick}
                       style={{
                         top: top(start) + 2,

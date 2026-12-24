@@ -68,10 +68,16 @@ export const ContactTableRow = memo(function ContactTableRow({
         </Badge>
       </div>
       {!compact && (
-        <div className="row" style={{ gap: 4, overflow: "hidden" }}>
+        <div
+          className="row"
+          style={{ gap: 4, minWidth: 0, overflow: "hidden" }}
+        >
           {c.groups.slice(0, 2).map((g) => (
-            <Badge variant="accent" key={g} className="truncate">
-              {localizeGroup(g)}
+            <Badge
+              key={g}
+              style={{ maxWidth: "100%", minWidth: 0, overflow: "hidden" }}
+            >
+              <span className="truncate">{localizeGroup(g)}</span>
             </Badge>
           ))}
         </div>
@@ -84,7 +90,7 @@ export const ContactTableRow = memo(function ContactTableRow({
       </div>
       <div className="row" style={{ justifyContent: "flex-end", gap: 5 }}>
         <Button
-          variant="secondary"
+          variant="ghost"
           size="sm"
           style={{ height: 26, padding: "0 9px" }}
           onClick={(e) => {
@@ -96,7 +102,7 @@ export const ContactTableRow = memo(function ContactTableRow({
         </Button>
         <Tooltip label={moreTip}>
           <Button
-            variant="iconOutline"
+            variant="icon"
             style={{ width: 26, height: 26 }}
             aria-label={moreTip}
             onClick={(e) => onMoreMenu(e, c)}

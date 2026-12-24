@@ -1,40 +1,6 @@
-.ai-settings-intro {
-  display: flex;
-  gap: 12px;
-  align-items: center;
-  padding: 2px 4px 5px;
-}
-.ai-settings-intro .settings-row {
-  flex: 1;
-}
-.ai-settings .settings-row:has(> [role="switch"]) {
-  flex-wrap: nowrap;
-}
-.ai-settings .settings-field-description {
-  line-height: 1.65;
-  margin-top: 4px;
-}
-.ai-settings-intro .settings-field-title {
-  font-size: var(--ui-text-lg);
-}
-.ai-settings-note {
-  display: flex;
-  gap: 7px;
-  align-items: flex-start;
-  color: var(--text-secondary);
-  font-size: var(--ui-text-sm);
-  line-height: 1.6;
-}
-.ai-settings-note svg {
-  margin-top: 2px;
-}
 .ai-memory-editor .textarea {
   padding: 12px 14px;
   line-height: 1.7;
-  border-color: var(--border-strong);
-}
-.ai-memory-editor .textarea:focus {
-  border-color: var(--brand-accent);
 }
 .ai-memory-actions {
   flex-wrap: wrap;
@@ -46,8 +12,7 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 14px;
-  padding-block: 14px;
-  border-block: 1px solid var(--border-default);
+  padding-block: 4px;
 }
 .ai-sharing-fields .settings-field-title {
   margin-bottom: 6px;
@@ -59,48 +24,30 @@
   font-size: var(--ui-text-md);
   gap: 10px;
 }
-.ai-sharing-details {
-  font-size: var(--ui-text-sm);
-  color: var(--text-secondary);
-}
-.ai-sharing-details summary {
-  width: fit-content;
-  color: var(--brand-accent);
-  cursor: pointer;
-}
-.ai-sharing-details p {
-  margin: 6px 0 0;
-  line-height: 1.6;
-}
 .ai-settings .agent-cred-radio-grid {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
-.ai-settings
-  :is(
-    .agent-cred-radio-card,
-    .agent-engine-setting-row,
-    .agent-kb-settings-box
-  ) {
+.ai-settings :is(.agent-cred-radio-card, .agent-engine-setting-row) {
   min-width: 0;
-  background: var(--bg-card);
+  background: var(--bg-surface);
+  border: 0;
 }
 .ai-settings .agent-engine-setting-row[data-active="true"],
 .ai-settings .agent-cred-radio-card[aria-checked="true"] {
-  border-color: var(--border-selected);
-  background: var(--bg-selected);
+  background: var(--list-selected-bg);
 }
 .ai-settings .agent-active-pill {
   background: var(--bg-card);
   color: var(--brand-accent);
 }
-.ai-settings .agent-kb-settings-box {
-  border-color: var(--border-default);
+.ai-settings .agent-engine-setting-row:not([data-active="true"]) {
+  background: transparent;
+}
+.ai-settings .agent-engine-setting-row + .agent-engine-setting-row {
+  border-top: 1px solid var(--border-hairline);
 }
 .ai-settings .agent-kb-settings-box .row-between {
   flex-wrap: wrap;
-}
-.ai-settings .otp-engine-block > .settings-choice {
-  align-self: flex-start;
 }
 .ai-settings .otp-engine-block .otp-engine-note {
   line-height: 1.65;

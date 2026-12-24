@@ -121,6 +121,7 @@ export function useDesktopBridge(deps: DesktopBridgeDeps) {
     onOpenExternalFile,
     onOpenNotification: deps.onOpenNotification,
     onProfileSwitched: () => {
+      deps.dismissSendWindow?.();
       mailDelta.reset();
       setSyncProgressByAccount(new Map());
       setProfileHydrating(true);
@@ -172,7 +173,9 @@ export function useDesktopBridge(deps: DesktopBridgeDeps) {
     onFullSyncProgress: deps.onFullSyncProgress,
     onMailImportProgress: deps.onMailImportProgress,
     onMailDelta: mailDelta.push,
-    onOutboxUpdated: (p: { state: string; lastError?: string }) => {
+    onOutboxUpdated: (p) => {
+      const pending = p.state === "undo_pending" && p.notBeforeAt > Date.now();
+      if (p.jobId && !pending) deps.dismissSendWindow?.(p.jobId);
       mailDelta.push();
       if (p.state === "sent")
         deps.pushToast({ tone: "success", title: t("toasts.mailDelivered") });

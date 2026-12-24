@@ -28,6 +28,10 @@ export function scopeTitle(
   return scopeLabels[scope];
 }
 
+export function endpointLabel(name: string) {
+  return isMailTool(name) ? t(`agentTools.${name}`) : "";
+}
+
 export function endpointText(
   name: string,
   audience: Audience,

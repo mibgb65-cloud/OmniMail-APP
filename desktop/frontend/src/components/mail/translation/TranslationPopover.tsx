@@ -1,18 +1,14 @@
-import { Badge } from "../../ui/badge";
+import { TranslationChannelSelect } from "./TranslationChannelSelect";
+import { useTranslationSettings } from "./useTranslationSettings";
 import { Button } from "../../ui/button";
 import { useId, useRef, useState, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { useI18n } from "../../../i18n";
 import { useApp } from "../../../state/AppContext";
 import { Checkbox } from "../../common/Checkbox";
-import {
-  CustomSelect,
-  type CustomSelectOption,
-} from "../../common/CustomSelect";
-import { Icon } from "../../common/Icon";
 import { FadeScroll } from "../../common/scroll-fade/FadeScroll";
 import { useTranslation } from "./TranslationContext";
-import { getLanguages, isLanguage } from "./translationLanguages";
+import { TranslationLanguageFields } from "./TranslationLanguageFields";
 import {
   getTranslationModes,
   type TranslationOptions,
@@ -28,16 +24,21 @@ export function TranslationPopover({
   anchor: RefObject<HTMLDivElement | null>;
   onClose: (restoreFocus?: boolean) => void;
 }) {
-  const { lang, t: tr } = useI18n();
+  const { t: tr } = useI18n();
   const t = useTranslation();
   const { workspace } = useApp();
+  const { save, saving, error } = useTranslationSettings();
   const panel = useRef<HTMLDivElement>(null);
   const heading = useId();
   const [options, setOptions] = useState<TranslationOptions>(
     () => t.result?.options ?? { source: "auto", ...t.preferences },
   );
   const canTranslate =
-    !t.disabled && options.source !== options.target && !t.pending;
+    !saving &&
+    !error &&
+    !t.disabled &&
+    options.source !== options.target &&
+    !t.pending;
 
   useTranslationAnchor(panel, anchor, onClose);
 
@@ -46,26 +47,8 @@ export function TranslationPopover({
     value: TranslationOptions[K],
   ) => setOptions((prev) => ({ ...prev, [key]: value }));
 
-  const languageMap = getLanguages(lang);
-  const targetLanguageOptions: CustomSelectOption[] = Object.entries(
-    languageMap,
-  ).map(([value, label]) => ({ value, label }));
-  const sourceOptions: CustomSelectOption[] = [
-    {
-      value: "auto",
-      label:
-        t.language !== "auto"
-          ? tr("translation.autoDetectDetected", {
-              lang: languageMap[t.language],
-            })
-          : tr("translation.autoDetect"),
-    },
-    ...targetLanguageOptions,
-  ];
   const modes = getTranslationModes(tr);
   const optionsTitle = tr("translation.optionsTitle");
-  const sourceLabel = tr("translation.sourceLanguage");
-  const targetLabel = tr("translation.targetLanguage");
 
   return createPortal(
     <div
@@ -76,45 +59,25 @@ export function TranslationPopover({
       ref={panel}
     >
       <FadeScroll className="translation-options" label={optionsTitle}>
-        <header className="row-between">
-          <strong id={heading}>{optionsTitle}</strong>
-          <Badge variant="base" className="translation-badge">
-            <Icon name="language" size={14} />
-            {tr("translation.translate")}
-          </Badge>
-        </header>
-        <div className="translation-language-row">
-          <div className="translation-language-field">
-            <span className="translation-language-label">{sourceLabel}</span>
-            <CustomSelect
-              compact
-              fullWidth
-              minMenuWidth={168}
-              ariaLabel={sourceLabel}
-              value={options.source}
-              options={sourceOptions}
-              onChange={(value) => {
-                if (value === "auto" || isLanguage(value))
-                  update("source", value);
-              }}
-            />
-          </div>
-          <Icon name="arrowRight" size={15} />
-          <div className="translation-language-field">
-            <span className="translation-language-label">{targetLabel}</span>
-            <CustomSelect
-              compact
-              fullWidth
-              minMenuWidth={168}
-              ariaLabel={targetLabel}
-              value={options.target}
-              options={targetLanguageOptions}
-              onChange={(value) => {
-                if (isLanguage(value)) update("target", value);
-              }}
-            />
-          </div>
-        </div>
+        <strong id={heading}>{optionsTitle}</strong>
+        <TranslationChannelSelect
+          reader
+          settings={workspace.settings}
+          disabled={
+            saving || t.pending || !workspace.settings.translationEnabled
+          }
+          onChange={(translationProvider) => void save({ translationProvider })}
+        />
+        {error && (
+          <p role="alert" className="settings-form-error">
+            {error}
+          </p>
+        )}
+        <TranslationLanguageFields
+          language={t.language}
+          options={options}
+          update={update}
+        />
         <fieldset className="translation-mode-options">
           <legend>{tr("translation.displayMode")}</legend>
           {modes.map(({ id: mode, option }) => (
@@ -162,13 +125,11 @@ export function TranslationPopover({
               ? tr("translation.pickDiffTargetHint")
               : tr("translation.privacyHint")}
         </p>
-        <span className="text-xs text-muted">
-          {tr("translation.enginePrefix", { engine: t.engineLabel })}
-        </span>
         <footer className="row-between">
           <Button
             variant="ghost"
             size="sm"
+            disabled={saving}
             onClick={() => {
               onClose();
               workspace.setOverlay({ type: "settings", tab: "translation" });

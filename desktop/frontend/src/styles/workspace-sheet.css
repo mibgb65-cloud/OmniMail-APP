@@ -1,0 +1,95 @@
+/* 外纸保持挂载，路由进退和内嵌写信只改变纸内的内容。 */
+.route-slot-wrap.workspace-sheet {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 0;
+  gap: 0;
+  overflow: hidden;
+  background: var(--bg-sheet);
+  border: 0;
+  border-radius: var(--radius-sheet);
+  box-shadow: var(--shadow-sheet);
+}
+.workspace-sheet > :is(.route-main-stage, .route-exit-layer) {
+  gap: 0;
+  min-width: 0;
+  min-height: 0;
+}
+.sidebar-frame > :is(.sidebar-pane, .icon-rail-pane),
+.workspace-sheet .sheet-pane {
+  min-width: 0;
+  min-height: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+/* 兼容尚未标记的业务栏，排除独立抽屉与弹窗。 */
+.workspace-sheet
+  :is(
+    .mail-list-pane,
+    .mail-reader-pane,
+    .compose-pane,
+    .chat-stream-pane,
+    .chat-context-sidebar:not(.is-drawer),
+    .muse-state-stage,
+    .todo-workspace,
+    .contacts-directory-card,
+    .ai-pane-inline,
+    .cal-side,
+    .cal-main,
+    .cal-details
+  ):where(:not(.sheet-pane)) {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+.workspace-sheet .sheet-pane.sheet-divider-end,
+.workspace-sheet .mail-list-pane:not(.sheet-pane) {
+  border-inline-end: 1px solid var(--border-hairline);
+}
+.workspace-sheet .sheet-pane.sheet-divider-start,
+.workspace-sheet
+  :is(.ai-pane-inline, .chat-context-sidebar:not(.is-drawer)):not(.sheet-pane) {
+  border-inline-start: 1px solid var(--border-hairline);
+}
+.workspace-sheet
+  :is(.muse-view-root, .wb-view-root, .calendar-workspace):has(
+    > .panel-card:not(.sheet-pane)
+  ) {
+  gap: 0;
+}
+
+.workspace-sheet > .route-exit-layer:has(> .calendar-workspace) {
+  container-type: inline-size;
+}
+.workspace-sheet .cal-side:not(.sheet-pane) {
+  border-inline-end: 1px solid var(--border-hairline);
+}
+.workspace-sheet .cal-details:not(.sheet-pane) {
+  border-inline-start: 1px solid var(--border-hairline);
+}
+@container (max-width: 920px) {
+  .workspace-sheet .cal-details:not(.sheet-pane) {
+    border-inline-start: 0;
+    border-block-start: 1px solid var(--border-hairline);
+  }
+}
+@container (max-width: 660px) {
+  .workspace-sheet .cal-side:not(.sheet-pane) {
+    border-inline-end: 0;
+    border-block-start: 1px solid var(--border-hairline);
+  }
+}
+@media (max-width: 819px) {
+  .workspace-sheet :is(.wb-list-pane, .muse-list-pane):not(.sheet-pane) {
+    flex-basis: auto;
+    border-inline-end: 0;
+    border-block-end: 1px solid var(--border-hairline);
+  }
+}

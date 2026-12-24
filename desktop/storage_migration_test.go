@@ -8,6 +8,40 @@ import (
 	"testing"
 )
 
+func TestInitialSetupInstallerPaths(t *testing.T) {
+	root := t.TempDir()
+	local := filepath.Join(root, "Local")
+	custom := filepath.Join(root, "测试 文件夹", "Mail")
+	for _, tc := range []struct {
+		name, install, selected, want string
+	}{
+		{"default", filepath.Join(local, "Programs", "OmniMail"), "", filepath.Join(local, "OmniMail", "Data")},
+		{"empty legacy path", filepath.Join(local, "OmniMail"), "", filepath.Join(local, "OmniMailData")},
+		{"custom", filepath.Join(local, "OmniMail"), custom, custom},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			store := &DesktopStateStore{configRoot: t.TempDir(), localRoot: local, installDir: tc.install}
+			if err := os.MkdirAll(filepath.Dir(store.bootstrapFilePath()), 0o700); err != nil {
+				t.Fatal(err)
+			}
+			raw := []byte(`{"dataDir":"` + filepath.ToSlash(tc.selected) + `","initialized":false}`)
+			if err := os.WriteFile(store.bootstrapFilePath(), raw, 0o600); err != nil {
+				t.Fatal(err)
+			}
+			info := store.getBootstrapStorageInfo()
+			if info.DataDir != tc.want || info.Initialized {
+				t.Fatalf("首次启动目录错误：%+v", info)
+			}
+			if _, _, err := store.commitInitialSetup(info.DataDir, DesktopPreferences{}); err != nil {
+				t.Fatal(err)
+			}
+			if boot := store.readBootstrap(); !boot.Initialized || boot.DataDir != tc.want {
+				t.Fatalf("首次配置未持久化：%+v", boot)
+			}
+		})
+	}
+}
+
 func TestStorageInspectAndMigration(t *testing.T) {
 	root := t.TempDir()
 	installDir := filepath.Join(root, "AppInstall")

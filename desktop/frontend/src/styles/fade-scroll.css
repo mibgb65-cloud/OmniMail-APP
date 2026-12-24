@@ -39,7 +39,7 @@
 }
 
 .fade-scroll-viewport:focus-visible {
-  outline: 2px solid var(--brand-accent);
+  outline: 2px solid var(--focus-stroke);
   outline-offset: -2px;
 }
 
@@ -76,6 +76,13 @@
   opacity: 1;
 }
 
+/* 透明导航直接淡出内容，保留独立的滚动条和键盘焦点。 */
+.sidebar-scroll::after {
+  content: none;
+}
+.sidebar-scroll[data-scroll-more]:not(:focus-within) > .fade-scroll-viewport {
+  mask-image: linear-gradient(to bottom, black calc(100% - 12px), transparent);
+}
 /* 自定义悬浮滚动条轨道：零占位覆盖于右侧，不遮挡弹窗与回到顶部胶囊 */
 .fade-scroll-track {
   position: absolute;

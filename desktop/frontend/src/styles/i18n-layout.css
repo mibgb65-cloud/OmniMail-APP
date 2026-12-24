@@ -110,17 +110,69 @@
   white-space: nowrap;
 }
 
-/* 设置页左侧导航与主侧栏导航文字单行省略保护 */
+@media (max-width: 1024px) {
+  .settings-nav:lang(en) .nav-item {
+    font-size: var(--ui-text-sm);
+  }
+}
+/* 设置项允许英文长标题换行，邮箱主侧栏保留单行。 */
+.settings-nav .nav-item .nav-item-label {
+  white-space: normal;
+  line-height: 1.25;
+}
 .settings-nav .nav-item,
-.sidebar .nav-item {
+:is(.sidebar-pane, .left-nav-drawer) .nav-item {
   min-width: 0;
   white-space: nowrap;
 }
 
-.settings-nav .nav-item-label,
-.sidebar .nav-item-label {
+:is(.sidebar-pane, .left-nav-drawer) .nav-item-label {
   min-width: 0;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+/* 两翼出现多个临时进度时优先保留品牌、搜索和原生控制区。 */
+.topbar .topbar-import-chip {
+  min-width: 0;
+  color: var(--brand-accent);
+  background: var(--topbar-glass-bg);
+  border: 0;
+}
+.topbar .topbar-import-chip:hover {
+  background: var(--shell-pressed);
+}
+.topbar-import-chip span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@media (max-width: 1200px) {
+  .topbar,
+  .topbar-left {
+    gap: 6px;
+  }
+  .topbar .topbar-left:has(.send-progress) .brand-wordmark {
+    display: inline;
+  }
+  .topbar:has(.send-progress) {
+    grid-template-columns: auto minmax(180px, 1fr) auto;
+  }
+  .topbar-left .send-progress-label,
+  .topbar-left .topbar-import-chip span {
+    display: none;
+  }
+  .topbar-left .topbar-import-chip {
+    width: 28px;
+    justify-content: center;
+    padding: 0;
+  }
+  .topbar-left .sync-status-chip:not(.is-icon-only) {
+    max-width: 128px;
+    min-width: 0;
+  }
+  .topbar-search-wrap {
+    gap: 4px;
+    padding-inline: 6px;
+  }
 }

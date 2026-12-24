@@ -19,11 +19,15 @@ import (
 type imapReconnectFunc func() (*imapclient.Client, error)
 
 type syncMailboxOptions struct {
+	download            *imapDownload
+	batch               *downloadBatch
 	Ctx                 context.Context
 	ProfileDir          string
 	Reconnect           imapReconnectFunc
 	Changes             *syncMessageChanges
 	ExpectedUIDValidity *uint32
+	mailboxID           string
+	sizes               map[imap.UID]int64
 	OnMissingUID        func(imap.UID)
 	OnIsolatedBody      func(imap.UID)
 	singleBodyTimeout   time.Duration

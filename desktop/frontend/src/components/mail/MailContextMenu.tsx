@@ -4,6 +4,7 @@ import { useValuePresence } from "../../state/usePresence";
 import type { MailItem } from "../../types/mail";
 import { ActionMenu, type ActionMenuEntry } from "../common/ActionMenu";
 import { LabelPickerPopover } from "./LabelPickerPopover";
+import { senderMenu } from "./sender-groups/menu";
 
 interface MailContextMenuProps {
   state: { mail: MailItem; x: number; y: number } | null;
@@ -12,11 +13,13 @@ interface MailContextMenuProps {
 
 export function MailContextMenu({ state, onClose }: MailContextMenuProps) {
   const { t, localizeText } = useI18n();
-  const { workspace, mailStore, composeStore, toastStore } = useApp();
+  const app = useApp();
+  const { workspace, mailStore, composeStore, toastStore } = app;
   const { rendered, closing } = useValuePresence(state, 100);
   if (!rendered) return null;
   const { mail, x, y } = rendered;
 
+  const senderActions = senderMenu(mail, app, t);
   const items: ActionMenuEntry[] = [
     {
       label: t("mailList.ctxReplySender"),
@@ -94,7 +97,10 @@ export function MailContextMenu({ state, onClose }: MailContextMenuProps) {
       shortcut: "E",
       onSelect: () => {
         mailStore.moveMails([mail.id], "archive");
-        toastStore.pushToast({ tone: "info", title: t("toasts.mailArchived") });
+        toastStore.pushToast({
+          tone: "info",
+          title: t("toasts.mailArchived"),
+        });
       },
     },
     {
@@ -108,6 +114,7 @@ export function MailContextMenu({ state, onClose }: MailContextMenuProps) {
             : [mail.id],
         }),
     },
+    ...senderActions,
     {
       label: t("folders.quick"),
       icon: "rule",
@@ -161,7 +168,7 @@ export function MailContextMenu({ state, onClose }: MailContextMenuProps) {
       y={y}
       closing={closing}
       minWidth={220}
-      items={items}
+      items={mail.senderGroup ? senderActions : items}
       onClose={onClose}
     />
   );

@@ -63,10 +63,12 @@ func fetchAndIngestTargetUIDs(cli *imapclient.Client, db *sql.DB, blobs *storage
 		}
 	}
 	report()
-	batches, cli, err := planMemoryBoundedBatches(cli, mb, opts, targets)
+	batches, cli, err := planMemoryBoundedBatches(cli, mb, &opts, targets)
 	if err != nil {
 		return nil, cli, 0, 0, err
 	}
+	opts.download = newIMAPDownload(bus, acc.ID, "sync")
+	defer opts.download.close()
 	for _, batch := range batches {
 		if err := imapContextErr(opts.Ctx); err != nil {
 			return added, cli, high, low, err
@@ -77,16 +79,18 @@ func fetchAndIngestTargetUIDs(cli *imapclient.Client, db *sql.DB, blobs *storage
 		opts.OnIsolatedBody = func(uid imap.UID) {
 			isolated = append(isolated, uid)
 		}
-		body := &imap.FetchItemBodySection{Peek: true}
-		fetched, next, fetchErr := fetchBatchWithFallback(cli, db, acc, mb, batch, body, opts)
+		fetched, next, fetchErr := fetchMailboxBodies(cli, db, acc, mb, batch, opts)
 		cli = next
 		if err := imapContextErr(opts.Ctx); err != nil {
 			return added, cli, high, low, err
 		}
-		ids, ingestErr := ingestOrdinaryIMAPBodies(db, blobs, hooks, acc, mb, mbID, source, opts, body, fetched, confirmed)
+		ids, ingestErr := ingestOrdinaryIMAPBodies(db, blobs, hooks, acc, mb, mbID, source, opts, fetched, confirmed)
 		added = append(added, ids...)
 		if ingestErr == nil && fetchErr == nil {
 			fetchErr = applyOrdinaryBodyBudget(db, opts, acc.ID, isolated, confirmed)
+			if len(isolated) > 0 && opts.bodyFailures != nil && opts.bodyFailures.highestSkipped != 0 {
+				emitBodyQueueProgress(bus, db, acc.ID)
+			}
 		}
 		firstErr = firstSyncBatchError(firstErr, errors.Join(fetchErr, ingestErr))
 		for _, uid := range batch {
@@ -113,6 +117,9 @@ func fetchAndIngestTargetUIDs(cli *imapclient.Client, db *sql.DB, blobs *storage
 			}
 		}
 		report()
+		if len(ids) > 0 && opts.Changes != nil && opts.Changes.onBatchAdded != nil {
+			opts.Changes.onBatchAdded(ids)
+		}
 		if cli == nil || imapContextErr(opts.Ctx) != nil {
 			break
 		}
@@ -141,25 +148,24 @@ func firstSyncBatchError(first, next error) error {
 }
 
 func ingestOrdinaryIMAPBodies(db *sql.DB, blobs *storage.BlobStore, hooks PipelineHooks, acc accounts.EmailAccountDTO,
-	mb mailproto.DiscoveredMailbox, mbID string, source IngestSource, opts syncMailboxOptions, body *imap.FetchItemBodySection,
-	fetched []*imapclient.FetchMessageBuffer, confirmed map[imap.UID]bool) ([]string, error) {
+	mb mailproto.DiscoveredMailbox, mbID string, source IngestSource, opts syncMailboxOptions,
+	fetched []imapBody, confirmed map[imap.UID]bool) ([]string, error) {
 	var added []string
 	var firstErr error
 	for i, fm := range fetched {
-		fetched[i] = nil // 不保留已处理的正文缓冲。
+		fetched[i] = imapBody{} // 不保留已处理的正文缓冲。
 		if slices.Contains(fm.Flags, imap.FlagDeleted) {
 			confirmed[fm.UID] = true
 			continue
 		}
-		raw := fm.FindBodySection(body)
-		if len(raw) == 0 || confirmed[fm.UID] {
+		if confirmed[fm.UID] {
 			continue
 		}
 		mid, created, err := IngestMessage(db, blobs, hooks, IngestInput{
 			Source: source, AccountID: acc.ID, AccountEmail: acc.Email, RemoteMailboxID: mbID,
 			RemoteUID: uint32(fm.UID), Folder: mb.LocalFolder, IsUnread: !slices.Contains(fm.Flags, imap.FlagSeen),
 			IsStarred: slices.Contains(fm.Flags, imap.FlagFlagged), ReceivedAt: fm.InternalDate,
-			RawBytes: raw, SizeBytes: fm.RFC822Size, expectedUIDValidity: opts.ExpectedUIDValidity,
+			RawBytes: fm.raw, Parsed: fm.parsed, SizeBytes: fm.RFC822Size, expectedUIDValidity: opts.ExpectedUIDValidity,
 			onUpdated: func(id string) {
 				if opts.Changes != nil {
 					opts.Changes.updated = append(opts.Changes.updated, id)

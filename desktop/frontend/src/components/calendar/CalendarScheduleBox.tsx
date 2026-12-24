@@ -114,7 +114,7 @@ export function CalendarScheduleBox({
           <span className="cal-duration-caption">
             {t("calendar.durationLabel")}
           </span>
-          <div className="cal-duration-chips">
+          <div className="cal-duration-chips segmented">
             {DURATION_PRESETS.map(([mins, key]) => (
               <Button
                 variant="plain"

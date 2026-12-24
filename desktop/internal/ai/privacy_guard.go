@@ -110,7 +110,7 @@ func (mail guardedMail) prepareWithLimit(ctx context.Context, db MailReader, set
 	if settings.AiRequireConfirmEachTime && !consentConfirmed && !autoTriggered {
 		return "", apperr.New(
 			apperr.CodeAiConsentRequired,
-			fmt.Sprintf("即将发送约 %d 个字符的内容（%s）至 %s", len([]rune(prepared)), scopeNote, aiProviderDisplayName(settings.AiProvider)),
+			fmt.Sprintf("即将发送约 %d 个字符的内容（%s）至 %s", len([]rune(prepared)), scopeNote, config.AiProviderName(settings.AiProvider)),
 		)
 	}
 
@@ -185,15 +185,4 @@ func otpGuardPrefix(content string) string {
 		n--
 	}
 	return content
-}
-
-func aiProviderDisplayName(provider string) string {
-	names := map[string]string{
-		"openai": "OpenAI", "claude": "Claude", "gemini": "Gemini",
-		"deepseek": "DeepSeek", "ollama": "本地 Ollama", "custom": "自定义模型服务",
-	}
-	if name := names[strings.ToLower(strings.TrimSpace(provider))]; name != "" {
-		return name
-	}
-	return "AI 模型服务"
 }

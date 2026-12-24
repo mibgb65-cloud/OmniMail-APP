@@ -28,7 +28,8 @@ export function CalendarRailEntry({
         aria-label={t("calendar.planner")}
       >
         {items.map(([route, icon, label]) => {
-          const active = workspace.screen === route;
+          const active =
+            (!rail || !workspace.leftNavOpen) && workspace.screen === route;
           const cls = rail
             ? "icon-rail-btn"
             : drawer
@@ -40,6 +41,7 @@ export function CalendarRailEntry({
               key={route}
               className={cls + (active ? " active" : "")}
               aria-label={label}
+              data-nav-current={active}
               aria-current={active ? "page" : undefined}
               onClick={() => {
                 if (drawer) workspace.setLeftNavOpen(false);

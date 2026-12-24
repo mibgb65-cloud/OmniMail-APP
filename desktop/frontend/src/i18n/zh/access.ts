@@ -6,20 +6,15 @@ export const access = {
   internalMode: "运行方式",
   externalStatus: "外部服务 · {status}",
   omniSidebar:
-    "手动确认会在查阅其他资料、修改或发信前询问。全自动可直接执行这些操作。新建或修改自动化仍需在设置中确认。",
+    "手动模式在查阅其他资料、修改或发送前询问。全自动可直接执行。自动化变更仍需确认。",
   omniBackground: "仅读取触发任务的邮件并生成回复预览，需确认时会暂停。",
-  cliEngines: "通过 MCP 连接的本地智能体",
-  internalInfo:
-    "按单次任务临时授权，可访问当前已解锁工作空间的全部邮箱，任务结束或锁屏即失效。",
-  backgroundInfo:
-    "后台任务支持读数据、整理邮件、写草稿与申请发信；界面操作与改设置仅限侧边栏。",
-  internalPolicy: "发送邮件需逐封审批 · 验证码自动隐藏",
-  directory: "可授权的接口",
-  directoryHint:
-    "列出可开放给外部客户端的权限与接口，单把密钥的实际范围见上方。",
-  protocol: "接口类型",
+  cliEngines: "本地智能体",
+  internalInfo: "临时访问当前空间的全部邮箱，任务结束、锁屏或切换空间后失效。",
+  backgroundInfo: "界面操作和修改设置仅限侧边栏。",
+  internalPolicy: "发送邮件需逐封审批，验证码自动隐藏。",
   scopeCount: "{count} 项权限",
   toolCount: "{count} 个接口",
+  showDetails: "详细说明",
   details: "查看接口与用途",
   preview: "当前选择",
   search: "搜索权限、接口名或用途",
@@ -45,7 +40,6 @@ export const access = {
   apiAccounts: "列出授权邮箱、服务商和发信方式。",
   attachmentExternal:
     "下载并读取文档、图片和原始附件；敏感邮件附件始终受保护。",
-  apiHint: "HTTP API 仅支持只读，需使用独立 API 密钥，验证码自动隐藏。",
   ui: "查看当前页面与界面操作",
   business: "读取工作空间数据",
   internalBody: "读取会话与单封邮件",
@@ -67,7 +61,7 @@ export const access = {
   noTools: "当前授权没有可用接口",
   serviceScope: "启用或暂停仅控制外部客户端。内置智能体按任务单独授权。",
   filterLabel: "权限与接口",
-  quickHelp: "读取附件或验证码原文需要正文权限。",
+  quickHelp: "附件和验证码原文依赖正文权限。",
   selectCurrent: "全选当前邮箱",
   clearCurrent: "清空选择",
   selectMatches: "全选搜索结果",
@@ -75,15 +69,14 @@ export const access = {
   accountLimit: "最多可指定 256 个邮箱，请缩小选择范围。",
   restoreQuick: "恢复常用权限",
   quickOtp: "读取验证码和密码重置邮件原文",
-  otpDetail:
-    "可读取验证码和密码重置邮件原文；高风险钓鱼、含私钥及垃圾/回收站邮件仍受保护。",
+  otpDetail: "高风险钓鱼、含私钥及垃圾箱和回收站邮件仍受保护。",
   workspaceRead:
     "读取当前页面、选中联系人和日期；授权普通邮件还会返回主题和发件人。",
   calendarExternal:
     "查询授权邮箱的日程、参会人、会议链接和冲突，单次最多 62 天。",
   automationDetail:
     "提交定时或来信任务，在“设置 → 自动化”确认启用后由后台执行。",
-  externalPaused: "外部服务当前不可用，以下为已保存的授权。",
+  externalPaused: "以下授权已保留，服务恢复后生效。",
   permManageMail: "整理邮件、标签与提醒",
   permManageSettings: "管理规则、联系人与常用设置",
 };

@@ -3,8 +3,8 @@ package syncer
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"fmt"
-	"net"
 	"time"
 
 	"github.com/emersion/go-imap/v2"
@@ -14,23 +14,34 @@ import (
 	"omnimail/internal/mailproto"
 )
 
-const (
-	batchFetchTimeout  = 45 * time.Second
-	singleFetchTimeout = 20 * time.Second
-)
-
 // shouldSkipIncrementalDiscovery 判断是否可根据 SELECT 返回的 UIDNext 安全短路增量新邮件发现。
 func shouldSkipIncrementalDiscovery(prevLastUID uint32, uidNext imap.UID) bool {
 	return prevLastUID > 0 && uidNext > 0 && uint32(uidNext) <= prevLastUID+1
 }
 
-// discoverIncrementalUIDs 优先使用 UID SEARCH 发现大于 prevLastUID 的新邮件，不支持时再安全回退 UID FETCH。
+// 小范围增量一次查询 UID 和大小。UIDNEXT 只给出上界，缺号时必须通过 SEARCH 确认实际集合。
 func discoverIncrementalUIDs(
 	cli *imapclient.Client,
 	remoteName string,
 	prevLastUID uint32,
-	opts syncMailboxOptions,
+	uidNext imap.UID,
+	opts *syncMailboxOptions,
 ) ([]imap.UID, *imapclient.Client, error) {
+	count := int64(uidNext) - int64(prevLastUID) - 1
+	if count > 0 && count <= syncBatchSize {
+		candidates := make([]imap.UID, count)
+		for i := range candidates {
+			candidates[i] = imap.UID(prevLastUID) + 1 + imap.UID(i)
+		}
+		var err error
+		opts.sizes, cli, err = fetchMailboxSizes(cli, remoteName, candidates, *opts)
+		if err != nil {
+			return nil, cli, err
+		}
+		if haveAllSizes(candidates, opts.sizes) {
+			return candidates, cli, nil
+		}
+	}
 	ctx := opts.Ctx
 	var newSet imap.UIDSet
 	newSet.AddRange(imap.UID(prevLastUID+1), 0)
@@ -83,54 +94,6 @@ func filterUIDsAfter(uids []imap.UID, minExclusive uint32) []imap.UID {
 	return out
 }
 
-func fetchMessagesWithTimeout(
-	ctx context.Context,
-	cli *imapclient.Client,
-	uids []imap.UID,
-	bodySec *imap.FetchItemBodySection,
-	timeout time.Duration,
-) ([]*imapclient.FetchMessageBuffer, error) {
-	if err := imapContextErr(ctx); err != nil {
-		closeIMAPQuietly(cli, true)
-		return nil, err
-	}
-	if cli == nil {
-		return nil, fmt.Errorf("拉取邮件失败: IMAP 客户端未连接: %w", net.ErrClosed)
-	}
-	if ctx == nil {
-		ctx = context.Background()
-	}
-	set := buildCompactUIDSet(uids)
-	type result struct {
-		msgs []*imapclient.FetchMessageBuffer
-		err  error
-	}
-	ch := make(chan result, 1)
-	go func() {
-		msgs, err := cli.Fetch(set, &imap.FetchOptions{
-			UID:          true,
-			Flags:        true,
-			InternalDate: true,
-			RFC822Size:   true,
-			BodySection:  []*imap.FetchItemBodySection{bodySec},
-		}).Collect()
-		ch <- result{msgs: msgs, err: err}
-	}()
-
-	timer := time.NewTimer(timeout)
-	defer timer.Stop()
-	select {
-	case res := <-ch:
-		return res.msgs, res.err
-	case <-ctx.Done():
-		closeIMAPQuietly(cli, true)
-		return nil, ctx.Err()
-	case <-timer.C:
-		closeIMAPQuietly(cli, true)
-		return nil, fmt.Errorf("拉取邮件超时(%s): %w", timeout, context.DeadlineExceeded)
-	}
-}
-
 // fetchBatchWithFallback 优先整批拉取，失败时重连并降级为逐封拉取，记录单封失败日志但不阻塞其余成功邮件。
 func fetchBatchWithFallback(
 	cli *imapclient.Client,
@@ -141,19 +104,26 @@ func fetchBatchWithFallback(
 	bodySec *imap.FetchItemBodySection,
 	opts syncMailboxOptions,
 ) ([]*imapclient.FetchMessageBuffer, *imapclient.Client, error) {
-	fetched, fErr := fetchMessagesWithTimeout(opts.Ctx, cli, batchUIDs, bodySec, batchFetchTimeout)
+	if len(batchUIDs) == 0 {
+		return nil, cli, nil
+	}
+	fetched, metrics, fErr := fetchSections(opts.Ctx, cli, batchUIDs, []*imap.FetchItemBodySection{bodySec}, opts.fetchSize(batchUIDs), opts.bodyFetchTimeout(batchUIDs), opts.batch)
+	if err := imapContextErr(opts.Ctx); err != nil {
+		return nil, cli, err
+	}
+	if fErr == nil && (metrics.expected >= lazyMessageSize || metrics.duration >= 10*time.Second) {
+		AppendSyncLog(db, opts.ProfileDir, acc.ID, "IMAP", "info", "message-fetch", metrics.duration.Milliseconds(),
+			fmt.Sprintf("文件夹 %s 已拉取 %d 封邮件", mb.RemoteName, len(fetched)), metrics.String())
+	}
+	// 仅一封的分片已经完整用过单封时限。直接核实故障，避免重复下载同一大文件。
+	if len(batchUIDs) == 1 && errors.Is(fErr, context.DeadlineExceeded) {
+		return confirmTimedOutBody(cli, db, acc.ID, mb, batchUIDs[0], bodySec, opts, metrics, fErr)
+	}
 	if fErr == nil && opts.OnMissingUID == nil {
 		return fetched, cli, nil
 	}
 	if fErr == nil && len(missingIMAPBodies(batchUIDs, fetched, bodySec)) == 0 {
 		return fetched, cli, nil
 	}
-	return fetchIndividually(cli, db, acc, mb, batchUIDs, bodySec, opts, fetched, fErr)
-}
-
-func (opts syncMailboxOptions) bodyFetchTimeout() time.Duration {
-	if opts.singleBodyTimeout > 0 {
-		return opts.singleBodyTimeout
-	}
-	return singleFetchTimeout
+	return fetchIndividually(cli, db, acc, mb, batchUIDs, bodySec, opts, fetched, fErr, metrics)
 }

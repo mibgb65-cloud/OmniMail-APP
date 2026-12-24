@@ -86,7 +86,7 @@ export function WorkBuddyReaderPane(props: WorkBuddyReaderPaneProps) {
 
   if (!detail) {
     return (
-      <section className="panel-card mail-reader-pane wb-reader-pane">
+      <section className="panel-card sheet-pane mail-reader-pane wb-reader-pane">
         <div className="wb-empty-box wb-reader-empty">
           <span className="wb-empty-icon" aria-hidden="true">
             <Icon name="mail" size={20} />
@@ -116,7 +116,7 @@ export function WorkBuddyReaderPane(props: WorkBuddyReaderPaneProps) {
       : senderEmail;
 
   return (
-    <section className="panel-card mail-reader-pane wb-reader-pane">
+    <section className="panel-card sheet-pane mail-reader-pane wb-reader-pane">
       <WorkBuddyReaderToolbar
         isRead={detail.isRead}
         loading={loading}

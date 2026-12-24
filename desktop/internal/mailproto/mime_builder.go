@@ -5,6 +5,7 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"fmt"
+	"io"
 	"net/url"
 	"strings"
 	"time"
@@ -57,6 +58,17 @@ type BuiltMessage struct {
 
 // BuildRFC5322 构造标准 MIME 邮件字节流；BCC 严格仅进入 SMTP 信封列表，绝不写入邮件头。
 func BuildRFC5322(in BuildMessageInput) (*BuiltMessage, error) {
+	var buf bytes.Buffer
+	built, err := WriteRFC5322(&buf, in)
+	if err != nil {
+		return nil, err
+	}
+	built.RawBytes = buf.Bytes()
+	return built, nil
+}
+
+// WriteRFC5322 将 MIME 直接写入目标，返回信封和实际写入的附件元数据。
+func WriteRFC5322(dst io.Writer, in BuildMessageInput) (*BuiltMessage, error) {
 	fromAddr := strings.ToLower(strings.TrimSpace(in.FromEmail))
 	if !strings.Contains(fromAddr, "@") {
 		return nil, apperr.New(apperr.CodeInvalidInput, "发件人邮箱地址无效")
@@ -72,9 +84,11 @@ func BuildRFC5322(in BuildMessageInput) (*BuiltMessage, error) {
 	cleanMsgID := fmt.Sprintf("omnimail.%d.%s@%s", time.Now().UnixMilli(), hex.EncodeToString(rnd), domain)
 
 	h := buildMessageHeader(in, fromAddr, cleanMsgID, toList, ccList)
-	var buf bytes.Buffer
+	if buf, ok := dst.(*bytes.Buffer); ok {
+		buf.Grow(estimateOutgoingMessageCapacity(in))
+	}
 	files := make([]BuiltAttachment, len(in.Attachments))
-	if err := writeMimeBodyHierarchy(&buf, h, in, files); err != nil {
+	if err := writeMimeBodyHierarchy(dst, h, in, files); err != nil {
 		return nil, err
 	}
 
@@ -83,7 +97,6 @@ func BuildRFC5322(in BuildMessageInput) (*BuiltMessage, error) {
 		RFCMessageID:       cleanMsgID,
 		FromEnvelope:       fromAddr,
 		EnvelopeRecipients: mergeEnvelopeRecipients(toList, ccList, bccList),
-		RawBytes:           buf.Bytes(),
 		ToAddrs:            toEmailAddrSlice(toList),
 		CcAddrs:            toEmailAddrSlice(ccList),
 		BccAddrs:           toEmailAddrSlice(bccList),

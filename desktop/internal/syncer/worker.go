@@ -32,6 +32,7 @@ type SyncWorker struct {
 	bus               *events.Bus
 	hooks             PipelineHooks
 	sem               chan struct{}
+	inboxSem          chan struct{}
 	ctx               context.Context
 	cancel            context.CancelFunc
 	wakeCh            chan struct{}
@@ -44,15 +45,16 @@ type SyncWorker struct {
 	singleBodyTimeout time.Duration
 }
 
-func newSyncWorker(parent context.Context, sess *profilemgr.Session, accountID string, tm *oauth.TokenManager, bus *events.Bus, hooks PipelineHooks, sem chan struct{}) *SyncWorker {
+func newSyncWorker(parent context.Context, sess *profilemgr.Session, accountID string, tm *oauth.TokenManager, bus *events.Bus, hooks PipelineHooks, sem, inboxSem chan struct{}) *SyncWorker {
 	ctx, cancel := context.WithCancel(parent)
 	w := &SyncWorker{
-		accountID: accountID, sess: sess, tm: tm, bus: bus, hooks: hooks, sem: sem,
+		accountID: accountID, sess: sess, tm: tm, bus: bus, hooks: hooks, sem: sem, inboxSem: inboxSem,
 		ctx: ctx, cancel: cancel, wakeCh: make(chan struct{}, 1),
 	}
-	w.wg.Add(2)
+	w.wg.Add(3)
 	go w.syncLoop()
 	go w.idleLoop()
+	go w.bodyRetryLoop()
 	return w
 }
 
@@ -70,8 +72,7 @@ func (w *SyncWorker) syncLoop() {
 		case <-w.ctx.Done():
 			return
 		case <-w.wakeCh:
-			mode, src := w.state.consumeTrigger()
-			err := w.runSyncCycleWithMode(mode, src)
+			err := w.runTriggeredSyncCycle()
 			if err == nil {
 				failures = 0
 				continue
@@ -112,7 +113,10 @@ func (w *SyncWorker) runSyncCycleWithMode(mode triggerMode, source string) error
 		return baseCtx.Err()
 	}
 	defer release()
+	return w.runSyncCycle(baseCtx, mode, source)
+}
 
+func (w *SyncWorker) runSyncCycle(baseCtx context.Context, mode triggerMode, source string) error {
 	cycleCtx, cancelCycle := context.WithTimeout(baseCtx, maxSyncCycleDuration)
 	defer cancelCycle()
 
@@ -154,8 +158,8 @@ func (w *SyncWorker) runSyncCycleWithMode(mode triggerMode, source string) error
 		return err
 	}
 
-	var changes syncMessageChanges
-	allAdded, syncedBox, failedBox, folderErrors, finalConn := w.syncBoxesWithReconnect(cycleCtx, workConn, accDTO, boxes, reconnect, &changes)
+	changes := w.newIMAPCycleChanges(baseCtx)
+	allAdded, syncedBox, failedBox, folderErrors, finalConn := w.syncBoxesWithReconnect(cycleCtx, workConn, accDTO, boxes, reconnect, changes)
 	workConn = finalConn
 	// IDLE 只同步收件箱，规则移动也应在这次连接上及时写回。
 	if workConn != nil && len(allAdded) > 0 {
@@ -166,9 +170,7 @@ func (w *SyncWorker) runSyncCycleWithMode(mode triggerMode, source string) error
 	}
 
 	w.finishSyncProgress(syncedBox || len(allAdded) > 0, failedBox, summarizeFolderErrors(folderErrors))
-	emitSyncMailDelta(w.bus, w.sess.DB, events.MailDeltaPayload{
-		AccountID: w.accountID, AddedIDs: allAdded, UpdatedIDs: changes.updated, RemovedIDs: changes.removed,
-	})
+	w.flushIMAPChanges(changes)
 	if err := cycleCtx.Err(); err != nil {
 		return err
 	}

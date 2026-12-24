@@ -1,7 +1,6 @@
 import { Label } from "../../ui/label";
 import { useI18n } from "../../../i18n";
 import { CustomSelect } from "../../common/CustomSelect";
-import { Icon } from "../../common/Icon";
 import { Button } from "../../ui/button";
 import { Input } from "../../ui/input";
 import { Switch } from "../../ui/switch";
@@ -13,7 +12,6 @@ import {
   type Action,
   type ActionName,
 } from "./workflow";
-
 export function WorkflowActions({ w, change }: EditWorkflow) {
   const { t } = useI18n();
   const check = w.event === "before_send";
@@ -88,23 +86,17 @@ export function WorkflowActions({ w, change }: EditWorkflow) {
             {!check && (
               <div className="settings-actions">
                 {i > 0 && (
-                  <Button
-                    variant="icon"
-                    title={t("workflow.moveUp")}
-                    aria-label={t("workflow.moveUp")}
-                    onClick={() => move(i)}
-                  >
-                    <Icon name="arrowUp" size={14} />
+                  <Button variant="ghost" size="sm" onClick={() => move(i)}>
+                    {t("workflow.moveUp")}
                   </Button>
                 )}
                 <Button
-                  variant="icon"
+                  variant="ghost"
+                  size="sm"
                   disabled={!agent && local.length === 1}
-                  title={t("workflow.removeAction")}
-                  aria-label={t("workflow.removeAction")}
                   onClick={() => set(local.filter((_, j) => j !== i))}
                 >
-                  <Icon name="x" size={14} />
+                  {t("workflow.removeAction")}
                 </Button>
               </div>
             )}
@@ -118,7 +110,6 @@ export function WorkflowActions({ w, change }: EditWorkflow) {
             variant="ghost"
             onClick={() => set([...local, { type: "notify" }])}
           >
-            <Icon name="plus" size={14} />
             {t("workflow.addAction")}
           </Button>
         </div>
@@ -126,7 +117,6 @@ export function WorkflowActions({ w, change }: EditWorkflow) {
     </div>
   );
 }
-
 function ActionTarget({
   action,
   accounts,

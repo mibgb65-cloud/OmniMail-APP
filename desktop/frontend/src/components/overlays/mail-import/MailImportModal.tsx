@@ -129,6 +129,7 @@ export function MailImportModal({
 
   return (
     <ModalShell
+      cardClassName="modal-flat-sections"
       heading={t("mailImport.modalHeading")}
       subtitle={t("mailImport.modalSubtitle")}
       maxWidth={620}

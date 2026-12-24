@@ -1,0 +1,97 @@
+.command-backdrop {
+  --command-top: clamp(28px, 10vh, 70px);
+  padding-top: var(--command-top);
+  align-items: flex-start;
+}
+.command-palette {
+  --modal-max-w: 620px;
+  max-height: calc(100vh - var(--command-top) - 24px);
+}
+.command-query,
+.command-result {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 12px;
+  color: var(--text-secondary);
+}
+.command-query {
+  min-height: 52px;
+  padding-inline: 16px;
+  border-bottom: 1px solid var(--border-hairline);
+}
+.command-query:focus-within {
+  color: var(--text-ink);
+}
+.command-query input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--text-ink);
+  font-size: 15px;
+}
+.command-filters {
+  display: flex;
+  flex-wrap: wrap;
+  flex: none;
+  gap: 4px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border-hairline);
+}
+.command-filters button {
+  padding-inline: 10px;
+  min-height: 28px;
+  font-size: 12px;
+  border-radius: var(--radius-control);
+  color: var(--text-secondary);
+}
+.command-filters button:hover,
+.command-result:hover {
+  background: var(--control-hover);
+}
+.command-filters button[aria-pressed="true"] {
+  background: var(--bg-subtle);
+  color: var(--text-ink);
+  font-weight: 600;
+}
+.command-results {
+  max-height: 380px;
+  --scroll-padding: 8px;
+  --scroll-gap: 2px;
+}
+.command-result {
+  width: 100%;
+  text-align: start;
+  padding: 7px 12px;
+  min-height: 48px;
+  border-radius: var(--radius-control);
+}
+.command-result:focus-visible {
+  background: var(--list-selected-bg);
+  outline: 1.5px solid color-mix(in srgb, var(--focus-stroke) 65%, transparent);
+  outline-offset: -2px;
+}
+.command-result > svg {
+  width: 20px;
+}
+.command-result-text {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  flex: 1;
+  min-width: 0;
+  font-size: 12px;
+  line-height: 1.4;
+}
+.command-result-text strong {
+  color: var(--text-ink);
+  font-size: 13px;
+  font-weight: 600;
+}
+.command-empty {
+  padding: 24px;
+  text-align: center;
+  color: var(--text-secondary);
+  font-size: 12px;
+}

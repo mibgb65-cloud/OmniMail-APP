@@ -31,6 +31,13 @@ const fmt = (patch: Partial<FullSyncState>) =>
 const pct = (patch: Partial<FullSyncState>) =>
   calcFullSyncPercent(makeState(patch));
 
+it("单封待补拉时保留实际进度", () => {
+  setCurrentLanguage("zh-CN");
+  const state = { state: "completed", pendingBodies: 2 } as const;
+  expect(pct(state)).toBe(30);
+  expect(fmt(state)).toBe("已同步 120 封，另有 2 封将在后台重试");
+});
+
 it("计算全量历史同步百分比并限制运行态上限为 99%", () => {
   expect(calcFullSyncPercent(undefined)).toBe(0);
   expect(pct({ state: "completed" })).toBe(100);

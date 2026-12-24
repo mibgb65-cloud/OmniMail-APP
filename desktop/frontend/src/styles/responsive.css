@@ -4,9 +4,11 @@
     grid-template-columns: auto minmax(180px, 1fr) auto;
   }
 
-  .mail-list-pane {
-    width: 248px;
-    min-width: 248px;
+  .app-shell {
+    --shell-inset: 8px;
+  }
+  .workspace-stage {
+    --mail-list-width: 248px;
   }
 
   .list-header {
@@ -31,7 +33,7 @@
   .mail-card {
     padding: 7px 9px;
     gap: 3px;
-    border-radius: var(--corner-9);
+    border-radius: var(--radius-list-row);
   }
 
   .mail-card-sender,
@@ -99,17 +101,5 @@
   .contacts-table-head,
   .contacts-table-row {
     grid-template-columns: minmax(0, 1.35fr) minmax(0, 1.1fr) 110px 84px 100px;
-  }
-
-  .onboarding-scroll {
-    --scroll-padding: 8px 20px 24px;
-  }
-
-  .onboarding-stage {
-    gap: 22px;
-  }
-
-  .onboarding-title {
-    font-size: 24px;
   }
 }

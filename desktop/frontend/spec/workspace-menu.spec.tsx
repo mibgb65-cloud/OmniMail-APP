@@ -1,13 +1,33 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { SpaceChoice } from "../src/components/shell/SpaceChoice";
+import { ProfileSwitchList } from "../src/components/overlays/ProfileSwitchList";
 import { WorkspaceMenuActions } from "../src/components/shell/WorkspaceMenuActions";
 
 const setOverlay = vi.fn();
+const updateProfile = vi.fn();
+const setLaunchBehavior = vi.fn();
+vi.mock("../src/services/backendClient", () => ({
+  profileApi: { updateProfile: (request: unknown) => updateProfile(request) },
+}));
 vi.mock("../src/state/AppContext", () => ({
   useApp: () => ({
-    workspace: { setOverlay },
+    workspace: {
+      setOverlay,
+      setLaunchBehavior,
+      activeProfileId: "personal",
+      activeProfile: { id: "personal" },
+      profiles: [
+        {
+          id: "personal",
+          name: "  example",
+          color: "#4179ff",
+          accountCount: 0,
+        },
+        { id: "work", name: "工作", locked: true, accountCount: 1 },
+      ],
+      accounts: [{}, {}],
+    },
     updateStore: { chipVisible: true, buildInfo: { platform: "windows" } },
   }),
 }));
@@ -24,22 +44,34 @@ afterEach(async () => {
   vi.clearAllMocks();
 });
 
-it("空间菜单取名称首字，管理列表只显示名称、锁和当前标记", async () => {
-  const props = {
-    name: "  example",
-    current: true,
-    locked: true,
-    color: "#4179ff",
-  };
-  await act(async () => root.render(<SpaceChoice {...props} accounts={2} />));
-  expect(document.querySelector(".space-symbol")?.textContent).toBe("E");
-  expect(document.querySelector(".space-identity small")).not.toBeNull();
-  await act(async () => root.render(<SpaceChoice {...props} />));
-  expect(
-    document.querySelector(".space-symbol, .space-identity small"),
-  ).toBeNull();
-  expect(document.querySelector(".space-lock")).not.toBeNull();
-  expect(document.querySelector(".space-check")).not.toBeNull();
+it("管理列表显示空间首字和邮箱数，当前空间使用实时数量并可修改启动偏好", async () => {
+  await act(async () =>
+    root.render(
+      <ProfileSwitchList
+        busy={false}
+        askOnLaunch={false}
+        onSaving={vi.fn()}
+        onError={vi.fn()}
+        onSelectSwitch={vi.fn()}
+        onSelectUnlock={vi.fn()}
+      />,
+    ),
+  );
+  const [current, locked] = document.querySelectorAll(".space-manage-row");
+  expect(current.querySelector(".space-symbol")?.textContent).toBe("E");
+  expect(current.querySelector("small")?.textContent).toContain("2");
+  expect(current.querySelector(".space-check")).not.toBeNull();
+  expect(locked.querySelector(".space-symbol")?.textContent).toBe("工");
+  expect(locked.querySelector("small")?.textContent).toContain("1");
+  expect(locked.querySelector(".space-lock")).not.toBeNull();
+  const toggle = document.querySelector<HTMLButtonElement>('[role="switch"]')!;
+  expect(toggle.getAttribute("aria-label")).toBeTruthy();
+  await act(async () => toggle.click());
+  expect(updateProfile).toHaveBeenCalledWith({
+    id: "personal",
+    launchBehavior: "ask-on-launch",
+  });
+  expect(setLaunchBehavior).toHaveBeenCalledWith("ask-on-launch");
 });
 
 it.each([859, 860])(

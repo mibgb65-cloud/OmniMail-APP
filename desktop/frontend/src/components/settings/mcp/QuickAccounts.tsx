@@ -4,7 +4,6 @@ import { Button } from "../../ui/button";
 import { Input } from "../../ui/input";
 import { Label } from "../../ui/label";
 import { Switch } from "../../ui/switch";
-import { Icon } from "../../common/Icon";
 import { McpAccountGrid } from "./McpAccountGrid";
 import type { McpKeyAccount } from "./McpKeyAccountFields";
 
@@ -47,14 +46,14 @@ export function QuickAccounts({
   return (
     <section className="quick-accounts" aria-label={t("codexUi.account")}>
       <div className="quick-heading">
-        <strong className="settings-field-title">
+        <h3 className="settings-section-title">
           {t("codexUi.account")}
           <span className="access-totals" aria-live="polite">
             {allAccounts
               ? t("mcp.summaryAllAccounts", { count: accounts.length })
               : t("mcp.accountScopeCount", { count: selected.length })}
           </span>
-        </strong>
+        </h3>
         <Label className="quick-all">
           {t("mcp.allAccountsExplicit")}
           <Switch
@@ -76,11 +75,6 @@ export function QuickAccounts({
               <div className="quick-pick-actions">
                 {searchable && (
                   <div className="mcp-scope-search">
-                    <Icon
-                      name="search"
-                      size={14}
-                      className="mcp-scope-search-icon"
-                    />
                     <Input
                       type="search"
                       aria-label={t("mcp.accountSearch")}

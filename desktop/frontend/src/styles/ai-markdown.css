@@ -23,7 +23,7 @@
   max-width: 100%;
   overflow-x: auto;
   margin: 0 0 0.65em;
-  border: 1px solid var(--border-default);
+  border: 1px solid var(--border-hairline);
   border-radius: var(--corner-8);
   background: var(--bg-card);
 }
@@ -38,23 +38,17 @@
 
 .ai-markdown :is(th, td) {
   padding: 6px 8px;
-  border-bottom: 1px solid var(--border-default);
-  border-inline-end: 1px solid
-    color-mix(in srgb, var(--border-default) 70%, transparent);
+  border-bottom: 1px solid var(--border-hairline);
   vertical-align: top;
-  overflow-wrap: break-word;
+  overflow-wrap: anywhere;
   min-width: 56px;
-}
-
-.ai-markdown :is(th, td):last-child {
-  border-inline-end: none;
 }
 
 .ai-markdown th {
   background: var(--bg-surface);
   font-weight: 600;
   color: var(--text-ink);
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .ai-markdown tbody tr:last-child td {
@@ -63,7 +57,7 @@
 
 .ai-markdown hr {
   border: none;
-  border-top: 1px solid var(--border-default);
+  border-top: 1px solid var(--border-hairline);
   margin: 0.7em 0;
 }
 
@@ -92,9 +86,9 @@
 }
 
 .ai-md-task-box.is-checked {
-  background: var(--brand-accent);
-  border-color: var(--brand-accent);
-  color: #ffffff;
+  background: var(--brand-primary);
+  border-color: var(--brand-primary);
+  color: var(--brand-primary-ink);
 }
 
 .ai-markdown > :last-child {
@@ -119,11 +113,14 @@
 }
 
 .ai-markdown blockquote {
-  border-inline-start: 2px solid var(--border-strong);
+  border-inline-start: 1px solid var(--border-strong);
+  color: var(--text-secondary);
   padding-inline-start: 0.7em;
 }
 
 .ai-markdown :is(pre, code) {
+  font: 12px/1.55 var(--font-mono);
+  color: var(--text-body);
   background: var(--bg-surface);
   border-radius: var(--corner-5);
 }
@@ -134,9 +131,12 @@
 
 .ai-markdown pre {
   padding: 0.5em 0.65em;
+  max-width: 100%;
+  overflow-x: auto;
   white-space: pre-wrap;
 }
 
 .ai-markdown pre code {
+  background: transparent;
   padding: 0;
 }

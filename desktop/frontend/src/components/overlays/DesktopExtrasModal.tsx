@@ -55,16 +55,17 @@ export function DesktopExtrasModal({ tab }: { tab: "tray" | "notifications" }) {
 
   return (
     <ModalShell
+      cardClassName="modal-flat-sections"
       heading={t("overlays.extrasHeading")}
       subtitle={t("overlays.extrasSubtitle")}
       maxWidth={520}
       onClose={() => workspace.setOverlay({ type: "none" })}
       footer={
         <>
-          <div className="row" style={{ gap: 6 }}>
+          <div className="segmented">
             <Button
-              variant={tab === "tray" ? "default" : "secondary"}
-              size="sm"
+              variant="plain"
+              aria-pressed={tab === "tray"}
               onClick={() =>
                 workspace.setOverlay({ type: "desktop-extras", tab: "tray" })
               }
@@ -72,8 +73,8 @@ export function DesktopExtrasModal({ tab }: { tab: "tray" | "notifications" }) {
               {t("overlays.extrasTrayTab")}
             </Button>
             <Button
-              variant={tab === "notifications" ? "default" : "secondary"}
-              size="sm"
+              variant="plain"
+              aria-pressed={tab === "notifications"}
               onClick={() =>
                 workspace.setOverlay({
                   type: "desktop-extras",

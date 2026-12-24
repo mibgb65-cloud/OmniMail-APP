@@ -87,7 +87,7 @@ func computePageRemoteMore(db *sql.DB, q MailSearchQuery) (RemoteBackfillState, 
 		q.DateFrom > 0 ||
 		q.DateTo > 0 ||
 		len(q.LabelIDs) > 0
-	if hasSearch {
+	if hasSearch || q.ExactSender != nil {
 		return RemoteBackfillState{}, nil
 	}
 	eff := strings.ToLower(strings.TrimSpace(q.Folder))

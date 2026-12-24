@@ -5,6 +5,7 @@ import { chatApi, parseBackendError } from "../../../services/backendClient";
 import { useApp } from "../../../state/AppContext";
 import { useChatView } from "../../../state/ChatViewContext";
 import type { ChatConversationDetail } from "../../../types/chat";
+import { DownloadProgress } from "../../common/DownloadProgress";
 import { Icon } from "../../common/Icon";
 
 export function ChatHistoryCompletenessBar({
@@ -101,6 +102,12 @@ export function ChatHistoryCompletenessBar({
             : t("fullSync.chatIncompleteHint")}
         </span>
       </div>
+      {backfilling && (
+        <DownloadProgress
+          scope="contact"
+          accountId={mailStore.activeAccountId}
+        />
+      )}
       <div className="chat-history-completeness-actions">
         <Button
           variant="plain"

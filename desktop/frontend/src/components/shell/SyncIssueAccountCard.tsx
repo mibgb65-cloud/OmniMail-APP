@@ -27,9 +27,7 @@ export function SyncIssueAccountCard({
     <div className="ssp-issue-card" data-status={account.status}>
       <div className="ssp-card-top">
         <div className="ssp-card-ident">
-          <span className="ssp-provider-box" data-status={account.status}>
-            <ProviderIcon provider={account.provider} size={20} bare />
-          </span>
+          <ProviderIcon provider={account.provider} size={32} />
           <div className="ssp-card-meta">
             <span className="ssp-card-name truncate">
               {resolveSidebarAccountTitle(account, lang)}

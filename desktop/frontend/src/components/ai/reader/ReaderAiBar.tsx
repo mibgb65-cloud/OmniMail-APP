@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 import type { Ref } from "react";
 import { useI18n } from "../../../i18n";
 import { useApp } from "../../../state/AppContext";
@@ -20,6 +21,8 @@ export function ReaderAiBar({
   selected,
   chatOpen,
   askRef,
+  footerEnd,
+  waiting,
   toggleChat,
   onSelect,
 }: {
@@ -27,6 +30,8 @@ export function ReaderAiBar({
   source: SourceLanguage;
   selected?: ReaderAction["kind"];
   chatOpen: boolean;
+  footerEnd?: HTMLDivElement | null;
+  waiting?: boolean;
   askRef: Ref<HTMLButtonElement>;
   toggleChat: () => void;
   onSelect: (action: ReaderAction) => void;
@@ -40,6 +45,24 @@ export function ReaderAiBar({
     workspace.settings.aiModel || workspace.settings.aiProvider,
   ].join(" · ");
   const settings = () => workspace.setOverlay({ type: "settings", tab: "ai" });
+  const ask = (
+    <div className="reader-ai-ask">
+      <Tooltip placement="top" label={t("ai.chatTitle")} shortcut="Alt+A">
+        <Button
+          variant="plain"
+          className="mail-question-restore"
+          ref={askRef}
+          aria-haspopup="dialog"
+          aria-expanded={chatOpen}
+          onClick={toggleChat}
+        >
+          <Icon name="omniAi" size={18} />
+          <span>{t("ai.askAction")}</span>
+          {waiting && <Icon name="clock" size={14} />}
+        </Button>
+      </Tooltip>
+    </div>
+  );
   return (
     <div className="reader-ai-bar" role="group" aria-label={t("ai.tools")}>
       <Tooltip label={tip}>
@@ -84,21 +107,7 @@ export function ReaderAiBar({
       {aiEnabled && (
         <>
           <AnalysisMenu busy={busy} onSelect={onSelect} />
-          <div className="reader-ai-ask">
-            <Tooltip label={t("ai.chatTitle")} shortcut="Alt+A">
-              <Button
-                variant="plain"
-                className="reader-ai-action"
-                ref={askRef}
-                aria-haspopup="dialog"
-                aria-expanded={chatOpen}
-                onClick={toggleChat}
-              >
-                <Icon name="chatBubble" size={15} />
-                <span>{t("ai.askAction")}</span>
-              </Button>
-            </Tooltip>
-          </div>
+          {footerEnd ? createPortal(ask, footerEnd) : ask}
         </>
       )}
     </div>

@@ -20,15 +20,11 @@
   padding: 10px 12px;
   border-radius: var(--corner-10);
   background: var(--bg-card);
-  border: 1px solid var(--border-default);
-  transition:
-    background var(--dur-fast) var(--ease-standard),
-    border-color var(--dur-fast) var(--ease-standard);
+  transition: background var(--dur-fast) var(--ease-standard);
 }
 
 .mcp-scope-all-card.is-active {
-  background: var(--bg-selected);
-  border-color: var(--border-selected);
+  background: var(--list-selected-bg);
 }
 
 .mcp-scope-all-card .settings-row > div:first-child > div:first-child {
@@ -40,17 +36,9 @@
   display: block;
 }
 
-.mcp-scope-search-icon {
-  position: absolute;
-  inset: 0 auto 0 10px;
-  margin: auto 0;
-  color: var(--text-muted);
-  pointer-events: none;
-}
-
 .mcp-scope-search .input {
   height: 32px;
-  padding: 0 10px 0 30px;
+  padding: 0 10px;
   font-size: 12.5px;
   background: var(--bg-card);
 }
@@ -72,10 +60,7 @@
   min-width: 0;
   padding: 6px 9px;
   border-radius: var(--corner-8);
-  border: 1px solid transparent;
-  transition:
-    background var(--dur-instant) var(--ease-standard),
-    border-color var(--dur-instant) var(--ease-standard);
+  transition: background var(--dur-instant) var(--ease-standard);
 }
 
 .mcp-account-cell .checkbox-row {
@@ -86,12 +71,10 @@
 
 .mcp-account-cell:hover {
   background: var(--bg-card);
-  border-color: var(--border-default);
 }
 
 .mcp-account-cell.is-checked {
-  background: var(--bg-selected);
-  border-color: var(--border-selected);
+  background: var(--list-selected-bg);
 }
 
 .mcp-account-label {
@@ -99,15 +82,6 @@
   align-items: center;
   gap: 9px;
   min-width: 0;
-}
-
-.mcp-account-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 22px;
-  height: 22px;
-  flex: 0 0 auto;
 }
 
 .mcp-account-text {
@@ -134,7 +108,6 @@
   padding: 24px 18px;
   border-radius: var(--corner-10);
   background: var(--bg-card);
-  border: 1px dashed var(--border-strong);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -142,17 +115,6 @@
   text-align: center;
   gap: 6px;
   flex: 1;
-}
-
-.mcp-scope-all-icon {
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  background: var(--bg-selected);
-  color: var(--brand-accent);
-  margin-bottom: 2px;
 }
 
 .mcp-scope-all-title {

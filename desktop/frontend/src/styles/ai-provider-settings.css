@@ -1,3 +1,22 @@
+.ai-model-icon {
+  object-fit: contain;
+  flex-shrink: 0;
+}
+.ai-model-icon[data-brand="kettu"] {
+  border-radius: var(--corner-4);
+}
+[data-theme="dark"]
+  .ai-model-icon:is(
+    [data-brand="openai"],
+    [data-brand="kimi"],
+    [data-brand="openrouter"],
+    [data-brand="xai"],
+    [data-brand="ollama"],
+    [data-brand="lmstudio"],
+    [data-brand="magpie"]
+  ) {
+  filter: invert(1);
+}
 .ai-provider-field {
   display: grid;
   grid-template-columns: minmax(116px, 22%) minmax(0, 1fr);
@@ -19,10 +38,6 @@
 }
 .ai-provider-control .input {
   height: 36px;
-  border-color: var(--border-strong);
-}
-.ai-provider-control .input:focus {
-  border-color: var(--brand-accent);
 }
 .ai-provider-mono {
   font-family: var(--font-mono);
@@ -56,7 +71,7 @@
   height: 36px;
 }
 .ai-provider-footer {
-  border-top: 1px solid var(--border-default);
+  border-top: 1px solid var(--border-hairline);
   padding-top: var(--settings-gap);
   flex-wrap: wrap;
 }

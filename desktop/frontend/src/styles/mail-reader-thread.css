@@ -1,0 +1,138 @@
+.thread-card {
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-default);
+  background: var(--bg-card);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.thread-card.collapsed {
+  background: var(--bg-surface);
+  cursor: pointer;
+}
+
+.thread-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border-default);
+}
+
+.thread-card.collapsed .thread-card-head {
+  border-bottom: none;
+}
+
+.thread-card-head:has(.thread-toggle-btn) {
+  cursor: pointer;
+  flex-wrap: wrap;
+  row-gap: 4px;
+}
+
+.thread-card-head:hover .thread-toggle-btn {
+  color: var(--brand-accent);
+}
+
+.thread-detail-headers {
+  padding: 10px 14px;
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border-default);
+  font-size: var(--ui-text-sm);
+  color: var(--text-secondary);
+  display: grid;
+  gap: 4px;
+}
+
+.thread-body {
+  padding: 16px 18px;
+  font-size: var(--ui-text-lg);
+  line-height: 1.65;
+  color: var(--text-body);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow-wrap: anywhere;
+}
+
+.thread-body p {
+  margin: 0;
+}
+/* data-single 区分邮件与共用 thread-card 的智能体消息。 */
+.thread-card[data-single] {
+  background: transparent;
+  box-shadow: none;
+  border: 0;
+  border-radius: 0;
+  min-width: 0;
+}
+.thread-card[data-single] .thread-card-head {
+  background: transparent;
+  padding: 0;
+  border: 0;
+  flex-wrap: wrap;
+  row-gap: 4px;
+}
+.thread-card[data-single="false"].collapsed {
+  background: var(--bg-surface);
+  border-radius: var(--radius-list-row);
+  padding: 10px 12px;
+}
+.thread-card[data-single="false"].collapsed:hover {
+  background: var(--control-hover);
+}
+.thread-card[data-single="false"]:not(.collapsed)
+  + .thread-card:not(.collapsed) {
+  border-top: 1px solid var(--border-hairline);
+  padding-top: 16px;
+}
+.thread-identity,
+.thread-actions {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 10px;
+}
+.thread-identity {
+  flex: 1 1 210px;
+}
+.thread-actions {
+  margin-inline-start: auto;
+  gap: 6px;
+  max-width: 100%;
+}
+.thread-sender {
+  font-size: 14px;
+  font-weight: 650;
+  color: var(--text-ink);
+}
+.thread-email,
+.thread-time {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+.thread-time {
+  font-size: 12.5px;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.thread-card[data-single="true"] .reader-sender-avatar {
+  width: 40px;
+  height: 40px;
+}
+.thread-card[data-single] .thread-body {
+  padding: 20px 0 6px;
+  font-size: 14.5px;
+  line-height: 1.75;
+  gap: 14px;
+}
+.thread-card[data-single] .thread-body > :is(p, pre) {
+  max-width: min(100%, 660px);
+  white-space: pre-wrap;
+}
+.thread-card[data-single] .thread-detail-headers {
+  margin-top: 10px;
+  border: 0;
+  border-radius: var(--radius-control);
+}

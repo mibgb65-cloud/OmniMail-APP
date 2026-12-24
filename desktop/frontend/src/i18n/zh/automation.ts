@@ -63,7 +63,7 @@ export const automation = {
   plugin: "从 ChatGPT 或 Codex 添加任务",
   pluginNote: "外部智能体提交的任务会显示在此处，经你确认后才会启用。",
   connect: "设置插件",
-  noRuns: "暂无运行记录。",
+  noRuns: "还没有任务执行过。",
   paused: "已暂停",
   ended: "已结束",
   scheduled: "下次运行：{when}",
@@ -100,6 +100,6 @@ export const automation = {
   error: "无法读取自动化任务",
   saved: "任务已保存",
   refresh: "刷新",
-  historyNote: "仅保留最近 100 次运行记录",
+  historyNote: "最近 100 次执行",
   switch: "启用“{name}”",
 };

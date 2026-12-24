@@ -38,15 +38,16 @@ export function ProviderServerConfigCollapsible({
 
   return (
     <div className="pcm-field">
-      <Label className="pcm-label">{t("onboarding.serverConfigLabel")}</Label>
       <Button
         variant="plain"
-        className="pcm-server-toggle"
+        className="pcm-server-toggle pcm-setting-toggle"
         aria-expanded={open}
         data-open={open ? "true" : "false"}
         onClick={() => setOpen((v) => !v)}
       >
-        <span className="truncate">
+        <Icon name="server" size={15} />
+        <span className="pcm-label">{t("onboarding.serverConfigLabel")}</span>
+        <span className="pcm-setting-value truncate">
           {t("onboarding.serverConfigToggle", { provider: meta.name })}
         </span>
         <span className="pcm-server-chevron" aria-hidden="true">

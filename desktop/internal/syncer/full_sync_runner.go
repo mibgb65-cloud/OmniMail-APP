@@ -48,6 +48,8 @@ func (m *Manager) runFullSyncLoop(ctx context.Context, sess *profilemgr.Session,
 	defer func() { closeIMAPQuietly(cli, ctx.Err() != nil) }()
 	publish := historyPublisher{m: m, sess: sess, accountID: st.AccountID}
 	defer publish.flush()
+	download := newIMAPDownload(m.bus, st.AccountID, "full")
+	defer download.close()
 	failures := 0
 	for ctx.Err() == nil {
 		if !m.checkFullSyncDiskSpace(sess.ProfileDir) {
@@ -70,7 +72,7 @@ func (m *Manager) runFullSyncLoop(ctx context.Context, sess *profilemgr.Session,
 					return
 				}
 			}
-			err = m.runFullSyncStep(ctx, sess, mb, &cli, func(part backfillStep) {
+			err = m.runFullSyncStep(ctx, sess, mb, &cli, download, func(part backfillStep) {
 				step.merge(part)
 				st.FetchedCount += part.created
 				publish.record(part)

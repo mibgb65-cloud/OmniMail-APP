@@ -1,21 +1,11 @@
-import lightLogo from "../../assets/brand/logo.svg?no-inline";
-import darkLogo from "../../assets/brand/logo-dark.svg?no-inline";
 import { useI18n } from "../../i18n";
+import { BrandLogo } from "../common/BrandLogo";
 
 interface LaunchSplashProps {
   waiting: boolean;
   exiting: boolean;
   isSlowLoad: boolean;
   statusText: string;
-}
-
-function LogoLayer({ part }: { part: "flight" | "tile" }) {
-  return (
-    <div className={`splash-${part}-layer`}>
-      <img className="brand-logo-light" src={`${lightLogo}#${part}`} alt="" />
-      <img className="brand-logo-dark" src={`${darkLogo}#${part}`} alt="" />
-    </div>
-  );
 }
 
 export function LaunchSplash({
@@ -36,7 +26,6 @@ export function LaunchSplash({
     >
       <div className="splash-center">
         <div className="splash-emblem" aria-hidden="true">
-          <LogoLayer part="tile" />
           <div className="flight-path">
             <div className="paper-plane">
               <div className="splash-letter">
@@ -45,7 +34,9 @@ export function LaunchSplash({
                 <span className="paper-face paper-yellow" />
                 <span className="paper-face paper-red" />
               </div>
-              <LogoLayer part="flight" />
+              <div className="splash-flight-layer">
+                <BrandLogo size="100%" planeOnly showWordmark={false} />
+              </div>
             </div>
           </div>
         </div>

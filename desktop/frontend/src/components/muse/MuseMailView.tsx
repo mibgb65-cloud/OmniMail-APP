@@ -44,7 +44,7 @@ export function MuseMailView({
   return (
     <div className="muse-view-root" aria-hidden={readOnlyExit || undefined}>
       {stateKind !== "ready" ? (
-        <section className="panel-card muse-state-stage">
+        <section className="panel-card sheet-pane muse-state-stage">
           <MuseStateCard
             kind={stateKind}
             email={status.verifiedEmail}

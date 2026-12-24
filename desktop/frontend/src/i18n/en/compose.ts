@@ -16,6 +16,8 @@ export const compose = {
   confirmScheduleSend: "Schedule send",
   sendBtn: "Send",
   scheduleSendBtn: "Schedule",
+  editSchedule: "Change scheduled send time",
+  editScheduleBtn: "Edit time",
   quickSendHint: "Quick send",
   deleteDraftTip: "Discard draft",
   fromLabel: "From",
@@ -67,7 +69,7 @@ export const compose = {
   scheduleSubtitle:
     "This message will be sent from the selected account at the scheduled time.",
   scheduleFooterHint:
-    "If the app is closed, the message will be sent the next time you open it.",
+    "Keep the app running; if it is closed at send time, the message is sent on the next launch.",
   confirmTimeBtn: "Schedule",
   customScheduleLabel: "Custom date & time",
   customScheduleAria: "Select scheduled send date and time",

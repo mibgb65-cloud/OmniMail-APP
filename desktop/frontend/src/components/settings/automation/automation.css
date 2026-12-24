@@ -39,7 +39,7 @@
   grid-template-columns: minmax(0, 1fr);
   gap: var(--settings-gap);
   padding-block-start: var(--settings-gap);
-  border-block-start: 1px solid var(--border-default);
+  border-block-start: 1px solid var(--border-hairline);
 }
 .automation-event-pair,
 .automation-duration {
@@ -74,19 +74,17 @@
 .automation-days,
 .automation-filter-actions,
 .automation-accounts,
-.automation-account,
-.automation-options-title {
+.automation-account {
   display: flex;
   align-items: center;
   gap: 8px;
   min-width: 0;
 }
-.automation-options-title,
 .automation-filter-actions {
   justify-content: space-between;
 }
-.automation-options-title:hover {
-  color: var(--brand-accent);
+.automation-editor .condition-add svg {
+  display: none;
 }
 .automation-filter-actions,
 .automation-accounts {
@@ -110,8 +108,7 @@
   display: grid;
   gap: 6px;
   padding: 12px;
-  border: 1px solid var(--border-default);
-  background: var(--bg-subtle);
+  background: var(--bg-surface);
   border-radius: var(--radius-sm);
 }
 @container settings (width < 640px) {

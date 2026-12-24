@@ -112,7 +112,7 @@ test("快速回复发件锁定胶囊：3 级自适应宽度渐进降级与临界
   assert.equal(pastHysteresis.stage, "full");
 });
 
-test("样式表已彻底移除 240px / 260px 硬编码上限且挂载 Tooltip 与 bare 图标", () => {
+test("快速回复移除固定宽度上限，保留提示且展示与测量使用同尺寸邮箱图标", () => {
   const extrasCss = readFileSync(
     path.join(rootDir, "src", "styles", "mail-reader-extras.css"),
     "utf8",
@@ -141,6 +141,7 @@ test("样式表已彻底移除 240px / 260px 硬编码上限且挂载 Tooltip �
   );
   assert.match(
     headerSrc,
-    /<ProviderIcon provider=\{provider\} size=\{15\} bare \/>/,
+    /<ProviderIcon provider=\{provider\} size=\{16\} \/>/,
   );
+  assert.equal(headerSrc.match(/\{providerIcon\}/g)?.length, 3);
 });

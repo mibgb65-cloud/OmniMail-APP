@@ -53,6 +53,7 @@ export function LabelManageModal({ mailIds }: { mailIds?: string[] }) {
 
   return (
     <ModalShell
+      cardClassName="modal-flat-sections"
       heading={t("overlays.labelHeading")}
       subtitle={
         mailIds && mailIds.length > 0

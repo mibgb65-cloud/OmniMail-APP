@@ -56,10 +56,10 @@ export function McpAuditLogCard() {
 
   return (
     <div className="settings-card mcp-audit-card">
-      <div className="mcp-audit-head-left">
-        <strong className="settings-section-title">
-          {t("mcp.auditSectionTitle")}
-        </strong>
+      <div className="settings-item-title settings-section-head">
+        <h3 className="settings-section-title">
+          {t("settings.mcpAuditHeading")}
+        </h3>
         <span className="mcp-audit-inline-stats">
           {t("mcp.auditInlineStats", {
             calls: st.todayCallCount,
@@ -67,7 +67,6 @@ export function McpAuditLogCard() {
           })}
         </span>
       </div>
-
       <div className="mcp-audit-filters">
         <div
           className="settings-choice"

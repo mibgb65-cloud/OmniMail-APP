@@ -106,7 +106,7 @@ function renderModal(ov: ActiveOverlay, closing: boolean) {
     case "move-folder":
       return <MoveFolderModal mailIds={ov.mailIds} />;
     case "schedule-send":
-      return <ScheduleSendModal />;
+      return <ScheduleSendModal key={ov.draftId} draftId={ov.draftId} />;
     case "attachment-preview":
       return (
         <AttachmentPreviewModal

@@ -43,7 +43,7 @@
   align-items: center;
   height: 22px;
   padding: 0 9px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--pcm-card-bg);
   border: 1px solid var(--pcm-div);
   font-size: 11px;
@@ -106,7 +106,6 @@
   padding: 11px 13px;
   border-radius: var(--corner-10);
   background: var(--status-danger-bg);
-  border: 1px solid color-mix(in srgb, var(--status-danger) 35%, transparent);
   color: var(--status-danger);
 }
 
@@ -129,18 +128,6 @@
   min-width: 0;
   min-height: 0;
   display: flex;
-  gap: var(--workspace-column-gap);
+  gap: 0;
   overflow: hidden;
-}
-
-@media (max-width: 819px) {
-  .muse-view-root {
-    flex-direction: column;
-  }
-
-  .muse-list-pane {
-    width: 100%;
-    min-width: 0;
-    max-height: 44%;
-  }
 }

@@ -3,7 +3,6 @@ import { useI18n } from "../../../i18n";
 import { parseBackendError } from "../../../services/backendClient";
 import { normalizeMcpEndpointUrl } from "../../../services/mcpSnippets";
 import { useApp } from "../../../state/AppContext";
-import { Icon } from "../../common/Icon";
 import { Button } from "../../ui/button";
 import { Input } from "../../ui/input";
 import { Label } from "../../ui/label";
@@ -68,6 +67,9 @@ export function McpStatusCard() {
   return (
     <>
       <section className="settings-card">
+        <h3 className="settings-section-title">
+          {t("settings.mcpServiceHeading")}
+        </h3>
         <SwitchRow
           heading={t("mcp.enableTitle")}
           desc={t("mcp.enableDesc", { profile })}
@@ -92,10 +94,10 @@ export function McpStatusCard() {
         )}
       </section>
       <section className="settings-card mcp-service-card">
-        <div>
-          <strong className="settings-section-title">
+        <div className="settings-section-head">
+          <h3 className="settings-section-title">
             {t("mcp.endpointRowTitle")}
-          </strong>
+          </h3>
           <div className="settings-field-description text-xs">
             {t("mcp.endpointRowDesc")}
           </div>
@@ -111,7 +113,6 @@ export function McpStatusCard() {
                 aria-label={t("mcp.copyAddress", { name })}
                 onClick={() => void copy(url)}
               >
-                <Icon name="copy" size={14} />
                 {t("mcp.copyEndpointBtn")}
               </Button>
             </div>

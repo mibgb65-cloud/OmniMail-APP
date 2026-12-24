@@ -1,4 +1,7 @@
 export const toasts = {
+  sendUploading: "上传 {percent}%",
+  sendConfirming: "等待服务器确认",
+  sendCountdown: "{seconds} 秒后发送",
   markedAllReadCount: "已将 {count} 封邮件标为已读",
   undoMarkAllReadDetail: "6 秒内可撤销并恢复原未读状态",
   restoredUnreadCount: "已撤销并恢复 {count} 封未读邮件",
@@ -90,7 +93,7 @@ export const toasts = {
   ruleExecutedDetail: "已处理收件箱中 {count} 封符合条件的邮件",
   runRuleFailed: "执行规则失败",
   autoReplySavedTitle: "自动回复设置已保存",
-  autoReplyActiveDetail: "将按指定的时间和范围回复来信。",
+  autoReplyActiveDetail: "将按指定的时间和范围回复来信，需保持应用常驻。",
   autoReplyInactiveDetail: "当前处于未启用状态",
   saveFailedGeneric: "保存失败",
   clearedAttCacheTitle: "已释放 {size} 附件缓存空间",

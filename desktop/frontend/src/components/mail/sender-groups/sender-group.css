@@ -1,0 +1,81 @@
+.sender-group-open {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  cursor: pointer;
+}
+.sender-group-open:focus-visible {
+  outline: 2px solid var(--focus-stroke);
+  outline-offset: -2px;
+}
+.sender-group-row .mail-card-more {
+  z-index: 2;
+}
+.sender-group-count,
+.sender-group-unread {
+  flex: none;
+  display: inline-flex;
+  gap: 3px;
+  align-items: center;
+  font-size: var(--ui-text-xs);
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+.sender-group-count {
+  border-radius: var(--radius-pill);
+  padding: 1px 7px;
+  background: var(--bg-subtle);
+  font-weight: 550;
+}
+.sender-group-row:not(.read) .sender-group-unread {
+  color: var(--brand-accent);
+}
+.sender-group-back {
+  display: flex;
+  width: 100%;
+  min-height: 50px;
+  gap: 9px;
+  align-items: center;
+  padding: 7px 14px;
+  text-align: left;
+  color: var(--text-ink);
+  background: transparent;
+  border-bottom: 1px solid var(--border-hairline);
+  cursor: pointer;
+  transition: background-color 140ms ease;
+}
+.sender-group-back-icon {
+  display: inline-flex;
+  width: 20px;
+  height: 20px;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-muted);
+}
+.sender-group-back-copy {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+  line-height: 1.25;
+}
+.sender-group-back-label {
+  flex: none;
+  font-size: var(--ui-text-sm);
+  font-weight: 550;
+}
+.sender-group-back-contact {
+  display: block;
+  color: var(--text-muted);
+  font-size: var(--ui-text-xs);
+}
+.sender-group-back:focus-visible {
+  outline: 2px solid var(--focus-stroke);
+  outline-offset: -2px;
+}
+.sender-group-back:hover {
+  background: var(--control-hover);
+}
+.sender-group-back:hover .sender-group-back-icon {
+  color: var(--brand-accent);
+}

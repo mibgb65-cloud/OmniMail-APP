@@ -1,3 +1,4 @@
+import { DialogFooter } from "../ui/dialog";
 import { Button } from "../ui/button";
 import type { ReactNode } from "react";
 import { useI18n } from "../../i18n";
@@ -13,48 +14,6 @@ import {
 } from "./providerConnectHelpers";
 
 export { resolveAccountName, resolveSecretLabelKey };
-
-export function ProviderSummaryCard({
-  provider,
-  name,
-  domainHint,
-  mode = "tls",
-  pillLabel,
-}: {
-  provider: ProviderId;
-  name: string;
-  domainHint: string;
-  mode?: "tls" | "oauth";
-  pillLabel?: string;
-}) {
-  const { t } = useI18n();
-
-  return (
-    <div className="pcm-summary-card">
-      <div className="pcm-summary-left">
-        <span className="pcm-summary-badge">
-          <ProviderIcon provider={provider} size={25} bare />
-        </span>
-        <div style={{ minWidth: 0 }}>
-          <div className="pcm-summary-name">{name}</div>
-          <div className="pcm-summary-domain truncate">{domainHint}</div>
-        </div>
-      </div>
-
-      <span className="pcm-summary-pill">
-        <span className="pcm-summary-dot" aria-hidden="true" />
-        <span>
-          {pillLabel ??
-            t(
-              mode === "oauth"
-                ? "onboarding.summaryOAuthPill"
-                : "onboarding.summaryTlsPill",
-            )}
-        </span>
-      </span>
-    </div>
-  );
-}
 
 export function ProviderConnectInfoBanner({
   title,
@@ -84,7 +43,10 @@ export function ProviderConnectInfoBanner({
 
 export function ProviderConnectShell({
   heading,
-  badgeText,
+  provider,
+  domainHint,
+  methodLabel,
+  guide,
   subtitle,
   onClose,
   onBack,
@@ -94,7 +56,10 @@ export function ProviderConnectShell({
   children,
 }: {
   heading: string;
-  badgeText?: string;
+  provider: ProviderId;
+  domainHint: string;
+  methodLabel?: string;
+  guide: ReactNode;
   subtitle?: string;
   onClose: () => void;
   onBack: () => void;
@@ -109,56 +74,63 @@ export function ProviderConnectShell({
     <ModalShell
       maxWidth={980}
       noPadding
+      backdropClassName="pcm-backdrop"
       ariaLabel={heading}
       cardClassName="pcm-modal-card"
       onClose={onClose}
-      footer={
-        <>
-          {footerNote && <span className="pcm-footer-note">{footerNote}</span>}
-          <div className="pcm-footer-actions">
-            <Button
-              variant="base"
-              className="pcm-btn-back"
-              disabled={backDisabled}
-              onClick={onBack}
-            >
-              <Icon name="arrowLeft" size={14} />
-              <span>{t("onboarding.backToSourceBtn")}</span>
-            </Button>
-            {primaryAction}
-          </div>
-        </>
-      }
     >
-      <div className="pcm-header">
-        <div style={{ minWidth: 0 }}>
-          <div className="pcm-title-row">
+      <div className="pcm-layout">
+        <Button
+          variant="ghost"
+          className="pcm-back"
+          disabled={backDisabled}
+          aria-label={t("onboarding.backToSourceBtn")}
+          onClick={onBack}
+        >
+          <Icon name="arrowLeft" size={16} />
+          <span>{t("onboarding.backToSourceBtn")}</span>
+        </Button>
+        <header className="pcm-header">
+          <ProviderIcon provider={provider} size={40} />
+          <div className="pcm-identity">
             <h2 className="pcm-title">{heading}</h2>
-            {badgeText && (
-              <span className="pcm-existing-pill">{badgeText}</span>
-            )}
+            <div className="pcm-method">
+              <span>{domainHint}</span>
+              <span>{methodLabel ?? t("onboarding.summaryTlsPill")}</span>
+            </div>
           </div>
-          {subtitle && <p className="pcm-subtitle">{subtitle}</p>}
-        </div>
-
-        <Tooltip label={t("common.closeModal")} shortcut="Esc">
-          <Button
-            variant="icon"
-            className="pcm-close-btn"
-            onClick={onClose}
-            aria-label={t("common.closeModal")}
-          >
-            <Icon name="x" size={15} />
-          </Button>
-        </Tooltip>
+          <Tooltip label={t("common.closeModal")} shortcut="Esc">
+            <Button
+              variant="icon"
+              onClick={onClose}
+              aria-label={t("common.closeModal")}
+            >
+              <Icon name="x" size={16} />
+            </Button>
+          </Tooltip>
+        </header>
+        <FadeScroll
+          className="pcm-body"
+          label={t("common.modalBodyNamed", { heading })}
+        >
+          <div className="pcm-columns">
+            {guide}
+            <div className="pcm-fields">
+              {subtitle && <p className="pcm-subtitle">{subtitle}</p>}
+              {children}
+            </div>
+          </div>
+        </FadeScroll>
+        <DialogFooter className="pcm-actions">
+          {footerNote && (
+            <span className="pcm-footer-note">
+              <Icon name="info" size={15} />
+              {footerNote}
+            </span>
+          )}
+          {primaryAction}
+        </DialogFooter>
       </div>
-
-      <FadeScroll
-        className="pcm-body"
-        label={t("common.modalBodyNamed", { heading })}
-      >
-        {children}
-      </FadeScroll>
     </ModalShell>
   );
 }

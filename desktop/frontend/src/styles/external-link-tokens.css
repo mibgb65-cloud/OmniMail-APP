@@ -1,71 +1,39 @@
-/* 外链跳转安全确认弹窗 · 亮暗双色令牌与外框头部样式（20 · 邮件安全、源码与日程） */
+/* 可信地址、协议警示和风险提示跟随工作空间主题。 */
 .ext-link-modal-card {
-  --el-bg: #ffffff;
-  --el-bd: #cbd5e1;
-  --el-div: #e2e8f0;
-  --el-surf: #f8fafc;
-  --el-badge-bg: #eff6ff;
-  --el-badge-bd: #bfdbfe;
-  --el-https-bg: #f0fdf4;
-  --el-https-bd: #bbf7d0;
-  --el-https-fg: #15803d;
-  --el-warn-bg: #fffbeb;
-  --el-warn-bd: #fde68a;
-  --el-warn-fg: #b45309;
-  --el-err-bd: #fca5a5;
-  --el-err-hdr: #fef2f2;
-  --el-err-box: #fef2f2;
-  --el-err-div: #fecaca;
-  --el-err-chip: #fee2e2;
-  --el-err-ink: #991b1b;
-  --el-err-fg: #b91c1c;
-  --el-err-x: #ffffff;
-  border-radius: var(--corner-14);
-  border-color: var(--el-bd);
-  background: var(--el-bg);
-  box-shadow: 0 16px 36px rgba(15, 23, 42, 0.14);
+  --el-bg: var(--bg-sheet);
+  --el-bd: var(--border-default);
+  --el-div: var(--border-hairline);
+  --el-surf: var(--bg-surface);
+  --el-badge-bg: var(--bg-selected);
+  --el-badge-bd: var(--border-hairline);
+  --el-https-bg: var(--status-success-bg);
+  --el-https-bd: var(--border-hairline);
+  --el-https-fg: var(--status-success);
+  --el-warn-bg: var(--status-warning-bg);
+  --el-warn-bd: var(--border-hairline);
+  --el-warn-fg: var(--status-warning);
+  --el-err-bd: color-mix(in srgb, var(--status-danger) 25%, transparent);
+  --el-err-hdr: var(--status-danger-bg);
+  --el-err-box: var(--status-danger-bg);
+  --el-err-div: var(--el-err-bd);
+  --el-err-chip: color-mix(
+    in srgb,
+    var(--status-danger) 8%,
+    var(--status-danger-bg)
+  );
+  --el-err-ink: var(--status-danger);
+  --el-err-fg: var(--status-danger);
+  --el-err-x: var(--bg-sheet);
 }
-
-[data-theme="dark"] .ext-link-modal-card {
-  --el-bg: #141a26;
-  --el-bd: #293548;
-  --el-div: #232b3a;
-  --el-surf: #0f141d;
-  --el-badge-bg: #17253d;
-  --el-badge-bd: #1e3a5f;
-  --el-https-bg: #14532d;
-  --el-https-bd: #166534;
-  --el-https-fg: #86efac;
-  --el-warn-bg: #451a03;
-  --el-warn-bd: #92400e;
-  --el-warn-fg: #fcd34d;
-  --el-err-bd: #991b1b;
-  --el-err-hdr: #3b1820;
-  --el-err-box: #2a1218;
-  --el-err-div: #7f1d1d;
-  --el-err-chip: #450a0a;
-  --el-err-ink: #fecaca;
-  --el-err-fg: #fca5a5;
-  --el-err-x: #450a0a;
-  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.5);
+.ext-link-modal-card .dialog-stage {
+  overflow-y: auto;
 }
-
-.ext-link-modal-card.is-danger {
-  border-width: 1.5px;
-  border-color: var(--el-err-bd);
-  box-shadow: 0 16px 36px rgba(185, 28, 28, 0.13);
-}
-
-[data-theme="dark"] .ext-link-modal-card.is-danger {
-  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.56);
-}
-
 .ext-link-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 18px;
+  padding: 14px 20px;
   border-bottom: 1px solid var(--el-div);
 }
 

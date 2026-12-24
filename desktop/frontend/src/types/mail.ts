@@ -92,6 +92,7 @@ export interface MeetingInvite {
 }
 
 export interface MailItem {
+  senderGroup?: { count: number; unread: number };
   id: string;
   threadId?: string;
   accountId: string;

@@ -3,7 +3,11 @@ import { Button } from "../../ui/button";
 import { Input } from "../../ui/input";
 import { Label } from "../../ui/label";
 import { useI18n } from "../../../i18n";
-import { CustomSelect } from "../../common/CustomSelect";
+import {
+  CustomSelect,
+  type CustomSelectOption,
+} from "../../common/CustomSelect";
+import { AiModelIcon } from "./AiModelIcon";
 import { PasswordInput } from "../../common/PasswordInput";
 import type { AiProviderOption } from "./providerOptions";
 import type { AiProviderForm } from "./useAiProviderForm";
@@ -11,14 +15,20 @@ import type { AiProviderForm } from "./useAiProviderForm";
 export function AiProviderFields({
   provider,
   form,
+  showIcons = true,
 }: {
   provider: AiProviderOption;
   form: AiProviderForm;
+  showIcons?: boolean;
 }) {
   const { t } = useI18n();
   const preset = provider.mode === "preset";
   const locked = Boolean(form.busy);
-  const options = (form.models ?? []).map((id) => ({ value: id, label: id }));
+  const options: CustomSelectOption[] = (form.models ?? []).map((id) => ({
+    value: id,
+    label: id,
+    icon: showIcons && <AiModelIcon provider={provider.value} model={id} />,
+  }));
   const placeholder = form.keyMask
     ? t("settings.savedKeyPlaceholder")
     : preset
@@ -30,13 +40,17 @@ export function AiProviderFields({
       ? t("settings.aiFetchModelsFirst")
       : t("settings.aiEnterKeyFirstDesc");
   const manual = t("settings.aiModelName");
-  const pickLabel = preset
-    ? t("settings.aiChooseModel")
-    : t("settings.aiPickFetchedModel");
+  const pickLabel = provider.manualModel
+    ? t("settings.aiPickFetchedModel")
+    : t("settings.aiChooseModel");
   if (!options.some((option) => option.value === form.model)) {
     options.unshift({
       value: form.model,
-      label: preset ? form.model || emptyModel : pickLabel,
+      label: provider.manualModel ? pickLabel : form.model || emptyModel,
+      icon:
+        showIcons && form.model && !provider.manualModel ? (
+          <AiModelIcon provider={provider.value} model={form.model} />
+        ) : undefined,
     });
   }
   const picker = (
@@ -116,14 +130,14 @@ export function AiProviderFields({
         </div>
       </div>
       <div className="ai-provider-field">
-        {preset ? (
+        {!provider.manualModel ? (
           <span>{t("settings.aiChooseModel")}</span>
         ) : (
           <Label htmlFor="ai-manual-model">{manual}</Label>
         )}
         <div className="ai-provider-control">
           <div className="ai-provider-input-row">
-            {preset ? (
+            {!provider.manualModel ? (
               picker
             ) : (
               <Input
@@ -137,18 +151,21 @@ export function AiProviderFields({
                 onChange={(e) => form.changeModel(e.target.value)}
               />
             )}
-            <ListModelsButton form={form} />
+            <ListModelsButton form={form} showIcon={showIcons} />
           </div>
-          {preset && form.apiKey.trim() && form.model && !form.models && (
-            <span className="text-xs text-muted" role="status">
-              {t("settings.aiRefreshKeyHint")}
-            </span>
-          )}
-          {!preset && !!form.models?.length && picker}
+          {!provider.manualModel &&
+            form.apiKey.trim() &&
+            form.model &&
+            !form.models && (
+              <span className="text-xs text-muted" role="status">
+                {t("settings.aiRefreshKeyHint")}
+              </span>
+            )}
+          {provider.manualModel && !!form.models?.length && picker}
           {form.models?.length === 0 && (
             <span className="text-xs text-muted">
               {t(
-                preset
+                !provider.manualModel
                   ? "settings.aiNoModelsReturnedDesc"
                   : "settings.aiNoModelsManualHint",
               )}

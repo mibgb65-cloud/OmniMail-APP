@@ -1,12 +1,6 @@
 /* 邮件列表与正文阅读区共享回到顶部轻胶囊（05 · Scroll-to-Top Pill） */
 :root {
   --scroll-header-edge-shadow: 0 4px 12px rgb(15 23 42 / 6%);
-  --scroll-pill-bg: rgb(255 255 255 / 92%);
-  --scroll-pill-border: #cbd5e1;
-  --scroll-pill-text: #0f172a;
-  --scroll-pill-hover: #f8fafc;
-  --scroll-pill-hover-border: #94a3b8;
-  --scroll-pill-shadow: 0 6px 18px rgb(15 23 42 / 10%);
   --scroll-pill-blue: #2563eb;
   --scroll-pill-blue-hover: #1d4ed8;
   --scroll-pill-blue-shadow: 0 6px 18px rgb(37 99 235 / 30%);
@@ -14,15 +8,9 @@
 
 :root[data-theme="dark"] {
   --scroll-header-edge-shadow: 0 4px 14px rgb(0 0 0 / 25%);
-  --scroll-pill-bg: rgb(30 41 59 / 92%);
-  --scroll-pill-border: #334155;
-  --scroll-pill-text: #f1f5f9;
-  --scroll-pill-hover: #273449;
-  --scroll-pill-hover-border: #475569;
-  --scroll-pill-shadow: 0 8px 22px rgb(0 0 0 / 45%);
   --scroll-pill-blue: #3b82f6;
   --scroll-pill-blue-hover: #2563eb;
-  --scroll-pill-blue-shadow: var(--scroll-pill-shadow);
+  --scroll-pill-blue-shadow: var(--shadow-float-soft);
 }
 
 .mail-list-pane > .list-header,
@@ -76,12 +64,12 @@
   gap: 6px;
   height: 32px;
   padding-inline: 14px;
-  border: 1px solid var(--scroll-pill-border);
+  border: 0;
   border-radius: 999px;
-  background: var(--scroll-pill-bg);
+  background: var(--bg-popover);
   backdrop-filter: blur(12px);
-  box-shadow: var(--scroll-pill-shadow);
-  color: var(--scroll-pill-text);
+  box-shadow: var(--shadow-float-soft);
+  color: var(--text-ink);
   cursor: pointer;
   font-size: 12px;
   font-weight: 600;
@@ -116,8 +104,7 @@
 
 .scroll-to-top-pill[data-visible="true"]:hover {
   transform: translate(-50%, -2px);
-  background: var(--scroll-pill-hover);
-  border-color: var(--scroll-pill-hover-border);
+  background: var(--bg-popover-hover);
 }
 
 .scroll-to-top-pill[data-new-mail="true"] {

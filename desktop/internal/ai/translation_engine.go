@@ -16,10 +16,12 @@ type translationBatchFunc func(context.Context, string, string, []string) (strin
 type translationSingleFunc func(context.Context, string, string, string) (string, string, error)
 
 type translationEngine struct {
-	provider      string
-	singleTimeout time.Duration
-	batch         translationBatchFunc
-	single        translationSingleFunc
+	provider          string
+	chunkWorkers      int
+	redactBeforeSplit bool
+	singleTimeout     time.Duration
+	batch             translationBatchFunc
+	single            translationSingleFunc
 }
 
 func resolveSingleTimeout(sec int, minSec int) time.Duration {
@@ -49,6 +51,8 @@ func mailTranslationEngine(sess *profilemgr.Session, settings config.AppSettings
 			batch:         freeTranslationBatch(endpoint, timeout),
 			single:        freeTranslationSingle(endpoint, timeout),
 		}, nil
+	case config.TranslationProviderGoogle, config.TranslationProviderMyMemory, config.TranslationProviderLibre:
+		return textTranslationEngine(settings)
 	case config.TranslationProviderAI:
 		if !settings.AiEnabled {
 			return translationEngine{}, apperr.New(apperr.CodeAiDisabled, "请先在 AI 助手设置中启用并配置模型，或切换翻译引擎")
@@ -56,8 +60,9 @@ func mailTranslationEngine(sess *profilemgr.Session, settings config.AppSettings
 		cfg := resolveProviderConfig(sess, settings)
 		timeout := resolveSingleTimeout(settings.TranslationTimeoutSec, 45)
 		return translationEngine{
-			provider:      config.TranslationProviderAI,
-			singleTimeout: timeout,
+			provider:          config.TranslationProviderAI,
+			redactBeforeSplit: requiresPromptRedaction(cfg.Provider, cfg.BaseURL),
+			singleTimeout:     timeout,
 			batch: func(ctx context.Context, source, target string, segments []string) (string, []string, error) {
 				return translateTextBatchWithTimeout(ctx, cfg, timeout, source, target, segments)
 			},

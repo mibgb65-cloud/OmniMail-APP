@@ -14,27 +14,6 @@ import (
 	"omnimail/internal/config"
 )
 
-func decodeFreePrompt(t *testing.T, r *http.Request) (isBatch bool, batch map[string]string, single string) {
-	t.Helper()
-	var input struct {
-		Messages []ChatMessage `json:"messages"`
-	}
-	if err := json.NewDecoder(r.Body).Decode(&input); err != nil || len(input.Messages) != 1 {
-		t.Fatalf("无效免费翻译请求载荷: %v", err)
-	}
-	head, body, ok := strings.Cut(input.Messages[0].Content, "\n\n")
-	if !ok {
-		t.Fatalf("缺少双换行分隔的提示头: %q", input.Messages[0].Content)
-	}
-	if strings.Contains(head, "JSON 对象") {
-		if err := json.Unmarshal([]byte(body), &batch); err != nil {
-			t.Fatalf("批量 JSON 解析失败: %v", err)
-		}
-		return true, batch, ""
-	}
-	return false, nil, body
-}
-
 func TestTranslateMail_WatchdogExtendsOnProgressAndStopsWhenStalled(t *testing.T) {
 	t.Run("progressResetsWatchdog", func(t *testing.T) {
 		sess, settings := setupMailActions(t)
@@ -81,16 +60,15 @@ func TestTranslateMail_WatchdogExtendsOnProgressAndStopsWhenStalled(t *testing.T
 		if _, err := sess.DB.Exec(`UPDATE messages SET subject='Briefing', body_html_sanitized='', body_text=? WHERE id='mail-a'`, strings.Join(lines, "\n")); err != nil {
 			t.Fatal(err)
 		}
-		var calls atomic.Int32
 		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			if calls.Add(1) >= 2 {
+			_, segs, _ := decodeFreePrompt(t, r)
+			if segs["0"] != "Briefing" {
 				select {
 				case <-time.After(400 * time.Millisecond):
 				case <-r.Context().Done():
 					return
 				}
 			}
-			_, segs, _ := decodeFreePrompt(t, r)
 			for k, v := range segs {
 				segs[k] = "译：" + v
 			}

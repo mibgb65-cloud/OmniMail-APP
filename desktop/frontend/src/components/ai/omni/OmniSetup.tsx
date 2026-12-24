@@ -56,12 +56,9 @@ export function OmniEngine() {
     }
   };
   return (
-    <section className="omni-card">
-      <div className="row-between">
-        <div className="row">
-          <AgentLogo engine="omni" />
-          <strong>Omni AI</strong>
-        </div>
+    <section className="settings-card">
+      <div className="settings-row settings-section-head">
+        <h3 className="settings-section-title">Omni AI</h3>
         {resolvePreferredCliEngine(workspace.settings, agentStore.engines) ===
         "omni" ? (
           <span className="text-xs text-muted">{t("omni.current")}</span>
@@ -88,7 +85,9 @@ export function OmniEngine() {
             )
           : t("omni.setup")}
       </span>
-      <span className="text-xs text-muted">{t("omni.scope")}</span>
+      {state?.ready && (
+        <span className="text-xs text-muted">{t("omni.scope")}</span>
+      )}
       {state?.ready && isWailsDesktop() && (
         <div className="omni-actions">
           <Button size="sm" variant="secondary" disabled={busy} onClick={check}>

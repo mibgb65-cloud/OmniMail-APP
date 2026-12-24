@@ -2,7 +2,6 @@ import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
 import { useI18n } from "../../i18n";
 import { useApp } from "../../state/AppContext";
-import { ProviderIcon } from "../common/ProviderIcon";
 
 export function WorkBuddyAccountsSection() {
   const { workspace, workBuddyStore } = useApp();
@@ -18,12 +17,11 @@ export function WorkBuddyAccountsSection() {
         <div key={acc.accountId} className="settings-card">
           <div className="settings-row">
             <div className="row settings-copy">
-              <ProviderIcon provider="workbuddy" size={26} />
               <div>
                 <div className="settings-item-title">
-                  <strong className="settings-field-title">
+                  <h3 className="settings-section-title">
                     {acc.accountName || t("workbuddy.providerName")}
-                  </strong>
+                  </h3>
                   <Badge variant="accent">
                     {t("workbuddy.addModalCardBadge")}
                   </Badge>

@@ -1,9 +1,24 @@
-import { Button } from "../ui/button";
-import { useState } from "react";
+import { useState, type ComponentProps } from "react";
 import { useI18n } from "../../i18n";
 import { useApp } from "../../state/AppContext";
-import { Icon } from "../common/Icon";
+import { Icon, type IconName } from "../common/Icon";
+import { Tooltip } from "../common/Tooltip";
+import { Button } from "../ui/button";
 import { LabelPickerPopover } from "./LabelPickerPopover";
+
+function BatchAction({
+  label,
+  icon,
+  ...props
+}: ComponentProps<"button"> & { label: string; icon: IconName }) {
+  return (
+    <Tooltip label={label}>
+      <Button variant="icon" aria-label={label} {...props}>
+        <Icon name={icon} size={15} />
+      </Button>
+    </Tooltip>
+  );
+}
 
 export function MailListBatchBar() {
   const { t } = useI18n();
@@ -11,57 +26,49 @@ export function MailListBatchBar() {
   const { checkedIds } = mailStore;
   const [labelAnchor, setLabelAnchor] = useState<HTMLElement | null>(null);
 
-  if (checkedIds.length === 0) return null;
   const pushInfo = (title: string) =>
     toastStore.pushToast({ tone: "info", title });
 
   return (
     <div className="batch-bar">
-      <strong>
-        {t("mailList.batchSelected", { count: checkedIds.length })}
-      </strong>
-      <Button
-        variant="icon"
-        onClick={mailStore.clearChecked}
-        aria-label={t("mailList.batchClearAria")}
-      >
-        <Icon name="x" size={14} />
-      </Button>
+      <div className="batch-summary">
+        <span role="status">
+          {t("mailList.batchSelected", { count: checkedIds.length })}
+        </span>
+        <BatchAction
+          icon="x"
+          label={t("mailList.batchClearAria")}
+          onClick={mailStore.clearChecked}
+        />
+      </div>
       <div className="batch-actions">
-        <Button
-          variant="secondary"
-          size="sm"
+        <BatchAction
+          icon="zap"
+          label={t("workflow.runTitle")}
           onClick={() =>
             workspace.setOverlay({ type: "manual-automation", ids: checkedIds })
           }
-        >
-          <Icon name="zap" size={14} />
-          {t("automation.title")}
-        </Button>
-        <Button
-          variant="secondary"
-          size="sm"
+        />
+        <BatchAction
+          icon="mailOpen"
+          label={t("mailList.batchMarkRead")}
           onClick={() => {
             mailStore.markRead(checkedIds, false);
             pushInfo(t("toasts.markedReadCount", { count: checkedIds.length }));
           }}
-        >
-          {t("mailList.batchMarkRead")}
-        </Button>
-        <Button
-          variant="secondary"
-          size="sm"
+        />
+        <BatchAction
+          icon="tag"
+          label={t("labels.batchLabel")}
           data-batch-label-trigger="true"
+          aria-haspopup="dialog"
           aria-expanded={labelAnchor !== null}
-          className={labelAnchor ? "is-label-open" : undefined}
           onMouseDown={(e) => e.stopPropagation()}
           onClick={(e) => {
             const el = e.currentTarget;
             setLabelAnchor((prev) => (prev ? null : el));
           }}
-        >
-          {t("labels.batchLabel")}
-        </Button>
+        />
         {labelAnchor && (
           <LabelPickerPopover
             mailIds={checkedIds}
@@ -69,35 +76,30 @@ export function MailListBatchBar() {
             onClose={() => setLabelAnchor(null)}
           />
         )}
-        <Button
-          variant="secondary"
-          size="sm"
+        <BatchAction
+          icon="archive"
+          label={t("mailList.batchArchive")}
           onClick={() => {
             mailStore.moveMails(checkedIds, "archive");
             pushInfo(t("toasts.batchArchived"));
           }}
-        >
-          {t("mailList.batchArchive")}
-        </Button>
-        <Button
-          variant="secondary"
-          size="sm"
+        />
+        <BatchAction
+          icon="folder"
+          label={t("mailList.batchMove")}
           onClick={() =>
             workspace.setOverlay({ type: "move-folder", mailIds: checkedIds })
           }
-        >
-          {t("mailList.batchMove")}
-        </Button>
-        <Button
-          variant="dangerSoft"
-          size="sm"
+        />
+        <BatchAction
+          icon="trash"
+          label={t("mailList.batchDelete")}
+          className="danger"
           onClick={() => {
             mailStore.moveMails(checkedIds, "trash");
             pushInfo(t("toasts.batchMovedTrash"));
           }}
-        >
-          {t("mailList.batchDelete")}
-        </Button>
+        />
       </div>
     </div>
   );

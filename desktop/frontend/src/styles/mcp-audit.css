@@ -1,12 +1,4 @@
 /* 本地客户端调用记录 */
-.mcp-audit-head-left {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  flex-wrap: wrap;
-  min-width: 0;
-}
-
 .mcp-audit-inline-stats {
   font-size: var(--ui-text-sm);
   line-height: 1.6;
@@ -27,16 +19,15 @@
   justify-content: space-between;
   gap: 12px;
   min-height: 42px;
-  padding: 8px 12px;
-  border-radius: var(--corner-8);
-  background: var(--bg-card);
-  border: 1px solid var(--border-default);
+  padding-block: 8px;
+  border-top: 1px solid var(--border-hairline);
+  overflow-wrap: anywhere;
 }
 .mcp-audit-row.is-pending {
   background: var(--status-warning-bg);
-  border-color: rgba(180, 83, 9, 0.3);
+  padding-inline: 12px;
+  border-radius: var(--radius-control);
 }
-
 .mcp-audit-left {
   display: flex;
   align-items: center;
@@ -112,14 +103,12 @@
   flex-direction: column;
   gap: 8px;
   background: var(--bg-surface);
-  border: 1px solid var(--border-default);
 }
 .mcp-otp-box {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
   background: var(--status-warning-bg);
-  border: 1px solid rgba(180, 83, 9, 0.25);
 }
 .mcp-otp-warn,
 .mcp-snippet-warn {

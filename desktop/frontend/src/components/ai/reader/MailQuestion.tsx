@@ -62,137 +62,126 @@ export function MailQuestion({
     });
   };
   return (
-    <>
-      {!open && (
-        <Button
-          variant="plain"
-          className="mail-question-restore"
-          onClick={chat.toggle}
-        >
-          <Icon name="omniAi" size={18} />
-          {t("ai.chatTitle")}
-          {chat.waiting && <Icon name="clock" size={14} />}
-        </Button>
-      )}
-      <section
-        role="dialog"
-        aria-label={t("ai.chatTitle")}
-        className="mail-question"
-        hidden={!open}
-      >
-        <div className="mail-question-head">
-          <Icon name="omniAi" size={20} />
-          <div className="mail-question-title" title={subject}>
-            <strong>{t("ai.chatTitle")}</strong>
-            <span className="truncate">{subject}</span>
-          </div>
-          {!block && <AgentHandoff mail={mail} chat={chat} disabled={busy} />}
-          {!block && (
-            <Button
-              variant="iconCompact"
-              aria-label={t("ai.memory")}
-              title={t("ai.memoryPreview")}
-              aria-pressed={memoryOpen}
-              disabled={busy}
-              onClick={() => setMemoryOpen(!memoryOpen)}
-            >
-              <Icon name="history" size={16} />
-            </Button>
-          )}
-          {(["minimizeChat", "closeChat"] as const).map((key) => (
-            <Button
-              key={key}
-              variant="iconCompact"
-              aria-label={t(`ai.${key}`)}
-              title={t(`ai.${key}`)}
-              onClick={key === "closeChat" ? chat.close : chat.minimize}
-            >
-              <Icon name={key === "closeChat" ? "x" : "minus"} size={15} />
-            </Button>
-          ))}
+    <section
+      role="dialog"
+      aria-label={t("ai.chatTitle")}
+      className="mail-question"
+      hidden={!open}
+    >
+      <div className="mail-question-head">
+        <Icon name="omniAi" size={20} />
+        <div className="mail-question-title" title={subject}>
+          <strong>{t("ai.chatTitle")}</strong>
+          <span className="truncate">{subject}</span>
         </div>
-        {!block && memoryOpen && open ? (
-          <MailMemoryPanel
-            mailId={mail.id}
-            question={chat.text.trim()}
-            onClose={() => setMemoryOpen(false)}
-          />
-        ) : (
-          <FadeScroll
-            className="mail-question-history selectable"
-            aria-live="polite"
-            label={t("ai.scrollLabel")}
-            viewportProps={scroll.viewportProps}
-          >
-            {block ? (
-              <AiSensitiveGuardCard
-                tier={block.tier}
-                reason={block.reason}
-                busy={busy}
-                onAllowOnce={() => aiStore.allowSensitiveOnce(mail.id)}
-              />
-            ) : (
-              <>
-                {aiStore.isSensitiveOverridden(mail.id) && (
-                  <AiSensitiveOverrideBar
-                    onRevoke={() => aiStore.revokeSensitiveOverride(mail.id)}
-                  />
-                )}
-                <MailChatHistory
-                  key={chats[0]?.id}
-                  mailId={mail.id}
-                  chats={chats}
-                  anchorBeforePrepend={scroll.anchorBeforePrepend}
-                />
-                {run && (
-                  <AiStatusPanel
-                    status={result.status}
-                    detail={result.detail}
-                    onRetry={() =>
-                      requestAiAction(t("ai.retryCurrentAction"), run.action)
-                    }
-                  />
-                )}
-              </>
-            )}
-          </FadeScroll>
-        )}
+        {!block && <AgentHandoff mail={mail} chat={chat} disabled={busy} />}
         {!block && (
-          <div className="mail-question-form">
-            <FadeTextarea
-              ref={input}
-              className="mail-question-text"
-              rows={3}
-              maxLength={8000}
-              aria-label={t("ai.freeQuestionLabel")}
-              placeholder={t(
-                foreign ? "ai.askForeignPlaceholder" : "ai.askPlaceholder",
-              )}
-              value={chat.text}
-              onChange={(e) => chat.setText(e.target.value)}
-              onKeyDown={(e) => {
-                if (
-                  e.key === "Enter" &&
-                  !e.shiftKey &&
-                  !e.nativeEvent.isComposing
-                ) {
-                  e.preventDefault();
-                  send();
-                }
-              }}
-            />
-            <Button
-              variant="plain"
-              className="mail-question-send"
-              aria-label={t("ai.sendBtn")}
-              disabled={!canSend}
-              onClick={send}
-            >
-              <Icon name="arrowUp" size={16} />
-            </Button>
-          </div>
+          <Button
+            variant="iconCompact"
+            aria-label={t("ai.memory")}
+            title={t("ai.memoryPreview")}
+            aria-pressed={memoryOpen}
+            disabled={busy}
+            onClick={() => setMemoryOpen(!memoryOpen)}
+          >
+            <Icon name="history" size={16} />
+          </Button>
         )}
-      </section>
-    </>
+        {(["minimizeChat", "closeChat"] as const).map((key) => (
+          <Button
+            key={key}
+            variant="iconCompact"
+            aria-label={t(`ai.${key}`)}
+            title={t(`ai.${key}`)}
+            onClick={key === "closeChat" ? chat.close : chat.minimize}
+          >
+            <Icon name={key === "closeChat" ? "x" : "minus"} size={15} />
+          </Button>
+        ))}
+      </div>
+      {!block && memoryOpen && open ? (
+        <MailMemoryPanel
+          mailId={mail.id}
+          question={chat.text.trim()}
+          onClose={() => setMemoryOpen(false)}
+        />
+      ) : (
+        <FadeScroll
+          className="mail-question-history selectable"
+          surface="--bg-popover"
+          aria-live="polite"
+          label={t("ai.scrollLabel")}
+          viewportProps={scroll.viewportProps}
+        >
+          {block ? (
+            <AiSensitiveGuardCard
+              tier={block.tier}
+              reason={block.reason}
+              busy={busy}
+              onAllowOnce={() => aiStore.allowSensitiveOnce(mail.id)}
+            />
+          ) : (
+            <>
+              {aiStore.isSensitiveOverridden(mail.id) && (
+                <AiSensitiveOverrideBar
+                  onRevoke={() => aiStore.revokeSensitiveOverride(mail.id)}
+                />
+              )}
+              <MailChatHistory
+                key={chats[0]?.id}
+                mailId={mail.id}
+                chats={chats}
+                anchorBeforePrepend={scroll.anchorBeforePrepend}
+              />
+              {run && (
+                <AiStatusPanel
+                  status={result.status}
+                  detail={result.detail}
+                  onRetry={() =>
+                    requestAiAction(t("ai.retryCurrentAction"), run.action)
+                  }
+                />
+              )}
+            </>
+          )}
+        </FadeScroll>
+      )}
+      {!block && (
+        <div className="mail-question-form">
+          <FadeTextarea
+            ref={input}
+            className="mail-question-text"
+            surface="--bg-popover"
+            rows={3}
+            maxLength={8000}
+            aria-label={t("ai.freeQuestionLabel")}
+            placeholder={t(
+              foreign ? "ai.askForeignPlaceholder" : "ai.askPlaceholder",
+            )}
+            value={chat.text}
+            onChange={(e) => chat.setText(e.target.value)}
+            onKeyDown={(e) => {
+              if (
+                e.key === "Enter" &&
+                !e.shiftKey &&
+                !e.nativeEvent.isComposing
+              ) {
+                e.preventDefault();
+                send();
+              }
+            }}
+          />
+          <Button
+            variant="plain"
+            className="mail-question-send"
+            aria-label={t("ai.sendBtn")}
+            disabled={!canSend}
+            onClick={send}
+          >
+            <Icon name="arrowUp" size={16} />
+          </Button>
+        </div>
+      )}
+    </section>
   );
 }

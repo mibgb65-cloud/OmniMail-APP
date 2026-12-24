@@ -1,10 +1,18 @@
-import { useEffect, useRef, useState } from "react";
+import { Activity, useEffect, useRef, useState } from "react";
 import { useI18n } from "../../i18n";
 import { useApp } from "../../state/AppContext";
-import { BrandLogo } from "../common/BrandLogo";
 import { Checkbox } from "../common/Checkbox";
 import { Icon } from "../common/Icon";
-import { FadeScroll } from "../common/scroll-fade/FadeScroll";
+import {
+  Features,
+  SetupIntro,
+  SetupPanel,
+  SetupProgress,
+  type Step,
+} from "./setup/SetupLayout";
+import { MailStep } from "./setup/MailStep";
+import { AiStep } from "./setup/AiStep";
+import { useManualImapController } from "./useManualImapController";
 import {
   WindowControls,
   handleDragRegionDoubleClick,
@@ -15,6 +23,14 @@ import { OnboardingAppearancePicker } from "./OnboardingAppearancePicker";
 export function OnboardingScreen() {
   const { workspace, desktopBridge, toastStore } = useApp();
   const { t } = useI18n();
+  const [step, setStep] = useState<Step>(1);
+  const [visitedAi, setVisitedAi] = useState(false);
+  const manual = useManualImapController();
+  const finish = () => workspace.setScreen("mail");
+  const showAi = () => {
+    setVisitedAi(true);
+    setStep(3);
+  };
   const [agreedLegal, setAgreedLegal] = useState(false);
   const [legalError, setLegalError] = useState(false);
   const [legalShaking, setLegalShaking] = useState(false);
@@ -66,7 +82,8 @@ export function OnboardingScreen() {
     }
     setSubmitting(true);
     try {
-      await desktopBridge.completeInitialSetup(dataDir);
+      if (!desktopBridge.storage.initialized)
+        await desktopBridge.completeInitialSetup(dataDir);
       nextAction();
     } catch (err) {
       toastStore.pushToast({
@@ -92,104 +109,89 @@ export function OnboardingScreen() {
         <WindowControls />
       </header>
 
-      <FadeScroll
-        className="onboarding-scroll"
-        surface="--bg-canvas"
-        label={t("onboarding.pageScrollLabel")}
-      >
-        <main className="onboarding-stage">
-          <div className="onboarding-header">
-            <div className="onboarding-brand-mark">
-              <BrandLogo size={56} showWordmark={false} />
-            </div>
-            <h1 className="onboarding-title">{t("onboarding.setupHeading")}</h1>
-            <p className="onboarding-subtitle">
-              {t("onboarding.setupSubtitle")}
-            </p>
-          </div>
-
-          <OnboardingAppearancePicker />
-
-          <div className="onboarding-footer-stack">
-            <div
-              ref={legalRowRef}
-              className={`onboarding-legal-row${legalError ? " is-error" : ""}${legalShaking ? " is-shaking" : ""}`}
-            >
-              <Checkbox
-                checked={agreedLegal}
-                onChange={(next) =>
-                  next ? markLegalAgreed() : setAgreedLegal(false)
-                }
-                ariaLabel={t("onboarding.agreeLegalAria")}
-              >
-                <span className="onboarding-legal-text">
-                  {t("onboarding.readAndAgreePrefix")}
-                  <Button
-                    variant="plain"
-                    className="onboarding-legal-link"
-                    onClick={() => openDoc("terms")}
-                  >
-                    {t("onboarding.termsLink")}
-                  </Button>
-                  {t("onboarding.legalAndConj")}
-                  <Button
-                    variant="plain"
-                    className="onboarding-legal-link"
-                    onClick={() => openDoc("privacy")}
-                  >
-                    {t("onboarding.privacyLink")}
-                  </Button>
-                </span>
-              </Checkbox>
-              {legalError && (
-                <div className="onboarding-legal-error" role="alert">
-                  <Icon name="alertCircle" size={14} />
-                  <span>{t("onboarding.agreeLegalRequiredToast")}</span>
-                </div>
-              )}
-            </div>
-
-            <Button
-              className="onboarding-primary-btn"
-              disabled={submitting}
-              onClick={() =>
-                void requireLegalAndCommit(() =>
-                  workspace.setOverlay({ type: "add-account" }),
-                )
+      <SetupProgress step={step} />
+      <main className="onboarding-stage">
+        {step === 1 && (
+          <>
+            <SetupIntro title={t("onboarding.setupHeading")}>
+              <Features />
+            </SetupIntro>
+            <SetupPanel
+              step={1}
+              title={t("onboarding.prefsTitle")}
+              secondary={
+                <Button
+                  variant="ghost"
+                  disabled={submitting}
+                  onClick={() => void requireLegalAndCommit(finish)}
+                >
+                  {t("onboarding.skipForNowBtn")}
+                </Button>
+              }
+              action={
+                <Button
+                  disabled={submitting}
+                  onClick={() => void requireLegalAndCommit(() => setStep(2))}
+                >
+                  {t("onboarding.nextStep")}
+                  <Icon name="arrowRight" size={15} />
+                </Button>
               }
             >
-              <span>{t("onboarding.addFirstMailboxBtn")}</span>
-              <Icon name="arrowRight" size={16} />
-            </Button>
-
-            <div className="onboarding-secondary-row">
-              <Button
-                variant="plain"
-                className="onboarding-secondary-link"
-                disabled={submitting}
-                onClick={() =>
-                  void requireLegalAndCommit(() =>
-                    workspace.setOverlay({ type: "manual-imap" }),
-                  )
-                }
+              <OnboardingAppearancePicker />
+              <div
+                ref={legalRowRef}
+                className={`onboarding-legal-row${legalError ? " is-error" : ""}${legalShaking ? " is-shaking" : ""}`}
               >
-                {t("onboarding.manualImapDirectBtn")}
-              </Button>
-              <span className="onboarding-secondary-sep" aria-hidden="true" />
-              <Button
-                variant="plain"
-                className="onboarding-secondary-link"
-                disabled={submitting}
-                onClick={() =>
-                  void requireLegalAndCommit(() => workspace.setScreen("mail"))
-                }
-              >
-                {t("onboarding.skipForNowBtn")}
-              </Button>
-            </div>
-          </div>
-        </main>
-      </FadeScroll>
+                <Checkbox
+                  checked={agreedLegal}
+                  onChange={(next) =>
+                    next ? markLegalAgreed() : setAgreedLegal(false)
+                  }
+                  ariaLabel={t("onboarding.agreeLegalAria")}
+                >
+                  <span className="onboarding-legal-text">
+                    {t("onboarding.readAndAgreePrefix")}
+                    <Button
+                      variant="plain"
+                      className="onboarding-legal-link"
+                      onClick={() => openDoc("terms")}
+                    >
+                      {t("onboarding.termsLink")}
+                    </Button>
+                    {t("onboarding.legalAndConj")}
+                    <Button
+                      variant="plain"
+                      className="onboarding-legal-link"
+                      onClick={() => openDoc("privacy")}
+                    >
+                      {t("onboarding.privacyLink")}
+                    </Button>
+                  </span>
+                </Checkbox>
+                {legalError && (
+                  <div className="onboarding-legal-error" role="alert">
+                    <Icon name="alertCircle" size={14} />
+                    <span>{t("onboarding.agreeLegalRequiredToast")}</span>
+                  </div>
+                )}
+              </div>
+            </SetupPanel>
+          </>
+        )}
+        {step === 2 && (
+          <MailStep manual={manual} onBack={() => setStep(1)} onNext={showAi} />
+        )}
+        {visitedAi && (
+          <Activity mode={step === 3 ? "visible" : "hidden"}>
+            <AiStep
+              key={workspace.activeProfileId}
+              onBack={() => setStep(2)}
+              onFinish={finish}
+            />
+          </Activity>
+        )}
+      </main>
     </div>
   );
 }

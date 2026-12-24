@@ -14,11 +14,11 @@ import { PermissionCatalog } from "./catalog/PermissionCatalog";
 export { McpHeaderStatusBadge } from "./McpHeaderControls";
 
 const tabs = [
-  { id: "keys", title: "access.external", icon: "shield" },
-  { id: "internal", title: "access.internal", icon: "sparkle" },
-  { id: "connect", title: "codexUi.fast", icon: "plug" },
-  { id: "service", title: "mcp.serviceTab", icon: "server" },
-  { id: "activity", title: "mcp.auditSectionTitle", icon: "history" },
+  { id: "keys", title: "access.external" },
+  { id: "connect", title: "codexUi.fast" },
+  { id: "internal", title: "access.internal" },
+  { id: "service", title: "mcp.serviceTab" },
+  { id: "activity", title: "mcp.auditSectionTitle" },
 ] as const;
 
 export function McpSettingsTab({
@@ -50,13 +50,8 @@ export function McpSettingsTab({
               onNavigate={onSectionChange}
             />
           ),
-          keys: (
-            <>
-              <McpClientsCard />
-              <AccessDirectory />
-            </>
-          ),
-          internal: <AccessDirectory internal />,
+          keys: <McpClientsCard />,
+          internal: <AccessDirectory />,
           service: <McpStatusCard />,
           activity: <McpAuditLogCard />,
         }}

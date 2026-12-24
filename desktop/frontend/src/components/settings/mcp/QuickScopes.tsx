@@ -34,13 +34,13 @@ export function QuickScopes({
       aria-label={t("codexUi.permission")}
     >
       <div className="quick-heading">
-        <strong className="settings-field-title">
+        <h3 className="settings-section-title">
           {t("codexUi.permission")}
           <span className="access-totals" aria-live="polite">
             {t("access.scopeCount", { count: scopes.length })} ·{" "}
             {t("access.toolCount", { count: tools.length })}
           </span>
-        </strong>
+        </h3>
         <Button variant="ghost" size="sm" disabled={locked} onClick={onRestore}>
           {t("access.restoreQuick")}
         </Button>

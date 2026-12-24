@@ -11,6 +11,7 @@ import { AiSettingsModeBadge, AiSettingsTab } from "./AiSettingsTab";
 import { AutoReplyTab } from "./AutoReplyTab";
 import { AutomationTab } from "./automation/AutomationTab";
 import { ComposeTab } from "./ComposeTab";
+import { ReadingTab } from "./ReadingTab";
 import { GeneralTab } from "./GeneralTab";
 import { PrivacyTab } from "./PrivacyTab";
 import { RulesTab } from "./RulesTab";
@@ -65,20 +66,20 @@ export function SettingsModal({
   const [query, setQuery] = useState("");
   const navItems = getSettingsNav(t);
   const visibleTabs = navItems.filter((item) =>
-    [item.label, ...(item.keywords ?? [])].some((label) =>
+    [item.label, item.group ?? "", ...(item.keywords ?? [])].some((label) =>
       label.toLowerCase().includes(query.trim().toLowerCase()),
     ),
   );
   const activeMeta = navItems.find((item) => item.id === tab) ?? navItems[0];
-
   const accountSelected =
     tab === "accounts" &&
     workspace.accounts.some((account) => account.id === accountId);
-
   const renderTabBody = () => {
     switch (tab) {
       case "general":
         return <GeneralTab />;
+      case "reading":
+        return <ReadingTab />;
       case "accounts":
       case "account-detail":
         return (
@@ -93,7 +94,7 @@ export function SettingsModal({
       case "compose":
         return <ComposeTab />;
       case "rules":
-        return <RulesTab />;
+        return <RulesTab query={query} />;
       case "auto-reply":
         return <AutoReplyTab />;
       case "ai":
@@ -161,7 +162,6 @@ export function SettingsModal({
             if (nextTab !== "accounts") setAccountId(undefined);
           }}
         />
-
         {tab === "automation" ? (
           <AutomationTab
             key={workspace.activeProfileId}

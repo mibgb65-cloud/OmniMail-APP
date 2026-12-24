@@ -1,7 +1,6 @@
 import { useApp } from "../../../state/AppContext";
 import { useI18n } from "../../../i18n";
 import { Button } from "../../ui/button";
-import { Icon } from "../../common/Icon";
 import type { Task } from "./tasks";
 
 export function RuleLinks({
@@ -39,7 +38,6 @@ export function RuleLinks({
             })
           }
         >
-          <Icon name="zap" size={14} />
           <span className="truncate">{task.name}</span>
           {!task.enabled && " · " + t("automation.paused")}
         </Button>

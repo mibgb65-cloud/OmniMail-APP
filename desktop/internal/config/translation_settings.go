@@ -10,8 +10,12 @@ import (
 
 const (
 	TranslationProviderFree      = "bilibili"
+	TranslationProviderGoogle    = "google"
+	TranslationProviderMyMemory  = "mymemory"
+	TranslationProviderLibre     = "libretranslate"
 	TranslationProviderAI        = "ai"
 	DefaultTranslationEndpoint   = "https://api.bilibili.com/x/intl/translate/v2"
+	DefaultLibreEndpoint         = "http://127.0.0.1:5000/translate"
 	DefaultTranslationTimeoutSec = 8
 )
 
@@ -31,16 +35,27 @@ func NormalizeTranslationEndpoint(value string) (string, error) {
 	return u.String(), nil
 }
 
+func validTranslationProvider(provider string) bool {
+	switch provider {
+	case TranslationProviderFree, TranslationProviderGoogle, TranslationProviderMyMemory, TranslationProviderLibre, TranslationProviderAI:
+		return true
+	}
+	return false
+}
+
 func ValidateTranslationSettingsPatch(patch AppSettingsPatch) error {
-	if p := patch.TranslationProvider; p != nil && *p != TranslationProviderFree && *p != TranslationProviderAI {
+	if p := patch.TranslationProvider; p != nil && !validTranslationProvider(*p) {
 		return apperr.New(apperr.CodeInvalidInput, "不支持的翻译服务商")
 	}
 	if secs := patch.TranslationTimeoutSec; secs != nil && !validTranslationTimeout(*secs) {
 		return apperr.New(apperr.CodeInvalidInput, "翻译请求超时应为 1 至 30 秒")
 	}
-	if endpoint := patch.TranslationEndpoint; endpoint != nil {
-		_, err := NormalizeTranslationEndpoint(*endpoint)
-		return err
+	for _, endpoint := range []*string{patch.TranslationEndpoint, patch.TranslationLibreEndpoint} {
+		if endpoint != nil {
+			if _, err := NormalizeTranslationEndpoint(*endpoint); err != nil {
+				return err
+			}
+		}
 	}
 	return nil
 }
@@ -48,18 +63,45 @@ func ValidateTranslationSettingsPatch(patch AppSettingsPatch) error {
 func validTranslationTimeout(sec int) bool { return sec >= 1 && sec <= 30 }
 
 func normalizeStoredTranslationSettings(s *AppSettings) {
-	if s.TranslationProvider != TranslationProviderAI && s.TranslationProvider != TranslationProviderFree {
+	if !validTranslationProvider(s.TranslationProvider) {
 		s.TranslationProvider = TranslationProviderFree
 		s.TranslationEnabled = false
 	}
-	if endpoint, err := NormalizeTranslationEndpoint(s.TranslationEndpoint); err == nil {
-		s.TranslationEndpoint = endpoint
-	} else {
+	normalize := func(value, fallback, provider string) string {
+		if endpoint, err := NormalizeTranslationEndpoint(value); err == nil {
+			return endpoint
+		}
 		// 非法存量地址不能悄悄改发给另一家端点。
-		s.TranslationEndpoint = DefaultTranslationEndpoint
-		s.TranslationEnabled = false
+		if s.TranslationProvider == provider {
+			s.TranslationEnabled = false
+		}
+		return fallback
 	}
+	s.TranslationEndpoint = normalize(s.TranslationEndpoint, DefaultTranslationEndpoint, TranslationProviderFree)
+	s.TranslationLibreEndpoint = normalize(s.TranslationLibreEndpoint, DefaultLibreEndpoint, TranslationProviderLibre)
 	if !validTranslationTimeout(s.TranslationTimeoutSec) {
 		s.TranslationTimeoutSec = DefaultTranslationTimeoutSec
+	}
+}
+
+func applyTranslationPatch(out *AppSettings, p AppSettingsPatch) {
+	if p.TranslationEnabled != nil {
+		out.TranslationEnabled = *p.TranslationEnabled
+	}
+	if p.TranslationProvider != nil {
+		out.TranslationProvider = *p.TranslationProvider
+	}
+	if p.TranslationEndpoint != nil {
+		if endpoint, err := NormalizeTranslationEndpoint(*p.TranslationEndpoint); err == nil {
+			out.TranslationEndpoint = endpoint
+		}
+	}
+	if p.TranslationLibreEndpoint != nil {
+		if endpoint, err := NormalizeTranslationEndpoint(*p.TranslationLibreEndpoint); err == nil {
+			out.TranslationLibreEndpoint = endpoint
+		}
+	}
+	if p.TranslationTimeoutSec != nil {
+		out.TranslationTimeoutSec = *p.TranslationTimeoutSec
 	}
 }

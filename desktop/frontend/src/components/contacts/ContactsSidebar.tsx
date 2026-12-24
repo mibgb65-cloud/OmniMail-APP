@@ -86,6 +86,7 @@ export function ContactsSidebar({
             <Button
               variant="plain"
               key={id}
+              data-nav-current={navFilter === id && !groupFilter}
               className={`nav-item${navFilter === id && !groupFilter ? " active" : ""}`}
               onClick={() => {
                 onSelectNav(id);
@@ -129,6 +130,7 @@ export function ContactsSidebar({
             <Button
               variant="plain"
               key={g}
+              data-nav-current={groupFilter === g}
               className={`nav-item${groupFilter === g ? " active" : ""}`}
               onClick={() => {
                 onSelectNav("all");
@@ -152,7 +154,8 @@ export function ContactsSidebar({
             <Button
               variant="plain"
               key={acc.id}
-              className={`nav-item${accountFilter === acc.id ? " active" : ""}`}
+              aria-pressed={accountFilter === acc.id}
+              className="nav-item contact-account-filter"
               onClick={() =>
                 onSelectAccount(accountFilter === acc.id ? null : acc.id)
               }

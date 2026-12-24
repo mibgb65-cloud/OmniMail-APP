@@ -1,84 +1,17 @@
-/* OmniMail 设计令牌：严格对应 OmniMail-redesign.fig 的 Theme、Overlay 与 Motion 变量 */
-:root,
-[data-theme="light"] {
-  --otp-code-ink: #312e81;
-  --otp-exp-bg: #eaeff5;
-  --otp-exp-fg: #5e6b7e;
-  --tag-jmap-bg: #e0f2fe;
-  --tag-jmap-border: #bae6fd;
-  --tag-jmap-fg: #0369a1;
-  --sse-live-ink: #15803d;
-  --sse-live-bg: #ecfdf3;
-  --sse-warn-ink: #b45309;
-  --sse-warn-bg: #fffbeb;
-  color-scheme: light;
+@import "./tokens/surfaces.css";
+@import "./tokens/feedback.css";
+@import "./tokens/actions.css";
 
-  --bg-canvas: #f7f7f6;
-  --bg-card: #ffffff;
-  --bg-surface: #f8f9fa;
-  --bg-subtle: #eff1f3;
-  --bg-selected: #eaf2ff;
-  --bg-nav-active: #ffffff;
-  --bg-ai-surface: #faf8ff;
-  --bg-ai-subtle: #f0ebff;
-
-  --border-default: #e5e7eb;
-  --border-strong: #cfd4dc;
-  --border-selected: #a8c5f2;
-  --border-ai: #e1d8fa;
-
-  --text-ink: #1b2029;
-  --text-body: #343b47;
-  --text-secondary: #505966;
-  --text-muted: #646d79;
-
+/* 实心主操作在两套主题下都使用同一品牌蓝。 */
+:root {
   --brand-primary: #2563eb;
-  --brand-primary-ink: #ffffff;
-  --action-hover: #1d4ed8;
-  --action-pressed: #1e40af;
-  --brand-accent: #225bb2;
-  --brand-ai: #6943bc;
-  --compose-cta-bg: #dbeafe;
-  --compose-cta-hover: #c8dfff;
-  --compose-cta-border: #c1d9fc;
-  --compose-cta-ink: #174ea6;
-  --compose-cta-focus-ring: rgba(37, 99, 235, 0.28);
-  --status-success: #15803d;
-  --status-success-bg: #ecfdf3;
-  --status-warning: #b45309;
-  --status-warning-bg: #fef3c7;
-  --status-danger: #dc2626;
-  --status-danger-bg: #fef2f2;
-  /* 来源色标（与设计图芯片配色一致） */
-  --tag-gmail-bg: #fee2e2;
-  --tag-gmail-fg: #b91c1c;
-  --tag-outlook-bg: #dbeafe;
-  --tag-outlook-fg: #1d4ed8;
-  --tag-qq-bg: #e0f2fe;
-  --tag-qq-fg: #0369a1;
-  --tag-imap-bg: #e2e8f0;
-  --tag-imap-fg: #334155;
-  /* 自定义下拉、右键菜单与 Tooltip 令牌 */
-  --bg-popover: #ffffff;
-  --border-popover: #e2e5ea;
-  --bg-popover-hover: #f1f3f6;
-  --shadow-popover: 0 14px 32px rgba(15, 23, 42, 0.14);
-  --tooltip-bg: #141e2e;
-  --tooltip-border: rgba(255, 255, 255, 0.08);
-  --tooltip-ink: #f8fafc;
-  --tooltip-kbd-bg: #334155;
-  --tooltip-kbd-ink: #cbd5e1;
-  --tooltip-badge-bg: #1e3a5f;
-  --tooltip-badge-ink: #93c5fd;
-  --focus-ring: rgba(37, 99, 235, 0.16);
-
-  --shadow-card: 0 2px 10px rgba(15, 23, 42, 0.04);
-  --shadow-drawer: 0 12px 32px rgba(15, 23, 42, 0.16);
-  --shadow-modal: 0 24px 60px rgba(15, 23, 42, 0.22);
-  --shadow-toast: 0 12px 32px rgba(15, 23, 42, 0.22);
-  --backdrop-scrim: rgba(15, 23, 42, 0.42);
-  --drawer-scrim: rgba(15, 23, 42, 0.18);
-
+  --overlay-blur: 4px;
+  --sheet-head-height: 54px;
+  --workspace-dock-inset: 0px;
+  --dock-edge: 20px;
+  --dock-floor: 16px;
+  --dock-gap: 12px;
+  --dock-top-safe: 64px;
   /* 空间与排版变量 */
   --space-xs: 4px;
   --space-sm: 8px;
@@ -118,76 +51,23 @@
     "Microsoft YaHei UI", sans-serif;
 }
 
-[data-theme="dark"] {
-  --otp-code-ink: #e0e7ff;
-  --otp-exp-bg: #1f2737;
-  --otp-exp-fg: #8292a8;
-  --tag-jmap-bg: #102a43;
-  --tag-jmap-border: #1e4e79;
-  --tag-jmap-fg: #38bdf8;
-  --sse-live-ink: #4ade80;
-  --sse-live-bg: #0f291e;
-  --sse-warn-ink: #fbbf24;
-  --sse-warn-bg: #2b2110;
-  color-scheme: dark;
+@media (max-width: 1439px) {
+  :root {
+    --sheet-head-height: 48px;
+  }
+}
+@media (max-width: 1024px) {
+  :root {
+    --sheet-head-height: 46px;
+  }
+}
 
-  --bg-canvas: #0b0e14;
-  --bg-card: #131822;
-  --bg-surface: #181f2c;
-  --bg-subtle: #1f2737;
-  --bg-selected: #1b2842;
-  --bg-nav-active: #1b2332;
-  --bg-ai-surface: #1a1b32;
-  --bg-ai-subtle: #26284a;
-
-  --border-default: #232b3a;
-  --border-strong: #333e52;
-  --border-selected: #3b82f6;
-  --border-ai: #343766;
-
-  --text-ink: #f1f5f9;
-  --text-body: #cbd5e1;
-  --text-secondary: #94a3b8;
-  --text-muted: #8292a8;
-
-  --brand-accent: #60a5fa;
-  --brand-ai: #818cf8;
-  --compose-cta-bg: #1d4ed8;
-  --compose-cta-hover: #2563eb;
-  --compose-cta-border: rgba(147, 197, 253, 0.28);
-  --compose-cta-ink: #f8fafc;
-  --compose-cta-focus-ring: rgba(96, 165, 250, 0.42);
-  --status-success: #4ade80;
-  --status-success-bg: #0f291e;
-  --status-warning: #fbbf24;
-  --status-warning-bg: #2b2110;
-  --status-danger: #f87171;
-  --status-danger-bg: #2a1619;
-  --tag-gmail-bg: rgba(248, 113, 113, 0.16);
-  --tag-gmail-fg: #fca5a5;
-  --tag-outlook-bg: rgba(96, 165, 250, 0.16);
-  --tag-outlook-fg: #93c5fd;
-  --tag-qq-bg: rgba(56, 189, 248, 0.16);
-  --tag-qq-fg: #7dd3fc;
-  --tag-imap-bg: rgba(148, 163, 184, 0.16);
-  --tag-imap-fg: #cbd5e1;
-  --bg-popover: #181f2c;
-  --border-popover: #333e52;
-  --bg-popover-hover: #222b3c;
-  --shadow-popover: 0 16px 36px rgba(0, 0, 0, 0.55);
-  --tooltip-bg: #1e293b;
-  --tooltip-border: #475569;
-  --tooltip-ink: #f1f5f9;
-  --tooltip-kbd-bg: #0f172a;
-  --tooltip-kbd-ink: #94a3b8;
-  --tooltip-badge-bg: #1b2842;
-  --tooltip-badge-ink: #60a5fa;
-  --focus-ring: rgba(59, 130, 246, 0.24);
-
-  --shadow-card: 0 2px 12px rgba(0, 0, 0, 0.35);
-  --shadow-drawer: 0 12px 32px rgba(0, 0, 0, 0.45);
-  --shadow-modal: 0 24px 64px rgba(0, 0, 0, 0.58);
-  --shadow-toast: 0 12px 32px rgba(0, 0, 0, 0.52);
-  --backdrop-scrim: rgba(4, 7, 13, 0.65);
-  --drawer-scrim: rgba(2, 6, 23, 0.45);
+/* 增强对比度时保留深色模式的实心写信入口和外侧焦点光晕。 */
+@media (prefers-contrast: more) {
+  [data-theme="dark"] {
+    --compose-cta-bg: #1d4ed8;
+    --compose-cta-hover: #2563eb;
+    --compose-cta-ink: var(--brand-primary-ink);
+    --compose-cta-focus-ring: var(--focus-ring);
+  }
 }

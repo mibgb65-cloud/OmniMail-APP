@@ -3,7 +3,6 @@ import { useState } from "react";
 import { useI18n } from "../../../i18n";
 import { useApp } from "../../../state/AppContext";
 import type { McpClientKey, McpTransport } from "../../../types/mcp";
-import { Icon } from "../../common/Icon";
 import { ModalShell } from "../../common/ModalShell";
 import { FadeScroll } from "../../common/scroll-fade/FadeScroll";
 import {
@@ -94,7 +93,6 @@ export function McpKeyEditorDialog({
       }
       badge={
         <span className="mcp-workspace-pill">
-          <Icon name="lock" size={11} />
           <span className="truncate" title={profileName}>
             {profileName
               ? t("mcp.keyBoundProfile", { name: profileName })
@@ -122,7 +120,6 @@ export function McpKeyEditorDialog({
             className={`mcp-editor-status text-xs${missing ? " is-missing" : ""}`}
             aria-live="polite"
           >
-            <Icon name={missing ? "info" : "shield"} size={14} />
             <span>
               {t(
                 missing ??

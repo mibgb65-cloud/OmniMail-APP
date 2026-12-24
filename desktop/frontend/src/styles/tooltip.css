@@ -9,12 +9,19 @@
   background: var(--tooltip-bg);
   border: 1px solid var(--tooltip-border);
   color: var(--tooltip-ink);
-  box-shadow: 0 8px 22px rgba(15, 23, 42, 0.3);
+  box-shadow: var(--shadow-popover);
   display: inline-flex;
   align-items: center;
   gap: 7px;
   font-size: var(--ui-text-sm);
   font-weight: 500;
+  width: max-content;
+  max-width: min(360px, calc(100vw - 16px));
+  overflow-wrap: anywhere;
+}
+.tooltip-badge,
+.tooltip-kbd {
+  flex: none;
   white-space: nowrap;
 }
 
@@ -24,7 +31,7 @@
   background: var(--tooltip-badge-bg);
   color: var(--tooltip-badge-ink);
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
 }
 
@@ -34,5 +41,5 @@
   background: var(--tooltip-kbd-bg);
   color: var(--tooltip-kbd-ink);
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
 }

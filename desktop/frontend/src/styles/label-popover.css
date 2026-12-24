@@ -1,7 +1,7 @@
 /* 15 · 标签管理轻量化交互规范：贴标签轻浮层 (LabelPickerPopover) */
 .checkbox-box.mixed {
   background: var(--bg-selected);
-  border-color: var(--brand-accent);
+  border-color: var(--border-selected);
   color: var(--brand-accent);
 }
 
@@ -41,7 +41,7 @@
 }
 
 .lpp-search-wrap:focus-within {
-  border-color: var(--brand-accent);
+  border-color: var(--border-selected);
   box-shadow: 0 0 0 2px var(--focus-ring);
 }
 
@@ -150,7 +150,7 @@
   transform: scale(1.18);
   box-shadow:
     0 0 0 1.5px var(--bg-popover),
-    0 0 0 3px var(--brand-accent);
+    0 0 0 3px var(--focus-stroke);
 }
 
 .lpp-quick-new-btn {

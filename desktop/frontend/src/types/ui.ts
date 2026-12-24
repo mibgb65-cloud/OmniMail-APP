@@ -168,6 +168,8 @@ export type OverlayModal =
 
 export interface ToastNotice {
   id: string;
+  scheduleDraftId?: string;
+  sendWindow?: { jobId: string; deadline: number; sendNow: () => void };
   tone: "info" | "success" | "warning" | "danger";
   title: string;
   detail?: string;

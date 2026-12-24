@@ -117,12 +117,12 @@ func (s *Scheduler) WakeAccount(db *sql.DB, accountID string) {
 	}
 }
 
-func appendToRemoteSent(parentCtx context.Context, db *sql.DB, ep mailproto.EndpointConfig, rawBytes []byte) {
+func appendToRemoteSent(parentCtx context.Context, db *sql.DB, ep mailproto.EndpointConfig, raw mimePayload) {
 	ctx, cancel := context.WithTimeout(parentCtx, 25*time.Second)
 	defer cancel()
 
 	var remoteSent string
-	_ = db.QueryRow(`
+	_ = db.QueryRowContext(ctx, `
 		SELECT mb.remote_name FROM remote_mailboxes mb
 		JOIN accounts a ON a.id = mb.account_id
 		WHERE LOWER(a.email) = LOWER(?) AND mb.local_folder = 'sent' LIMIT 1
@@ -135,14 +135,19 @@ func appendToRemoteSent(parentCtx context.Context, db *sql.DB, ep mailproto.Endp
 	if err != nil {
 		return
 	}
-	defer func() { _ = client.Logout().Wait(); _ = client.Close() }()
+	defer client.Close()
+	defer context.AfterFunc(ctx, func() { _ = client.Close() })()
 
-	cmd := client.Append(remoteSent, int64(len(rawBytes)), &imap.AppendOptions{
+	cmd := client.Append(remoteSent, raw.size, &imap.AppendOptions{
 		Flags: []imap.Flag{imap.FlagSeen},
 		Time:  time.Now(),
 	})
-	_, _ = cmd.Write(rawBytes)
-	_ = cmd.Close()
+	if err := raw.copyTo(cmd, nil); err != nil {
+		return
+	}
+	if err := cmd.Close(); err != nil {
+		return
+	}
 	_, _ = cmd.Wait()
 }
 
@@ -153,13 +158,14 @@ func recordSendLog(db *sql.DB, accountID, level, stage, detail string, durMs int
 	`, accountID, level, stage, durMs, stage, security.RedactSensitive(detail), time.Now().UnixMilli())
 }
 
-func sendViaSMTP(ctx context.Context, ep mailproto.EndpointConfig, from string, rcpts []string, raw []byte) error {
+func sendViaSMTP(ctx context.Context, ep mailproto.EndpointConfig, from string, rcpts []string, raw mimePayload, progress *sendProgress) error {
 	c, err := mailproto.ConnectSMTP(ctx, ep)
 	if err != nil {
 		return err
 	}
 	defer c.Close()
-	return submitSMTPMessage(c, from, rcpts, raw,
+	defer context.AfterFunc(ctx, func() { _ = c.Close() })()
+	return submitSMTPMessage(c, from, rcpts, raw, progress,
 		apperr.New(apperr.CodeDeliveryUnconfirmed, "发件结果未确认，请先检查已发送文件夹"))
 }
 

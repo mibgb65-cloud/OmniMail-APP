@@ -45,14 +45,12 @@ export const omni = {
   unknown: "Tool support untested",
   current: "Preferred agent",
   prefer: "Set as preferred",
-  history: "Use agent conversation history",
-  historyHelp:
-    "Omni AI summarizes earlier exchanges and looks up relevant passages in this session with the same sharing scope.",
+  history: "Agent conversations",
+  historyHelp: "Summarize earlier exchanges for follow-up tasks.",
   include: "Include email Q&A this time",
   included: "With Q&A",
   removeHistory: "Remove email Q&A from this request",
-  scope:
-    "Choose an approval mode in the sidebar for tools in the current workspace.",
+  scope: "Choose manual or automatic approval in the sidebar.",
   approvalTitle: "How should Omni AI act?",
   nextApproval: "Approval mode for the next task",
   manual: "Ask first",
@@ -98,6 +96,6 @@ export const omni = {
   check: "Review before sending",
   source: "Open source email",
   abort: "Stop task",
-  setup: "Enable the AI assistant and select a model in General.",
-  ready: "Uses the model selected in General.",
+  setup: "Enable Omni AI and choose a model under Model & API key.",
+  ready: "Uses the model selected under Model & API key.",
 };

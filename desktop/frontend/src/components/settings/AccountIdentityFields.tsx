@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { SettingDescription } from "./SettingDescription";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
@@ -49,6 +50,7 @@ export function AccountIdentityFields({
   onOpenOverlay: (overlay: OverlayModal) => void;
 }) {
   const { t } = useI18n();
+  const [imageBusy, setImageBusy] = useState(false);
   const isLocalArchive = isLocalArchiveAccount(detail);
   return (
     <>
@@ -112,6 +114,8 @@ export function AccountIdentityFields({
           editorKey={`account-detail-${detail.id}`}
           signature={signature}
           signatureHtml={signatureHtml}
+          imageBusy={imageBusy}
+          onImageBusyChange={setImageBusy}
           ariaLabel={t("settings.signatureTemplate")}
           onChange={onSignatureChange}
         />
@@ -163,7 +167,8 @@ export function AccountIdentityFields({
         )}
         <AsyncActionButton
           size="sm"
-          status={saveStatus}
+          status={imageBusy ? "idle" : saveStatus}
+          disabled={imageBusy}
           idleLabel={t("settings.saveIdentityIdle")}
           loadingLabel={t("settings.saveIdentityLoading")}
           successLabel={t("settings.saveIdentitySuccess")}

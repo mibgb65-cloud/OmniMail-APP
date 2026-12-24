@@ -1,36 +1,38 @@
+import type { IconName } from "../common/Icon";
 import { t as globalT, type TranslationKey } from "../../i18n";
 import type { SettingsTabId } from "../../types/settings";
 import { aiTopics, mcpTopics } from "./settingsTopics";
-import type { IconName } from "../common/Icon";
 
 export interface SettingsNavItem {
   id: SettingsTabId;
   label: string;
   icon: IconName;
+  group?: string;
   keywords?: string[];
 }
 
 export function getSettingsNav(
   translate: (key: TranslationKey) => string = globalT,
 ): SettingsNavItem[] {
+  const app = translate("settings.appCategory");
+  const mail = translate("settings.mailCategory");
+  const integrations = translate("settings.integrationsCategory");
+  const data = translate("settings.dataCategory");
   return [
     {
       id: "general",
-      label: translate("settings.navGeneral"),
       icon: "sliders",
+      group: app,
+      label: translate("settings.navGeneral"),
       keywords: [
         translate("settings.languageTitle"),
         translate("settings.themeTitle"),
         translate("settings.cornerRadius"),
-        translate("settings.appearanceSection"),
-        translate("settings.spamTrashPosition"),
-        translate("settings.threadOrder"),
-        translate("settings.newestFirst"),
-        translate("settings.oldestFirst"),
-        translate("settings.belowArchive"),
-        translate("settings.sidebarBottom"),
         translate("settings.desktopIntegrationSection"),
-        translate("settings.densityTitle"),
+        translate("settings.launchAtStartupTitle"),
+        translate("settings.closeToTrayTitle"),
+        translate("settings.desktopNotifyTitle"),
+        translate("settings.trayAndOnboardingTitle"),
         "中文",
         "English",
         "Language",
@@ -39,44 +41,108 @@ export function getSettingsNav(
         "Light",
         "浅色",
         "深色",
-        "外观",
-        "主题",
-        "语言",
-        "通知",
       ],
     },
-    { id: "accounts", label: translate("settings.navAccounts"), icon: "mail" },
+    {
+      id: "accounts",
+      icon: "mail",
+      group: app,
+      label: translate("settings.navAccounts"),
+      keywords: [
+        translate("settings.senderDisplayName"),
+        translate("settings.oauthByoTitle"),
+        "OAuth",
+      ],
+    },
     {
       id: "sync",
-      label: translate("settings.navSync"),
       icon: "refresh",
+      group: app,
+      label: translate("settings.navSync"),
       keywords: [
         translate("settings.proxyGroup"),
         translate("settings.historyGroup"),
+        translate("settings.syncDiagHeading"),
+        translate("settings.offlineWindowTitle"),
         "proxy",
         "代理",
       ],
     },
     {
+      id: "shortcuts",
+      icon: "keyboard",
+      group: app,
+      label: translate("settings.navShortcuts"),
+    },
+    {
+      id: "reading",
+      icon: "inbox",
+      group: mail,
+      label: translate("settings.appearanceSection"),
+      keywords: [
+        translate("chat.defaultViewTitle"),
+        translate("chat.defaultViewChat"),
+        translate("settings.spamTrashPosition"),
+        translate("settings.threadOrder"),
+        translate("settings.newestFirst"),
+        translate("settings.oldestFirst"),
+        translate("settings.belowArchive"),
+        translate("settings.sidebarBottom"),
+        translate("settings.densityTitle"),
+        translate("settings.mailListStyleTitle"),
+        translate("settings.mailListStyleCard"),
+        translate("settings.mailListStyleDivider"),
+        translate("settings.darkHtmlModeTitle"),
+      ],
+    },
+    {
       id: "compose",
-      label: translate("settings.navCompose"),
       icon: "pencil",
+      group: mail,
+      label: translate("settings.navCompose"),
       keywords: [
         translate("settings.composeDisplayMode"),
         translate("settings.composeDisplayPane"),
         translate("settings.composeDisplayPopup"),
+        translate("settings.undoWindowTitle"),
+        translate("settings.defaultSendAccountTitle"),
       ],
     },
     {
+      id: "translation",
+      icon: "language",
+      group: mail,
+      label: translate("settings.navTranslation"),
+    },
+    {
+      id: "auto-reply",
+      icon: "autoReply",
+      group: mail,
+      label: translate("settings.navAutoReply"),
+    },
+    {
       id: "rules",
-      label: translate("settings.navRules"),
       icon: "rule",
-      keywords: [translate("mailWorkflow.filing")],
+      group: mail,
+      label: translate("settings.navRules"),
+      keywords: [
+        translate("mailWorkflow.filing"),
+        translate("folders.senderGroups"),
+        translate("folders.groupSender"),
+      ],
+    },
+    {
+      id: "ai",
+      icon: "omniAi",
+      group: integrations,
+      label: translate("settings.navAi"),
+      keywords: Object.values(aiTopics(translate)).flat(),
     },
     {
       id: "automation",
-      label: translate("automation.title"),
       icon: "zap",
+      group: integrations,
+      label: translate("automation.title"),
       keywords: [
         "定时",
         "任务",
@@ -90,40 +156,44 @@ export function getSettingsNav(
       ],
     },
     {
-      id: "auto-reply",
-      label: translate("settings.navAutoReply"),
-      icon: "autoReply",
-    },
-    {
-      id: "ai",
-      label: translate("settings.navAi"),
-      icon: "omniAi",
-      keywords: Object.values(aiTopics(translate)).flat(),
-    },
-    {
-      id: "translation",
-      label: translate("settings.navTranslation"),
-      icon: "language",
-    },
-    {
       id: "mcp",
-      label: translate("settings.navMcp"),
       icon: "plug",
+      group: integrations,
+      label: translate("settings.navMcp"),
       keywords: Object.values(mcpTopics(translate)).flat(),
     },
-    { id: "privacy", label: translate("settings.navPrivacy"), icon: "shield" },
+    {
+      id: "privacy",
+      icon: "shield",
+      group: data,
+      label: translate("settings.navPrivacy"),
+      keywords: [
+        translate("settings.privacyBlockRemoteTitle"),
+        translate("settings.privacyPhishingTitle"),
+        translate("settings.privacyWipeTitle"),
+      ],
+    },
     {
       id: "storage",
-      label: translate("settings.navStorage"),
       icon: "database",
+      group: data,
+      label: translate("settings.navStorage"),
+      keywords: [
+        translate("settings.storageBackupTitle"),
+        translate("settings.storageQuotaTitle"),
+        translate("mailImport.entryCardTitle"),
+      ],
     },
     {
-      id: "shortcuts",
-      label: translate("settings.navShortcuts"),
-      icon: "keyboard",
+      id: "about",
+      icon: "info",
+      label: translate("settings.navAbout"),
+      keywords: [
+        translate("settings.footerAboutTitle"),
+        translate("settings.aboutCheckUpdatesBtn"),
+        "版本",
+        "version",
+      ],
     },
-    { id: "about", label: translate("settings.navAbout"), icon: "info" },
   ];
 }
-
-export const settingsNav: SettingsNavItem[] = getSettingsNav();

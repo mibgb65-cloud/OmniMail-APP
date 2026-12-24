@@ -1,15 +1,15 @@
 .todo-day {
-  margin-top: 26px;
+  margin-top: 22px;
 }
 .todo-day h2 {
   display: flex;
   align-items: baseline;
   gap: 10px;
-  font-size: 15px;
+  font-size: 13px;
+  font-weight: 600;
   line-height: 1.5;
   margin: 0;
-  border-bottom: 1px solid var(--border-default);
-  padding-bottom: 10px;
+  padding: 0 8px 6px;
 }
 .todo-day h2[data-today="true"] {
   color: var(--brand-accent);
@@ -27,11 +27,20 @@
   align-items: center;
   min-width: 0;
 }
+.todo-workspace .reply-queue > div {
+  border-bottom: 0;
+  padding: 11px 8px;
+}
+.todo-workspace .reply-queue > strong {
+  padding-inline: 8px;
+}
+.todo-workspace .reply-queue > div,
 .todo-row {
-  border-bottom: 1px solid var(--border-default);
+  border-radius: var(--radius-list-row);
   gap: 6px;
   transition: background-color var(--dur-fast);
 }
+.todo-workspace .reply-queue > div:is(:hover, :focus-within),
 .todo-row:hover,
 .todo-row:focus-within {
   background: var(--bg-surface);
@@ -99,21 +108,20 @@
 .todo-circle {
   width: 18px;
   height: 18px;
-  border: 1.5px solid var(--text-muted);
+  border: 1.5px solid color-mix(in srgb, var(--text-muted) 45%, transparent);
   border-radius: 50%;
   display: grid;
   place-items: center;
   transition:
     background var(--dur-fast),
-    border-color var(--dur-fast),
-    transform var(--dur-fast);
+    border-color var(--dur-fast);
 }
 .todo-check:hover .todo-circle {
   background: var(--status-success-bg);
-  border-color: var(--status-success);
+  border-color: color-mix(in srgb, var(--status-success) 50%, transparent);
 }
 .todo-check:active .todo-circle {
-  transform: scale(0.9);
+  background: var(--control-pressed);
 }
 .todo-check[aria-checked="true"] .todo-circle {
   background: var(--status-success);

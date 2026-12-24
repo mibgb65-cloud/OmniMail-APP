@@ -3,7 +3,6 @@ import type { Seed } from "./workflow";
 import { useState } from "react";
 import { useI18n } from "../../../i18n";
 import { Button } from "../../ui/button";
-import { Icon } from "../../common/Icon";
 import { SettingDescription } from "../SettingDescription";
 import { SettingsPage } from "../SettingsPage";
 import { TaskEditor } from "./TaskEditor";
@@ -90,27 +89,28 @@ export function AutomationTab({
       busy={busy}
     >
       <section className="settings-card">
-        <div className="settings-row">
+        <div className="settings-row settings-section-head">
           {history ? (
             <SettingDescription
+              section
               heading={t("automation.historyNote")}
               desc={state && !state.runs.length && t("automation.noRuns")}
             />
           ) : (
             <SettingDescription
+              section
               heading={tasksHeading}
               desc={t("automation.context")}
             />
           )}
           <div className="settings-actions">
             <Button
-              variant="icon"
-              title={t("automation.refresh")}
-              aria-label={t("automation.refresh")}
+              variant="secondary"
+              size="sm"
               disabled={busy}
               onClick={() => void refresh()}
             >
-              <Icon name="refresh" size={15} />
+              {t("automation.refresh")}
             </Button>
             {!history && (
               <>
@@ -127,7 +127,7 @@ export function AutomationTab({
                   disabled={busy}
                   onClick={() => edit(newTask())}
                 >
-                  <Icon name="plus" size={14} /> {t("automation.new")}
+                  {t("automation.new")}
                 </Button>
               </>
             )}
@@ -163,6 +163,9 @@ export function AutomationTab({
       </section>
       {state && !history && (
         <div className="settings-card">
+          <h3 className="settings-section-title">
+            {t("settings.automationConnectHeading")}
+          </h3>
           <AssistantEntry />
           <div className="settings-row">
             <SettingDescription

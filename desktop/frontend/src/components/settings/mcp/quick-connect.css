@@ -29,7 +29,7 @@
 .quick-heading,
 .quick-pick-actions,
 .quick-all,
-.quick-heading strong {
+.quick-heading .settings-section-title {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -38,6 +38,9 @@
 .quick-heading,
 .quick-pick-actions {
   justify-content: space-between;
+}
+.quick-heading {
+  margin-inline-start: calc(-1 * var(--settings-indent));
 }
 .quick-all {
   font-size: var(--ui-text-sm);
@@ -59,7 +62,7 @@
   gap: 6px 14px;
   min-width: 0;
   padding-top: var(--settings-gap);
-  border-top: 1px solid var(--border-default);
+  border-top: 1px solid var(--border-hairline);
 }
 .quick-accounts {
   grid-template-columns: minmax(0, 1fr);
@@ -88,7 +91,7 @@
 }
 .quick-scopes {
   padding-bottom: var(--settings-gap);
-  border-bottom: 1px solid var(--border-default);
+  border-bottom: 1px solid var(--border-hairline);
   row-gap: 2px;
 }
 .quick-scopes > :is(.quick-heading, span) {

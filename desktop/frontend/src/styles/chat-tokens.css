@@ -1,24 +1,32 @@
 /* 对话视图（Issue #17 · Page 33 旗舰定稿）亮暗双色语义令牌与无动效降级 */
 :root,
+[data-theme="light"],
+[data-theme="dark"] {
+  --chat-stream-bg: var(--bg-sheet);
+  --chat-subbar-bg: var(--bg-sheet);
+  --chat-bubble-in-bg: var(--bg-subtle);
+  --chat-bubble-out-bg: color-mix(
+    in srgb,
+    var(--list-selected-bg) 80%,
+    var(--bg-sheet)
+  );
+  --chat-ai-card-bg: var(--bg-surface);
+  --chat-digest-bg: var(--bg-surface);
+  --chat-alias-bg: var(--bg-selected);
+  --chat-bubble-in-border: transparent;
+  --chat-bubble-out-border: transparent;
+  --chat-bubble-out-ink: var(--list-selected-fg);
+  --chat-composer-surface: var(--bg-popover);
+  --chat-composer-border: var(--border-hairline);
+  --chat-ai-card-border: var(--border-hairline);
+  --chat-ai-card-ink: var(--text-ink);
+  --chat-vip-ring: var(--unread-dot);
+  --chat-alias-border: var(--border-hairline);
+  --chat-alias-fg: var(--brand-accent);
+}
+:root,
 [data-theme="light"] {
-  --chat-stream-bg: #fafaf9;
-  --chat-subbar-bg: #ffffff;
-  --chat-bubble-in-bg: #ffffff;
-  --chat-bubble-in-border: #e2e5e9;
-  --chat-bubble-out-bg: #e8f2ff;
-  --chat-bubble-out-border: #bed5f5;
-  --chat-bubble-out-ink: #0f172a;
-  --chat-composer-surface: #f7f9fc;
-  --chat-composer-border: #cbd5e1;
-  --chat-ai-card-bg: #f5f6ff;
-  --chat-ai-card-border: #d6dafc;
-  --chat-ai-card-ink: #0f172a;
-  --chat-vip-ring: #2563eb;
   --chat-vip-star: #d97706;
-  --chat-digest-bg: #f8fafc;
-  --chat-alias-bg: #edf3ff;
-  --chat-alias-border: #bfdbfe;
-  --chat-alias-fg: #1d4ed8;
   --chat-online-dot: #16a34a;
   --chat-att-doc-bg: #edf4ff;
   --chat-att-doc-fg: #2563eb;
@@ -29,24 +37,7 @@
 }
 
 [data-theme="dark"] {
-  --chat-stream-bg: #0e131d;
-  --chat-subbar-bg: #10151f;
-  --chat-bubble-in-bg: #131822;
-  --chat-bubble-in-border: #232b3a;
-  --chat-bubble-out-bg: #1b2842;
-  --chat-bubble-out-border: #3b82f6;
-  --chat-bubble-out-ink: #f1f5f9;
-  --chat-composer-surface: #181f2c;
-  --chat-composer-border: #333e52;
-  --chat-ai-card-bg: #1a1b32;
-  --chat-ai-card-border: #343766;
-  --chat-ai-card-ink: #f1f5f9;
-  --chat-vip-ring: #60a5fa;
   --chat-vip-star: #fbbf24;
-  --chat-digest-bg: #10151f;
-  --chat-alias-bg: rgba(59, 130, 246, 0.16);
-  --chat-alias-border: rgba(96, 165, 250, 0.35);
-  --chat-alias-fg: #93c5fd;
   --chat-online-dot: #4ade80;
   --chat-att-doc-bg: rgba(59, 130, 246, 0.16);
   --chat-att-doc-fg: #60a5fa;
@@ -83,7 +74,7 @@
 .chat-topic-divider-line {
   flex: 1;
   height: 1px;
-  background: var(--border-default);
+  background: var(--border-hairline);
 }
 
 .chat-topic-divider-pill {
@@ -94,14 +85,14 @@
   padding: 3px 11px;
   border-radius: 999px;
   background: var(--bg-card);
-  border: 1px solid var(--border-default);
+  border: 1px solid var(--border-hairline);
   font-size: 11px;
   color: var(--text-secondary);
 }
 
 .chat-topic-fold-btn {
   padding-left: 6px;
-  border-left: 1px solid var(--border-default);
+  border-left: 1px solid var(--border-hairline);
   font-size: 11px;
   color: var(--brand-accent);
   font-weight: 600;

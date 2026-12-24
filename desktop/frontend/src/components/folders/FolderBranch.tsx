@@ -36,9 +36,9 @@ export function FolderBranch({ node, depth, onNavigate }: BranchProps) {
   const hint = offline ? `${path} · ${offline}` : path;
   const hasChildren = children.length > 0;
   const toggle = t(expanded ? "folders.collapse" : "folders.expand", { name });
-  const shape = hasChildren && expanded ? "folderOpen" : "folder";
-  const glyph = f.present || f.localOnly ? shape : "wifiOff";
-  const icon = <Icon name={glyph} size={14} />;
+  const disconnected = !f.present && !f.localOnly;
+  const manage = (remove: boolean) =>
+    workspace.setOverlay({ type: "manage-folder", folderId: f.id, remove });
   const active =
     workspace.screen === "mail" &&
     mailStore.activeFolder === f.id &&
@@ -60,6 +60,7 @@ export function FolderBranch({ node, depth, onNavigate }: BranchProps) {
     <>
       <div
         className={`folder-row${active ? " current" : ""}${over ? " drop" : ""}`}
+        data-nav-current={active || undefined}
         style={{
           paddingInlineStart: `calc(${Math.min(5, depth)} * var(--folder-step, 12px))`,
         }}
@@ -90,7 +91,10 @@ export function FolderBranch({ node, depth, onNavigate }: BranchProps) {
               aria-label={toggle}
               onClick={() => setExpanded(!expanded)}
             >
-              {icon}
+              <Icon
+                name={expanded ? "chevronDown" : "chevronRight"}
+                size={13}
+              />
             </Button>
           </Tooltip>
         )}
@@ -105,7 +109,11 @@ export function FolderBranch({ node, depth, onNavigate }: BranchProps) {
               onNavigate?.();
             }}
           >
-            {!hasChildren && <span className="folder-glyph">{icon}</span>}
+            {(!hasChildren || disconnected) && (
+              <span className="folder-glyph">
+                <Icon name={disconnected ? "wifiOff" : "folder"} size={14} />
+              </span>
+            )}
             <span className="truncate">{depth ? name : path}</span>
             {offline && <span className="folder-offline">{offline}</span>}
             {unread > 0 && <span className="nav-count">{unread}</span>}
@@ -164,24 +172,14 @@ export function FolderBranch({ node, depth, onNavigate }: BranchProps) {
               icon: "pencil",
               label: t("folders.rename"),
               disabled: !f.selectable,
-              onSelect: () =>
-                workspace.setOverlay({
-                  type: "manage-folder",
-                  folderId: f.id,
-                  remove: false,
-                }),
+              onSelect: () => manage(false),
             },
             {
               icon: "trash",
               label: t("folders.remove"),
               danger: true,
               disabled: !f.selectable || hasChildren,
-              onSelect: () =>
-                workspace.setOverlay({
-                  type: "manage-folder",
-                  folderId: f.id,
-                  remove: true,
-                }),
+              onSelect: () => manage(true),
             },
           ]}
         />

@@ -9,7 +9,6 @@ import { canEditAccounts } from "./events";
 import { Label } from "../../ui/label";
 import { useRef, useState } from "react";
 import { useI18n } from "../../../i18n";
-import { Icon } from "../../common/Icon";
 import { Button } from "../../ui/button";
 import { Input } from "../../ui/input";
 import { AutomationReview } from "./AutomationReview";
@@ -99,6 +98,9 @@ export function TaskEditor({
   };
   return (
     <section className="settings-card automation-editor">
+      <h3 className="settings-section-title">
+        {t("settings.automationTaskHeading")}
+      </h3>
       {task.proposedBy && (
         <AutomationReview task={task} {...{ original, choices, stale }} />
       )}
@@ -170,7 +172,6 @@ export function TaskEditor({
               disabled={busy}
               onClick={() => setRemoving(true)}
             >
-              <Icon name="trash" size={15} />
               {discard}
             </Button>
           )}

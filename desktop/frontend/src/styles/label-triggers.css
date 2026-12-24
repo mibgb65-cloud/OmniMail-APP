@@ -22,7 +22,7 @@
 
 .reader-act-btn.is-label-open,
 .btn.is-label-open {
-  border-color: var(--brand-accent);
+  border-color: var(--border-selected);
   background: var(--bg-selected);
   color: var(--brand-accent);
 }
@@ -82,7 +82,7 @@
 
 .reader-label-add-chip:hover,
 .reader-label-add-chip.is-open {
-  border: 1px solid var(--brand-accent);
+  border: 1px solid var(--border-selected);
   background: var(--bg-selected);
   color: var(--brand-accent);
 }

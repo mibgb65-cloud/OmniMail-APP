@@ -16,22 +16,6 @@ import {
   useReaderLinkHandlers,
 } from "./useReaderLinkHandlers";
 
-const headLeftStyle = {
-  display: "flex",
-  alignItems: "center",
-  gap: 10,
-  minWidth: 0,
-  flex: "1 1 210px",
-};
-const headRightStyle = {
-  display: "inline-flex",
-  alignItems: "center",
-  marginInlineStart: "auto",
-  gap: 6,
-  flexShrink: 0,
-};
-const mutedMetaStyle = { fontSize: 12, color: "var(--text-muted)" };
-
 interface ReaderThreadCardProps {
   mail: MailItem;
   msg: ThreadMessage;
@@ -86,12 +70,13 @@ export function ReaderThreadCard({
 
   return (
     <article
+      data-single={!canToggle}
       className={`thread-card ${isExpanded ? "" : "collapsed"}`}
       aria-current={isSelected || undefined}
       onClick={canToggle ? toggleMessage : undefined}
     >
       <div className="thread-card-head">
-        <div style={headLeftStyle}>
+        <div className="thread-identity">
           <SenderAvatar
             name={msg.senderName}
             email={msg.senderEmail}
@@ -99,17 +84,15 @@ export function ReaderThreadCard({
           />
           <div style={{ minWidth: 0, flex: 1 }}>
             <div className="row" style={{ gap: 6, minWidth: 0 }}>
-              <strong
-                className="truncate"
-                style={{ fontSize: 13, color: "var(--text-ink)" }}
-              >
+              <strong className="thread-sender truncate" title={msg.senderName}>
                 {msg.senderName}
               </strong>
-              <span className="truncate" style={mutedMetaStyle}>
+              <span className="thread-email truncate" title={msg.senderEmail}>
                 &lt;{msg.senderEmail}&gt;
               </span>
             </div>
             <ReaderRecipientSummaryRow
+              suffixText={canToggle ? undefined : mail.accountTag}
               to={msg.recipients}
               cc={msg.cc}
               bcc={effectiveBcc}
@@ -121,10 +104,8 @@ export function ReaderThreadCard({
           </div>
         </div>
 
-        <div style={headRightStyle}>
-          <span style={{ ...mutedMetaStyle, whiteSpace: "nowrap" }}>
-            {formatTime(msg.timeText)}
-          </span>
+        <div className="thread-actions">
+          <span className="thread-time">{formatTime(msg.timeText)}</span>
           {isSelected && (
             <Button
               variant="icon"

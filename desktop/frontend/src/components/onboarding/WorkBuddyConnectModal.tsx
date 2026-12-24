@@ -14,10 +14,7 @@ import {
 } from "../../types/workbuddy";
 import { AsyncActionButton } from "../common/AsyncActionButton";
 import { PreparationGuideCard } from "./ProbeReportList";
-import {
-  ProviderConnectShell,
-  ProviderSummaryCard,
-} from "./ProviderConnectShell";
+import { ProviderConnectShell } from "./ProviderConnectShell";
 import { WorkBuddyConnectForm } from "./WorkBuddyConnectForm";
 
 export function WorkBuddyConnectModal(props: { restoreTaskId?: string } = {}) {
@@ -129,7 +126,6 @@ export function WorkBuddyConnectModal(props: { restoreTaskId?: string } = {}) {
       mailboxStatus,
     });
     workspace.setOverlay({ type: "none" });
-    if (workspace.screen === "onboarding") workspace.setScreen("mail");
   };
 
   const { canSubmit } = deriveConnectModalState({
@@ -140,6 +136,15 @@ export function WorkBuddyConnectModal(props: { restoreTaskId?: string } = {}) {
 
   return (
     <ProviderConnectShell
+      provider="workbuddy"
+      domainHint={t("workbuddy.providerDomain")}
+      methodLabel={t("workbuddy.summaryPill")}
+      guide={
+        <PreparationGuideCard
+          steps={steps}
+          officialGuideUrl={WORKBUDDY_OFFICIAL_GUIDE_URL}
+        />
+      }
       heading={t("workbuddy.connectHeading")}
       onClose={() => closeModal(false)}
       onBack={() => closeModal(true)}
@@ -159,34 +164,21 @@ export function WorkBuddyConnectModal(props: { restoreTaskId?: string } = {}) {
         />
       }
     >
-      <ProviderSummaryCard
-        provider="workbuddy"
-        name={t("workbuddy.providerName")}
-        domainHint={t("workbuddy.providerDomain")}
-        pillLabel={t("workbuddy.summaryPill")}
+      <WorkBuddyConnectForm
+        stage={stage}
+        mailboxStatus={mailboxStatus}
+        detectedEmail={detectedEmail}
+        accountName={accountName}
+        startingAuth={startingAuth}
+        busy={false}
+        error={error}
+        onAccountNameChange={(val) => {
+          setAccountName(val);
+          setRetryMode(false);
+        }}
+        onStartAuth={() => void handleStartAuth()}
+        onCancelAuth={() => void handleCancelAuth()}
       />
-      <div className="pcm-columns">
-        <PreparationGuideCard
-          provider="workbuddy"
-          steps={steps}
-          officialGuideUrl={WORKBUDDY_OFFICIAL_GUIDE_URL}
-        />
-        <WorkBuddyConnectForm
-          stage={stage}
-          mailboxStatus={mailboxStatus}
-          detectedEmail={detectedEmail}
-          accountName={accountName}
-          startingAuth={startingAuth}
-          busy={false}
-          error={error}
-          onAccountNameChange={(val) => {
-            setAccountName(val);
-            setRetryMode(false);
-          }}
-          onStartAuth={() => void handleStartAuth()}
-          onCancelAuth={() => void handleCancelAuth()}
-        />
-      </div>
     </ProviderConnectShell>
   );
 }

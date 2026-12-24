@@ -13,18 +13,13 @@ export const mcp = {
   clearAuditHint: "Clear all activity? This cannot be undone.",
   confirmClear: "Clear all",
   workspaceScopeHint:
-    "Allow all regular accounts to enable separate permissions for contacts, the Reference Library, business data, and workspace settings.",
+    "Contacts, library and workspace settings require access to all regular accounts.",
   clientKeys: "Authorized clients",
-  quickTitle: "Connect a local client",
   clientLabel: "Client",
   otherSetup: "Manual setup",
-  otherSetupHint:
-    "Configure an MCP client manually or create a read-only HTTP API key for scripts.",
   serviceUnavailable:
     "Local service unavailable. Check the service and its port.",
   manageService: "View local service",
-  quickHint:
-    "Choose one or more accounts. Review the preselected actions before connecting.",
   privacyNote:
     "External clients cannot access MuseMail conversations or permanently delete messages.",
   keyHelp: "MCP and HTTP API use separate access keys.",
@@ -37,12 +32,12 @@ export const mcp = {
   badgePaused: "Paused",
   badgePortConflict: "Port Conflict",
   badgeDisabled: "Off",
-  enableTitle: "Enable MCP and HTTP API on this device",
+  enableTitle: "Allow local clients",
   enableDesc:
-    "Only apps on this device can access “{profile}”. Locking or switching workspaces disconnects them.",
+    "Limited to “{profile}”. Locking or switching workspaces disconnects clients. Built-in agents have separate access.",
   endpointRowTitle: "Service addresses",
   endpointRowDesc:
-    "Use the address and key for the same connection type. The HTTP API is read-only.",
+    "Use the matching key for each protocol. HTTP API is read-only.",
   portLabel: "Port",
   portInputAria: "Local service port",
   savePortBtn: "Save port",
@@ -50,11 +45,9 @@ export const mcp = {
   copiedEndpointToast: "Server address copied",
   pauseReceiveBtn: "Pause service",
   resumeReceiveBtn: "Resume service",
-  clientsSectionTitle: "Keys & permissions",
-  clientsCountBadge: "Active keys: {count}",
+  clientsSectionTitle: "Access keys",
   newKeyPrimaryBtn: "New key",
-  emptyClientsHint:
-    "Create a separate key for each app to manage its permissions independently.",
+  emptyClientsHint: "No keys yet. MCP and HTTP API use separate keys.",
   lastUsedNever: "Never used",
   lastUsedJustNow: "Just now",
   lastUsedMinsAgo: "{mins}m ago",
@@ -64,7 +57,7 @@ export const mcp = {
   modeBadgeApproval: "Approval required to send",
   modeBadgeDirect: "Direct send · {limit}/h",
   summaryAllAccounts: "All {count} regular accounts",
-  summaryLimitedAccounts: "Accounts selected: {count}",
+  summaryLimitedAccounts: "Accounts selected · {count}",
   summaryOtpRedacted: "OTP auto-redacted",
   summaryOtpPlain: "Can read verification codes",
   copyConfigBtn: "Copy config",

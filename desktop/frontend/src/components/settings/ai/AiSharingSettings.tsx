@@ -36,6 +36,9 @@ export function AiSharingSettings({
   return (
     <>
       <div className="settings-card">
+        <h3 className="settings-section-title">
+          {t("settings.aiConsentHeading")}
+        </h3>
         <SwitchRow
           heading={t("settings.aiConfirmEachTimeTitle")}
           desc={t("settings.aiConfirmEachTimeDesc")}
@@ -50,10 +53,10 @@ export function AiSharingSettings({
         className="settings-card ai-sharing"
         aria-label={t("settings.aiSharingTitle")}
       >
-        <div>
-          <strong className="settings-section-title">
+        <div className="settings-section-head">
+          <h3 className="settings-section-title">
             {t("settings.aiSharingTitle")}
-          </strong>
+          </h3>
           <div className="settings-field-description text-xs">
             {t("settings.aiSharingHint")}
           </div>
@@ -72,11 +75,9 @@ export function AiSharingSettings({
             {nameFields.map(field)}
           </div>
         </div>
-        <details className="ai-sharing-details">
-          <summary>{t("settings.aiSharingDetails")}</summary>
-          <p>{t("settings.aiSharingScopeNote")}</p>
-          <p>{t("settings.aiSharingNameHint")}</p>
-        </details>
+        <div className="settings-field-description text-xs">
+          {t("settings.aiSharingNameHint")} {t("settings.aiSharingScopeNote")}
+        </div>
       </section>
     </>
   );

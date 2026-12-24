@@ -3,10 +3,10 @@ import { useI18n } from "../../../i18n";
 import { useApp } from "../../../state/AppContext";
 import { AsyncActionButton } from "../../common/AsyncActionButton";
 import { CustomSelect } from "../../common/CustomSelect";
-import { Icon } from "../../common/Icon";
 import { AiProviderFields } from "./AiProviderFields";
 import {
-  getProviderSelectOptions,
+  getAiProviders,
+  providerHint,
   resolveAiProvider,
   type AiProviderOption,
 } from "./providerOptions";
@@ -45,27 +45,15 @@ function AiProviderFormCard({
     workspace.activeProfileId,
   );
   const locked = Boolean(form.busy);
-  const hint = {
-    preset: "settings.aiFooterPresetHint",
-    ollama: "settings.aiFooterOllamaHint",
-    custom: "settings.aiFooterCustomHint",
-  } as const;
   const error = form.feedback?.error;
   return (
     <section
       className="settings-card ai-provider-settings"
-      aria-label={t("settings.aiByokSection")}
+      aria-label={t("settings.aiConnectionHeading")}
     >
-      <div className="row-between">
-        <strong className="settings-section-title">
-          {t("settings.aiByokSection")}
-        </strong>
-        {form.dirty && (
-          <span className="text-xs text-muted">
-            {t("settings.unsavedSettings")}
-          </span>
-        )}
-      </div>
+      <h3 className="settings-section-title">
+        {t("settings.aiConnectionHeading")}
+      </h3>
       <div className="ai-provider-field">
         <span>{t("settings.aiProviderLabel")}</span>
         <div className="ai-provider-control">
@@ -73,23 +61,28 @@ function AiProviderFormCard({
             fullWidth
             ariaLabel={t("settings.aiProviderSelectAria")}
             value={provider.value}
-            options={getProviderSelectOptions(t)}
+            searchLabel={t("settings.aiProviderSelectAria")}
+            options={getAiProviders(t).map(({ value, label }) => ({
+              value,
+              label,
+            }))}
             disabled={locked}
             onChange={onProviderChange}
           />
-          {(provider.mode !== "preset" || (!form.keyMask && !form.models)) && (
-            <span className="text-xs text-muted">{t(hint[provider.mode])}</span>
+          {provider.manualModel && (
+            <span className="text-xs text-muted">
+              {t(providerHint(provider))}
+            </span>
           )}
         </div>
       </div>
-      <AiProviderFields provider={provider} form={form} />
+      <AiProviderFields provider={provider} form={form} showIcons={false} />
       <div className="ai-provider-footer">
         {form.feedback ? (
           <p
             className={"ai-provider-feedback" + (error ? " error" : " success")}
             role={error ? "alert" : "status"}
           >
-            <Icon name={error ? "alertCircle" : "checkCircle"} size={16} />
             {form.feedback.saved && !workspace.settings.aiEnabled
               ? t("settings.aiSetupComplete")
               : form.feedback.message}
@@ -98,12 +91,16 @@ function AiProviderFormCard({
           <span className="text-xs text-muted">{t("settings.aiTestHint")}</span>
         )}
         <div className="settings-actions">
+          {form.dirty && (
+            <span className="text-xs text-muted">
+              {t("settings.unsavedSettings")}
+            </span>
+          )}
           <AsyncActionButton
             size="sm"
             variant="secondary"
             status={form.busy === "test" ? "loading" : "idle"}
             disabled={locked || !form.canSaveOrTest}
-            idleIcon="zap"
             idleLabel={t("settings.aiTestConnIdle")}
             loadingLabel={t("settings.aiTestConnLoading")}
             onClick={() => void form.run("test")}

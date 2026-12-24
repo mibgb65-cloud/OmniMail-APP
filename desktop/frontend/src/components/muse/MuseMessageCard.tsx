@@ -1,3 +1,4 @@
+import { SenderAvatar } from "../mail/SenderAvatar";
 import { useState } from "react";
 import { useI18n } from "../../i18n";
 import {
@@ -28,7 +29,6 @@ export function MuseMessageCard({ msg }: { msg: MuseMessage }) {
   );
   const senderName =
     parsed.name || parsed.email || t("muse.unknownSenderFallback");
-  const avatarChar = (senderName.slice(0, 1) || "M").toUpperCase();
 
   const dirLabel =
     msg.direction === "outbound"
@@ -55,7 +55,11 @@ export function MuseMessageCard({ msg }: { msg: MuseMessage }) {
     <article className="thread-card wb-thread-card">
       <header className="thread-card-head wb-thread-head">
         <div className="wb-thread-head-left">
-          <div className="avatar-circle muse-avatar">{avatarChar}</div>
+          <SenderAvatar
+            name={senderName}
+            email={parsed.email}
+            className="agent-reader-avatar"
+          />
           <div style={{ minWidth: 0, flex: 1 }}>
             <div className="row" style={{ gap: 6, flexWrap: "wrap" }}>
               <strong className="wb-sender-name truncate">{senderName}</strong>

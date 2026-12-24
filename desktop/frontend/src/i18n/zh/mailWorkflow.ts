@@ -1,13 +1,15 @@
 export const mailWorkflow = {
   filing: "智能归类",
-  filingDesc: "根据邮件内容自动匹配并归入对应文件夹。",
-  filingScope: "优先级低于自定义规则，仅归类新邮件并同步到服务器。",
+  filingScope:
+    "自定义规则优先。按内容将新邮件移入匹配的文件夹，并同步到服务器。",
   incoming: "收到的邮件",
   outgoing: "已发送的邮件",
   folderCount: "{count} 个可用文件夹",
   noFolders: "暂无可用的邮箱文件夹",
   noImap: "请先连接 IMAP 邮箱。",
   preview: "预览匹配",
+  hidePreview: "收起预览",
+  matchedFolder: "归入",
   previewHint: "仅显示最近收发各 20 封邮件中的匹配结果。",
   noMatch: "没有匹配的邮件。",
   created: "新建文件夹",

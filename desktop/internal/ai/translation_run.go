@@ -6,7 +6,6 @@ import (
 	"errors"
 	"maps"
 	"sync"
-	"sync/atomic"
 	"time"
 
 	"omnimail/internal/events"
@@ -43,15 +42,21 @@ func (g *Gateway) translatePending(ctx context.Context, db *sql.DB, k translatio
 		return MailTranslation{}, err
 	}
 	g.emitTranslation(r, maps.Clone(r.Segments), r.Subject, true)
-	outbound := buildOutboundBatches(in, batches)
+	outbound := buildOutboundBatches(in, batches, engine)
 
-	workers := resolveWorkerCount(g.translationWorkers, k.provider, len(batches))
+	limit := translationWorkerLimit(g.translationWorkers, k.provider)
+	workers := min(limit, len(batches))
 	wd := newTranslationWatchdog(ctx, engine.singleTimeout, len(batches), g.translationWatchdog, g.translationMaxCap)
 	defer wd.Stop()
 	poolCtx, stopPool := context.WithCancel(wd.Context())
 	defer stopPool()
 
-	rateCtrl := newRateControl(workers > 1)
+	// 对话收件箱可能同时翻译多封邮件，同一渠道共用并发额度。
+	slots, _ := g.translationSlots.LoadOrStore(k.provider, make(chan struct{}, limit))
+	rateCtrl := newRateControl(workers > 1, slots.(chan struct{}))
+	if len(batches) == 1 {
+		engine.chunkWorkers = limit
+	}
 	wrappedEngine := rateCtrl.wrapEngine(engine)
 
 	var cbMu sync.Mutex
@@ -67,7 +72,6 @@ func (g *Gateway) translatePending(ctx context.Context, db *sql.DB, k translatio
 			}
 			consecutiveFails++
 			if consecutiveFails >= 3 {
-				stopPool()
 				return markFatalEngine(translationServiceFailure("连续多条片段翻译失败，已停止翻译并保存当前进度"))
 			}
 			return nil
@@ -80,7 +84,6 @@ func (g *Gateway) translatePending(ctx context.Context, db *sql.DB, k translatio
 		return upsertMailTranslationCache(saveCtx, db, k, in.hash, r)
 	}
 
-	var commitMu sync.Mutex
 	var fatalErr, saveErr error
 	var lastSkipReason string
 	applyCommit := func(origBatch []string, out batchOutcome) {
@@ -114,46 +117,13 @@ func (g *Gateway) translatePending(ctx context.Context, db *sql.DB, k translatio
 		}
 	}
 
-	first := resolveBatchResilient(poolCtx, wrappedEngine, r.Source, req.Target, batches[0], outbound[0], hooks)
-	applyCommit(batches[0], first)
-
-	if fatalErr == nil && saveErr == nil && len(batches) > 1 && poolCtx.Err() == nil {
-		sourceHint := r.Source
-		ready := make(map[int]batchOutcome, len(batches)-1)
-		nextCommit := 1
-		var nextJob atomic.Int32
-		var wg sync.WaitGroup
-		poolSize := min(workers, len(batches)-1)
-		for wID := range poolSize {
-			wg.Add(1)
-			go func(workerID int) {
-				defer wg.Done()
-				for {
-					if workerID > 0 && rateCtrl.serial.Load() {
-						return
-					}
-					idx := int(nextJob.Add(1))
-					if idx >= len(batches) || poolCtx.Err() != nil {
-						return
-					}
-					out := resolveBatchResilient(poolCtx, wrappedEngine, sourceHint, req.Target, batches[idx], outbound[idx], hooks)
-					commitMu.Lock()
-					ready[idx] = out
-					for nextCommit < len(batches) && fatalErr == nil && saveErr == nil {
-						cur, ok := ready[nextCommit]
-						if !ok {
-							break
-						}
-						delete(ready, nextCommit)
-						applyCommit(batches[nextCommit], cur)
-						nextCommit++
-					}
-					commitMu.Unlock()
-				}
-			}(wID)
-		}
-		wg.Wait()
-	}
+	source := r.Source
+	orderedTranslations(poolCtx, workers, len(batches), func(ctx context.Context, i int) batchOutcome {
+		return resolveBatchResilient(ctx, wrappedEngine, source, req.Target, batches[i], outbound[i], hooks)
+	}, func(i int, out batchOutcome) bool {
+		applyCommit(batches[i], out)
+		return fatalErr == nil && saveErr == nil
+	})
 
 	if saveErr != nil {
 		return MailTranslation{}, saveErr

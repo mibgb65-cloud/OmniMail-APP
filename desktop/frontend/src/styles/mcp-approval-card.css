@@ -9,9 +9,9 @@
   padding: 9px 12px;
   border-radius: var(--corner-10);
   background: var(--bg-surface);
-  border: 1px solid var(--border-default);
 }
 .mcp-envelope-row {
+  flex: none;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -20,23 +20,23 @@
 .mcp-envelope-label {
   width: 56px;
   flex-shrink: 0;
-  font-size: 11px;
+  font-size: var(--ui-text-sm);
   color: var(--text-muted);
 }
 .mcp-envelope-mono {
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--ui-text-sm);
   color: var(--text-ink);
 }
 .mcp-provider-tag {
   padding: 1px 6px;
   border-radius: var(--corner-4);
-  background: var(--tag-outlook-bg);
-  color: var(--tag-outlook-fg);
-  font-size: 10px;
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+  font-size: var(--ui-text-sm);
 }
 .mcp-envelope-cc {
-  font-size: 11px;
+  font-size: var(--ui-text-sm);
   color: var(--text-muted);
 }
 .mcp-envelope-subject {
@@ -49,12 +49,11 @@
   gap: 5px;
   padding: 9px 12px;
   border-radius: var(--corner-10);
-  background: var(--bg-ai-surface);
-  border: 1px solid var(--border-ai);
+  background: var(--bg-surface);
 }
 .mcp-approval-preview-text {
   margin: 0;
-  font-size: 11px;
+  font-size: var(--ui-text-sm);
   line-height: 1.5;
   color: var(--text-body);
   white-space: pre-wrap;
@@ -64,10 +63,14 @@
   user-select: text;
 }
 .mcp-approval-safety-line {
-  font-size: 10px;
-  color: var(--brand-ai);
+  overflow-wrap: anywhere;
+  font-size: var(--ui-text-sm);
+  color: var(--text-secondary);
 }
 .mcp-dock-btn {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
   padding: 7px 14px;
   border-radius: var(--corner-8);
   font-size: 12px;
@@ -76,12 +79,12 @@
 }
 .mcp-dock-btn.is-reject {
   background: var(--status-danger-bg);
-  border: 1px solid rgba(220, 38, 38, 0.28);
+  border: 0;
   color: var(--status-danger);
 }
 .mcp-dock-btn.is-secondary {
   background: var(--bg-card);
-  border: 1px solid var(--border-strong);
+  border: 1px solid var(--border-default);
   color: var(--text-ink);
 }
 .mcp-dock-btn.is-approve {

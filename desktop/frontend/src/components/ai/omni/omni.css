@@ -10,9 +10,9 @@
 }
 .omni-card {
   padding: 13px;
-  background: var(--bg-card);
-  border: 1px solid var(--border-default);
-  border-radius: 11px;
+  background: var(--bg-surface);
+  border: 0;
+  border-radius: var(--radius-control);
   align-items: stretch;
 }
 .omni-card .textarea {
@@ -47,14 +47,14 @@
 }
 .omni-progress blockquote {
   margin: 6px 0;
-  border-left: 2px solid var(--border-default);
+  border-inline-start: 1px solid var(--border-strong);
   padding-left: 10px;
   white-space: pre-wrap;
 }
 .omni-sharing {
   padding-bottom: 4px;
   margin-bottom: 4px;
-  border-bottom: 1px solid var(--border-default);
+  border-bottom: 1px solid var(--border-hairline);
 }
 .omni-sharing > button,
 .omni-sharing .checkbox-row {

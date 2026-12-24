@@ -1,3 +1,7 @@
+import {
+  calendarEventProps,
+  type CalendarSourceLookup,
+} from "./calendarSources";
 import { Button } from "../ui/button";
 import { useI18n } from "../../i18n";
 import { Icon } from "../common/Icon";
@@ -10,17 +14,26 @@ import {
   type CalendarEvent,
 } from "./calendarEvents";
 
+const agendaStatuses = [
+  "cancelled",
+  "conflict",
+  "pending",
+  "tentative",
+  "declined",
+  "organizer",
+] as const;
+
 export function CalendarAgendaView({
   days,
   events,
   selected,
-  sourceLabel,
+  sourceFor,
   onPick,
 }: {
   days: Date[];
   events: CalendarEvent[];
   selected?: string;
-  sourceLabel?: (ev: CalendarEvent) => string;
+  sourceFor?: CalendarSourceLookup;
   onPick: (event: CalendarEvent) => void;
 }) {
   const { lang, t } = useI18n();
@@ -55,21 +68,17 @@ export function CalendarAgendaView({
                 <div className="cal-agenda-list">
                   {dayItems.map((ev) => {
                     const st = eventStatus(ev);
+                    const source = sourceFor?.(ev);
                     const statusKey =
-                      ev.method === "CANCEL"
-                        ? "cancelled"
-                        : ev.conflict
-                          ? "conflict"
-                          : ev.rsvp === "tentative" || ev.rsvp === "pending"
-                            ? ev.rsvp
-                            : "accepted";
+                      agendaStatuses.find((status) => status === st) ??
+                      "accepted";
                     return (
                       <Button
                         variant="plain"
                         key={eventKey(ev)}
                         className="cal-item cal-agenda-card"
                         data-done={Boolean(ev.completedAtMs)}
-                        title={ev.title}
+                        {...calendarEventProps(ev, source)}
                         data-status={st}
                         aria-pressed={selected === eventKey(ev)}
                         onClick={() => onPick(ev)}
@@ -87,7 +96,7 @@ export function CalendarAgendaView({
                             {ev.title}
                           </strong>
                           <small className="truncate">
-                            {[ev.location, sourceLabel?.(ev)]
+                            {[ev.location, source?.label]
                               .filter(Boolean)
                               .join(" · ")}
                           </small>

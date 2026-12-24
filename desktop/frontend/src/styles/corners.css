@@ -1,5 +1,11 @@
 /* 弹窗和浮层可挂到 body，圆角档位统一由文档根节点提供。 */
 :root {
+  --radius-sheet: 16px;
+  --radius-list-row: 13px;
+  --radius-nav: var(--corner-12);
+  --radius-control: var(--corner-10);
+  --radius-popover: var(--corner-16);
+  --radius-modal: var(--corner-18);
   --corner-3: 2px;
   --corner-4: 3px;
   --corner-5: 3px;
@@ -17,6 +23,8 @@
   --corner-26: 17px;
 }
 :root[data-radius="small"] {
+  --radius-sheet: 8px;
+  --radius-list-row: 5px;
   --corner-3: 2px;
   --corner-4: 2px;
   --corner-5: 2px;
@@ -34,6 +42,8 @@
   --corner-26: 8px;
 }
 :root[data-radius="large"] {
+  --radius-sheet: 22px;
+  --radius-list-row: 16px;
   --corner-3: 3px;
   --corner-4: 4px;
   --corner-5: 5px;

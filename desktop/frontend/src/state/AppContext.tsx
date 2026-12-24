@@ -41,6 +41,7 @@ function useAppController() {
   const mailStore = useMailStore(
     workspace.settings.blockRemoteImages,
     mailListActive,
+    workspace.activeProfile?.locked ? "" : workspace.activeProfile?.id,
   );
   const aiStore = useAiStore();
   const toastStore = useToasts();
@@ -112,6 +113,7 @@ function useAppController() {
     },
     openPrefilledCompose: composeStore.openPrefilledCompose,
     pushToast: toastStore.pushToast,
+    dismissSendWindow: toastStore.dismissSendWindow,
     onTraySyncAll: triggerSyncAll,
   });
   const connectStore = useAccountConnectStore({

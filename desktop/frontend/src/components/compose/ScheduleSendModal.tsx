@@ -6,6 +6,8 @@ import { useApp } from "../../state/AppContext";
 import { DateTimePicker } from "../common/DateTimePicker";
 import { Icon } from "../common/Icon";
 import { ModalShell } from "../common/ModalShell";
+import { useDraftSchedule } from "./useDraftSchedule";
+import "./schedule-send.css";
 
 function formatLocalMinute(d: Date): string {
   const pad = (n: number) => String(n).padStart(2, "0");
@@ -33,28 +35,31 @@ function buildSchedulePresets(t: (key: TranslationKey) => string) {
       id: "tmr-am",
       label: t("compose.presetTomorrowMorning"),
       value: formatLocalMinute(tmrMorning),
-      hint: `${weekNames[tmrMorning.getDay()] ?? ""} 09:00`,
+      weekday: weekNames[tmrMorning.getDay()],
     },
     {
       id: "tmr-pm",
       label: t("compose.presetTomorrowAfternoon"),
       value: formatLocalMinute(tmrAfternoon),
-      hint: `${weekNames[tmrAfternoon.getDay()] ?? ""} 14:00`,
+      weekday: weekNames[tmrAfternoon.getDay()],
     },
     {
       id: "mon-am",
       label: t("compose.presetNextMonMorning"),
       value: formatLocalMinute(nextMon),
-      hint: `${weekNames[1] ?? ""} 09:00`,
+      weekday: weekNames[nextMon.getDay()],
     },
   ];
 }
 
-export function ScheduleSendModal() {
+export function ScheduleSendModal({ draftId }: { draftId: string }) {
   const { workspace, composeStore, toastStore } = useApp();
-  const { isEn, t, formatTime } = useI18n();
+  const { t } = useI18n();
+  const setSchedule = useDraftSchedule();
   const presets = useMemo(() => buildSchedulePresets(t), [t]);
-  const [customTime, setCustomTime] = useState(presets[0].value);
+  const [customTime, setCustomTime] = useState(
+    composeStore.draft?.scheduledAt || presets[0].value,
+  );
 
   const applyTime = (timeText: string) => {
     const parsedMs = new Date(timeText.replace(" ", "T")).getTime();
@@ -65,16 +70,11 @@ export function ScheduleSendModal() {
       });
       return;
     }
-    composeStore.updateDraft({
+    setSchedule(draftId, {
       scheduledAt: timeText,
       scheduledAtUnixMs: parsedMs,
     });
     workspace.setOverlay({ type: "none" });
-    toastStore.pushToast({
-      tone: "info",
-      title: t("toasts.scheduledSetTitle", { time: formatTime(timeText) }),
-      detail: t("toasts.scheduledSetDetail"),
-    });
   };
 
   return (
@@ -82,6 +82,7 @@ export function ScheduleSendModal() {
       heading={t("compose.scheduleHeading")}
       subtitle={t("compose.scheduleSubtitle")}
       maxWidth={460}
+      cardClassName="schedule-send-modal"
       onClose={() => workspace.setOverlay({ type: "none" })}
       footer={
         <>
@@ -102,21 +103,21 @@ export function ScheduleSendModal() {
         </>
       }
     >
-      <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+      <div className="schedule-presets">
         {presets.map((p) => (
           <Button
             variant="plain"
             key={p.id}
-            className="provider-card"
+            className="schedule-preset"
             onClick={() => applyTime(p.value)}
           >
-            <span className="row">
-              <Icon name="clock" size={15} />
-              <strong>{p.label}</strong>
-            </span>
-            <span className="text-xs text-muted">
-              {isEn ? `${p.value} (${p.hint})` : `${p.value}（${p.hint}）`}
-            </span>
+            <Icon name="clock" size={15} />
+            <strong>{p.label}</strong>
+            <time dateTime={p.value.replace(" ", "T")}>
+              <span>{p.value.slice(0, 10)}</span>
+              <span>{p.weekday}</span>
+              <strong>{p.value.slice(11)}</strong>
+            </time>
           </Button>
         ))}
       </div>

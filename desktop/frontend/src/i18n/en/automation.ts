@@ -67,7 +67,7 @@ export const automation = {
   pluginNote:
     "Enable “Propose automations for review” in the local plugin. Approve each task in OmniMail.",
   connect: "Set up plugin",
-  noRuns: "No runs yet.",
+  noRuns: "No tasks have run yet.",
   paused: "Paused",
   ended: "Finished",
   scheduled: "Next run {when}",

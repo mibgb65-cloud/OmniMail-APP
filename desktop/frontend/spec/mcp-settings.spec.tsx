@@ -177,3 +177,17 @@ it("较慢的筛选结果不会覆盖新选择，取消清空会保留记录", a
   await click("取消");
   expect(api.clearAuditLogs).not.toHaveBeenCalled();
 });
+it("外部客户端页不再展示接口目录，内置智能体目录保留搜索和详细说明", async () => {
+  expect(document.querySelector(".access-directory")).toBeNull();
+  await click("内置智能体");
+  const dir = document.querySelector(".access-directory")!;
+  expect(dir.textContent).not.toContain("各文件夹的邮件总数");
+  const search = dir.querySelector<HTMLInputElement>("input[type=search]")!;
+  await act(async () => setNativeInputValue(search, "各文件夹的邮件总数"));
+  expect(dir.querySelectorAll(".access-endpoint")).toHaveLength(1);
+  expect(dir.textContent).toContain("list_folders");
+  expect(dir.textContent).toContain("各文件夹的邮件总数");
+  await act(async () => setNativeInputValue(search, ""));
+  await act(async () => control("详细说明").click());
+  expect(dir.textContent).toContain("各文件夹的邮件总数");
+});
