@@ -13,3 +13,4 @@
 - [ADR-009：Omni AI 内置智能体、会话记忆与操作确认](ADR-009-omni-agent.md)
 - [ADR-010：Omni AI 采用 Eino ADK 调度单智能体](ADR-010-omni-eino-adk.md)
 - [ADR-011：Omni AI 侧栏执行模式与工作空间工具](ADR-011-omni-approval-modes.md)
+- [ADR-012：切换开源协议至 AGPL-3.0-only 并引入宽泛再许可 CLA 与自动门禁](ADR-012-agpl3-and-cla-governance.md)

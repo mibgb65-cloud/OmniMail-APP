@@ -4,7 +4,7 @@
 
 ## 一、受保护环境分支与三轨版本规范
 
-仓库常驻三条受 GitHub Ruleset 严格保护的环境分支（含管理员零绕过，**禁止直接 `git push`、禁止 `--force` 强推、禁止删除分支**，必须经 Pull Request 且 `CI / verify` 全绿后方可合入）：
+仓库常驻三条受 GitHub Ruleset 严格保护的环境分支（含管理员零绕过，**禁止直接 `git push`、禁止 `--force` 强推、禁止删除分支**，必须经 Pull Request 且 `CI / verify` 与 `CLA` 门禁全绿后方可合入）：
 
 | 环境分支 | 版本标签格式 | 安装包输出文件名（Windows / macOS Universal / Linux DEB · Arch · AppImage） | 触发与打包规则 |
 | :--- | :--- | :--- | :--- |
@@ -19,7 +19,8 @@
 > **合并方式与纯文档快通道**：
 > - `feat/* → dev`：可使用 **Squash and merge** 或 **Create a merge commit**；
 > - `dev → test` 与 `test → prod`：**必须使用 Create a merge commit（严禁使用 Squash 或 Rebase）**，确保三条常驻分支保持共同祖先提交；
-> - **纯文档 MR 快通道**：当 PR 仅修改文档或元数据文件（如 `README.md`、`AGENTS.md`、`(desktop|android|ios)/docs/**`）时，`CI / verify` 自动跳过 Go/Node/Wails 编译与单测，仅执行本地相对链接存在性核验后秒级通过。
+> - **纯文档 MR 快通道**：当 PR 仅修改文档或元数据文件（如 `README.md`、`AGENTS.md`、`LICENSE`、`CLA.md`、`CONTRIBUTING.md`、`(desktop|android|ios)/docs/**`）时，`CI / verify` 自动跳过 Go/Node/Wails 编译与单测，仅执行本地相对链接存在性核验后秒级通过。
+> - **CLA 签署门禁**：外部贡献者首次发起 PR 时须按 `.github/workflows/cla.yml` 机器人提示签署 [CLA.md](../../../CLA.md)，签署记录自动存档至孤立分支 `cla-signatures` 的 `signatures/cla-v1.json`。
 
 ## 二、标准发版操作闭环（先入库更新文档 → 再推标签由机器人发布）
 

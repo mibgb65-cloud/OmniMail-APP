@@ -8,7 +8,7 @@ export const LEGAL_DOCS_EN: typeof LEGAL_DOCS = {
     sections: [
       {
         heading: "1. Open-Source Nature & License",
-        body: "OmniMail is a local-first desktop multi-account email workspace (for Windows, macOS, and Linux) distributed under the MIT License. It operates without any centralized cloud account system or subscription fees, with full source code open for community inspection and security auditing.",
+        body: "OmniMail is a local-first desktop multi-account email workspace (for Windows, macOS, and Linux) distributed under the GNU Affero General Public License v3.0 (AGPL-3.0-only). It operates without any centralized cloud account system or subscription fees, with full source code open for community inspection and security auditing.",
       },
       {
         heading: "2. Mailbox Connection & Authorization",
@@ -28,7 +28,7 @@ export const LEGAL_DOCS_EN: typeof LEGAL_DOCS = {
       },
       {
         heading: "6. Warranty Disclaimer & Official Updates",
-        body: 'Pursuant to the MIT License, the software is provided "AS IS" without implied warranties of merchantability or third-party mail server uptime. Official Windows installers, macOS Universal DMGs, and Linux DEB packages are distributed via GitHub Releases with mandatory SHA-256 verification.',
+        body: 'Pursuant to the GNU AGPL-3.0-only License, the software is provided "AS IS" without implied warranties of merchantability or third-party mail server uptime. Official Windows installers, macOS Universal DMGs, and Linux DEB packages are distributed via GitHub Releases with mandatory SHA-256 verification.',
       },
     ],
   },

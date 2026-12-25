@@ -34,4 +34,14 @@ test("中英文法律协议均为 V1.1 且隐私政策包含双平台系统级�
   );
   assert.match(enGoogleBody, /https:\/\/mail\.google\.com\//);
   assert.match(enGoogleBody, /never used to train generalized AI\/ML models/);
+
+  const zhTermsIntro = LEGAL_DOCS.terms.sections[0]?.body ?? "";
+  const zhTermsWarranty = LEGAL_DOCS.terms.sections[5]?.body ?? "";
+  assert.match(zhTermsIntro, /AGPL-3\.0-only/);
+  assert.match(zhTermsWarranty, /AGPL-3\.0-only/);
+
+  const enTermsIntro = LEGAL_DOCS_EN.terms.sections[0]?.body ?? "";
+  const enTermsWarranty = LEGAL_DOCS_EN.terms.sections[5]?.body ?? "";
+  assert.match(enTermsIntro, /AGPL-3\.0-only/);
+  assert.match(enTermsWarranty, /AGPL-3\.0-only/);
 });

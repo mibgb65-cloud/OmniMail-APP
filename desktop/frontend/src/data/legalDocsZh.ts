@@ -18,7 +18,7 @@ export const LEGAL_DOCS: Record<"terms" | "privacy", LegalDocument> = {
     sections: [
       {
         heading: "1. 软件性质与开源许可",
-        body: "OmniMail 是一款基于 MIT 开源许可证发布、数据保存在本机的桌面邮件工作台（支持 Windows、macOS 与 Linux）。软件无需注册 OmniMail 账号，不收取订阅费用，源代码公开透明，欢迎社区审阅与监督。",
+        body: "OmniMail 是一款基于 GNU AGPL-3.0-only 开源许可证发布、数据保存在本机的桌面邮件工作台（支持 Windows、macOS 与 Linux）。软件无需注册 OmniMail 账号，不收取订阅费用，源代码公开透明，欢迎社区审阅与监督。",
       },
       {
         heading: "2. 邮箱接入与授权规范",
@@ -38,7 +38,7 @@ export const LEGAL_DOCS: Record<"terms" | "privacy", LegalDocument> = {
       },
       {
         heading: "6. 免责声明与版本分发",
-        body: "依据 MIT 开源许可条款，本软件按“现状（AS IS）”免费提供，不对特定商业场景适用性或第三方邮件服务连续性作默示担保。官方 Windows 安装程序、macOS Universal DMG 与 Linux DEB / Arch 安装包 / AppImage 统一通过 GitHub Releases 分发，并附带 SHA-256 校验值；你可随时在设置中切换更新通道或关闭自动检查。",
+        body: "依据 GNU AGPL-3.0-only 开源许可条款，本软件按“现状（AS IS）”免费提供，不对特定商业场景适用性或第三方邮件服务连续性作默示担保。官方 Windows 安装程序、macOS Universal DMG 与 Linux DEB / Arch 安装包 / AppImage 统一通过 GitHub Releases 分发，并附带 SHA-256 校验值；你可随时在设置中切换更新通道或关闭自动检查。",
       },
     ],
   },

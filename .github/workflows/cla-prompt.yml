@@ -1,0 +1,108 @@
+name: CLA Prompt (Fork PR)
+
+on:
+  pull_request_target:
+    types: [opened, reopened]
+
+permissions:
+  contents: read
+  pull-requests: write
+  issues: write
+
+jobs:
+  prompt:
+    name: CLA Prompt
+    if: github.event.pull_request.head.repo.full_name != github.repository
+    runs-on: ubuntu-24.04
+    steps:
+      - name: 为外部 Fork PR 自动贴出 CLA 签署指引
+        uses: actions/github-script@v9
+        env:
+          CLA_VERSION: "1.0"
+          CLA_URL: "https://github.com/mibgb65-cloud/OmniMail-APP/blob/prod/CLA.md"
+          SIGNATURES_BRANCH: "cla-signatures"
+          SIGNATURES_PATH: "signatures/cla-v1.json"
+          ALLOWLIST: "mibgb65-cloud,mimanchi412,github-actions[bot],dependabot[bot],renovate[bot]"
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const prNumber = context.payload.pull_request?.number;
+            if (!prNumber) return;
+
+            const claVersion = process.env.CLA_VERSION || "1.0";
+            const claUrl = process.env.CLA_URL;
+            const signaturesBranch = process.env.SIGNATURES_BRANCH || "cla-signatures";
+            const signaturesPath = process.env.SIGNATURES_PATH || "signatures/cla-v1.json";
+            const allowlist = new Set(
+              (process.env.ALLOWLIST || "")
+                .split(",")
+                .map((s) => s.trim().toLowerCase())
+                .filter(Boolean)
+            );
+            const SIGN_PHRASE = "I have read the CLA Document and I hereby sign the CLA";
+            const COMMENT_MARKER = "<!-- omnimail-cla-check -->";
+            const isExempt = (u) => !u || !u.login || u.type === "Bot" || allowlist.has(u.login.toLowerCase());
+
+            const contributors = new Map();
+            const prUser = context.payload.pull_request.user;
+            if (prUser && !isExempt(prUser)) contributors.set(String(prUser.id), prUser.login);
+            const commits = await github.paginate(github.rest.pulls.listCommits, {
+              owner, repo, pull_number: prNumber, per_page: 100
+            });
+            for (const c of commits) {
+              if (c.author && !isExempt(c.author)) contributors.set(String(c.author.id), c.author.login);
+            }
+
+            let signedList = [];
+            try {
+              const { data } = await github.rest.repos.getContent({
+                owner, repo, path: signaturesPath, ref: signaturesBranch
+              });
+              const parsed = JSON.parse(Buffer.from(data.content, "base64").toString("utf8"));
+              if (Array.isArray(parsed.signedContributors)) signedList = parsed.signedContributors;
+            } catch (err) {
+              if (err.status !== 404) throw err;
+            }
+
+            const hasSigned = (id, login) =>
+              signedList.some(
+                (e) =>
+                  (!e.claVersion || String(e.claVersion) === String(claVersion)) &&
+                  (String(e.id) === String(id) || (e.name && e.name.toLowerCase() === login.toLowerCase()))
+              );
+
+            const unsigned = [];
+            for (const [id, login] of contributors.entries()) {
+              if (!hasSigned(id, login)) unsigned.push(login);
+            }
+            if (unsigned.length === 0) return;
+
+            const mentions = unsigned.map((u) => `@${u}`).join(", ");
+            const body = [
+              COMMENT_MARKER,
+              `Thank you for your contribution! Before this pull request can be merged, ${mentions} must sign the [OmniMail Contributor License Agreement (CLA)](${claUrl}).`,
+              "",
+              "To sign, please review the CLA and reply to this pull request with the exact sentence below:",
+              "",
+              "```text",
+              SIGN_PHRASE,
+              "```",
+              "",
+              "---",
+              "",
+              `感谢你的贡献！在合并本 PR 之前，请 ${mentions} 阅读 [OmniMail 贡献者许可协议（CLA）](${claUrl}) 并在本 PR 下直接回复以下完整英文句子完成签署（本仓库只需签署一次）：`,
+              "",
+              "```text",
+              SIGN_PHRASE,
+              "```",
+              "",
+              "<sub>You can also comment `recheck` to re-run this check.</sub>"
+            ].join("\n");
+
+            const all = await github.paginate(github.rest.issues.listComments, { owner, repo, issue_number: prNumber, per_page: 100 });
+            const existing = all.find((c) => (c.body || "").includes(COMMENT_MARKER));
+            if (existing) {
+              await github.rest.issues.updateComment({ owner, repo, comment_id: existing.id, body });
+            } else {
+              await github.rest.issues.createComment({ owner, repo, issue_number: prNumber, body });
+            }

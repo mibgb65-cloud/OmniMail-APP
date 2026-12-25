@@ -117,7 +117,7 @@ export const onboarding = {
   legalGotItBtn: "我已知晓",
   legalCloseBtn: "关闭",
   legalAgreeBtn: "同意并勾选",
-  legalTermsPledge: "采用 MIT 开源许可，无需注册 OmniMail 账号",
+  legalTermsPledge: "采用 AGPL-3.0-only 开源许可，无需注册 OmniMail 账号",
   legalPrivacyPledge:
     "登录信息在本机加密保存。AI 和翻译服务按你的设置使用邮件内容。",
 };
