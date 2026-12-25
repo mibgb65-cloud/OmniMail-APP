@@ -118,7 +118,7 @@ it("恢复只读所选版本，成功后同时刷新本机通讯录与分组", a
   expect(api.ListContactBackups).toHaveBeenCalledWith("p", "account");
   const sample = "g".repeat(10);
   await type(0, sample);
-  await act(async () => button("合并到本机").click());
+  await act(async () => button("合并到本地").click());
   expect(api.RestoreContacts).toHaveBeenCalledExactlyOnceWith(
     "p",
     "account",
@@ -142,7 +142,7 @@ it("新电脑只需首次设置同步密码，开启和关闭均操作当前邮�
   await act(async () => button("开启双向同步").click());
   expect(api.EnableContactSync).toHaveBeenCalledWith("p", "account", pass);
   expect(document.querySelector("input[type=password]")).toBeNull();
-  await act(async () => button("在本机关闭同步").click());
+  await act(async () => button("关闭本地同步").click());
   expect(api.DisableContactSync).toHaveBeenCalledWith("p", "account");
   expect(api.BackupContacts).not.toHaveBeenCalled();
 });

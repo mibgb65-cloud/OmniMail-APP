@@ -53,6 +53,27 @@ function mapDraftDTO(raw: BackendDraftDTO): ComposeDraftState {
   };
 }
 
+function draftDTO(draft: ComposeDraftState): BackendDraftDTO {
+  return {
+    ...draft,
+    bodyHtml: draft.bodyHtml ?? "",
+    scheduledAt: draft.scheduledAt ?? "",
+    scheduledAtUnixMs: draft.scheduledAtUnixMs ?? 0,
+    replyToMailId: draft.replyToMailId ?? "",
+    updatedAtUnixMs: Date.now(),
+    attachments: draft.attachments.map((a) => ({
+      id: a.id,
+      name: a.name,
+      sizeText: a.sizeText,
+      sizeBytes: a.sizeBytes ?? 0,
+      filePath: a.filePath ?? "",
+      mimeType: a.mimeType ?? "",
+      status: a.status,
+      error: a.error ?? "",
+    })),
+  };
+}
+
 export const composeApi = {
   async createDraft(
     req: Partial<CreateDraftRequest> & { mode: string },
@@ -75,24 +96,7 @@ export const composeApi = {
     if (!isWailsDesktop()) {
       return { ...draft, savedAt: new Date().toTimeString().slice(0, 5) };
     }
-    const res = await ComposeService.SaveDraft({
-      ...draft,
-      bodyHtml: draft.bodyHtml ?? "",
-      scheduledAt: draft.scheduledAt ?? "",
-      scheduledAtUnixMs: draft.scheduledAtUnixMs ?? 0,
-      replyToMailId: draft.replyToMailId ?? "",
-      updatedAtUnixMs: Date.now(),
-      attachments: draft.attachments.map((a) => ({
-        id: a.id,
-        name: a.name,
-        sizeText: a.sizeText,
-        sizeBytes: a.sizeBytes ?? 0,
-        filePath: a.filePath ?? "",
-        mimeType: a.mimeType ?? "",
-        status: a.status,
-        error: a.error ?? "",
-      })),
-    });
+    const res = await ComposeService.SaveDraft(draftDTO(draft));
     return mapDraftDTO(res);
   },
 
@@ -107,16 +111,40 @@ export const composeApi = {
     await ComposeService.DeleteDraft(draftId);
   },
 
+  async checkDraft(profileId: string, draft: ComposeDraftState) {
+    const { saved, check } = await ComposeService.CheckDraft(
+      profileId,
+      draftDTO(draft),
+    );
+    const draftState = mapDraftDTO(saved);
+    return {
+      saved: draftState,
+      check,
+      send: () =>
+        composeApi.sendDraft({
+          profileId,
+          checkVersion: check.version,
+          draft: draftState,
+        }),
+    };
+  },
   async sendDraft(req: {
+    checkVersion?: string;
+    profileId?: string;
     draft: ComposeDraftState;
     scheduledAtUnixMs?: number;
     unlockIdentity?: boolean;
     bypassUndoWindow?: boolean;
   }): Promise<OutboxJobDTO | null> {
     if (!isWailsDesktop()) return null;
-    const saved = await composeApi.saveDraft(req.draft);
+    const saved =
+      req.checkVersion === undefined
+        ? await composeApi.saveDraft(req.draft)
+        : req.draft;
     return ComposeService.SendDraft({
       draftId: saved.id,
+      checkVersion: req.checkVersion,
+      profileId: req.profileId,
       scheduledAtUnixMs: req.scheduledAtUnixMs ?? saved.scheduledAtUnixMs ?? 0,
       unlockIdentity: Boolean(req.unlockIdentity ?? saved.unlockIdentity),
       bypassUndoWindow: Boolean(req.bypassUndoWindow),

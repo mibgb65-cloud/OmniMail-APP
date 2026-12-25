@@ -1,3 +1,4 @@
+import { buildBackendSearchQuery } from "../../state/mailFilter";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import { Label } from "../ui/label";
@@ -21,15 +22,16 @@ export function AdvancedSearchModal() {
   );
   const [dateRange, setDateRange] = useState(mailStore.advSearch.dateRange);
 
+  const criteria = {
+    from,
+    to: mailStore.advSearch.to,
+    subject,
+    accountId,
+    hasAttachment,
+    dateRange,
+  };
   const apply = () => {
-    mailStore.setAdvSearch({
-      from,
-      to: mailStore.advSearch.to,
-      subject,
-      accountId,
-      hasAttachment,
-      dateRange,
-    });
+    mailStore.setAdvSearch(criteria);
     workspace.setScreen("mail");
     workspace.setOverlay({ type: "none" });
     toastStore.pushToast({
@@ -148,6 +150,25 @@ export function AdvancedSearchModal() {
       >
         {t("overlays.advHasAttachmentLabel")}
       </Checkbox>
+      <div>
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => {
+            const view = buildBackendSearchQuery({
+              ...mailStore,
+              advSearch: criteria,
+            });
+            workspace.setOverlay({
+              type: "settings",
+              tab: "automation",
+              automationSeed: { view },
+            });
+          }}
+        >
+          {t("workflow.viewSave")}
+        </Button>
+      </div>
     </ModalShell>
   );
 }

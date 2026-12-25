@@ -14,7 +14,10 @@ export function TopBarImportChip() {
     <Tooltip label={t("mailImport.topbarChipTooltip")}>
       <Button
         variant="plain"
-        className="topbar-import-chip"
+        className="topbar-import-chip topbar-pill"
+        aria-label={t("mailImport.topbarChipRunning", {
+          imported: job.importedCount,
+        })}
         onClick={() =>
           workspace.setOverlay({
             type: "mail-import",

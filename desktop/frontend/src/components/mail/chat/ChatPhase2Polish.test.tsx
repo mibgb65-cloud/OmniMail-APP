@@ -87,7 +87,7 @@ it("支持气泡一键双语对照、撤回重改、失败重发与胶囊框直�
   });
 
   const trBtn = Array.from(document.querySelectorAll("button")).find(
-    (b) => b.textContent?.trim() === "译",
+    (b) => b.textContent?.trim() === "翻译",
   );
   expect(trBtn).not.toBeUndefined();
   await act(async () => {
@@ -110,7 +110,7 @@ it("支持气泡一键双语对照、撤回重改、失败重发与胶囊框直�
   });
 
   const recallBtn = Array.from(document.querySelectorAll("button")).find((b) =>
-    b.textContent?.includes("撤回 ("),
+    b.textContent?.includes("撤销（"),
   );
   expect(recallBtn).not.toBeUndefined();
   await act(async () => {
@@ -130,7 +130,7 @@ it("支持气泡一键双语对照、撤回重改、失败重发与胶囊框直�
   });
   expect(document.querySelector(".chat-inline-ai-card")).not.toBeNull();
   const replaceBtn = Array.from(document.querySelectorAll("button")).find(
-    (b) => b.textContent?.trim() === "替换草稿",
+    (b) => b.textContent?.trim() === "替换正文",
   );
   expect(replaceBtn).not.toBeUndefined();
   await act(async () => {

@@ -2,13 +2,12 @@ package rules
 
 import (
 	"database/sql"
-	"encoding/json"
-	"strings"
+	"omnimail/internal/conditions"
 	"time"
 
 	"omnimail/internal/apperr"
+	"omnimail/internal/automation"
 	"omnimail/internal/mailfolders"
-	"omnimail/internal/mailproto"
 	"omnimail/internal/syncer"
 )
 
@@ -23,33 +22,13 @@ func PreviewRule(db *sql.DB, r InboxRuleDTO) (RulePreviewResult, error) {
 	return result, err
 }
 
-func addresses(raw string) []string {
-	var recipients []mailproto.EmailAddress
-	_ = json.Unmarshal([]byte(raw), &recipients)
-	out := make([]string, 0, len(recipients))
-	for _, a := range recipients {
-		out = append(out, a.Email)
-	}
-	return out
-}
-
 // 预览与执行共用账户范围、附件扩展名和地址匹配逻辑。
 func matchExisting(tx *sql.Tx, r InboxRuleDTO, preview bool) (RulePreviewResult, []string, error) {
 	res := RulePreviewResult{Samples: []RulePreviewSample{}}
 	if err := checkMoveRule(tx, r, true); err != nil {
 		return res, nil, err
 	}
-	query := `SELECT id,account_id,sender_name,sender_email,to_json,cc_json,subject,`
-	body, exts := "''", "'[]'"
-	for _, c := range r.Conditions {
-		if c.Field == "body" {
-			body = "body_text"
-		}
-		if c.Field == "attachment_ext" {
-			exts = `(SELECT json_group_array(lower(ext)) FROM attachments WHERE message_id=m.id AND is_inline=0)`
-		}
-	}
-	query += body + ",has_attachments," + exts + ` FROM messages m WHERE folder='inbox'`
+	query := `folder='inbox'`
 	var args []any
 	if r.AccountScope != "all" {
 		query += " AND account_id=?"
@@ -60,29 +39,25 @@ func matchExisting(tx *sql.Tx, r InboxRuleDTO, preview bool) (RulePreviewResult,
 	if mailfolders.IsCustom(out.OverrideFolder) {
 		query += " AND remote_uid>0 AND remote_mailbox_id<>''"
 	}
-	rows, err := tx.Query(query+" ORDER BY received_at DESC", args...)
+	rows, err := conditions.Select(tx, r.Conditions, query+" ORDER BY received_at DESC", args...)
 	if err != nil {
 		return res, nil, err
 	}
 	defer rows.Close()
 	var ids []string
 	for rows.Next() {
-		var id, name, to, cc, files string
-		var t ruleEvalTarget
-		if err = rows.Scan(&id, &t.accountID, &name, &t.address, &to, &cc, &t.subject, &t.body, &t.hasAtt, &files); err != nil {
-			return res, nil, err
+		message, loadErr := conditions.Read(tx, rows, r.Conditions)
+		if loadErr != nil {
+			return res, nil, loadErr
 		}
-		t.sender = name + " " + t.address
-		t.recipient = strings.Join(append(addresses(to), addresses(cc)...), " ")
-		_ = json.Unmarshal([]byte(files), &t.attExts)
-		if !matchRuleTarget(r, t) {
+		if !matchRuleTarget(r, message.Values) {
 			continue
 		}
 		res.HitCount++
 		if !preview {
-			ids = append(ids, id)
+			ids = append(ids, message.ID)
 		} else if len(res.Samples) < 5 {
-			res.Samples = append(res.Samples, RulePreviewSample{ID: id, Subject: t.subject, SenderEmail: t.address})
+			res.Samples = append(res.Samples, RulePreviewSample{ID: message.ID, Subject: message.Parsed.Subject, SenderEmail: message.Parsed.Sender.Email})
 		}
 	}
 	return res, ids, rows.Err()
@@ -131,6 +106,9 @@ func runExisting(db *sql.DB, r InboxRuleDTO) (int, error) {
 			if _, err = tx.Exec(`INSERT OR IGNORE INTO message_labels(message_id,label_id) VALUES(?,?)`, id, lid); err != nil {
 				return 0, err
 			}
+		}
+		if _, err = automation.Record(tx, "rule_hit", id, "", r.ID, "", now, "rule_hit", "matched"); err != nil {
+			return 0, err
 		}
 		if _, err = tx.Exec(`INSERT INTO rule_hit_logs(rule_id,message_id,hit_at) VALUES(?,?,?)`, r.ID, id, now); err != nil {
 			return 0, err

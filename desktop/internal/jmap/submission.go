@@ -11,7 +11,7 @@ import (
 
 func (c *Client) ResolveIdentity(ctx context.Context, fromEmail string) (string, error) {
 	if !c.CanSubmit() {
-		return "", apperr.New(apperr.CodeJMAPCapabilityMissing, "服务器未提供 JMAP Submission 发信能力")
+		return "", apperr.New(apperr.CodeJMAPCapabilityMissing, "服务器未提供发件功能")
 	}
 	r, err := c.Call(ctx, Request{[]string{Core, Mail, Submission}, []Invocation{
 		invoke("Identity/get", "identity", map[string]any{"accountId": c.SubmissionAccountID()}),
@@ -33,7 +33,7 @@ func (c *Client) ResolveIdentity(ctx context.Context, fromEmail string) (string,
 			return ident.ID, nil
 		}
 	}
-	return "", apperr.New(apperr.CodeJMAPCapabilityMissing, "服务器没有可用的 JMAP 发件身份")
+	return "", apperr.New(apperr.CodeJMAPCapabilityMissing, "服务器没有可用的发件身份")
 }
 
 type SendResult struct {
@@ -44,10 +44,10 @@ type SendResult struct {
 func (c *Client) SendRawEML(ctx context.Context, rawEML []byte, fromEmail string, rcptEmails []string, sentMailboxID, draftsMailboxID, identityID string) (SendResult, error) {
 	var result SendResult
 	if !c.CanSubmit() || c.AccountID() != c.SubmissionAccountID() {
-		return result, apperr.New(apperr.CodeJMAPCapabilityMissing, "服务器没有可用于当前邮箱的 JMAP 发信账户")
+		return result, apperr.New(apperr.CodeJMAPCapabilityMissing, "服务器没有可用于当前邮箱的发件账号")
 	}
 	if len(rawEML) == 0 || len(rcptEmails) == 0 || sentMailboxID == "" {
-		return result, apperr.New(apperr.CodeInvalidInput, "JMAP 发信缺少邮件内容、收件人或已发送文件夹")
+		return result, apperr.New(apperr.CodeInvalidInput, "发件缺少邮件内容、收件人或已发送文件夹")
 	}
 	if identityID == "" {
 		var err error
@@ -93,7 +93,7 @@ func (c *Client) SendRawEML(ctx context.Context, rawEML []byte, fromEmail string
 			return result, err
 		}
 		// 服务端可能已发出邮件但响应丢失，不允许本地队列自动重试并重复投递。
-		return result, apperr.New(apperr.CodeDeliveryUnconfirmed, "JMAP 发信结果未知，请先检查已发送文件夹")
+		return result, apperr.New(apperr.CodeDeliveryUnconfirmed, "发件结果未确认，请先检查已发送文件夹")
 	}
 	var submission struct {
 		Created    map[string]struct{ ID string }
@@ -101,7 +101,7 @@ func (c *Client) SendRawEML(ctx context.Context, rawEML []byte, fromEmail string
 	}
 	if err := readMethod(res, "EmailSubmission/set", "submit", &submission); err != nil {
 		if err == errInvalidResponse {
-			return result, apperr.New(apperr.CodeDeliveryUnconfirmed, "JMAP 发信结果未知，请先检查已发送文件夹")
+			return result, apperr.New(apperr.CodeDeliveryUnconfirmed, "发件结果未确认，请先检查已发送文件夹")
 		}
 		return result, err
 	}
@@ -109,7 +109,7 @@ func (c *Client) SendRawEML(ctx context.Context, rawEML []byte, fromEmail string
 		if rejected, ok := submission.NotCreated["submission"]; ok {
 			return result, methodError(rejected.Type)
 		}
-		return result, apperr.New(apperr.CodeDeliveryUnconfirmed, "JMAP 发信结果未知，请先检查已发送文件夹")
+		return result, apperr.New(apperr.CodeDeliveryUnconfirmed, "发件结果未确认，请先检查已发送文件夹")
 	}
 	var imported struct {
 		Created map[string]struct{ ID string }

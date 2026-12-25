@@ -119,7 +119,7 @@ export function AttachmentPreviewModal({
               <h3>{t("documentPreview.files", { n: files.length })}</h3>
               <FadeScroll
                 label={t("documentPreview.toggleFiles")}
-                surface="--bg-surface"
+                surface="--bg-rail"
               >
                 {files.map((item) => (
                   <Button

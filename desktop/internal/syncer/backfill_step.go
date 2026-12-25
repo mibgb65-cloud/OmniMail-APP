@@ -8,6 +8,7 @@ import (
 type backfillStep struct {
 	created  int
 	advanced bool
+	queued   bool
 	folders  []string
 }
 
@@ -26,6 +27,7 @@ func (s *backfillStep) addFolder(folder string) {
 func (s *backfillStep) merge(other backfillStep) {
 	s.created += other.created
 	s.advanced = s.advanced || other.advanced
+	s.queued = s.queued || other.queued
 	for _, f := range other.folders {
 		s.addFolder(f)
 	}

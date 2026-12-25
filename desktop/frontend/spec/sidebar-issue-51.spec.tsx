@@ -94,7 +94,7 @@ it("窄窗口抽屉在有待发或定时邮件时展示入口并可导航关闭�
     [...document.querySelectorAll("button")].find((btn) =>
       btn.textContent?.includes(label),
     );
-  const outboxBtn = findBtn("待发送队列");
+  const outboxBtn = findBtn("发件箱");
   const scheduledBtn = findBtn("定时邮件");
   expect(outboxBtn?.textContent).toContain("1");
   expect(scheduledBtn?.textContent).toContain("2");
@@ -111,15 +111,15 @@ it("窄窗口抽屉在有待发或定时邮件时展示入口并可导航关闭�
   state.activeFolder = "outbox";
   state.searchQuery = "";
   act(() => root.render(<LeftNavDrawer />));
-  expect(findBtn("待发送队列")?.classList.contains("active")).toBe(true);
+  expect(findBtn("发件箱")?.classList.contains("active")).toBe(true);
 
   // 搜索态下与核心文件夹一致，待发入口不显示激活高亮
   state.searchQuery = "invoice";
   act(() => root.render(<LeftNavDrawer />));
-  expect(findBtn("待发送队列")?.classList.contains("active")).toBe(false);
+  expect(findBtn("发件箱")?.classList.contains("active")).toBe(false);
 
   state.folderCounts = { outbox: 0, scheduled: 0 };
   act(() => root.render(<LeftNavDrawer />));
-  expect(findBtn("待发送队列")).toBeUndefined();
+  expect(findBtn("发件箱")).toBeUndefined();
   expect(findBtn("定时邮件")).toBeUndefined();
 });

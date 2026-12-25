@@ -175,8 +175,9 @@ func TestConnectorStatusErrorsOpenedAtFormatsAndAllowedDomains(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if _, err := cli.GetConnectorStatus(context.Background()); apperr.CodeOf(err) != apperr.CodeWBGatewayFailed || !strings.Contains(err.Error(), "upstream connector busy") {
-		t.Fatalf("non-zero code must return CodeWBGatewayFailed instead of not_bound, got: %v", err)
+	if _, err := cli.GetConnectorStatus(context.Background()); apperr.CodeOf(err) != apperr.CodeWBGatewayFailed ||
+		!strings.Contains(err.Error(), "查询智能体邮箱状态失败，请稍后重试") || strings.Contains(err.Error(), "upstream connector busy") {
+		t.Fatalf("non-zero code must return CodeWBGatewayFailed with friendly Chinese message, got: %v", err)
 	}
 
 	mode = "http_400"
@@ -191,7 +192,8 @@ func TestConnectorStatusErrorsOpenedAtFormatsAndAllowedDomains(t *testing.T) {
 	}
 
 	mode = "rest_404_msg"
-	if _, _, _, err := cli.GetMeAndAliases(context.Background(), ""); apperr.CodeOf(err) != apperr.CodeNotFound || !strings.Contains(err.Error(), "Agent mailbox profile not initialized") {
-		t.Fatalf("expected custom 404 message preserved, got: %v", err)
+	if _, _, _, err := cli.GetMeAndAliases(context.Background(), ""); apperr.CodeOf(err) != apperr.CodeNotFound ||
+		!strings.Contains(err.Error(), "邮件或附件不存在") || strings.Contains(err.Error(), "Agent mailbox profile not initialized") {
+		t.Fatalf("expected CodeNotFound with friendly Chinese fallback, got: %v", err)
 	}
 }

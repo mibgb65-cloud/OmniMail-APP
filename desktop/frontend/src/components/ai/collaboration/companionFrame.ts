@@ -2,16 +2,26 @@ import type {
   CompanionFrame,
   CompanionStep,
 } from "../../../../bindings/omnimail/models";
-import type { LocalCliEngineId } from "../../../types/agent";
+import type { AgentEngineId } from "../../../types/agent";
+import { localizeBuiltinText, normalizeLanguage } from "../../../i18n";
 import { taskStatus, type Activity } from "./activity";
 import type { useCompanion } from "./useCompanion";
 
-export type CompanionView = CompanionFrame & { engine: LocalCliEngineId };
+export type CompanionView = CompanionFrame & { engine: AgentEngineId };
 export type CompanionProps = {
   view: CompanionView;
   act: (action: string, callId?: string) => void;
 };
 export type CompanionState = ReturnType<typeof useCompanion>;
+
+function messagePreview(message: string, streaming: boolean) {
+  if (message.length <= 640) return message;
+  const chars = Array.from(message);
+  if (chars.length <= 640) return message;
+  return streaming
+    ? "…" + chars.slice(-640).join("")
+    : chars.slice(0, 640).join("") + "…";
+}
 
 function displayStep(step: Activity, current: boolean): CompanionStep {
   const { callId, tool, title, status, errorCode, count } = step;
@@ -29,7 +39,7 @@ function displayStep(step: Activity, current: boolean): CompanionStep {
 
 export function companionFrame(
   state: CompanionState,
-  engine: LocalCliEngineId,
+  engine: AgentEngineId,
   theme: string,
   language: string,
   profileId: string,
@@ -38,15 +48,23 @@ export function companionFrame(
   const { turn, run, latest, step, expanded, steps, waiting } = state;
   if (!turn) return null;
   const running = turn.status === "running";
-  const awaiting = running && (waiting || !!turn.progress?.requestId);
-  const result = turn.status === "completed" && !!turn.content.trim();
+  const awaiting =
+    !!turn.progress?.omni?.waiting ||
+    (running && (waiting || !!turn.progress?.requestId));
+  const streaming = running && !!turn.progress?.omni?.streamSeq;
+  const result =
+    (turn.status === "completed" || streaming) && !!turn.content.trim();
   const selected = result && !state.pinned ? undefined : step;
-  const message =
+  const text =
     turn.status === "failed"
-      ? turn.errorMessage
+      ? turn.errorMessage || turn.content
       : !selected
         ? turn.content || turn.progress?.explanation
         : undefined;
+  const message =
+    text && turn.progress?.omni && !running && turn.status !== "completed"
+      ? localizeBuiltinText(text, normalizeLanguage(language))
+      : text;
   return {
     profileId,
     sessionId: turn.sessionId,
@@ -56,11 +74,13 @@ export function companionFrame(
     theme,
     expanded,
     label: taskStatus(turn, waiting, latest).slice(0, 256),
-    state: awaiting ? "waiting" : turn.status,
+    state: awaiting
+      ? "waiting"
+      : turn.status === "cancelled"
+        ? "interrupted"
+        : turn.status,
     message:
-      expanded && message
-        ? message.slice(0, 640) + (message.length > 640 ? "…" : "")
-        : undefined,
+      expanded && message ? messagePreview(message, streaming) : undefined,
     canStop: running && run?.turnId === turn.id,
     stopping,
     canLocate: expanded && !!selected?.mailId,

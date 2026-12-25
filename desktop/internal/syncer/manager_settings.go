@@ -113,7 +113,7 @@ func (m *Manager) restartWorkerAfterStop(sess *profilemgr.Session, id string, wo
 	if m.sess == sess && m.workers[id] == nil && sess.Ctx.Err() == nil {
 		var exists int
 		if sess.DB.QueryRow(`SELECT 1 FROM accounts WHERE id=?`, id).Scan(&exists) == nil {
-			m.workers[id] = newSyncWorker(sess.Ctx, sess, id, m.tm, m.bus, m.hooks, m.syncSem)
+			m.workers[id] = newSyncWorker(sess.Ctx, sess, id, m.tm, m.bus, m.hooks, m.syncSem, m.inboxSem)
 		}
 	}
 }

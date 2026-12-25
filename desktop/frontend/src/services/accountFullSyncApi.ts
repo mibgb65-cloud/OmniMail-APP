@@ -50,6 +50,7 @@ export function mapFullSyncStateDTO(dto: FullSyncStateDTO): FullSyncState {
     localSynced: dto.localSynced ?? 0,
     remoteTotal: dto.remoteTotal ?? 0,
     remainingMailboxes: dto.remainingMailboxes ?? 0,
+    pendingBodies: dto.pendingBodies ?? 0,
     lastError: dto.lastError,
     startedAt: dto.startedAt,
     updatedAt: dto.updatedAt,

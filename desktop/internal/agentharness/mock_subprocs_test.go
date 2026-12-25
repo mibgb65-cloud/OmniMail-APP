@@ -114,7 +114,7 @@ func runMockAgyProcess() {
 			promptID = req.ID
 			_ = enc.Encode(map[string]any{
 				"jsonrpc": "2.0", "method": "session/update",
-				"params": map[string]any{"update": map[string]any{"sessionUpdate": "agent_thought_chunk", "delta": "先检查只读知识库"}},
+				"params": map[string]any{"update": map[string]any{"sessionUpdate": "agent_thought_chunk", "delta": "先检查只读资料库"}},
 			})
 			_ = enc.Encode(map[string]any{
 				"jsonrpc": "2.0", "id": 77, "method": "session/request_permission",

@@ -42,7 +42,7 @@ func (w *SyncWorker) runJMAPSync(acc accounts.EmailAccountDTO, start time.Time) 
 		if apperr.CodeOf(err) == apperr.CodeAuthExpired {
 			status = "auth-expired"
 		}
-		w.reportStatus(status, err.Error(), 0)
+		w.reportStatus(status, friendlySyncReason(err), 0)
 		w.emitSyncProgress("failed", "JMAP 同步失败")
 		AppendSyncLog(w.sess.DB, w.sess.ProfileDir, acc.ID, "JMAP", "error", "sync", time.Since(start).Milliseconds(), "JMAP 同步失败", err.Error())
 		return err

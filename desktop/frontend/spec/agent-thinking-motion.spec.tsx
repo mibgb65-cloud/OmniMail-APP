@@ -109,10 +109,10 @@ it("收起旧会话中黏连的摘要，展开后以 Markdown 分段显示", asy
 it("仅在回合启动时显示相应连接动作，进入生成后切回思考文字", async () => {
   for (const [connectionStage, label] of [
     ["connect", "正在连接 Codex"],
-    ["skill", "正在载入所选技能"],
+    ["skill", "正在加载所选技能"],
     ["start", "正在新建 Codex 会话"],
     ["resume", "正在恢复 Codex 会话"],
-    ["tools", "正在准备本轮工具"],
+    ["tools", "正在准备当前任务的工具"],
   ]) {
     await show({ progress: { connectionStage, canSteer: false } });
     expect(document.body.textContent).toBe(label);

@@ -1,0 +1,16 @@
+export const operators = {
+  contains: "Contains",
+  not_contains: "Does not contain",
+  equals: "Is",
+  not_equals: "Is not",
+  starts_with: "Starts with",
+  ends_with: "Ends with",
+  contains_any: "Contains any",
+  in: "Is one of",
+  not_in: "Is none of",
+  regex: "Matches regex",
+  gt: "Greater than",
+  gte: "At least",
+  lt: "Less than",
+  lte: "At most",
+};

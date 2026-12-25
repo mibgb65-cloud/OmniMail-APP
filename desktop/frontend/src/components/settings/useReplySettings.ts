@@ -20,7 +20,6 @@ export function useReplySettings() {
   const saved = workspace.settings.autoReply;
   const [draft, setDraft] = useState<AutoReplyConfig>();
   const ar = draft ?? saved;
-  const [expanded, setExpanded] = useState(saved.enabled);
   const [saveStatus, setSaveStatus] = useState<AsyncActionStatus>("idle");
   const [error, setError] = useState("");
   const resetStatus = () => setSaveStatus("idle");
@@ -42,7 +41,6 @@ export function useReplySettings() {
         !validAccount ||
         !(timeValue(next.endTime, true) > timeValue(next.startTime)))
     ) {
-      setExpanded(true);
       setError(t("settings.replyInvalid"));
       return;
     }
@@ -73,13 +71,10 @@ export function useReplySettings() {
     }
   };
   const toggle = (enabled: boolean) => {
-    if (enabled) setExpanded(true);
     void save({ ...ar, enabled });
   };
   return {
     ar,
-    expanded,
-    setExpanded,
     saveStatus,
     updateAutoReply,
     toggle,

@@ -24,7 +24,7 @@ func EvaluateToolCallPermission(rawTool string, rawInput json.RawMessage, profil
 		return EvalOutcome{
 			Decision:      "hard_deny",
 			EffectiveTool: tool,
-			Summary:       "已拦截对 OmniMail 内部凭据盒或隐私数据库的直接访问",
+			Summary:       "已阻止直接访问 OmniMail 的敏感凭据或本地数据",
 			Detail:        inputText,
 			RiskLevel:     "elevated",
 		}
@@ -33,7 +33,7 @@ func EvaluateToolCallPermission(rawTool string, rawInput json.RawMessage, profil
 		return EvalOutcome{
 			Decision:      "auto_allow",
 			EffectiveTool: tool,
-			Summary:       "内置协同安全工具已放行",
+			Summary:       "已自动允许安全工具",
 			RiskLevel:     "normal",
 		}
 	}
@@ -64,7 +64,7 @@ func ResolveSinkPermission(ctx context.Context, sink EventSink, rawTool string, 
 	default:
 		prompter, ok := sink.(PermissionPrompter)
 		if !ok || prompter == nil {
-			return false, ev.EffectiveTool, "当前会话未绑定桌面交互审批器，已默认拒绝 " + ev.EffectiveTool
+			return false, ev.EffectiveTool, "当前无法弹出授权确认，已拒绝运行 " + ev.EffectiveTool
 		}
 		dec := prompter.RequestToolPermission(ctx, ToolPermissionRequest{
 			ToolName:  ev.EffectiveTool,
@@ -75,7 +75,7 @@ func ResolveSinkPermission(ctx context.Context, sink EventSink, rawTool string, 
 		if dec == PermissionAllowOnce || dec == PermissionAllowSession {
 			return true, ev.EffectiveTool, ""
 		}
-		return false, ev.EffectiveTool, "用户已在 OmniMail 中拒绝运行 " + ev.EffectiveTool
+		return false, ev.EffectiveTool, "你已在 OmniMail 中拒绝运行 " + ev.EffectiveTool
 	}
 }
 

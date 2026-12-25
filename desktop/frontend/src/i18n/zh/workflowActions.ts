@@ -1,0 +1,17 @@
+export const workflowActions = {
+  agent: "交给智能体",
+  notify: "发送桌面通知",
+  read: "标为已读",
+  unread: "标为未读",
+  star: "添加星标",
+  unstar: "取消星标",
+  move: "移动到文件夹",
+  archive: "归档邮件",
+  add_label: "添加标签",
+  remove_label: "移除标签",
+  remind: "设置待回复提醒",
+  todo: "创建待办",
+  warn: "提示后发送",
+  confirm: "确认后发送",
+  block: "阻止发送",
+};

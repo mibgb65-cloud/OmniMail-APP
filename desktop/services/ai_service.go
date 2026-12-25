@@ -8,32 +8,67 @@ import (
 )
 
 type AiCachedStateDTO struct {
-	Insight *ai.AiMailInsight `json:"insight,omitempty"`
-	Turns   []ai.AiChatTurn   `json:"turns"`
+	Archived int               `json:"archived"`
+	Insight  *ai.AiMailInsight `json:"insight,omitempty"`
+	Turns    []ai.AiChatTurn   `json:"turns"`
 }
 
 type AiService struct {
 	mgr     *profilemgr.Manager
 	gateway *ai.Gateway
+	agents  *AgentService
 }
 
 func NewAiService(mgr *profilemgr.Manager, gateway *ai.Gateway) *AiService {
 	return &AiService{mgr: mgr, gateway: gateway}
 }
 
-func (s *AiService) GetCachedMailInsight(ctx context.Context, mailID string) (AiCachedStateDTO, error) {
+func (s *AiService) GetCachedMailInsight(ctx context.Context, mailID string, override bool) (AiCachedStateDTO, error) {
 	sess, err := s.mgr.ActiveSession()
 	if err != nil {
 		return AiCachedStateDTO{}, err
 	}
-	ins, turns, err := s.gateway.ReadMailInsight(ctx, sess, mailID)
+	ins, turns, err := s.gateway.ReadMailInsight(ctx, sess, mailID, override)
 	if err != nil {
 		return AiCachedStateDTO{}, err
 	}
 	if turns == nil {
 		turns = []ai.AiChatTurn{}
 	}
-	return AiCachedStateDTO{Insight: ins, Turns: turns}, nil
+	var archived int
+	if len(turns) >= 20 {
+		if err := sess.DB.QueryRowContext(ctx, `SELECT count(*) FROM ai_chat_archive WHERE message_id=?`, mailID).Scan(&archived); err != nil {
+			return AiCachedStateDTO{}, err
+		}
+	}
+	return AiCachedStateDTO{Insight: ins, Turns: turns, Archived: archived}, nil
+}
+
+func (s *AiService) ReadChatArchive(ctx context.Context, mailID string, before int64, override bool) (ai.ChatArchivePage, error) {
+	sess, err := s.mgr.ActiveSession()
+	if err != nil {
+		return ai.ChatArchivePage{}, err
+	}
+	return ai.ReadChatArchive(ctx, sess, mailID, before, override)
+}
+
+func (s *AiService) PreviewChatMemory(ctx context.Context, mailID, question string, override bool) (ai.ChatMemory, error) {
+	sess, err := s.mgr.ActiveSession()
+	if err != nil {
+		return ai.ChatMemory{}, err
+	}
+	return ai.PreviewChatMemory(ctx, sess, mailID, question, override)
+}
+
+func (s *AiService) ClearMailChat(ctx context.Context, mailID string) error {
+	sess, err := s.mgr.ActiveSession()
+	if err != nil {
+		return err
+	}
+	if s.agents != nil {
+		return s.agents.clearMailChat(ctx, s.gateway, sess, mailID)
+	}
+	return s.gateway.ClearMailChat(ctx, sess, mailID)
 }
 
 func (s *AiService) SummarizeMail(ctx context.Context, mailID string, consentConfirmed, forceRefresh bool, options ai.MailSummaryOptions) (ai.AiMailInsight, error) {

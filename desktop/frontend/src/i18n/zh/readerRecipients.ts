@@ -1,5 +1,5 @@
 export const readerRecipients = {
-  bccPrefix: "密送 Bcc：{bcc}",
+  bccPrefix: "密送：{bcc}",
   expandRecipientsCount: "+{count} 人 · 展开",
   recipientCountBadge: "+{count} 人",
   collapseRecipients: "收起",
@@ -8,10 +8,10 @@ export const readerRecipients = {
   headerCcLabel: "抄送",
   headerBccLabel: "密送",
   headerSecurityLabel: "安全验证",
-  tlsVerifiedValue: "TLS 1.3 · SPF PASS · DKIM PASS · DMARC PASS",
+  tlsVerifiedValue: "TLS 1.3 · SPF 已通过 · DKIM 已通过 · DMARC 已通过",
   recipientsScrollAria: "收件人与邮件头详情",
   quickReplyTargetLabel: "回复至",
-  quickReplyTargetReplyToBadge: "Reply-To",
+  quickReplyTargetReplyToBadge: "指定回复地址",
   quickReplyTargetEditedBadge: "已修改",
   quickReplyEditTargetBtn: "修改",
   quickReplyEditTargetAria: "修改快速回复收件人",
@@ -21,7 +21,7 @@ export const readerRecipients = {
   quickReplyTargetCancel: "取消",
   quickReplyTargetReset: "恢复默认",
   quickReplyMissingTargetWarn:
-    "原邮件缺少有效回复地址，请先填写收件人或切入完整回复",
+    "原邮件缺少有效回复地址，请先填写收件人或切换至完整回复",
   quickReplyInvalidTargetWarn: "收件人地址格式无效，请检查后再发送：{invalid}",
   quickReplyFillRecipientBtn: "填写收件人",
   quickReplyOpenFullBtn: "完整回复",

@@ -7,6 +7,7 @@ import type {
   McpCreateKeyResult,
   McpSendApproval,
   McpServerStatus,
+  McpTransport,
 } from "../types/mcp";
 import type { AppSettings } from "../types/settings";
 import { useMcpClientActions } from "./useMcpClientActions";
@@ -51,17 +52,25 @@ export function useMcpStore(deps: McpStoreDeps) {
   const [focusedApprovalId, setFocusedApprovalId] = useState("");
   const [keyModalMode, setKeyModalMode] = useState<
     | { open: false }
-    | { open: true; editing?: McpClientKey; created?: McpCreateKeyResult }
+    | {
+        open: true;
+        transport?: McpTransport;
+        editing?: McpClientKey;
+        created?: McpCreateKeyResult;
+      }
   >({ open: false });
 
   const filterRef = useRef(auditFilter);
+  const auditRevision = useRef(0);
+  const refreshRevision = useRef(0);
   const depsRef = useRef(deps);
   useEffect(() => {
-    filterRef.current = auditFilter;
     depsRef.current = deps;
-  }, [auditFilter, deps]);
+  }, [deps]);
 
   const refreshAll = useCallback(async (filter = filterRef.current) => {
+    const revision = ++refreshRevision.current;
+    const audit = ++auditRevision.current;
     try {
       const [st, ks, aps, logs] = await Promise.all([
         mcpApi.getStatus(),
@@ -69,10 +78,11 @@ export function useMcpStore(deps: McpStoreDeps) {
         mcpApi.listPendingApprovals(),
         mcpApi.listAuditLogs(filter, 80),
       ]);
+      if (revision !== refreshRevision.current) return;
       setStatus(st);
       setKeys(ks);
       setApprovals(aps);
-      setAuditLogs(logs);
+      if (audit === auditRevision.current) setAuditLogs(logs);
     } catch {
       // PIN 未解锁时静默保持默认安全态
     }
@@ -146,8 +156,11 @@ export function useMcpStore(deps: McpStoreDeps) {
 
   const changeAuditFilter = useCallback(
     async (next: McpAuditFilterCategory) => {
+      const audit = ++auditRevision.current;
+      filterRef.current = next;
       setAuditFilter(next);
-      setAuditLogs(await mcpApi.listAuditLogs(next, 80).catch(() => []));
+      const logs = await mcpApi.listAuditLogs(next, 80).catch(() => []);
+      if (audit === auditRevision.current) setAuditLogs(logs);
     },
     [],
   );

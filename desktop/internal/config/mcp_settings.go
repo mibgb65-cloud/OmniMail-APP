@@ -10,7 +10,7 @@ const (
 
 func ValidateMcpPort(port int) error {
 	if port < MinMcpPort || port > MaxMcpPort {
-		return apperr.New(apperr.CodeInvalidInput, "MCP 本地监听端口须在 1024~65535 之间")
+		return apperr.New(apperr.CodeInvalidInput, "MCP 本地端口须在 1024 至 65535 之间")
 	}
 	return nil
 }

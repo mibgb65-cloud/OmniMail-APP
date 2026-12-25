@@ -101,7 +101,9 @@ export function useInlineComposeAiEvents(opts: {
         }
         tracker.finishByEvent(d.requestId);
         setRaw((prev) =>
-          prev.scopeKey === scopeRef.current ? { ...prev, busy: false } : prev,
+          prev.scopeKey === scopeRef.current
+            ? { ...prev, busy: false, stopped: !!prev.preview.trim() }
+            : prev,
         );
         pushToast({
           tone: "warning",

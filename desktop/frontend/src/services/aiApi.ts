@@ -2,6 +2,8 @@ import type {
   AskMailRequest,
   ComposeAssistRequest,
   AiMailInsight as BackendInsight,
+  AiChatTurn as BackendChatTurn,
+  ChatMemory,
   MailSummaryOptions,
   MailDraftOptions,
   ModelsRequest,
@@ -16,6 +18,7 @@ import type { AiChatTurn, AiMailInsight } from "../types/workspace";
 import { mapBackendSettings } from "./profileApi";
 
 export type {
+  ChatMemory,
   AskMailRequest,
   ComposeAssistRequest,
   ModelsRequest,
@@ -25,6 +28,10 @@ export type {
 
 function requireDesktop() {
   if (!isWailsDesktop()) throw new Error(t("ai.desktopOnlyAiError"));
+}
+
+function mapTurn(turn: BackendChatTurn): AiChatTurn {
+  return { ...turn, role: turn.role === "assistant" ? "assistant" : "user" };
 }
 
 function mapInsight(ins: BackendInsight): AiMailInsight {
@@ -75,20 +82,42 @@ export const aiApi = {
     return AiService.TestTranslationConnection();
   },
 
-  async getCachedInsight(mailId: string): Promise<{
+  async getCachedInsight(
+    mailId: string,
+    override = false,
+  ): Promise<{
     insight: AiMailInsight | null;
     turns: AiChatTurn[];
+    archived: number;
   }> {
-    if (!isWailsDesktop() || !mailId) return { insight: null, turns: [] };
-    const dto = await AiService.GetCachedMailInsight(mailId);
+    if (!isWailsDesktop() || !mailId)
+      return { insight: null, turns: [], archived: 0 };
+    const dto = await AiService.GetCachedMailInsight(mailId, override);
     const ins = dto.insight ? mapInsight(dto.insight) : null;
-    const turns: AiChatTurn[] = (dto.turns ?? []).map((t) => ({
-      id: t.id,
-      role: t.role === "assistant" ? "assistant" : "user",
-      content: t.content,
-      timestamp: t.timestamp,
-    }));
-    return { insight: ins, turns };
+    return {
+      insight: ins,
+      turns: (dto.turns ?? []).map(mapTurn),
+      archived: dto.archived,
+    };
+  },
+
+  async readChatArchive(mailId: string, before: number, override: boolean) {
+    const page = await AiService.ReadChatArchive(mailId, before, override);
+    return { turns: (page.turns ?? []).map(mapTurn), before: page.before };
+  },
+
+  async previewChatMemory(
+    mailId: string,
+    question: string,
+    override: boolean,
+  ): Promise<ChatMemory> {
+    if (!isWailsDesktop())
+      return { total: 0, recent: [], related: [], highlights: [] };
+    return AiService.PreviewChatMemory(mailId, question, override);
+  },
+
+  async clearMailChat(mailId: string) {
+    if (isWailsDesktop()) await AiService.ClearMailChat(mailId);
   },
 
   summarizeMail(

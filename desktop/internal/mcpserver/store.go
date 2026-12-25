@@ -122,7 +122,7 @@ func RevokeClientKey(db *sql.DB, id string) error {
 		return err
 	}
 	if n, _ := res.RowsAffected(); n == 0 {
-		return apperr.New(apperr.CodeNotFound, "未找到该密钥或已吊销")
+		return apperr.New(apperr.CodeNotFound, "未找到该密钥或已撤销")
 	}
 	_, _ = db.Exec(`UPDATE mcp_send_approvals SET state=?, resolved_at=? WHERE client_id=? AND state=?`, ApprovalRejected, now, id, ApprovalPending)
 	return nil
@@ -145,7 +145,7 @@ func AuthenticateToken(db *sql.DB, rawToken string, transport string) (ClientKey
 	rowErr := rows.Err()
 	_ = rows.Close()
 	if rowErr != nil || matched == nil {
-		return ClientKeyDTO{}, apperr.New(apperr.CodeMcpUnauthorized, "无效或已吊销的 MCP 客户端密钥")
+		return ClientKeyDTO{}, apperr.New(apperr.CodeMcpUnauthorized, "无效或已撤销的 MCP 客户端密钥")
 	}
 	now := time.Now().UnixMilli()
 	res, err := db.Exec(`UPDATE mcp_clients SET last_used_at=? WHERE id=? AND revoked_at IS NULL`, now, matched.ID)

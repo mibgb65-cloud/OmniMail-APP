@@ -15,7 +15,7 @@ import (
 
 var reSubjectPrefix = regexp.MustCompile(`^(?i:\s*(?:re|fwd|fw|回复|答复|转发)\s*[:：]\s*)+`)
 
-func GetDraft(db *sql.DB, draftID string) (ComposeDraftState, error) {
+func GetDraft(db interface{ QueryRow(string, ...any) *sql.Row }, draftID string) (ComposeDraftState, error) {
 	cleanID := strings.TrimPrefix(strings.TrimSpace(draftID), "draftmsg-")
 	var msgFolder string
 	if err := db.QueryRow(`SELECT folder FROM messages WHERE id = ?`, DraftMessageID(cleanID)).Scan(&msgFolder); err == nil && msgFolder != "drafts" {
@@ -58,6 +58,9 @@ func GetDraft(db *sql.DB, draftID string) (ComposeDraftState, error) {
 	}
 	d.ShowCcBcc = len(d.Cc) > 0 || len(d.Bcc) > 0
 	d.SavedAt = time.UnixMilli(d.UpdatedAtUnixMs).Format("15:04")
+	if d.ScheduledAtUnixMs > 0 {
+		d.ScheduledAt = time.UnixMilli(d.ScheduledAtUnixMs).Format("2006-01-02 15:04")
+	}
 	return d, nil
 }
 
@@ -135,7 +138,7 @@ func populateReplyOrForwardDraft(db *sql.DB, settings config.AppSettings, origMa
 		if srcText == "" {
 			srcText = snippet
 		}
-		draft.Body = fmt.Sprintf(
+		draft.Body += fmt.Sprintf(
 			"\n\n--- 原始邮件 ---\n发件人：%s\n时间：%s\n主题：%s\n\n%s",
 			formatAddrDisplay(senderName, senderEmail),
 			time.UnixMilli(sentMs).Format("2006-01-02 15:04"),
@@ -163,4 +166,19 @@ func replyAllRecipients(self string, to, cc []mailproto.EmailAddress) ([]string,
 		return result
 	}
 	return collect(to), collect(cc)
+}
+
+// VerifyDraftIdentityLock 校验被锁定的回复草稿是否在未显式确认解锁的情况下被切换发件账号。
+func VerifyDraftIdentityLock(db *sql.DB, draftID, nextAccountID string, unlock bool) error {
+	cleanID := strings.TrimPrefix(strings.TrimSpace(draftID), "draftmsg-")
+	var origAccID string
+	var lockedInt int
+	err := db.QueryRow(`SELECT account_id, locked_account FROM drafts WHERE id = ?`, cleanID).Scan(&origAccID, &lockedInt)
+	if err != nil {
+		return nil
+	}
+	if lockedInt != 0 && !unlock && nextAccountID != "" && origAccID != "" && nextAccountID != origAccID {
+		return apperr.New(apperr.CodeIdentityLocked, "回复草稿已锁定原收件邮箱，如需更换发件身份请先确认解锁")
+	}
+	return nil
 }

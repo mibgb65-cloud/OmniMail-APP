@@ -41,10 +41,10 @@ func readMaterialImage(src io.ReadSeeker, region *imageRegion) (mcpContentBlock,
 	var block mcpContentBlock
 	config, _, err := image.DecodeConfig(src)
 	if err != nil {
-		return block, nil, errors.New("无法识别图片格式，请使用原文件读取工具")
+		return block, nil, errors.New("无法识别图片格式，请直接读取原文件")
 	}
 	if config.Width <= 0 || config.Height <= 0 || int64(config.Width)*int64(config.Height) > 40_000_000 {
-		return block, nil, errors.New("图片像素过多，请使用原文件读取工具")
+		return block, nil, errors.New("图片像素过多，请直接读取原文件")
 	}
 	sourceRect := image.Rect(0, 0, config.Width, config.Height)
 	if region != nil {

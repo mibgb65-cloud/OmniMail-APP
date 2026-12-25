@@ -1,5 +1,4 @@
 import { DialogHeader, DialogTitle, DialogFooter } from "../ui/dialog";
-import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
 import { useI18n } from "../../i18n";
 import type { ComposeDraftState } from "../../types/settings";
@@ -30,23 +29,29 @@ export function ComposeHeader({
     <DialogHeader className="compose-modal-header">
       <div className="row" style={{ gap: 8, minWidth: 0 }}>
         <DialogTitle className="truncate">{modeTitle}</DialogTitle>
-        {aiBusy && (
-          <span className="cia-header-drafting-pill">
-            <i className="cia-dot-pulse" aria-hidden="true" />
-            <span>{t("compose.aiDraftingHeaderPill")}</span>
-          </span>
-        )}
-        <Badge className="truncate">{savedAtText}</Badge>
+        <span className="compose-saved truncate" title={savedAtText}>
+          {savedAtText}
+        </span>
       </div>
       <div className="row" style={{ gap: 6, flexShrink: 0 }}>
         <Tooltip label={t("compose.minimizeTip")}>
-          <Button variant="ghost" size="sm" onClick={onMinimize}>
-            <Icon name="minus" size={14} /> {t("compose.minimizeBtn")}
+          <Button
+            variant="ghost"
+            size="sm"
+            className="compose-minimize"
+            aria-label={t("compose.minimizeBtn")}
+            onClick={onMinimize}
+          >
+            <Icon name="minus" size={14} />
+            <span>{t("compose.minimizeBtn")}</span>
           </Button>
         </Tooltip>
-        <Tooltip label={t("compose.closeKeepDraftTip")} shortcut="Esc">
+        <Tooltip
+          label={t("compose.closeKeepDraftTip")}
+          shortcut={aiBusy ? undefined : "Esc"}
+        >
           <Button
-            variant="iconOutline"
+            variant="icon"
             style={{ width: 28, height: 28 }}
             aria-label={t("compose.closeComposeAria")}
             onClick={onMinimize}
@@ -67,6 +72,7 @@ interface ComposeFooterBarProps {
   receiveOnly?: boolean;
   onSend: () => void;
   onSchedule: () => void;
+  onCancelSchedule: () => void;
   onDiscard: () => void;
 }
 
@@ -78,11 +84,15 @@ export function ComposeFooterBar({
   receiveOnly = false,
   onSend,
   onSchedule,
+  onCancelSchedule,
   onDiscard,
 }: ComposeFooterBarProps) {
   const { t } = useI18n();
   return (
-    <DialogFooter className="compose-footer-fixed">
+    <DialogFooter
+      className="compose-footer-fixed"
+      data-scheduled={Boolean(scheduledAt)}
+    >
       <div className="row" style={{ gap: 8, minWidth: 0 }}>
         <Button
           className="compose-send"
@@ -97,12 +107,21 @@ export function ComposeFooterBar({
           <Icon name="send" size={13} />
         </Button>
         <Button
-          variant="secondary"
+          variant="ghost"
           disabled={aiBusy || receiveOnly}
           onClick={onSchedule}
         >
-          <Icon name="clock" size={13} /> {t("compose.scheduleSendBtn")}
+          <Icon name="clock" size={13} />
+          {t(
+            scheduledAt ? "compose.editScheduleBtn" : "compose.scheduleSendBtn",
+          )}
         </Button>
+        {scheduledAt && (
+          <Button variant="ghost" disabled={aiBusy} onClick={onCancelSchedule}>
+            <Icon name="x" size={13} />
+            {t("reader.cancelSchedule")}
+          </Button>
+        )}
         {receiveOnly ? (
           <span className="text-xs text-muted">
             {t("onboarding.oauthOutlookSendBlocked")}
@@ -118,17 +137,19 @@ export function ComposeFooterBar({
       </div>
 
       <div className="row" style={{ gap: 8, flexShrink: 0 }}>
-        <span className={`kbd${aiBusy || receiveOnly ? " is-muted" : ""}`}>
-          Ctrl + Enter
-        </span>
-        {!isCompact && !aiBusy && !receiveOnly && (
-          <span className="text-xs text-muted">
-            {t("compose.quickSendHint")}
-          </span>
+        {!aiBusy && !receiveOnly && (
+          <>
+            <span className="kbd">Ctrl + Enter</span>
+            {!isCompact && (
+              <span className="text-xs text-muted">
+                {t("compose.quickSendHint")}
+              </span>
+            )}
+          </>
         )}
         <Tooltip label={t("compose.deleteDraftTip")} placement="top">
           <Button
-            variant="iconOutline"
+            variant="icon"
             style={{ width: 32, height: 32, color: "var(--status-danger)" }}
             aria-label={t("compose.deleteDraftTip")}
             onClick={onDiscard}

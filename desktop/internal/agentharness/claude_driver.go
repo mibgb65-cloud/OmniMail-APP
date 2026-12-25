@@ -33,7 +33,7 @@ func (d *ClaudeDriver) Probe(ctx context.Context, credMode string, profileDir st
 	}
 	bin, err := ResolveTrustedBinary(d.BinaryOverride, "claude")
 	if err != nil {
-		st.StatusSummary = "未检测到 claude 可执行文件"
+		st.StatusSummary = "未检测到 Claude Code CLI"
 		return st, nil
 	}
 	st.Installed = true
@@ -51,7 +51,7 @@ func (d *ClaudeDriver) Probe(ctx context.Context, credMode string, profileDir st
 	authed := d.probeAuth(pCtx, bin, env, credMode, isoHome)
 	st.Authenticated = authed
 	if authed {
-		st.StatusSummary = strings.TrimSpace(st.Version + " · 双向 NDJSON + --mcp-config 0600 注入")
+		st.StatusSummary = strings.TrimSpace(st.Version + " · 已登录")
 	} else {
 		st.StatusSummary = strings.TrimSpace(st.Version + " · 待登录授权")
 	}

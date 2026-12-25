@@ -7,7 +7,6 @@ import (
 	"github.com/emersion/go-smtp"
 
 	"omnimail/internal/apperr"
-	"omnimail/internal/security"
 	"omnimail/internal/sysproxy"
 )
 
@@ -16,11 +15,17 @@ func ClassifyIMAPProbeError(provider, authMode string, err error) (string, strin
 	if apperr.CodeOf(err) == apperr.CodeProxyUnreachable {
 		return apperr.CodeProxyUnreachable, "代理无法建立连接，请检查代理地址、端口和节点"
 	}
-	return imapAuthAdvice(provider, authMode, imapProbeErrorDetail(err, EndpointConfig{}))
+	raw := ""
+	if err != nil {
+		raw = redactProbeCredentials(err.Error(), EndpointConfig{})
+	}
+	return imapAuthAdvice(provider, authMode, raw)
 }
 
 func IsOutlookMailboxSessionError(detail string) bool {
-	return strings.Contains(strings.ToLower(detail), "user is authenticated but not connected")
+	low := strings.ToLower(detail)
+	return strings.Contains(low, "user is authenticated but not connected") ||
+		strings.Contains(detail, "身份已验证，但暂时无法连接邮箱")
 }
 
 func imapAuthAdvice(provider, authMode, detail string) (string, string) {
@@ -35,17 +40,17 @@ func imapAuthAdvice(provider, authMode, detail string) (string, string) {
 		return apperr.CodeAuthExpired, "IMAP 认证被拒绝：Apple iCloud 必须使用 account.apple.com 生成的 xxxx-xxxx-xxxx-xxxx 应用专用密码"
 	case "gmail":
 		if authMode == "oauth" {
-			return apperr.CodeAuthExpired, "已完成 Google 浏览器授权，但服务端拒绝 IMAP 访问：请确认 Gmail 网页端「设置 → 转发和 POP/IMAP」已启用 IMAP，且授权时已勾选邮件读写权限"
+			return apperr.CodeAuthExpired, "已完成 Google 浏览器授权，但服务器拒绝 IMAP 访问：请确认 Gmail 网页端“设置 → 转发和 POP/IMAP”已启用 IMAP，且授权时已勾选邮件读写权限"
 		}
-		return apperr.CodeAuthExpired, "IMAP 认证被拒绝：请使用浏览器 OAuth 授权，或填写 Google 两步验证生成的 16 位应用专用密码"
+		return apperr.CodeAuthExpired, "IMAP 认证被拒绝：请使用浏览器授权登录，或填写 Google 两步验证生成的 16 位应用专用密码"
 	case "outlook":
 		if authMode == "oauth" {
 			if IsOutlookMailboxSessionError(detail) {
-				return apperr.CodeAuthExpired, "微软返回了「身份已认证，但未能连接邮箱」。请确认主邮箱地址，并用同一个微软账号重新授权。此错误不代表 IMAP 开关关闭。"
+				return apperr.CodeAuthExpired, "微软返回“身份已认证，但未能连接邮箱”。请确认主邮箱地址，并用同一个微软账号重新授权。此错误不代表 IMAP 开关关闭。"
 			}
-			return apperr.CodeAuthExpired, "Outlook / Microsoft 365 浏览器授权已完成，但 IMAP 登录未通过。若尚未开启 IMAP，个人邮箱可在 outlook.live.com「设置 → 邮件 → 转发和 IMAP」开启「允许设备和应用使用 IMAP」，组织邮箱请联系管理员。若已开启，请查看下方诊断详情。"
+			return apperr.CodeAuthExpired, "Outlook / Microsoft 365 浏览器授权已完成，但收件登录未通过。若尚未开启 IMAP，个人邮箱可在 outlook.live.com“设置 → 邮件 → 转发和 IMAP”开启“允许设备和应用使用 IMAP”，组织邮箱请联系管理员。若已开启，请查看下方诊断详情。"
 		}
-		return apperr.CodeAuthExpired, "Outlook / Microsoft 365 已停用密码直连 IMAP，请返回使用浏览器 OAuth 2.0 授权接入"
+		return apperr.CodeAuthExpired, "Outlook / Microsoft 365 已停用密码直连 IMAP，请返回使用浏览器授权登录"
 	default:
 		return apperr.CodeAuthExpired, "IMAP 账号或专用密码校验失败，请核对完整邮箱地址与应用专用密码"
 	}
@@ -68,22 +73,17 @@ func smtpAuthAdvice(provider, authMode string, err error) string {
 	if provider == "gmail" && CanFallbackGmailSMTP(err) {
 		return "当前网络或代理节点可能屏蔽 SMTP 端口（465/587）。请配置代理、切换支持 SMTP 的节点，或改用支持 HTTPS 443 发信的 Google OAuth 授权。"
 	}
-	raw := ""
-	if err != nil {
-		raw = strings.TrimSpace(security.RedactSensitive(err.Error()))
-	}
-	low := strings.ToLower(raw)
-	if isLikelyNetworkError(low) {
-		return "收件已通，但连接 SMTP 发件服务器超时或网络中断（" + raw + "），请检查当前网络或系统代理对发信端口的连通性后重试"
+	if err != nil && isLikelyNetworkError(strings.ToLower(err.Error())) {
+		return "收件已通，但连接发件服务器超时或网络中断，请检查当前网络或系统代理对发件端口的连通性后重试"
 	}
 	if provider == "outlook" {
 		if authMode == "oauth" {
 			if IsOutlookSMTPAuthDisabled(err) {
 				return "Outlook 已通过收件验证，但微软禁止该邮箱使用 SMTP 发件（535 5.7.139）。此限制与 IMAP 开关无关；组织邮箱可联系管理员核查 Authenticated SMTP。"
 			}
-			return "Outlook 收件已通但 SMTP 发件认证被拒绝（" + raw + "）：请确认在 Outlook 网页端开启客户端 IMAP/SMTP，并在 account.live.com/activity 确认近期登录安全提醒后重试"
+			return "Outlook 收件已通，但发件登录被拒绝：请确认在 Outlook 网页端开启客户端 IMAP/SMTP，并在 account.live.com/activity 确认近期登录安全提醒后重试"
 		}
-		return "Outlook / Hotmail 已停用基本密码发信，请返回使用浏览器 OAuth 2.0 授权接入"
+		return "Outlook / Hotmail 已停用密码直连发件，请返回使用浏览器授权登录"
 	}
 	return "收件配置已通，但发件 SMTP 认证失败，请核对发件服务器端口（465 SSL 或 587 STARTTLS）"
 }
@@ -100,7 +100,69 @@ func probeConnectionCode(err error) string {
 }
 
 func probeRouteDetail(route sysproxy.TCPRoute, err error) string {
-	return security.RedactSensitive(string(route) + "：" + err.Error())
+	reason := friendlyProbeNetReason(err)
+	if route == "" {
+		return reason
+	}
+	return string(route) + "：" + reason
+}
+
+func friendlyProbeNetReason(err error) string {
+	if err == nil {
+		return ""
+	}
+	if apperr.CodeOf(err) == apperr.CodeProxyUnreachable {
+		return "代理无法连接"
+	}
+	if IsCertVerifyError(err) {
+		return "服务器证书不受信任"
+	}
+	low := strings.ToLower(err.Error())
+	switch {
+	case strings.Contains(low, "timeout"), strings.Contains(low, "deadline exceeded"):
+		return "连接超时"
+	case strings.Contains(low, "no such host"):
+		return "无法解析服务器地址"
+	case strings.Contains(low, "connection refused"):
+		return "服务器拒绝连接"
+	case strings.Contains(low, "eof"), strings.Contains(low, "connection reset"), strings.Contains(low, "broken pipe"), strings.Contains(low, "aborted"), strings.Contains(low, "forcibly closed"):
+		return "连接中断"
+	default:
+		return "网络连接失败"
+	}
+}
+
+func friendlySendProbeDetail(err error) string {
+	if err == nil {
+		return ""
+	}
+	if apperr.CodeOf(err) == apperr.CodeProxyUnreachable {
+		return "无法通过当前代理连接发件服务器"
+	}
+	if IsCertVerifyError(err) {
+		return "服务器证书不受信任"
+	}
+	if err != nil && isLikelyNetworkError(strings.ToLower(err.Error())) {
+		return "连接超时或网络中断"
+	}
+	return "发件通道验证未通过"
+}
+
+func friendlySMTPProbeDetail(err error) string {
+	if err == nil {
+		return ""
+	}
+	if IsOutlookSMTPAuthDisabled(err) {
+		return "微软已禁止该邮箱使用 SMTP 发件"
+	}
+	var response *smtp.SMTPError
+	if errors.As(err, &response) {
+		if response.Code == 534 || response.Code == 535 {
+			return "发件登录验证被拒绝"
+		}
+		return "发件服务器拒绝请求"
+	}
+	return friendlySendProbeDetail(err)
 }
 
 func IsOutlookSMTPAuthDisabled(err error) bool {

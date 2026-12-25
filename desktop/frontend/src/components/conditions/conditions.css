@@ -1,0 +1,84 @@
+.condition-tree {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  min-width: 0;
+  container: conditions / inline-size;
+}
+.condition-tree[data-nested="true"],
+.condition-tree[data-negated="true"] {
+  padding-inline-start: 12px;
+  border-inline-start: 2px solid var(--border-selected);
+}
+.condition-tree[data-negated="true"] {
+  border-inline-start-color: color-mix(
+    in srgb,
+    var(--text-muted) 42%,
+    transparent
+  );
+}
+.condition-toolbar,
+.condition-add {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.condition-toolbar > .settings-field-title,
+.condition-toolbar > .condition-remove {
+  margin-inline-end: auto;
+}
+.condition-toolbar > .condition-remove {
+  margin-inline-start: auto;
+  margin-inline-end: 0;
+}
+.condition-add {
+  margin-inline-start: -6px;
+}
+.condition-line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.78fr) minmax(0, 1.45fr) 28px;
+  gap: 8px;
+  align-items: center;
+}
+.condition-line > :is(.input, .custom-select-trigger, .dt-picker-trigger) {
+  width: 100%;
+  min-width: 0;
+}
+.condition-line > .icon-btn,
+.condition-remove {
+  width: 28px;
+  height: 28px;
+  color: var(--text-secondary);
+}
+.condition-line > .icon-btn:hover,
+.condition-remove:hover {
+  color: var(--status-danger);
+}
+@container conditions (width < 510px) {
+  .condition-line {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) 28px;
+  }
+  .condition-line > :nth-child(3) {
+    grid-column: 1/3;
+  }
+  .condition-line > .icon-btn {
+    grid-row: 1/3;
+    grid-column: 3;
+  }
+  .condition-line + .condition-line {
+    border-top: 1px solid var(--border-hairline);
+    padding-top: 8px;
+  }
+}
+@container conditions (width < 270px) {
+  .condition-line {
+    grid-template-columns: minmax(0, 1fr) 28px;
+  }
+  .condition-line > :nth-child(-n + 3) {
+    grid-column: 1;
+  }
+  .condition-line > .icon-btn {
+    grid-column: 2;
+  }
+}

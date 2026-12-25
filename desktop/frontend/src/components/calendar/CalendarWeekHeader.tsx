@@ -1,3 +1,4 @@
+import type { CalendarSourceLookup } from "./calendarSources";
 import { Button } from "../ui/button";
 import { useI18n } from "../../i18n";
 import { CalendarEventChip } from "./CalendarEventChip";
@@ -10,7 +11,7 @@ export function CalendarWeekHeader({
   now,
   selectedDay,
   selected,
-  sourceLabel,
+  sourceFor,
   onPick,
   onPickDay,
 }: {
@@ -19,7 +20,7 @@ export function CalendarWeekHeader({
   now: Date;
   selectedDay: Date;
   selected?: string;
-  sourceLabel?: (event: CalendarEvent) => string;
+  sourceFor?: CalendarSourceLookup;
   onPick: (event: CalendarEvent) => void;
   onPickDay?: (day: Date) => void;
 }) {
@@ -43,7 +44,7 @@ export function CalendarWeekHeader({
                       key={eventKey(ev)}
                       event={ev}
                       selected={selected}
-                      sourceLabel={sourceLabel}
+                      sourceFor={sourceFor}
                       allDayChip
                       onPick={onPick}
                     />

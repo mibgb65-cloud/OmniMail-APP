@@ -3,13 +3,11 @@ import { Label } from "../../ui/label";
 import { useRef, useState } from "react";
 import { useI18n } from "../../../i18n";
 import type { EmailAccount } from "../../../types/account";
-import { resolveSidebarAccountTitle } from "../../../utils/accountDisplay";
-import { Checkbox } from "../../common/Checkbox";
-import { Icon } from "../../common/Icon";
-import { ProviderIcon } from "../../common/ProviderIcon";
+import { McpAccountGrid } from "./McpAccountGrid";
 import { FadeScroll } from "../../common/scroll-fade/FadeScroll";
 import { SwitchRow } from "../SwitchRow";
 import type { McpKeyFormState } from "./McpKeyModal";
+import { workspaceScopes } from "./mcpPermissions";
 import "./mcpKeyAccountPicker.css";
 
 export type McpKeyAccount = Pick<
@@ -39,7 +37,7 @@ export function McpKeyAccountFields({
   submitting: boolean;
   onPatch: (patch: Partial<McpKeyFormState>) => void;
 }) {
-  const { t, lang } = useI18n();
+  const { t } = useI18n();
   const [search, setSearch] = useState("");
   const viewport = useRef<HTMLDivElement>(null);
   const query = search.trim().toLowerCase();
@@ -49,7 +47,6 @@ export function McpKeyAccountFields({
       email.toLowerCase().includes(query) ||
       name.toLowerCase().includes(query),
   );
-  const selectedIds = new Set(selected);
 
   return (
     <section
@@ -61,14 +58,16 @@ export function McpKeyAccountFields({
           <div className="mcp-key-section-label">
             <h3>{t("mcp.accountSectionTitle")}</h3>
           </div>
-          <span
-            className={`mcp-tag ${form.allAccounts || selected.length ? "is-accent" : "is-neutral"}`}
-            aria-live="polite"
-          >
-            {form.allAccounts
-              ? t("mcp.accountScopeAll")
-              : t("mcp.accountScopeCount", { count: selected.length })}
-          </span>
+          {!form.allAccounts && (
+            <span
+              className={
+                selected.length ? "mcp-tag is-accent" : "mcp-tag is-neutral"
+              }
+              aria-live="polite"
+            >
+              {t("mcp.accountScopeCount", { count: selected.length })}
+            </span>
+          )}
         </header>
 
         <div
@@ -76,11 +75,7 @@ export function McpKeyAccountFields({
         >
           <SwitchRow
             heading={t("mcp.allAccountsExplicit")}
-            desc={t(
-              form.allAccounts
-                ? "mcp.allAccountsIncludesFuture"
-                : "mcp.pickAccountHint",
-            )}
+            desc={form.allAccounts ? undefined : t("mcp.pickAccountHint")}
             checked={form.allAccounts}
             disabled={submitting}
             onChange={(allAccounts) => {
@@ -91,12 +86,7 @@ export function McpKeyAccountFields({
                   ? { selectedAccounts: [] }
                   : {
                       scopes: form.scopes.filter(
-                        (scope) =>
-                          ![
-                            "read_contacts",
-                            "read_knowledge",
-                            "read_business",
-                          ].includes(scope),
+                        (scope) => !workspaceScopes.includes(scope),
                       ),
                     }),
               });
@@ -106,10 +96,8 @@ export function McpKeyAccountFields({
 
         {!form.allAccounts && accounts.length >= 8 && (
           <Label className="mcp-scope-search">
-            <Icon name="search" size={14} className="mcp-scope-search-icon" />
             <Input
               type="search"
-
               aria-label={t("mcp.accountSearch")}
               placeholder={t("mcp.accountSearch")}
               maxLength={256}
@@ -125,9 +113,6 @@ export function McpKeyAccountFields({
 
       {form.allAccounts ? (
         <div className="mcp-scope-all-state">
-          <span className="mcp-scope-all-icon" aria-hidden="true">
-            <Icon name="checkCircle" size={20} />
-          </span>
           <strong className="mcp-scope-all-title">
             {t("mcp.summaryAllAccounts", { count: accounts.length })}
           </strong>
@@ -142,47 +127,12 @@ export function McpKeyAccountFields({
           label={t("mcp.allowedAccountsLabel")}
           viewportProps={{ ref: viewport }}
         >
-          <div className="mcp-accounts-grid">
-            {shown.map((account) => {
-              const { id, email, provider } = account;
-              const checked = selectedIds.has(id);
-              const title = resolveSidebarAccountTitle(account, lang);
-              return (
-                <div
-                  key={id}
-                  className={`mcp-account-cell${checked ? " is-checked" : ""}`}
-                >
-                  <Checkbox
-                    ariaLabel={email}
-                    checked={checked}
-                    disabled={submitting}
-                    size="sm"
-                    onChange={(on) =>
-                      onPatch({
-                        selectedAccounts: on
-                          ? [...selected, id]
-                          : selected.filter((value) => value !== id),
-                      })
-                    }
-                  >
-                    <span className="mcp-account-label" title={email}>
-                      <span className="mcp-account-icon" aria-hidden="true">
-                        <ProviderIcon provider={provider} size={20} bare />
-                      </span>
-                      <span className="mcp-account-text">
-                        {title !== email && (
-                          <strong className="truncate">{title}</strong>
-                        )}
-                        <span className="truncate mcp-account-email">
-                          {email}
-                        </span>
-                      </span>
-                    </span>
-                  </Checkbox>
-                </div>
-              );
-            })}
-          </div>
+          <McpAccountGrid
+            accounts={shown}
+            selected={selected}
+            disabled={submitting}
+            onChange={(selectedAccounts) => onPatch({ selectedAccounts })}
+          />
         </FadeScroll>
       ) : (
         <div className="mcp-key-empty text-xs text-muted">

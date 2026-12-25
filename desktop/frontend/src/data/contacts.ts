@@ -18,7 +18,7 @@ export const INITIAL_CONTACTS: ContactItem[] = [
     lastContactAt: Date.parse("2026-11-15T10:42:00+08:00"),
     lastContactText: "最近 10:42",
     phone: "+86 138-0013-8001",
-    note: "负责 0.1 桌面端交互体系与亮暗双模式视觉验收。",
+    note: "负责 0.1 桌面端交互体系与浅色 / 深色主题视觉验收。",
   },
   {
     id: "ct-2",
@@ -71,7 +71,7 @@ export const INITIAL_CONTACTS: ContactItem[] = [
     blocked: false,
     mailCount: 19,
     lastContactAt: Date.parse("2026-11-13T12:00:00+08:00"),
-    lastContactText: "最近 11月13日",
+    lastContactText: "最近 11 月 13 日",
   },
   {
     id: "ct-5",
@@ -105,7 +105,7 @@ export const INITIAL_CONTACTS: ContactItem[] = [
     blocked: false,
     mailCount: 14,
     lastContactAt: Date.parse("2026-11-11T12:00:00+08:00"),
-    lastContactText: "最近 11月11日",
+    lastContactText: "最近 11 月 11 日",
   },
   {
     id: "ct-7",
@@ -122,7 +122,7 @@ export const INITIAL_CONTACTS: ContactItem[] = [
     blocked: false,
     mailCount: 11,
     lastContactAt: Date.parse("2026-11-08T12:00:00+08:00"),
-    lastContactText: "最近 11月08日",
+    lastContactText: "最近 11 月 8 日",
   },
   {
     id: "ct-8",
@@ -139,7 +139,7 @@ export const INITIAL_CONTACTS: ContactItem[] = [
     blocked: false,
     mailCount: 9,
     lastContactAt: Date.parse("2026-11-05T12:00:00+08:00"),
-    lastContactText: "最近 11月05日",
+    lastContactText: "最近 11 月 5 日",
   },
 ];
 

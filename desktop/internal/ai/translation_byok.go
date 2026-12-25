@@ -45,7 +45,7 @@ func callByokTranslationStream(
 		return "", err
 	}
 	if truncated.Load() {
-		return "", markTruncated(errors.New("模型输出长度受限截断"))
+		return "", markTruncated(translationServiceFailure("译文过长已被截断"))
 	}
 	return reply, nil
 }

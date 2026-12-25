@@ -10,6 +10,19 @@ import (
 	"omnimail/internal/profilemgr"
 )
 
+func TestLibraryReplySkillCompatibility(t *testing.T) {
+	id, instruction := resolveSkillInstruction("", "", "/reply-with-library 核对报价")
+	if id != "reply-with-library" || !strings.Contains(instruction, "read_knowledge_file") || !strings.Contains(instruction, "ui_open_compose_prefill") {
+		t.Fatalf("资料库拟稿应先读取文件再打开写信窗口，实际为 %q", instruction)
+	}
+	for _, legacy := range []struct{ skill, text string }{{"reply-with-kb", "核对报价"}, {"", "/reply-with-kb 核对报价"}} {
+		gotID, gotInstruction := resolveSkillInstruction("", legacy.skill, legacy.text)
+		if gotID != id || gotInstruction != instruction {
+			t.Fatal("旧技能标识和旧命令应调用相同的资料库拟稿技能")
+		}
+	}
+}
+
 func TestAgentReferenceLookupAndSteering(t *testing.T) {
 	boot := &aiTestBootstrap{state: profilemgr.BootstrapState{DataDir: t.TempDir(), ActiveProfileID: "personal"}}
 	mgr := profilemgr.NewManager(boot, nil)

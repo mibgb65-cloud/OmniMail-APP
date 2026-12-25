@@ -60,7 +60,7 @@ func jmapConfigForProbe(sess *profilemgr.Session, req accounts.ConnectRequest) (
 	if cfg.Secret == "" {
 		if cfg.SessionURL != cur.JmapSessionURL || cfg.AuthMode != cur.AuthMode ||
 			cfg.Username != cur.Username || cfg.CertFingerprint != cur.CertFingerprint {
-			return cfg, apperr.New(apperr.CodeInvalidInput, "更改 JMAP 端点、用户名、证书或鉴权方式时，请重新填写凭据")
+			return cfg, apperr.New(apperr.CodeInvalidInput, "更改 JMAP 服务地址、用户名、证书或认证方式时，请重新填写凭据")
 		}
 		if sess.Vault != nil {
 			cfg.Secret, _ = sess.Vault.Get(accounts.VaultJMAPKey(req.ID))

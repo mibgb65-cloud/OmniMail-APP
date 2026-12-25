@@ -127,10 +127,10 @@ func resolveOutlookOAuthProbeWithContext(
 		if altErr == nil {
 			probe.OK = true
 			probe.ErrorCode = ""
-			probe.Summary = "四阶段协议探测全部通过"
+			probe.Summary = "收发件连接探测全部通过"
 			probe.Steps[3].OK = true
 			probe.Steps[3].Suggestion = ""
-			probe.Steps[3].Detail = "SMTP 发件通道认证通过（" + altHost + "）"
+			probe.Steps[3].Detail = "SMTP 发件验证通过（" + altHost + "）"
 			return probe, altHost, false
 		}
 		if probe.ErrorCode == apperr.CodeSMTPAuthDisabled || mailproto.IsOutlookSMTPAuthDisabled(altErr) {
@@ -154,19 +154,19 @@ func formatOutlookOAuthProbeFailure(
 		if done.IsMicrosoftConsumer() && !mailproto.IsOutlookConsumerEmail(email) {
 			suffix := ""
 			if detail != "" {
-				suffix = "（响应：" + detail + "）"
+				suffix = "（服务器返回：" + detail + "）"
 			}
-			return "检测到该微软个人账户的主登录别名为第三方邮箱（" + email + "）：微软允许读取其收件箱，但禁止使用非微软域名进行 SMTP 发信认证。请前往 account.live.com/names/manage 添加 @outlook.com 别名并设为主别名后重新授权" + suffix
+			return "该微软个人账号的主要别名是第三方邮箱（" + email + "），微软允许读取收件箱，但不支持使用非微软域名进行 SMTP 发信验证。请前往 account.live.com/names/manage 添加 @outlook.com 别名并设为主要别名，然后重新授权" + suffix + "。"
 		}
 	}
 	summary := probe.Summary
 	if len(probe.Steps) >= 3 && !probe.Steps[2].OK {
 		if detail := strings.TrimSpace(security.RedactSensitive(probe.Steps[2].Detail)); detail != "" && !strings.Contains(summary, detail) {
-			summary += "（响应：" + detail + "）"
+			summary += "（服务器返回：" + detail + "）"
 		}
 	}
 	if email != "" && !strings.Contains(summary, email) {
-		return "账号 " + email + "：" + summary
+		return "账户 " + email + "：" + summary
 	}
 	return summary
 }

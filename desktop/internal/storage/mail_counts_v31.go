@@ -28,6 +28,27 @@ func migrateMailCounts(db *sql.DB) error {
 		return err
 	}
 	defer tx.Rollback()
+	if err := ensureMailCountsSchema(tx); err != nil {
+		return err
+	}
+	if err := rebuildFolderCounts(tx); err != nil {
+		return err
+	}
+	if _, err = tx.Exec(`INSERT OR IGNORE INTO schema_migrations(version,applied_at) VALUES(?,?)`, mailCountsVersion, time.Now().UnixMilli()); err != nil {
+		return err
+	}
+	return tx.Commit()
+}
+
+func rebuildFolderCounts(tx *sql.Tx) error {
+	_, err := tx.Exec(`DELETE FROM mail_folder_counts;
+ INSERT INTO mail_folder_counts ` + folderCountSeed + `
+ ON CONFLICT(account_id,folder,is_unread,is_starred) DO UPDATE SET total=total+excluded.total`)
+	return err
+}
+
+// ensureMailCountsSchema 建齐计数表、HTML 修复队列及维护触发器，不重置现有计数。
+func ensureMailCountsSchema(tx *sql.Tx) error {
 	indexed, err := txHasAllColumns(tx, "attachments", "blob_sha256", "status")
 	if err != nil {
 		return err
@@ -46,19 +67,12 @@ func migrateMailCounts(db *sql.DB) error {
  CREATE TABLE IF NOT EXISTS pending_html_repairs (
    message_id TEXT PRIMARY KEY REFERENCES messages(id) ON DELETE CASCADE
  ) WITHOUT ROWID;
- DELETE FROM mail_folder_counts;
- INSERT INTO mail_folder_counts `+folderCountSeed+`
- ON CONFLICT(account_id,folder,is_unread,is_starred) DO UPDATE SET total=total+excluded.total;
  CREATE TRIGGER IF NOT EXISTS mail_count_insert AFTER INSERT ON messages
- BEGIN `+addFolderCount+` END;
+ BEGIN ` + addFolderCount + ` END;
  CREATE TRIGGER IF NOT EXISTS mail_count_delete AFTER DELETE ON messages
- BEGIN `+subtractFolderCount+` END;
+ BEGIN ` + subtractFolderCount + ` END;
  CREATE TRIGGER IF NOT EXISTS mail_count_update AFTER UPDATE OF account_id,folder,is_unread,is_starred ON messages
  WHEN (OLD.account_id,OLD.folder,OLD.is_unread,OLD.is_starred) IS NOT (NEW.account_id,NEW.folder,NEW.is_unread,NEW.is_starred)
- BEGIN `+subtractFolderCount+addFolderCount+` END;
- INSERT OR IGNORE INTO schema_migrations(version,applied_at) VALUES(?,?)`, mailCountsVersion, time.Now().UnixMilli())
-	if err != nil {
-		return err
-	}
-	return tx.Commit()
+ BEGIN ` + subtractFolderCount + addFolderCount + ` END;`)
+	return err
 }

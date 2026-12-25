@@ -32,7 +32,7 @@ func matchMessageAttachment(items []mailproto.ParsedAttachment, partID, contentI
 		return items[0], nil
 	}
 	if len(matches) > 1 {
-		return mailproto.ParsedAttachment{}, apperr.New(apperr.CodeInvalidInput, "邮件含多个同名附件且缺少部件标识，无法确认目标文件")
+		return mailproto.ParsedAttachment{}, apperr.New(apperr.CodeInvalidInput, "邮件含多个同名附件，无法确认目标文件")
 	}
-	return mailproto.ParsedAttachment{}, apperr.New(apperr.CodeNotFound, "邮件原始体中未找到匹配的附件内容")
+	return mailproto.ParsedAttachment{}, apperr.New(apperr.CodeNotFound, "原邮件中未找到匹配的附件")
 }

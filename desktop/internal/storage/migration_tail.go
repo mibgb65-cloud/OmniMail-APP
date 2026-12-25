@@ -3,6 +3,9 @@ package storage
 import "database/sql"
 
 func runTailMigrations(db *sql.DB) error {
+	if err := alignOmniPreviewVersions(db); err != nil {
+		return err
+	}
 	tailMigrations := []struct {
 		ver int
 		fn  func(*sql.DB) error
@@ -28,6 +31,18 @@ func runTailMigrations(db *sql.DB) error {
 		{contactSyncVersion, migrateContactSync},
 		{contactGroupsNormalizeVersion, migrateContactGroupsNormalize},
 		{contactAliasesIdentityVersion, migrateContactAliasesIdentity},
+		// 预览版 v37、v38 顺移到 v42、v43。v39 的提案外键依赖运行表，按依赖顺序建表。
+		{mailChatVersion, migrateMailChat},
+		{omniRunsVersion, migrateOmniRuns},
+		{omniAutomationVersion, migrateOmniAutomation},
+		{workflowVersion, migrateWorkflows},
+		{automationEditsVersion, migrateAutomationEdits},
+		{automationSchemaRepairVersion, migrateAutomationSchemaRepair},
+		{previewSchemaRepairVersion, migratePreviewSchemaRepair},
+		{folderCountRepairVersion, migrateFolderCountRepair},
+		{enterpriseSourceVersion, migrateEnterpriseSource},
+		{imapBodyRetriesVersion, migrateIMAPBodyRetries},
+		{senderGroupsVersion, migrateSenderGroups},
 	}
 	for _, m := range tailMigrations {
 		if !hasMigrationVersion(db, m.ver) {

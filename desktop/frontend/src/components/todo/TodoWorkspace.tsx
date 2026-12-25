@@ -101,7 +101,7 @@ function TaskList({ readOnly }: { readOnly: boolean }) {
   });
   return (
     <section
-      className="panel-card todo-workspace"
+      className="panel-card todo-workspace sheet-pane"
       inert={readOnly}
       aria-label={t("calendar.todoNav")}
     >

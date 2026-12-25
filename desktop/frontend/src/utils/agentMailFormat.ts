@@ -85,8 +85,8 @@ export function formatAgentMailTime(
     }).format(d);
     return `${monthStr}, ${hm}`;
   }
-  const md = `${d.getMonth() + 1} 月 ${d.getDate()} 日 ${hm}`;
-  return sameYear ? md : `${d.getFullYear()} 年 ${md}`;
+  const md = `${d.getMonth() + 1}月${d.getDate()}日 ${hm}`;
+  return sameYear ? md : `${d.getFullYear()}年${md}`;
 }
 
 export function formatAgentClockTime(ms: number, withSeconds = false): string {

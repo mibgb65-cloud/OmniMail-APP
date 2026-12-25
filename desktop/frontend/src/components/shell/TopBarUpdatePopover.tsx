@@ -129,6 +129,7 @@ export function TopBarUpdatePopover({
             {t("updater.popHighlightsTitle")}
           </div>
           <FadeScroll
+            surface="--bg-popover"
             className="tup-notes-scroll"
             style={{ maxHeight: layout.notesMaxHeight }}
           >

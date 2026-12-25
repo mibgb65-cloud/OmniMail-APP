@@ -42,7 +42,11 @@ func TestIMAPProbeDistinguishesGreetingAndAuthenticateRejection(t *testing.T) {
 			if !errors.As(err, &status) || status.Type != imap.StatusResponseTypeNo {
 				t.Fatalf("必须保留底层 IMAP NO 状态，实际：%v", err)
 			}
-			want := "[" + command + " / 直连] imap: NO User is authenticated but not connected."
+			stage := "登录验证"
+			if command == "GREETING" {
+				stage = "建立连接"
+			}
+			want := stage + " · 直连 · 身份已验证，但暂时无法连接邮箱"
 			if detail := imapProbeErrorDetail(err, cfg); detail != want {
 				t.Fatalf("诊断应区分失败阶段：%q", detail)
 			}

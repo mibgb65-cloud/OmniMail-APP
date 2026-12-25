@@ -20,10 +20,10 @@ var (
 
 func PrepareComposeContext(settings config.AppSettings, text string, consentConfirmed bool) (string, error) {
 	if !settings.AiEnabled {
-		return "", apperr.New(apperr.CodeAiDisabled, "AI 助手总开关未启用，请前往「设置 → AI 配置」开启")
+		return "", apperr.New(apperr.CodeAiDisabled, "AI 助手未启用，请前往“设置 → AI 助手”开启")
 	}
 	if rePrivateKeyPEM.MatchString(text) {
-		return "", apperr.New(apperr.CodeAiSensitiveBlocked, "草稿中包含私钥块，已按隐私规则拦截外发")
+		return "", apperr.New(apperr.CodeAiSensitiveBlocked, "检测到私钥内容，已阻止发送给 AI")
 	}
 	if settings.AiRequireConfirmEachTime && !consentConfirmed {
 		return "", apperr.New(apperr.CodeAiConsentRequired, "请确认允许将当前草稿片段发送给配置的模型润色")
@@ -46,6 +46,11 @@ func requiresPromptRedaction(provider, baseURL string) bool {
 	}
 	host := endpoint.Hostname()
 	return host != "localhost" && !net.ParseIP(host).IsLoopback()
+}
+
+// AgentAddresses 仅供本机分配当前任务的地址代号，与出站脱敏使用同一匹配规则。
+func AgentAddresses(s string) []string {
+	return reMailAddress.FindAllString(s, -1)
 }
 
 func RedactOutgoingPrompt(s string) string {

@@ -1,7 +1,7 @@
 export const workbuddy = {
-  providerName: "WorkBuddy Agent 邮箱",
+  providerName: "WorkBuddy 智能体邮箱",
   providerDomain: "workbuddy.cn",
-  addModalCardSub: "浏览器授权接入 · 智能体邮箱",
+  addModalCardSub: "浏览器授权连接 · 智能体邮箱",
   addModalCardBadge: "官方授权",
   connectHeading: "连接 WorkBuddy 邮箱",
   summaryPill: "浏览器授权",
@@ -9,7 +9,7 @@ export const workbuddy = {
   prepStep1: "请先在 WorkBuddy 开通智能体邮箱。",
   prepStep2: "在浏览器中登录 WorkBuddy 并授权。",
   prepStep3: "核对自动识别的邮箱地址，确认后连接。",
-  footerNote: "登录信息加密保存在当前空间，可在设置中解绑。",
+  footerNote: "登录信息加密保存在当前工作空间，可在设置中解绑。",
 
   authFieldLabel: "浏览器授权登录",
   authCardTitle: "腾讯 WorkBuddy 官方授权",
@@ -23,10 +23,10 @@ export const workbuddy = {
 
   notBoundTitle: "当前账号尚未开通智能体邮箱",
   notBoundDesc:
-    "请先在腾讯 WorkBuddy 客户端或官方页面开通并绑定智能体邮箱，随后点击「重新授权」同步状态。",
-  statusDeactivatedHint: "该智能体邮箱处于停用状态，历史邮件仍可正常查阅。",
+    "请先在 WorkBuddy 客户端或官网开通智能体邮箱，再点击“重新授权”。",
+  statusDeactivatedHint: "该智能体邮箱已停用，历史邮件仍可正常查看。",
   statusSuspendedHint:
-    "当前智能体邮箱状态为 {status}，请前往 WorkBuddy 官方管理页检查后再试。",
+    "当前状态为“{status}”，请前往 WorkBuddy 管理页查看后再试。",
 
   startAuthBtn: "前往浏览器授权",
   cancelAuthBtn: "取消授权",
@@ -34,31 +34,31 @@ export const workbuddy = {
 
   detectedEmailLabel: "已识别邮箱地址",
   detectedEmailPlaceholder: "授权后自动填入邮箱地址",
-  authVerifiedPill: "授权已核验",
+  authVerifiedPill: "授权已验证",
 
   accountNameLabel: "账户名称",
   accountNamePlaceholder: "输入邮箱显示名称",
   defaultAccountName: "WorkBuddy 智能体邮箱",
 
-  connectionModeLabel: "连接方式",
+  connectionModeLabel: "支持功能",
   connectionModeValue: "查看收发记录和下载附件",
 
   infoBannerTitle: "连接前将核对授权和邮箱地址",
   infoBannerDesc: "可在设置中解除绑定。",
   infoBannerReadyDesc: "已识别 {email}，连接后可查看收发记录。",
 
-  completeConnectBtn: "完成并接入",
-  connectingBtn: "正在接入…",
-  connectedBtn: "接入成功",
-  retryConnectBtn: "重试接入",
+  completeConnectBtn: "完成并连接",
+  connectingBtn: "正在连接…",
+  connectedBtn: "连接成功",
+  retryConnectBtn: "重试连接",
   errorCodeLabel: "错误码：{code}",
 
-  connectedToast: "已接入 WorkBuddy 邮箱 {email}",
+  connectedToast: "已连接 WorkBuddy 邮箱 {email}",
   disconnectedToast: "已解绑 WorkBuddy 邮箱 {email}",
 
   sidebarSectionTitle: "智能体邮箱",
   sidebarEntryAria: "{name}（WorkBuddy 智能体邮箱）",
-  settingsCardSub: "{email} · 浏览器官方授权",
+  settingsCardSub: "{email} · 官方浏览器授权",
   openViewBtn: "查看邮件",
   disconnectBtn: "解绑账户",
 
@@ -68,9 +68,9 @@ export const workbuddy = {
   clearSearchAria: "清空搜索关键词",
   refreshBtn: "刷新",
   refreshingBtn: "刷新中…",
-  dailyQuotaBadge: "今日配额 {remaining}/{limit}",
+  dailyQuotaBadge: "今日剩余配额 {remaining}/{limit}",
   quotaCompactBadge: "配额 {remaining}/{limit}",
-  lastRefreshedAt: "最近同步 {time}",
+  lastRefreshedAt: "上次同步 {time}",
   notRefreshedYet: "点击刷新同步最新邮件",
   listSubtitle: "{email} · {count} 封",
   listGroupSyncedAt: "最近邮件 · 同步于 {time}",
@@ -78,13 +78,13 @@ export const workbuddy = {
   toggleSearchTip: "搜索当前智能体邮箱",
   sourceTag: "WorkBuddy",
   fromWorkBuddySuffix: "来自 WorkBuddy",
-  singleThreadMeta: "1 封会话",
+  singleThreadMeta: "1 封邮件",
   copySenderBtn: "复制发件人",
   copiedSenderToast: "已复制发件人邮箱：{email}",
   refreshBodyBtn: "刷新正文",
   copyMailboxBtn: "复制邮箱地址",
   copiedMailboxToast: "已复制智能体邮箱地址：{email}",
-  replyViaRegularBtn: "用常规邮箱写信回复",
+  replyViaRegularBtn: "用普通邮箱写信回复",
   footerSyncedStatus: "WorkBuddy 邮箱 · 上次同步 {time}",
   footerIdleStatus: "WorkBuddy 智能体邮箱",
 
@@ -92,7 +92,7 @@ export const workbuddy = {
   loadMoreBtn: "加载更多",
   loadingMoreBtn: "正在加载…",
   emptyInboxTitle: "收件箱暂无邮件",
-  emptySentTitle: "暂无已发送记录",
+  emptySentTitle: "暂无已发送邮件",
   emptySearchTitle: "未找到匹配的邮件",
   emptyListDesc: "点击“刷新”检查新邮件。",
   selectMessageTitle: "选择一封邮件",
@@ -102,7 +102,7 @@ export const workbuddy = {
   ccLabel: "抄送",
   unreadDotAria: "未读邮件",
 
-  markReadBtn: "标记已读",
+  markReadBtn: "标为已读",
   alreadyReadLabel: "已读",
   downloadAttachmentBtn: "下载附件",
   attachmentsHeading: "附件（{count}）",
@@ -119,10 +119,10 @@ export const workbuddy = {
 
 export const workbuddyErrors = {
   ERR_WB_AUTH_REQUIRED: "WorkBuddy 登录状态已失效，请重新完成浏览器授权",
-  ERR_WB_AUTH_TIMEOUT: "等待浏览器授权超时，请重新点击授权按钮",
+  ERR_WB_AUTH_TIMEOUT: "等待浏览器授权超时，请重新发起授权",
   ERR_WB_NOT_BOUND: "当前 WorkBuddy 账号尚未开通智能体邮箱服务",
-  ERR_WB_SUSPENDED: "当前智能体邮箱账号受限或已被冻结",
-  ERR_WB_QUOTA_EXCEEDED: "今日智能体邮箱操作配额已用完",
+  ERR_WB_SUSPENDED: "当前智能体邮箱账户受限或已被冻结",
+  ERR_WB_QUOTA_EXCEEDED: "今日智能体邮箱配额已用完",
   ERR_WB_RATE_LIMITED: "请求过于频繁，请稍后再试",
   ERR_WB_ATTACHMENT_TOO_LARGE: "附件超过 25 MB，无法下载",
   ERR_WB_GATEWAY_FAILED: "连接 WorkBuddy 邮箱服务失败，请稍后重试",

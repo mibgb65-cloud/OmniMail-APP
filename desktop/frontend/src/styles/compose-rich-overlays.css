@@ -1,8 +1,8 @@
 /* 写信内嵌图缩放悬浮条与 AI 助写只读锁态样式 */
 .compose-rich-editor img.ProseMirror-selectednode {
-  outline: 2px solid var(--brand-accent);
+  outline: 1.5px solid color-mix(in srgb, var(--focus-stroke) 75%, transparent);
   outline-offset: 2px;
-  box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.16);
+  box-shadow: 0 0 0 2px var(--focus-ring);
 }
 
 .compose-img-action-bar {
@@ -15,9 +15,8 @@
   gap: 3px;
   padding: 3px 5px;
   border-radius: var(--corner-8);
-  background: var(--bg-card);
-  border: 1px solid var(--border-default);
-  box-shadow: var(--shadow-card);
+  background: var(--bg-popover);
+  box-shadow: var(--shadow-float-soft);
 }
 
 .compose-img-size-btn,
@@ -55,8 +54,8 @@
 }
 
 .compose-img-del-btn:hover {
-  background: var(--status-danger);
-  color: #ffffff;
+  background: var(--status-danger-bg);
+  color: var(--status-danger);
 }
 
 .compose-rich-wrap.is-readonly {
@@ -89,11 +88,7 @@
 }
 
 .cia-footer-lock-hint {
-  font-size: 11.5px;
+  font-size: var(--ui-text-sm);
   font-weight: 500;
-  color: var(--brand-ai);
-}
-
-.kbd.is-muted {
-  opacity: 0.48;
+  color: var(--text-secondary);
 }

@@ -95,7 +95,11 @@ export function SyncStatusPopover({
       )}
 
       {issueCount > 0 && (
-        <FadeScroll className="ssp-card-list" style={{ maxHeight: 332 }}>
+        <FadeScroll
+          surface="--bg-popover"
+          className="ssp-card-list"
+          style={{ maxHeight: 332 }}
+        >
           {issueAccounts.map((acc) => (
             <SyncIssueAccountCard
               key={acc.id}
@@ -107,7 +111,11 @@ export function SyncStatusPopover({
       )}
 
       {jmapAccounts.length > 0 && (
-        <FadeScroll className="ssp-card-list" style={{ maxHeight: 160 }}>
+        <FadeScroll
+          surface="--bg-popover"
+          className="ssp-card-list"
+          style={{ maxHeight: 160 }}
+        >
           {jmapAccounts.map((account) => (
             <JmapSyncAccountRow key={account.id} account={account} showName />
           ))}

@@ -2,8 +2,10 @@ import { memo, useLayoutEffect, useMemo, useRef, type MouseEvent } from "react";
 import type { AppContextValue } from "../../state/AppContext";
 import type { MailItem } from "../../types/mail";
 import { MailCard } from "./MailCard";
+import { SenderGroupRow } from "./sender-groups/SenderGroupRow";
 
 interface MailActions {
+  openGroup: (mail: MailItem) => void;
   openMail: (id: string) => void;
   toggleChecked: (id: string) => void;
   toggleStar: (ids: string[]) => void;
@@ -23,6 +25,16 @@ interface RowProps {
 
 const MailRow = memo(function MailRow({ actions, ...props }: RowProps) {
   const { mail } = props;
+  if (mail.senderGroup)
+    return (
+      <SenderGroupRow
+        mail={mail}
+        selected={props.selected}
+        compact={props.compact}
+        onOpen={() => actions.openGroup(mail)}
+        onMenu={(event) => actions.onContextMenu(mail, event)}
+      />
+    );
   return (
     <MailCard
       {...props}
@@ -43,6 +55,7 @@ function useRowActions(actions: MailActions) {
   return useMemo<MailActions>(
     () => ({
       openMail: (id) => latest.current.openMail(id),
+      openGroup: (mail) => latest.current.openGroup(mail),
       toggleChecked: (id) => latest.current.toggleChecked(id),
       toggleStar: (ids) => latest.current.toggleStar(ids),
       onContextMenu: (mail, event) => latest.current.onContextMenu(mail, event),
@@ -77,6 +90,7 @@ export function MailRows({
     toggleStar,
   } = mailStore;
   const actions = useRowActions({
+    openGroup: mailStore.senderGroups?.open,
     openMail: (id) => {
       onRead?.();
       openMail(id);

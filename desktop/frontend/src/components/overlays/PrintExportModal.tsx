@@ -42,6 +42,7 @@ export function PrintExportModal({ mailId }: { mailId: string }) {
 
   return (
     <ModalShell
+      cardClassName="modal-flat-sections"
       heading={t("overlays.printHeading")}
       subtitle={
         mail?.subject
@@ -73,17 +74,17 @@ export function PrintExportModal({ mailId }: { mailId: string }) {
       }
     >
       <div className="settings-card">
-        <div className="row" style={{ gap: 8 }}>
+        <div className="segmented">
           <Button
-            variant={format === "eml" ? "default" : "secondary"}
-            size="sm"
+            variant="plain"
+            aria-pressed={format === "eml"}
             onClick={() => setFormat("eml")}
           >
             {t("overlays.printFormatEmlBtn")}
           </Button>
           <Button
-            variant={format === "pdf" ? "default" : "secondary"}
-            size="sm"
+            variant="plain"
+            aria-pressed={format === "pdf"}
             onClick={() => setFormat("pdf")}
           >
             {t("overlays.printFormatPdfBtn")}

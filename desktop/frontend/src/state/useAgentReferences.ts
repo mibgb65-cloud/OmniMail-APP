@@ -35,8 +35,25 @@ export function useAgentReferences({
     bySession: Record<string, ReferenceOption[]>;
   }>({ owner, bySession: {} });
   const [focus, setFocus] = useState(0);
+  const [handoff, setHandoff] = useState<{
+    owner: string;
+    question: string;
+    source: ReferenceOption;
+    id: string;
+  }>();
+  const [detached, setDetached] = useState("");
+  const detachedKey = JSON.stringify([owner, key]);
+  const transfer = (question: string, source: ReferenceOption) => {
+    if (locked) return;
+    setHandoff({ owner, question, source, id: crypto.randomUUID() });
+    open();
+  };
+  const detach = () => setDetached(detachedKey);
+  const excluded = detached === detachedKey;
   if (state.owner !== owner) setState({ owner, bySession: {} });
   const selected = state.owner === owner ? (state.bySession[key] ?? []) : [];
+  if (handoff && handoff.owner !== owner) setHandoff(undefined);
+
   if (state.owner === owner && session && state.bySession[initial]?.length) {
     const next = {
       ...state.bySession,
@@ -53,6 +70,7 @@ export function useAgentReferences({
     });
   const add = (item: ReferenceOption, activate = false) => {
     if (locked) return false;
+    setDetached("");
     if (
       selected.length >= 64 &&
       !selected.some((x) => referenceKey(x) === referenceKey(item))
@@ -71,10 +89,12 @@ export function useAgentReferences({
     }
     return true;
   };
-  const remove = (item: ReferenceOption) =>
+  const remove = (item: ReferenceOption) => {
+    if (engine === "omni" && selected.length === 1) detach();
     change((items) =>
       items.filter((x) => referenceKey(x) !== referenceKey(item)),
     );
+  };
   // 首次提交确认时，临时引用可能已迁入新建的会话。按本次提交的对象清理，保留随后新增的引用。
   const consume = () => {
     if (!selected.length) return;
@@ -90,5 +110,25 @@ export function useAgentReferences({
     });
   };
   const target = () => referenceSnapshot(snapshot(), selected);
-  return { selected, add, remove, consume, target, focus };
+  const takeHandoff = () => {
+    if (handoff?.owner !== owner || engine !== "omni") return;
+    const accepted = add(handoff.source);
+    if (accepted) setFocus((n) => n + 1);
+    setHandoff(undefined);
+    return accepted;
+  };
+  return {
+    selected,
+    add,
+    remove,
+    consume,
+    target,
+    focus,
+    handoff,
+    transfer,
+    takeHandoff,
+    detach,
+    excluded,
+    follow: () => setDetached(""),
+  };
 }

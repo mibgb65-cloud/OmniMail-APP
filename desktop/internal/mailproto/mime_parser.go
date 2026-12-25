@@ -40,6 +40,7 @@ type ParsedEmail struct {
 	Sender               EmailAddress
 	ReplyTo, To, Cc, Bcc []EmailAddress
 	SentAt               time.Time
+	ReceivedAt           time.Time
 	RawHeaders           string
 	BodyText             string
 	BodyHTML             string

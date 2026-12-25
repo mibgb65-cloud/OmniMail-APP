@@ -12,7 +12,7 @@
   position: absolute;
   inset: 0;
   background: var(--drawer-scrim);
-  border-radius: 14px;
+  border-radius: var(--radius-sheet);
 }
 
 .left-nav-drawer {
@@ -22,11 +22,13 @@
   left: 0;
   width: 228px;
   min-width: 228px;
-  padding: 10px;
+  padding: var(--sidebar-padding-inline);
   gap: 8px;
   justify-content: space-between;
-  border-radius: 14px;
-  border-color: var(--border-strong);
+  border-radius: var(--radius-sheet);
+  --sidebar-padding-inline: 10px;
+  background: var(--bg-popover) var(--bg-shell-mist);
+  border: 0;
   box-shadow: var(--shadow-drawer);
 }
 
@@ -37,7 +39,7 @@
   right: 0;
   width: 320px;
   min-width: 320px;
-  border-radius: 14px;
+  border-radius: var(--radius-sheet);
   background: var(--bg-ai-surface);
   border-color: var(--border-ai);
   box-shadow: var(--shadow-drawer);

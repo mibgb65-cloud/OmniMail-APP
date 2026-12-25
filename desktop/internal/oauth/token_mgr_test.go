@@ -27,7 +27,7 @@ func TestOutlookScopeValidationAndProviderSpecificMessages(t *testing.T) {
 		"scope": "openid profile email offline_access",
 	})
 	msgImap := validateExchangedToken("outlook", onlyOpenID, "")
-	if !strings.Contains(msgImap, "IMAP.AccessAsUser.All") || strings.Contains(msgImap, "Gmail") {
+	if !strings.Contains(msgImap, "Outlook / Microsoft 365 邮件访问权限") || strings.Contains(msgImap, "Gmail") {
 		t.Fatalf("缺少 IMAP 权限时提示异常（严禁误报 Gmail）: %q", msgImap)
 	}
 
@@ -35,7 +35,7 @@ func TestOutlookScopeValidationAndProviderSpecificMessages(t *testing.T) {
 		"scope": OutlookScopeIMAP + " offline_access openid",
 	})
 	msgSmtp := validateExchangedToken("outlook", noSmtp, "")
-	if !strings.Contains(msgSmtp, "SMTP.Send") || strings.Contains(msgSmtp, "Gmail") {
+	if !strings.Contains(msgSmtp, "Outlook / Microsoft 365 发件权限") || strings.Contains(msgSmtp, "Gmail") {
 		t.Fatalf("缺少 SMTP.Send 权限时提示异常: %q", msgSmtp)
 	}
 

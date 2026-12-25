@@ -47,7 +47,7 @@ export function LabelManageRow({
 
   if (isEditing) {
     return (
-      <div className="provider-card lmm-edit-row">
+      <div className="modal-label-row lmm-edit-row">
         <Input
           style={{ flex: 1, height: 32 }}
           maxLength={LABEL_NAME_MAX_LEN}
@@ -84,7 +84,7 @@ export function LabelManageRow({
   }
 
   return (
-    <div className="provider-card" style={{ padding: "8px 12px" }}>
+    <div className="modal-label-row">
       {hasMailTarget ? (
         <Checkbox
           checked={tri === "checked"}

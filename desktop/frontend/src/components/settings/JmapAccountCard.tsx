@@ -25,8 +25,8 @@ export function JmapAccountCard({ account }: { account: EmailAccount }) {
   }
   return (
     <section className="settings-card jmap-account-card">
-      <div className="settings-row">
-        <strong className="settings-section-title">{t("jmap.title")}</strong>
+      <div className="settings-row settings-section-head">
+        <h3 className="settings-section-title">{t("jmap.title")}</h3>
         <Button
           variant="secondary"
           size="sm"

@@ -21,6 +21,7 @@ export function useAgentRuntime(params: {
   setMailViewMode: (mode: ChatViewMode) => void;
 }) {
   const { workspace, mailStore, composeStore, toastStore, aiStore } = params;
+  const locked = Boolean(workspace.activeProfile?.locked);
   const mcpStore = useMcpStore({
     activeProfileId: workspace.activeProfileId,
     applySettingsFromBackend: workspace.applySettingsFromBackend,
@@ -47,7 +48,7 @@ export function useAgentRuntime(params: {
   const windowSource = useWindowSource(
     workspace.activeProfileId,
     screen,
-    !!workspace.activeProfile?.locked,
+    locked,
   );
   const getTarget = () => {
     const draft = composeStore.draft;
@@ -67,8 +68,9 @@ export function useAgentRuntime(params: {
     };
   };
   const agentStore = useAgentStore({
-    aiOpen: aiStore.aiOpen,
-    activeProfileId: workspace.activeProfileId,
+    aiOpen: aiStore.aiOpen && !locked,
+    // 重新解锁同一工作空间时也要重新读取进度，避免沿用锁定前的临时正文。
+    activeProfileId: locked ? "" : workspace.activeProfileId,
     settings: workspace.settings,
     applySettingsFromBackend: workspace.applySettingsFromBackend,
     pushToast: toastStore.pushToast,
@@ -78,7 +80,7 @@ export function useAgentRuntime(params: {
     profile: workspace.activeProfileId,
     engine: agentStore.activeEngine,
     session: agentStore.activeSessionId,
-    locked: !!workspace.activeProfile?.locked,
+    locked,
     snapshot: getTarget,
     open: () => aiStore.setAiOpen(true),
     onLimit: (title) => toastStore.pushToast({ tone: "warning", title }),

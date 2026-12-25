@@ -2,7 +2,6 @@ package ai
 
 import (
 	"encoding/json"
-	"errors"
 	"strconv"
 	"strings"
 )
@@ -68,7 +67,7 @@ func parseTranslationBatch(raw string, count int) (string, []string, error) {
 		Source   string   `json:"source"`
 		Segments []string `json:"segments"`
 	}
-	invalid := markSplittable(errors.New("翻译引擎返回的片段不完整，请重试；原文未更改"))
+	invalid := markSplittable(translationServiceFailure("翻译服务返回的片段不完整，原文未更改"))
 	start, end := strings.IndexByte(raw, '{'), strings.LastIndexByte(raw, '}')
 	if count <= 0 || start < 0 || end < start || end-start > maxBatchJSONBytes ||
 		json.Unmarshal([]byte(raw[start:end+1]), &result) != nil || len(result.Segments) != count {

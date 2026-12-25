@@ -11,10 +11,10 @@ import { buildBrowserReplyDraft } from "../src/state/composeDraftHelpers";
 import type { MailItem } from "../src/types/mail";
 import type { ComposeDraftState } from "../src/types/settings";
 
-const mockSend = vi.fn();
-const mockOpenReply = vi.fn();
-let quickText = "";
-let rerender: (() => void) | null = null;
+const [mockSend, mockOpenReply] = [vi.fn(), vi.fn()];
+let [quickText, rerender]: [string, (() => void) | null] = ["", null];
+let root: Root;
+const origRO = globalThis.ResizeObserver;
 
 vi.mock("../src/state/AppContext", () => ({
   useApp: () => ({
@@ -34,9 +34,6 @@ vi.mock("../src/state/AppContext", () => ({
     requestAiAction: vi.fn(),
   }),
 }));
-
-let root: Root;
-const origRO = globalThis.ResizeObserver;
 
 const makeMail = (over: Partial<MailItem> = {}): MailItem => ({
   ...INBOX_PRIMARY_MAILS[0]!,
@@ -67,10 +64,9 @@ const makeDraft = (to: string[]): ComposeDraftState => ({
 });
 
 function setField(el: HTMLInputElement | HTMLTextAreaElement, value: string) {
-  const proto =
-    el instanceof HTMLTextAreaElement
-      ? HTMLTextAreaElement.prototype
-      : HTMLInputElement.prototype;
+  const proto = (
+    el instanceof HTMLTextAreaElement ? HTMLTextAreaElement : HTMLInputElement
+  ).prototype;
   Object.getOwnPropertyDescriptor(proto, "value")?.set?.call(el, value);
   el.dispatchEvent(new Event("input", { bubbles: true }));
 }
@@ -79,6 +75,14 @@ const findBtn = (label: string) =>
   Array.from(document.querySelectorAll("button")).find((b) =>
     b.textContent?.includes(label),
   )!;
+
+const clickBtn = (label: string) => act(async () => findBtn(label).click());
+const setTextarea = (value: string) =>
+  act(async () => setField(document.querySelector("textarea")!, value));
+const mountBox = async (mail: MailItem) => {
+  rerender = () => root.render(<QuickReplyBox mail={mail} />);
+  await act(async () => rerender!());
+};
 
 beforeEach(() => {
   setCurrentLanguage("zh-CN");
@@ -125,73 +129,69 @@ describe("Issue #121 快速回复与完整回复收件人校验", () => {
       composeRecipientOrCalendarIssue(makeDraft(["alice@corp.com"])),
     ).toBeUndefined();
   });
-
-  it("QuickReplyBox 展示 Reply-To 并按该目标地址发送", async () => {
-    const mail = makeMail({
-      senderEmail: "noreply@corp.com",
-      replyTo: "Support <support@corp.com>",
-    });
-    rerender = () => root.render(<QuickReplyBox mail={mail} />);
-    await act(async () => rerender!());
-
+  it("QuickReplyBox 默认折叠为按钮，展开后展示 Reply-To 并按该目标地址发送", async () => {
+    await mountBox(
+      makeMail({
+        senderEmail: "noreply@corp.com",
+        replyTo: "Support <support@corp.com>",
+      }),
+    );
+    expect(document.querySelector("textarea")).toBeNull();
+    await clickBtn("快速回复");
     const bar = document.querySelector("[data-quick-reply-target='valid']");
     expect(bar?.textContent).toContain("Support <support@corp.com>");
-    expect(bar?.textContent).toContain("Reply-To");
-    const ta = document.querySelector<HTMLTextAreaElement>("textarea")!;
-    await act(async () => setField(ta, "收到，马上处理"));
-    await act(async () => findBtn("发送").click());
+    expect(bar?.textContent).toContain("指定回复地址");
+    await setTextarea("收到，马上处理");
+    await clickBtn("发送");
     expect(mockSend).toHaveBeenCalledWith(
       expect.objectContaining({
         to: ["Support <support@corp.com>"],
         body: "收到，马上处理",
       }),
     );
+    expect(document.querySelector("textarea")).toBeNull();
   });
 
   it("无效地址时内联告警并阻断提交，支持行内修正、完整回复保留正文与英文文案", async () => {
     const badMail = makeMail({ senderEmail: "", rawHeaders: "Reply-To: bad" });
-    rerender = () => root.render(<QuickReplyBox mail={badMail} />);
-    await act(async () => rerender!());
-
+    await mountBox(badMail);
+    await clickBtn("快速回复");
     const sel = "[data-quick-reply-target='invalid']";
     expect(document.querySelector(sel)?.textContent).toContain(
       "原邮件缺少有效回复地址",
     );
-    const ta = document.querySelector<HTMLTextAreaElement>("textarea")!;
-    await act(async () => setField(ta, "已写好的回复草稿"));
+    await setTextarea("已写好的回复草稿");
     expect(findBtn("发送").disabled).toBe(true);
-
-    await act(async () => findBtn("完整回复").click());
+    await clickBtn("完整回复");
     expect(mockOpenReply).toHaveBeenCalledWith(
       badMail,
       "reply",
       INITIAL_SETTINGS.lockReplyToOriginalAccount,
       { body: "已写好的回复草稿", prefillTo: undefined },
     );
-
-    await act(async () => setField(ta, "修正地址后发送"));
-    await act(async () => findBtn("填写收件人").click());
+    await clickBtn("快速回复");
+    await setTextarea("修正地址后发送");
+    await clickBtn("填写收件人");
     const input = document.querySelector<HTMLInputElement>("input")!;
     await act(async () => setField(input, "bad-email"));
-    await act(async () => findBtn("确定").click());
+    await clickBtn("确定");
     expect(
       document.querySelector(".quick-reply-target-error")?.textContent,
     ).toContain("bad-email");
     expect(mockSend).not.toHaveBeenCalled();
-
     await act(async () => setField(input, "fixed@corp.com"));
-    await act(async () => findBtn("确定").click());
+    await clickBtn("确定");
     expect(findBtn("发送").disabled).toBe(false);
-    await act(async () => findBtn("发送").click());
+    await clickBtn("发送");
     expect(mockSend).toHaveBeenCalledWith(
       expect.objectContaining({
         to: ["fixed@corp.com"],
         body: "修正地址后发送",
       }),
     );
-
     setCurrentLanguage("en-US");
     await act(async () => rerender!());
+    await clickBtn("Quick reply");
     expect(document.querySelector(sel)?.textContent).toContain(
       "No valid reply address",
     );

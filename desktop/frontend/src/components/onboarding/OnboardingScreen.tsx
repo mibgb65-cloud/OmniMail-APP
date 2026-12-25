@@ -1,42 +1,89 @@
-import { Button } from "../ui/button";
-import { useEffect, useRef, useState } from "react";
+import { Activity, useEffect, useRef, useState } from "react";
 import { useI18n } from "../../i18n";
 import { useApp } from "../../state/AppContext";
-import { formatVersionTag } from "../../utils/updateFormat";
-import { BrandLogo } from "../common/BrandLogo";
 import { Checkbox } from "../common/Checkbox";
 import { Icon } from "../common/Icon";
-import { FadeScroll } from "../common/scroll-fade/FadeScroll";
+import {
+  Features,
+  SetupIntro,
+  SetupPanel,
+  SetupProgress,
+  type Step,
+} from "./setup/SetupLayout";
+import { MailStep } from "./setup/MailStep";
+import { AiStep } from "./setup/AiStep";
+import { useManualImapController } from "./useManualImapController";
 import {
   WindowControls,
   handleDragRegionDoubleClick,
 } from "../shell/WindowControls";
-import { OnboardingHero } from "./OnboardingHero";
-import { OnboardingInitCard } from "./OnboardingInitCard";
+import { Button } from "../ui/button";
+import { OnboardingAppearancePicker } from "./OnboardingAppearancePicker";
 
 export function OnboardingScreen() {
-  const { workspace, desktopBridge, toastStore, updateStore } = useApp();
+  const { workspace, desktopBridge, toastStore } = useApp();
   const { t } = useI18n();
+  const [step, setStep] = useState<Step>(1);
+  const [visitedAi, setVisitedAi] = useState(false);
+  const manual = useManualImapController();
+  const finish = () => workspace.setScreen("mail");
+  const showAi = () => {
+    setVisitedAi(true);
+    setStep(3);
+  };
   const [agreedLegal, setAgreedLegal] = useState(false);
-  const [legalAttention, setLegalAttention] = useState(false);
-  const attentionTimerRef = useRef<number | null>(null);
+  const [legalError, setLegalError] = useState(false);
+  const [legalShaking, setLegalShaking] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const legalRowRef = useRef<HTMLDivElement>(null);
+  const shakeTimerRef = useRef<number | null>(null);
 
-  useEffect(
-    () => () => {
-      if (attentionTimerRef.current !== null)
-        window.clearTimeout(attentionTimerRef.current);
-    },
-    [],
-  );
+  useEffect(() => {
+    return () => {
+      if (shakeTimerRef.current !== null) clearTimeout(shakeTimerRef.current);
+    };
+  }, []);
 
   const dataDir = desktopBridge.storage.dataDir;
-  const curVersion = formatVersionTag(updateStore.buildInfo.version);
+  const markLegalAgreed = () => {
+    setAgreedLegal(true);
+    setLegalError(false);
+    setLegalShaking(false);
+  };
   const openDoc = (doc: "terms" | "privacy") =>
-    workspace.setOverlay({ type: "legal-doc", doc });
+    workspace.setOverlay({
+      type: "legal-doc",
+      doc,
+      onAgree: agreedLegal ? undefined : markLegalAgreed,
+    });
 
-  const commitAndRun = async (nextAction: () => void) => {
+  const nudgeLegalConsent = () => {
+    setLegalError(true);
+    setLegalShaking(false);
+    window.requestAnimationFrame(() => {
+      setLegalShaking(true);
+      legalRowRef.current
+        ?.querySelector<HTMLElement>('[role="checkbox"]')
+        ?.focus();
+    });
+    if (shakeTimerRef.current !== null)
+      window.clearTimeout(shakeTimerRef.current);
+    shakeTimerRef.current = window.setTimeout(
+      () => setLegalShaking(false),
+      280,
+    );
+  };
+
+  const requireLegalAndCommit = async (nextAction: () => void) => {
+    if (submitting) return;
+    if (!agreedLegal) {
+      nudgeLegalConsent();
+      return;
+    }
+    setSubmitting(true);
     try {
-      await desktopBridge.completeInitialSetup(dataDir);
+      if (!desktopBridge.storage.initialized)
+        await desktopBridge.completeInitialSetup(dataDir);
       nextAction();
     } catch (err) {
       toastStore.pushToast({
@@ -47,137 +94,104 @@ export function OnboardingScreen() {
             ? err.message
             : t("onboarding.checkDirPermFallback"),
       });
+    } finally {
+      setSubmitting(false);
     }
-  };
-
-  const handleDirectEnter = () => {
-    if (!agreedLegal) {
-      setLegalAttention(false);
-      window.requestAnimationFrame(() => setLegalAttention(true));
-      if (attentionTimerRef.current !== null)
-        window.clearTimeout(attentionTimerRef.current);
-      attentionTimerRef.current = window.setTimeout(
-        () => setLegalAttention(false),
-        260,
-      );
-      toastStore.pushToast({
-        tone: "warning",
-        title: t("onboarding.agreeLegalRequiredToast"),
-      });
-      return;
-    }
-    void commitAndRun(() => workspace.setScreen("mail"));
   };
 
   return (
-    <FadeScroll
-      className="onboarding-page"
-      surface="--bg-canvas"
-      label={t("onboarding.pageScrollLabel")}
-    >
-      <div
-        className="row-between window-drag-region"
+    <div className="onboarding-page">
+      <header
+        className="onboarding-topbar window-drag-region"
         onDoubleClick={handleDragRegionDoubleClick}
       >
-        <div className="row" style={{ gap: 10 }}>
-          <BrandLogo size={32} showWordmark={false} />
-          <div>
-            <div className="onboarding-brand-name">OmniMail</div>
-            <div className="text-xs text-muted">
-              {t("onboarding.brandTagline")}
-            </div>
-          </div>
-        </div>
-        <div className="row">
-          <Button variant="ghost" size="sm" onClick={handleDirectEnter}>
-            {t("onboarding.saveAndEnter")}
-          </Button>
-          <WindowControls />
-        </div>
-      </div>
+        <div className="onboarding-topbar-spacer" />
+        <WindowControls />
+      </header>
 
-      <div className="onboarding-grid">
-        <OnboardingHero />
-
-        <div className="onboarding-card">
-          <div>
-            <h2 className="onboarding-card-heading">
-              {t("onboarding.setupHeading")}
-            </h2>
-            <p className="text-muted onboarding-card-desc">
-              {t("onboarding.setupDesc")}
-            </p>
-          </div>
-
-          <OnboardingInitCard dataDir={dataDir} />
-
-          <div
-            className={`settings-card onboarding-legal-box${legalAttention ? " is-attention onboarding-legal-attention" : ""}`}
-            style={{ padding: "10px 12px" }}
-          >
-            <Checkbox
-              checked={agreedLegal}
-              onChange={(next) => {
-                setAgreedLegal(next);
-                if (next) setLegalAttention(false);
-              }}
-              ariaLabel={t("onboarding.agreeLegalAria")}
-            >
-              {t("onboarding.readAndAgreePrefix")}
-              <Button
-                variant="plain"
-                className="onboarding-legal-link"
-                onClick={() => openDoc("terms")}
-              >
-                {t("onboarding.termsLink")}
-              </Button>
-              {t("onboarding.legalAndConj")}
-              <Button
-                variant="plain"
-                className="onboarding-legal-link"
-                onClick={() => openDoc("privacy")}
-              >
-                {t("onboarding.privacyLink")}
-              </Button>
-            </Checkbox>
-          </div>
-
-          <Button
-            style={{ height: 42, fontSize: 14 }}
-            disabled={!agreedLegal}
-            onClick={() =>
-              void commitAndRun(() =>
-                workspace.setOverlay({ type: "add-account" }),
-              )
-            }
-          >
-            <Icon name="plus" size={16} />
-            {t("onboarding.addFirstMailboxBtn")}
-          </Button>
-
-          <div className="row-between onboarding-card-footer">
-            <Button
-              variant="ghost"
-              size="sm"
-              disabled={!agreedLegal}
-              onClick={() =>
-                void commitAndRun(() =>
-                  workspace.setOverlay({ type: "manual-imap" }),
-                )
+      <SetupProgress step={step} />
+      <main className="onboarding-stage">
+        {step === 1 && (
+          <>
+            <SetupIntro title={t("onboarding.setupHeading")}>
+              <Features />
+            </SetupIntro>
+            <SetupPanel
+              step={1}
+              title={t("onboarding.prefsTitle")}
+              secondary={
+                <Button
+                  variant="ghost"
+                  disabled={submitting}
+                  onClick={() => void requireLegalAndCommit(finish)}
+                >
+                  {t("onboarding.skipForNowBtn")}
+                </Button>
+              }
+              action={
+                <Button
+                  disabled={submitting}
+                  onClick={() => void requireLegalAndCommit(() => setStep(2))}
+                >
+                  {t("onboarding.nextStep")}
+                  <Icon name="arrowRight" size={15} />
+                </Button>
               }
             >
-              {t("onboarding.manualImapDirectBtn")}
-            </Button>
-            <span className="text-xs text-muted onboarding-version-badge">
-              {t("onboarding.versionEncryptedBadge", { version: curVersion })}
-            </span>
-          </div>
-        </div>
-      </div>
-
-      <div className="text-xs text-muted" style={{ textAlign: "center" }}>
-        {t("onboarding.bottomFootnote")}
-      </div>
-    </FadeScroll>
+              <OnboardingAppearancePicker />
+              <div
+                ref={legalRowRef}
+                className={`onboarding-legal-row${legalError ? " is-error" : ""}${legalShaking ? " is-shaking" : ""}`}
+              >
+                <Checkbox
+                  checked={agreedLegal}
+                  onChange={(next) =>
+                    next ? markLegalAgreed() : setAgreedLegal(false)
+                  }
+                  ariaLabel={t("onboarding.agreeLegalAria")}
+                >
+                  <span className="onboarding-legal-text">
+                    {t("onboarding.readAndAgreePrefix")}
+                    <Button
+                      variant="plain"
+                      className="onboarding-legal-link"
+                      onClick={() => openDoc("terms")}
+                    >
+                      {t("onboarding.termsLink")}
+                    </Button>
+                    {t("onboarding.legalAndConj")}
+                    <Button
+                      variant="plain"
+                      className="onboarding-legal-link"
+                      onClick={() => openDoc("privacy")}
+                    >
+                      {t("onboarding.privacyLink")}
+                    </Button>
+                  </span>
+                </Checkbox>
+                {legalError && (
+                  <div className="onboarding-legal-error" role="alert">
+                    <Icon name="alertCircle" size={14} />
+                    <span>{t("onboarding.agreeLegalRequiredToast")}</span>
+                  </div>
+                )}
+              </div>
+            </SetupPanel>
+          </>
+        )}
+        {step === 2 && (
+          <MailStep manual={manual} onBack={() => setStep(1)} onNext={showAi} />
+        )}
+        {visitedAi && (
+          <Activity mode={step === 3 ? "visible" : "hidden"}>
+            <AiStep
+              key={workspace.activeProfileId}
+              onBack={() => setStep(2)}
+              onFinish={finish}
+            />
+          </Activity>
+        )}
+      </main>
+    </div>
   );
 }

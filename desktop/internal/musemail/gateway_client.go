@@ -65,7 +65,7 @@ func (c *LiveConnector) Connect(ctx context.Context, cookieHeader string) (Gatew
 	}
 	u, err := url.Parse(gwBase)
 	if err != nil {
-		return nil, errStageGatewayFailed(stageWSDial, "网关地址配置异常")
+		return nil, errStageGatewayFailed(stageWSDial, "连接地址配置异常")
 	}
 	q := u.Query()
 	q.Set("vm_id", tokens.VMID)
@@ -91,7 +91,7 @@ func (c *LiveConnector) Connect(ctx context.Context, cookieHeader string) (Gatew
 			if resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusForbidden {
 				return nil, errStageAuthExpired(stageWSDial, resp.StatusCode)
 			}
-			return nil, errStageGatewayFailed(stageWSDial, fmt.Sprintf("Muse 网关握手建连失败（HTTP %d）", resp.StatusCode))
+			return nil, errStageGatewayFailed(stageWSDial, fmt.Sprintf("连接 Muse 邮件服务失败（HTTP %d）", resp.StatusCode))
 		}
 		return nil, classifyStageNetErr(stageWSDial, err)
 	}
@@ -119,7 +119,7 @@ func performNoiseXXInitiator(ctx context.Context, ws *websocket.Conn) (*noise.Ci
 	cs := newNoiseCipherSuite()
 	staticKP, err := cs.GenerateKeypair(rand.Reader)
 	if err != nil {
-		return nil, nil, errStageGatewayFailed(stageNoiseXX, "生成网关握手密钥失败")
+		return nil, nil, errStageGatewayFailed(stageNoiseXX, "安全连接初始化失败")
 	}
 	hs, err := noise.NewHandshakeState(noise.Config{
 		CipherSuite:   cs,
@@ -129,11 +129,11 @@ func performNoiseXXInitiator(ctx context.Context, ws *websocket.Conn) (*noise.Ci
 		StaticKeypair: staticKP,
 	})
 	if err != nil {
-		return nil, nil, errStageGatewayFailed(stageNoiseXX, "初始化网关加密状态失败")
+		return nil, nil, errStageGatewayFailed(stageNoiseXX, "安全连接初始化失败")
 	}
 	msg1, _, _, err := hs.WriteMessage(nil, nil)
 	if err != nil {
-		return nil, nil, errStageGatewayFailed(stageNoiseXX, "Noise 握手初始化失败")
+		return nil, nil, errStageGatewayFailed(stageNoiseXX, "安全连接建立失败")
 	}
 	if err := ws.Write(ctx, websocket.MessageBinary, msg1); err != nil {
 		return nil, nil, classifyStageNetErr(stageNoiseXX, err)
@@ -143,14 +143,14 @@ func performNoiseXXInitiator(ctx context.Context, ws *websocket.Conn) (*noise.Ci
 		return nil, nil, classifyStageNetErr(stageNoiseXX, err)
 	}
 	if typ != websocket.MessageBinary {
-		return nil, nil, errStageGatewayFailed(stageNoiseXX, "网关握手帧类型无效")
+		return nil, nil, errStageGatewayFailed(stageNoiseXX, "服务返回了异常连接数据")
 	}
 	if _, _, _, err := hs.ReadMessage(nil, msg2); err != nil {
-		return nil, nil, errStageGatewayFailed(stageNoiseXX, "网关加密握手校验未通过")
+		return nil, nil, errStageGatewayFailed(stageNoiseXX, "安全连接校验未通过")
 	}
 	msg3, sendCS, recvCS, err := hs.WriteMessage(nil, nil)
 	if err != nil || sendCS == nil || recvCS == nil {
-		return nil, nil, errStageGatewayFailed(stageNoiseXX, "网关会话密钥派生失败")
+		return nil, nil, errStageGatewayFailed(stageNoiseXX, "安全连接建立失败")
 	}
 	if err := ws.Write(ctx, websocket.MessageBinary, msg3); err != nil {
 		return nil, nil, classifyStageNetErr(stageNoiseXX, err)
@@ -171,12 +171,12 @@ type noiseGatewaySession struct {
 func buildReadOnlyPath(routeName string, pathParam string, query map[string]string) (string, error) {
 	tpl, ok := allowedReadOnlyRoutes[routeName]
 	if !ok {
-		return "", errUnsupported("禁止调用非白名单 Muse 路由")
+		return "", errUnsupported("不支持调用此 Muse 服务接口")
 	}
 	path := tpl
 	if strings.Contains(path, "{thread_id}") {
 		if strings.TrimSpace(pathParam) == "" {
-			return "", errStageGatewayFailed(stageForRoute(routeName), "会话标识不能为空")
+			return "", errStageGatewayFailed(stageForRoute(routeName), "对话标识不能为空")
 		}
 		path = strings.ReplaceAll(path, "{thread_id}", url.PathEscape(strings.TrimSpace(pathParam)))
 	}

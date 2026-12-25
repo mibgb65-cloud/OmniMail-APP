@@ -7,6 +7,7 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -137,9 +138,9 @@ func TestGmailSMTPDoesNotRetryAfterDataWithoutResponse(t *testing.T) {
 			}
 		}
 	}()
-	err := submitGmailSMTP(client, EnvelopeMeta{
-		FromEmail: "sender@example.test", EnvelopeRecipients: []string{"receiver@example.test"},
-	}, []byte("Subject: fixture\r\n\r\nbody\r\n"))
+	raw := "Subject: fixture\r\n\r\nbody\r\n"
+	err := submitSMTPMessage(client, "sender@example.test", []string{"receiver@example.test"},
+		mimePayload{reader: strings.NewReader(raw), size: int64(len(raw))}, &sendProgress{}, gmailDeliveryUnconfirmed())
 	rawClient.Close()
 	<-done
 	if apperr.CodeOf(err) != apperr.CodeDeliveryUnconfirmed || !isPermanentSendError(err) {

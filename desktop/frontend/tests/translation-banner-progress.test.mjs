@@ -14,32 +14,32 @@ test("TranslationBanner 按条显示进度，并区分中途中断与单条跳�
   const pair = "英语 → 简体中文";
   assert.equal(
     progressNote(t, "pending", pair, 18, 42),
-    `${pair} · 已译 18 / 42 条（43%）`,
+    `${pair} · 已译 18 / 42 段（43%）`,
   );
   assert.equal(progressNote(t, "pending", pair, 0, 0), "准备翻译段落…");
   assert.equal(
     progressNote(t, "partial", pair, 24, 42),
-    "已暂停，已保存 24 / 42 条",
+    "已暂停，已保存 24 / 42 段",
   );
   assert.equal(
     progressNote(t, "partial", pair, 24, 42, "超时"),
-    "已保存 24 / 42 条 · 第 25 条翻译失败（超时）",
+    "已保存 24 / 42 段 · 第 25 段翻译失败（超时）",
   );
-  assert.equal(retryLabel(t, true, 24, 42, 0), "从第 25 条继续");
+  assert.equal(retryLabel(t, true, 24, 42, 0), "从第 25 段继续");
   assert.equal(
     progressNote(t, "partial", pair, 179, 180, "内容触发过滤", 1),
-    "已译 179 / 180 条 · 1 条保留原文（内容触发过滤）",
+    "已译 179 / 180 段 · 1 段保留原文（内容触发过滤）",
   );
   assert.equal(
     progressNote(t, "partial", pair, 179, 180, undefined, 1),
-    "已译 179 / 180 条 · 1 条保留原文",
+    "已译 179 / 180 段 · 1 段保留原文",
   );
-  assert.equal(retryLabel(t, true, 179, 180, 1), "重试失败项");
+  assert.equal(retryLabel(t, true, 179, 180, 1), "重试失败段落");
   assert.equal(
     progressNote(t, "failed", pair, 0, 42, "超时"),
-    "0 / 42 条完成 · 超时",
+    "0 / 42 段完成 · 超时",
   );
-  assert.equal(progressNote(t, "complete", pair, 42, 42), `${pair} · 共 42 条`);
+  assert.equal(progressNote(t, "complete", pair, 42, 42), `${pair} · 共 42 段`);
 });
 
 test("读入首帧、长段译文与 failedSegments，拒绝超界计数和过期请求", () => {
@@ -104,7 +104,7 @@ test("实际横幅在断点、单条跳过与完整缓存状态提供各自的�
         failed: true,
       }),
     );
-    assert.match(partial, /<button[^>]*>从第 25 条继续<\/button>/);
+    assert.match(partial, /<button[^>]*>从第 25 段继续<\/button>/);
     assert.match(partial, /aria-pressed="true">原文/);
     const skipped = renderToStaticMarkup(
       createElement(TranslationBannerView, {
@@ -117,8 +117,8 @@ test("实际横幅在断点、单条跳过与完整缓存状态提供各自的�
         error: "内容受限",
       }),
     );
-    assert.match(skipped, /已译 179 \/ 180 条 · 1 条保留原文（内容受限）/);
-    assert.match(skipped, /<button[^>]*>重试失败项<\/button>/);
+    assert.match(skipped, /已译 179 \/ 180 段 · 1 段保留原文（内容受限）/);
+    assert.match(skipped, /<button[^>]*>重试失败段落<\/button>/);
     const complete = renderToStaticMarkup(
       createElement(TranslationBannerView, { ...props, completedSegments: 42 }),
     );

@@ -132,17 +132,17 @@ it("气泡 hasBodyHtml=true 且 bodyHtml 为空时保持无底栏纯文本并支
         btn.textContent?.trim() === label,
     );
 
-  // 首次点击「图文」触发 GetChatBubbleHTML 并渲染 SafeMailHtmlView
-  await act(async () => findBtn("图文")?.click());
+  // 首次点击「富文本」触发 GetChatBubbleHTML 并渲染 SafeMailHtmlView
+  await act(async () => findBtn("富文本")?.click());
   expect(api.getBubbleHtml).toHaveBeenCalledTimes(1);
   expect(api.getBubbleHtml).toHaveBeenCalledWith("mail-lazy-1", "");
   expect(document.querySelector('[data-testid="safe-html"]')?.textContent).toBe(
     "<p>Lazy Rich Content</p>",
   );
 
-  // 切回纯文本后再次切回图文，命中本地缓存不再重复拉取
+  // 切回纯文本后再次切回富文本，命中本地缓存不再重复拉取
   await act(async () => findBtn("纯文本")?.click());
-  await act(async () => findBtn("图文")?.click());
+  await act(async () => findBtn("富文本")?.click());
   expect(api.getBubbleHtml).toHaveBeenCalledTimes(1);
   expect(document.querySelector('[data-testid="safe-html"]')?.textContent).toBe(
     "<p>Lazy Rich Content</p>",

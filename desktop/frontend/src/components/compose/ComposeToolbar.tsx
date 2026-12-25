@@ -28,6 +28,7 @@ interface ComposeToolbarProps {
   linkPopoverOpen: boolean;
   linkDraft: ComposeLinkDraft;
   aiBusy?: boolean;
+  onStopAssist: () => void;
   onFormat: (cmd: ComposeFormatCommand) => void;
   onSetHeading: (level: ComposeHeadingLevel) => void;
   onSetFontSize: (size: string | null) => void;
@@ -160,12 +161,15 @@ export function ComposeToolbar(props: ComposeToolbarProps) {
       </div>
 
       <Button
-        variant="ai"
+        variant="ghost"
         size="sm"
+        aria-pressed={Boolean(draft.inlineAiOpen)}
         style={{ flexShrink: 0 }}
-        onClick={() =>
-          composeStore.updateDraft({ inlineAiOpen: !draft.inlineAiOpen })
-        }
+        title={props.aiBusy ? t("compose.stopAndHide") : undefined}
+        onClick={() => {
+          if (props.aiBusy) props.onStopAssist();
+          composeStore.updateDraft({ inlineAiOpen: !draft.inlineAiOpen });
+        }}
       >
         <Icon name="omniAi" size={15} />
         {t(draft.inlineAiOpen ? "compose.hideInlineAi" : "compose.inlineAiCta")}

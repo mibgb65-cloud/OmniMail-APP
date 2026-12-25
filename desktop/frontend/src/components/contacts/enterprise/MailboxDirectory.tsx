@@ -34,11 +34,14 @@ export function MailboxDirectory({
   const [destination, setDestination] = useState(field);
   const [selection, setSelection] = useState<Selection>(new Map());
   const [opening, setOpening] = useState(false);
+  const reloading = remote.busy && !!remote.directory;
   const draft = draftId ? composeStore.draft : null;
   const { people, included } = useMemo(
     () => selectedPeople(members, selection, draft),
     [members, selection, draft],
   );
+  // 重读后清掉已移除、被拦截或草稿已有的地址，避免它们在下一次重读时自行选中。
+  if (included.size !== selection.size) setSelection(included);
   const used = usedAddresses(draft);
   for (const address of included.keys()) used.add(address);
   const remove = (address: string) => {
@@ -47,7 +50,7 @@ export function MailboxDirectory({
     setSelection(next);
   };
   const add = async () => {
-    if (!included.size || opening) return;
+    if (!included.size || opening || reloading) return;
     if (draftId) {
       composeStore.setDraft((prev) => {
         if (!prev || prev.id !== draftId || prev.accountId !== accountId)
@@ -100,10 +103,10 @@ export function MailboxDirectory({
       )}
       <DirectoryToolbar
         local={source !== "enterprise"}
-        disabled={remote.disabled}
         query={query}
         setQuery={setQuery}
         busy={remote.busy}
+        syncing={remote.syncing}
         error={remote.error}
         updatedAt={remote.directory?.updatedAt}
         refresh={remote.refresh}
@@ -163,7 +166,10 @@ export function MailboxDirectory({
         <Button variant="secondary" onClick={close}>
           {t("common.cancel")}
         </Button>
-        <Button disabled={!included.size || opening} onClick={() => void add()}>
+        <Button
+          disabled={!included.size || opening || reloading}
+          onClick={() => void add()}
+        >
           {t(draftId ? "enterprise.add" : "enterprise.newDraft")}
         </Button>
       </div>

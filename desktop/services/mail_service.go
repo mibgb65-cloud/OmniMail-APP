@@ -106,7 +106,7 @@ func (s *MailService) AllowRemoteImages(mailID string) (string, error) {
 		return "", apperr.New(apperr.CodeNotFound, "未找到对应的邮件")
 	}
 	if level == "danger" {
-		return "", apperr.New(apperr.CodeInvalidInput, "高风险疑似钓鱼邮件已强制锁定外链图片拦截")
+		return "", apperr.New(apperr.CodeInvalidInput, "该邮件存在较高钓鱼风险，已自动拦截外部图片")
 	}
 	_, _ = sess.DB.Exec(`UPDATE messages SET remote_images_allowed=1 WHERE id=?`, id)
 	return security.RestoreRemoteImagesProxied(sanitized, id), nil

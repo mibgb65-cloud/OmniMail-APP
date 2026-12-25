@@ -1,6 +1,9 @@
 import type { fullSync as zhFullSync } from "../zh/fullSync.ts";
 
 export const fullSync = {
+  downloaded: "{size} downloaded",
+  liveBatch: "Batch {done}/{total}",
+  liveBatches: "{count} batches · {done}/{total}",
   last365Days: "Last 1 year",
   allHistoryOption: "All mail",
   cardTitle: "Sync mail history",
@@ -25,6 +28,7 @@ export const fullSync = {
     "Retrying {folder} ({error}) · {fetched} synced this time",
   statusPaused: "Paused · Account {local} / {remote}",
   statusCompleted: "Available mail synced · {local} in this account",
+  statusPendingBodies: "{local} synced · {count} pending background retry",
   folderInbox: "Inbox",
   folderSent: "Sent",
   folderArchive: "Archive",

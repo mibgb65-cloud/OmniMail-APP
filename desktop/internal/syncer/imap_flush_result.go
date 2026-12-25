@@ -2,7 +2,6 @@ package syncer
 
 import (
 	"database/sql"
-	"omnimail/internal/security"
 )
 
 // 仅在回滚事务提交后，才通知工作区重新读取受影响的邮件和未读数。
@@ -21,7 +20,7 @@ func finishFlush(db *sql.DB, ops []queuedOp, opErr error) (int64, []string) {
 		return 0, nil
 	}
 	defer tx.Rollback()
-	if _, err = tx.Exec(`UPDATE imap_op_queue SET retry_count=retry_count+1,last_error=?`+which, security.RedactSensitive(opErr.Error()), raw); err != nil {
+	if _, err = tx.Exec(`UPDATE imap_op_queue SET retry_count=retry_count+1,last_error=?`+which, friendlySyncReason(opErr), raw); err != nil {
 		return 0, nil
 	}
 	// 在原移动之后又发起其他移动时，保留最新的目标。

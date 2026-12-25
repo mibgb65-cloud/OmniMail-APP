@@ -43,10 +43,22 @@ export function ChatListFilterMenu({
   const isFiltered = unreadOnly || activeTab !== "all";
 
   return (
-    <div ref={menuRef} className="chat-filter-menu-anchor">
+    <div
+      ref={menuRef}
+      className="chat-filter-menu-anchor"
+      onKeyDown={(event) => {
+        if (menuOpen && event.key === "Escape") {
+          event.preventDefault();
+          event.stopPropagation();
+          setMenuOpen(false);
+          menuRef.current?.querySelector("button")?.focus();
+        }
+      }}
+    >
       <Tooltip label={t("chat.filterMenuTip")}>
         <Button
-          variant="iconOutline"
+          variant="icon"
+          aria-haspopup="menu"
           className={`list-head-icon-btn${isFiltered ? " is-active" : ""}`}
           onClick={() => setMenuOpen((v) => !v)}
           aria-label={t("chat.filterMenuTip")}
@@ -56,7 +68,7 @@ export function ChatListFilterMenu({
         </Button>
       </Tooltip>
       {menuOpen && (
-        <div className="chat-filter-popover" role="menu">
+        <div className="chat-filter-popover floating-surface" role="menu">
           <Button
             variant="plain"
             role="menuitemradio"

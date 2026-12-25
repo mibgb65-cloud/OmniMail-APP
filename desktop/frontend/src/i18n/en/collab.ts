@@ -21,7 +21,7 @@ export const collab = {
   todo: "Tasks",
   draft: "Draft",
   drafts: "Drafts",
-  knowledge: "Knowledge",
+  knowledge: "Reference Library",
   muse: "Muse Mail",
   workbuddy: "WorkBuddy Mail",
   attachment: "Attachment",

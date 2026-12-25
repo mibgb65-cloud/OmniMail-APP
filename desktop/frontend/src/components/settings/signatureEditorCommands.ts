@@ -116,15 +116,19 @@ export function execSignatureLink(
   savedRangeRef.current = null;
 }
 
-export function execSignatureImageUrl(
+export function execSignatureImages(
   el: HTMLDivElement,
-  savedRangeRef: RefObject<Range | null>,
-  url: string,
+  range: Range | null,
+  urls: string[],
 ): void {
-  restoreSignatureSelection(el, savedRangeRef.current);
-  const html = `<img src="${escapeHtmlAttr(url)}" alt="logo" style="max-height: 72px; width: auto" />`;
+  restoreSignatureSelection(el, range);
+  const html = urls
+    .map(
+      (url) =>
+        `<img src="${escapeHtmlAttr(url)}" alt="logo" style="max-height: 72px; width: auto" />`,
+    )
+    .join("");
   document.execCommand("insertHTML", false, html);
-  savedRangeRef.current = null;
 }
 
 export function execSignaturePasteHtml(

@@ -92,7 +92,7 @@ func (m *Manager) toolReadAttachment(gctx *GuardContext, raw json.RawMessage) (t
 	if _, ok := allowed[accountID]; !ok {
 		return toolOutcome{}, apperr.New(apperr.CodeMcpForbidden, "该附件所属邮箱未授权")
 	}
-	if classification := classifyReadableMessage(gctx, mailID); classification.Tier == ai.SensitiveHard || (classification.Tier == ai.SensitiveSoft && !internalAgentRead(gctx)) {
+	if classification := classifyReadableMessage(gctx, mailID); classification.Tier == ai.SensitiveHard || (classification.Tier == ai.SensitiveSoft && !allowAllMailFolders(gctx)) {
 		return toolOutcome{}, apperr.New(apperr.CodeMcpSensitiveBlocked, "该邮件附件受敏感内容保护")
 	}
 	m.mu.Lock()

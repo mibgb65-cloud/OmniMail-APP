@@ -41,9 +41,8 @@ func (m *Manager) BackfillContactHistory(ctx context.Context, peerEmails, accoun
 	if ctx == nil {
 		ctx = context.Background()
 	}
-	runCtx, cancel := context.WithTimeout(ctx, 60*time.Second)
+	runCtx, cancel := context.WithTimeout(ctx, 5*time.Minute)
 	defer cancel()
-
 	mailboxes, err := listContactBackfillMailboxes(sess.DB, accountIDs)
 	if err != nil {
 		return ContactBackfillResult{}, err
@@ -60,7 +59,9 @@ func (m *Manager) BackfillContactHistory(ctx context.Context, peerEmails, accoun
 		if len(boxes) > 0 && boxes[0].RemoteID != "" {
 			n, scanned, aErr = backfillContactAccountJMAP(runCtx, sess, hooks, accID, boxes, emails)
 		} else {
-			n, scanned, aErr = backfillContactAccountIMAP(runCtx, sess, tm, hooks, accID, boxes, emails)
+			download := newIMAPDownload(m.bus, accID, "contact")
+			n, scanned, aErr = backfillContactAccountIMAP(runCtx, sess, tm, hooks, accID, boxes, emails, download)
+			download.close()
 		}
 		res.FetchedCount += n
 		res.ScannedBoxes += scanned
@@ -81,8 +82,8 @@ func (m *Manager) BackfillContactHistory(ctx context.Context, peerEmails, accoun
 }
 
 func backfillContactAccountIMAP(
-	ctx context.Context, sess *profilemgr.Session, tm *oauth.TokenManager,
-	hooks PipelineHooks, accountID string, boxes []backfillMailboxRow, emails []string,
+	ctx context.Context, sess *profilemgr.Session, tm *oauth.TokenManager, hooks PipelineHooks,
+	accountID string, boxes []backfillMailboxRow, emails []string, download *imapDownload,
 ) (int, int, error) {
 	epCfg, accDTO, err := accounts.ResolveEndpointConfig(ctx, sess.DB, sess.Vault, tm, accountID)
 	if err != nil {
@@ -93,7 +94,6 @@ func backfillContactAccountIMAP(
 		return 0, 0, err
 	}
 	defer func() { closeIMAPQuietly(cli, false) }()
-
 	reconnect := func() (*imapclient.Client, error) { return mailproto.ConnectIMAP(ctx, epCfg, nil) }
 	fetchedTotal, scanned := 0, 0
 	var firstErr error
@@ -126,23 +126,24 @@ func backfillContactAccountIMAP(
 			continue
 		}
 		disc := mailproto.DiscoveredMailbox{RemoteName: mb.RemoteName, LocalFolder: mb.LocalFolder}
-		opts := syncMailboxOptions{Ctx: ctx, ProfileDir: sess.ProfileDir, Reconnect: reconnect}
-		chunks, active, err := planMemoryBoundedBatches(cli, disc, opts, missing)
+		if sel.UIDValidity != mb.UIDValidity {
+			return fetchedTotal, scanned, errBackfillMailboxChanged
+		}
+		opts := syncMailboxOptions{Ctx: ctx, download: download, ProfileDir: sess.ProfileDir, Reconnect: reconnect, ExpectedUIDValidity: &mb.UIDValidity}
+		chunks, active, err := planMemoryBoundedBatches(cli, disc, &opts, missing)
 		cli = active
 		if err != nil {
 			return fetchedTotal, scanned, err
 		}
 		for _, chunk := range chunks {
-			bodySec := &imap.FetchItemBodySection{Peek: true}
-			fetched, nextCli, fErr := fetchBatchWithFallback(cli, sess.DB, accDTO, disc, chunk, bodySec, opts)
+			fetched, nextCli, fErr := fetchMailboxBodies(cli, sess.DB, accDTO, disc, chunk, opts)
 			cli = nextCli
 			if fErr != nil && firstErr == nil {
 				firstErr = fErr
 			}
 			for i, fm := range fetched {
-				raw := fm.FindBodySection(bodySec)
-				fetched[i] = nil
-				if len(raw) == 0 || slices.Contains(fm.Flags, imap.FlagDeleted) {
+				fetched[i] = imapBody{}
+				if slices.Contains(fm.Flags, imap.FlagDeleted) {
 					continue
 				}
 				// 定向补齐只幂等入库，不推进 oldest_uid，防止全量回填跳过中间邮件。
@@ -150,7 +151,7 @@ func backfillContactAccountIMAP(
 					Source: IngestSourceBackfill, AccountID: accDTO.ID, AccountEmail: accDTO.Email,
 					RemoteMailboxID: mb.ID, RemoteUID: uint32(fm.UID), Folder: mb.LocalFolder,
 					IsUnread: !slices.Contains(fm.Flags, imap.FlagSeen), IsStarred: slices.Contains(fm.Flags, imap.FlagFlagged),
-					ReceivedAt: fm.InternalDate, RawBytes: raw, SizeBytes: fm.RFC822Size,
+					ReceivedAt: fm.InternalDate, RawBytes: fm.raw, Parsed: fm.parsed, SizeBytes: fm.RFC822Size, expectedUIDValidity: &mb.UIDValidity,
 				})
 				if ingErr == nil && created {
 					fetchedTotal++

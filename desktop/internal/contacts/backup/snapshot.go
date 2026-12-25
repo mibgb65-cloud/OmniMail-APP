@@ -74,10 +74,11 @@ func (s snapshot) check() error {
 			}
 		}
 		for _, addr := range append([]string{p.Email}, p.Aliases...) {
-			if !validAddress(addr) || seen[addr] {
+			key := addressKey(addr)
+			if !validAddress(addr) || seen[key] {
 				return invalid
 			}
-			seen[addr] = true
+			seen[key] = true
 		}
 		for _, g := range p.Groups {
 			if groupname.Index(groups, g) < 0 {

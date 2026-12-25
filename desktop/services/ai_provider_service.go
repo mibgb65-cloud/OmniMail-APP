@@ -12,23 +12,28 @@ import (
 )
 
 func (s *AiService) SaveAiProviderConfig(req ai.SaveConfigRequest) (config.AppSettings, error) {
-	sess, cfg, err := s.resolveAiConfig(ai.ProviderConfig(req), true)
+	sess, cfg, err := s.resolveAiConfig(req.Config(), true)
 	if err != nil {
 		return config.AppSettings{}, err
 	}
 	if config.AiPresetBaseURL(cfg.Provider) != "" && cfg.APIKey == "" {
-		return config.AppSettings{}, apperr.New(apperr.CodeInvalidInput, "请先填写此服务提供方的 API 密钥")
+		return config.AppSettings{}, apperr.New(apperr.CodeInvalidInput, "请先填写该服务商的 API 密钥")
 	}
 	if strings.TrimSpace(req.APIKey) != "" {
 		if sess.Vault == nil || sess.Vault.Set(config.AiVaultKey(cfg.Provider, cfg.BaseURL), cfg.APIKey) != nil {
-			return config.AppSettings{}, apperr.New(apperr.CodeInternal, "无法写入当前空间的加密凭据盒")
+			return config.AppSettings{}, apperr.New(apperr.CodeInternal, "无法保存当前工作空间的 API 密钥")
 		}
 	}
-	return s.mgr.UpdateSessionSettings(sess, config.AppSettingsPatch{
+	patch := config.AppSettingsPatch{
 		AiProvider: &cfg.Provider,
 		AiModel:    &cfg.Model,
 		AiBaseURL:  &cfg.BaseURL,
-	})
+	}
+	// 首次配置显式启用，设置页单独保存渠道时沿用原开关。
+	if req.Enable {
+		patch.AiEnabled = &req.Enable
+	}
+	return s.mgr.UpdateSessionSettings(sess, patch)
 }
 
 func (s *AiService) GetAiApiKeyMask(provider, baseURL string) (string, error) {
@@ -54,10 +59,10 @@ func (s *AiService) ClearAiApiKey(provider, baseURL string) (config.AppSettings,
 		return config.AppSettings{}, err
 	}
 	if sess.Vault != nil && sess.Vault.Delete(config.AiVaultKey(provider, baseURL)) != nil {
-		return config.AppSettings{}, apperr.New(apperr.CodeInternal, "无法清除当前空间的加密密钥")
+		return config.AppSettings{}, apperr.New(apperr.CodeInternal, "无法清除当前工作空间的 API 密钥")
 	}
 	if sess.Ctx.Err() != nil {
-		return config.AppSettings{}, apperr.New(apperr.CodeInvalidInput, "活动空间已切换，请重新打开设置")
+		return config.AppSettings{}, apperr.New(apperr.CodeInvalidInput, "当前工作空间已切换，请重新打开设置")
 	}
 	return s.mgr.GetAppSettings()
 }
@@ -75,7 +80,7 @@ func (s *AiService) FetchAiModels(ctx context.Context, req ai.ModelsRequest) ([]
 }
 
 func (s *AiService) TestAiConnection(ctx context.Context, req ai.SaveConfigRequest) (ai.TestResult, error) {
-	sess, cfg, err := s.resolveAiConfig(ai.ProviderConfig(req), true)
+	sess, cfg, err := s.resolveAiConfig(req.Config(), true)
 	if err != nil {
 		return ai.TestResult{}, err
 	}

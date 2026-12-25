@@ -25,7 +25,7 @@ func ValidateConfig(cfg Config) error {
 		return apperr.New(apperr.CodeInvalidInput, "请输入有效的完整邮箱地址")
 	}
 	if cfg.AuthMode != "" && cfg.AuthMode != "token" && cfg.AuthMode != "basic" {
-		return apperr.New(apperr.CodeInvalidInput, "不支持的 JMAP 鉴权方式")
+		return apperr.New(apperr.CodeInvalidInput, "不支持的 JMAP 登录方式")
 	}
 	user := cfg.Username
 	if user == "" {
@@ -41,7 +41,7 @@ func ValidateConfig(cfg Config) error {
 	}
 	if cfg.CertFingerprint != "" {
 		if !strings.HasPrefix(cfg.SessionURL, "https://") {
-			return apperr.New(apperr.CodeInvalidInput, "使用证书指纹时请填写 HTTPS JMAP Session URL")
+			return apperr.New(apperr.CodeInvalidInput, "使用证书指纹时请填写 HTTPS 服务地址")
 		}
 		raw, err := hex.DecodeString(strings.ReplaceAll(strings.TrimSpace(cfg.CertFingerprint), ":", ""))
 		if err != nil || len(raw) != 32 {

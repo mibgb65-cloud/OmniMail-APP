@@ -8,7 +8,6 @@ import { profileApi } from "../../services/profileApi";
 import { useApp } from "../../state/AppContext";
 import type { OfflineRetentionDays, ProxySettings } from "../../types/settings";
 import { CustomSelect } from "../common/CustomSelect";
-import { Icon } from "../common/Icon";
 import { FullHistorySyncCard } from "./FullHistorySyncCard";
 import { NetworkProxyCard } from "./NetworkProxyCard";
 
@@ -56,12 +55,12 @@ export function SyncTab({ focusProxy }: { focusProxy?: boolean }) {
   return (
     <>
       <div className="settings-card">
-        <div className="settings-row">
-          <strong className="settings-section-title">
+        <div className="settings-row settings-section-head">
+          <h3 className="settings-section-title">
             {t("settings.syncStrategyHeading")}
-          </strong>
+          </h3>
           <Button size="sm" onClick={triggerSyncAll}>
-            <Icon name="refresh" size={13} /> {t("settings.syncAllNowBtn")}
+            {t("settings.syncAllNowBtn")}
           </Button>
         </div>
 
@@ -117,30 +116,20 @@ export function SyncTab({ focusProxy }: { focusProxy?: boolean }) {
         </div>
       </div>
 
-      <SettingsGroup
-        title={t("settings.proxyGroup")}
-        icon="globe"
-        defaultOpen={focusProxy}
-        summary={
-          s.proxyMode === "system"
-            ? t("settings.proxyInherit")
-            : s.proxyMode === "off"
-              ? t("settings.replyOff")
-              : (s.proxyProtocol ?? "http").toUpperCase()
-        }
-      >
-        <NetworkProxyCard
-          key={workspace.activeProfileId}
-          settings={s}
-          focus={focusProxy}
-          updateSettings={updateProxySettings}
-        />
-      </SettingsGroup>
-      <SettingsGroup title={t("settings.historyGroup")} icon="clock">
+      <NetworkProxyCard
+        key={workspace.activeProfileId}
+        settings={s}
+        focus={focusProxy}
+        updateSettings={updateProxySettings}
+      />
+      <SettingsGroup title={t("settings.historyGroup")}>
         <FullHistorySyncCard />
       </SettingsGroup>
 
       <div className="settings-card">
+        <h3 className="settings-section-title">
+          {t("settings.connectionHeading")}
+        </h3>
         <div className="settings-row">
           <SettingDescription
             heading={t("settings.syncDiagHeading")}
@@ -162,7 +151,6 @@ export function SyncTab({ focusProxy }: { focusProxy?: boolean }) {
               disabled={exportingDiag}
               onClick={() => void handleExportDiagnostics()}
             >
-              <Icon name="download" size={13} />{" "}
               {t("settings.exportDiagBundleBtn")}
             </Button>
           </div>

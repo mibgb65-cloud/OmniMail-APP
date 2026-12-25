@@ -127,7 +127,7 @@ func queryConversationAttachments(db *sql.DB, allMsgs, pageMsgs []rawChatMsg) (m
 			if ext == "" {
 				ext = "png"
 			}
-			a.Name = "正文截图." + ext
+			a.Name = "正文图片." + ext
 		}
 		a.SizeText = formatChatBytes(a.SizeBytes)
 		if a.Status == "ready" {

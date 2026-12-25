@@ -7,10 +7,10 @@
   gap: 7px;
   min-height: 32px;
   padding: 0 12px 0 9px;
-  border: 1px solid var(--border-default);
+  border: 1px solid var(--topbar-glass-edge);
   border-radius: var(--radius-pill);
   color: var(--text-ink);
-  background: var(--bg-card);
+  background: var(--topbar-glass-bg);
   white-space: nowrap;
   font-size: var(--ui-text-md);
   line-height: 1;
@@ -20,15 +20,15 @@
     border-color var(--dur-fast);
 }
 .topbar-agent-btn:hover {
-  background: var(--bg-subtle);
-  border-color: var(--border-strong);
+  background: var(--shell-hover);
 }
 .topbar-agent-btn[data-active="true"] {
-  background: var(--bg-selected);
-  border-color: var(--border-selected);
+  background: var(--bg-sheet);
+  color: var(--text-ink);
+  border-color: var(--border-default);
 }
 .topbar-agent-btn:focus-visible {
-  outline: 2px solid var(--brand-accent);
+  outline: 2px solid var(--focus-stroke);
   outline-offset: 1px;
 }
 .agent-logo {

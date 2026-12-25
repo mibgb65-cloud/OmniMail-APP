@@ -3,7 +3,7 @@ import { CustomSelect } from "../common/CustomSelect";
 import { Button } from "../ui/button";
 import { useI18n } from "../../i18n";
 import { engineDisplayLabel } from "../../state/agentTurnMerge";
-import type { AgentSession, LocalCliEngineId } from "../../types/agent";
+import type { AgentSession, AgentEngineId } from "../../types/agent";
 import { Icon } from "../common/Icon";
 import { Tooltip } from "../common/Tooltip";
 import { AgentSessionPopover } from "./AgentSessionPopover";
@@ -18,7 +18,7 @@ export function AgentCopilotHeader({
   onOpenSettings,
   onClose,
 }: {
-  engine: LocalCliEngineId;
+  engine: AgentEngineId;
   isRunning?: boolean;
   sessions: AgentSession[];
   activeSessionId: string;
@@ -48,7 +48,7 @@ export function AgentCopilotHeader({
             label: engineDisplayLabel(id),
           }))}
           onChange={(value) =>
-            void agentStore.setDefaultCliEngine(value as LocalCliEngineId)
+            void agentStore.setDefaultCliEngine(value as AgentEngineId)
           }
         />
       </div>

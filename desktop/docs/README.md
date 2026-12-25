@@ -5,7 +5,9 @@
 | 想了解 | 入口 |
 | --- | --- |
 | 产品范围、已实现与未实现能力 | [产品范围](product/PRD.md) |
+| 组合条件、关联收件规则、事件目录与操作 | [收件规则与自动化](product/AUTOMATION.md) |
 | 目录及 React → Wails → Go 调用边界 | [架构](architecture/OVERVIEW.md) |
+| 桌面端视觉方向、语义令牌与组件规范 | [设计规范](architecture/DESIGN_SPEC.md) |
 | 依赖版本和新增依赖原则 | [技术栈](architecture/TECH_STACK.md) |
 | 安装、热更新、开发 EXE | [构建与启动](development/BUILD.md) |
 | 连接本机 MCP 或通过脚本读取邮件 | [本地集成与 HTTP API](development/LOCAL_INTEGRATIONS.md) |

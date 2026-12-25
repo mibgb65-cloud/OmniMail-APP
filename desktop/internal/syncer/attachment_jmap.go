@@ -52,7 +52,7 @@ func downloadJMAPAttachment(ctx context.Context, db *sql.DB, vault *security.Vau
 }
 
 func oversizedJMAPAttachment() error {
-	return apperr.New(apperr.CodeInvalidInput, "JMAP 附件超过 50 MiB 下载上限")
+	return apperr.New(apperr.CodeInvalidInput, "附件超过 50 MB 下载上限")
 }
 
 type attachmentProgressReader struct {

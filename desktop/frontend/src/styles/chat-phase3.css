@@ -36,9 +36,9 @@
   font-weight: 600;
 }
 .chat-remote-img-btn:hover:not(:disabled) {
-  background: var(--brand-accent);
-  border-color: var(--brand-accent);
-  color: #ffffff;
+  background: var(--brand-primary);
+  border-color: transparent;
+  color: var(--brand-primary-ink);
 }
 .chat-bubble-html-frame.is-primary {
   margin-top: 2px;
@@ -67,8 +67,9 @@
   padding: 9px 14px;
   border-radius: var(--corner-12);
   background: var(--bg-card);
-  border: 1px solid var(--border-default);
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+  border: 1px solid var(--border-hairline);
+  box-shadow: var(--shadow-float-soft);
+  flex-wrap: wrap;
 }
 .chat-automated-footer-hint {
   display: inline-flex;
@@ -92,7 +93,7 @@
   padding: 0 10px;
   border-radius: var(--corner-8);
   background: var(--bg-surface);
-  border: 1px solid var(--border-default);
+  border: 1px solid var(--border-hairline);
   font-size: 11.5px;
   font-weight: 600;
   color: var(--text-body);
@@ -115,7 +116,7 @@
   margin-top: 6px;
   border-radius: var(--corner-8);
   background: var(--bg-surface);
-  border: 1px solid var(--border-default);
+  border: 1px solid var(--border-hairline);
   font-size: 11.5px;
   font-weight: 600;
   color: var(--brand-accent);
@@ -142,7 +143,7 @@
   padding: 0 12px;
   border-radius: var(--radius-pill);
   background: var(--bg-surface);
-  border: 1px solid var(--border-default);
+  border: 1px solid var(--border-hairline);
   font-size: 11.5px;
   font-weight: 600;
   color: var(--text-secondary);
@@ -169,7 +170,7 @@
   padding: 12px 14px;
   border-radius: var(--corner-10);
   background: var(--bg-surface);
-  border: 1px dashed var(--border-default);
+  border: 1px dashed var(--border-hairline);
   font-size: 12px;
   color: var(--text-muted);
 }

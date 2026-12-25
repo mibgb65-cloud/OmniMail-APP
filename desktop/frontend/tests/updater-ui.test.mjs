@@ -120,7 +120,7 @@ test("formatBuildTimestamp 本地化 ISO 构建时间且对 dev 返回空串", (
   assert.equal(formatBuildTimestamp("custom-build"), "custom-build");
 });
 
-test("AboutVersionCard 去重品牌字标并接入三轨 Alpha 徽章与双语词条", () => {
+test("关于页以纯文字标题展示产品名，保留三轨 Alpha 徽章与双语词条", () => {
   const cardSrc = readFileSync(
     path.join(rootDir, "src/components/settings/AboutVersionCard.tsx"),
     "utf8",
@@ -133,7 +133,8 @@ test("AboutVersionCard 去重品牌字标并接入三轨 Alpha 徽章与双语�
     path.join(rootDir, "src/i18n/en/settingsAdvanced.ts"),
     "utf8",
   );
-  assert.match(cardSrc, /showWordmark=\{false\}/);
+  assert.doesNotMatch(cardSrc, /<(BrandLogo|Icon)\b/);
+  assert.match(cardSrc, /<h3\b[^>]*>\s*OmniMail Desktop\s*<\/h3>/);
   assert.match(cardSrc, /aboutAlphaBadge/);
   assert.match(zhSrc, /aboutAlphaBadge:\s*"Alpha 预览版"/);
   assert.match(enSrc, /aboutAlphaBadge:\s*"Alpha"/);

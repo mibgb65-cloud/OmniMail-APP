@@ -2,7 +2,6 @@ package ai
 
 import (
 	"context"
-	"database/sql"
 	"encoding/json"
 	"strings"
 	"time"
@@ -42,10 +41,10 @@ func priorityLabel(raw string) string {
 	return ""
 }
 
-func (mail guardedMail) sharedHeaders(ctx context.Context, db *sql.DB, s config.AppSettings) ([]string, error) {
+func (mail guardedMail) sharedHeaders(ctx context.Context, db MailReader, s config.AppSettings) ([]string, error) {
 	var lines []string
 	if s.AiIncludeSenderAndAttachments {
-		lines = append(lines, "邮件主题: "+truncateRunes(mail.subject, 1000))
+		lines = append(lines, "邮件主题："+truncateRunes(mail.subject, 1000))
 	}
 	if s.AiIncludeSenderName || s.AiIncludeRecipientNames || s.AiIncludeCcNames {
 		names, err := mail.participantNames(ctx, db, s)
@@ -57,11 +56,11 @@ func (mail guardedMail) sharedHeaders(ctx context.Context, db *sql.DB, s config.
 	if s.AiIncludeSentAt && mail.sentAt > 0 {
 		sent := time.UnixMilli(mail.sentAt)
 		if sent.Year() <= 9999 {
-			lines = append(lines, "发送时间: "+sent.Format(time.RFC3339))
+			lines = append(lines, "发送时间："+sent.Format(time.RFC3339))
 		}
 	}
 	if s.AiIncludePriority && mail.priority != "" {
-		lines = append(lines, "邮件优先级: "+mail.priority)
+		lines = append(lines, "邮件优先级："+mail.priority)
 	}
 	return lines, nil
 }
@@ -89,7 +88,7 @@ func sharedName(name, email string) string {
 	return truncateRunes(RedactOutgoingPrompt(name), 80)
 }
 
-func (m mailMetadata) participantNames(ctx context.Context, db *sql.DB, s config.AppSettings) ([]string, error) {
+func (m mailMetadata) participantNames(ctx context.Context, db MailReader, s config.AppSettings) ([]string, error) {
 	var groups [3][]mailproto.EmailAddress
 	if s.AiIncludeSenderName {
 		groups[0] = []mailproto.EmailAddress{m.sender}
@@ -152,7 +151,7 @@ func (m mailMetadata) participantNames(ctx context.Context, db *sql.DB, s config
 			}
 		}
 		if len(display) > 0 {
-			lines = append(lines, labels[i]+": "+strings.Join(display, "、"))
+			lines = append(lines, labels[i]+"："+strings.Join(display, "、"))
 		}
 	}
 	return lines, nil

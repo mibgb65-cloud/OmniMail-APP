@@ -1,5 +1,5 @@
 import { Button } from "../ui/button";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useI18n } from "../../i18n";
 import {
   extractPlainTextFromHtml,
@@ -8,15 +8,14 @@ import {
 } from "../compose/composeRichHtml";
 import { SignatureHtmlModePane } from "./SignatureHtmlModePane";
 import { SignatureRichToolbar } from "./SignatureRichToolbar";
+import { useSignatureImages } from "./useSignatureImages";
 import {
   cloneSignatureSelection,
   EMPTY_SIGNATURE_FORMATS,
   execSignatureColor,
   execSignatureFontSize,
   execSignatureFormat,
-  execSignatureImageUrl,
   execSignatureLink,
-  execSignaturePasteHtml,
   querySignatureActiveFormats,
   type SignatureActiveFormats,
   type SignatureFormatCommand,
@@ -26,6 +25,8 @@ export interface SignatureEditorProps {
   editorKey: string;
   signature: string;
   signatureHtml: string;
+  imageBusy: boolean;
+  onImageBusyChange: (busy: boolean) => void;
   ariaLabel?: string;
   onChange: (next: { signature: string; signatureHtml: string }) => void;
 }
@@ -40,6 +41,8 @@ export function SignatureEditor({
   editorKey,
   signature,
   signatureHtml,
+  imageBusy,
+  onImageBusyChange,
   ariaLabel,
   onChange,
 }: SignatureEditorProps) {
@@ -66,30 +69,33 @@ export function SignatureEditor({
     }
   }, [editorKey, mode, signature, signatureHtml]);
 
-  const emitHtml = useCallback(
-    (rawHtml: string) => {
-      const clean = sanitizeSignatureHtml(rawHtml);
-      lastEmittedRef.current = clean;
-      onChange({
-        signature: extractPlainTextFromHtml(clean),
-        signatureHtml: clean,
-      });
-    },
-    [onChange],
-  );
+  function emitHtml(rawHtml: string) {
+    const clean = sanitizeSignatureHtml(rawHtml);
+    lastEmittedRef.current = clean;
+    onChange({
+      signature: extractPlainTextFromHtml(clean),
+      signatureHtml: clean,
+    });
+    return clean;
+  }
 
-  const syncFromRichDom = useCallback(() => {
+  function syncFromRichDom() {
     const el = richRef.current;
     if (!el) return;
-    const clean = sanitizeSignatureHtml(el.innerHTML);
-    setHtmlSource(clean);
-    emitHtml(clean);
+    setHtmlSource(emitHtml(el.innerHTML));
     setActiveFormats(querySignatureActiveFormats(el));
-  }, [emitHtml]);
+  }
+
+  const { onPaste, ...imageActions } = useSignatureImages(
+    editorKey,
+    richRef,
+    savedRangeRef,
+    syncFromRichDom,
+    onImageBusyChange,
+  );
 
   const runCmd = (fn: (el: HTMLDivElement) => void) => {
-    if (!richRef.current) return;
-    fn(richRef.current);
+    if (richRef.current) fn(richRef.current);
     syncFromRichDom();
   };
 
@@ -108,6 +114,7 @@ export function SignatureEditor({
               key={tab}
               role="tab"
               aria-selected={mode === tab}
+              disabled={imageBusy}
               className={`sig-mode-tab${mode === tab ? " active" : ""}`}
               onClick={() => {
                 setLinkOpen(false);
@@ -126,7 +133,11 @@ export function SignatureEditor({
           ))}
         </div>
         <span className="text-xs text-muted">
-          {t("settings.signatureSafeHint")}
+          {t(
+            imageBusy
+              ? "settings.signatureImageBusy"
+              : "settings.signatureSafeHint",
+          )}
         </span>
       </div>
 
@@ -153,9 +164,7 @@ export function SignatureEditor({
               runCmd((el) => execSignatureLink(el, savedRangeRef, url, text));
               setLinkOpen(false);
             }}
-            onInsertImageUrl={(url) =>
-              runCmd((el) => execSignatureImageUrl(el, savedRangeRef, url))
-            }
+            {...imageActions}
           />
           <div
             ref={richRef}
@@ -168,14 +177,7 @@ export function SignatureEditor({
             data-placeholder={t("settings.signatureRichPlaceholder")}
             data-empty={isEmpty ? "true" : "false"}
             onInput={syncFromRichDom}
-            onPaste={(e) => {
-              const rawHtml = e.clipboardData?.getData("text/html") ?? "";
-              if (!rawHtml.trim() || !richRef.current) return;
-              e.preventDefault();
-              if (execSignaturePasteHtml(richRef.current, rawHtml)) {
-                syncFromRichDom();
-              }
-            }}
+            onPaste={onPaste}
             onBlur={() => {
               savedRangeRef.current = cloneSignatureSelection(richRef.current);
             }}

@@ -1,7 +1,7 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { AppearanceCard } from "../src/components/settings/AppearanceCard";
+import { ReadingTab } from "../src/components/settings/ReadingTab";
 import {
   DEFAULT_SIDEBAR_WIDTH,
   ICON_RAIL_WIDTH,
@@ -90,7 +90,7 @@ it("useSidebarLayout 支持手动折叠、拖拽范围钳制、双击复位与 C
   expect(latest!.collapsed).toBe(true);
 });
 
-it("AppearanceCard 保留卡片默认样式并支持切换为分隔线列表", async () => {
+it("ReadingTab 保留卡片默认样式并支持切换为分隔线列表", async () => {
   const updateSettings = vi.fn();
   mockedUseApp.mockReturnValue({
     workspace: {
@@ -100,17 +100,11 @@ it("AppearanceCard 保留卡片默认样式并支持切换为分隔线列表", a
   } as unknown as ReturnType<typeof useApp>);
 
   await act(async () => {
-    root.render(<AppearanceCard />);
+    root.render(<ReadingTab />);
   });
 
-  const section = document.querySelector<HTMLButtonElement>(
-    ".settings-group-toggle",
-  )!;
-  expect(section.getAttribute("aria-expanded")).toBe("false");
-  await act(async () => section.click());
-  const buttons = Array.from(
-    document.querySelectorAll(".settings-group-body button"),
-  ) as HTMLButtonElement[];
+  expect(document.querySelector(".settings-group-toggle")).toBeNull();
+  const buttons = Array.from(document.querySelectorAll("button"));
   const cardBtn = buttons.find((b) => b.textContent?.includes("卡片"));
   const dividerBtn = buttons.find((b) => b.textContent?.includes("分隔线"));
   expect(cardBtn?.getAttribute("aria-pressed")).toBe("true");

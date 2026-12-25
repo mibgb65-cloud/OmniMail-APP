@@ -5,6 +5,33 @@ import (
 	"testing"
 )
 
+func TestRestoredAliasesUseCompleteLowercaseAddress(t *testing.T) {
+	db := database(t)
+	p := person{Email: "primary@example.test", Aliases: []string{"Work@Example.test"}}
+	conflict := snapshot{Version: 1, People: []person{p, {Email: "work@example.test"}}}
+	if conflict.check() == nil {
+		t.Fatal("同一地址不能同时归属两个联系人")
+	}
+	_, err := merge(t.Context(), db, snapshot{Version: 1, People: []person{p}})
+	checkSync(t, err)
+	check := func(want string) {
+		t.Helper()
+		var alias string
+		checkSync(t, db.QueryRow(`SELECT email FROM contact_aliases`).Scan(&alias))
+		if alias != want {
+			t.Fatalf("备用邮箱未按完整地址规范化，得到 %q", alias)
+		}
+	}
+	check("work@example.test")
+	p.Aliases = []string{"Next@Example.test"}
+	tx, err := db.Begin()
+	checkSync(t, err)
+	defer tx.Rollback()
+	checkSync(t, writeChanges(tx, change{Edits: []edit{{After: p}}}))
+	checkSync(t, tx.Commit())
+	check("next@example.test")
+}
+
 func TestSyncAliasesAndDeletion(t *testing.T) {
 	ctx := t.Context()
 	a, b := openDevice(t, t.TempDir()), openDevice(t, t.TempDir())

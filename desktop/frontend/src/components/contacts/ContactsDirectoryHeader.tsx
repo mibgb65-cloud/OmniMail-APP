@@ -40,7 +40,7 @@ export function ContactsDirectoryHeader({
           workspace.accounts.some(supportsDirectory) && (
             <Button
               size="sm"
-              variant="secondary"
+              variant="ghost"
               className="enterprise-open"
               onClick={() =>
                 workspace.setOverlay({ type: "enterprise-directory" })
@@ -52,7 +52,7 @@ export function ContactsDirectoryHeader({
         {!blacklist && (
           <Button
             size="sm"
-            variant="secondary"
+            variant="ghost"
             onClick={() =>
               workspace.setOverlay({
                 type: "contact-groups",
@@ -111,7 +111,8 @@ export function ContactsDirectoryHeader({
             <div className="contacts-compact-groups">
               {[null, ...groups.map((group) => group.name)].map((group) => (
                 <Button
-                  variant={groupFilter === group ? "default" : "secondary"}
+                  variant="ghost"
+                  aria-pressed={groupFilter === group}
                   size="sm"
                   key={group === null ? "all" : "group-" + group}
                   onClick={() => onGroup(groupFilter === group ? null : group)}

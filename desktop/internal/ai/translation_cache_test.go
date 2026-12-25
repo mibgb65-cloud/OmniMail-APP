@@ -27,6 +27,7 @@ func newTranslationFixture(t *testing.T, failSecond bool) *translationFixture {
 	t.Helper()
 	s, settings := setupMailActions(t)
 	f := &translationFixture{s: s, seen: make(chan []string, 12)}
+	var failed atomic.Bool
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		call := f.calls.Add(1)
 		var msg struct{ Messages []ChatMessage }
@@ -40,13 +41,14 @@ func newTranslationFixture(t *testing.T, failSecond bool) *translationFixture {
 			t.Error(err)
 			return
 		}
+		second := batch["0"] == "Paragraph 7" || len(batch) == 1
 		var parts []string
 		for i, s := range batch {
 			parts = append(parts, s)
 			batch[i] = fmt.Sprintf("译%d：%s", call, s)
 		}
 		f.seen <- parts
-		if failSecond && call == 2 {
+		if failSecond && second && failed.CompareAndSwap(false, true) {
 			w.Header().Set("Retry-After", "60")
 			w.WriteHeader(http.StatusRequestTimeout)
 			return
@@ -136,8 +138,8 @@ func TestTranslateMail_ResumesFromFailedSegment(t *testing.T) {
 			if err != nil || r.CompletedSegments != 6 || (r.FailureMessage == "") != stop || fmt.Sprint(frames) != "[0 6]" {
 				t.Fatal("断点不正确", frames, err)
 			}
-			done := <-f.seen
-			if !stop {
+			// 取消时其他批次可能已经在途，只禁止重发已提交的片段。
+			for len(f.seen) > 0 {
 				<-f.seen
 			}
 			f.reopen(t)
@@ -153,10 +155,8 @@ func TestTranslateMail_ResumesFromFailedSegment(t *testing.T) {
 			}
 			for range 2 {
 				for _, s := range <-f.seen {
-					for _, old := range done {
-						if s == old {
-							t.Fatal("已完成片段被重新发送")
-						}
+					if c.Segments[s] != "" {
+						t.Fatal("已完成片段被重新发送")
 					}
 				}
 			}

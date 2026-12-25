@@ -67,6 +67,9 @@ func (s *DiagnosticService) GetMessageRawSource(mailID string) (diagnostics.RawS
 	if err != nil {
 		return diagnostics.RawSourceView{}, err
 	}
+	if err := syncer.EnsureIMAPOriginal(sess, s.tokenMgr, strings.TrimSpace(mailID)); err != nil {
+		return diagnostics.RawSourceView{}, err
+	}
 	return diagnostics.GetMessageRawSource(sess, mailID)
 }
 

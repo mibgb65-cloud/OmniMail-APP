@@ -21,7 +21,7 @@ func knowledgeRoot(gctx *GuardContext) (*os.Root, error) {
 		return nil, err
 	}
 	if path == "" {
-		return nil, apperr.New(apperr.CodeNotFound, "当前工作空间尚未绑定知识库文件夹")
+		return nil, apperr.New(apperr.CodeNotFound, "当前工作空间尚未绑定资料库文件夹")
 	}
 	return os.OpenRoot(path)
 }
@@ -33,13 +33,13 @@ func (m *Manager) toolListKnowledgeFiles(gctx *GuardContext, raw json.RawMessage
 		Query     string `json:"query"`
 	}
 	if json.Unmarshal(raw, &input) != nil || !validInputText(input.Directory, 4096) || !validInputText(input.Query, 256) {
-		return toolOutcome{}, apperr.New(apperr.CodeInvalidInput, "知识库查询参数无效")
+		return toolOutcome{}, apperr.New(apperr.CodeInvalidInput, "资料库查询参数无效")
 	}
 	if input.PageSize == 0 {
 		input.PageSize = 50
 	}
 	if input.PageSize < 1 || input.PageSize > 100 {
-		return toolOutcome{}, apperr.New(apperr.CodeInvalidInput, "单页数量应为 1~100")
+		return toolOutcome{}, apperr.New(apperr.CodeInvalidInput, "单页数量应为 1 至 100")
 	}
 	root, err := knowledgeRoot(gctx)
 	if err != nil {
@@ -49,7 +49,7 @@ func (m *Manager) toolListKnowledgeFiles(gctx *GuardContext, raw json.RawMessage
 	directory := filepath.Clean(firstNonEmpty(input.Directory, "."))
 	folder, err := root.Open(directory)
 	if err != nil {
-		return toolOutcome{}, apperr.New(apperr.CodeInvalidInput, "知识库目录不存在或超出绑定范围")
+		return toolOutcome{}, apperr.New(apperr.CodeInvalidInput, "资料库文件夹不存在或超出绑定范围")
 	}
 	defer folder.Close()
 	entries, err := folder.ReadDir(-1)
@@ -61,11 +61,11 @@ func (m *Manager) toolListKnowledgeFiles(gctx *GuardContext, raw json.RawMessage
 	if input.Cursor != "" {
 		decoded, err := base64.RawURLEncoding.DecodeString(input.Cursor)
 		if err != nil {
-			return toolOutcome{}, apperr.New(apperr.CodeInvalidInput, "知识库游标无效")
+			return toolOutcome{}, apperr.New(apperr.CodeInvalidInput, "资料库游标无效")
 		}
 		prefix := directory + "\x00"
 		if !strings.HasPrefix(string(decoded), prefix) {
-			return toolOutcome{}, apperr.New(apperr.CodeInvalidInput, "知识库游标与目录不匹配")
+			return toolOutcome{}, apperr.New(apperr.CodeInvalidInput, "资料库游标与文件夹不匹配")
 		}
 		after = strings.TrimPrefix(string(decoded), prefix)
 	}
@@ -88,7 +88,7 @@ func (m *Manager) toolListKnowledgeFiles(gctx *GuardContext, raw json.RawMessage
 		}
 		items = append(items, map[string]any{"name": entry.Name(), "path": filepath.ToSlash(filepath.Join(directory, entry.Name())), "directory": entry.IsDir(), "sizeBytes": info.Size(), "modifiedAtMs": info.ModTime().UnixMilli()})
 	}
-	return toolOutcome{Data: map[string]any{"items": items, "nextCursor": cursor, "hasMore": cursor != ""}, Summary: fmt.Sprintf("列出知识库资料 · %d 项", len(items))}, nil
+	return toolOutcome{Data: map[string]any{"items": items, "nextCursor": cursor, "hasMore": cursor != ""}, Summary: fmt.Sprintf("浏览资料库 · %d 项", len(items))}, nil
 }
 
 func (m *Manager) toolReadKnowledgeFile(gctx *GuardContext, raw json.RawMessage) (toolOutcome, error) {
@@ -97,7 +97,7 @@ func (m *Manager) toolReadKnowledgeFile(gctx *GuardContext, raw json.RawMessage)
 		return toolOutcome{}, err
 	}
 	if input.Path == "" || !validInputText(input.Path, 4096) {
-		return toolOutcome{}, apperr.New(apperr.CodeInvalidInput, "知识库文件相对路径无效")
+		return toolOutcome{}, apperr.New(apperr.CodeInvalidInput, "资料库文件相对路径无效")
 	}
 	root, err := knowledgeRoot(gctx)
 	if err != nil {
@@ -106,7 +106,7 @@ func (m *Manager) toolReadKnowledgeFile(gctx *GuardContext, raw json.RawMessage)
 	defer root.Close()
 	source, err := root.Open(input.Path)
 	if err != nil {
-		return toolOutcome{}, apperr.New(apperr.CodeInvalidInput, "知识库文件不存在或超出绑定范围")
+		return toolOutcome{}, apperr.New(apperr.CodeInvalidInput, "资料库文件不存在或超出绑定范围")
 	}
 	defer source.Close()
 	result, err := readMaterialFile(gctx, filepath.Base(input.Path), mime.TypeByExtension(filepath.Ext(input.Path)), source, input)
@@ -114,5 +114,5 @@ func (m *Manager) toolReadKnowledgeFile(gctx *GuardContext, raw json.RawMessage)
 		return toolOutcome{}, err
 	}
 	result.Data["path"] = filepath.ToSlash(input.Path)
-	return toolOutcome{Data: result, Summary: "读取知识库资料 · " + fmt.Sprint(result.Data["kind"])}, nil
+	return toolOutcome{Data: result, Summary: "读取资料库文件 · " + fmt.Sprint(result.Data["kind"])}, nil
 }

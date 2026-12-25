@@ -12,17 +12,17 @@ import (
 func automationSchema() mcpToolSchema {
 	return mcpToolSchema{
 		Name:        "propose_automation",
-		Description: "按用户要求在 OmniMail 中提交本机 Codex 自动化，支持计划任务和按发件人收信触发。提交后必须由用户在设置 → 自动化中查看并启用。不会更改原来的 ChatGPT 任务。",
+		Description: "提交本机定时或来信自动化任务提案（提交后须由用户在“设置 → 自动化”确认启用，后台自动化不可调用）。条件必填：cadence=once 须填 localDate+localTime；daily/weekdays 须填 localTime；weekly 须填 weekday+localTime；mail 须填 sender（限定邮箱密钥还须传授权 accountId）。",
 		InputSchema: objSchema(map[string]any{
-			"name":      strProp("用户可见的任务名，最多 80 字"),
-			"prompt":    strProp("每次触发时交给 Codex 的指令，最多 12000 字"),
-			"cadence":   map[string]any{"type": "string", "enum": []string{"once", "daily", "weekdays", "weekly", "mail"}},
-			"localTime": strProp("定时任务必填，本机时间 HH:mm"),
-			"localDate": strProp("once 必填，YYYY-MM-DD"),
-			"weekday":   map[string]any{"type": "integer", "minimum": 0, "maximum": 6, "description": "weekly 必填，0 是星期日，1 是星期一"},
-			"sender":    strProp("mail 必填，单个完整发件邮箱地址"),
-			"subject":   strProp("mail 可选，主题包含的关键词"),
-			"accountId": strProp("mail 可选，授权收件账户 ID"),
+			"name":      map[string]any{"type": "string", "minLength": 1, "maxLength": 80, "description": "必填，用户可见的任务名称（最多 80 字符）"},
+			"prompt":    map[string]any{"type": "string", "minLength": 1, "maxLength": 12000, "description": "必填，每次触发时交给智能体的清晰指令（最多 12000 字符）"},
+			"cadence":   enumProp([]string{"once", "daily", "weekdays", "weekly", "mail"}, "必填，触发方式：once(单次)/daily(每天)/weekdays(工作日)/weekly(每周)/mail(来信触发)"),
+			"localTime": strProp("once/daily/weekdays/weekly 必填，本机时间 HH:mm（如 09:00）"),
+			"localDate": strProp("仅 cadence=once 必填，日期 YYYY-MM-DD（如 2026-12-25）"),
+			"weekday":   intRangeProp(0, 6, "仅 cadence=weekly 必填，0=星期日，1=星期一，…，6=星期六"),
+			"sender":    strProp("仅 cadence=mail 必填，单个完整发件人邮箱地址"),
+			"subject":   strProp("仅 cadence=mail 可选，邮件主题须包含的关键词"),
+			"accountId": strProp("仅 cadence=mail 可选，授权收件邮箱 ID（由 list_accounts 返回）"),
 		}, "name", "prompt", "cadence"),
 		Annotations: localActionToolAnnotations(true),
 	}

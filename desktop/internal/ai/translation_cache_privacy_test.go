@@ -19,14 +19,20 @@ func TestResumingSoftMailKeepsCrossBatchRedaction(t *testing.T) {
 	if err != nil || r.CompletedSegments != 6 {
 		t.Fatal("预期在第七条暂停", err)
 	}
-	<-f.seen
 	check := func(batch []string) {
 		t.Helper()
 		if len(batch) != 1 || !strings.Contains(batch[0], "[REDACTED_CODE]") || strings.Contains(batch[0], "AB1234") {
 			t.Fatal("跨批验证码必须脱敏")
 		}
 	}
-	check(<-f.seen)
+	first, second := <-f.seen, <-f.seen
+	if len(first) == 1 {
+		first, second = second, first
+	}
+	if len(first) != 6 {
+		t.Fatal("首批应发送六段")
+	}
+	check(second)
 	f.reopen(t)
 	if _, err := g.GetCachedMailTranslation(t.Context(), f.s, f.query); apperr.CodeOf(err) != apperr.CodeAiSensitiveSoftBlocked {
 		t.Fatal("冷启动不应隐式复用上次放行")

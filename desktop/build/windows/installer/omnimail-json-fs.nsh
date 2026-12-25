@@ -71,7 +71,7 @@ Function EscapeJsonBackslashes
   StrLen $2 $0
   StrCpy $3 0
   _esc_loop:
-    IntCmp $3 $2 _esc_done _esc_done
+    IntCmp $3 $2 _esc_done 0 _esc_done
     StrCpy $4 $0 1 $3
     ${If} $4 == "\"
       StrCpy $1 "$1\\"

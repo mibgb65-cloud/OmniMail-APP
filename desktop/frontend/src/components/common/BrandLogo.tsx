@@ -1,17 +1,22 @@
-import logoDarkSvg from "../../assets/brand/logo-dark.svg";
-import logoSvg from "../../assets/brand/logo.svg";
+import logoDarkSvg from "../../assets/brand/logo-dark.svg?no-inline";
+import logoSvg from "../../assets/brand/logo.svg?no-inline";
 import { useI18n } from "../../i18n";
 
 interface BrandLogoProps {
-  size?: number;
+  size?: number | "100%";
+  planeOnly?: boolean;
   showWordmark?: boolean;
 }
 
-export function BrandLogo({ size = 28, showWordmark = true }: BrandLogoProps) {
+export function BrandLogo({
+  size = 28,
+  planeOnly = false,
+  showWordmark = true,
+}: BrandLogoProps) {
   const { t } = useI18n();
-  const radius = Math.max(6, Math.round(size * 0.22));
+  const fragment = planeOnly ? "#flight" : "";
   return (
-    <div style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+    <>
       <span
         className="brand-logo-wrap"
         style={{
@@ -20,27 +25,21 @@ export function BrandLogo({ size = 28, showWordmark = true }: BrandLogoProps) {
           height: size,
           display: "inline-block",
           flexShrink: 0,
-          borderRadius: radius,
-          overflow: "hidden",
         }}
       >
         <img
-          src={logoSvg}
+          src={logoSvg + fragment}
           alt={t("common.brandLogoAlt")}
-          width={size}
-          height={size}
           className="brand-logo-img brand-logo-light"
         />
         <img
-          src={logoDarkSvg}
+          src={logoDarkSvg + fragment}
           alt=""
           aria-hidden="true"
-          width={size}
-          height={size}
           className="brand-logo-img brand-logo-dark"
         />
       </span>
       {showWordmark && <span className="brand-wordmark">OmniMail</span>}
-    </div>
+    </>
   );
 }

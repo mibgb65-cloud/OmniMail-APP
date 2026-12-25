@@ -42,6 +42,7 @@ type Manager struct {
 	expiryCancel  context.CancelFunc
 	wakeWindowFn  func()
 	notifyFn      func(title, subtitle string)
+	syncTriggerFn func(accountID string)
 }
 
 func NewManager(profMgr *profilemgr.Manager, scheduler *outbox.Scheduler, bus *events.Bus) *Manager {

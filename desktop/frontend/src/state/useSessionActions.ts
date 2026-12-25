@@ -1,10 +1,5 @@
-import {
-  useState,
-  type Dispatch,
-  type SetStateAction,
-  type RefObject,
-} from "react";
-import type { AgentTurn, AgentSession, LocalCliEngineId } from "../types/agent";
+import { useState, type Dispatch, type SetStateAction } from "react";
+import type { AgentTurn, AgentSession, AgentEngineId } from "../types/agent";
 import { agentApi, parseBackendError } from "../services/backendClient";
 import {
   ManageCodexSession,
@@ -12,6 +7,7 @@ import {
 } from "../../bindings/omnimail/services/agentservice";
 import { isWailsDesktop } from "./storageHelpers";
 import type { AgentConfigDeps } from "./useAgentConfigActions";
+import { loadAgentHistory, mergeAgentHistory } from "./mergeAgentHistory";
 import { t } from "../i18n";
 
 type Setter<T> = Dispatch<SetStateAction<T>>;
@@ -19,51 +15,46 @@ export type SessionOperation =
   "fork" | "compact" | "rename" | "delete" | "archive" | "restore";
 export function useSessionActions({
   engine,
-  profileRef,
+  active,
   deps,
   setSessions,
   setActive,
   setTurns,
 }: {
-  engine: LocalCliEngineId;
-  profileRef: RefObject<string>;
+  engine: AgentEngineId;
+  active: () => boolean;
   deps: AgentConfigDeps;
-  setSessions: Setter<Record<LocalCliEngineId, AgentSession[]>>;
-  setActive: Setter<Record<LocalCliEngineId, string>>;
+  setSessions: Setter<Record<AgentEngineId, AgentSession[]>>;
+  setActive: Setter<Record<AgentEngineId, string>>;
   setTurns: Setter<Record<string, AgentTurn[]>>;
 }) {
   const [maintaining, setMaintaining] = useState(false);
-  const failure = (err: unknown) =>
-    deps.pushToast({ tone: "danger", title: parseBackendError(err).message });
-  const active = () => profileRef.current === deps.activeProfileId;
+  const [loadingEarlier, setLoadingEarlier] = useState("");
+  const [profile, setProfile] = useState(deps.activeProfileId);
+  if (profile !== deps.activeProfileId) {
+    setProfile(deps.activeProfileId);
+    setMaintaining(false);
+    setLoadingEarlier("");
+  }
+  const failure = (err: unknown) => {
+    if (active())
+      deps.pushToast({ tone: "danger", title: parseBackendError(err).message });
+  };
   const update = (item: AgentSession) =>
     setSessions((prev) => ({
       ...prev,
       [engine]: [item, ...prev[engine].filter((x) => x.id !== item.id)],
     }));
-  const selectSession = async (id: string) => {
-    setActive((prev) => ({ ...prev, [engine]: id }));
+  const selectSession = async (id: string, target = engine) => {
+    if (!active()) return false;
+    setActive((prev) => ({ ...prev, [target]: id }));
     if (!id || !isWailsDesktop()) return true;
     try {
-      const history = await agentApi.getSessionTurns(id);
+      const history = await loadAgentHistory(deps.activeProfileId, id, target);
       if (!active()) return false;
       setTurns((prev) => {
         const current = prev[id] ?? [];
-        const existing = new Map(current.map((turn) => [turn.id, turn]));
-        const merged = history.map((saved) => {
-          const live = existing.get(saved.id);
-          existing.delete(saved.id);
-          if (!live) return saved;
-          return saved.status === "running"
-            ? live
-            : {
-                ...saved,
-                progress: saved.progress ?? live.progress,
-                errorMessage: live.errorMessage,
-                durationMs: live.durationMs,
-              };
-        });
-        return { ...prev, [id]: [...merged, ...existing.values()] };
+        return { ...prev, [id]: mergeAgentHistory(history, current) };
       });
       return true;
     } catch (err) {
@@ -71,7 +62,47 @@ export function useSessionActions({
       return false;
     }
   };
+  const loadEarlier = async (first: AgentTurn, anchor: () => void) => {
+    const { sessionId, id } = first;
+    if (
+      !first.hasEarlier ||
+      loadingEarlier === id ||
+      engine !== "omni" ||
+      !active()
+    )
+      return;
+    setLoadingEarlier(id);
+    try {
+      const page = await loadAgentHistory(
+        deps.activeProfileId,
+        sessionId,
+        "omni",
+        id,
+      );
+      if (!active()) return;
+      anchor();
+      setTurns((prev) => {
+        const turns = prev[sessionId];
+        if (turns?.[0]?.id !== id) return prev;
+        // 等待分页期间可能又收到分片，始终向最新记录之前追加。
+        return {
+          ...prev,
+          [sessionId]: [
+            ...page,
+            { ...turns[0], hasEarlier: false },
+            ...turns.slice(1),
+          ],
+        };
+      });
+    } catch (err) {
+      failure(err);
+    } finally {
+      if (active())
+        setLoadingEarlier((current) => (current === id ? "" : current));
+    }
+  };
   const startNewSession = async () => {
+    if (!active()) return;
     try {
       const item = await agentApi.createSession(engine);
       if (!active()) return;
@@ -87,7 +118,7 @@ export function useSessionActions({
     op: SessionOperation,
     title = "",
   ) => {
-    if (maintaining) return false;
+    if (maintaining || !active()) return false;
     setMaintaining(true);
     try {
       if (op === "delete") {
@@ -130,8 +161,15 @@ export function useSessionActions({
       failure(err);
       return false;
     } finally {
-      setMaintaining(false);
+      if (active()) setMaintaining(false);
     }
   };
-  return { selectSession, startNewSession, manageSession, maintaining };
+  return {
+    selectSession,
+    startNewSession,
+    manageSession,
+    maintaining,
+    loadEarlier,
+    loadingEarlier,
+  };
 }

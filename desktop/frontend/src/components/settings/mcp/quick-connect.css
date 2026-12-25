@@ -24,7 +24,101 @@
   font-size: var(--ui-text-md);
   overflow-wrap: anywhere;
 }
-.quick-scopes .checkbox-row[data-disabled="true"] > span {
-  opacity: 1;
+.quick-connect .settings-row,
+.quick-connect-footer,
+.quick-heading,
+.quick-pick-actions,
+.quick-all,
+.quick-heading .settings-section-title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+}
+.quick-heading,
+.quick-pick-actions {
+  justify-content: space-between;
+}
+.quick-heading {
+  margin-inline-start: calc(-1 * var(--settings-indent));
+}
+.quick-all {
+  font-size: var(--ui-text-sm);
   color: var(--text-secondary);
+  cursor: pointer;
+}
+.quick-connect-footer {
+  justify-content: flex-end;
+}
+.quick-connect-footer > span {
+  margin-inline-end: auto;
+}
+.settings-sections .quick-connect .settings-row > .settings-choice:last-child {
+  min-width: min(100%, 360px);
+}
+.quick-accounts,
+.quick-scopes {
+  display: grid;
+  gap: 6px 14px;
+  min-width: 0;
+  padding-top: var(--settings-gap);
+  border-top: 1px solid var(--border-hairline);
+}
+.quick-accounts {
+  grid-template-columns: minmax(0, 1fr);
+}
+.quick-pick-actions .mcp-scope-search {
+  flex: 1;
+  min-width: min(180px, 100%);
+}
+.quick-pick-actions .btn {
+  margin-inline-start: auto;
+}
+.quick-accounts .mcp-accounts-grid,
+.quick-scopes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.quick-accounts .mcp-accounts-grid {
+  align-content: start;
+  max-height: 156px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.quick-accounts .mcp-account-cell {
+  padding: 5px 8px;
+}
+.quick-scopes {
+  padding-bottom: var(--settings-gap);
+  border-bottom: 1px solid var(--border-hairline);
+  row-gap: 2px;
+}
+.quick-scopes > :is(.quick-heading, span) {
+  grid-column: 1/-1;
+}
+.quick-scopes .checkbox-row {
+  display: flex;
+  gap: 9px;
+  min-height: 30px;
+  font-size: var(--ui-text-md);
+  min-width: 0;
+}
+.quick-scopes .checkbox-row[data-disabled="true"] > span {
+  color: var(--text-muted);
+}
+.quick-scopes .access-note {
+  margin-top: 6px;
+}
+@container settings (max-width: 575px) {
+  .quick-accounts .mcp-accounts-grid,
+  .quick-scopes {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .settings-sections
+    .quick-connect
+    .settings-row
+    > .settings-choice:last-child {
+    width: 100%;
+  }
 }

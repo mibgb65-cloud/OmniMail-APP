@@ -1,8 +1,9 @@
+import { OmniTurn } from "./omni/OmniTurn";
 import { CodexQuestions } from "./codex/CodexQuestions";
 import { TurnProgress, TurnUsage } from "./codex/TurnProgress";
 import { TurnConnection } from "./AgentConnection";
 import { ReasoningBlock } from "./AgentReasoning";
-import Markdown from "react-markdown";
+import { AiMarkdown } from "./AiMarkdown";
 import { useI18n } from "../../i18n";
 import type {
   AgentPermissionDecision,
@@ -12,20 +13,22 @@ import type {
 import { AgentEmptyWelcome } from "./AgentEmptyWelcome";
 import { AgentPermissionCard } from "./AgentPermissionCard";
 import { AgentToolTraceCard } from "./AgentToolTraceCard";
-import { aiMarkdownOptions } from "./aiMarkdownOptions";
 
 function skillLabel(id: string) {
+  if (id === "reply-with-kb") return "/reply-with-library";
   return id.startsWith("codex:") ? "$" + id.slice(6) : "/" + id;
 }
 
 function stripLeadingSkillSlash(content: string, skillId?: string): string {
   if (!skillId) return content;
-  const prefix = skillLabel(skillId);
   const trimmed = content.trimStart();
-  if (trimmed.toLowerCase().startsWith(prefix.toLowerCase())) {
-    const rest = trimmed.slice(prefix.length).trimStart();
-    return rest;
-  }
+  const prefix = trimmed.split(/\s+/, 1)[0].toLowerCase();
+  const label = skillLabel(skillId).toLowerCase();
+  if (
+    prefix === label ||
+    (prefix === "/reply-with-kb" && label === "/reply-with-library")
+  )
+    return trimmed.slice(prefix.length).trimStart();
   return content;
 }
 
@@ -47,7 +50,7 @@ export function AgentTurnList({
   onFocusApproval: (approvalId: string) => void;
   onQuickPrompt?: (prompt: string, skillId?: string) => void;
 }) {
-  const { t } = useI18n();
+  const { t, localizeText } = useI18n();
 
   if (!turns.length) {
     return <AgentEmptyWelcome onQuickPrompt={onQuickPrompt} />;
@@ -82,6 +85,8 @@ export function AgentTurnList({
         }
 
         const isRunning = turn.id === latestRunningId;
+        const statusMessage =
+          turn.progress?.omni && !isRunning && turn.status !== "completed";
         const turnPerms = pendingPermissions.filter(
           (p) => p.turnId === turn.id,
         );
@@ -130,23 +135,28 @@ export function AgentTurnList({
             ) : (
               <ReasoningBlock text={turn.reasoningText} running={thinking} />
             )}
-            {turn.content && (
-              <div
-                className="ai-chat-bubble assistant ai-markdown"
-                data-streaming={isRunning ? "true" : "false"}
-              >
-                <Markdown {...aiMarkdownOptions}>{turn.content}</Markdown>
-              </div>
-            )}
+            {turn.content &&
+              !(turn.progress?.omni && turn.status === "interrupted") && (
+                <AiMarkdown
+                  className="ai-chat-bubble assistant ai-markdown"
+                  text={
+                    statusMessage ? localizeText(turn.content) : turn.content
+                  }
+                  streaming={isRunning}
+                />
+              )}
             {!isRunning && turn.progress?.usage && (
               <TurnUsage progress={turn.progress} />
             )}
-            {turn.status === "interrupted" && (
+            {turn.progress?.omni && (
+              <OmniTurn turn={turn} progress={turn.progress.omni} />
+            )}
+            {!turn.progress?.omni && turn.status === "interrupted" && (
               <div className="text-xs text-muted">
                 {t("agentCopilot.turnInterruptedTag")}
               </div>
             )}
-            {turn.status === "failed" && (
+            {!turn.progress?.omni && turn.status === "failed" && (
               <div className="ai-status-box danger">
                 {t("agentCopilot.turnFailedPrefix", {
                   message: turn.errorMessage || "unknown",

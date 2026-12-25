@@ -46,7 +46,7 @@ func Configure(ctx context.Context, db *sql.DB, account string, incoming, outgoi
 		return err
 	}
 	if n, err := res.RowsAffected(); err != nil || n != 1 {
-		return invalid("请先在这个邮箱中创建云端文件夹")
+		return invalid("请先在这个邮箱中创建邮箱文件夹")
 	}
 	return nil
 }

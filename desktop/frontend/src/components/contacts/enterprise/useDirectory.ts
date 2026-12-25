@@ -7,39 +7,86 @@ import {
   type Directory,
 } from "../../../services/enterpriseDirectory";
 
-// 263 企业通讯录联网同步已因凭据安全停用，这里只读取本机缓存，不再触发自动同步。
+const maxCacheAge = 60 * 60 * 1000;
+
+// 先重读本机名单和拦截状态，缓存为空或超过一小时时使用邮箱授权自动同步。
 export function useDirectory(accountId: string) {
   const { workspace } = useApp();
   const profileId = workspace.activeProfileId;
-  const { t, isEn } = useI18n();
-  const [directory, setDirectory] = useState<Directory>();
-  const [busy, setBusy] = useState(!!accountId);
-  const [error, setError] = useState("");
+  const { t } = useI18n();
   const [reload, setReload] = useState(0);
+  const [result, setResult] = useState<{
+    profileId: string;
+    accountId: string;
+    reload: number;
+    directory?: Directory;
+    failure?: string;
+    syncing?: boolean;
+  }>();
+  const current =
+    result?.accountId === accountId && result.profileId === profileId
+      ? result
+      : undefined;
+  const busy = !!accountId && (current?.reload !== reload || !!current.syncing);
   useEffect(() => {
     if (!accountId) return;
     let active = true;
-    async function loadCached() {
+    async function update() {
+      const request = { profileId, accountId, reload };
+      let directory: Directory | undefined;
       try {
-        const cached = await enterpriseDirectory.load(profileId, accountId);
-        if (active) setDirectory(cached ?? undefined);
-      } catch (err) {
+        directory = await enterpriseDirectory.load(profileId, accountId);
+      } catch {
         if (!active) return;
-        const message = parseBackendError(err).message;
-        setError(isEn || !message ? t("enterprise.failed") : message);
-      } finally {
-        if (active) setBusy(false);
+        setResult((last) => ({
+          ...request,
+          failure: t("enterprise.readFailed"),
+          directory:
+            last?.profileId === profileId && last.accountId === accountId
+              ? last.directory
+              : undefined,
+        }));
+        return;
+      }
+      if (!active) return;
+      const age = Date.now() - (directory?.updatedAt ?? 0);
+      const fresh = directory?.members?.length && age >= 0 && age < maxCacheAge;
+      if (!reload && fresh) {
+        setResult({ ...request, directory });
+        return;
+      }
+      setResult({ ...request, directory, syncing: true });
+      try {
+        const updated = await enterpriseDirectory.sync(
+          profileId,
+          accountId,
+          reload > 0,
+        );
+        if (active) setResult({ ...request, directory: updated });
+      } catch (err) {
+        if (active)
+          setResult({
+            ...request,
+            directory,
+            failure:
+              parseBackendError(err).message || t("enterprise.refreshFailed"),
+          });
       }
     }
-    void loadCached();
+    void update();
     return () => {
       active = false;
     };
-  }, [accountId, profileId, reload, t, isEn]);
+  }, [accountId, profileId, reload, t]);
   function refresh() {
-    if (busy) return;
-    setError("");
+    if (!accountId || busy) return;
     setReload((n) => n + 1);
   }
-  return { directory, busy, error, refresh, disabled: true };
+  return {
+    directory: current?.directory,
+    busy,
+    syncing: current?.syncing,
+    error: !busy && current?.failure ? current.failure : "",
+    refresh,
+  };
 }

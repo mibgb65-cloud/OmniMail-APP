@@ -48,6 +48,8 @@ export function SidebarWorkBuddySection({
               <Button
                 variant="plain"
                 className={`account-row ${active ? "active" : ""}`}
+                data-nav-current={active}
+                aria-current={active ? "page" : undefined}
                 aria-pressed={active}
                 aria-label={t("workbuddy.sidebarEntryAria", {
                   name: displayName,
@@ -64,7 +66,7 @@ export function SidebarWorkBuddySection({
                   </span>
                   <span className="account-row-sub truncate">{acc.email}</span>
                 </div>
-                <div className="account-row-stats">
+                <div className="workbuddy-row-stats">
                   <span className="account-status-line">
                     <span
                       className="account-status-dot"

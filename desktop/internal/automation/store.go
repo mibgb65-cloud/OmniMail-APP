@@ -12,14 +12,24 @@ import (
 
 const columns = `id,revision,name,prompt,enabled,cadence,local_time,local_date,weekday,account_id,sender,subject,next_at,proposed_by`
 
+const taskSelect = columns + `,CASE WHEN EXISTS(SELECT 1 FROM omni_automation_settings o WHERE o.task_id=agent_automations.id) THEN 'omni' ELSE 'codex' END,coalesce((SELECT spec FROM automation_specs s WHERE s.task_id=agent_automations.id),''),
+ coalesce((SELECT json_object('id',task_id,'revision',base_revision,'enabled',json(CASE original.enabled WHEN 1 THEN 'true' ELSE 'false' END)) FROM automation_edits e JOIN agent_automations original ON e.task_id=original.id WHERE e.proposal_id=agent_automations.id),'')`
+
 func scanTask(row interface{ Scan(...any) error }) (Task, error) {
 	var t Task
-	err := row.Scan(&t.ID, &t.Revision, &t.Name, &t.Prompt, &t.Enabled, &t.Cadence, &t.LocalTime, &t.LocalDate, &t.Weekday, &t.AccountID, &t.Sender, &t.Subject, &t.NextAt, &t.ProposedBy)
+	var spec, edit string
+	err := row.Scan(&t.ID, &t.Revision, &t.Name, &t.Prompt, &t.Enabled, &t.Cadence, &t.LocalTime, &t.LocalDate, &t.Weekday, &t.AccountID, &t.Sender, &t.Subject, &t.NextAt, &t.ProposedBy, &t.Engine, &spec, &edit)
+	if err == nil && edit != "" {
+		err = json.Unmarshal([]byte(edit), &t.Edit)
+	}
+	if err == nil && spec != "" {
+		err = json.Unmarshal([]byte(spec), &t.Workflow)
+	}
 	return t, err
 }
 
 func List(ctx context.Context, db *sql.DB) ([]Task, error) {
-	rows, err := db.QueryContext(ctx, `SELECT `+columns+` FROM agent_automations ORDER BY updated_at DESC,rowid DESC`)
+	rows, err := db.QueryContext(ctx, `SELECT `+taskSelect+` FROM agent_automations ORDER BY updated_at DESC,rowid DESC`)
 	if err != nil {
 		return nil, err
 	}
@@ -36,20 +46,30 @@ func List(ctx context.Context, db *sql.DB) ([]Task, error) {
 }
 
 func Save(ctx context.Context, db *sql.DB, t Task, now time.Time) (Task, error) {
-	t.ProposedBy = ""
-	return save(ctx, db, t, now, "")
+	t.ProposedBy, t.Edit = "", nil
+	return save(ctx, db, t, now, "", nil)
 }
 
 // 插件只能提交待确认的任务。相同客户端重试时复用首次提交，禁止更新已保存的任务。
 func Propose(ctx context.Context, db *sql.DB, t Task, now time.Time, clientID, clientName string) (Task, error) {
-	if clientName == "" || clientID == "" || t.ID != "" || t.Revision != 0 || t.Enabled || t.NextAt != 0 || t.ProposedBy != "" {
+	return ProposeWithUpdate(ctx, db, t, now, clientID, clientName, nil)
+}
+
+// 交互式提案和来源记录同一事务写入，失败时一起回滚。
+func ProposeWithUpdate(ctx context.Context, db *sql.DB, t Task, now time.Time, clientID, clientName string, update func(*sql.Tx) error) (Task, error) {
+	if t.Workflow != nil || t.Edit != nil || clientName == "" || clientID == "" || t.ID != "" || t.Revision != 0 || t.Enabled || t.NextAt != 0 || t.ProposedBy != "" {
 		return Task{}, invalid("插件只能提交新任务供用户确认")
 	}
 	t.ProposedBy = clientName
-	return save(ctx, db, t, now, clientID)
+	return save(ctx, db, t, now, clientID, func(tx *sql.Tx, _ string) error {
+		if update != nil {
+			return update(tx)
+		}
+		return nil
+	})
 }
 
-func save(ctx context.Context, db *sql.DB, t Task, now time.Time, clientID string) (Task, error) {
+func save(ctx context.Context, db *sql.DB, t Task, now time.Time, clientID string, update func(*sql.Tx, string) error) (Task, error) {
 	if err := t.normalize(now); err != nil {
 		return Task{}, err
 	}
@@ -58,6 +78,18 @@ func save(ctx context.Context, db *sql.DB, t Task, now time.Time, clientID strin
 		return Task{}, err
 	}
 	defer tx.Rollback()
+	if clientID == "" && t.ID != "" {
+		if err = t.applyReview(tx); err != nil {
+			return Task{}, err
+		}
+	} else if clientID != "" && (t.Workflow != nil || t.Edit != nil) {
+		if err = t.checkSuggestion(tx); err != nil {
+			return Task{}, err
+		}
+	}
+	if err = t.checkReferences(tx); err != nil {
+		return Task{}, err
+	}
 	if t.AccountID != "" && (t.Enabled || clientID != "") {
 		var found bool
 		if err = tx.QueryRow(`SELECT EXISTS(SELECT 1 FROM accounts WHERE id=?)`, t.AccountID).Scan(&found); err != nil {
@@ -86,16 +118,37 @@ func save(ctx context.Context, db *sql.DB, t Task, now time.Time, clientID strin
 	} else {
 		result, updateErr := tx.Exec(`UPDATE agent_automations SET revision=revision+1,proposed_by='',name=?,prompt=?,enabled=?,cadence=?,
    local_time=?,local_date=?,weekday=?,account_id=?,sender=?,subject=?,next_at=?,updated_at=? WHERE id=? AND revision=?
-   AND NOT EXISTS(SELECT 1 FROM agent_automation_runs WHERE task_id=? AND status='running')`,
+   AND NOT EXISTS(SELECT 1 FROM agent_automation_runs WHERE task_id=? AND (status IN ('running','applying','waiting_permission','waiting_input') OR EXISTS(SELECT 1 FROM omni_runs o WHERE o.id=agent_automation_runs.turn_id AND o.status='interrupted')))`,
 			t.Name, t.Prompt, t.Enabled, t.Cadence, t.LocalTime, t.LocalDate, t.Weekday, t.AccountID, t.Sender, t.Subject, t.NextAt, now.UnixMilli(), t.ID, t.Revision, t.ID)
 		if err = checkChanged(result, updateErr); err != nil {
 			return Task{}, err
 		}
 		// 条件或授权变化后，旧事件不能套用新指令。
-		_, err = tx.Exec(`UPDATE agent_automation_runs SET status='interrupted',reason='changed' WHERE task_id=? AND status='queued'`, t.ID)
+		_, err = tx.Exec(`UPDATE agent_automation_runs SET status='interrupted',reason='changed' WHERE task_id=? AND status IN ('queued','delayed','review')`, t.ID)
 	}
 	if err != nil {
 		return Task{}, err
+	}
+	if err = storeSpec(tx, t, now.UnixMilli()); err != nil {
+		return Task{}, err
+	}
+	if t.Engine == "omni" {
+		_, err = tx.Exec(`INSERT OR REPLACE INTO omni_automation_settings(task_id,target,revision) VALUES(?,?,?)`, t.ID, t.ModelTarget, t.ScopeVersion)
+	} else {
+		_, err = tx.Exec(`DELETE FROM omni_automation_settings WHERE task_id=?`, t.ID)
+	}
+	if err != nil {
+		return Task{}, err
+	}
+	if t.Edit != nil {
+		if _, err = tx.Exec(`INSERT INTO automation_edits(proposal_id,task_id,base_revision) VALUES(?,?,?)`, t.ID, t.Edit.ID, t.Edit.Revision); err != nil {
+			return Task{}, err
+		}
+	}
+	if update != nil {
+		if err = update(tx, t.ID); err != nil {
+			return Task{}, err
+		}
 	}
 	t.Revision++
 	return t, tx.Commit()
@@ -103,7 +156,7 @@ func save(ctx context.Context, db *sql.DB, t Task, now time.Time, clientID strin
 
 func Delete(ctx context.Context, db *sql.DB, id string, revision int) error {
 	return checkChanged(db.ExecContext(ctx, `DELETE FROM agent_automations WHERE id=? AND revision=? AND NOT EXISTS(
-  SELECT 1 FROM agent_automation_runs WHERE task_id=? AND status='running')`, id, revision, id))
+  SELECT 1 FROM agent_automation_runs WHERE task_id=? AND (status IN ('running','applying','waiting_permission','waiting_input') OR EXISTS(SELECT 1 FROM omni_runs o WHERE o.id=agent_automation_runs.turn_id AND o.status='interrupted')))`, id, revision, id))
 }
 
 func checkChanged(result sql.Result, err error) error {

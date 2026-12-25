@@ -99,3 +99,18 @@ func (m *Manager) SetNotificationCallback(fn func(title, subtitle string)) {
 	m.notifyFn = fn
 	m.mu.Unlock()
 }
+
+func (m *Manager) SetSyncTrigger(fn func(accountID string)) {
+	m.mu.Lock()
+	m.syncTriggerFn = fn
+	m.mu.Unlock()
+}
+
+func (m *Manager) kickSync(accountID string) {
+	m.mu.Lock()
+	fn := m.syncTriggerFn
+	m.mu.Unlock()
+	if fn != nil {
+		fn(accountID)
+	}
+}

@@ -42,7 +42,7 @@ export function SettingsPage({
           {badge}
         </div>
         <Button
-          variant="iconOutline"
+          variant="icon"
           className="settings-header-button"
           aria-label={t("settings.closeSettingsAria")}
           onClick={() => workspace.setOverlay({ type: "none" })}

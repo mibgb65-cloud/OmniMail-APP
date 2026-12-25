@@ -22,7 +22,8 @@ func Load(ctx context.Context, db *sql.DB, id string) (Directory, error) {
 	}
 	defer tx.Rollback()
 	d := Directory{Members: []Member{}}
-	err = tx.QueryRowContext(ctx, `SELECT revision,updated_at FROM enterprise_directory WHERE account_id=?`, id).Scan(&d.Revision, &d.UpdatedAt)
+	err = tx.QueryRowContext(ctx, `SELECT revision,updated_at FROM enterprise_directory WHERE account_id=?`, id).
+		Scan(&d.Revision, &d.UpdatedAt)
 	if errors.Is(err, sql.ErrNoRows) {
 		return d, nil
 	}

@@ -6,9 +6,9 @@ import {
   type ProfileSummary,
 } from "../../services/backendClient";
 import { useApp } from "../../state/AppContext";
-import { Checkbox } from "../common/Checkbox";
 import { Icon } from "../common/Icon";
-import { Separator } from "../ui/separator";
+import { Label } from "../ui/label";
+import { Switch } from "../ui/switch";
 import { SpaceChoice } from "../shell/SpaceChoice";
 
 export function ProfileSwitchList({
@@ -66,7 +66,9 @@ export function ProfileSwitchList({
               <SpaceChoice
                 name={name}
                 color={profile.color}
-                badge={localizeText(profile.badge)}
+                accounts={
+                  current ? workspace.accounts.length : profile.accountCount
+                }
                 current={current}
                 locked={profile.locked}
               />
@@ -91,15 +93,15 @@ export function ProfileSwitchList({
           </div>
         );
       })}
-      <Separator className="space-divider" />
-      <Checkbox
-        checked={askOnLaunch}
-        disabled={busy}
-        onChange={setLaunchChoice}
-        ariaLabel={t("overlays.profAskOnLaunchLabel")}
-      >
+      <Label className="settings-row space-launch-choice">
         {t("overlays.profAskOnLaunchLabel")}
-      </Checkbox>
+        <Switch
+          checked={askOnLaunch}
+          disabled={busy}
+          onCheckedChange={setLaunchChoice}
+          aria-label={t("overlays.profAskOnLaunchLabel")}
+        />
+      </Label>
     </div>
   );
 }

@@ -1,40 +1,24 @@
 /* 中屏笔记本断点响应式规则（1025px ~ 1439px · 基准 1280×720） */
 @media (max-width: 1439px) {
+  .app-shell {
+    --shell-inset: 10px;
+  }
   .workspace-stage {
-    --workspace-column-gap: 8px;
+    --mail-list-width: 292px;
     --mail-sidebar-width: 196px;
   }
-
-  .panel-card {
-    border-radius: var(--corner-14);
-  }
-
   .sidebar-pane {
-    padding: 10px;
-    gap: 8px;
+    --sidebar-padding-inline: 10px;
+    padding-inline: var(--sidebar-padding-inline);
   }
-
   .sidebar-pane .sidebar-scroll {
     margin-inline: -10px;
     --scroll-padding: 0 10px;
   }
-
-  .compose-cta {
-    height: 36px;
-    border-radius: var(--corner-10);
-  }
-
   .nav-item {
     height: 30px;
-    padding: 0 8px;
-    font-size: 12px;
+    padding-inline: 8px;
   }
-
-  .mail-list-pane {
-    width: 292px;
-    min-width: 292px;
-  }
-
   .list-header {
     padding: 10px;
     gap: 8px;
@@ -57,6 +41,10 @@
 
   .reader-subject {
     font-size: 18px;
+  }
+
+  .reader-zoom.has-footer-start {
+    padding: 5px 16px;
   }
 
   .quick-reply-wrap {

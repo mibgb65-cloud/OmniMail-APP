@@ -81,7 +81,7 @@ it.each(["asc", "desc"])(
     expect(toggleStar).toHaveBeenCalledWith(["middle"]);
     act(() =>
       cards[1]
-        .querySelector<HTMLButtonElement>(".thread-card-head button")!
+        .querySelector<HTMLButtonElement>(".reader-recipient-toggle")!
         .click(),
     );
     expect(
@@ -96,6 +96,62 @@ it.each(["asc", "desc"])(
     );
   },
 );
+
+it("历史邮件的卡片头可反复展开和收起正文", () => {
+  act(() =>
+    root.render(<ReaderThread selectedMail={mail} htmlThemeMode="adaptive" />),
+  );
+  const card = document.querySelector<HTMLElement>(
+    ".thread-card:not([aria-current])",
+  )!;
+  const head = card.querySelector<HTMLElement>(".thread-card-head")!;
+  expect(card.querySelector(".thread-body")).toBeNull();
+  act(() => head.click());
+  const body = card.querySelector<HTMLElement>(".thread-body p")!;
+  act(() => body.click());
+  expect(card.contains(body)).toBe(true);
+  act(() => head.click());
+  expect(card.querySelector(".thread-body")).toBeNull();
+  const toggle = card.querySelector<HTMLButtonElement>(".thread-toggle-btn")!;
+  expect(toggle.getAttribute("aria-expanded")).toBe("false");
+  act(() => toggle.click());
+  expect(toggle.getAttribute("aria-expanded")).toBe("true");
+  expect(card.querySelector(".thread-body")).toBeTruthy();
+  expect(document.querySelectorAll(".thread-body")).toHaveLength(2);
+});
+
+it("选中的邮件也可以收起，仍保留选中标记", () => {
+  act(() =>
+    root.render(<ReaderThread selectedMail={mail} htmlThemeMode="adaptive" />),
+  );
+  const card = document.querySelector<HTMLElement>(
+    '.thread-card[aria-current="true"]',
+  )!;
+  act(() => card.querySelector<HTMLElement>(".thread-card-head")!.click());
+  expect(card.querySelector(".thread-body")).toBeNull();
+  expect(card.getAttribute("aria-current")).toBe("true");
+  act(() => card.querySelector<HTMLButtonElement>(".thread-star-btn")!.click());
+  expect(toggleStar).toHaveBeenCalledWith(["middle"]);
+  expect(card.querySelector(".thread-body")).toBeNull();
+  act(() =>
+    card.querySelector<HTMLButtonElement>(".thread-toggle-btn")!.click(),
+  );
+  expect(card.querySelector(".thread-body")?.textContent).toBe("Body middle");
+});
+
+it("单封邮件一直显示正文，标题栏不提供折叠操作", () => {
+  const single = { ...mail, messages: [mail.messages[1]] };
+  act(() =>
+    root.render(
+      <ReaderThread selectedMail={single} htmlThemeMode="adaptive" />,
+    ),
+  );
+  expect(document.querySelector(".thread-toggle-btn")).toBeNull();
+  act(() => document.querySelector<HTMLElement>(".thread-card-head")!.click());
+  expect(document.querySelector(".thread-body")?.textContent).toBe(
+    "Body middle",
+  );
+});
 
 it("转发引用与选中邮件一致，兼容旧演示数据的独立正文 ID", () => {
   const forward = buildBrowserReplyDraft(mail, "forward", false);

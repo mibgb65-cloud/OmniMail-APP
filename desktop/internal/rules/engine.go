@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"omnimail/internal/apperr"
+	"omnimail/internal/conditions"
 )
 
 func ListRules(db *sql.DB) ([]InboxRuleDTO, error) {
@@ -60,10 +61,17 @@ func SaveRule(db *sql.DB, in InboxRuleDTO) (InboxRuleDTO, error) {
 		return InboxRuleDTO{}, apperr.New(apperr.CodeInvalidInput, "请输入规则名称")
 	}
 	NormalizeRuleDTO(&in)
-	if len(in.Conditions) == 0 || strings.TrimSpace(in.Conditions[0].Value) == "" && in.Conditions[0].Field != "has_attachment" {
+	if len(in.Actions) == 0 {
+		return InboxRuleDTO{}, apperr.New(apperr.CodeInvalidInput, "请设置至少一项规则操作")
+	}
+	if len(in.Conditions) == 0 {
 		return InboxRuleDTO{}, apperr.New(apperr.CodeInvalidInput, "请填写至少一条有效匹配条件")
 	}
-	if err := checkMoveRule(db, in, true); err != nil && in.Enabled {
+	if !in.Enabled {
+		if err := conditions.Validate(in.Conditions, in.MatchMode, true); err != nil {
+			return InboxRuleDTO{}, err
+		}
+	} else if err := checkMoveRule(db, in, true); err != nil {
 		return InboxRuleDTO{}, err
 	}
 	if in.ID == "" {

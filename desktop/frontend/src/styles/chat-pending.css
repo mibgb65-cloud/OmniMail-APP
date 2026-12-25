@@ -113,7 +113,7 @@
   width: 15px;
   height: 15px;
   border-radius: var(--corner-4);
-  border: 1.5px solid var(--brand-ai);
+  border: 1.5px solid color-mix(in srgb, var(--brand-ai) 38%, transparent);
   color: #ffffff;
   flex-shrink: 0;
 }

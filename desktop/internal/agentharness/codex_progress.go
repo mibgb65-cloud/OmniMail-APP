@@ -19,6 +19,7 @@ type TokenUsage struct {
 }
 
 type CodexProgress struct {
+	Omni            *OmniProgress   `json:"omni,omitempty"`
 	ConnectionStage string          `json:"connectionStage,omitempty"`
 	Questions       []CodexQuestion `json:"questions,omitempty"`
 	RequestID       string          `json:"requestId,omitempty"`

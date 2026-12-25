@@ -1,4 +1,5 @@
-import { SettingDescription } from "../SettingDescription";
+import { TranslationChannelSelect } from "../../mail/translation/TranslationChannelSelect";
+import { translationAiReady } from "../../mail/translation/translationChannels";
 import { SettingsGroup } from "../SettingsGroup";
 import { Button } from "../../ui/button";
 import { Input } from "../../ui/input";
@@ -7,11 +8,7 @@ import { useState, type ReactNode } from "react";
 import { INITIAL_SETTINGS } from "../../../data/settingsDefaults";
 import { useI18n } from "../../../i18n";
 import type { AppSettings } from "../../../types/settings";
-import {
-  CustomSelect,
-  type CustomSelectOption,
-} from "../../common/CustomSelect";
-import type { TranslationSettingsPatch } from "../TranslationSettingsTab";
+import type { TranslationSettingsPatch } from "../../mail/translation/useTranslationSettings";
 import { TranslationConnectionTest } from "./TranslationConnectionTest";
 
 export function TranslationEngineFields({
@@ -28,13 +25,16 @@ export function TranslationEngineFields({
   children: ReactNode;
 }) {
   const { t } = useI18n();
-  const [endpoint, setEndpoint] = useState(settings.translationEndpoint);
+  const libre = settings.translationProvider === "libretranslate";
+  const editable = libre || settings.translationProvider === "bilibili";
+  const field = libre ? "translationLibreEndpoint" : "translationEndpoint";
+  const [endpoint, setEndpoint] = useState(settings[field]);
   const [timeout, setTimeoutSec] = useState(
     String(settings.translationTimeoutSec),
   );
   const usesAI = settings.translationProvider === "ai";
   const dirty =
-    endpoint.trim() !== settings.translationEndpoint ||
+    endpoint.trim() !== settings[field] ||
     timeout !== String(settings.translationTimeoutSec);
   const seconds = Number(timeout);
   const canSave =
@@ -42,48 +42,27 @@ export function TranslationEngineFields({
     Number.isInteger(seconds) &&
     seconds >= 1 &&
     seconds <= 30;
-  const initial = INITIAL_SETTINGS.translationEndpoint;
-
-  const providerOptions: CustomSelectOption[] = [
-    {
-      value: "bilibili",
-      label: t("settings.transBilibiliFreeOption"),
-      sublabel: t("settings.transNoApiKeySub"),
-      hint: t("settings.recommendedHint"),
-    },
-    {
-      value: "ai",
-      label: t("settings.transAiByokOption"),
-      sublabel: t("settings.transAiByokSub"),
-      hint: "BYOK",
-    },
-  ];
+  const initial = INITIAL_SETTINGS[field];
 
   return (
     <section
       className="settings-card"
       aria-label={t("settings.transEngineSection")}
     >
-      <div className="settings-row">
-        <SettingDescription heading={t("settings.transProviderTitle")} />
-        <CustomSelect
-          ariaLabel={t("settings.transProviderTitle")}
-          disabled={saving}
-          minMenuWidth={252}
-          value={settings.translationProvider}
-          options={providerOptions}
-          onChange={(value) => {
-            if (value === "ai" || value === "bilibili")
-              void save({ translationProvider: value });
-          }}
-        />
-      </div>
+      <h3 className="settings-section-title">
+        {t("settings.transEngineSection")}
+      </h3>
+      <TranslationChannelSelect
+        settings={settings}
+        disabled={saving}
+        onChange={(translationProvider) => void save({ translationProvider })}
+      />
       {children}
       {usesAI ? (
         <div className="settings-row">
           <span className="text-sm text-muted">
-            {settings.aiEnabled
-              ? t("settings.transUsingAiHint")
+            {translationAiReady(settings)
+              ? t("settings.transAiByokSub")
               : t("settings.transNeedAiHint")}
           </span>
           <Button variant="secondary" size="sm" onClick={onOpenAi}>
@@ -93,7 +72,6 @@ export function TranslationEngineFields({
       ) : (
         <SettingsGroup
           title={t("settings.advancedConnection")}
-          icon="sliders"
           summary={dirty ? t("settings.unsavedSettings") : undefined}
         >
           <form
@@ -102,45 +80,53 @@ export function TranslationEngineFields({
               e.preventDefault();
               if (dirty && canSave && !saving)
                 void save({
-                  translationEndpoint: endpoint.trim(),
+                  ...(editable ? { [field]: endpoint.trim() } : {}),
                   translationTimeoutSec: seconds,
                 });
             }}
           >
-            <div className="settings-row">
-              <Label htmlFor="translation-endpoint">
-                {t("settings.transEndpointUrl")}
-              </Label>
-              <Button
-                variant="secondary"
-                size="sm"
-                disabled={
-                  saving ||
-                  (endpoint === initial &&
-                    settings.translationEndpoint === initial)
-                }
-                onClick={() => {
-                  setEndpoint(initial);
-                  if (settings.translationEndpoint !== initial)
-                    void save({ translationEndpoint: initial });
-                }}
-              >
-                {t("settings.transResetDefaultEndpoint")}
-              </Button>
-            </div>
-            <Input
-              id="translation-endpoint"
-              type="url"
-              value={endpoint}
-              placeholder={initial}
-              maxLength={2048}
-              required
-              disabled={saving}
-              onChange={(e) => setEndpoint(e.target.value)}
-            />
-            <p className="text-xs text-muted translation-setting-note">
-              {t("settings.transEndpointHelp")}
-            </p>
+            {editable && (
+              <>
+                <div className="settings-row">
+                  <Label htmlFor="translation-endpoint">
+                    {t("settings.transEndpointUrl")}
+                  </Label>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    disabled={
+                      saving ||
+                      (endpoint === initial && settings[field] === initial)
+                    }
+                    onClick={() => {
+                      setEndpoint(initial);
+                      if (settings[field] !== initial)
+                        void save({ [field]: initial });
+                    }}
+                  >
+                    {t("settings.transResetDefaultEndpoint")}
+                  </Button>
+                </div>
+                <Input
+                  id="translation-endpoint"
+                  type="url"
+                  value={endpoint}
+                  placeholder={initial}
+                  maxLength={2048}
+                  required
+                  disabled={saving}
+                  onChange={(e) => setEndpoint(e.target.value)}
+                />
+                <p className="text-xs text-muted translation-setting-note">
+                  {t(
+                    libre
+                      ? "settings.transLibreHelp"
+                      : "settings.transEndpointHelp",
+                  )}
+                </p>
+              </>
+            )}
             <Label className="settings-row">
               <span>{t("settings.transTimeoutLabel")}</span>
               <span className="row">
@@ -178,7 +164,7 @@ export function TranslationEngineFields({
         disabled={
           saving ||
           !settings.translationEnabled ||
-          (usesAI ? !settings.aiEnabled : dirty)
+          (usesAI ? !translationAiReady(settings) : dirty)
         }
       />
     </section>

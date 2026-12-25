@@ -94,9 +94,7 @@ it("粘贴带账密代理字符串自动拆解协议/主机/鉴权，测试临�
       (b) => b.textContent?.includes("专用代理"),
     )!;
     await act(async () => directRadio.click());
-    expect(host.textContent).toContain(
-      "此邮箱将直接连接服务器，忽略系统和工作空间的代理设置",
-    );
+    expect(host.textContent).toContain("忽略所有代理设置，直接连接邮件服务器");
     await act(async () => customRadio.click());
     expect(host.querySelector("input")!.value).toBe("192.0.2.10:8080");
   } finally {

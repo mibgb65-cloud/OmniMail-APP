@@ -22,7 +22,8 @@
 }
 
 .contacts-dir-header .modal-title {
-  font-size: 17px;
+  font-size: 16px;
+  font-weight: 650;
 }
 
 .contacts-directory-toolbar,
@@ -59,8 +60,8 @@
 }
 
 .contacts-dup-count {
-  background: var(--contact-warning-pill);
-  color: var(--contact-warning-text);
+  background: var(--status-warning-bg);
+  color: var(--status-warning);
   border-radius: 999px;
   padding-inline: 5px;
   font-size: 11px;
@@ -68,9 +69,8 @@
 }
 
 .contacts-review-trigger[data-has-duplicates="true"] {
-  background: var(--contact-warning-bg);
-  border-color: var(--contact-warning-border);
-  color: var(--contact-warning-text);
+  background: var(--status-warning-bg);
+  color: var(--status-warning);
 }
 
 .contacts-compact-groups {
@@ -84,6 +84,11 @@
   height: 26px;
 }
 
+.contacts-compact-groups .btn[aria-pressed="true"] {
+  color: var(--list-selected-fg);
+  background: var(--list-selected-bg);
+  font-weight: 600;
+}
 .contacts-dup-notice {
   height: 44px;
   flex: 0 0 44px;
@@ -93,10 +98,9 @@
   min-width: 0;
   padding-inline: 11px;
   gap: 8px;
-  border: 1px solid var(--contact-warning-border);
   border-radius: var(--corner-10);
-  background: var(--contact-warning-bg);
-  color: var(--contact-warning-text);
+  background: var(--status-warning-bg);
+  color: var(--status-warning);
   font-size: 12px;
   white-space: nowrap;
 }
@@ -141,8 +145,7 @@
 }
 
 .contacts-dup-notice-actions .btn-secondary {
-  border-color: var(--contact-warning-border);
-  color: var(--contact-warning-text);
+  color: var(--status-warning);
 }
 
 @container contact-directory (max-width: 650px) {

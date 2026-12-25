@@ -29,16 +29,26 @@
 }
 .topbar-nav-toggle:hover {
   color: var(--text-ink);
-  background: var(--control-hover);
+  background: var(--shell-hover);
 }
 .topbar-nav-toggle:active {
-  background: var(--control-pressed);
+  background: var(--shell-pressed);
 }
 .topbar-nav-toggle:focus-visible {
-  outline: 2px solid var(--brand-accent);
+  outline: 2px solid var(--focus-stroke);
   outline-offset: -2px;
 }
 
+/* 将滚动轨道留在调宽手柄内侧，避免两个拖动目标重叠。 */
+.sidebar-pane:has(.sidebar-resize-handle) .sidebar-scroll > .fade-scroll-track {
+  right: 8px;
+}
+.sidebar-pane:has(.sidebar-resize-handle)
+  .sidebar-scroll[data-scrollable]
+  > .fade-scroll-viewport
+  > .fade-scroll-content {
+  padding-inline-end: 18px;
+}
 .sidebar-resize-handle {
   position: absolute;
   z-index: 4;
@@ -55,7 +65,7 @@
   content: "";
   width: 2px;
   height: 32px;
-  border-radius: 2px;
+  border-radius: var(--radius-pill);
   background: transparent;
   transition: background var(--dur-fast) var(--ease-standard);
 }

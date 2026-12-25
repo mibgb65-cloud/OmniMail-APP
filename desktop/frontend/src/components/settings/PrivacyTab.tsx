@@ -61,9 +61,9 @@ export function PrivacyTab({ openOtp }: { openOtp: () => void }) {
   return (
     <>
       <div className="settings-card">
-        <strong className="settings-section-title">
+        <h3 className="settings-section-title">
           {t("settings.privacySection")}
-        </strong>
+        </h3>
         <div className="settings-row">
           <SettingDescription heading={t("otp.title")} />
           <Button variant="secondary" size="sm" onClick={openOtp}>
@@ -113,6 +113,9 @@ export function PrivacyTab({ openOtp }: { openOtp: () => void }) {
       </div>
 
       <div className="settings-card">
+        <h3 className="settings-section-title">
+          {t("settings.privacyLocalHeading")}
+        </h3>
         <div className="settings-row settings-danger">
           <SettingDescription
             heading={t("settings.privacyWipeTitle")}

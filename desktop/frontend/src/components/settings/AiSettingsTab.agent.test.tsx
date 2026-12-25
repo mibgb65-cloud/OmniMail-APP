@@ -117,14 +117,17 @@ afterEach(async () => {
   await act(async () => root.unmount());
 });
 
-it("切换凭据模式、展示三引擎探测状态、设置默认引擎并支持知识库目录绑定/解绑", async () => {
+it("切换凭据模式、展示三引擎探测状态、设置默认引擎并支持资料库目录绑定/解绑", async () => {
   await act(async () => root.render(<SettingsHarness />));
 
   expect(document.body.textContent).toContain("Codex");
-  expect(document.body.textContent).toContain("凭据已就绪");
+  expect(document.body.textContent).toContain("已登录");
   expect(document.body.textContent).toContain("待登录");
   expect(document.body.textContent).toContain("未安装");
-  expect(document.body.textContent).toContain("尚未绑定本地知识库文件夹");
+  expect(document.querySelector(".agent-kb-settings-box h3")?.textContent).toBe(
+    "资料库",
+  );
+  expect(document.body.textContent).toContain("尚未选择文件夹");
 
   const isolatedRadio = [...document.querySelectorAll('[role="radio"]')].find(
     (el) => el.textContent?.includes("单独登录"),
@@ -150,11 +153,11 @@ it("切换凭据模式、展示三引擎探测状态、设置默认引擎并支�
   expect(document.body.textContent).toContain("D:/Docs/2026-SLA");
 
   const clearBtn = [...document.querySelectorAll("button")].find((el) =>
-    el.textContent?.includes("移除绑定"),
+    el.textContent?.includes("取消关联"),
   )!;
   await act(async () => clearBtn.click());
   expect(mocks.updateSettings).toHaveBeenCalledWith("work", {
     agentKnowledgeDir: "",
   });
-  expect(document.body.textContent).toContain("尚未绑定本地知识库文件夹");
+  expect(document.body.textContent).toContain("尚未选择文件夹");
 });

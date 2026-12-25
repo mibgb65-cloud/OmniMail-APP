@@ -71,10 +71,10 @@ func (m *Manager) toolListFolders(gctx *GuardContext, raw json.RawMessage) (tool
 	}
 	if accID := strings.TrimSpace(in.AccountID); accID != "" {
 		if _, ok := allowedMap[accID]; !ok {
-			return toolOutcome{Summary: "越权访问未授权邮箱目录"}, apperr.New(apperr.CodeMcpForbidden, "该邮箱不在密钥允许范围内")
+			return toolOutcome{Summary: "访问了未授权的邮箱文件夹"}, apperr.New(apperr.CodeMcpForbidden, "该邮箱不在密钥允许范围内")
 		}
 		fc, err := search.GetFolderCounts(gctx.Session.DB, accID)
-		return toolOutcome{Data: fc, Summary: "读取指定邮箱目录计数"}, err
+		return toolOutcome{Data: fc, Summary: "读取指定邮箱文件夹计数"}, err
 	}
 	merged := search.FolderCounts{Counts: map[string]int{}, Totals: map[string]int{}, Labels: map[string]int{}}
 	for _, a := range list {
@@ -87,14 +87,18 @@ func (m *Manager) toolListFolders(gctx *GuardContext, raw json.RawMessage) (tool
 			}
 		}
 	}
-	return toolOutcome{Data: merged, Summary: "读取授权账号合并目录计数"}, nil
+	return toolOutcome{Data: merged, Summary: "读取授权账号合并文件夹计数"}, nil
 }
 
 func classifyMessageByID(db *sql.DB, msgID string) ai.SensitiveClassification {
 	return classifyStoredMessage(db, msgID, false)
 }
 
-func classifyStoredMessage(db *sql.DB, msgID string, allFolders bool) ai.SensitiveClassification {
+type messageQuerier interface {
+	QueryRow(query string, args ...any) *sql.Row
+}
+
+func classifyStoredMessage(db messageQuerier, msgID string, allFolders bool) ai.SensitiveClassification {
 	var folder, subj, body, snippet, headers, secJ string
 	var blocked int
 	if db.QueryRow(`SELECT folder, subject, body_text, snippet, raw_headers, security_json, ai_blocked FROM messages WHERE id = ?`,

@@ -22,7 +22,7 @@ func ParseSHA256SumsForOS(content string, assetName string, goos string) (string
 	target := strings.TrimSpace(assetName)
 	if target != "" {
 		if wantDesc, ok := isAllowedInstallerFileForOS(target, goos); !ok {
-			return "", fmt.Errorf("目标安装包扩展名与当前平台 (%s) 不匹配", wantDesc)
+			return "", fmt.Errorf("安装包格式与当前系统不匹配（需要 %s）", wantDesc)
 		}
 	}
 	type entry struct {
@@ -79,7 +79,7 @@ func ParseSHA256SumsForOS(content string, assetName string, goos string) (string
 			}
 		}
 	}
-	return "", errors.New("SHA256SUMS.txt 中未找到对应安装包的 SHA-256 校验值")
+	return "", errors.New("校验文件中未找到当前安装包的完整性校验值")
 }
 
 func isHexSHA256(s string) bool {

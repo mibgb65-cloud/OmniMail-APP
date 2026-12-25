@@ -10,41 +10,56 @@ import { openSafeExternalUrl } from "../../state/desktopActions";
 import { Icon } from "../common/Icon";
 import { ModalShell } from "../common/ModalShell";
 
-export function LegalDocModal({ doc }: { doc: "terms" | "privacy" }) {
+export function LegalDocModal({
+  doc,
+  onAgree,
+}: {
+  doc: "terms" | "privacy";
+  onAgree?: () => void;
+}) {
   const { workspace } = useApp();
   const { lang, t } = useI18n();
   const data = getLegalDoc(doc, lang);
   const onlineUrl =
     doc === "privacy" ? OFFICIAL_PRIVACY_URL : OFFICIAL_TERMS_URL;
 
+  const close = () => workspace.setOverlay({ type: "none" });
+  const switchDoc = (next: "terms" | "privacy") =>
+    workspace.setOverlay({ type: "legal-doc", doc: next, onAgree });
+
   return (
     <ModalShell
+      cardClassName="modal-flat-sections"
       heading={`OmniMail ${data.title}`}
       badge={<Badge variant="accent">{data.badge}</Badge>}
       subtitle={data.updatedAt}
       maxWidth={640}
-      onClose={() => workspace.setOverlay({ type: "none" })}
+      onClose={close}
       footer={
         <>
-          <div className="row" style={{ gap: 6, flexWrap: "wrap" }}>
-            <Button
-              variant={doc === "terms" ? "default" : "secondary"}
-              size="sm"
-              onClick={() =>
-                workspace.setOverlay({ type: "legal-doc", doc: "terms" })
-              }
-            >
-              {t("onboarding.legalTermsTab")}
-            </Button>
-            <Button
-              variant={doc === "privacy" ? "default" : "secondary"}
-              size="sm"
-              onClick={() =>
-                workspace.setOverlay({ type: "legal-doc", doc: "privacy" })
-              }
-            >
-              {t("onboarding.legalPrivacyTab")}
-            </Button>
+          <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
+            <div className="settings-choice" role="tablist">
+              <Button
+                variant="plain"
+                role="tab"
+                aria-selected={doc === "terms"}
+                aria-pressed={doc === "terms"}
+                className="settings-choice-item"
+                onClick={() => switchDoc("terms")}
+              >
+                {t("onboarding.legalTermsTab")}
+              </Button>
+              <Button
+                variant="plain"
+                role="tab"
+                aria-selected={doc === "privacy"}
+                aria-pressed={doc === "privacy"}
+                className="settings-choice-item"
+                onClick={() => switchDoc("privacy")}
+              >
+                {t("onboarding.legalPrivacyTab")}
+              </Button>
+            </div>
             <Button
               variant="secondary"
               size="sm"
@@ -54,9 +69,23 @@ export function LegalDocModal({ doc }: { doc: "terms" | "privacy" }) {
               <span>{t("onboarding.legalOpenOnlineBtn")}</span>
             </Button>
           </div>
-          <Button onClick={() => workspace.setOverlay({ type: "none" })}>
-            {t("onboarding.legalGotItBtn")}
-          </Button>
+          {onAgree ? (
+            <div className="row" style={{ gap: 8 }}>
+              <Button variant="secondary" onClick={close}>
+                {t("onboarding.legalCloseBtn")}
+              </Button>
+              <Button
+                onClick={() => {
+                  onAgree();
+                  close();
+                }}
+              >
+                {t("onboarding.legalAgreeBtn")}
+              </Button>
+            </div>
+          ) : (
+            <Button onClick={close}>{t("onboarding.legalGotItBtn")}</Button>
+          )}
         </>
       }
     >

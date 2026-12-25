@@ -39,9 +39,9 @@ export const EN_PROVIDERS_PRIMARY: Partial<
     guideSummary:
       "Sign in via Google in your default browser without storing your web password.",
     steps: [
-      "Enable 2-Step Verification on Google and confirm IMAP access in Gmail.",
-      "Generate a 16-character App Password in Google Account Security (spaces stripped automatically).",
-      "Return here, enter your email and sign-in details, and test the connection.",
+      "Click the button below to open the official Google authorization page in your default browser.",
+      "Choose your Google account and approve mail access and sync permissions.",
+      "Return to OmniMail and wait for the first sync to finish.",
     ],
     oauthSteps: [
       "Open the official Google authorization page in your default browser.",

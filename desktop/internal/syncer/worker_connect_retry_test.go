@@ -88,6 +88,17 @@ func dialMemIMAP(addr string) (*imapclient.Client, error) {
 	return cli, nil
 }
 
+func newRetryWorker(sess *profilemgr.Session, bus *events.Bus) *SyncWorker {
+	return &SyncWorker{
+		accountID:        "acc-yandex",
+		sess:             sess,
+		bus:              bus,
+		ctx:              context.Background(),
+		connectBackoffs:  []time.Duration{5 * time.Millisecond, 10 * time.Millisecond},
+		connectJitterMax: new(time.Duration),
+	}
+}
+
 func TestConnectTransientEOFRetriesSilentlyAndSucceeds(t *testing.T) {
 	sess, bus, addr := setupSyncRetryFixture(t)
 	var statuses []events.AccountStatusPayload
@@ -98,20 +109,12 @@ func TestConnectTransientEOFRetriesSilentlyAndSucceeds(t *testing.T) {
 	})
 
 	var attempts atomic.Int32
-	zero := time.Duration(0)
-	w := &SyncWorker{
-		accountID:        "acc-yandex",
-		sess:             sess,
-		bus:              bus,
-		ctx:              context.Background(),
-		connectBackoffs:  []time.Duration{5 * time.Millisecond, 10 * time.Millisecond},
-		connectJitterMax: &zero,
-		dialIMAP: func(_ context.Context, _ mailproto.EndpointConfig, _ *imapclient.UnilateralDataHandler) (*imapclient.Client, error) {
-			if attempts.Add(1) == 1 {
-				return nil, io.ErrUnexpectedEOF
-			}
-			return dialMemIMAP(addr)
-		},
+	w := newRetryWorker(sess, bus)
+	w.dialIMAP = func(_ context.Context, _ mailproto.EndpointConfig, _ *imapclient.UnilateralDataHandler) (*imapclient.Client, error) {
+		if attempts.Add(1) == 1 {
+			return nil, io.ErrUnexpectedEOF
+		}
+		return dialMemIMAP(addr)
 	}
 
 	if err := w.runOneSyncCycle(); err != nil {
@@ -141,18 +144,10 @@ func TestConnectExhaustsTwoRetriesThenReportsRealError(t *testing.T) {
 	})
 
 	var attempts atomic.Int32
-	zero := time.Duration(0)
-	w := &SyncWorker{
-		accountID:        "acc-yandex",
-		sess:             sess,
-		bus:              bus,
-		ctx:              context.Background(),
-		connectBackoffs:  []time.Duration{5 * time.Millisecond, 10 * time.Millisecond},
-		connectJitterMax: &zero,
-		dialIMAP: func(_ context.Context, _ mailproto.EndpointConfig, _ *imapclient.UnilateralDataHandler) (*imapclient.Client, error) {
-			attempts.Add(1)
-			return nil, io.ErrUnexpectedEOF
-		},
+	w := newRetryWorker(sess, bus)
+	w.dialIMAP = func(_ context.Context, _ mailproto.EndpointConfig, _ *imapclient.UnilateralDataHandler) (*imapclient.Client, error) {
+		attempts.Add(1)
+		return nil, io.ErrUnexpectedEOF
 	}
 
 	if err := w.runOneSyncCycle(); err == nil {
@@ -161,8 +156,8 @@ func TestConnectExhaustsTwoRetriesThenReportsRealError(t *testing.T) {
 	if got := attempts.Load(); got != 3 {
 		t.Fatalf("预期总尝试 3 次（初始 + 2 次退避重试），实际 %d 次", got)
 	}
-	if lastStatus.Status != "error" || !strings.Contains(lastStatus.LastError, "unexpected EOF") {
-		t.Fatalf("预期上报 error 及真实错误原因，实际: %+v", lastStatus)
+	if lastStatus.Status != "error" || !strings.Contains(lastStatus.LastError, "连接中断") || strings.Contains(lastStatus.LastError, "unexpected EOF") {
+		t.Fatalf("预期上报 error 及中文错误原因，实际: %+v", lastStatus)
 	}
 	dto, _ := accounts.GetByID(sess.DB, sess.Vault, "acc-yandex")
 	if dto.Status != "error" || !strings.Contains(dto.LastError, "IMAP 993") {
@@ -180,18 +175,11 @@ func TestConnectAuthExpiredDoesNotRetry(t *testing.T) {
 	})
 
 	var attempts atomic.Int32
-	zero := time.Duration(0)
-	w := &SyncWorker{
-		accountID:        "acc-yandex",
-		sess:             sess,
-		bus:              bus,
-		ctx:              context.Background(),
-		connectBackoffs:  []time.Duration{50 * time.Millisecond, 50 * time.Millisecond},
-		connectJitterMax: &zero,
-		dialIMAP: func(_ context.Context, _ mailproto.EndpointConfig, _ *imapclient.UnilateralDataHandler) (*imapclient.Client, error) {
-			attempts.Add(1)
-			return nil, apperr.New(apperr.CodeAuthExpired, "邮箱授权已失效或被撤销")
-		},
+	w := newRetryWorker(sess, bus)
+	w.connectBackoffs = []time.Duration{50 * time.Millisecond, 50 * time.Millisecond}
+	w.dialIMAP = func(_ context.Context, _ mailproto.EndpointConfig, _ *imapclient.UnilateralDataHandler) (*imapclient.Client, error) {
+		attempts.Add(1)
+		return nil, apperr.New(apperr.CodeAuthExpired, "邮箱授权已失效或被撤销")
 	}
 
 	if err := w.runOneSyncCycle(); apperr.CodeOf(err) != apperr.CodeAuthExpired {

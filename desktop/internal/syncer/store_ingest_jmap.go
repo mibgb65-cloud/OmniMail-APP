@@ -140,7 +140,9 @@ func fillJMAPSentMirror(tx *sql.Tx, id string, in IngestInput, attachments []pre
 	if err != nil {
 		return err
 	}
-	insertIngestedAuxRows(tx, id, in.Parsed, attachments, names, nil, now)
+	if err := insertIngestedAuxRows(tx, id, in.Parsed, attachments, names, nil, now); err != nil {
+		return err
+	}
 	digest := mirror.digest
 	if err := storage.SaveChatDigest(tx, id, digest.IsAutomated, digest.ChatPreview, digest.RichLayout, mailsignal.DigestVersion); err != nil {
 		return err

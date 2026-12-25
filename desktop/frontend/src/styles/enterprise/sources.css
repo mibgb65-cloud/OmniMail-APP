@@ -11,7 +11,7 @@
   display: flex;
   gap: 6px;
   padding-inline: 18px;
-  border-bottom: 1px solid var(--border-default);
+  border-bottom: 1px solid var(--border-hairline);
   overflow-x: auto;
 }
 .ed-sources button {
@@ -26,7 +26,7 @@
   background: var(--bg-surface);
 }
 .ed-sources [aria-pressed="true"] {
-  border-color: var(--brand-accent);
+  border-color: var(--border-selected);
   color: var(--brand-accent);
   font-weight: 600;
 }

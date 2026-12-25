@@ -36,7 +36,7 @@ test("翻译与 AI 移入正文后，阅读工具栏利用腾出的宽度显示�
 });
 
 test("收纳断点只在固定占位全部放得下时升级", () => {
-  for (const threshold of [140, 176, 212, 248, 374, 444, 514, 584, 674]) {
+  for (const threshold of [140, 176, 212, 248, 374, 444, 514, 608, 698]) {
     const smaller = getReaderToolbarLayout(threshold - 0.1);
     const larger = getReaderToolbarLayout(threshold);
     assert.notEqual(smaller, larger);

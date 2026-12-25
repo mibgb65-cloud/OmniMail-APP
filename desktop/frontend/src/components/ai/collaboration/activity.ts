@@ -11,8 +11,26 @@ export interface Activity extends CompanionStep {
   startedAt: number;
   mailId?: string;
 }
+function workspaceToolName(name: string) {
+  if (name === "search_mailbox") return "search_messages";
+  if (name === "read_thread") return "get_thread";
+  return name;
+}
+
 export function activityLabel(step: Pick<CompanionStep, "tool">) {
-  const name = step.tool;
+  const name = workspaceToolName(step.tool);
+  const omniTool = (
+    [
+      "read_selected_mail",
+      "find_free_slots",
+      "request_input",
+      "reply_preview",
+      "calendar_preview",
+      "automation_preview",
+      "invalid_call",
+    ] as const
+  ).find((tool) => tool === name);
+  if (omniTool) return t(`omni.${omniTool}`);
   if (name === "memory_search") return t("collab.memorySearch");
   return isMailTool(name) ? t(`agentTools.${name}`) : name;
 }
@@ -20,10 +38,11 @@ export function activityIcon(
   step: Pick<CompanionStep, "tool" | "image">,
 ): IconName {
   if (step.image) return "image";
-  if (!isMailTool(step.tool)) return "plug";
-  if (step.tool === "search_messages") return "search";
-  if (step.tool === "search_contacts") return "users";
-  switch (toolGroups[step.tool]) {
+  const name = workspaceToolName(step.tool);
+  if (!isMailTool(name)) return "plug";
+  if (name === "search_messages") return "search";
+  if (name === "search_contacts") return "users";
+  switch (toolGroups[name]) {
     case "files":
       return "documentText";
     case "mail":
@@ -61,6 +80,9 @@ export function stepStatus(step: CompanionStep) {
     : t("collab.count", { count: step.count });
 }
 export function taskStatus(turn: AgentTurn, waiting: boolean, step?: Activity) {
+  if (turn.status === "waiting_input" || turn.status === "waiting_permission")
+    return t("collab.waiting");
+  if (turn.status === "cancelled") return t("collab.interrupted");
   if (turn.status !== "running") return t(`collab.${turn.status}`);
   if (waiting || turn.progress?.requestId) return t("collab.waiting");
   if (step?.status === "running") return activityLabel(step);

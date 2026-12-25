@@ -20,6 +20,9 @@ func resetMailboxMessages(ctx context.Context, db *sql.DB, mb backfillMailboxRow
 	if validity != mb.UIDValidity {
 		return errBackfillMailboxChanged
 	}
+	if _, err := tx.ExecContext(ctx, "DELETE FROM imap_body_retries WHERE mailbox_id=?", mb.ID); err != nil {
+		return err
+	}
 	var merged []string
 	if err := recoverMissingMoves(tx, mb.AccountID, mb.ID, nil, &merged); err != nil {
 		return err
@@ -48,6 +51,9 @@ func changeMailboxValidity(ctx context.Context, db *sql.DB, mb backfillMailboxRo
 	}
 	if n != 1 {
 		return errBackfillMailboxChanged
+	}
+	if _, err := tx.ExecContext(ctx, "DELETE FROM imap_body_retries WHERE mailbox_id=?", mb.ID); err != nil {
+		return err
 	}
 	var ids []string
 	if mb.UIDValidity != 0 {

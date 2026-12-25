@@ -87,7 +87,6 @@ export function dismissOAuthActiveModal(
   const ov = deps.getOverlay?.();
   if (!ov || (ov.type === "oauth-flow" && (!onlyFresh || !ov.restoreTaskId))) {
     deps.setOverlay({ type: "none" });
-    if (deps.getScreen?.() === "onboarding") deps.setScreen?.("mail");
   }
 }
 

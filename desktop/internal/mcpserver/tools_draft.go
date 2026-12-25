@@ -2,7 +2,6 @@ package mcpserver
 
 import (
 	"encoding/json"
-	"html"
 	"strings"
 
 	"omnimail/internal/apperr"
@@ -21,25 +20,11 @@ func rejectAnyAttachmentArgument(raw json.RawMessage) error {
 		if v, ok := probe[key]; ok {
 			s := strings.TrimSpace(string(v))
 			if s != "" && s != "null" && s != "[]" && s != `""` {
-				return apperr.New(apperr.CodeMcpAttachmentBlocked, "V1 禁止外部 Agent 通过本地路径挂载附件，请在桌面写信窗手动添加")
+				return apperr.New(apperr.CodeMcpAttachmentBlocked, "暂不支持外部智能体添加本机文件作为附件，请在写信窗口手动添加")
 			}
 		}
 	}
 	return nil
-}
-
-func plainTextToSafeHTML(text string) string {
-	if strings.TrimSpace(text) == "" {
-		return ""
-	}
-	normalized := strings.ReplaceAll(strings.ReplaceAll(text, "\r\n", "\n"), "\r", "\n")
-	var b strings.Builder
-	for _, blk := range strings.Split(normalized, "\n\n") {
-		b.WriteString("<p>")
-		b.WriteString(strings.ReplaceAll(html.EscapeString(blk), "\n", "<br/>"))
-		b.WriteString("</p>")
-	}
-	return b.String()
 }
 
 func (m *Manager) emitDraftMailDelta(gctx *GuardContext, accountID string) {
@@ -51,7 +36,7 @@ func (m *Manager) emitDraftMailDelta(gctx *GuardContext, accountID string) {
 
 func (m *Manager) toolCreateDraft(gctx *GuardContext, raw json.RawMessage) (toolOutcome, error) {
 	if err := rejectAnyAttachmentArgument(raw); err != nil {
-		return toolOutcome{Summary: "拒绝挂载任意本地路径附件"}, err
+		return toolOutcome{Summary: "拒绝添加本机路径附件"}, err
 	}
 	var in struct {
 		Mode, AccountID, ReplyToMailID, Subject, Body string
@@ -72,7 +57,7 @@ func (m *Manager) toolCreateDraft(gctx *GuardContext, raw json.RawMessage) (tool
 	reqAccID := strings.TrimSpace(in.AccountID)
 	if reqAccID != "" {
 		if _, ok := allowedMap[reqAccID]; !ok {
-			return toolOutcome{Summary: "越权使用未授权发件账号"}, apperr.New(apperr.CodeMcpForbidden, "指定的发件账号不在密钥允许范围内")
+			return toolOutcome{Summary: "使用了未授权发件账号"}, apperr.New(apperr.CodeMcpForbidden, "指定的发件账号不在密钥允许范围内")
 		}
 	} else if mode == "new" {
 		reqAccID = allowedList[0].ID
@@ -89,7 +74,7 @@ func (m *Manager) toolCreateDraft(gctx *GuardContext, raw json.RawMessage) (tool
 	}
 
 	settings := config.LoadProfileSettings(gctx.Session.ProfileDir)
-	created, err := outbox.CreateDraft(gctx.Session.DB, settings, outbox.CreateDraftRequest{
+	created, err := outbox.PrepareDraft(gctx.Session.DB, settings, outbox.CreateDraftRequest{
 		Mode: mode, AccountID: reqAccID, ReplyToMailID: replyID,
 		PrefillTo: in.To, Subject: in.Subject, Body: in.Body,
 	})
@@ -97,34 +82,29 @@ func (m *Manager) toolCreateDraft(gctx *GuardContext, raw json.RawMessage) (tool
 		return toolOutcome{}, err
 	}
 	if _, ok := allowedMap[created.AccountID]; !ok {
-		_ = outbox.DeleteDraft(gctx.Session.DB, created.ID)
-		return toolOutcome{Summary: "原邮件所属账号不在密钥白名单内"}, apperr.New(apperr.CodeMcpForbidden, "原邮件所属发件账号不在该密钥允许范围内")
+		return toolOutcome{Summary: "原邮件所属账号不在密钥授权范围内"}, apperr.New(apperr.CodeMcpForbidden, "原邮件所属发件账号不在该密钥允许范围内")
 	}
 
-	needSave := false
 	if len(in.To) > 0 {
-		created.To, needSave = in.To, true
+		created.To = in.To
 	}
 	if len(in.Cc) > 0 {
-		created.Cc, needSave = in.Cc, true
+		created.Cc = in.Cc
 	}
 	if len(in.Bcc) > 0 {
-		created.Bcc, needSave = in.Bcc, true
+		created.Bcc = in.Bcc
 	}
 	if strings.TrimSpace(in.Subject) != "" {
-		created.Subject, needSave = in.Subject, true
+		created.Subject = in.Subject
 	}
-	if strings.TrimSpace(in.Body) != "" {
-		if (mode == "reply" || mode == "reply-all") && !strings.Contains(created.Body, in.Body) {
-			created.Body = in.Body + created.Body
-		}
-		needSave = true
+	created.ShowCcBcc = len(created.Cc) > 0 || len(created.Bcc) > 0
+	if strings.TrimSpace(in.Body) != "" && (mode == "reply" || mode == "reply-all") && !strings.Contains(created.Body, in.Body) {
+		created.Body = in.Body + created.Body
 	}
-	created.BodyHTML = plainTextToSafeHTML(created.Body)
-	if needSave || created.BodyHTML != "" {
-		if created, err = outbox.SaveDraft(gctx.Session.DB, created); err != nil {
-			return toolOutcome{}, err
-		}
+	created.BodyHTML = outbox.AgentBodyHTML(created.Body)
+	created, err = outbox.SaveClientDraft(gctx.Session.DB, created, gctx.Client.automated)
+	if err != nil {
+		return toolOutcome{}, err
 	}
 	m.emitDraftMailDelta(gctx, created.AccountID)
 	return toolOutcome{
@@ -134,7 +114,7 @@ func (m *Manager) toolCreateDraft(gctx *GuardContext, raw json.RawMessage) (tool
 
 func (m *Manager) toolUpdateDraft(gctx *GuardContext, raw json.RawMessage) (toolOutcome, error) {
 	if err := rejectAnyAttachmentArgument(raw); err != nil {
-		return toolOutcome{Summary: "拒绝挂载任意本地路径附件"}, err
+		return toolOutcome{Summary: "拒绝添加本机路径附件"}, err
 	}
 	var in struct {
 		DraftID            string
@@ -154,12 +134,12 @@ func (m *Manager) toolUpdateDraft(gctx *GuardContext, raw json.RawMessage) (tool
 		return toolOutcome{}, err
 	}
 	if _, ok := allowedMap[cur.AccountID]; !ok {
-		return toolOutcome{Summary: "越权修改未授权账号草稿"}, apperr.New(apperr.CodeMcpForbidden, "该草稿所属账号不在允许范围内")
+		return toolOutcome{Summary: "修改了未授权账号的草稿"}, apperr.New(apperr.CodeMcpForbidden, "该草稿所属账号不在允许范围内")
 	}
 	if in.AccountID != nil && strings.TrimSpace(*in.AccountID) != "" {
 		nextAcc := strings.TrimSpace(*in.AccountID)
 		if _, ok := allowedMap[nextAcc]; !ok {
-			return toolOutcome{Summary: "越权切换至未授权账号"}, apperr.New(apperr.CodeMcpForbidden, "目标发件账号不在允许范围内")
+			return toolOutcome{Summary: "切换到了未授权账号"}, apperr.New(apperr.CodeMcpForbidden, "目标发件账号不在允许范围内")
 		}
 		cur.AccountID = nextAcc
 	}
@@ -177,9 +157,9 @@ func (m *Manager) toolUpdateDraft(gctx *GuardContext, raw json.RawMessage) (tool
 	}
 	if in.Body != nil {
 		cur.Body = *in.Body
-		cur.BodyHTML = plainTextToSafeHTML(cur.Body)
+		cur.BodyHTML = outbox.AgentBodyHTML(cur.Body)
 	}
-	saved, err := outbox.SaveDraft(gctx.Session.DB, cur)
+	saved, err := saveCheckedDraft(gctx, cur)
 	if err != nil {
 		return toolOutcome{}, err
 	}

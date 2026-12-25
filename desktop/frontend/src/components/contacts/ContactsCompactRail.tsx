@@ -80,6 +80,7 @@ export function ContactsCompactRail({
                 onSelectNav(id);
                 onSelectGroup(null);
               }}
+              data-nav-current={navFilter === id && !groupFilter}
               aria-label={label}
             >
               <Icon name={icon} size={15} />

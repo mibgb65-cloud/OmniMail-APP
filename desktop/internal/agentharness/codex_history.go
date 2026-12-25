@@ -75,7 +75,7 @@ func readCodexHistory(rpc *stdioRPC, id, cursor string) (CodexHistoryPage, error
 			return page, err
 		}
 		if cursor != "" && cursor == result.NextCursor {
-			return page, errors.New("Codex 返回了重复的历史页")
+			return page, errors.New("Codex 返回了重复的历史记录，请稍后重试")
 		}
 		for i := len(result.Data) - 1; i >= 0; i-- {
 			page.appendTurn(result.Data[i])

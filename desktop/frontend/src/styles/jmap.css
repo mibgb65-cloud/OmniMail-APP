@@ -35,25 +35,22 @@
   align-self: flex-start;
   gap: 6px;
   padding: 3px 7px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   font-size: 11px;
   font-weight: 600;
   color: var(--tag-jmap-fg);
   background: var(--tag-jmap-bg);
-  border: 1px solid var(--tag-jmap-border);
 }
 
 .jmap-protocol-badge[data-push="polling_fallback"],
 .jmap-protocol-badge[data-push="reconnecting"] {
   background: var(--sse-warn-bg);
   color: var(--sse-warn-ink);
-  border-color: transparent;
 }
 
-.jmap-account-card .jmap-protocol-badge[data-push="sse_connected"] {
+.jmap-protocol-badge[data-push="sse_connected"] {
   background: var(--sse-live-bg);
   color: var(--sse-live-ink);
-  border-color: transparent;
 }
 
 .jmap-live-dot {

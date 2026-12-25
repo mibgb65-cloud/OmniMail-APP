@@ -88,6 +88,11 @@ export function SidebarAccountSection({
           (a) => a.status === "error" || a.status === "auth-expired",
         )}
         showRules={accounts.some(canUseFolders)}
+        onClearFilter={
+          workspace.screen === "mail" && activeAccountId
+            ? () => mailStore.setAccountFilter(null)
+            : undefined
+        }
         onToggleCollapsed={toggleCollapsed}
         onAddAccount={() => {
           onNavigate?.();
@@ -101,6 +106,7 @@ export function SidebarAccountSection({
         <Button
           variant="plain"
           className="account-empty-card"
+          aria-label={t("sidebar.addFirstAccount")}
           onClick={() => {
             onNavigate?.();
             workspace.setOverlay({ type: "add-account" });
@@ -119,9 +125,6 @@ export function SidebarAccountSection({
               </span>
             </div>
           </div>
-          <span className="account-empty-cta">
-            <Icon name="plus" size={12} /> {t("sidebar.addFirstAccount")}
-          </span>
         </Button>
       ) : !effectiveCollapsed ? (
         <div id={listId} className="nav-section-list">

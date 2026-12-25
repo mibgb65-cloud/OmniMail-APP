@@ -39,7 +39,11 @@ export function CalendarExtractionConsent({
                 variant="ghost"
                 onClick={() => {
                   onClose();
-                  workspace.setOverlay({ type: "settings", tab: "ai" });
+                  workspace.setOverlay({
+                    type: "settings",
+                    tab: "ai",
+                    aiSection: "sharing",
+                  });
                 }}
               >
                 {t("ai.consentGoSettings")}

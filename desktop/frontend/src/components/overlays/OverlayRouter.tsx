@@ -1,3 +1,5 @@
+import { ManualRun } from "../settings/automation/ManualRun";
+import { SendCheckModal } from "../compose/SendCheckModal";
 import { ManageFolderModal } from "../folders/ManageFolderModal";
 import { CreateFolderModal } from "../folders/CreateFolderModal";
 import { FoldersModal } from "../folders/FolderSection";
@@ -40,19 +42,25 @@ import { RuleEditorModal } from "./RuleEditorModal";
 import { SnoozeModal } from "./SnoozeModal";
 import { ReplyReminderModal } from "../mail/followup/ReplyReminderModal";
 import { UpdateFlowModal } from "./UpdateFlowModal";
-
 type ActiveOverlay = Exclude<OverlayModal, { type: "none" }>;
 function renderModal(ov: ActiveOverlay, closing: boolean) {
   if (isConnectSuiteOverlay(ov)) {
     return <ConnectSuiteOverlay overlay={ov} />;
   }
   switch (ov.type) {
+    case "manual-automation":
+      return <ManualRun ids={ov.ids} />;
+    case "send-check":
+      return <SendCheckModal {...ov} />;
     case "settings":
       return (
         <SettingsModal
-          key={`${ov.tab}:${ov.accountId ?? ""}:${ov.focusProxy ? "1" : "0"}`}
+          key={`${ov.tab}:${ov.accountId ?? ""}:${ov.focusProxy ? "1" : "0"}:${ov.automationSeed?.ruleId ?? ""}`}
           initialTab={ov.tab}
+          initialAiSection={ov.aiSection}
+          initialMcpSection={ov.mcpSection}
           initialAccountId={ov.accountId}
+          automationSeed={ov.automationSeed}
           automationSender={ov.automationSender}
           automationHistory={ov.automationHistory}
           focusProxy={ov.focusProxy}
@@ -71,7 +79,7 @@ function renderModal(ov: ActiveOverlay, closing: boolean) {
         />
       );
     case "legal-doc":
-      return <LegalDocModal doc={ov.doc} />;
+      return <LegalDocModal doc={ov.doc} onAgree={ov.onAgree} />;
     case "ai-consent":
       return (
         <AiConsentModal
@@ -98,7 +106,7 @@ function renderModal(ov: ActiveOverlay, closing: boolean) {
     case "move-folder":
       return <MoveFolderModal mailIds={ov.mailIds} />;
     case "schedule-send":
-      return <ScheduleSendModal />;
+      return <ScheduleSendModal key={ov.draftId} draftId={ov.draftId} />;
     case "attachment-preview":
       return (
         <AttachmentPreviewModal
@@ -121,13 +129,7 @@ function renderModal(ov: ActiveOverlay, closing: boolean) {
     case "print-export":
       return <PrintExportModal mailId={ov.mailId} />;
     case "external-link":
-      return (
-        <ExternalLinkConfirmModal
-          url={ov.url}
-          displayText={ov.displayText}
-          mailDanger={ov.mailDanger}
-        />
-      );
+      return <ExternalLinkConfirmModal {...ov} />;
     case "rule-editor":
       return <RuleEditorModal ruleId={ov.ruleId} seed={ov.seed} />;
     case "account-server":
@@ -151,14 +153,7 @@ function renderModal(ov: ActiveOverlay, closing: boolean) {
     case "contact-duplicates":
       return <DuplicateModal key={ov.mode} mode={ov.mode} />;
     case "danger-confirm":
-      return (
-        <DangerConfirmModal
-          kind={ov.kind}
-          markAllScope={ov.markAllScope}
-          targetId={ov.targetId}
-          targetLabel={ov.targetLabel}
-        />
-      );
+      return <DangerConfirmModal {...ov} />;
     case "update-flow":
       return <UpdateFlowModal stage={ov.stage} />;
     case "desktop-extras":
@@ -174,7 +169,6 @@ export function OverlayRouter() {
   if (!rendered) return null;
   const isConnectSuite = isConnectSuiteOverlay(rendered);
   const rootKey = isConnectSuite ? "connect-suite" : rendered.type;
-  const stageDir = rendered.type === "add-account" ? "back" : "fwd";
 
   return (
     <div
@@ -188,7 +182,7 @@ export function OverlayRouter() {
         <div
           key={resolveConnectSuiteStageKey(rendered)}
           className="connect-suite-stage"
-          data-dir={stageDir}
+          data-dir={rendered.type === "add-account" ? "back" : "fwd"}
         >
           {renderModal(rendered, closing)}
         </div>

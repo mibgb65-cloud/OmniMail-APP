@@ -40,15 +40,32 @@ export interface LightboxImageItem {
   height?: number;
 }
 
+export type AiSettingsSection =
+  "model" | "memory" | "sharing" | "agents" | "otp";
+
+export type McpSettingsSection =
+  "keys" | "internal" | "connect" | "service" | "activity";
+
 export type OverlayModal =
   | { type: "none" }
   | {
       type: "settings";
       tab: SettingsTabId;
+      aiSection?: AiSettingsSection;
+      mcpSection?: McpSettingsSection;
       accountId?: string;
       focusProxy?: boolean;
       automationSender?: string;
+      automationSeed?: import("../components/settings/automation/workflow").Seed;
       automationHistory?: boolean;
+    }
+  | { type: "manual-automation"; ids: string[] }
+  | {
+      type: "send-check";
+      profileId: string;
+      check: import("../../bindings/omnimail/internal/automation/models").SendCheck;
+      draft: import("./settings").ComposeDraftState;
+      accept: () => void;
     }
   | { type: "command-palette" }
   | { type: "advanced-search" }
@@ -75,7 +92,7 @@ export type OverlayModal =
       mode?: "switch" | "create" | "unlock";
       targetProfileId?: string;
     }
-  | { type: "legal-doc"; doc: "terms" | "privacy" }
+  | { type: "legal-doc"; doc: "terms" | "privacy"; onAgree?: () => void }
   | {
       type: "ai-consent";
       actionLabel: string;
@@ -151,6 +168,8 @@ export type OverlayModal =
 
 export interface ToastNotice {
   id: string;
+  scheduleDraftId?: string;
+  sendWindow?: { jobId: string; deadline: number; sendNow: () => void };
   tone: "info" | "success" | "warning" | "danger";
   title: string;
   detail?: string;

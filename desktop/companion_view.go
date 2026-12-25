@@ -38,7 +38,7 @@ func (f *CompanionFrame) valid() bool {
 		return false
 	}
 	switch f.Engine {
-	case "codex", "claude", "codebuddy", "agy":
+	case "omni", "codex", "claude", "codebuddy", "agy":
 	default:
 		return false
 	}

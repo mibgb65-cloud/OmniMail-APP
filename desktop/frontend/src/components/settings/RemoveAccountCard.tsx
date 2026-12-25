@@ -6,6 +6,9 @@ export function RemoveAccountCard({ onRemove }: { onRemove: () => void }) {
   const { t } = useI18n();
   return (
     <div className="settings-card">
+      <h3 className="settings-section-title">
+        {t("settings.accountManageHeading")}
+      </h3>
       <div className="settings-row settings-danger">
         <SettingDescription
           heading={t("settings.removeAccountTitle")}

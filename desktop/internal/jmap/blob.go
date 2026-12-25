@@ -36,7 +36,7 @@ func (c *Client) UploadBlob(ctx context.Context, accountID, contentType string, 
 // DownloadBlob 的截止时间由调用者控制，以便下载较大附件时仍可流式读取。
 func (c *Client) DownloadBlob(ctx context.Context, accountID, blobID, name, mimeType string) (io.ReadCloser, int64, error) {
 	if accountID == "" || blobID == "" {
-		return nil, 0, apperr.New(apperr.CodeInvalidInput, "附件缺少 JMAP Blob 标识")
+		return nil, 0, apperr.New(apperr.CodeInvalidInput, "附件缺少服务器文件标识")
 	}
 	endpoint, err := c.endpoint(c.Session.DownloadURL, map[string]string{
 		"accountId": accountID, "blobId": blobID, "name": name, "type": mimeType,

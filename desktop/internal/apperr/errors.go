@@ -12,6 +12,7 @@ const (
 	CodeAuthExpired            = "ERR_AUTH_EXPIRED"
 	CodeIdentityLocked         = "ERR_IDENTITY_LOCKED"
 	CodeUndoWindowExpired      = "ERR_UNDO_WINDOW_EXPIRED"
+	CodeDraftRestoreFailed     = "ERR_DRAFT_RESTORE_FAILED"
 	CodeAiDisabled             = "ERR_AI_DISABLED"
 	CodeOtpNotConfigured       = "ERR_OTP_NOT_CONFIGURED"
 	CodeOtpProviderFailed      = "ERR_OTP_PROVIDER_FAILED"

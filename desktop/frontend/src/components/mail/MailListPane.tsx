@@ -1,16 +1,19 @@
 import { findFolder, folderPath } from "../../state/cloudFolders";
-import { Button } from "../ui/button";
-import { useState, type CSSProperties, type MouseEvent } from "react";
+import { MailListFilters } from "./MailListFilters";
+import { useState, type MouseEvent } from "react";
 import { isSyncLabelActive, useI18n } from "../../i18n";
 import { useApp } from "../../state/AppContext";
+import { messageCount } from "../../state/senderGroups";
 import { isFolderHistorySyncRunning } from "../../state/historyMailDelta";
 import { hasActiveSearchCriteria } from "../../state/mailListBackfillPolicy";
-import type { MailFilterTab, MailItem } from "../../types/mail";
+import type { MailItem } from "../../types/mail";
 import { AgentInboxFocusBanner } from "./AgentInboxFocusBanner";
 import { MailContextMenu } from "./MailContextMenu";
+import { SenderGroupBack } from "./sender-groups/SenderGroupBack";
 import { MailListBatchBar } from "./MailListExtras";
 import { MailListBody } from "./MailListBody";
 import { MailListHeaderActions } from "./MailListHeaderActions";
+import { MailListResizeHandle } from "./MailListResizeHandle";
 import { folderTitleKey, supportsUnreadTab } from "../../state/unreadScope";
 
 export function MailListPane({
@@ -22,6 +25,7 @@ export function MailListPane({
   const { viewport, workspace, mailStore, fullSyncStore, scopeUnreadCount } =
     useApp();
   const [menuState, setMenuState] = useState<{
+    scope: string;
     mail: MailItem;
     x: number;
     y: number;
@@ -58,7 +62,7 @@ export function MailListPane({
   const showCount =
     showUnread && (filterTab === "all" || filterTab === "unread");
   const badgeCount = showCount ? scopeUnreadCount : 0;
-  const displayTotal = mailStore.totalCount || filteredMails.length;
+  const displayTotal = mailStore.totalCount || messageCount(filteredMails);
   const backgroundHistorySyncing = isFolderHistorySyncRunning(
     fullSyncStore?.byAccount,
     {
@@ -72,57 +76,48 @@ export function MailListPane({
     },
   );
   const accounts = workspace.accounts.length;
-  const subtitle =
-    mailStore.isInitialLoading || workspace.accountsHydrated === false
-      ? t("mailList.loadingEmailsSubtitle")
-      : activeAccount || !showCount
-        ? t("mailList.accountSubtitle", {
-            tag:
-              activeAccount?.shortTag ??
-              t("sidebar.workspaceAccounts", { count: accounts }),
-            total: displayTotal,
-          })
-        : t("mailList.unifiedSubtitle", { accounts, unread: badgeCount });
-  const tabs: Array<{ id: MailFilterTab; label: string }> = [
-    { id: "all", label: t("mailList.tabAll") },
-  ];
-  if (showUnread)
-    tabs.push({
-      id: "unread",
-      label:
-        isCompact || badgeCount <= 0
-          ? t("mailList.tabUnread")
-          : t("mailList.tabUnreadCount", { count: badgeCount }),
-    });
-  tabs.push(
-    { id: "starred", label: t("mailList.tabStarred") },
-    { id: "attachments", label: t("mailList.tabFiles") },
-  );
-  const activeTabIdx = Math.max(
-    0,
-    tabs.findIndex((item) => item.id === filterTab),
-  );
+  const loading =
+    mailStore.isInitialLoading || workspace.accountsHydrated === false;
+  const subtitle = loading
+    ? t("mailList.loadingEmailsSubtitle")
+    : activeAccount || !showCount
+      ? t("mailList.accountSubtitle", {
+          tag:
+            activeAccount?.shortTag ??
+            t("sidebar.workspaceAccounts", { count: accounts }),
+          total: displayTotal,
+        })
+      : t("mailList.unifiedSubtitle", { accounts, unread: badgeCount });
+  const scope = JSON.stringify([
+    workspace.activeProfileId,
+    mailStore.listScopeKey,
+  ]);
   const handleContext = (mail: MailItem, e: MouseEvent<HTMLElement>) => {
     e.preventDefault();
     e.stopPropagation();
     if (e.type === "click") {
       const anchor = e.currentTarget.getBoundingClientRect();
-      setMenuState({ mail, x: anchor.right, y: anchor.bottom });
+      setMenuState({ scope, mail, x: anchor.right, y: anchor.bottom });
     } else {
-      setMenuState({ mail, x: e.clientX, y: e.clientY });
+      setMenuState({ scope, mail, x: e.clientX, y: e.clientY });
     }
   };
 
   return (
     <section
-      className="panel-card mail-list-pane"
+      className="panel-card mail-list-pane sheet-pane sheet-divider-end mail-inbox-list"
       aria-label={t("mailList.ariaPane")}
     >
       <div className="list-header" data-scrolled={listScroll.scrolled}>
         <div className="list-title-row">
           <div style={{ minWidth: 0, flex: 1 }}>
             <div className="row" style={{ gap: 6, minWidth: 0 }}>
-              <h1 className="list-title truncate" title={title}>
+              <h1
+                className="list-title truncate"
+                title={[title, activeAccount?.email, subtitle]
+                  .filter(Boolean)
+                  .join(" · ")}
+              >
                 {title}
               </h1>
               {isCompact && badgeCount > 0 && (
@@ -137,40 +132,26 @@ export function MailListPane({
                 {subtitle}
               </p>
             )}
+            {!loading && badgeCount > 0 && (
+              <span className="list-narrow-count truncate">
+                {t("mailList.tabUnreadCount", { count: badgeCount })}
+              </span>
+            )}
           </div>
 
           <MailListHeaderActions
             isBusy={isBusy}
-            isCompact={isCompact}
             readOnlyExit={readOnlyExit}
-            trashCount={filteredMails.length}
+            trashCount={
+              mailStore.senderGroups?.focus ? 0 : messageCount(filteredMails)
+            }
           />
         </div>
 
-        <div
-          className="filter-tabs"
-          role="tablist"
-          style={
-            {
-              "--active-tab-idx": activeTabIdx,
-              "--tab-count": tabs.length,
-            } as CSSProperties
-          }
-        >
-          <span className="filter-tabs-indicator" aria-hidden="true" />
-          {tabs.map((tab) => (
-            <Button
-              variant="plain"
-              key={tab.id}
-              role="tab"
-              aria-selected={filterTab === tab.id}
-              className={`filter-tab ${filterTab === tab.id ? "active" : ""}`}
-              onClick={() => mailStore.setFilterTab(tab.id)}
-            >
-              {tab.label}
-            </Button>
-          ))}
-        </div>
+        <MailListFilters
+          showUnread={showUnread}
+          badgeCount={isCompact ? 0 : badgeCount}
+        />
         <div
           className="list-refresh-bar"
           data-active={isBusy}
@@ -180,7 +161,8 @@ export function MailListPane({
         </div>
       </div>
 
-      <MailListBatchBar />
+      {mailStore.checkedIds.length > 0 && <MailListBatchBar />}
+      <SenderGroupBack />
       <AgentInboxFocusBanner />
 
       <MailListBody
@@ -190,7 +172,12 @@ export function MailListPane({
         onContextMenu={handleContext}
         readOnlyExit={readOnlyExit}
       />
-      <MailContextMenu state={menuState} onClose={() => setMenuState(null)} />
+      <MailContextMenu
+        key={scope}
+        state={menuState?.scope === scope ? menuState : null}
+        onClose={() => setMenuState(null)}
+      />
+      {!readOnlyExit && <MailListResizeHandle />}
     </section>
   );
 }

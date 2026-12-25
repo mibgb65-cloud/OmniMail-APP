@@ -20,11 +20,32 @@ func SnoozeLocal(db *sql.DB, mailIDs []string, wakeUpUnixMs int64) error {
 	if err != nil {
 		return err
 	}
+	defer tx.Rollback()
+	if err := SnoozeTx(tx, mailIDs, wakeUpUnixMs); err != nil {
+		return err
+	}
+	return tx.Commit()
+}
+
+func SnoozeTx(tx *sql.Tx, mailIDs []string, wakeUpUnixMs int64) error {
 	for _, id := range mailIDs {
-		_, _ = tx.Exec(`UPDATE messages SET folder='snoozed', snooze_until=? WHERE id=?`, wakeUpUnixMs, id)
+		var err error
+		if wakeUpUnixMs == 0 {
+			// 取消推迟只恢复仍在稍后处理中的邮件，保留主动设置的已读状态。
+			folder := "inbox"
+			if strings.HasPrefix(id, "draftmsg-") {
+				folder = "drafts"
+			}
+			_, err = tx.Exec(`UPDATE messages SET folder=?,snooze_until=0 WHERE id=? AND folder='snoozed'`, folder, id)
+		} else {
+			_, err = tx.Exec(`UPDATE messages SET folder='snoozed',snooze_until=? WHERE id=?`, wakeUpUnixMs, id)
+		}
+		if err != nil {
+			return err
+		}
 	}
 	refreshThreadsByMailIDs(tx, mailIDs)
-	return tx.Commit()
+	return nil
 }
 
 func wakeDueSnoozed(db *sql.DB) []string {

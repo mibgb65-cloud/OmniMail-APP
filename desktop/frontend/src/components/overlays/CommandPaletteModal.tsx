@@ -30,16 +30,12 @@ export function CommandPaletteModal() {
   const commands = usePaletteCommands(query, category, close);
 
   return (
-    <DialogOverlay
-      style={{ alignItems: "flex-start", paddingTop: 70 }}
-      onDismiss={close}
-    >
+    <DialogOverlay className="command-backdrop" onDismiss={close}>
       <DialogContent
-        style={{ maxWidth: "min(620px, calc(100vw - 48px))" }}
-
+        className="command-palette"
         aria-label={t("overlays.paletteAria")}
       >
-        <div className="compose-row" style={{ padding: "12px 16px" }}>
+        <div className="command-query">
           <Icon name="command" size={16} />
           <Input
             variant="plain"
@@ -48,30 +44,16 @@ export function CommandPaletteModal() {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={t("overlays.palettePlaceholder")}
-            style={{
-              flex: 1,
-              border: "none",
-              background: "transparent",
-              outline: "none",
-              color: "var(--text-ink)",
-              fontSize: 14,
-            }}
+            aria-label={t("overlays.palettePlaceholder")}
           />
           <Kbd>Esc</Kbd>
         </div>
 
-        <div
-          className="row"
-          style={{
-            padding: "8px 16px",
-            borderBottom: "1px solid var(--border-default)",
-            gap: 6,
-          }}
-        >
+        <div className="command-filters">
           {CATEGORIES.map(([id, labelKey]) => (
             <Button
-              variant={category === id ? "default" : "ghost"}
-              size="sm"
+              variant="plain"
+              aria-pressed={category === id}
               key={id}
               onClick={() => setCategory(id)}
             >
@@ -81,31 +63,26 @@ export function CommandPaletteModal() {
         </div>
 
         <FadeScroll
-          className="modal-body command-results"
+          className="command-results"
           label={t("overlays.paletteResultsLabel")}
         >
           {commands.map((cmd) => (
             <Button
               variant="plain"
               key={cmd.id}
-              className="context-menu-item"
+              className="command-result"
               onClick={cmd.run}
             >
-              <span className="row" style={{ gap: 10 }}>
-                <Icon name={cmd.icon} size={15} />
-                <span>
-                  <div style={{ fontWeight: 600 }}>{cmd.title}</div>
-                  <div className="text-xs text-muted">{cmd.hint}</div>
-                </span>
+              <Icon name={cmd.icon} size={16} />
+              <span className="command-result-text">
+                <strong className="truncate">{cmd.title}</strong>
+                <span className="truncate">{cmd.hint}</span>
               </span>
               {cmd.shortcut && <Kbd>{cmd.shortcut}</Kbd>}
             </Button>
           ))}
           {commands.length === 0 && (
-            <div
-              className="text-muted text-xs"
-              style={{ padding: 24, textAlign: "center" }}
-            >
+            <div className="command-empty" role="status">
               {t("overlays.paletteEmptyHint")}
             </div>
           )}

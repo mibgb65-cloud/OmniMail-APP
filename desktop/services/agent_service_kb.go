@@ -22,10 +22,10 @@ func (s *AgentService) PickKnowledgeDirectory() (agentharness.KnowledgeScanDTO, 
 		return agentharness.KnowledgeScanDTO{}, err
 	}
 	if s.app == nil {
-		return agentharness.KnowledgeScanDTO{}, apperr.New(apperr.CodeInternal, "当前不处于桌面窗口环境")
+		return agentharness.KnowledgeScanDTO{}, apperr.New(apperr.CodeInternal, "当前无法打开系统文件夹选择窗口")
 	}
 	dlg := s.app.Dialog.OpenFile().
-		SetTitle("选择只读知识库文件夹").
+		SetTitle("选择资料库文件夹（只读）").
 		CanChooseFiles(false).
 		CanChooseDirectories(true)
 	if s.win != nil {

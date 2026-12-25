@@ -11,7 +11,6 @@ import {
   resolveSidebarAccountTitle,
 } from "../../utils/accountDisplay";
 import type { AsyncActionStatus } from "../common/AsyncActionButton";
-import { ProviderIcon } from "../common/ProviderIcon";
 import {
   AccountConnectionSummary,
   AccountStatusPill,
@@ -104,11 +103,10 @@ export function AccountDetailView({
   return (
     <>
       <div className="settings-card">
-        <div className="settings-row">
+        <div className="settings-row settings-section-head">
           <div className="row settings-copy">
-            <ProviderIcon provider={detail.provider} size={26} />
             <div>
-              <div className="settings-section-title">{headerTitle}</div>
+              <h3 className="settings-section-title">{headerTitle}</h3>
               <AccountConnectionSummary account={detail} />
             </div>
           </div>
@@ -149,13 +147,14 @@ export function AccountDetailView({
       </div>
 
       {detail.protocol === "jmap" && <JmapAccountCard account={detail} />}
-      <StorageImportCard accountId={detail.id} />
+      <section className="settings-card">
+        <StorageImportCard accountId={detail.id} />
+      </section>
       {!isLocalArchiveAccount(detail) && (
         <>
           <SettingsGroup
             key={detail.id}
             title={t("settings.proxyGroup")}
-            icon="globe"
             defaultOpen={focusProxy}
           >
             <AccountProxyCard
@@ -164,7 +163,7 @@ export function AccountDetailView({
               focus={focusProxy}
             />
           </SettingsGroup>
-          <SettingsGroup title={t("settings.historyGroup")} icon="clock">
+          <SettingsGroup title={t("settings.historyGroup")}>
             <FullHistorySyncCard accountId={detail.id} />
           </SettingsGroup>
         </>

@@ -14,7 +14,6 @@ import {
   type ImportedPlugin,
   PluginResult,
 } from "./PluginResult";
-import { Icon } from "../../common/Icon";
 import { ModalShell } from "../../common/ModalShell";
 
 export function McpCreatedKeyView({
@@ -95,7 +94,6 @@ export function McpCreatedKeyView({
         !plugin && (
           <div className="mcp-snippet-footer">
             <span className="mcp-editor-status is-warn text-xs truncate">
-              <Icon name="shield" size={14} />
               <span className="truncate">{t("mcp.tokenOnceWarn")}</span>
             </span>
             <div className="mcp-editor-actions">

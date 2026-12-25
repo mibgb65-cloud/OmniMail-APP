@@ -18,7 +18,7 @@ const exportVaultHeader = "OMVX"
 func (v *Vault) ExportEncrypted(passphrase string) ([]byte, error) {
 	pw := strings.TrimSpace(passphrase)
 	if len(pw) < 6 {
-		return nil, apperr.New(apperr.CodeInvalidInput, "含凭据导出必须设置至少 6 位导出密码")
+		return nil, apperr.New(apperr.CodeInvalidInput, "导出含凭据备份时，须设置至少 6 个字符的导出密码")
 	}
 	v.mu.RLock()
 	plain, err := json.Marshal(VaultPayload{Version: 1, Entries: v.entries})

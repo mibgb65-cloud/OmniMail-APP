@@ -154,18 +154,23 @@ func resolveIngestThread(tx *sql.Tx, in IngestInput, rfcClean string, recvMs int
 	}, snippet)
 }
 
-func insertIngestedAuxRows(tx *sql.Tx, msgID string, parsed *mailproto.ParsedEmail, attRows []preparedAttachmentRow, attNames, labelIDs []string, nowMs int64) {
+func insertIngestedAuxRows(tx *sql.Tx, msgID string, parsed *mailproto.ParsedEmail, attRows []preparedAttachmentRow, attNames, labelIDs []string, nowMs int64) error {
 	for _, ar := range attRows {
-		_, _ = tx.Exec(`
+		if _, err := tx.Exec(`
 			INSERT INTO attachments(id, message_id, part_id, filename, ext, mime_type, content_id, is_inline, size_bytes, kind, status, blob_sha256, local_path, preview_text, last_access_at, remote_blob_id)
 			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-		`, ar.id, msgID, ar.partID, ar.fn, ar.ext, ar.mime, ar.cid, ar.inlineInt, ar.size, ar.kind, ar.status, ar.sha, ar.path, ar.prev, nowMs, ar.remoteBlobID)
+		`, ar.id, msgID, ar.partID, ar.fn, ar.ext, ar.mime, ar.cid, ar.inlineInt, ar.size, ar.kind, ar.status, ar.sha, ar.path, ar.prev, nowMs, ar.remoteBlobID); err != nil {
+			return err
+		}
 	}
 	for _, lid := range labelIDs {
-		_, _ = tx.Exec(`INSERT OR IGNORE INTO message_labels(message_id, label_id) VALUES (?, ?)`, msgID, lid)
+		if _, err := tx.Exec(`INSERT OR IGNORE INTO message_labels(message_id, label_id) VALUES (?, ?)`, msgID, lid); err != nil {
+			return err
+		}
 	}
-	_, _ = tx.Exec(`INSERT INTO messages_fts(message_id, subject, sender_name, sender_email, body_text, attachment_names) VALUES (?, ?, ?, ?, ?, ?)`,
+	_, err := tx.Exec(`INSERT INTO messages_fts(message_id, subject, sender_name, sender_email, body_text, attachment_names) VALUES (?, ?, ?, ?, ?, ?)`,
 		msgID, parsed.Subject, parsed.Sender.Name, parsed.Sender.Email, parsed.BodyText, strings.Join(attNames, " "))
+	return err
 }
 
 func normalizeMessageTimes(receivedAt, sentAt time.Time) (int64, int64) {

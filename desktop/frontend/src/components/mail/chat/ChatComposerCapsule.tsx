@@ -29,7 +29,7 @@ export function ChatComposerCapsule() {
         ? t("chat.sentViaAccount", { account: formatAccountSendLabel(acc) })
         : acc.shortTag || acc.name,
     sublabel: acc.email,
-    icon: <ProviderIcon provider={acc.provider} size={13} bare />,
+    icon: <ProviderIcon provider={acc.provider} size={16} />,
   }));
   const receiveOnly =
     (
@@ -69,7 +69,7 @@ export function ChatComposerCapsule() {
           <div className="chat-reply-context">
             <Icon name="reply" size={12} />
             {peerName && (
-              <span className="chat-reply-target">
+              <span className="chat-reply-target truncate" title={peerName}>
                 {t("chat.replyToTarget", { name: peerName })}
               </span>
             )}
@@ -85,14 +85,17 @@ export function ChatComposerCapsule() {
             ) : (
               anchorSubject && (
                 <span className="truncate">
-                  · {t("chat.replyAnchorPrefix")}
+                  ·{" "}
+                  {/^(re|回复)\s*[:：]/i.test(anchorSubject)
+                    ? ""
+                    : t("chat.replyAnchorPrefix")}
                   {anchorSubject}
                 </span>
               )
             )}
           </div>
 
-          <div className="row" style={{ gap: 5, flexShrink: 0 }}>
+          <div className="row chat-composer-identities">
             <Button
               variant="plain"
               className={`chat-meta-pill-btn${chat.ccOpen ? " is-active" : ""}`}
@@ -121,23 +124,25 @@ export function ChatComposerCapsule() {
           </div>
         </div>
 
-        {chat.ccOpen && (
-          <div className="chat-composer-cc-row">
-            <span>{t("compose.ccLabel")}</span>
-            <Input
-              variant="plain"
-              type="text"
-              className="chat-cc-input"
-              value={chat.ccInput}
-              onChange={(e) => chat.setCcInput(e.target.value)}
-              placeholder={t("chat.ccPlaceholder")}
-            />
-          </div>
-        )}
+        <div className="chat-composer-extras">
+          {chat.ccOpen && (
+            <div className="chat-composer-cc-row">
+              <span>{t("compose.ccLabel")}</span>
+              <Input
+                variant="plain"
+                type="text"
+                className="chat-cc-input"
+                value={chat.ccInput}
+                onChange={(e) => chat.setCcInput(e.target.value)}
+                placeholder={t("chat.ccPlaceholder")}
+              />
+            </div>
+          )}
 
-        <ChatComposerInlineAi />
-        <ChatCapsuleAttachmentsBar />
-        <ChatSchedulePopover />
+          <ChatComposerInlineAi />
+          <ChatCapsuleAttachmentsBar />
+          <ChatSchedulePopover />
+        </div>
 
         <FadeTextarea
           frameClassName="chat-composer-textarea-frame"

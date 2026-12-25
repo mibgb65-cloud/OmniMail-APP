@@ -1,3 +1,8 @@
+import {
+  clearTransfers,
+  updateDownload,
+  updateSending,
+} from "./transferProgress";
 import { Events } from "@wailsio/runtime";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import {
@@ -83,6 +88,12 @@ export async function restartDesktopApp(): Promise<void> {
   await RestartApplication();
 }
 
+interface OutboxUpdate {
+  jobId: string;
+  state: string;
+  notBeforeAt: number;
+  lastError?: string;
+}
 export interface RuntimeEventHandlers {
   onTrayCompose: (prefill?: MailtoPrefill) => void;
   onTraySyncAll: () => void;
@@ -99,13 +110,8 @@ export interface RuntimeEventHandlers {
     status: string;
     progress: number;
   }) => void;
-  onOutboxUpdated?: (p: {
-    jobId: string;
-    state: string;
-    notBeforeAt: number;
-    lastError?: string;
-  }) => void;
-  onTrayUnlockProfile?: (profileId: string) => void;
+  onOutboxUpdated?: (p: OutboxUpdate) => void;
+  onTraySwitchProfile?: (profileId: string) => void;
 }
 
 export function useDesktopRuntimeEvents(h: RuntimeEventHandlers) {
@@ -117,11 +123,15 @@ export function useDesktopRuntimeEvents(h: RuntimeEventHandlers) {
   useEffect(() => {
     if (!isWailsDesktop()) return;
     const offs = [
+      clearTransfers,
+      Events.On("omnimail:sync:transfer", (ev) => updateDownload(ev.data)),
+      Events.On("omnimail:outbox:progress", (ev) => updateSending(ev.data)),
       Events.On("tray:new-compose", () => handlersRef.current.onTrayCompose()),
       Events.On("tray:sync-all", () => handlersRef.current.onTraySyncAll()),
-      Events.On("omnimail:profile:switched", () =>
-        handlersRef.current.onProfileSwitched(),
-      ),
+      Events.On("omnimail:profile:switched", () => {
+        clearTransfers();
+        handlersRef.current.onProfileSwitched();
+      }),
       Events.On("omnimail:account:status", (ev) => {
         if (ev.data && typeof ev.data === "object") {
           handlersRef.current.onAccountStatus(ev.data as AccountStatusEvent);
@@ -158,14 +168,7 @@ export function useDesktopRuntimeEvents(h: RuntimeEventHandlers) {
       }),
       Events.On("omnimail:outbox:updated", (ev) => {
         if (ev.data && typeof ev.data === "object") {
-          handlersRef.current.onOutboxUpdated?.(
-            ev.data as {
-              jobId: string;
-              state: string;
-              notBeforeAt: number;
-              lastError?: string;
-            },
-          );
+          handlersRef.current.onOutboxUpdated?.(ev.data as OutboxUpdate);
         }
       }),
       Events.On("omnimail:desktop:intent", (ev) => {
@@ -181,8 +184,12 @@ export function useDesktopRuntimeEvents(h: RuntimeEventHandlers) {
           handlersRef.current.onOpenExternalFile(d.payload);
         } else if (d.type === "sync-all") {
           handlersRef.current.onTraySyncAll();
-        } else if (d.type === "switch-profile" && d.payload) {
-          handlersRef.current.onTrayUnlockProfile?.(d.payload);
+        } else if (
+          d.type === "switch-profile" &&
+          typeof d.payload === "string"
+        ) {
+          const profileId = d.payload.trim();
+          if (profileId) handlersRef.current.onTraySwitchProfile?.(profileId);
         }
       }),
     ];

@@ -1,181 +1,153 @@
-/* 首次引导页精简欢迎首屏与合规提示动效（严格零横向溢出） */
+/* 首次配置的窗口、步骤进度和协议 */
 .onboarding-page {
   width: 100%;
   height: 100vh;
-  --scroll-gap: 16px;
-  --scroll-padding: 20px 32px;
-  background: var(--bg-canvas);
-}
-
-.onboarding-page .fade-scroll-content {
-  justify-content: space-between;
-}
-
-.onboarding-grid {
-  width: 100%;
-  max-width: 1200px;
-  margin: auto;
-  display: grid;
-  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
-  gap: 36px;
-  align-items: center;
-}
-
-.onboarding-hero-title {
-  margin: 12px 0 10px;
-  font-size: 36px;
-  font-weight: 800;
-  line-height: 1.22;
-  letter-spacing: -0.025em;
-  color: var(--text-ink);
-}
-
-.onboarding-feature-card {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  padding: 12px 14px;
-  border-radius: var(--radius-md);
-  background: var(--bg-card);
-  border: 1px solid var(--border-default);
-}
-
-.onboarding-card {
-  padding: 22px;
-  border-radius: var(--corner-18);
-  background: var(--bg-card);
-  border: 1px solid var(--border-default);
-  box-shadow: var(--shadow-modal);
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  min-width: 0;
+  background-color: var(--bg-canvas);
+  background-image: var(--bg-shell-mist);
+  overflow: hidden;
 }
-
-.onboarding-brand-name {
-  font-size: 16px;
-  font-weight: 800;
-  color: var(--text-ink);
-}
-
-.onboarding-card-heading {
-  margin: 0;
-  font-size: 21px;
-  font-weight: 800;
-  color: var(--text-ink);
-}
-
-.onboarding-card-desc {
-  margin: 4px 0 0;
-  font-size: 12.5px;
-  line-height: 1.55;
-}
-
-.onboarding-legal-link {
-  color: var(--brand-accent);
-  font-weight: 600;
-}
-
-.onboarding-card-footer {
-  padding-top: 6px;
-  border-top: 1px solid var(--border-default);
-}
-
-.onboarding-version-badge {
-  font-family: var(--font-mono);
-}
-
-.onboarding-ready-strip {
+.onboarding-topbar {
+  height: 44px;
+  min-height: 44px;
+  flex-shrink: 0;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 9px 12px;
-  border-radius: var(--corner-10);
-  background: var(--status-success-bg);
-  color: var(--status-success);
-  border: 1px solid color-mix(in srgb, var(--status-success) 26%, transparent);
+  justify-content: flex-end;
+  padding: 0 12px;
+}
+.onboarding-topbar-spacer {
+  flex: 1;
   min-width: 0;
 }
-
-.onboarding-ready-main {
+.ob-progress {
+  margin: 6px auto 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  gap: 28px;
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+.ob-progress li {
   display: flex;
   align-items: center;
   gap: 8px;
-  min-width: 0;
-  flex: 1;
 }
-
-.onboarding-ready-dot {
+.ob-progress li::before {
+  content: "";
   width: 7px;
   height: 7px;
-  border-radius: 50%;
-  background: var(--status-success);
-  flex-shrink: 0;
-}
-
-.onboarding-ready-title {
-  font-size: 11.5px;
-  font-weight: 700;
-  line-height: 1.35;
-}
-
-.onboarding-ready-path {
-  font-family: var(--font-mono);
-  font-size: var(--ui-text-xs);
-  line-height: 1.4;
-  opacity: 0.92;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.onboarding-ready-badge {
-  flex-shrink: 0;
-  padding: 2px 7px;
+  background: var(--border-strong);
   border-radius: var(--radius-pill);
-  font-size: 10px;
+}
+.ob-progress .is-reached {
+  color: var(--text-ink);
+}
+.ob-progress .is-reached::before {
+  background: currentColor;
+}
+.ob-progress [aria-current] {
+  font-weight: 600;
+}
+.ob-progress [aria-current]::before {
+  width: 28px;
+}
+.onboarding-stage {
+  flex: 1;
+  min-height: 0;
+  width: min(100%, 1100px);
+  margin: 0 auto;
+  padding: 24px clamp(32px, 4vw, 54px) clamp(28px, 7vh, 80px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(460px, 48vw, 530px);
+  align-items: center;
+  gap: clamp(40px, 6vw, 88px);
+  grid-template-rows: minmax(0, 1fr);
+  animation: onboarding-stage-in var(--dur-route-enter) var(--ease-spring) both;
+}
+@media (max-width: 870px) {
+  .onboarding-stage {
+    grid-template-columns: 1fr;
+    overflow: auto;
+    grid-template-rows: auto auto;
+    max-width: 590px;
+  }
+  .ob-intro,
+  .ob-panel {
+    max-height: none;
+  }
+}
+.onboarding-title {
+  margin: 20px 0 0;
+  font-size: clamp(26px, 2.45vw, 32px);
   font-weight: 700;
-  background: var(--bg-card);
-  color: var(--status-success);
-  border: 1px solid color-mix(in srgb, var(--status-success) 28%, transparent);
+  line-height: 1.25;
+  letter-spacing: -0.025em;
+  color: var(--text-ink);
+  outline: none;
 }
-
-.onboarding-legal-box {
+.onboarding-subtitle {
+  margin: 10px 0 0;
+  font-size: 14px;
+  line-height: 1.65;
+  color: var(--text-secondary);
+}
+.onboarding-legal-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 6px 0;
+  margin: 0;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
   transition:
+    padding var(--dur-fast) var(--ease-standard),
     border-color var(--dur-fast) var(--ease-standard),
-    box-shadow var(--dur-fast) var(--ease-standard),
-    opacity var(--dur-instant) var(--ease-standard);
+    background-color var(--dur-fast) var(--ease-standard);
 }
-
-@keyframes onboarding-legal-nudge {
-  0%,
-  100% {
-    transform: translateX(0);
-  }
-  25% {
-    transform: translateX(-3px);
-  }
-  75% {
-    transform: translateX(3px);
-  }
+.onboarding-legal-row.is-error {
+  padding: 8px 10px;
+  border-color: color-mix(in srgb, var(--status-danger) 48%, transparent);
+  background: var(--status-danger-bg);
 }
-
-.onboarding-legal-box.is-attention,
-.onboarding-legal-box.onboarding-legal-attention {
-  border-color: var(--brand-accent);
-  box-shadow: 0 0 0 3px var(--focus-ring);
+.onboarding-legal-row.is-error .checkbox-box:not(.checked) {
+  border-color: var(--status-danger);
+}
+.onboarding-legal-row.is-shaking {
   animation: onboarding-legal-nudge var(--dur-emphasis) var(--ease-standard);
 }
+.onboarding-legal-text {
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+.onboarding-legal-link {
+  display: inline;
+  color: var(--brand-accent);
+  font-weight: 600;
+  font-size: inherit;
+  border-radius: var(--corner-4);
+  padding: 0;
+}
 
-@media (prefers-reduced-motion: reduce) {
-  .onboarding-legal-box {
-    transition:
-      border-color var(--dur-instant) var(--ease-standard),
-      opacity var(--dur-instant) var(--ease-standard);
-  }
-  .onboarding-legal-box.is-attention,
-  .onboarding-legal-box.onboarding-legal-attention {
-    animation: none;
-  }
+:root[lang="zh-CN"] .onboarding-legal-text,
+:root[lang="zh-CN"] .onboarding-legal-link,
+:root[lang="zh-CN"] .onboarding-legal-error {
+  font-feature-settings: "halt" 1;
+}
+.onboarding-legal-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.onboarding-legal-error {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding-left: 25px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--status-danger);
 }

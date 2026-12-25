@@ -1,0 +1,73 @@
+/* 邮件列表栏右侧拖动调宽手柄与拖动交互态 */
+.mail-list-pane {
+  position: relative;
+  --list-handle-width: 8px;
+}
+
+.mail-list-pane .mail-list-scroll > .fade-scroll-track {
+  right: var(--list-handle-width);
+}
+
+/* 对话列表使用原生滚动条，整个滚动视口避开手柄。 */
+.chat-list-pane .chat-conv-list-scroll {
+  margin-inline-end: var(--list-handle-width);
+  padding-inline-end: 0;
+}
+
+.mail-list-resize-handle {
+  position: absolute;
+  z-index: 6;
+  inset: 0 0 0 auto;
+  width: var(--list-handle-width);
+  cursor: col-resize;
+  touch-action: none;
+  user-select: none;
+  display: grid;
+  place-items: center;
+}
+
+.mail-list-resize-handle::before {
+  content: "";
+  width: 2px;
+  height: 36px;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  transition:
+    background var(--dur-fast) var(--ease-standard),
+    height var(--dur-fast) var(--ease-standard);
+}
+
+.mail-list-resize-handle:hover::before {
+  background: var(--border-strong);
+}
+
+.mail-list-resize-handle:focus-visible::before,
+.workspace-stage[data-list-resizing="true"] .mail-list-resize-handle::before {
+  height: 48px;
+  background: var(--brand-accent);
+}
+
+.workspace-stage[data-list-resizing="true"] {
+  cursor: col-resize;
+  user-select: none;
+}
+
+.workspace-stage:is([data-list-resizing="true"], [data-sidebar-resizing="true"])
+  .workspace-sheet[data-ai-docked] {
+  transition: none;
+}
+
+@media (max-width: 819px) {
+  :is(.wb-list-pane, .muse-list-pane) {
+    --list-handle-width: 2px;
+  }
+  :is(.wb-list-pane, .muse-list-pane) > .mail-list-resize-handle {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mail-list-resize-handle::before {
+    transition: none;
+  }
+}

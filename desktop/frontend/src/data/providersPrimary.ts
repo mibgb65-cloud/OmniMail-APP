@@ -16,9 +16,9 @@ export const PROVIDERS_PRIMARY: ProviderCatalogItem[] = [
     guideSummary:
       "请在浏览器中登录 Google 并确认权限。OmniMail 不会保存网页密码。",
     steps: [
-      "开启 Google 账户两步验证，并在 Gmail 网页端确认启用 IMAP 访问。",
-      "在 Google 账户安全页面生成 16 位应用专用密码（支持自动去除空格）。",
-      "返回此处，填写邮箱地址和登录信息，测试收发连接。",
+      "点击下方按钮，在系统默认浏览器中打开 Google 官方授权页面。",
+      "选择 Google 账户，确认邮件读写与同步权限。",
+      "授权完成后返回 OmniMail，等待首次同步完成。",
     ],
     oauthSteps: [
       "点击下方按钮在默认浏览器中打开 Google 官方授权页面。",
@@ -48,7 +48,7 @@ export const PROVIDERS_PRIMARY: ProviderCatalogItem[] = [
     steps: [
       "点击授权按钮在系统默认浏览器中登录个人 Outlook / Hotmail 或 Microsoft 365 组织账户。",
       "确认收件、发件与离线访问权限；若 SMTP 被禁用，OmniMail 将尝试用 Microsoft Graph 发信。",
-      "若使用本地自编译版本，可在「设置 → 邮箱账户」填写自建 Azure 公开客户端 Client ID。",
+      "若使用本地自编译版本，可在“设置 → 邮箱账户”填写自建 Microsoft Entra 客户端 ID。",
     ],
     oauthSteps: [
       "在浏览器中登录微软账户。",
@@ -73,7 +73,7 @@ export const PROVIDERS_PRIMARY: ProviderCatalogItem[] = [
     officialIcon: true,
     guideTitle: "QQ 邮箱 · 客户端授权码接入",
     guideSummary:
-      "QQ 邮箱客户端登录需使用 16 位 IMAP/SMTP 授权码，而非 QQ 登录密码。",
+      "QQ 邮箱客户端登录需使用 16 位 IMAP / SMTP 授权码，而非 QQ 登录密码。",
     steps: [
       "前往 QQ 邮箱网页版设置，开启所需的 IMAP / SMTP 客户端服务。",
       "生成 16 位客户端授权码；不要在这里填写 QQ 登录密码。",
@@ -97,7 +97,7 @@ export const PROVIDERS_PRIMARY: ProviderCatalogItem[] = [
     officialIcon: true,
     guideTitle: "网易邮箱（163 / 126）· 客户端授权码",
     guideSummary:
-      "输入邮箱后将根据 @163.com 或 @126.com 后缀自动匹配 IMAP/SMTP 主机。",
+      "输入邮箱后将根据 @163.com、@126.com 或 @yeah.net 后缀自动匹配 IMAP / SMTP 服务器。",
     steps: [
       "在网易邮箱网页版的客户端设置中开启 IMAP / SMTP 服务。",
       "为邮件客户端生成专用授权码；163 与 126 将按地址后缀识别。",
@@ -121,7 +121,7 @@ export const PROVIDERS_PRIMARY: ProviderCatalogItem[] = [
     officialIcon: true,
     guideTitle: "Linux Do · 客户端专用令牌接入",
     guideSummary:
-      "使用社区邮箱面板签发的客户端专用访问令牌，按加密连接同步邮件。",
+      "使用社区邮箱页面签发的客户端专用访问令牌，通过加密连接同步邮件。",
     steps: [
       "确认已拥有可用的 Linux Do 邮箱服务，而非仅社区论坛账户。",
       "在官方认证令牌页生成供邮件客户端使用的专用访问令牌。",

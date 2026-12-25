@@ -27,7 +27,7 @@ func pickInitialAccountID(db *sql.DB, explicitID, defaultID string) (string, err
 	if err := db.QueryRow(`SELECT id FROM accounts ORDER BY (send_mode = 'receive-only') ASC, is_default DESC, created_at ASC LIMIT 1`).Scan(&firstID); err == nil && firstID != "" {
 		return firstID, nil
 	}
-	return "", apperr.New(apperr.CodeInvalidInput, "当前空间尚未添加任何邮箱账户，请先接入邮箱")
+	return "", apperr.New(apperr.CodeInvalidInput, "当前工作空间尚未添加邮箱账号，请先添加邮箱")
 }
 
 func copyReadyAttachments(db *sql.DB, mailID string) []DraftAttachmentDTO {
@@ -62,15 +62,17 @@ func copyReadyAttachments(db *sql.DB, mailID string) []DraftAttachmentDTO {
 	return out
 }
 
-func upsertDraftPreviewMessage(db *sql.DB, draft ComposeDraftState, nowMs int64) {
+func upsertDraftPreviewMessage(tx *sql.Tx, draft ComposeDraftState, nowMs int64) error {
 	if draft.AccountID == "" {
-		return
+		return nil
 	}
 	var senderName, senderEmail string
-	_ = db.QueryRow(`SELECT COALESCE(NULLIF(sender_name,''), name), email FROM accounts WHERE id = ?`,
-		draft.AccountID).Scan(&senderName, &senderEmail)
+	if err := tx.QueryRow(`SELECT COALESCE(NULLIF(sender_name,''), name), email FROM accounts WHERE id = ?`,
+		draft.AccountID).Scan(&senderName, &senderEmail); err != nil {
+		return err
+	}
 	if senderEmail == "" {
-		return
+		return apperr.New(apperr.CodeInvalidInput, "草稿的发件邮箱为空")
 	}
 	msgID := DraftMessageID(draft.ID)
 	tid := "thr-" + msgID
@@ -89,17 +91,12 @@ func upsertDraftPreviewMessage(db *sql.DB, draft ComposeDraftState, nowMs int64)
 		hasAtt = 1
 	}
 
-	tx, err := db.Begin()
-	if err != nil {
-		return
-	}
-	defer tx.Rollback()
 	if _, err := tx.Exec(`
 		INSERT INTO threads(id, account_id, subject, snippet, last_msg_at, msg_count, unread_count, has_star, has_attachment)
 		VALUES (?, ?, ?, ?, ?, 1, 0, 0, ?)
 		ON CONFLICT(id) DO UPDATE SET account_id=excluded.account_id, subject=excluded.subject, snippet=excluded.snippet, last_msg_at=excluded.last_msg_at, has_attachment=excluded.has_attachment
 	`, tid, draft.AccountID, subj, snippet, nowMs, hasAtt); err != nil {
-		return
+		return err
 	}
 
 	if _, err := tx.Exec(`
@@ -115,11 +112,9 @@ func upsertDraftPreviewMessage(db *sql.DB, draft ComposeDraftState, nowMs int64)
 			sent_at=excluded.sent_at, received_at=excluded.received_at, has_attachments=excluded.has_attachments, size_bytes=excluded.size_bytes
 	`, msgID, draft.AccountID, tid, senderName, senderEmail, string(toJ), string(ccJ), string(bccJ),
 		subj, snippet, draft.Body, htmlBody, nowMs, nowMs, hasAtt, int64(len(draft.Body))); err != nil {
-		return
+		return err
 	}
-	if storage.SaveChatDigest(tx, msgID, digest.IsAutomated, digest.ChatPreview, digest.RichLayout, mailsignal.DigestVersion) == nil {
-		_ = tx.Commit()
-	}
+	return storage.SaveChatDigest(tx, msgID, digest.IsAutomated, digest.ChatPreview, digest.RichLayout, mailsignal.DigestVersion)
 }
 
 func formatAddrDisplay(name, email string) string {

@@ -120,7 +120,7 @@ it("识别本机已装 WorkBuddy 桌面端时展示清晰引导，并支持切�
   expect(document.body.textContent).toContain(
     "已安装 WorkBuddy，还需添加连接组件",
   );
-  expect(document.body.textContent).toContain("待启用组件");
+  expect(document.body.textContent).toContain("待添加组件");
 
   // 展开侧栏账号环境 CustomSelect 并切换至「企业专属域名 / 私有化部署」
   const modeBtn = document.querySelector<HTMLButtonElement>(
@@ -156,7 +156,7 @@ it("识别本机已装 WorkBuddy 桌面端时展示清晰引导，并支持切�
     ...document.querySelectorAll<HTMLButtonElement>(
       "aside#mail-ai-pane button",
     ),
-  ].find((b) => b.textContent?.includes("安装并扫码授权"))!;
+  ].find((b) => b.textContent?.includes("安装并登录授权"))!;
   await act(async () => loginBtn.click());
 
   expect(mocks.updateSettings).toHaveBeenCalledWith("work", {

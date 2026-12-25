@@ -114,7 +114,7 @@ func (d *CodeBuddyDriver) RunTurn(ctx context.Context, req TurnRequest, sink Eve
 	}
 	if isCodeBuddyAuthRequiredText(outcome.Content) || isCodeBuddyAuthRequiredText(string(stderrBuf.buf)) {
 		outcome.Content = ""
-		return outcome, errors.New("WorkBuddy / CodeBuddy 尚未登录或登录态已过期，请点击登录授权后重试")
+		return outcome, errors.New("WorkBuddy / CodeBuddy 尚未登录或登录已过期，请重新登录授权")
 	}
 	if (waitErr != nil || isErrResult) && outcome.Content == "" {
 		return outcome, wrapSubprocessError(ErrProtocolFailed, stderrBuf, req.McpBearerToken)

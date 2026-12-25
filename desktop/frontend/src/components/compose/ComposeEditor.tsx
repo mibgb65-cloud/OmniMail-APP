@@ -21,11 +21,13 @@ import { EMPTY_ACTIVE_FORMATS } from "./editor/composeEditorTypes";
 import { useComposeLinkPopoverState } from "./editor/useComposeLinkPopoverState";
 import { useComposeDropZone } from "./useComposeDropZone";
 import { useInlineComposeAi } from "./useInlineComposeAi";
+import { useDraftSchedule } from "./useDraftSchedule";
 
 export function ComposeEditor({ popup }: { popup: boolean }) {
   const { viewport, workspace, composeStore, toastStore, sendMailWithUndo } =
     useApp();
   const { t, formatTime } = useI18n();
+  const setSchedule = useDraftSchedule();
   const activeDraft = composeStore.draft?.minimized ? null : composeStore.draft;
   const { rendered: draft, closing } = useValuePresence(activeDraft, 140);
   const editorHandleRef = useRef<ComposeRichEditorHandle | null>(null);
@@ -55,6 +57,10 @@ export function ComposeEditor({ popup }: { popup: boolean }) {
     workspace.accounts.find((a) => a.id === draft.accountId)?.sendMode ===
     "receive-only";
   const isCompact = viewport === "compact";
+  const openSchedule = () => {
+    if (!aiBusy && !receiveOnly && !closing)
+      workspace.setOverlay({ type: "schedule-send", draftId: draft.id });
+  };
   const minimizeDraft = () => {
     inlineAi.clearPreview();
     composeStore.updateDraft({ minimized: true });
@@ -98,8 +104,9 @@ export function ComposeEditor({ popup }: { popup: boolean }) {
           })}
           onMinimize={minimizeDraft}
         />
-        <ComposeHeaderFields />
+        <ComposeHeaderFields onEditSchedule={openSchedule} />
         <ComposeToolbar
+          onStopAssist={inlineAi.stopAssist}
           activeFormats={activeFormats}
           linkPopoverOpen={linkPopover.open}
           linkDraft={linkPopover.draft}
@@ -151,13 +158,8 @@ export function ComposeEditor({ popup }: { popup: boolean }) {
         aiBusy={aiBusy}
         receiveOnly={receiveOnly}
         onSend={handleSend}
-        onSchedule={() => {
-          if (aiBusy || receiveOnly) return;
-          workspace.setOverlay({
-            type: "schedule-send",
-            draftId: draft.id,
-          });
-        }}
+        onSchedule={openSchedule}
+        onCancelSchedule={() => setSchedule(draft.id, null)}
         onDiscard={() => {
           inlineAi.stopAssist();
           workspace.setOverlay({
@@ -172,7 +174,7 @@ export function ComposeEditor({ popup }: { popup: boolean }) {
   if (!popup) {
     return (
       <section
-        className="panel-card compose-pane"
+        className="panel-card compose-pane sheet-pane"
         aria-label={label}
         {...drop.dropZoneProps}
       >

@@ -17,12 +17,11 @@
 }
 .translation-banner[data-phase="partial"] {
   background: #fffbeb;
-  border-color: #fde68a;
+  border-color: color-mix(in srgb, var(--status-warning) 32%, transparent);
   color: #92400e;
 }
 [data-theme="dark"] .translation-banner[data-phase="partial"] {
   background: #241b0e;
-  border-color: #854d0e;
   color: #fde68a;
 }
 .translation-banner[data-phase="partial"] .translation-retry {

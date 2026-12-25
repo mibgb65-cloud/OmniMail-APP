@@ -6,9 +6,7 @@ import {
   type SharedField,
 } from "../../ai/aiPrivacyScope";
 import { Checkbox } from "../../common/Checkbox";
-import { SettingDescription } from "../SettingDescription";
 import { SwitchRow } from "../SwitchRow";
-import "./ai-sharing.css";
 
 export function AiSharingSettings({
   settings,
@@ -36,46 +34,51 @@ export function AiSharingSettings({
     );
   };
   return (
-    <section
-      className="settings-card"
-      aria-label={t("settings.aiSharingTitle")}
-    >
-      <SettingDescription
-        heading={t("settings.aiSharingTitle")}
-        desc={t("settings.aiSharingHint")}
-      />
-      <div
-        className="settings-checks"
-        role="group"
-        aria-label={t("settings.aiSharingNames")}
+    <>
+      <div className="settings-card">
+        <h3 className="settings-section-title">
+          {t("settings.aiConsentHeading")}
+        </h3>
+        <SwitchRow
+          heading={t("settings.aiConfirmEachTimeTitle")}
+          desc={t("settings.aiConfirmEachTimeDesc")}
+          checked={settings.aiRequireConfirmEachTime}
+          disabled={saving}
+          onChange={(aiRequireConfirmEachTime) =>
+            void onSave({ aiRequireConfirmEachTime })
+          }
+        />
+      </div>
+      <section
+        className="settings-card ai-sharing"
+        aria-label={t("settings.aiSharingTitle")}
       >
-        <span className="settings-field-title">
-          {t("settings.aiSharingNames")}
-        </span>
-        {nameFields.map(field)}
-      </div>
-      <div
-        className="settings-checks"
-        role="group"
-        aria-label={t("settings.aiSharingHeaders")}
-      >
-        <span className="settings-field-title">
-          {t("settings.aiSharingHeaders")}
-        </span>
-        {headerFields.map(field)}
-      </div>
-      <SwitchRow
-        heading={t("settings.aiShareChatHistory")}
-        desc={t("settings.aiSharingHistoryHint")}
-        checked={settings.aiIncludeChatHistory}
-        disabled={saving}
-        onChange={(aiIncludeChatHistory) =>
-          void onSave({ aiIncludeChatHistory })
-        }
-      />
-      <div className="ai-sharing-note">
-        {t("settings.aiSharingNameHint")} {t("settings.aiSharingScopeNote")}
-      </div>
-    </section>
+        <div className="settings-section-head">
+          <h3 className="settings-section-title">
+            {t("settings.aiSharingTitle")}
+          </h3>
+          <div className="settings-field-description text-xs">
+            {t("settings.aiSharingHint")}
+          </div>
+        </div>
+        <div className="ai-sharing-fields">
+          <div role="group" aria-label={t("settings.aiSharingHeaders")}>
+            <div className="settings-field-title">
+              {t("settings.aiSharingHeaders")}
+            </div>
+            {headerFields.map(field)}
+          </div>
+          <div role="group" aria-label={t("settings.aiSharingNames")}>
+            <div className="settings-field-title">
+              {t("settings.aiSharingNames")}
+            </div>
+            {nameFields.map(field)}
+          </div>
+        </div>
+        <div className="settings-field-description text-xs">
+          {t("settings.aiSharingNameHint")} {t("settings.aiSharingScopeNote")}
+        </div>
+      </section>
+    </>
   );
 }

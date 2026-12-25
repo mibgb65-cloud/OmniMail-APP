@@ -17,7 +17,11 @@
 
 :root[data-theme="dark"] .phishing-banner.danger {
   background: #3b1820;
-  border-color: #7f1d1d;
+  border-color: color-mix(
+    in srgb,
+    var(--status-danger, #7f1d1d) 28%,
+    transparent
+  );
 }
 
 .phishing-banner.warning {

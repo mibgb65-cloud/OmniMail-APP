@@ -94,7 +94,7 @@ export function SnoozeModal({ mailIds }: { mailIds: string[] }) {
           <Button
             variant="plain"
             key={labelKey}
-            className="provider-card"
+            className="modal-snooze-row"
             onClick={() => void apply(val, Date.now() + deltaMs)}
           >
             <span className="row">

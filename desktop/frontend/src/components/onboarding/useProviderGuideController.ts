@@ -151,9 +151,6 @@ export function useProviderGuideController(
     });
     setSecret("");
     workspace.setOverlay({ type: "none" });
-    if (workspace.screen === "onboarding") {
-      workspace.setScreen("mail");
-    }
   };
 
   return {

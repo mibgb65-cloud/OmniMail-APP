@@ -38,7 +38,6 @@ export function AccountProxyAuthFields({
           aria-expanded={showFields}
           onClick={() => setOpen((prev) => !prev)}
         >
-          <Icon name="lock" size={13} />
           <span>{t("networkProxy.accountAuthToggle")}</span>
           <Icon name="chevronDown" size={12} />
         </Button>

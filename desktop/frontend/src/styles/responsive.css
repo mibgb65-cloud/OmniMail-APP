@@ -4,13 +4,11 @@
     grid-template-columns: auto minmax(180px, 1fr) auto;
   }
 
-  .topbar-lang-btn {
-    display: none;
+  .app-shell {
+    --shell-inset: 8px;
   }
-
-  .mail-list-pane {
-    width: 248px;
-    min-width: 248px;
+  .workspace-stage {
+    --mail-list-width: 248px;
   }
 
   .list-header {
@@ -35,7 +33,7 @@
   .mail-card {
     padding: 7px 9px;
     gap: 3px;
-    border-radius: var(--corner-9);
+    border-radius: var(--radius-list-row);
   }
 
   .mail-card-sender,
@@ -88,6 +86,10 @@
     font-size: 16px;
   }
 
+  .reader-zoom.has-footer-start {
+    padding: 5px 12px;
+  }
+
   .quick-reply-wrap {
     padding: 4px 12px 10px;
   }
@@ -99,17 +101,5 @@
   .contacts-table-head,
   .contacts-table-row {
     grid-template-columns: minmax(0, 1.35fr) minmax(0, 1.1fr) 110px 84px 100px;
-  }
-
-  .onboarding-page {
-    --scroll-padding: 14px 20px;
-  }
-
-  .onboarding-grid {
-    gap: 22px;
-  }
-
-  .onboarding-hero-title {
-    font-size: 28px;
   }
 }

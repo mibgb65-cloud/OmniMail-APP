@@ -1,4 +1,4 @@
-/* 本地 HTTP MCP 服务设置页（V2 极简统一设置卡片风格：1599875673:32 / 360） */
+/* 本机接入状态与服务地址 */
 .mcp-nav-status-pill {
   display: inline-flex;
   align-items: center;
@@ -22,12 +22,8 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 2px 9px;
-  border-radius: var(--radius-pill);
   font-size: 11px;
   font-weight: 600;
-  border: 1px solid var(--border-default);
-  background: var(--bg-subtle);
   color: var(--text-secondary);
 }
 .mcp-status-dot {
@@ -37,99 +33,57 @@
   background: currentColor;
 }
 .mcp-status-badge[data-tone="running"] {
-  background: var(--status-success-bg);
-  border-color: rgba(21, 128, 61, 0.25);
   color: var(--status-success);
 }
 .mcp-status-badge[data-tone="paused"] {
-  background: var(--status-warning-bg);
-  border-color: rgba(180, 83, 9, 0.28);
   color: var(--status-warning);
 }
 .mcp-status-badge[data-tone="conflict"] {
-  background: var(--status-danger-bg);
-  border-color: rgba(220, 38, 38, 0.28);
   color: var(--status-danger);
 }
 
-.mcp-endpoint-controls {
-  justify-content: flex-end;
+.mcp-address-row {
+  display: grid;
+  grid-template-columns: minmax(96px, 20%) minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+}
+.mcp-endpoint-pill,
+.mcp-port-controls {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   flex-wrap: wrap;
 }
-.mcp-port-box,
 .mcp-endpoint-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  height: 30px;
-  padding: 0 10px;
-  border-radius: var(--corner-8);
-  background: var(--bg-card);
-  border: 1px solid var(--border-default);
-}
-.mcp-endpoint-sep {
-  width: 1px;
-  height: 14px;
-  background: var(--border-default);
-}
-.mcp-port-label {
-  font-size: 11px;
-  color: var(--text-muted);
-}
-.mcp-port-input {
-  width: 52px;
-  border: none;
-  outline: none;
-  background: transparent;
+  background: var(--bg-surface);
+  overflow-wrap: anywhere;
+  padding: 4px 6px 4px 12px;
+  border-radius: var(--radius-sm);
+  justify-content: space-between;
   color: var(--text-ink);
-  font-family: var(--font-mono);
-  font-size: 12px;
-  font-weight: 600;
+  font-size: var(--ui-text-sm);
 }
-.mcp-endpoint-url {
+.mcp-endpoint-pill code {
   font-family: var(--font-mono);
-  font-size: 12px;
+}
+.mcp-endpoint-pill button {
   color: var(--brand-accent);
 }
-.mcp-inline-copy-btn {
-  background: transparent;
-  border: none;
-  color: var(--text-body);
-  font-size: 11.5px;
-  font-weight: 600;
-  cursor: pointer;
-}
-.mcp-inline-copy-btn:hover {
-  color: var(--brand-accent);
-}
-.mcp-pause-btn {
-  height: 30px;
-  padding: 0 10px;
-  border-radius: var(--corner-8);
-  background: var(--bg-card);
-  border: 1px solid var(--border-default);
-  color: var(--text-secondary);
-  font-size: 11.5px;
-  font-weight: 500;
-  cursor: pointer;
-}
-.mcp-pause-btn:hover {
-  border-color: var(--border-strong);
-  color: var(--text-ink);
-}
-.mcp-pause-btn.is-resume {
-  background: var(--status-warning-bg);
-  border-color: rgba(180, 83, 9, 0.28);
-  color: var(--status-warning);
-  font-weight: 600;
+.mcp-port-controls .input {
+  width: 96px;
+  font-family: var(--font-mono);
 }
 .mcp-port-error {
-  padding: 7px 10px;
-  border-radius: var(--corner-8);
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
   background: var(--status-danger-bg);
   color: var(--status-danger);
-  font-size: 11.5px;
+  font-size: var(--ui-text-sm);
+}
+@container settings (max-width: 520px) {
+  .mcp-address-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
 }

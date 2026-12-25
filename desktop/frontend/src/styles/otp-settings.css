@@ -1,18 +1,8 @@
 /* 验证码智能提取设置卡（扁平分割线分区，消除卡片内嵌套方框） */
-.otp-settings {
-  gap: 12px;
-}
-
 .otp-engine-block {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding-top: 12px;
-  border-top: 1px solid var(--border-default);
-}
-
-.otp-engine-block > .settings-choice {
-  align-self: flex-end;
 }
 
 .otp-engine-note {
@@ -25,10 +15,9 @@
   flex-direction: column;
   gap: 10px;
   margin: 0;
-  padding: 12px 0;
+  padding: 12px 0 0;
   border: none;
-  border-top: 1px solid var(--border-default);
-  border-bottom: 1px solid var(--border-default);
+  border-top: 1px solid var(--border-hairline);
   background: transparent;
   min-width: 0;
 }
@@ -42,34 +31,4 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-}
-
-.otp-cloud-footer {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding-top: 2px;
-}
-
-.otp-gateway-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 4px 6px 4px 2px;
-  border-radius: var(--corner-6);
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--text-secondary);
-  transition: color var(--dur-fast) var(--ease-standard);
-}
-
-.otp-gateway-toggle:hover:not(:disabled) {
-  color: var(--text-ink);
-}
-
-.otp-engine-block + .settings-row {
-  padding-top: 12px;
-  border-top: 1px solid var(--border-default);
 }

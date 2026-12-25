@@ -69,11 +69,11 @@ func RunImport(ctx context.Context, jobID string, req ImportRequest, deps RunDep
 	}
 	dedup, err := loadDedupIndex(deps.DB, snap.AccountID, req.SkipDuplicates || req.UploadPST)
 	if err != nil {
-		return finalizeSnapshot(snap, StatusFailed, "加载去重索引失败: "+err.Error(), deps.OnProgress)
+		return finalizeSnapshot(snap, StatusFailed, "准备导入记录失败，请重试", deps.OnProgress)
 	}
 	labels, err := loadLabelResolver(deps.DB)
 	if err != nil {
-		return finalizeSnapshot(snap, StatusFailed, "加载标签表失败: "+err.Error(), deps.OnProgress)
+		return finalizeSnapshot(snap, StatusFailed, "加载标签失败，请重试", deps.OnProgress)
 	}
 
 	var baseLabels []string

@@ -53,12 +53,12 @@ func OpenJMAP(ctx context.Context, db *sql.DB, vault *security.Vault, dto EmailA
 		return nil, apperr.New(apperr.CodeInvalidInput, "此邮箱未使用 JMAP")
 	}
 	if vault == nil {
-		return nil, apperr.New(apperr.CodeAuthExpired, "本地凭据盒不可用")
+		return nil, apperr.New(apperr.CodeAuthExpired, "本地加密凭据不可用")
 	}
 	req := JMAPConnectRequest(dto)
 	req.Secret, _ = vault.Get(VaultJMAPKey(dto.ID))
 	if req.Secret == "" {
-		return nil, apperr.New(apperr.CodeAuthExpired, "本地凭据盒未找到 JMAP 凭据，请重新填写")
+		return nil, apperr.New(apperr.CodeAuthExpired, "本地加密凭据中未找到 JMAP 凭据，请重新填写")
 	}
 	ctx, err := ContextWithProxy(ctx, db, dto.ID)
 	if err != nil {
@@ -81,7 +81,7 @@ func CheckJMAPAccount(db *sql.DB, id, remoteID string) error {
 		return err
 	}
 	if expected != "" && expected != remoteID {
-		return apperr.New(apperr.CodeInvalidInput, "JMAP 凭据指向另一邮箱，请将其作为新账户添加")
+		return apperr.New(apperr.CodeInvalidInput, "该凭据对应另一邮箱，请作为新账户添加")
 	}
 	return nil
 }
@@ -121,7 +121,7 @@ func CreateJMAP(db *sql.DB, vault *security.Vault, req ConnectRequest, probe jma
 		return EmailAccountDTO{}, err
 	}
 	if present {
-		return EmailAccountDTO{}, apperr.New(apperr.CodeInvalidInput, "该邮箱账户已接入当前工作空间，请勿重复添加")
+		return EmailAccountDTO{}, apperr.New(apperr.CodeInvalidInput, "该邮箱已添加到当前工作空间，请勿重复添加")
 	}
 	_, err = tx.Exec(`INSERT INTO accounts (
 		id,name,short_tag,email,username,provider,provider_label,auth_mode,sender_name,

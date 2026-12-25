@@ -40,11 +40,11 @@ func (s *DesktopService) OpenExternalURL(rawURL string) error {
 	}
 	parsed, err := url.Parse(trimmed)
 	if err != nil {
-		return apperr.New(apperr.CodeInvalidInput, "链接格式非法")
+		return apperr.New(apperr.CodeInvalidInput, "链接格式无效")
 	}
 	scheme := strings.ToLower(parsed.Scheme)
 	if scheme != "http" && scheme != "https" && scheme != "mailto" {
-		return apperr.New(apperr.CodeInvalidInput, "仅允许在系统浏览器打开 http/https/mailto 安全链接")
+		return apperr.New(apperr.CodeInvalidInput, "仅允许在系统浏览器打开 http、https 或 mailto 链接")
 	}
 	app, _ := s.runtimeHandles()
 	if app != nil {
@@ -108,7 +108,7 @@ func (s *DesktopService) PickLocalFiles(title string, multi bool) ([]PickedFileI
 }
 
 func (s *DesktopService) SendTestNotification(ctx context.Context) error {
-	return showPrivacySystemToast(ctx, "OmniMail · 测试通知", "这是一条 OmniMail 系统桌面通知，绝不包含邮件正文。")
+	return showPrivacySystemToast(ctx, "OmniMail · 测试通知", "这是一条 OmniMail 系统桌面通知，不包含邮件正文。")
 }
 
 func formatHumanBytes(b int64) string {

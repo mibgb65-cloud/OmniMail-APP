@@ -91,7 +91,7 @@ it("PrivacyTab 延迟响应按发起空间绑定，切换空间后不修改新�
   updateMock.mockReturnValueOnce(gate.promise);
   await act(async () => root.render(<PrivacyTab openOtp={() => undefined} />));
   const toggle = document.querySelector<HTMLButtonElement>(
-    '[role="switch"][aria-label="默认拦截外部图片和跟踪像素"]',
+    '[role="switch"][aria-label="默认拦截邮件外部图片"]',
   )!;
   await act(async () => toggle.click());
   expect(updateMock).toHaveBeenCalledWith("space-a", {

@@ -18,6 +18,7 @@ import {
   ListThreads,
   VerifyConnection,
 } from "../../bindings/omnimail/services/musemailservice";
+import { getCurrentLanguage } from "../i18n";
 import { isWailsDesktop } from "../state/storageHelpers";
 import {
   INITIAL_MUSE_STATUS,
@@ -116,8 +117,11 @@ function mapThreadDetail(dto: ThreadDetailDTO): MuseThreadDetail {
 }
 
 function requireDesktopErr(): never {
+  const isEn = getCurrentLanguage() === "en-US";
   throw new Error(
-    "[ERR_MUSE_UNSUPPORTED] 独立 WebView2 登录仅在桌面客户端中可用",
+    isEn
+      ? "[ERR_MUSE_UNSUPPORTED] The dedicated sign-in window is only available in the desktop app"
+      : "[ERR_MUSE_UNSUPPORTED] 专用登录窗口仅在桌面客户端中可用",
   );
 }
 

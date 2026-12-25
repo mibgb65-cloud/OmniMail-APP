@@ -98,7 +98,7 @@ it("收到 oauth-progress 立即自动关闭弹窗缩小至 testing 浮卡，成
   });
 
   expect(latestSnap().overlay).toEqual({ type: "none" });
-  expect(latestSnap().screen).toBe("mail");
+  expect(latestSnap().screen).toBe("onboarding");
   expect(cancelOAuthMock).not.toHaveBeenCalled();
   expect(latestSnap().store.tasks).toHaveLength(1);
   const testingTask = latestSnap().store.tasks[0]!;
@@ -176,8 +176,8 @@ it("协议探测失败原位转为 connect-failed，展开排查保持步骤 2 �
   expect(text).toContain("已授权，收发连接测试失败");
   expect(text).toContain("已授权");
   expect(text).toContain("SMTP 发件认证校验");
-  expect(text).toContain("管理主别名");
-  expect(text).not.toContain("前往设置填写 Client ID");
+  expect(text).toContain("管理主要别名");
+  expect(text).not.toContain("前往设置填写客户端 ID");
 });
 
 it("当 startOAuthFlow 直接缺少 Client ID 报错（failurePhase: config）时展示前往设置填写 Client ID 按钮", async () => {
@@ -193,5 +193,5 @@ it("当 startOAuthFlow 直接缺少 Client ID 报错（failurePhase: config）�
     await Promise.resolve();
   });
 
-  expect(document.body.textContent).toContain("前往设置填写 Client ID");
+  expect(document.body.textContent).toContain("前往设置填写客户端 ID");
 });

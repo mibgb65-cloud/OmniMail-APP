@@ -106,7 +106,7 @@ func (w *translationWatchdog) TimeoutError() error {
 		return markFatalEngine(translationServiceFailure("长时间无进展，已保存当前进度"))
 	}
 	if w.parent.Err() == nil && errors.Is(w.capCtx.Err(), context.DeadlineExceeded) {
-		return markFatalEngine(translationServiceFailure("超过单封邮件最大安全等待时长，已保存当前进度"))
+		return markFatalEngine(translationServiceFailure("超过单封邮件最长等待时间，已保存当前进度"))
 	}
 	return nil
 }

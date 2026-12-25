@@ -86,7 +86,9 @@ it("渲染全部 5 种状态与多任务折叠胶囊，且在最小化 ComposeDo
 
   const dock = document.querySelector(".connect-sync-dock");
   expect(dock?.getAttribute("data-has-compose-dock")).toBe("true");
-  expect(dock?.getAttribute("aria-label")).toContain("后台账号连接");
+  expect(dock?.getAttribute("aria-label")).toContain(
+    "后台邮箱连接与首次同步进度",
+  );
 
   expect(document.querySelectorAll(".connect-sync-card").length).toBe(3);
 
@@ -147,7 +149,7 @@ it("支持 OAuth 回调自动收起、智能体网关握手及协议阶段受阻
   expect(cards[0]?.textContent).toContain("已授权");
   expect(cards[1]?.textContent).toContain("验证授权");
   expect(cards[1]?.textContent).toContain("后台执行");
-  expect(cards[2]?.textContent).toContain("4/4 SMTP 失败");
+  expect(cards[2]?.textContent).toContain("4/4 发件登录 失败");
   expect(cards[2]?.textContent).toContain("查看原因");
 });
 
@@ -175,7 +177,7 @@ it("失败态点击展开修改或卡片本体触发回填，点击右上角关�
   const btns = Array.from(document.querySelectorAll("button"));
   await act(async () => {
     btns.find((b) => b.textContent?.includes("查看详情"))?.click();
-    btns.find((b) => b.textContent?.includes("重试同步"))?.click();
+    btns.find((b) => b.textContent?.includes("重新同步"))?.click();
   });
   expect(setOverlayMock).toHaveBeenCalledWith({
     type: "diagnostics",

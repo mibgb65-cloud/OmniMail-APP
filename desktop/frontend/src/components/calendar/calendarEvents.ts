@@ -24,30 +24,20 @@ export function resolveCalendarActive(
   selectedKey: string,
   target?: { uid: string; accountId?: string },
   dayMatches?: CalendarEvent[],
+  browsing = false,
 ) {
   if (selectedKey) {
     const picked = matches.find((ev) => eventKey(ev) === selectedKey);
     if (picked) return picked;
   }
-  if (target?.uid) {
-    if (target.accountId) {
-      const inDay = dayMatches?.find(
-        (ev) => ev.accountId === target.accountId && ev.uid === target.uid,
-      );
-      return (
-        inDay ??
-        matches.find(
-          (ev) => ev.accountId === target.accountId && ev.uid === target.uid,
-        )
-      );
-    }
-    return (
-      dayMatches?.find((ev) => ev.uid === target.uid) ??
-      matches.find((ev) => ev.uid === target.uid) ??
-      matches[0]
-    );
-  }
-  return matches[0];
+  if (!target?.uid) return matches[0];
+  const isTarget = (ev: CalendarEvent) =>
+    ev.uid === target.uid &&
+    (!target.accountId || ev.accountId === target.accountId);
+  const match = dayMatches?.find(isTarget) ?? matches.find(isTarget);
+  if (match || !target.accountId) return match ?? matches[0];
+  // 搜索、筛选或翻页后恢复首项详情，避免自动选中另一邮箱的同 UID 邀请。
+  if (browsing) return matches.find((ev) => ev.uid !== target.uid);
 }
 
 export function pendingInvites(items: CalendarEvent[]) {

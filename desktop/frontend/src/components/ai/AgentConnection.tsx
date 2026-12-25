@@ -18,9 +18,10 @@ export function AgentConnection({
   const { activeEngine, probing, sessionLoad, activeTurns } = agentStore;
   const engine = engineDisplayLabel(activeEngine);
   const failed = probeFailed || (!probing && sessionLoad?.failed);
-  const pending = probing || sessionLoad?.loading;
+  const pending = !agentStore.runningTurn && (probing || sessionLoad?.loading);
   // 只在真实等待结束时给出短暂回执。对话已经可以接收输入。
   const [waiting, setWaiting] = useState(pending);
+  if (waiting && agentStore.runningTurn) setWaiting(false);
   if (!waiting && pending) setWaiting(true);
   useEffect(() => {
     if (pending || !waiting) return;

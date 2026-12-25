@@ -1,9 +1,4 @@
-import type {
-  AgentSessionDTO,
-  AgentTurnDTO,
-  EngineStatusDTO,
-  KnowledgeScanDTO,
-} from "../../bindings/omnimail/internal/agentharness/models";
+import { mapEngine, mapSession, mapTurn, mapKb } from "./agentMapping";
 import { OpenExternalURL } from "../../bindings/omnimail/desktopservice";
 import * as AgentService from "../../bindings/omnimail/services/agentservice";
 import { isWailsDesktop } from "../state/storageHelpers";
@@ -14,8 +9,9 @@ import type {
   AgentSession,
   AgentToolPermissionRequest,
   AgentTurn,
+  OmniApprovalMode,
   AgentWorkspaceSnapshot,
-  LocalCliEngineId,
+  AgentEngineId,
   SendAgentTurnResult,
 } from "../types/agent";
 import {
@@ -25,71 +21,6 @@ import {
   MOCK_AGENT_ENGINES,
 } from "./agentMockData";
 
-const mapEngine = (raw: EngineStatusDTO): AgentEngineStatus => ({
-  id: (raw.id as LocalCliEngineId) || "codex",
-  name: raw.name,
-  protocolLabel: raw.protocolLabel,
-  installed: Boolean(raw.installed),
-  canAutoInstall: Boolean(raw.canAutoInstall),
-  desktopDetected: Boolean(raw.desktopDetected),
-  executablePath: raw.executablePath,
-  version: raw.version,
-  authenticated: Boolean(raw.authenticated),
-  credentialMode:
-    raw.credentialMode === "isolated" ? "isolated" : "reuse_local",
-  statusSummary: raw.statusSummary,
-  errorMessage: raw.errorMessage,
-  defaultModel: raw.defaultModel,
-  models: raw.models ?? [],
-});
-
-const mapSession = (raw: AgentSessionDTO): AgentSession => ({
-  id: raw.id,
-  engine: (raw.engine as LocalCliEngineId) || "codex",
-  archived: raw.archived,
-  title: raw.title,
-  remoteSessionId: raw.remoteSessionId,
-  kbDir: raw.kbDir,
-  createdAt: raw.createdAt,
-  updatedAt: raw.updatedAt,
-});
-
-const mapTurn = (raw: AgentTurnDTO): AgentTurn => ({
-  id: raw.id,
-  sessionId: raw.sessionId,
-  role: raw.role === "user" ? "user" : "assistant",
-  skillId: raw.skillId,
-  content: raw.content,
-  progress: raw.progress
-    ? {
-        ...raw.progress,
-        questions: undefined,
-        plan: raw.progress.plan ?? undefined,
-        usage: raw.progress.usage ?? undefined,
-      }
-    : undefined,
-  reasoningText: raw.reasoningText,
-  toolTraces: raw.toolTraces ?? [],
-  status:
-    raw.status === "running" ||
-    raw.status === "interrupted" ||
-    raw.status === "failed"
-      ? raw.status
-      : "completed",
-  createdAt: raw.createdAt,
-});
-
-const mapKb = (raw: KnowledgeScanDTO): AgentKnowledgeScan => ({
-  dir: raw.dir,
-  name: raw.name,
-  docCount: raw.docCount,
-  mdCount: raw.mdCount,
-  pdfCount: raw.pdfCount,
-  txtCount: raw.txtCount,
-  csvCount: raw.csvCount,
-  skills: raw.skills?.length ? raw.skills : DEFAULT_AGENT_SKILLS,
-});
-
 export const agentApi = {
   defaultSkills: DEFAULT_AGENT_SKILLS,
   async probeEngines(): Promise<AgentEngineStatus[]> {
@@ -98,7 +29,7 @@ export const agentApi = {
     return (await AgentService.ProbeEngines())?.map(mapEngine) ?? [];
   },
   async startEngineLogin(
-    engine: LocalCliEngineId,
+    engine: AgentEngineId,
   ): Promise<{ loginId: string; engine: string }> {
     if (!isWailsDesktop()) return { loginId: `mock-${Date.now()}`, engine };
     return AgentService.StartEngineLogin(engine);
@@ -129,11 +60,11 @@ export const agentApi = {
     }
     return mapKb(await AgentService.PickKnowledgeDirectory());
   },
-  async listSessions(engine: LocalCliEngineId): Promise<AgentSession[]> {
+  async listSessions(engine: AgentEngineId): Promise<AgentSession[]> {
     if (!isWailsDesktop()) return [];
     return (await AgentService.ListSessions(engine))?.map(mapSession) ?? [];
   },
-  async createSession(engine: LocalCliEngineId): Promise<AgentSession> {
+  async createSession(engine: AgentEngineId): Promise<AgentSession> {
     if (!isWailsDesktop()) {
       const now = Date.now();
       return {
@@ -148,17 +79,28 @@ export const agentApi = {
     }
     return mapSession(await AgentService.CreateSession(engine));
   },
-  async getSessionTurns(sessionId: string): Promise<AgentTurn[]> {
+  async getSessionTurns(
+    sessionId: string,
+    engine?: AgentEngineId,
+    beforeId = "",
+  ): Promise<AgentTurn[]> {
     if (!isWailsDesktop()) return [];
-    return (await AgentService.GetSessionTurns(sessionId))?.map(mapTurn) ?? [];
+    const turns =
+      engine === "omni"
+        ? await AgentService.GetOmniHistory(sessionId, beforeId)
+        : await AgentService.GetSessionTurns(sessionId);
+    return turns?.map(mapTurn) ?? [];
   },
   async deleteSession(sessionId: string): Promise<void> {
     if (!isWailsDesktop()) return;
     await AgentService.DeleteSession(sessionId);
   },
   async sendTurn(input: {
+    submissionId?: string;
+    approvalMode?: OmniApprovalMode;
+    includeChat?: boolean;
     sessionId: string;
-    engine: LocalCliEngineId;
+    engine: AgentEngineId;
     model?: string;
     effort?: string;
     prompt: string;

@@ -24,7 +24,7 @@ interface ToolbarLocaleSlots {
 const zhSlots: ToolbarLocaleSlots = {
   icon: 30,
   action: 64,
-  actionWidths: { "reply-all": 88 },
+  actionWidths: { "reply-all": 88, snooze: 88 },
   count: 84,
   itemGap: 6,
   groupGap: 8,
@@ -50,8 +50,8 @@ function buildSlotStyles(s: ToolbarLocaleSlots): CSSProperties {
   return {
     "--reader-icon-width": `${s.icon}px`,
     "--reader-action-width": `${s.action}px`,
-    "--reader-reply-all-width":
-      String(s.actionWidths?.["reply-all"] ?? s.action) + "px",
+    "--reader-reply-all-width": `${s.actionWidths?.["reply-all"] ?? s.action}px`,
+    "--reader-snooze-width": `${s.actionWidths?.snooze ?? s.action}px`,
     "--reader-count-width": `${s.count}px`,
     "--reader-item-gap": `${s.itemGap}px`,
     "--reader-group-gap": `${s.groupGap}px`,

@@ -5,6 +5,11 @@ type SaveConfigRequest struct {
 	Model    string `json:"model"`
 	BaseURL  string `json:"baseUrl"`
 	APIKey   string `json:"apiKey,omitempty"`
+	Enable   bool   `json:"enable,omitempty"`
+}
+
+func (r SaveConfigRequest) Config() ProviderConfig {
+	return ProviderConfig{Provider: r.Provider, Model: r.Model, BaseURL: r.BaseURL, APIKey: r.APIKey}
 }
 
 type ModelsRequest struct {
@@ -54,6 +59,7 @@ type MailDraftOptions struct {
 	SourceLanguage         string `json:"sourceLanguage"`
 	TargetLanguage         string `json:"targetLanguage"`
 	Tone                   string `json:"tone"`
+	Direction              string `json:"direction,omitempty"`
 	AllowSensitiveOverride bool   `json:"allowSensitiveOverride,omitempty"`
 }
 

@@ -88,7 +88,7 @@ func (m *Manager) toolGetConversation(gctx *GuardContext, raw json.RawMessage) (
 	if len(accounts) == 0 {
 		return toolOutcome{}, apperr.New(apperr.CodeNotFound, "当前工作空间没有可读取的邮箱对话")
 	}
-	if strings.TrimSpace(input.BeforeCursor) == "" {
+	if strings.TrimSpace(input.BeforeCursor) == "" && (gctx.InternalLease == nil || gctx.InternalLease.EngineName != "omni") {
 		detail, err := chatview.GetConversationDetail(gctx.Session.DB, input.PeerKey, accounts, true)
 		return toolOutcome{Data: detail, Summary: "读取联系人对话详情"}, err
 	}

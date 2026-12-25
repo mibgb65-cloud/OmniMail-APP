@@ -31,7 +31,7 @@ export function buildBrowserMockMcpState(): {
     keys: [
       {
         id: "mcpcli-demo-1",
-        name: "Claude Code (主力写信)",
+        name: "Claude Code（日常写信）",
         preset: "claude_code",
         tokenPrefix: "om_mcp_8f3a***92c4",
         scopes: ["read_meta", "read_body", "write_draft", "send_mail"],
@@ -99,8 +99,7 @@ export function buildBrowserMockMcpState(): {
         clientId: "mcpcli-demo-2",
         clientName: "OpenClaw",
         toolName: "get_thread",
-        targetSummary:
-          "命中高危钓鱼/垃圾箱硬拦截规则 (ERR_MCP_SENSITIVE_BLOCKED)",
+        targetSummary: "已按隐私规则拦截（高风险钓鱼或垃圾邮件）",
         status: "blocked_sensitive",
         errorCode: "ERR_MCP_SENSITIVE_BLOCKED",
         createdAt: now - 640_000,
@@ -110,7 +109,7 @@ export function buildBrowserMockMcpState(): {
         clientId: "mcpcli-demo-1",
         clientName: "Claude Code",
         toolName: "get_thread",
-        targetSummary: "安全登录提醒 · 验证码自动替换为 [REDACTED_CODE]",
+        targetSummary: "安全登录提醒 · 验证码已自动隐藏",
         status: "redacted",
         createdAt: now - 1_800_000,
       },

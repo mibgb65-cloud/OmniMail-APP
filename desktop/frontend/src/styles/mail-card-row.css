@@ -1,0 +1,162 @@
+[data-mail-list-style="card"] :is(.mail-list-scroll, .mail-list-skeleton-wrap) {
+  --scroll-padding: 8px 8px 10px 6px;
+  --scroll-gap: 4px;
+}
+/* 常态融入工作纸，悬停和选中时才显出圆角轮廓。 */
+[data-mail-list-style="card"] :is(.mail-card, .mail-card-skeleton) {
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-list-row);
+  box-shadow: none;
+}
+[data-mail-list-style="card"] .mail-card:hover:not(.selected) {
+  background: var(--bg-surface);
+}
+[data-mail-list-style="card"] .mail-card.selected {
+  background: var(--list-selected-bg);
+}
+[data-mail-list-style="card"] .list-group-head {
+  padding-inline-end: 10px;
+}
+
+.mail-list-pane :is(.mail-card, .mail-card-skeleton) {
+  --avatar-size: 36px;
+  --row-pad-y: 10px;
+  --row-start: 15px;
+  position: relative;
+  padding: var(--row-pad-y) 10px var(--row-pad-y) var(--row-start);
+}
+.mail-list-pane .mail-message-row {
+  display: grid;
+  grid-template-columns: var(--avatar-size) minmax(0, 1fr);
+  align-items: start;
+  gap: 9px;
+}
+.mail-message-row:focus-visible {
+  outline: 2px solid var(--focus-stroke);
+  outline-offset: -2px;
+}
+.mail-list-pane :is(.unread-dot, .mail-skel-dot) {
+  position: absolute;
+  inset-inline-start: 4px;
+  top: calc(var(--row-pad-y) + var(--avatar-size) / 2 - 3px);
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+.mail-list-pane .unread-dot {
+  background: var(--unread-dot);
+}
+.mail-card-leading {
+  display: grid;
+  place-items: center;
+  height: var(--avatar-size);
+}
+.mail-card-leading .checkbox-box {
+  position: relative;
+}
+.mail-card-leading .checkbox-box::after {
+  content: "";
+  position: absolute;
+  inset: -9px;
+}
+.mail-message-row .mail-card-avatar {
+  width: var(--avatar-size);
+  height: var(--avatar-size);
+  border-radius: 50%;
+  font-size: 14px;
+}
+.mail-card-content {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  line-height: 1.45;
+}
+.mail-message-row .mail-card-top {
+  min-height: 20px;
+}
+.mail-message-row .mail-card-sender {
+  display: block;
+  flex: 0 1 auto;
+  max-width: 55%;
+  font-size: 13.5px;
+  font-weight: 650;
+}
+.mail-message-row.read .mail-card-sender {
+  font-weight: 550;
+}
+.mail-message-row .mail-card-time {
+  font-size: 11.5px;
+  max-width: 44%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-inline-start: auto;
+}
+.mail-card-subject-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-height: 22px;
+}
+.mail-card-subject-line .mail-card-subject {
+  font-size: 13px;
+  font-weight: 550;
+}
+.mail-message-row .mail-card-snippet {
+  font-size: 12.5px;
+}
+.mail-message-row .mail-card-more {
+  margin-inline-end: 0;
+}
+[data-density="compact"] .mail-list-pane :is(.mail-card, .mail-card-skeleton) {
+  --avatar-size: 34px;
+  --row-pad-y: 7px;
+}
+@container (width < 280px) {
+  [data-mail-list-style="card"]
+    :is(.mail-list-scroll, .mail-list-skeleton-wrap) {
+    --scroll-padding: 6px 8px 8px 5px;
+  }
+  .app-shell .mail-list-pane :is(.mail-card, .mail-card-skeleton) {
+    --row-start: 13px;
+    --avatar-size: 32px;
+  }
+}
+@container inbox (width < 300px) {
+  .mail-inbox-list .mail-message-row {
+    gap: 5px;
+    --row-pad-y: 7px;
+  }
+  .mail-message-row
+    :is(.mail-card-top, .mail-card-subject-line, .mail-card-meta-right) {
+    gap: 3px;
+  }
+  .mail-message-row .mail-card-sender {
+    font-size: 12.5px;
+    max-width: 46%;
+  }
+  .mail-message-row .mail-card-time {
+    font-size: 11px;
+    max-width: 46%;
+  }
+  .mail-message-row .mail-card-tags {
+    gap: 2px;
+  }
+  .mail-message-row .mail-card-tags .source-tag {
+    font-size: 11px;
+    padding-inline-start: 3px;
+  }
+  .mail-message-row .mail-card-more {
+    width: 22px;
+  }
+  @media (hover: none) and (pointer: coarse) {
+    .mail-message-row .mail-card-time {
+      max-width: 34%;
+    }
+  }
+  .mail-message-row :is(.mail-card-snippet, .mail-card-subject) {
+    font-size: 12px;
+  }
+}

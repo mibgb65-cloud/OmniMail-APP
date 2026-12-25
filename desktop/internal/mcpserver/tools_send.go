@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"strings"
-	"time"
 
 	"omnimail/internal/accounts"
 	"omnimail/internal/apperr"
@@ -32,6 +31,9 @@ func (m *Manager) toolListDrafts(gctx *GuardContext, _ json.RawMessage) (toolOut
 	items := make([]draftSummary, 0, len(all))
 	for _, d := range all {
 		if _, ok := allowedMap[d.AccountID]; ok {
+			if gctx.omniDraftVersions != nil {
+				gctx.omniDraftVersions[d.ID] = outbox.DraftVersion(d)
+			}
 			items = append(items, draftSummary{
 				ID: d.ID, AccountID: d.AccountID, Mode: d.Mode, To: d.To, Subject: d.Subject, SavedAt: d.SavedAt,
 			})
@@ -57,7 +59,7 @@ func (m *Manager) toolGetDraft(gctx *GuardContext, raw json.RawMessage) (toolOut
 		return toolOutcome{}, err
 	}
 	if _, ok := allowedMap[d.AccountID]; !ok {
-		return toolOutcome{Summary: "越权读取未授权账号草稿"}, apperr.New(apperr.CodeMcpForbidden, "该草稿所属账号不在允许范围内")
+		return toolOutcome{Summary: "读取了未授权账号的草稿"}, apperr.New(apperr.CodeMcpForbidden, "该草稿所属账号不在允许范围内")
 	}
 	return toolOutcome{Data: d, Summary: "读取草稿详情 · " + truncatePreviewRunes(d.Subject, 60), DraftID: d.ID}, nil
 }
@@ -76,9 +78,14 @@ func (m *Manager) toolDeleteDraft(gctx *GuardContext, raw json.RawMessage) (tool
 		return toolOutcome{}, err
 	}
 	if _, ok := allowedMap[d.AccountID]; !ok {
-		return toolOutcome{Summary: "越权删除未授权账号草稿"}, apperr.New(apperr.CodeMcpForbidden, "该草稿所属账号不在允许范围内")
+		return toolOutcome{Summary: "删除了未授权账号的草稿"}, apperr.New(apperr.CodeMcpForbidden, "该草稿所属账号不在允许范围内")
 	}
-	if err := outbox.DeleteDraft(gctx.Session.DB, d.ID); err != nil {
+	if guard := gctx.omniDraft; guard != nil {
+		err = outbox.DeleteWorkspaceDraft(gctx.Session.DB, d.ID, guard.version)
+	} else {
+		err = outbox.DeleteDraft(gctx.Session.DB, d.ID)
+	}
+	if err != nil {
 		return toolOutcome{}, err
 	}
 	m.emitDraftMailDelta(gctx, d.AccountID)
@@ -102,7 +109,7 @@ func (m *Manager) toolOpenDraftInApp(gctx *GuardContext, raw json.RawMessage) (t
 		return toolOutcome{}, err
 	}
 	if _, ok := allowedMap[d.AccountID]; !ok {
-		return toolOutcome{Summary: "越权唤起未授权账号草稿"}, apperr.New(apperr.CodeMcpForbidden, "该草稿所属账号不在允许范围内")
+		return toolOutcome{Summary: "尝试打开未授权账号的草稿"}, apperr.New(apperr.CodeMcpForbidden, "该草稿所属账号不在允许范围内")
 	}
 	m.wakeDesktopWindow()
 	if m.bus != nil {
@@ -110,7 +117,7 @@ func (m *Manager) toolOpenDraftInApp(gctx *GuardContext, raw json.RawMessage) (t
 	}
 	return toolOutcome{
 		Data:    map[string]any{"opened": true, "draftId": d.ID},
-		Summary: "桌面唤起写信窗 · " + truncatePreviewRunes(d.Subject, 60),
+		Summary: "桌面打开写信窗口 · " + truncatePreviewRunes(d.Subject, 60),
 		DraftID: d.ID,
 	}, nil
 }
@@ -124,7 +131,7 @@ func (m *Manager) toolSendDraft(gctx *GuardContext, raw json.RawMessage) (toolOu
 		return toolOutcome{}, apperr.New(apperr.CodeInvalidInput, "缺少 draftId")
 	}
 	if gctx.Client.SendPolicy == SendPolicyDisabled {
-		return toolOutcome{Summary: "发信策略已禁用对外发信"}, apperr.New(apperr.CodeMcpForbidden, "当前密钥仅允许读写草稿，已禁止发起发信")
+		return toolOutcome{Summary: "当前发件策略禁止对外发件"}, apperr.New(apperr.CodeMcpForbidden, "当前密钥仅允许读写草稿，已禁止发起发件")
 	}
 
 	_, allowedMap, err := resolveAllowedRegularAccounts(gctx)
@@ -137,17 +144,17 @@ func (m *Manager) toolSendDraft(gctx *GuardContext, raw json.RawMessage) (toolOu
 	}
 	acc, ok := allowedMap[d.AccountID]
 	if !ok {
-		return toolOutcome{Summary: "越权使用未授权发件账号"}, apperr.New(apperr.CodeMcpForbidden, "该草稿发件账号不在密钥允许范围内")
+		return toolOutcome{Summary: "使用了未授权发件账号"}, apperr.New(apperr.CodeMcpForbidden, "该草稿发件账号不在密钥允许范围内")
 	}
 	if acc.SendMode == accounts.SendReceiveOnly {
-		return toolOutcome{Summary: "只收件账号拒绝发信"}, accounts.ReceiveOnlyError()
+		return toolOutcome{Summary: "只收件账号不支持发件"}, accounts.ReceiveOnlyError()
 	}
 	if len(d.To) == 0 && len(d.Cc) == 0 && len(d.Bcc) == 0 {
 		return toolOutcome{Summary: "草稿缺少收件人"}, apperr.New(apperr.CodeInvalidInput, "草稿缺少收件人地址")
 	}
 	for _, att := range d.Attachments {
 		if strings.TrimSpace(att.FilePath) != "" {
-			return toolOutcome{Summary: "拦截含未审核本地附件的草稿自动发送"}, apperr.New(apperr.CodeMcpAttachmentBlocked, "草稿包含本地路径附件，请调用 open_draft_in_app 由用户在写信窗确认发送")
+			return toolOutcome{Summary: "已拦截含本地附件草稿的自动发送"}, apperr.New(apperr.CodeMcpAttachmentBlocked, "草稿包含本地附件，请调用 open_draft_in_app 由用户在写信窗口确认发送")
 		}
 	}
 
@@ -155,15 +162,10 @@ func (m *Manager) toolSendDraft(gctx *GuardContext, raw json.RawMessage) (toolOu
 	targetDesc := fmt.Sprintf("%s → %s", truncatePreviewRunes(d.Subject, 56), truncatePreviewRunes(rcptPreview, 48))
 
 	if gctx.Client.SendPolicy == SendPolicyDirectControlled {
-		since := time.Now().Add(-1 * time.Hour).UnixMilli()
-		sentLastHour := CountClientDirectSendsSince(gctx.Session.DB, gctx.Client.ID, since)
-		if sentLastHour >= gctx.Client.HourlySendLimit {
-			return toolOutcome{Summary: "触发受控直发每小时配额上限", DraftID: d.ID},
-				apperr.New(apperr.CodeMcpRateLimited, fmt.Sprintf("已达该密钥每小时直发上限（%d 封/小时）", gctx.Client.HourlySendLimit))
+		job, err := m.queueControlledDraft(gctx, d.ID)
+		if apperr.CodeOf(err) == apperr.CodeMcpRateLimited {
+			return toolOutcome{Summary: "已达限额直接发送每小时上限", DraftID: d.ID}, err
 		}
-		job, err := m.scheduler.SendDraft(gctx.Session, outbox.SendDraftRequest{
-			DraftID: d.ID, BypassUndoWindow: false, MinUndoSeconds: 10,
-		})
 		if err != nil {
 			return toolOutcome{DraftID: d.ID}, err
 		}

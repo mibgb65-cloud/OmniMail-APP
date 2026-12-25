@@ -3,7 +3,6 @@ import { useState } from "react";
 import { useI18n } from "../../../i18n";
 import { useApp } from "../../../state/AppContext";
 import type { McpClientKey, McpTransport } from "../../../types/mcp";
-import { Icon } from "../../common/Icon";
 import { ModalShell } from "../../common/ModalShell";
 import { FadeScroll } from "../../common/scroll-fade/FadeScroll";
 import {
@@ -20,18 +19,22 @@ import { McpPermissionFields } from "./McpPermissionFields";
 
 export function McpKeyEditorDialog({
   editing,
+  initialTransport,
   accounts,
   onClose,
   onError,
 }: {
   editing?: McpClientKey;
+  initialTransport?: McpTransport;
   accounts: McpKeyAccount[];
   onClose: () => void;
   onError: (err: unknown) => void;
 }) {
   const { mcpStore } = useApp();
   const { t } = useI18n();
-  const [form, setForm] = useState(() => createInitialKeyForm(editing));
+  const [form, setForm] = useState(() =>
+    createInitialKeyForm(editing, initialTransport),
+  );
   const [submitting, setSubmitting] = useState(false);
 
   const patchForm = (patch: Partial<McpKeyFormState>) =>
@@ -52,13 +55,8 @@ export function McpKeyEditorDialog({
 
   const changeTransport = (transport: McpTransport) => {
     if (transport === form.transport) return;
-    patchForm({
-      transport,
-      name: transport === "api" ? t("mcp.transportApi") : "Claude Code",
-      preset: transport === "api" ? "generic" : "claude_code",
-      scopes: ["read_meta"],
-      allowOtp: false,
-    });
+    const { name, preset, scopes } = createInitialKeyForm(undefined, transport);
+    patchForm({ transport, name, preset, scopes, allowOtp: false });
   };
 
   const handleSubmit = async () => {
@@ -95,8 +93,7 @@ export function McpKeyEditorDialog({
       }
       badge={
         <span className="mcp-workspace-pill">
-          <Icon name="lock" size={11} />
-          <span>
+          <span className="truncate" title={profileName}>
             {profileName
               ? t("mcp.keyBoundProfile", { name: profileName })
               : t("mcp.boundWorkspacePill")}
@@ -112,7 +109,7 @@ export function McpKeyEditorDialog({
           onChange={changeTransport}
         />
       }
-      maxWidth={788}
+      maxWidth={840}
       noPadding
       cardClassName="mcp-key-editor"
       backdropClassName="mcp-key-modal-backdrop"
@@ -123,7 +120,6 @@ export function McpKeyEditorDialog({
             className={`mcp-editor-status text-xs${missing ? " is-missing" : ""}`}
             aria-live="polite"
           >
-            <Icon name={missing ? "info" : "shield"} size={14} />
             <span>
               {t(
                 missing ??

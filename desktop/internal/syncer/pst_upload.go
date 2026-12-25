@@ -36,11 +36,11 @@ func UploadPST(ctx context.Context, sess *profilemgr.Session, tm *oauth.TokenMan
 	defer folderOperations.Delete(key)
 	cfg, acc, err := accounts.ResolveEndpointConfig(ctx, sess.DB, sess.Vault, tm, account)
 	if err != nil || acc.Protocol != "imap" || accounts.IsLocalArchive(acc) {
-		return errors.New("无法使用该 IMAP 账户，请检查登录状态")
+		return errors.New("无法使用该邮箱账号，请检查登录状态")
 	}
 	cli, err := dialIMAPIfActive(ctx, backfillIMAPDialer(ctx, cfg))
 	if err != nil {
-		return errors.New("无法连接 IMAP 服务器")
+		return errors.New("无法连接邮件服务器")
 	}
 	defer cli.Close()
 	t := pstTransfer{db: sess.DB, blobs: sess.Blobs, cli: cli, account: account, job: job, report: report}
@@ -73,7 +73,7 @@ func (t *pstTransfer) run(ctx context.Context) error {
 		}
 		t.progress.Path = f.path
 		if f.cloud == "" {
-			t.emit("IMAP 文件夹不可用，请检查名称、层级和创建权限")
+			t.emit("目标文件夹不可用，请检查名称、层级和创建权限")
 			continue
 		}
 		if _, err = t.db.ExecContext(ctx, `UPDATE pst_folders SET cloud_id=? WHERE id=? AND account_id=?`, f.cloud, f.id, t.account); err != nil {
@@ -103,7 +103,7 @@ func (t *pstTransfer) uploadFolder(ctx context.Context, f pstFolder) error {
 		return errPSTStore
 	}
 	if n, _ := res.RowsAffected(); n != 1 {
-		t.emit("云端目录已更改，请先同步邮箱再重试")
+		t.emit("服务器文件夹已更改，请先同步邮箱再重试")
 		return nil
 	}
 	after := ""
@@ -146,7 +146,7 @@ func (t *pstTransfer) uploadOne(ctx context.Context, f pstFolder, m pstMessage, 
 	if sel.NumMessages > 0 || m.pending {
 		uid, err := t.search(ctx, m.rfc)
 		if err != nil {
-			return 0, false, errors.New("服务器未能核实目标目录中的重复邮件")
+			return 0, false, errors.New("服务器未能确认目标文件夹中的重复邮件")
 		}
 		if uid != 0 {
 			return uid, true, nil
@@ -188,7 +188,7 @@ func (t *pstTransfer) uploadOne(ctx context.Context, f pstFolder, m pstMessage, 
 	}
 	uid, err := t.search(ctx, m.rfc)
 	if err != nil || uid == 0 {
-		return 0, false, errors.New("无法确认已上传邮件的远端编号")
+		return 0, false, errors.New("无法确认已上传邮件的服务器编号")
 	}
 	return uid, false, nil
 }

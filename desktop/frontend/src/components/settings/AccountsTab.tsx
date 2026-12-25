@@ -5,8 +5,6 @@ import { useI18n } from "../../i18n";
 import { useApp } from "../../state/AppContext";
 import { isLocalArchiveAccount } from "../../types/account";
 import { resolveSidebarAccountTitle } from "../../utils/accountDisplay";
-import { Icon } from "../common/Icon";
-import { ProviderIcon } from "../common/ProviderIcon";
 import { AccountDetailView } from "./AccountDetailView";
 import { MuseAccountsSection } from "./MuseAccountsSection";
 import { SettingsGroup } from "./SettingsGroup";
@@ -37,8 +35,9 @@ export function AccountsTab({
   return (
     <>
       <section className="settings-card">
-        <div className="settings-row">
+        <div className="settings-row settings-section-head">
           <SettingDescription
+            section
             heading={t("settings.accountsHeading", {
               count: workspace.accounts.length,
             })}
@@ -48,7 +47,7 @@ export function AccountsTab({
             size="sm"
             onClick={() => workspace.setOverlay({ type: "add-account" })}
           >
-            <Icon name="plus" size={14} /> {t("settings.addAccountBtn")}
+            {t("settings.addAccountBtn")}
           </Button>
         </div>
 
@@ -59,7 +58,6 @@ export function AccountsTab({
               className="settings-account-open"
               onClick={() => onSelectAccount(acc.id)}
             >
-              <ProviderIcon provider={acc.provider} size={26} />
               <span>
                 <span className="settings-item-title">
                   <strong className="settings-field-title">
@@ -143,13 +141,12 @@ export function AccountsTab({
                   {t("settings.diagnoseBtn")}
                 </Button>
               )}
-              <Icon name="chevronRight" size={15} />
             </div>
           </div>
         ))}
       </section>
       <WorkBuddyAccountsSection />
-      <SettingsGroup title={t("settings.oauthByoTitle")} icon="shield">
+      <SettingsGroup title={t("settings.oauthByoTitle")}>
         <OAuthClientIdCard
           key={`${workspace.settings.oauthOutlookClientId ?? ""}|${workspace.settings.oauthGoogleClientId ?? ""}`}
         />

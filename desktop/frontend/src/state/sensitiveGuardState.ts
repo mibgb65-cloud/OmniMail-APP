@@ -18,27 +18,38 @@ export interface GuardCheckMail {
   securityWarning?: { level: string };
 }
 
+const LEGACY_REASON_ZH_MAP: Record<string, string> = {
+  当前邮件已被手动标记为禁止AI读取: "当前邮件已被手动标记为禁止 AI 读取",
+  邮件正文可能包含疑似验证码内容: "邮件正文可能包含验证码",
+  "邮件位于垃圾邮件箱，已按隐私策略禁止外发":
+    "垃圾邮件已按隐私设置禁止发送给 AI",
+  "邮件位于回收站，已按隐私策略禁止外发": "回收站邮件已按隐私设置禁止发送给 AI",
+  本地安全检查判定为高危钓鱼风险邮件: "本地安全检查发现较高钓鱼风险",
+  "检测到 PEM 私钥文本块，严禁外发": "检测到私钥内容，已阻止发送给 AI",
+  "主题命中一次性验证码/动态口令特征": "邮件主题可能包含一次性验证码或动态口令",
+  正文检测到验证码标签及邻近独立验证码数字: "邮件正文可能包含验证码",
+  主题命中账号密码重置通知特征: "邮件主题可能涉及密码重置",
+  正文检测到密码重置指引与验证链接特征:
+    "邮件正文可能包含密码重置指引或验证链接",
+};
+
 const SENSITIVE_REASON_EN_MAP: Record<string, string> = {
-  当前邮件已被手动标记为禁止AI读取:
-    "This email was manually marked as blocked from AI access.",
+  "垃圾邮件已按隐私设置禁止发送给 AI":
+    "Spam emails are blocked from being sent to AI by your privacy settings.",
+  "回收站邮件已按隐私设置禁止发送给 AI":
+    "Trash emails are blocked from being sent to AI by your privacy settings.",
+  本地安全检查发现较高钓鱼风险:
+    "Local security checks detected a high phishing risk.",
+  "检测到私钥内容，已阻止发送给 AI":
+    "Private key content was detected and blocked from being sent to AI.",
+  邮件主题可能包含一次性验证码或动态口令:
+    "Subject may contain a one-time verification code or passcode.",
+  邮件正文可能包含验证码: "Body may contain a verification code.",
+  邮件主题可能涉及密码重置: "Subject may relate to a password reset.",
+  邮件正文可能包含密码重置指引或验证链接:
+    "Body may contain password reset instructions or verification links.",
   "当前邮件已被手动标记为禁止 AI 读取":
     "This email was manually marked as blocked from AI access.",
-  "邮件位于垃圾邮件箱，已按隐私策略禁止外发":
-    "Email is in Spam and is permanently blocked by privacy policy.",
-  "邮件位于回收站，已按隐私策略禁止外发":
-    "Email is in Trash and is permanently blocked by privacy policy.",
-  本地安全检查判定为高危钓鱼风险邮件:
-    "Local security checks flagged this email as high-risk phishing.",
-  "检测到 PEM 私钥文本块，严禁外发":
-    "Detected a PEM private key block — sending is strictly prohibited.",
-  "主题命中一次性验证码/动态口令特征":
-    "Subject matched a one-time verification code / OTP pattern.",
-  正文检测到验证码标签及邻近独立验证码数字:
-    "Detected a verification code label with an adjacent standalone code.",
-  主题命中账号密码重置通知特征:
-    "Subject matched an account password reset notification pattern.",
-  正文检测到密码重置指引与验证链接特征:
-    "Body matched password reset instructions and verification links.",
 };
 
 export function localizeSensitiveReason(
@@ -46,8 +57,10 @@ export function localizeSensitiveReason(
   lang: LanguageCode,
 ): string {
   const trimmed = reason.trim();
-  if (!trimmed || lang !== "en-US") return trimmed;
-  return SENSITIVE_REASON_EN_MAP[trimmed] ?? trimmed;
+  if (!trimmed) return trimmed;
+  const canonical = LEGACY_REASON_ZH_MAP[trimmed] ?? trimmed;
+  if (lang !== "en-US") return canonical;
+  return SENSITIVE_REASON_EN_MAP[canonical] ?? trimmed;
 }
 
 export function createSensitiveGuardState(): SensitiveGuardSnapshot {
@@ -125,7 +138,7 @@ export function resolveMailSensitiveBlock(
     return {
       tier: "hard",
       reason: localizeSensitiveReason(
-        "邮件位于垃圾邮件箱，已按隐私策略禁止外发",
+        "垃圾邮件已按隐私设置禁止发送给 AI",
         lang,
       ),
     };
@@ -134,7 +147,7 @@ export function resolveMailSensitiveBlock(
     return {
       tier: "hard",
       reason: localizeSensitiveReason(
-        "邮件位于回收站，已按隐私策略禁止外发",
+        "回收站邮件已按隐私设置禁止发送给 AI",
         lang,
       ),
     };
@@ -142,10 +155,7 @@ export function resolveMailSensitiveBlock(
   if (mail.securityWarning?.level === "danger") {
     return {
       tier: "hard",
-      reason: localizeSensitiveReason(
-        "本地安全检查判定为高危钓鱼风险邮件",
-        lang,
-      ),
+      reason: localizeSensitiveReason("本地安全检查发现较高钓鱼风险", lang),
     };
   }
   const recorded = sensitiveBlocks[mail.id];

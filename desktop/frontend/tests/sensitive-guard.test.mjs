@@ -33,7 +33,7 @@ test("errorParser 保留 ERR_AI_SENSITIVE_SOFT_BLOCKED 与硬拦截的本地命�
     "[ERR_AI_SENSITIVE_SOFT_BLOCKED] 正文检测到验证码标签及邻近独立验证码数字";
   const softZh = parseBackendError(new Error(rawSoft), "zh-CN");
   assert.equal(softZh.code, "ERR_AI_SENSITIVE_SOFT_BLOCKED");
-  assert.equal(softZh.message, "正文检测到验证码标签及邻近独立验证码数字");
+  assert.equal(softZh.message, "邮件正文可能包含验证码");
 
   const softEn = parseBackendError(new Error(rawSoft), "en-US");
   assert.equal(softEn.code, "ERR_AI_SENSITIVE_SOFT_BLOCKED");
@@ -46,7 +46,7 @@ test("errorParser 保留 ERR_AI_SENSITIVE_SOFT_BLOCKED 与硬拦截的本地命�
   );
   assert.equal(hardEn.code, "ERR_AI_SENSITIVE_BLOCKED");
   assert.doesNotMatch(hardEn.message, /[\u4e00-\u9fff]/);
-  assert.match(hardEn.message, /PEM private key/i);
+  assert.match(hardEn.message, /Private key content/i);
 });
 
 test("会话级敏感分级状态：软拦截可放行并随时撤销，硬拦截永不可放行", () => {
@@ -176,13 +176,17 @@ test("ReaderAiResult、AiSensitiveGuardCard、TranslationBanner 与设计稿主�
     /failed && result && !isSoftBlocked && !isHardBlocked/,
   );
 
-  const expectedHex =
-    "#fffbeb #fde68a #fef2f2 #fecaca #ecfdf5 #a7f3d0 #059669 #241b0e #854d0e #261217 #7f1d1d #fca5a5 #0a261e #115e49 #34d399".split(
-      " ",
-    );
-  for (const hex of expectedHex) {
-    assert.ok(tokensCss.toLowerCase().includes(hex), `缺少色值 ${hex}`);
+  const feedbackCss = readSrc("src/styles/tokens/feedback.css");
+  for (const tok of [
+    "--ai-guard-soft-bg: var(--status-warning-bg)",
+    "--ai-guard-hard-bg: var(--status-danger-bg)",
+    "--ai-guard-override-bg: var(--status-success-bg)",
+  ]) {
+    assert.ok(tokensCss.includes(tok), `缺少语义映射 ${tok}`);
   }
+  assert.match(feedbackCss, /--status-warning-bg:/);
+  assert.match(feedbackCss, /--status-danger-bg:/);
+  assert.match(feedbackCss, /--status-success-bg:/);
   for (const css of [tokensCss, trGuardCss]) {
     assert.ok(css.includes("-soft-cta-bg: var(--brand-primary)"));
     assert.ok(css.includes("-soft-cta-hover: var(--action-hover)"));

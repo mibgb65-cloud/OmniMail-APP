@@ -1,8 +1,11 @@
+import { DownloadProgress } from "../common/DownloadProgress";
 import { Button } from "../ui/button";
 import { useI18n } from "../../i18n";
 import { resolveMailListFooterKind } from "../../state/mailListBackfillPolicy";
 
 interface MailListFooterProps {
+  accountId?: string | null;
+  folder?: string;
   loadingMore: boolean;
   loadingRemoteOlder: boolean;
   loadMoreError: string;
@@ -28,19 +31,27 @@ function FooterSpinner({ tone }: { tone: "neutral" | "accent" }) {
 
 function MailCardSkeleton({ variant }: { variant: 1 | 2 }) {
   return (
-    <div className={`mail-card-skeleton is-v${variant}`} aria-hidden="true">
-      <div className="mail-card-skeleton-row">
-        <span className="mail-card-skeleton-bar sk-sender" />
-        <span className="mail-card-skeleton-bar sk-time" />
+    <div
+      className={`mail-card-skeleton mail-message-row is-v${variant}`}
+      aria-hidden="true"
+    >
+      <span className="mail-card-skeleton-bar mail-skel-dot" />
+      <span className="mail-card-skeleton-bar mail-card-avatar" />
+      <div className="mail-card-content">
+        <div className="mail-card-skeleton-row">
+          <span className="mail-card-skeleton-bar sk-sender" />
+          <span className="mail-card-skeleton-bar sk-time" />
+        </div>
+        <span className="mail-card-skeleton-bar sk-subject" />
+        <span className="mail-card-skeleton-bar sk-snippet" />
       </div>
-      <span className="mail-card-skeleton-bar sk-subject" />
-      <span className="mail-card-skeleton-bar sk-snippet" />
-      {variant === 1 && <span className="mail-card-skeleton-bar sk-tag" />}
     </div>
   );
 }
 
 export function MailListFooter({
+  accountId,
+  folder,
   loadingMore,
   loadingRemoteOlder,
   loadMoreError,
@@ -87,7 +98,7 @@ export function MailListFooter({
         <MailCardSkeleton variant={2} />
         <div className="mail-list-status-pill is-remote">
           <FooterSpinner tone="accent" />
-          <span className="truncate">
+          <span className="mail-list-status-text">
             {showProgress
               ? t("mailList.loadingRemoteOlderProgress", {
                   synced: displayTotal,
@@ -95,6 +106,11 @@ export function MailListFooter({
                 })
               : t("mailList.loadingRemoteOlder")}
           </span>
+          <DownloadProgress
+            scope="older"
+            accountId={accountId}
+            folder={folder}
+          />
         </div>
       </div>
     );
@@ -150,6 +166,11 @@ export function MailListFooter({
           <span className="truncate">
             {t("mailList.backgroundHistorySyncing", { count: shown })}
           </span>
+          <DownloadProgress
+            scope="full"
+            accountId={accountId}
+            folder={folder}
+          />
         </div>
       </div>
     );

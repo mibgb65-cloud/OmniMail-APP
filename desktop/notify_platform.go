@@ -28,7 +28,7 @@ func formatMailToast(ev services.NotifyMailEvent, count int, tags []string) (str
 		}
 		prefix += " · "
 	}
-	return fmt.Sprintf("收到 %d 封新邮件", count), prefix + "最新：" + ev.Sender + " - " + ev.Subject
+	return fmt.Sprintf("收到 %d 封新邮件", count), prefix + "最新：" + ev.Sender + " · " + ev.Subject
 }
 
 func limitToastText(text string, maxRunes int) string {

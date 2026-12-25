@@ -45,7 +45,9 @@ export function WorkBuddyListHeader({
       <div className="list-title-row">
         <div style={{ minWidth: 0, flex: 1 }}>
           <div className="row" style={{ gap: 6, minWidth: 0 }}>
-            <h1 className="list-title truncate">{title}</h1>
+            <h1 className="list-title truncate" title={subtitle}>
+              {title}
+            </h1>
             {showQuota && (
               <span className="wb-quota-pill">
                 {t("workbuddy.quotaCompactBadge", {

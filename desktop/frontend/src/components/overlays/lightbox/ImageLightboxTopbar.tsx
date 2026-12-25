@@ -3,107 +3,41 @@ import { useEffect } from "react";
 import { useI18n } from "../../../i18n";
 import { Icon } from "../../common/Icon";
 import { Tooltip } from "../../common/Tooltip";
-import type { LightboxSurfaceChoice } from "./imageSurfaceAnalysis";
-
 interface ImageLightboxTopbarProps {
   name: string;
-  subtitle: string;
   indexPill: string | null;
-  activeSurface: LightboxSurfaceChoice;
-  onSelectSurface: (choice: LightboxSurfaceChoice) => void;
   onClose: () => void;
 }
-
-const SURFACE_OPTIONS: readonly LightboxSurfaceChoice[] = [
-  "checker",
-  "light",
-  "dark",
-];
-
 export function ImageLightboxTopbar({
   name,
-  subtitle,
   indexPill,
-  activeSurface,
-  onSelectSurface,
   onClose,
 }: ImageLightboxTopbarProps) {
   const { t } = useI18n();
-  const labelFor = (choice: LightboxSurfaceChoice) => {
-    if (choice === "checker") return t("imageLightbox.surfaceChecker");
-    if (choice === "light") return t("imageLightbox.surfaceLight");
-    return t("imageLightbox.surfaceDark");
-  };
-
   return (
-    <header className="lightbox-topbar">
-      <div
-        className="lightbox-info-capsule"
-        onClick={(e) => e.stopPropagation()}
-        onMouseDown={(e) => e.stopPropagation()}
-      >
-        <span className="lightbox-title-icon">
-          <Icon name="image" size={15} />
+    <header className="lightbox-topbar" onClick={(e) => e.stopPropagation()}>
+      <span className="lightbox-filename truncate" title={name}>
+        {name}
+      </span>
+      {indexPill && (
+        <span className="lightbox-index" aria-live="polite">
+          {indexPill}
         </span>
-        <div className="lightbox-title-meta">
-          <div className="lightbox-filename truncate">{name}</div>
-          {subtitle && (
-            <div className="lightbox-source truncate">{subtitle}</div>
-          )}
-        </div>
-        {indexPill && (
-          <>
-            <span className="lightbox-capsule-sep" aria-hidden="true" />
-            <span className="lightbox-index-pill">{indexPill}</span>
-          </>
-        )}
-      </div>
-
-      <div
-        className="lightbox-top-actions"
-        onClick={(e) => e.stopPropagation()}
-        onMouseDown={(e) => e.stopPropagation()}
+      )}
+      <Tooltip
+        label={t("imageLightbox.closeAria")}
+        shortcut="Esc"
+        placement="bottom"
       >
-        <div
-          className="lightbox-surface-switcher"
-          role="group"
-          aria-label={t("imageLightbox.surfaceGroupAria")}
+        <Button
+          variant="plain"
+          className="lightbox-close-btn"
+          aria-label={t("imageLightbox.closeAria")}
+          onClick={onClose}
         >
-          {SURFACE_OPTIONS.map((choice) => {
-            const active = activeSurface === choice;
-            return (
-              <Button
-                key={choice}
-                variant="plain"
-                className={`lightbox-surface-btn${active ? " active" : ""}`}
-                aria-pressed={active}
-                onClick={() => onSelectSurface(choice)}
-              >
-                <span
-                  className={`lightbox-swatch ${choice}`}
-                  aria-hidden="true"
-                />
-                <span>{labelFor(choice)}</span>
-              </Button>
-            );
-          })}
-        </div>
-
-        <Tooltip
-          label={t("imageLightbox.closeAria")}
-          shortcut="Esc"
-          placement="bottom"
-        >
-          <Button
-            variant="plain"
-            className="lightbox-close-btn"
-            aria-label={t("imageLightbox.closeAria")}
-            onClick={onClose}
-          >
-            <Icon name="x" size={16} />
-          </Button>
-        </Tooltip>
-      </div>
+          <Icon name="x" size={21} />
+        </Button>
+      </Tooltip>
     </header>
   );
 }

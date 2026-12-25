@@ -2,7 +2,7 @@
 
 !macro OMNIMAIL_REGISTER_ASSOCIATIONS
   SetRegView 64
-  ; 1. 注册专属 ProgID：OmniMail.mailto / OmniMail.eml / OmniMail.ics（绝不暴力覆写全局 Classes\mailto）
+  ; 1. 注册专属 ProgID：OmniMail.mailto / OmniMail.eml / OmniMail.ics（不强制覆写全局 Classes\mailto）
   WriteRegStr SHCTX "Software\Classes\OmniMail.mailto" "" "URL:OmniMail MailTo Protocol"
   WriteRegStr SHCTX "Software\Classes\OmniMail.mailto" "URL Protocol" ""
   WriteRegStr SHCTX "Software\Classes\OmniMail.mailto\DefaultIcon" "" "$INSTDIR\${APP_EXE},0"
@@ -23,7 +23,7 @@
   WriteRegStr SHCTX "Software\Clients\Mail\OmniMail\DefaultIcon" "" "$INSTDIR\${APP_EXE},0"
   WriteRegStr SHCTX "Software\Clients\Mail\OmniMail\Capabilities" "ApplicationName" "OmniMail"
   WriteRegStr SHCTX "Software\Clients\Mail\OmniMail\Capabilities" "ApplicationIcon" "$INSTDIR\${APP_EXE},0"
-  WriteRegStr SHCTX "Software\Clients\Mail\OmniMail\Capabilities" "ApplicationDescription" "OmniMail 本地优先多源统一邮件桌面工作台"
+  WriteRegStr SHCTX "Software\Clients\Mail\OmniMail\Capabilities" "ApplicationDescription" "OmniMail 本地优先的多源统一桌面邮件工作台"
   WriteRegStr SHCTX "Software\Clients\Mail\OmniMail\Capabilities\URLAssociations" "mailto" "OmniMail.mailto"
   WriteRegStr SHCTX "Software\Clients\Mail\OmniMail\Capabilities\FileAssociations" ".eml" "OmniMail.eml"
   WriteRegStr SHCTX "Software\Clients\Mail\OmniMail\Capabilities\FileAssociations" ".ics" "OmniMail.ics"

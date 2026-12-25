@@ -1,0 +1,69 @@
+.wb-attachments-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: var(--radius-control);
+  background: var(--bg-surface);
+  border: 0;
+}
+
+.wb-attachments-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.wb-attachment-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.wb-attachment-item {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  max-width: 100%;
+  padding: 7px 10px;
+  border-radius: var(--corner-8);
+  background: var(--bg-card);
+  border: 0;
+  color: var(--text-ink);
+}
+
+.wb-attachment-item:hover {
+  background: var(--nav-selected);
+}
+
+.wb-attachment-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-size: 12.5px;
+}
+
+.wb-attachment-name {
+  max-width: 220px;
+  font-weight: 500;
+}
+
+.wb-attachment-size {
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+.wb-attachment-save {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--brand-accent);
+}

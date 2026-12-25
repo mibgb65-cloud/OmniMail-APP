@@ -24,10 +24,8 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px 12px;
-  padding: 9px 11px;
-  border-radius: var(--corner-9);
-  background: var(--bg-surface);
-  border: 1px solid var(--border-default);
+  padding-block: 8px;
+  border-top: 1px solid var(--border-hairline);
 }
 .full-sync-account-meta {
   display: flex;
@@ -42,6 +40,7 @@
   color: var(--text-ink);
 }
 .full-sync-account-sub {
+  font-variant-numeric: tabular-nums;
   white-space: normal;
   overflow-wrap: anywhere;
   font-size: 11.5px;
@@ -88,7 +87,7 @@
   padding: 8px 10px;
   border-radius: var(--corner-8);
   background: var(--bg-surface);
-  border: 1px dashed var(--border-default);
+
   font-size: 11.5px;
   line-height: 1.45;
   color: var(--text-muted);

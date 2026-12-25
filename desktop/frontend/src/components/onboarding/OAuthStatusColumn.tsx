@@ -32,7 +32,6 @@ export function OAuthStatusColumn({
   preLaunchSlot,
   mailboxForm,
   onCopyLink,
-  onSwitchAppPassword,
   onOpenOAuthSettings,
   onConfigureProxy,
 }: {
@@ -47,7 +46,6 @@ export function OAuthStatusColumn({
   preLaunchSlot?: ReactNode;
   mailboxForm?: ReactNode;
   onCopyLink: () => void;
-  onSwitchAppPassword: () => void;
   onOpenOAuthSettings: () => void;
   onConfigureProxy?: () => void;
 }) {
@@ -61,6 +59,10 @@ export function OAuthStatusColumn({
     (failurePhase === "probe" || failurePhase === "vault");
   const isConfigErr = stage === "incomplete" && failurePhase === "config";
 
+  if (preLaunch && preLaunchSlot && !errorMsg) {
+    return <div className="pcm-form-col">{preLaunchSlot}</div>;
+  }
+
   const derived = deriveOAuthHeaderTexts(t, {
     provider,
     stage,
@@ -70,10 +72,6 @@ export function OAuthStatusColumn({
   const titleText = preLaunch
     ? t("networkProxy.accountOAuthReadyTitle")
     : derived.titleText;
-  const badgeText = preLaunch
-    ? t("networkProxy.accountOAuthReadyBadge")
-    : derived.badgeText;
-  const topPillTone = preLaunch ? "pill-neutral" : derived.topPillTone;
   const defaultHint = preLaunch
     ? t("networkProxy.accountOAuthReadyHint")
     : isOutlook
@@ -90,12 +88,6 @@ export function OAuthStatusColumn({
     : localizeText(errorMsg) || defaultHint;
 
   const extFix = isProbeOrVault ? resolveExternalFixAction(actionKind) : null;
-  const showAppPwd =
-    !isOutlook &&
-    (waiting ||
-      isConfigErr ||
-      actionKind === "gmail_enable_imap" ||
-      stage === "incomplete");
   const showCopyBtn =
     Boolean(authUrl) &&
     (waiting || (stage === "incomplete" && failurePhase === "browser_auth"));
@@ -105,23 +97,20 @@ export function OAuthStatusColumn({
       {preLaunchSlot}
 
       <div className="pcm-oauth-box" role="status" aria-live="polite">
-        <div className="row-between" style={{ gap: 10 }}>
-          <div
-            style={{ fontSize: 15, fontWeight: 700, color: "var(--text-ink)" }}
-          >
-            {titleText}
-          </div>
-          <Badge variant="base" className={topPillTone}>
-            <Icon
-              name={
-                verifying ? "refresh" : waiting ? "external" : "alertCircle"
-              }
-              size={13}
-            />
-            <span>{badgeText}</span>
-          </Badge>
+        <div className="pcm-oauth-heading">
+          {titleText}
+          {!preLaunch && (
+            <Badge variant="base" className={derived.topPillTone}>
+              <Icon
+                name={
+                  verifying ? "refresh" : waiting ? "external" : "alertCircle"
+                }
+                size={13}
+              />
+              <span>{derived.badgeText}</span>
+            </Badge>
+          )}
         </div>
-
         <div className="text-xs text-muted" style={{ lineHeight: 1.6 }}>
           {bodyHint}
         </div>
@@ -140,7 +129,7 @@ export function OAuthStatusColumn({
           <ProxyProbeActions onConfigure={onConfigureProxy} />
         )}
 
-        {!verifying && (extFix || showAppPwd || isConfigErr || showCopyBtn) && (
+        {!verifying && (extFix || isConfigErr || showCopyBtn) && (
           <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
             {extFix && (
               <Button
@@ -150,16 +139,6 @@ export function OAuthStatusColumn({
               >
                 <Icon name="external" size={14} />
                 <span>{`${t(extFix.labelKey)} ↗`}</span>
-              </Button>
-            )}
-            {showAppPwd && (
-              <Button
-                variant="base"
-                className="pcm-btn-back"
-                onClick={onSwitchAppPassword}
-              >
-                <Icon name="lock" size={14} />
-                <span>{t("onboarding.use16CharAppPwd")}</span>
               </Button>
             )}
             {isConfigErr && (

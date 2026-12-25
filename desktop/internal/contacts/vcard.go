@@ -91,7 +91,8 @@ func ImportVCardIntoGroup(db *sql.DB, defaultAccountID, raw, group string) (VCar
 				cur.fn = text
 			}
 		case "EMAIL":
-			if cur.email == "" {
+			// 部分客户端先导出空的家庭邮箱，后面才有工作邮箱。
+			if cur.email == "" && val != "" {
 				email, ok := normalizeImportEmail(val)
 				if !ok {
 					cur.invalid = true

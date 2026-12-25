@@ -66,7 +66,7 @@ export interface BlacklistEntry {
 
 export interface InboxRule {
   priority?: number;
-  conditions?: { field: string; operator: string; value: string }[];
+  conditions?: import("../../bindings/omnimail/internal/conditions/models").Condition[];
   actions?: { type: string; target: string }[];
   id: string;
   name: string;

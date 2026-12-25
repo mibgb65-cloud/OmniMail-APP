@@ -88,7 +88,7 @@ it("阅读器展示全天重复邀请，长名单按需展开，答复后可改�
     expect(host.firstElementChild?.textContent).toContain(invite.dateTimeText);
     for (const value of [
       "2026-12-18 周五 全天",
-      "每天重复，至 12 月 19 日",
+      "每天重复，至 12月19日",
       "提前 18 小时提醒",
       "会议室",
       "178 人",
@@ -131,7 +131,7 @@ it("阅读器展示全天重复邀请，长名单按需展开，答复后可改�
       ...invite,
       schedule: { frequency: "WEEKLY", until: "2027-01-08" },
     });
-    expect(card.textContent).toContain("每周重复，至 2027 年 1 月 8 日");
+    expect(card.textContent).toContain("每周重复，至 2027年1月8日");
     await render({
       ...invite,
       schedule: { frequency: "WEEKLY", interval: 2, count: 3 },

@@ -51,7 +51,7 @@ func backfillJMAPFolder(ctx context.Context, sess *profilemgr.Session, hooks Pip
 			return err
 		}
 		if (queryState != "" && queryState != page.QueryState) || (len(page.IDs) > 0 && page.Position != pos) {
-			return errors.New("JMAP 邮箱在回填期间变化，请重试")
+			return errors.New("邮箱内容在加载期间发生变化，请重试")
 		}
 		queryState = page.QueryState
 		if len(page.IDs) == 0 {

@@ -24,8 +24,7 @@ type TransportFunc func(ctx context.Context, cfg mailproto.EndpointConfig, from 
 // Scheduler 管理持久化发件队列（撤销发送窗口、定时发送、断网退避重发与 Sent 同步）。
 type Scheduler struct {
 	mu                sync.Mutex
-	deliverMu         sync.Mutex
-	asyncWG           sync.WaitGroup
+	lifecycleMu       sync.Mutex
 	sess              *profilemgr.Session
 	tm                *oauth.TokenManager
 	bus               *events.Bus
@@ -56,40 +55,39 @@ func (s *Scheduler) SetSentHook(fn func(db *sql.DB, accountID string, to, cc []m
 }
 
 func (s *Scheduler) OnSessionOpened(sess *profilemgr.Session) {
-	if sess == nil || sess.Ctx == nil || sess.Ctx.Err() != nil {
+	s.lifecycleMu.Lock()
+	defer s.lifecycleMu.Unlock()
+	if sess == nil || sess.Ctx == nil || sess.Ctx.Err() != nil || sess == s.sess {
 		return
 	}
-	s.mu.Lock()
-	prevCancel, prevDone := s.loopCancel, s.loopDone
+	s.stopQueue()
+	if sess.Ctx.Err() != nil {
+		return
+	}
 	s.sess = sess
 	ctx, cancel := context.WithCancel(sess.Ctx)
 	done := make(chan struct{})
 	s.loopCancel, s.loopDone = cancel, done
-	s.mu.Unlock()
-	if prevCancel != nil {
-		prevCancel()
-		<-prevDone
-	}
 	go func() {
 		defer close(done)
-		s.runTickerLoop(ctx, sess)
+		s.runQueue(ctx, sess, true)
 	}()
 }
 
 func (s *Scheduler) OnSessionClosing(sess *profilemgr.Session) {
-	s.mu.Lock()
-	var cancel context.CancelFunc
-	var done chan struct{}
-	if s.sess != nil && s.sess.Meta.ID == sess.Meta.ID {
-		cancel, done = s.loopCancel, s.loopDone
+	s.lifecycleMu.Lock()
+	defer s.lifecycleMu.Unlock()
+	if s.sess == sess {
+		s.stopQueue()
+	}
+}
+
+func (s *Scheduler) stopQueue() {
+	if s.loopCancel != nil {
+		s.loopCancel()
+		<-s.loopDone
 		s.loopCancel, s.loopDone, s.sess = nil, nil, nil
 	}
-	s.mu.Unlock()
-	if cancel != nil {
-		cancel()
-		<-done
-	}
-	s.asyncWG.Wait()
 }
 
 func (s *Scheduler) OnSettingsChanged(sess *profilemgr.Session, _ config.AppSettings) {
@@ -100,6 +98,13 @@ func (s *Scheduler) OnSettingsChanged(sess *profilemgr.Session, _ config.AppSett
 
 // SendDraft 校验身份锁与收件人有效性、构建 RFC5322 MIME 落盘 CAS，并进入 undo_pending 或 scheduled 状态。
 func (s *Scheduler) SendDraft(sess *profilemgr.Session, req SendDraftRequest) (OutboxJobDTO, error) {
+	return s.sendDraft(sess, req, nil)
+}
+
+func (s *Scheduler) sendDraft(sess *profilemgr.Session, req SendDraftRequest, guard *approvedDraft) (OutboxJobDTO, error) {
+	if req.ProfileID != "" && req.ProfileID != sess.Meta.ID {
+		return OutboxJobDTO{}, errApprovalChanged
+	}
 	draft, err := prepareDraftForSend(sess, req)
 	if err != nil {
 		return OutboxJobDTO{}, err
@@ -108,6 +113,9 @@ func (s *Scheduler) SendDraft(sess *profilemgr.Session, req SendDraftRequest) (O
 	acc, err := accounts.GetByID(sess.DB, sess.Vault, draft.AccountID)
 	if err != nil {
 		return OutboxJobDTO{}, err
+	}
+	if guard != nil && (!guard.matches(draft) || guard.from != acc.Email) {
+		return OutboxJobDTO{}, errApprovalChanged
 	}
 	inReplyTo, refs := resolveReplyHeaders(sess.DB, draft.ReplyToMailID)
 	var outAtts []mailproto.OutgoingAttachment
@@ -122,38 +130,27 @@ func (s *Scheduler) SendDraft(sess *profilemgr.Session, req SendDraftRequest) (O
 	if senderName == "" {
 		senderName = acc.Name
 	}
+	inline, err := LoadDraftInlineImages(sess, draft.BodyHTML)
+	if err != nil {
+		return OutboxJobDTO{}, err
+	}
 	input := mailproto.BuildMessageInput{
 		FromName: senderName, FromEmail: acc.Email, ReplyTo: acc.ReplyTo,
 		To: draft.To, Cc: draft.Cc, Bcc: draft.Bcc,
 		Subject: draft.Subject, BodyText: draft.Body, BodyHTML: draft.BodyHTML,
 		InReplyTo: inReplyTo, References: refs,
-		Attachments: outAtts, InlineImages: LoadDraftInlineImages(sess, draft.BodyHTML),
+		Attachments: outAtts, InlineImages: inline,
 	}
 	invite, err := prepareDraftCalendar(draft, &input)
 	if err != nil {
 		return OutboxJobDTO{}, err
 	}
-	built, err := mailproto.BuildRFC5322(input)
-	if err != nil {
-		return OutboxJobDTO{}, err
-	}
-
 	settings := config.LoadProfileSettings(sess.ProfileDir)
-	nowMs := time.Now().UnixMilli()
-	state := "undo_pending"
-	undoSec := settings.UndoSendSeconds
-	if req.MinUndoSeconds > undoSec {
-		undoSec = req.MinUndoSeconds
+	undoSec := max(0, settings.UndoSendSeconds, req.MinUndoSeconds)
+	if req.BypassUndoWindow {
+		undoSec = 0
 	}
-	notBefore := nowMs + int64(undoSec)*1000
-	if req.BypassUndoWindow || undoSec <= 0 {
-		notBefore = nowMs
-	}
-	if req.ScheduledAtUnixMs > nowMs {
-		state = "scheduled"
-		notBefore = req.ScheduledAtUnixMs
-	}
-	return s.persistJob(sess, draft.AccountID, draft.ID, draft.Subject, draft.Body, draft.BodyHTML, built, state, notBefore, invite, nil)
+	return s.persistJob(sess, draft.AccountID, &draft, input, req.ScheduledAtUnixMs, undoSec, invite, nil, guard, req.CheckVersion)
 }
 
 func resolveReplyHeaders(db *sql.DB, origMailID string) (string, []string) {

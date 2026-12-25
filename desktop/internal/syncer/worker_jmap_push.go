@@ -48,7 +48,7 @@ func (w *SyncWorker) jmapPushLoop(acc accounts.EmailAccountDTO) {
 			return
 		}
 		if apperr.CodeOf(err) == apperr.CodeAuthExpired {
-			w.reportStatus("auth-expired", err.Error(), 0)
+			w.reportStatus("auth-expired", friendlySyncReason(err), 0)
 			w.emitPushState("disabled", lastPushAt)
 			return
 		}

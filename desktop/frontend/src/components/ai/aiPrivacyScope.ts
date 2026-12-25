@@ -12,13 +12,14 @@ const mailFields = [...headerFields, ...nameFields] as const;
 export type SharedField = (typeof mailFields)[number];
 type SharingSettings = Pick<
   AppSettings,
-  `aiInclude${SharedField}` | "aiIncludeChatHistory"
+  `aiInclude${SharedField}` | "aiIncludeChatHistory" | "aiPersonalMemory"
 >;
 
 export function mailAiScope(
   settings: SharingSettings,
   lang: LanguageCode = getCurrentLanguage(),
   action?: MailAiAction["kind"] | "calendar",
+  direction?: string,
 ) {
   const fields = mailFields.filter((key) => settings[`aiInclude${key}`]);
   const included = [
@@ -26,6 +27,13 @@ export function mailAiScope(
     ...fields.map((key) => translateWithLang(lang, `settings.aiShare${key}`)),
   ];
   const separator = lang === "en-US" ? ", " : "、";
+  if (action === "draft" && direction?.trim())
+    included.push(translateWithLang(lang, "settings.aiShareDirection"));
+  if (
+    settings.aiPersonalMemory?.trim() &&
+    (action === "draft" || action === "analysis" || action === "chat")
+  )
+    included.push(translateWithLang(lang, "settings.aiPersonalMemory"));
   const short = included.join(separator);
   if (action === "chat") {
     included.push(translateWithLang(lang, "settings.aiShareQuestion"));

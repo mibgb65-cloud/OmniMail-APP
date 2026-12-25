@@ -28,6 +28,7 @@ const sections: [MailGroup, IconName][] = [
   ["conversations", "mail"],
   ["files", "folder"],
   ["business", "workspace"],
+  ["rulesAndSettings", "adjustments"],
   ["drafts", "pen"],
   ["calendar", "calendar"],
   ["outbox", "send"],

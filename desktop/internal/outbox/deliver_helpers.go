@@ -58,7 +58,7 @@ func (s *Scheduler) markJobFailed(db *sql.DB, job dueJobRow, permanent bool, err
 	_, _ = db.Exec(`
 		UPDATE messages SET folder='outbox', scheduled_at=0, outbox_error=? WHERE id=?
 	`, errMsg, job.msgID)
-	recordSendLog(db, job.accountID, "ERROR", "SMTP 投递失败", errMsg, durMs)
+	recordSendLog(db, job.accountID, "ERROR", "邮件发送失败", errMsg, durMs)
 	s.emitOutboxAndDelta(db, job.accountID, job.id, nextState, notBefore, errMsg)
 }
 
@@ -85,20 +85,22 @@ func isPermanentSendError(err error) bool {
 func humanizeSendError(raw string) string {
 	low := strings.ToLower(raw)
 	switch {
-	case strings.Contains(low, "err_proxy_unreachable") || strings.Contains(low, "http 407") || strings.Contains(low, "代理"):
-		return raw
+	case strings.Contains(low, "http 407"):
+		return "代理身份验证失败，请检查代理账号和密码"
+	case strings.Contains(low, "err_proxy_unreachable"), strings.Contains(low, "代理"):
+		return "代理无法连接，请检查代理地址、端口和节点"
 	case strings.Contains(low, "550"):
-		return "收件人地址被服务端拒绝 (550): " + raw
+		return "收件人地址被服务器拒绝，请核对地址后重试"
 	case strings.Contains(low, "552"):
-		return "邮件或附件大小超出对方服务器限制 (552): " + raw
+		return "邮件或附件大小超出对方服务器限制，请减少附件后重试"
 	case strings.Contains(low, "5.7.139") || strings.Contains(low, "smtpclientauthentication"):
-		return "Microsoft 365 组织已禁用客户端 Authenticated SMTP，请联系管理员为该邮箱开启 SMTP AUTH 或重新确认 SMTP.Send 授权: " + raw
+		return "Microsoft 365 组织已禁用客户端发件，请联系管理员开启或重新授权"
 	case strings.Contains(low, "535") || strings.Contains(low, "auth"):
-		return "发件认证失败，请检查授权码或重新完成 OAuth 登录: " + raw
+		return "发件登录失败，请检查授权码或重新完成浏览器授权"
 	case strings.Contains(low, "dial") || strings.Contains(low, "timeout") || strings.Contains(low, "no such host"):
-		return "当前网络不可达或连接超时，恢复联网后将自动重发: " + raw
+		return "当前网络不可达或连接超时，恢复联网后将自动重发"
 	default:
-		return raw
+		return "邮件发送失败，请检查网络、代理或发件设置后重试"
 	}
 }
 
@@ -115,12 +117,12 @@ func (s *Scheduler) WakeAccount(db *sql.DB, accountID string) {
 	}
 }
 
-func appendToRemoteSent(parentCtx context.Context, db *sql.DB, ep mailproto.EndpointConfig, rawBytes []byte) {
+func appendToRemoteSent(parentCtx context.Context, db *sql.DB, ep mailproto.EndpointConfig, raw mimePayload) {
 	ctx, cancel := context.WithTimeout(parentCtx, 25*time.Second)
 	defer cancel()
 
 	var remoteSent string
-	_ = db.QueryRow(`
+	_ = db.QueryRowContext(ctx, `
 		SELECT mb.remote_name FROM remote_mailboxes mb
 		JOIN accounts a ON a.id = mb.account_id
 		WHERE LOWER(a.email) = LOWER(?) AND mb.local_folder = 'sent' LIMIT 1
@@ -133,14 +135,19 @@ func appendToRemoteSent(parentCtx context.Context, db *sql.DB, ep mailproto.Endp
 	if err != nil {
 		return
 	}
-	defer func() { _ = client.Logout().Wait(); _ = client.Close() }()
+	defer client.Close()
+	defer context.AfterFunc(ctx, func() { _ = client.Close() })()
 
-	cmd := client.Append(remoteSent, int64(len(rawBytes)), &imap.AppendOptions{
+	cmd := client.Append(remoteSent, raw.size, &imap.AppendOptions{
 		Flags: []imap.Flag{imap.FlagSeen},
 		Time:  time.Now(),
 	})
-	_, _ = cmd.Write(rawBytes)
-	_ = cmd.Close()
+	if err := raw.copyTo(cmd, nil); err != nil {
+		return
+	}
+	if err := cmd.Close(); err != nil {
+		return
+	}
 	_, _ = cmd.Wait()
 }
 
@@ -151,12 +158,29 @@ func recordSendLog(db *sql.DB, accountID, level, stage, detail string, durMs int
 	`, accountID, level, stage, durMs, stage, security.RedactSensitive(detail), time.Now().UnixMilli())
 }
 
-func sendViaSMTP(ctx context.Context, ep mailproto.EndpointConfig, from string, rcpts []string, raw []byte) error {
+func sendViaSMTP(ctx context.Context, ep mailproto.EndpointConfig, from string, rcpts []string, raw mimePayload, progress *sendProgress) error {
 	c, err := mailproto.ConnectSMTP(ctx, ep)
 	if err != nil {
 		return err
 	}
 	defer c.Close()
-	return submitSMTPMessage(c, from, rcpts, raw,
-		apperr.New(apperr.CodeDeliveryUnconfirmed, "SMTP 投递结果未知，请先检查已发送文件夹"))
+	defer context.AfterFunc(ctx, func() { _ = c.Close() })()
+	return submitSMTPMessage(c, from, rcpts, raw, progress,
+		apperr.New(apperr.CodeDeliveryUnconfirmed, "发件结果未确认，请先检查已发送文件夹"))
+}
+
+// 发件状态和已发送副本同时可见，防止刚投递成功时读取到发件箱里的旧状态。
+func markDelivered(db *sql.DB, job dueJobRow, now int64) error {
+	tx, err := db.Begin()
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	if _, err = tx.Exec(`UPDATE outbox_jobs SET state='sent',last_error='',updated_at=? WHERE id=?`, now, job.id); err != nil {
+		return err
+	}
+	if _, err = tx.Exec(`UPDATE messages SET folder='sent',scheduled_at=0,outbox_error='',sent_at=?,received_at=?,is_unread=0 WHERE id=?`, now, now, job.msgID); err != nil {
+		return err
+	}
+	return tx.Commit()
 }

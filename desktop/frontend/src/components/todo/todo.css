@@ -9,14 +9,15 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  min-height: 62px;
+  min-height: var(--sheet-head-height);
   flex: none;
-  border-bottom: 1px solid var(--border-default);
-  padding: 12px 24px;
+  border-bottom: 1px solid var(--border-hairline);
+  padding: 10px 20px;
   flex-wrap: wrap;
 }
 .todo-head h1 {
-  font-size: 18px;
+  font-size: 16px;
+  font-weight: 650;
   margin: 0 10px 0 0;
   letter-spacing: -0.02em;
 }
@@ -50,15 +51,17 @@
 .todo-filters {
   gap: 4px;
   flex-wrap: wrap;
-  margin-bottom: 20px;
+  margin-bottom: 16px;
+}
+.todo-filters .segmented {
+  flex-wrap: wrap;
 }
 .todo-filters button {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 7px 13px;
+  padding: 5px 11px;
   font-size: 13px;
-  border-radius: var(--radius-sm);
   color: var(--text-secondary);
   font-weight: 500;
   transition: background var(--dur-fast);
@@ -70,11 +73,6 @@
 .todo-filters button:hover {
   background: var(--control-hover);
   color: var(--control-ink);
-}
-.todo-filters button[aria-pressed="true"] {
-  background: var(--nav-selected);
-  color: var(--nav-ink);
-  font-weight: 600;
 }
 .todo-filters button:active {
   background: var(--control-pressed);
@@ -104,7 +102,8 @@
   transition: width var(--dur-base) var(--ease-standard);
 }
 .todo-compose {
-  border: 1px solid var(--border-default);
+  border: 1px solid transparent;
+  background: var(--bg-surface);
   padding: 9px 10px 9px 15px;
   gap: 10px;
   border-radius: var(--radius-md);
@@ -114,8 +113,9 @@
     border-color var(--dur-fast);
 }
 .todo-compose:focus-within {
+  background: var(--bg-sheet);
   border-color: var(--border-selected);
-  box-shadow: 0 0 0 3px var(--focus-ring);
+  box-shadow: 0 0 0 2px var(--focus-ring);
 }
 .todo-compose > svg {
   color: var(--brand-accent);
@@ -176,6 +176,6 @@
     display: none;
   }
   .todo-filters button {
-    padding: 7px 9px;
+    padding: 5px 8px;
   }
 }

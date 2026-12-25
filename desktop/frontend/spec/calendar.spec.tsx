@@ -127,7 +127,7 @@ it("迷你月历、周视图时段点击快捷新建与议程流取消状态渲�
     ].map((btn) => btn.textContent?.trim());
     expect(triggers).toEqual(["2026-12-04", "2026-12-05"]);
     expect(host.querySelector(".cal-link-platform-tag")?.textContent).toBe(
-      "飞书识别",
+      "飞书会议",
     );
 
     await act(async () =>

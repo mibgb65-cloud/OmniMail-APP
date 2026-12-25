@@ -79,7 +79,7 @@ func forward(ctx context.Context, link connection, id string, input io.Reader, o
 					problem = "MCP 返回内容不完整"
 				}
 			} else if resp.StatusCode != http.StatusAccepted {
-				problem = fmt.Sprintf("OmniMail MCP HTTP %d，请检查授权、工作空间和服务状态", resp.StatusCode)
+				problem = fmt.Sprintf("连接 OmniMail MCP 失败（HTTP %d），请检查授权、工作空间和服务状态", resp.StatusCode)
 			}
 			resp.Body.Close()
 		}

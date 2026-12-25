@@ -10,6 +10,7 @@ export type MailAiAction =
       sourceLanguage: SourceLanguage;
       targetLanguage: DraftTarget;
       tone: DraftTone;
+      direction?: string;
     }
   | { kind: "analysis"; label: string; question: string }
   | { kind: "chat"; question: string };

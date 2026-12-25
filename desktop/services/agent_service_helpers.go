@@ -34,7 +34,7 @@ func (k *serviceTurnSink) OnToolTrace(trace agentharness.ToolTraceItem) {
 	}
 	k.svc.bus.Emit(events.AgentToolTrace, events.AgentToolTracePayload{
 		ProfileID: k.profileID, SessionID: k.sessionID, TurnID: k.turnID, Engine: k.engine,
-		ToolName: trace.ToolName, Summary: trace.Summary, Status: trace.Status, DurationMs: trace.DurationMs,
+		CallID: trace.CallID, ToolName: trace.ToolName, Summary: trace.Summary, Status: trace.Status, DurationMs: trace.DurationMs,
 		DraftID: trace.DraftID, ApprovalID: trace.ApprovalID, CreatedAt: time.Now().UnixMilli(),
 	})
 }
@@ -45,24 +45,12 @@ func (s *AgentService) onBusEvent(name string, payload any) {
 		return
 	}
 	item := agentharness.ToolTraceItem{
-		ToolName: p.ToolName, Summary: p.Summary, Status: p.Status,
+		CallID: p.CallID, ToolName: p.ToolName, Summary: p.Summary, Status: p.Status,
 		DurationMs: p.DurationMs, DraftID: p.DraftID, ApprovalID: p.ApprovalID,
 	}
 	s.mu.Lock()
 	if buf, exists := s.traceBufs[p.TurnID]; exists {
-		replaced := false
-		if item.Status != "running" {
-			for i := range buf {
-				if buf[i].ToolName == item.ToolName && buf[i].Status == "running" {
-					buf[i] = item
-					replaced = true
-					break
-				}
-			}
-		}
-		if !replaced {
-			s.traceBufs[p.TurnID] = append(buf, item)
-		}
+		s.traceBufs[p.TurnID] = mergeToolTrace(buf, item)
 	}
 	s.mu.Unlock()
 }
@@ -107,7 +95,7 @@ func ensureAgentSessionForTurn(sess *profilemgr.Session, sessionID, engine, prom
 	if strings.TrimSpace(sessionID) != "" {
 		existing, err := agentharness.GetSession(sess.DB, sessionID)
 		if err != nil || existing.Engine != engine || existing.Archived {
-			return agentharness.AgentSessionDTO{}, errors.New("会话不存在、已归档或引擎不匹配")
+			return agentharness.AgentSessionDTO{}, errors.New("会话不存在、已归档或与当前引擎不匹配")
 		}
 		dirty := false
 		if existing.Title == "新建智能体会话" || existing.Title == "" {
@@ -170,8 +158,8 @@ func resolveSkillInstruction(kbDir, explicitSkillID, prompt string) (string, str
 		first := strings.Fields(strings.TrimSpace(prompt))[0]
 		targetID = strings.TrimPrefix(strings.ToLower(first), "/")
 	}
-	if targetID == "" {
-		return "", ""
+	if targetID == "reply-with-kb" {
+		targetID = "reply-with-library"
 	}
 	for _, sk := range scan.Skills {
 		if sk.ID == targetID {
@@ -179,20 +167,4 @@ func resolveSkillInstruction(kbDir, explicitSkillID, prompt string) (string, str
 		}
 	}
 	return targetID, ""
-}
-
-func (s *AgentService) loadReconciledTurns(db *sql.DB, sessionID string) ([]agentharness.AgentTurnDTO, error) {
-	turns, err := agentharness.GetSessionTurns(db, sessionID)
-	if err != nil {
-		return nil, err
-	}
-	s.mu.Lock()
-	for i := range turns {
-		if turns[i].Status == "running" && s.turnCancels[turns[i].ID] == nil {
-			turns[i].Status = "interrupted"
-			_ = agentharness.UpdateTurnOutcome(db, turns[i].ID, turns[i].Content, turns[i].ReasoningText, turns[i].ToolTraces, "interrupted")
-		}
-	}
-	s.mu.Unlock()
-	return turns, nil
 }

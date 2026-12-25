@@ -67,7 +67,7 @@ func fetchProviderModels(ctx context.Context, client *http.Client, cfg ProviderC
 			cursor, more = page.NextPage, page.NextPage != ""
 		default:
 			if page.Data == nil {
-				return nil, apperr.New(apperr.CodeConnFailed, "端点未返回有效的模型列表，可检查 Base URL 或尝试手动填写模型")
+				return nil, apperr.New(apperr.CodeConnFailed, "服务地址未返回有效的模型列表，请检查服务地址或手动填写模型")
 			}
 			for _, model := range page.Data {
 				addModelID(ids, model.ID, cfg.APIKey)
@@ -141,7 +141,7 @@ func fetchModelsPage(ctx context.Context, client *http.Client, cfg ProviderConfi
 	defer resp.Body.Close()
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
 		if resp.StatusCode == 404 || resp.StatusCode == 405 {
-			return page, apperr.New(apperr.CodeConnFailed, "该端点未提供模型列表接口，请检查 Base URL")
+			return page, apperr.New(apperr.CodeConnFailed, "该服务地址未提供模型列表接口，请检查服务地址")
 		}
 		return page, mapHTTPStatusError(resp.StatusCode, "")
 	}

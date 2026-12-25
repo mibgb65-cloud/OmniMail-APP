@@ -60,28 +60,23 @@
   height: 32px;
   color: var(--text-body);
   border-radius: var(--radius-sm);
-  border: 1px solid transparent;
 }
 .folder-first {
   padding-inline: 9px;
   gap: 8px;
   color: var(--brand-accent);
 }
-.folder-row:hover,
+.cloud-folders .folder-row:not(.current):hover,
 .folder-first:hover {
   background: var(--bg-surface);
 }
-.folder-row.current,
-.folder-row.drop {
-  color: var(--brand-accent);
-  background: var(--bg-selected);
-  border-color: var(--border-selected);
+.cloud-folders .folder-row.current {
+  background: var(--list-selected-bg);
+  color: var(--list-selected-fg);
   font-weight: 600;
 }
-.folder-row.drop {
-  border-color: var(--brand-accent);
-}
 .folder-link {
+  color: inherit;
   height: 100%;
   gap: 5px;
   padding-inline-start: 0;
@@ -92,6 +87,7 @@
 }
 .folder-link .nav-count {
   margin-inline-start: auto;
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
 .folder-expander,
@@ -119,29 +115,37 @@
   font-size: var(--ui-text-xs);
   color: var(--text-muted);
 }
-.folder-row.current .nav-count {
+.folder-row.current :is(.nav-count, .folder-offline, .folder-more) {
   color: inherit;
 }
 .account-folders .folder-row {
   --folder-step: clamp(8px, calc(12cqi - 12px), 12px);
-  height: 26px;
-  border-radius: var(--corner-6);
-  font-weight: 400;
+  height: 30px;
+  border-radius: var(--radius-nav);
   font-size: var(--ui-text-sm);
 }
 .account-folders .folder-link {
   container: folder-link / inline-size;
 }
-.account-folders
-  .folder-row:not(.current, .drop)
-  :is(.folder-glyph, .folder-expander) {
-  color: var(--text-secondary);
+.account-folders .folder-row:not(.current) {
+  color: var(--nav-fg);
 }
-.account-folders .folder-row.current {
+.account-folders
+  .folder-row:not(.current)
+  :is(.folder-glyph, .folder-expander, .folder-offline, .folder-more) {
+  color: var(--shell-muted);
+}
+.account-folders .folder-row:not(.current):hover {
+  background: var(--shell-hover);
+}
+:is(.cloud-folders, .account-folders) .folder-row.drop:not(.current) {
+  background: var(--drop-fill);
   color: var(--nav-ink);
-  font-weight: 600;
-  border-color: transparent;
-  background: var(--nav-selected);
+}
+:is(.cloud-folders, .account-folders) .folder-row.drop {
+  box-shadow:
+    inset 0 0 0 2px var(--drop-glow),
+    0 0 0 3px var(--drop-fill);
 }
 @container folder-link (width < 135px) {
   .folder-offline {
@@ -166,6 +170,9 @@
   .folder-row,
   .folder-first {
     height: 28px;
+  }
+  .account-folders .folder-row {
+    height: 26px;
   }
   .folder-account {
     padding-block: 1px;

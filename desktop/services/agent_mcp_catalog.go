@@ -16,7 +16,7 @@ func (s *AgentService) ListMailMcpTools() ([]mcpserver.AgentToolInfo, error) {
 	if s.mcpMgr == nil {
 		return nil, errors.New("邮件工具暂不可用")
 	}
-	return s.mcpMgr.AgentTools(), nil
+	return s.mcpMgr.PermissionTools(), nil
 }
 
 func (s *AgentService) ListCodexMcpServers(ctx context.Context, turnID string) ([]agentharness.McpServerInfo, error) {

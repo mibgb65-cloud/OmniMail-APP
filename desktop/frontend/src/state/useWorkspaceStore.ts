@@ -52,6 +52,7 @@ export function useWorkspaceStore() {
       settings,
       setSettings,
       collections.activeProfileId,
+      Boolean(collections.activeProfile?.locked),
     );
 
   const {
@@ -84,6 +85,8 @@ export function useWorkspaceStore() {
   const refreshProfilesAndAccounts = useCallback(async () => {
     const gen = ++hydrateGenRef.current;
     const profList = await profileApi.listProfiles();
+    if (gen !== hydrateGenRef.current)
+      return { ...profList, accounts: [] as EmailAccount[] };
     setProfiles(profList.profiles);
     setActiveProfileId(profList.activeProfileId);
     setLaunchBehavior(profList.launchBehavior);

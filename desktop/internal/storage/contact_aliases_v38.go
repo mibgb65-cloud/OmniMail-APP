@@ -109,7 +109,15 @@ func migrateContactAliasesIdentity(db *sql.DB) error {
 			}
 		}
 	}
-	if _, err := tx.Exec(`INSERT INTO schema_migrations(version,applied_at) VALUES (?,?)`,
+	// 重建别名表会移除旧表上的触发器。预览版已建自动化表，需在同一事务内补回阈值检查。
+	if enabled, err := txHasTable(tx, "automation_specs"); err != nil {
+		return err
+	} else if enabled {
+		if err := installThresholdChanges(tx); err != nil {
+			return err
+		}
+	}
+	if _, err := tx.Exec(`INSERT INTO schema_migrations(version,applied_at) VALUES (?,?) ON CONFLICT(version) DO NOTHING`,
 		contactAliasesIdentityVersion, time.Now().UnixMilli()); err != nil {
 		return err
 	}

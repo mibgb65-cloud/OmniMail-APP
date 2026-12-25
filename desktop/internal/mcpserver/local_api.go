@@ -11,7 +11,25 @@ import (
 	"omnimail/internal/apperr"
 )
 
-const apiPrefix = "/api/v1"
+const (
+	apiPrefix   = "/api/v1"
+	apiAccounts = apiPrefix + "/accounts"
+	apiMessages = apiPrefix + "/messages"
+	apiThreads  = apiPrefix + "/threads/"
+)
+
+func localAPIEndpoint(tool string) string {
+	switch tool {
+	case "list_accounts":
+		return http.MethodGet + " " + apiAccounts
+	case "search_messages":
+		return http.MethodGet + " " + apiMessages
+	case "get_thread":
+		return http.MethodGet + " " + apiThreads + "{id}"
+	default:
+		return ""
+	}
+}
 
 func (m *Manager) serveLocalAPI(w http.ResponseWriter, r *http.Request, port int) {
 	gctx, ok := m.authorizeHTTPRequest(w, r, port, TransportAPI)
@@ -54,15 +72,15 @@ func localAPICall(path, rawQuery string) (string, json.RawMessage, error) {
 		return "", nil, invalid
 	}
 	switch {
-	case path == apiPrefix+"/accounts" && rawQuery == "":
+	case path == apiAccounts && rawQuery == "":
 		return "list_accounts", nil, nil
-	case path == apiPrefix+"/accounts":
+	case path == apiAccounts:
 		return "", nil, invalid
-	case path == apiPrefix+"/messages":
+	case path == apiMessages:
 		args, err := localAPISearchArgs(rawQuery)
 		return "search_messages", args, err
-	case strings.HasPrefix(path, apiPrefix+"/threads/"):
-		id := strings.TrimPrefix(path, apiPrefix+"/threads/")
+	case strings.HasPrefix(path, apiThreads):
+		id := strings.TrimPrefix(path, apiThreads)
 		if rawQuery != "" || id == "" || id != strings.TrimSpace(id) ||
 			strings.ContainsAny(id, `/\`) || !validInputText(id, 128) {
 			return "", nil, invalid

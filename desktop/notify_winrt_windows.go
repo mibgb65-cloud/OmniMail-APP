@@ -27,7 +27,7 @@ var (
 	iidToastFactory = toastGUID("{04124b20-82c6-4229-b109-fd9ed4662b53}")
 	iidToastXML     = toastGUID("{f7f3a506-1e87-42d6-bcfb-b8c809fa5494}")
 	iidToastXMLIO   = toastGUID("{6cd0e74e-ee65-4489-9ebf-ca43e87ba637}")
-	errToastWinRT   = errors.New("Windows 未接受这条通知，请检查「设置 → 系统 → 通知」后重试")
+	errToastWinRT   = errors.New("Windows 未能显示该通知，请检查“设置 → 系统 → 通知”后重试")
 )
 
 func toastGUID(s string) windows.GUID {

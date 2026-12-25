@@ -137,7 +137,10 @@ export function useReferenceOptions(term?: string) {
   }
   return {
     items,
-    source: current,
+    source:
+      agentStore?.activeEngine === "omni" && agentStore.references?.excluded
+        ? { kind: "none", id: "", label: t("omni.noSource") }
+        : current,
     pending: isWailsDesktop() && result?.key !== key,
     failed: result?.key === key && result.failed,
   };

@@ -8,6 +8,7 @@ import {
   formatAgentMailTime,
   parseMailAddressDisplay,
 } from "../../utils/agentMailFormat";
+import { SenderAvatar } from "../mail/SenderAvatar";
 import { Icon } from "../common/Icon";
 
 export function WorkBuddyMailCard({
@@ -49,40 +50,39 @@ export function WorkBuddyMailCard({
       aria-pressed={selected}
       onClick={onSelect}
     >
-      <div className="mail-card-top">
-        <div className="mail-card-sender">
-          {!item.isRead && (
-            <span
-              className="unread-dot"
-              aria-label={t("workbuddy.unreadDotAria")}
-            />
-          )}
-          <span className="truncate">{peerDisplay}</span>
-        </div>
-        <span className="mail-card-time">
-          {formatAgentMailTime(item.createdAt, lang, "list")}
-        </span>
+      <SenderAvatar
+        name={peerBase}
+        email={parsedPeer.email}
+        className="agent-list-avatar"
+      />
+      {!item.isRead && (
+        <span
+          className="unread-dot"
+          aria-label={t("workbuddy.unreadDotAria")}
+        />
+      )}
+      <div className="mail-card-sender">
+        <span className="truncate">{peerDisplay}</span>
       </div>
-
+      <span className="source-tag truncate" data-provider="workbuddy">
+        {t("workbuddy.sourceTag")}
+      </span>
+      <span className="mail-card-time">
+        {formatAgentMailTime(item.createdAt, lang, "list")}
+      </span>
       <div className="mail-card-subject truncate">
         {item.subject || t("workbuddy.noSubject")}
       </div>
 
-      {!compact && item.snippet && (
-        <div className="mail-card-snippet wb-card-snippet">{item.snippet}</div>
-      )}
-
-      <div className="mail-card-bottom">
-        <span className="source-tag truncate" data-provider="workbuddy">
-          {t("workbuddy.sourceTag")}
-        </span>
-        <div className="mail-card-meta-right">
-          {item.hasAttachments && <Icon name="paperclip" size={12} />}
-          {rightStatus && (
-            <span className="wb-card-meta-status">{rightStatus}</span>
-          )}
-        </div>
+      <div className="mail-card-meta-right">
+        {item.hasAttachments && <Icon name="paperclip" size={12} />}
+        {rightStatus && (
+          <span className="wb-card-meta-status">{rightStatus}</span>
+        )}
       </div>
+      {!compact && item.snippet && (
+        <div className="mail-card-snippet">{item.snippet}</div>
+      )}
     </Button>
   );
 }

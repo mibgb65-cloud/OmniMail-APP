@@ -1,6 +1,6 @@
 import { Events } from "@wailsio/runtime";
 import {
-  GetCachedMailTranslation,
+  CancelAiRequest,
   TranslateMail,
 } from "../../bindings/omnimail/services/aiservice";
 import type { TranslationProvider } from "../types/settings";
@@ -36,26 +36,20 @@ export async function fetchDesktopBubbleTranslation(params: {
   mailId: string;
   provider: TranslationProvider;
   target: string;
+  signal: AbortSignal;
   onBatch: (segments: Record<string, string | undefined>) => void;
-}): Promise<Record<string, string | undefined>> {
-  const cached = await GetCachedMailTranslation({
-    profileId: params.profileId,
-    mailId: params.mailId,
-    provider: params.provider,
-    target: params.target,
-    includeSubject: false,
-  }).catch(() => null);
-
-  if (cached?.found && cached.segments) {
-    return cached.segments;
-  }
-
+}) {
+  // TranslateMail 自行命中完整缓存或续翻缺失段落，避免重复读取与解析邮件。
+  params.signal.throwIfAborted();
   const requestId = crypto.randomUUID();
+  const cancel = () => void CancelAiRequest(requestId).catch(() => undefined);
+  params.signal.addEventListener("abort", cancel, { once: true });
   const off = Events.On("omnimail:mail:translation-batch", (ev) => {
     const data = ev.data as
       { requestId?: string; segments?: Record<string, string> } | undefined;
     if (data?.requestId === requestId && data.segments) {
-      params.onBatch(data.segments);
+      if (params.signal.aborted) cancel();
+      else params.onBatch(data.segments);
     }
   });
 
@@ -70,8 +64,9 @@ export async function fetchDesktopBubbleTranslation(params: {
       includeSubject: false,
       consentConfirmed: true,
     });
-    return finalRes.segments ?? {};
+    return finalRes;
   } finally {
+    params.signal.removeEventListener("abort", cancel);
     off();
   }
 }

@@ -45,7 +45,7 @@ func TestProbeFourStagesAndMissingCapabilities(t *testing.T) {
 			if !report.OK || len(report.Steps) != 4 || report.DiscoveredMailboxes != 1 || report.CanSend != (name != "mail-only") {
 				t.Fatal(report)
 			}
-			if name == "polling" && !strings.Contains(report.Steps[3].Detail, "轮询") {
+			if name == "polling" && !strings.Contains(report.Steps[3].Detail, "定时检查") {
 				t.Fatal("缺少降级提示", report.Steps[3])
 			}
 		})

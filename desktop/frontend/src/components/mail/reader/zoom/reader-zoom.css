@@ -10,14 +10,34 @@
   flex: none;
   align-items: center;
   justify-content: flex-end;
-  gap: 4px;
+  gap: 10px;
   padding: 2px 16px;
   color: var(--text-secondary);
   background: var(--bg-card);
   border-top: 1px solid var(--border-default);
 }
 
-.reader-zoom .icon-btn,
+.reader-zoom.has-footer-start {
+  justify-content: space-between;
+  padding: 6px 18px;
+}
+
+.reader-footer-start {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  flex-shrink: 0;
+}
+
+.reader-zoom-controls {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  margin-inline-start: auto;
+}
+
+.reader-zoom-controls .icon-btn,
 .reader-zoom-percent {
   height: 26px;
   width: 26px;
@@ -32,15 +52,16 @@
   font-variant-numeric: tabular-nums;
 }
 
-.reader-zoom button:enabled:hover {
+.reader-zoom-controls button:enabled:hover {
   color: var(--brand-accent);
   background: var(--bg-selected);
 }
 
-.reader-zoom input {
+.reader-zoom-controls input {
   appearance: none;
+  flex: 0 1 116px;
   width: 116px;
-  min-width: 0;
+  min-width: 56px;
   height: 24px;
   margin: 0;
   cursor: pointer;
@@ -48,7 +69,7 @@
     center / 100% 3px no-repeat;
 }
 
-.reader-zoom input::-webkit-slider-thumb {
+.reader-zoom-controls input::-webkit-slider-thumb {
   appearance: none;
   width: 12px;
   height: 12px;
@@ -56,11 +77,65 @@
   background: var(--brand-accent);
 }
 
-.reader-zoom input:focus-visible {
-  outline: 2px solid var(--brand-accent);
+.reader-zoom-controls input:focus-visible {
+  outline: 2px solid var(--focus-stroke);
   border-radius: var(--radius-sm);
 }
 
+@media screen {
+  .mail-reading-sheet.sheet-pane {
+    overflow-y: auto;
+  }
+  .mail-reading-sheet .reader-body {
+    min-height: 130px;
+  }
+  .mail-reading-sheet .reader-body:has(.mail-question:not([hidden])) {
+    min-height: 255px;
+  }
+  .mail-reading-sheet .reader-zoom {
+    flex-wrap: wrap;
+    gap: 8px 16px;
+    padding: 10px 24px 20px;
+    background: transparent;
+    border: 0;
+  }
+  .mail-reading-sheet .reader-zoom-controls {
+    flex: 1 1 166px;
+    min-width: 166px;
+    max-width: 226px;
+  }
+  .mail-reading-sheet .reader-zoom-controls input {
+    flex: 1 1 56px;
+  }
+  .mail-reading-sheet .reader-zoom-controls button {
+    flex: none;
+  }
+  .reader-footer-end {
+    flex: none;
+  }
+  .reader-footer-end:empty {
+    display: none;
+  }
+  @container reading (width < 520px) {
+    .mail-reading-sheet .reader-zoom {
+      padding: 8px 12px 12px;
+      column-gap: 8px;
+    }
+    .reader-zoom.has-footer-start:has(.reader-footer-end:not(:empty))
+      .reader-zoom-controls {
+      order: 1;
+      flex-basis: 100%;
+      max-width: none;
+      justify-content: flex-end;
+    }
+    .reader-zoom.has-footer-start .reader-zoom-controls input {
+      max-width: 116px;
+    }
+    .reader-footer-end {
+      margin-inline-start: auto;
+    }
+  }
+}
 @media print {
   .reader-zoom {
     display: none;

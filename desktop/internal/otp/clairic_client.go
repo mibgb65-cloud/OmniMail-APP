@@ -56,7 +56,7 @@ type clairicResult struct {
 
 func requestClairic(ctx context.Context, endpoint, token, state string, contentStart int) (clairicResult, bool, error) {
 	var result clairicResult
-	failed := apperr.New(apperr.CodeOtpProviderFailed, "Clairic 请求失败，请检查网络、令牌权限和网关")
+	failed := apperr.New(apperr.CodeOtpProviderFailed, "Clairic 请求失败，请检查网络、令牌权限和服务地址")
 	ctx, cancel := context.WithTimeout(ctx, clairicTimeout)
 	defer cancel()
 	payload, _ := json.Marshal(map[string]any{
@@ -169,7 +169,7 @@ type TestResult struct {
 
 func TestConnection(ctx context.Context, cfg config.OtpSettings, token string) (TestResult, error) {
 	if cfg.ClairicURL() == "" || strings.TrimSpace(token) == "" {
-		return TestResult{}, apperr.New(apperr.CodeOtpNotConfigured, "请填写网关或账户 ID，并提供 Workers AI 令牌")
+		return TestResult{}, apperr.New(apperr.CodeOtpNotConfigured, "请填写服务地址或账号 ID，并提供 Workers AI 令牌")
 	}
 	const sample = "Unrelated invoice number: INV-998811. Login verification code: 482910. It expires in 5 minutes."
 	start := time.Now()

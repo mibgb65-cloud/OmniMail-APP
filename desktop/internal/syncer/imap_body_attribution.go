@@ -112,11 +112,13 @@ func probeIMAPBodyPeer(cli *imapclient.Client, opts syncMailboxOptions, failed i
 		if uid == failed {
 			continue
 		}
-		msgs, err := fetchMessagesWithTimeout(opts.Ctx, cli, []imap.UID{uid}, body, opts.bodyFetchTimeout())
+		probe := *body
+		probe.Partial = &imap.SectionPartial{Size: 8192}
+		msgs, _, err := fetchSections(opts.Ctx, cli, []imap.UID{uid}, []*imap.FetchItemBodySection{&probe}, opts.sizes[uid], imapControlCmdTimeout, nil)
 		if err != nil {
 			return false, err
 		}
-		return len(missingIMAPBodies([]imap.UID{uid}, msgs, body)) == 0, nil
+		return len(missingIMAPBodies([]imap.UID{uid}, msgs, &probe)) == 0, nil
 	}
 	return false, nil
 }

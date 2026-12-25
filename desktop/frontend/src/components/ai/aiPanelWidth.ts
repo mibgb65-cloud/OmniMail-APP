@@ -1,6 +1,6 @@
 export const DEFAULT_AI_WIDTH = 336;
-const MIN_AI_WIDTH = 280;
-const MAX_AI_WIDTH = 640;
+export const MIN_AI_WIDTH = 280;
+export const MAX_AI_WIDTH = 640;
 
 export function aiWidthRange(available: number) {
   const max = Math.max(1, Math.min(MAX_AI_WIDTH, Math.floor(available)));

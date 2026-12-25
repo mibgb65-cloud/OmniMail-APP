@@ -7,14 +7,16 @@ import "./ai-consent.css";
 
 export function AiConsentScope({
   action,
+  direction,
 }: {
   action: MailAiAction["kind"] | "calendar";
+  direction?: string;
 }) {
   const { lang, t, isEn } = useI18n();
   const {
     workspace: { settings },
   } = useApp();
-  const scope = mailAiScope(settings, lang, action);
+  const scope = mailAiScope(settings, lang, action, direction);
   const { aiModel, aiProvider } = settings;
   const modelText = !aiModel
     ? aiProvider

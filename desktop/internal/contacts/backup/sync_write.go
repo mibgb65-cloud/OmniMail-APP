@@ -81,7 +81,7 @@ func writeChanges(tx *sql.Tx, delta change) error {
 			return err
 		}
 		for _, a := range p.Aliases {
-			if _, err = tx.Exec("INSERT INTO contact_aliases(email,contact_id) VALUES(?,?)", a, id); err != nil {
+			if _, err = tx.Exec("INSERT INTO contact_aliases(email,contact_id) VALUES(?,?)", addressKey(a), id); err != nil {
 				return err
 			}
 		}

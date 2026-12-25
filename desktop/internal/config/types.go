@@ -66,9 +66,14 @@ type AppSettings struct {
 	TranslationEnabled         bool   `json:"translationEnabled"`
 	TranslationProvider        string `json:"translationProvider"`
 	TranslationEndpoint        string `json:"translationEndpoint"`
+	TranslationLibreEndpoint   string `json:"translationLibreEndpoint"`
 	TranslationTimeoutSec      int    `json:"translationTimeoutSec"`
 	AiAutoSummarizeOnOpen      bool   `json:"aiAutoSummarizeOnOpen"`
 	AiRequireConfirmEachTime   bool   `json:"aiRequireConfirmEachTime"`
+	OmniRevision               uint64 `json:"omniRevision,omitempty"`
+	OmniMemory                 bool   `json:"omniMemory"`
+	AgentEngineChosen          bool   `json:"agentEngineChosen"`
+	AiPersonalMemory           string `json:"aiPersonalMemory"`
 	AiProvider                 string `json:"aiProvider"`
 	AiModel                    string `json:"aiModel"`
 	AiBaseURL                  string `json:"aiBaseUrl"`
@@ -137,9 +142,12 @@ type AppSettingsPatch struct {
 	TranslationEnabled            *bool            `json:"translationEnabled,omitempty"`
 	TranslationProvider           *string          `json:"translationProvider,omitempty"`
 	TranslationEndpoint           *string          `json:"translationEndpoint,omitempty"`
+	TranslationLibreEndpoint      *string          `json:"translationLibreEndpoint,omitempty"`
 	TranslationTimeoutSec         *int             `json:"translationTimeoutSec,omitempty"`
 	AiAutoSummarizeOnOpen         *bool            `json:"aiAutoSummarizeOnOpen,omitempty"`
 	AiRequireConfirmEachTime      *bool            `json:"aiRequireConfirmEachTime,omitempty"`
+	OmniMemory                    *bool            `json:"omniMemory,omitempty"`
+	AiPersonalMemory              *string          `json:"aiPersonalMemory,omitempty"`
 	AiProvider                    *string          `json:"aiProvider,omitempty"`
 	AiModel                       *string          `json:"aiModel,omitempty"`
 	AiBaseURL                     *string          `json:"aiBaseUrl,omitempty"`

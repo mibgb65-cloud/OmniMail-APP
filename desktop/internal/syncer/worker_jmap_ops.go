@@ -86,7 +86,7 @@ func (s *jmapSync) flushOps(ops []jmapQueuedOp) (int64, error) {
 		return 0, err
 	}
 	if len(updates)+len(destroy) == 0 {
-		return 0, errors.New("JMAP 离线操作等待有效的目标文件夹")
+		return 0, errors.New("离线操作等待有效的目标文件夹")
 	}
 	result, err := s.cli.SetEmails(s.ctx, updates, destroy)
 	if err != nil {
@@ -106,7 +106,7 @@ func (s *jmapSync) flushOps(ops []jmapQueuedOp) (int64, error) {
 	}
 	n, err := res.RowsAffected()
 	if len(confirmed) < len(ops) {
-		return n, errors.New("部分 JMAP 离线操作未被服务器接受，已保留待重试")
+		return n, errors.New("部分离线操作未被服务器接受，已保留待重试")
 	}
 	return n, err
 }

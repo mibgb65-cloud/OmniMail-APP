@@ -7,6 +7,14 @@
   padding: 3px 5px;
   gap: 8px;
 }
+.companion-info::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--companion-status);
+}
 .companion-label {
   font-weight: 600;
   color: var(--text-ink);
@@ -14,7 +22,7 @@
   max-width: 58%;
 }
 .companion-state {
-  color: var(--text-muted);
+  color: var(--text-secondary);
   font-size: var(--ui-text-sm);
 }
 .companion-toggle,
@@ -26,12 +34,12 @@
 }
 .agent-companion .companion-stop {
   border-radius: 50%;
-  color: var(--brand-primary-ink);
-  background: var(--brand-primary);
+  color: var(--text-ink);
+  background: var(--bg-subtle);
 }
 .agent-companion .companion-stop:hover {
-  background: var(--action-hover);
-  color: var(--brand-primary-ink);
+  background: var(--control-pressed);
+  color: var(--text-ink);
 }
 .companion-stop svg {
   fill: currentColor;

@@ -98,7 +98,9 @@ func TestBuildRecentSyncErrorStepReflectsUnresolvedSyncFailure(t *testing.T) {
 		VALUES ('acc-qq','IMAP','error','folder-sync',120,'文件夹 INBOX 同步失败','unexpected EOF',?)`, now+10)
 
 	step, summary, inErr := buildRecentSyncErrorStep(db, "acc-qq")
-	if step == nil || !inErr || !strings.Contains(summary, "INBOX") || !strings.Contains(step.Detail, "unexpected EOF") {
+	if step == nil || !inErr || !strings.Contains(summary, "INBOX") ||
+		!strings.Contains(step.Detail, "文件夹同步") || !strings.Contains(step.Detail, "连接中断") ||
+		strings.Contains(step.Detail, "unexpected EOF") {
 		t.Fatalf("应返回最近同步故障步骤，实际 step=%+v summary=%q inErr=%v", step, summary, inErr)
 	}
 

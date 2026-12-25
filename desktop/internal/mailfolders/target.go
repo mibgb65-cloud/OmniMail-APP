@@ -44,7 +44,7 @@ func CheckInput(account, parent, name string) error {
 		return invalid("邮箱或父文件夹无效")
 	}
 	if name == "" || !utf8.ValidString(name) || utf8.RuneCountInString(name) > 100 || strings.ContainsAny(name, "*%/\\") || strings.IndexFunc(name, unicode.IsControl) >= 0 || name == "." || name == ".." || strings.EqualFold(name, "INBOX") {
-		return invalid("请填写有效的文件夹名称，最多 100 个字符，不能包含路径符或通配符")
+		return invalid("请填写有效的文件夹名称，最多 100 个字符，不能包含 *、%、/、\\")
 	}
 	return nil
 }
@@ -56,7 +56,7 @@ func CreatePath(db Queryer, boxes []mailproto.DiscoveredMailbox, account, parent
 	var base, delimiter, parentPath string
 	if parent != "" {
 		if err := db.QueryRow(`SELECT remote_name FROM remote_mailboxes WHERE account_id=? AND local_folder=?`, account, parent).Scan(&parentPath); err != nil {
-			return "", invalid("父文件夹已失效，请刷新目录")
+			return "", invalid("父文件夹已失效，请刷新文件夹")
 		}
 	}
 	for _, b := range boxes {
@@ -72,14 +72,14 @@ func CreatePath(db Queryer, boxes []mailproto.DiscoveredMailbox, account, parent
 		}
 	}
 	if parent != "" && base == "" {
-		return "", invalid("父文件夹已失效，请刷新目录")
+		return "", invalid("父文件夹已失效，请刷新文件夹")
 	}
 	return validatePath(boxes, base, delimiter, name)
 }
 
 func validatePath(boxes []mailproto.DiscoveredMailbox, base, delimiter, name string) (string, error) {
 	if delimiter != "" && strings.Contains(name, delimiter) {
-		return "", invalid("名称中不能包含邮箱的层级分隔符")
+		return "", invalid("名称中不能包含邮箱的名称分隔符")
 	}
 	path := base + name
 	if len(path) > 1024 {

@@ -12,7 +12,7 @@ import (
 func materialBytes(result materialResult, source io.ReaderAt, size int64, input materialInput) (materialResult, error) {
 	offset := int64(input.Offset)
 	if offset > size {
-		return materialResult{}, apperr.New(apperr.CodeInvalidInput, "读取偏移超出文件大小")
+		return materialResult{}, apperr.New(apperr.CodeInvalidInput, "读取位置超出文件大小")
 	}
 	limit := input.Limit
 	if limit == 0 {

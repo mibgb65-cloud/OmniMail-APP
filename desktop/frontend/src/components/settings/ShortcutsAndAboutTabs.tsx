@@ -12,7 +12,6 @@ import { useApp } from "../../state/AppContext";
 import { openSafeExternalUrl } from "../../state/desktopActions";
 import { adaptShortcutKeys, isMacClient } from "../../utils/platform";
 import { resolveUpdaterPlatformCopy } from "../../utils/updaterPlatformKeys";
-import { Icon } from "../common/Icon";
 import { AboutVersionCard } from "./AboutVersionCard";
 import { SwitchRow } from "./SwitchRow";
 
@@ -26,7 +25,7 @@ export function ShortcutsTab() {
     <>
       {groups.map((group) => (
         <div key={group.group} className="settings-card">
-          <strong className="settings-section-title">{group.group}</strong>
+          <h3 className="settings-section-title">{group.group}</h3>
           {group.items.map((item) => (
             <div key={item.desc} className="settings-row">
               <span className="settings-field-title">{item.desc}</span>
@@ -61,9 +60,9 @@ export function AboutTab() {
       <AboutVersionCard />
 
       <div className="settings-card">
-        <strong className="settings-section-title">
+        <h3 className="settings-section-title">
           {t("updater.aboutPrefsCardTitle")}
-        </strong>
+        </h3>
 
         <SwitchRow
           heading={t("updater.aboutAutoCheckTitle")}
@@ -88,23 +87,21 @@ export function AboutTab() {
             desc={t(platformCopy.aboutSecurityDescKey)}
           />
           <Badge variant="success" style={{ flexShrink: 0 }}>
-            <Icon name="shield" size={13} />
             <span>{t("updater.aboutSecurityBadge")}</span>
           </Badge>
         </div>
       </div>
 
       <div className="settings-card">
-        <strong className="settings-section-title">
+        <h3 className="settings-section-title">
           {t("updater.aboutLinksCardTitle")}
-        </strong>
+        </h3>
         <div className="settings-actions">
           <Button
             variant="secondary"
             size="sm"
             onClick={() => void openSafeExternalUrl(OFFICIAL_WEBSITE_URL)}
           >
-            <Icon name="external" size={13} />
             <span>{t("updater.aboutOfficialWebsiteBtn")}</span>
           </Button>
           <Button
@@ -112,7 +109,6 @@ export function AboutTab() {
             size="sm"
             onClick={() => void openSafeExternalUrl(githubReleaseUrl)}
           >
-            <Icon name="external" size={13} />
             <span>{t("updater.aboutGithubReleasesBtn")}</span>
           </Button>
           <Button

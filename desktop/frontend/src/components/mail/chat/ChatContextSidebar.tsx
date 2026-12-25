@@ -1,6 +1,6 @@
 import { ConversationAvatar } from "./ChatAvatar";
 import { Button } from "../../ui/button";
-import { useEffect, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { useI18n } from "../../../i18n";
 import { useApp } from "../../../state/AppContext";
 import { useChatView } from "../../../state/ChatViewContext";
@@ -15,25 +15,42 @@ export function ChatContextSidebar() {
   const chat = useChatView();
   const { detail, profileSidebarOpen, setProfileSidebarOpen } = chat;
   const aiDockedOpen = Boolean(app.aiStore?.aiOpen && app.viewport === "wide");
-  const [winWidth, setWinWidth] = useState(() =>
-    typeof window !== "undefined" ? window.innerWidth : 1680,
-  );
-
-  useEffect(() => {
-    if (!profileSidebarOpen || typeof window === "undefined") return;
-    const onResize = () => setWinWidth(window.innerWidth);
-    window.addEventListener("resize", onResize);
-    return () => window.removeEventListener("resize", onResize);
-  }, [profileSidebarOpen]);
-
+  const sidebar = useRef<HTMLElement>(null);
+  const [crowded, setCrowded] = useState(false);
+  const visible = Boolean(detail && profileSidebarOpen);
+  useLayoutEffect(() => {
+    if (!visible) return;
+    // 观测整张工作纸与列表，避免档案栏本身宽度变化触发开合循环。
+    const stage = sidebar.current?.closest<HTMLElement>('[data-sheet="mail"]');
+    const list = stage?.querySelector<HTMLElement>(".chat-list-pane");
+    const measure = () => {
+      const available =
+        stage && list ? stage.clientWidth - list.offsetWidth : 0;
+      setCrowded(
+        (aiDockedOpen && window.innerWidth < 1640) ||
+          (available > 0 && available < 480 + 312),
+      );
+    };
+    measure();
+    const observer =
+      typeof ResizeObserver === "undefined"
+        ? null
+        : new ResizeObserver(measure);
+    if (stage) observer?.observe(stage);
+    if (list) observer?.observe(list);
+    window.addEventListener("resize", measure);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener("resize", measure);
+    };
+  }, [visible, aiDockedOpen]);
   if (!detail || !profileSidebarOpen) return null;
   const { conversation, company, title } = detail;
-  const isOverlay =
-    app.viewport !== "wide" || (aiDockedOpen && winWidth < 1640);
-
+  const isOverlay = app.viewport !== "wide" || crowded;
   const content = (
     <aside
-      className={`panel-card chat-context-sidebar${isOverlay ? " is-drawer" : ""}`}
+      ref={sidebar}
+      className={`panel-card chat-context-sidebar${isOverlay ? " is-drawer" : " sheet-pane sheet-divider-start"}`}
       aria-label={t("chat.contextAria")}
     >
       <div className="chat-ctx-topbar">

@@ -1,0 +1,78 @@
+:root,
+[data-theme="light"] {
+  --segment-track: #f2f4f7;
+  --segment-active: #ffffff;
+  --nav-active-bg: #1e232b;
+  --nav-active-fg: #ffffff;
+  --list-selected-bg: #e5f0ff;
+  --list-selected-fg: #171b21;
+  --nav-selected: #eaf2ff;
+  --nav-ink: #204989;
+  --shell-hover: rgb(255 255 255 / 46%);
+  --shell-pressed: rgb(255 255 255 / 66%);
+  --shell-muted: #4b5665;
+  --nav-fg: #262e38;
+  --brand-primary-ink: #ffffff;
+  --action-hover: #1d4ed8;
+  --action-pressed: #1e40af;
+  --brand-accent: #2255a5;
+  --unread-dot: #2563eb;
+  --brand-ai: #4944ad;
+  --ai-icon: #5b5bd6;
+  --ai-hover: #e7e5fc;
+  --ai-press: #dddafa;
+  --control-ink: #232d3b;
+  --control-hover: #edf1f6;
+  --control-pressed: #e4eaf1;
+  --focus-stroke: #7aa7f5;
+  --focus-ring: rgb(59 130 246 / 8%);
+  --compose-cta-bg: transparent;
+  --compose-cta-ink: #171b21;
+  --compose-cta-border: transparent;
+  --compose-cta-hover: var(--shell-hover);
+  --compose-cta-focus-ring: var(--focus-ring);
+  --danger-solid: #b42332;
+  --danger-hover: #a31c2a;
+  --danger-pressed: #891622;
+  --drop-glow: rgb(59 130 246 / 20%);
+  --drop-fill: rgb(59 130 246 / 7%);
+}
+
+[data-theme="dark"] {
+  --segment-track: #171e29;
+  --segment-active: #354256;
+  --nav-active-bg: #273549;
+  --nav-active-fg: #f1f5fb;
+  --list-selected-bg: #1c2e4a;
+  --list-selected-fg: #f1f5fb;
+  --nav-selected: #203453;
+  --nav-ink: #aed2ff;
+  --shell-hover: rgb(38 51 70 / 75%);
+  --shell-pressed: #303e55;
+  --shell-muted: #a5b3c7;
+  --nav-fg: #e1e9f4;
+  --brand-primary-ink: #ffffff;
+  --action-hover: #1d4ed8;
+  --action-pressed: #1e40af;
+  --brand-accent: #89bdff;
+  --unread-dot: #89bdff;
+  --brand-ai: #b9b6ff;
+  --ai-icon: #b9b6ff;
+  --ai-hover: #393660;
+  --ai-press: #454071;
+  --control-ink: #e6edf8;
+  --control-hover: #293446;
+  --control-pressed: #303e55;
+  --focus-stroke: #6fa4f4;
+  --focus-ring: rgb(137 189 255 / 11%);
+  --compose-cta-bg: transparent;
+  --compose-cta-ink: #f1f5fb;
+  --compose-cta-border: transparent;
+  --compose-cta-hover: var(--shell-hover);
+  --compose-cta-focus-ring: var(--focus-ring);
+  --danger-solid: #b42332;
+  --danger-hover: #a31c2a;
+  --danger-pressed: #891622;
+  --drop-glow: rgb(138 185 255 / 28%);
+  --drop-fill: rgb(138 185 255 / 10%);
+}

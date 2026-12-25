@@ -10,6 +10,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
+	"unicode/utf8"
 
 	"omnimail/internal/apperr"
 	"omnimail/internal/mailproto"
@@ -30,7 +32,7 @@ func (c *CalendarResponder) RespondInvite(ctx context.Context, sess *profilemgr.
 	mailID = strings.TrimSpace(mailID)
 	status := strings.ToLower(strings.TrimSpace(rsvp))
 	if status != "accepted" && status != "tentative" && status != "declined" {
-		return search.MeetingInviteDTO{}, apperr.New(apperr.CodeInvalidInput, "无效的日程回复状态")
+		return search.MeetingInviteDTO{}, apperr.New(apperr.CodeInvalidInput, "日程回复状态无效")
 	}
 
 	var accID, rfcID, meetJSON string
@@ -50,7 +52,7 @@ func (c *CalendarResponder) RespondInvite(ctx context.Context, sess *profilemgr.
 	var inv mailproto.ParsedMeetingInvite
 	if json.Unmarshal([]byte(meetJSON), &inv) != nil || inv.UID == "" || inv.Method != "REQUEST" ||
 		inv.OrganizerEmail == "" || strings.EqualFold(inv.OrganizerEmail, selfEmail) {
-		return search.MeetingInviteDTO{}, apperr.New(apperr.CodeInvalidInput, "该日程不接受会议回复")
+		return search.MeetingInviteDTO{}, apperr.New(apperr.CodeInvalidInput, "该日程不支持回复")
 	}
 	found := false
 	for i := range inv.Attendees {
@@ -68,16 +70,24 @@ func (c *CalendarResponder) RespondInvite(ctx context.Context, sess *profilemgr.
 		return search.MeetingInviteDTO{}, err
 	}
 	if c.sched == nil {
-		return search.MeetingInviteDTO{}, apperr.New(apperr.CodeInternal, "发件队列未就绪")
+		return search.MeetingInviteDTO{}, apperr.New(apperr.CodeInternal, "发件服务尚未就绪，请稍后重试")
 	}
 	if icsReply := mailproto.BuildICSReplyPayload(inv, selfName, selfEmail, status); icsReply != "" {
-		labelMap := map[string]string{"accepted": "已接受", "tentative": "暂定", "declined": "已婉拒"}
+		subjectLabel := map[string]string{"accepted": "已接受", "tentative": "暂定", "declined": "已婉拒"}
+		bodyAction := map[string]string{"accepted": "接受了", "tentative": "暂定参加", "declined": "婉拒了"}
+		name := strings.TrimSpace(selfName)
+		sep := " "
+		if name == "" {
+			sep = ""
+		} else if r, _ := utf8.DecodeLastRuneInString(name); unicode.Is(unicode.Han, r) {
+			sep = ""
+		}
 		_, err = c.sched.EnqueueDirectWithUpdate(sess, accID, mailproto.BuildMessageInput{
 			FromName:       selfName,
 			FromEmail:      selfEmail,
 			To:             []string{inv.OrganizerEmail},
-			Subject:        fmt.Sprintf("%s: %s", labelMap[status], inv.Title),
-			BodyText:       fmt.Sprintf("%s %s了会议邀请「%s」。", selfName, labelMap[status], inv.Title),
+			Subject:        fmt.Sprintf("%s：%s", subjectLabel[status], inv.Title),
+			BodyText:       fmt.Sprintf("%s%s%s会议邀请“%s”。", name, sep, bodyAction[status], inv.Title),
 			CalendarICS:    icsReply,
 			CalendarMethod: "REPLY",
 			InReplyTo:      rfcID,
@@ -124,7 +134,7 @@ func (c *CalendarResponder) ExportICS(sess *profilemgr.Session, mailID, targetPa
 	var rawSHA, meetJSON string
 	if err := sess.DB.QueryRow(`SELECT raw_blob_sha256, meeting_invite_json FROM messages WHERE id=?`,
 		strings.TrimSpace(mailID)).Scan(&rawSHA, &meetJSON); err != nil {
-		return "", apperr.New(apperr.CodeNotFound, "未找到该会议邮件")
+		return "", apperr.New(apperr.CodeNotFound, "未找到该会议邀请邮件")
 	}
 	var rawICS string
 	if rawSHA != "" && sess.Blobs != nil {

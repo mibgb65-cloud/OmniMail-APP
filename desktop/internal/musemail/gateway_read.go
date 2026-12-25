@@ -61,7 +61,7 @@ func (s *noiseGatewaySession) unaryGET(ctx context.Context, routeName, pathParam
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.closed || s.ws == nil {
-		return nil, errStageGatewayFailed(stage, "Muse 网关连接已关闭")
+		return nil, errStageGatewayFailed(stage, "Muse 邮件服务连接已关闭")
 	}
 
 	sid := s.stream
@@ -97,7 +97,7 @@ func (s *noiseGatewaySession) sendGetFrameLocked(ctx context.Context, stage stri
 	})
 	ct, err := s.sendCS.Encrypt(nil, nil, ntf)
 	if err != nil {
-		return errStageGatewayFailed(stage, "网关请求加密失败")
+		return errStageGatewayFailed(stage, "加密请求失败")
 	}
 	if err := s.ws.Write(ctx, websocket.MessageBinary, ct); err != nil {
 		return classifyStageNetErr(stage, err)
@@ -122,7 +122,7 @@ func (s *noiseGatewaySession) readStreamResponseLocked(ctx context.Context, stag
 		}
 		switch {
 		case sf.Reset != nil:
-			return 0, nil, errStageGatewayFailed(stage, "Muse 网关重置了当前请求流")
+			return 0, nil, errStageGatewayFailed(stage, "Muse 邮件服务中断了本次请求")
 		case sf.Response != nil:
 			gotStatus = true
 			status = sf.Response.Status
@@ -138,7 +138,7 @@ func (s *noiseGatewaySession) readStreamResponseLocked(ctx context.Context, stag
 		}
 	}
 	if !gotStatus {
-		return 0, nil, errStageGatewayFailed(stage, "Muse 网关未返回有效响应头")
+		return 0, nil, errStageGatewayFailed(stage, "Muse 邮件服务未返回有效响应")
 	}
 	return status, bodyBuf.Bytes(), nil
 }

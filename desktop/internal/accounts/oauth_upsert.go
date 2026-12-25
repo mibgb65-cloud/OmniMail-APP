@@ -67,7 +67,7 @@ func UpsertOAuthAccount(db *sql.DB, vault *security.Vault, req ConnectRequest, s
 	if existing.Provider != "" && existing.Provider != preset.ID {
 		return EmailAccountDTO{}, true, apperr.New(
 			apperr.CodeInvalidInput,
-			"邮箱地址 "+email+" 已作为「"+existing.ProviderLabel+"」接入；若您登录的是绑定第三方邮箱的微软个人账户，请前往 account.live.com/names/manage 添加 @outlook.com 别名并设为主别名后重试",
+			"邮箱地址 "+email+" 已作为“"+existing.ProviderLabel+"”添加；若你登录的是绑定第三方邮箱的微软个人账号，请前往 account.live.com/names/manage 添加 @outlook.com 别名并设为主要别名后重试",
 		)
 	}
 	defaultSmtp := preset.DefaultSmtpHost

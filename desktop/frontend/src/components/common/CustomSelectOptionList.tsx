@@ -30,19 +30,23 @@ function CustomSelectOptionRow({
       }}
       onClick={onChoose}
     >
-      <span className="row" style={{ gap: 8, minWidth: 0 }}>
+      <span className="row">
         {option.icon}
-        <span style={{ minWidth: 0 }}>
+        <span className="select-opt-copy">
           <span className="select-opt-label truncate">{option.label}</span>
           {option.sublabel && (
-            <span className="select-opt-sub truncate">{option.sublabel}</span>
+            <span className="select-opt-sub">{option.sublabel}</span>
           )}
         </span>
       </span>
-      <span className="row" style={{ gap: 6, flexShrink: 0 }}>
-        {option.hint && <span className="select-opt-hint">{option.hint}</span>}
-        {selected && <Icon name="check" size={13} />}
-      </span>
+      {(option.hint || selected) && (
+        <span className="row select-opt-meta">
+          {option.hint && (
+            <span className="select-opt-hint truncate">{option.hint}</span>
+          )}
+          {selected && <Icon name="check" size={13} />}
+        </span>
+      )}
     </Button>
   );
 }

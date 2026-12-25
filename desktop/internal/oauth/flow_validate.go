@@ -120,7 +120,7 @@ func validateCallbackHTTPRequest(r *http.Request, wantPath, wantHost string) (in
 		return http.StatusNotFound, "未知的本地授权回调路径"
 	}
 	if !strings.EqualFold(strings.TrimSpace(r.Host), wantHost) {
-		return http.StatusBadRequest, "回调请求 Host 与预期本地环回地址不匹配"
+		return http.StatusBadRequest, "授权请求地址与本机回环地址不匹配"
 	}
 	return 0, ""
 }
@@ -137,11 +137,11 @@ func hasScopeToken(grantedScope, needleLower string) bool {
 func missingScopeAdvice(provider string, missingSMTP bool) string {
 	if provider == "outlook" {
 		if missingSMTP {
-			return "未授予 Outlook / Microsoft 365 发信权限（SMTP.Send）：请在浏览器微软授权页完整同意邮件读写与发送范围后重试（Microsoft No-grant SMTP.Send）。"
+			return "未授予 Outlook / Microsoft 365 发件权限：请在浏览器微软授权页同意邮件读写与发送权限后重试。"
 		}
-		return "未授予 Outlook / Microsoft 365 邮件访问权限（IMAP.AccessAsUser.All）：请在浏览器微软授权页同意邮件访问权限后重试（Microsoft No-grant IMAP.AccessAsUser.All）。"
+		return "未授予 Outlook / Microsoft 365 邮件访问权限：请在浏览器微软授权页同意邮件访问权限后重试。"
 	}
-	return "未授予 Gmail 邮件访问权限：请在浏览器授权页勾选「查看、撰写、发送电子邮件」复选框（并确认 Google Cloud 已启用 Gmail API）后重试（Gmail scope missing）。"
+	return "未授予 Gmail 邮件访问权限：请在浏览器授权页勾选“查看、撰写、发送电子邮件”（并确认已在 Google Cloud 启用 Gmail API）后重试。"
 }
 
 func validateExchangedToken(provider string, tok *oauth2.Token, queryScope string) string {
@@ -150,9 +150,9 @@ func validateExchangedToken(provider string, tok *oauth2.Token, queryScope strin
 	}
 	if strings.TrimSpace(tok.RefreshToken) == "" {
 		if provider == "outlook" {
-			return "未获取到 Outlook 离线刷新令牌（offline_access），请在浏览器重新完成微软账号授权。"
+			return "未获取到 Outlook 离线刷新令牌，请在浏览器中重新完成微软账号授权。"
 		}
-		return "未获取到离线刷新令牌（refresh_token），请在浏览器重新授权并确认同意离线访问。"
+		return "未获取到离线刷新令牌，请在浏览器中重新授权并同意保持登录。"
 	}
 	granted, _ := tok.Extra("scope").(string)
 	if strings.TrimSpace(granted) == "" {

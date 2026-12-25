@@ -14,6 +14,7 @@ import (
 	"omnimail/internal/mailproto"
 	"omnimail/internal/profilemgr"
 	"omnimail/internal/search"
+	"omnimail/internal/syncer"
 )
 
 func (s *MailService) RespondMeetingInvite(mailID string, rsvp string) (search.MeetingInviteDTO, error) {
@@ -22,7 +23,7 @@ func (s *MailService) RespondMeetingInvite(mailID string, rsvp string) (search.M
 		return search.MeetingInviteDTO{}, err
 	}
 	if s.rsvp == nil {
-		return search.MeetingInviteDTO{}, apperr.New(apperr.CodeInternal, "日程回复处理器未就绪")
+		return search.MeetingInviteDTO{}, apperr.New(apperr.CodeInternal, "日程回复功能尚未就绪，请稍后重试")
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -59,6 +60,9 @@ func (s *MailService) ExportMeetingICS(mailID string) (string, error) {
 func (s *MailService) ExportMessageEML(mailID string) (string, error) {
 	sess, err := s.mgr.ActiveSession()
 	if err != nil {
+		return "", err
+	}
+	if err := syncer.EnsureIMAPOriginal(sess, s.tokenMgr, strings.TrimSpace(mailID)); err != nil {
 		return "", err
 	}
 	var subject, sha, rawHeaders, bodyTxt string
@@ -99,6 +103,9 @@ func (s *MailService) ExportFolderMBOX(folder string) (string, error) {
 	if f == "" {
 		f = "inbox"
 	}
+	if err := s.prepareFolderOriginals(sess, f); err != nil {
+		return "", err
+	}
 	rows, err := sess.DB.Query(`SELECT sender_email, sent_at, raw_blob_sha256, raw_headers, body_text FROM messages WHERE folder=? ORDER BY sent_at ASC`, f)
 	if err != nil {
 		return "", err
@@ -137,6 +144,32 @@ func (s *MailService) ExportFolderMBOX(folder string) (string, error) {
 	}
 	_ = os.MkdirAll(filepath.Dir(target), 0o700)
 	return target, os.WriteFile(target, buf.Bytes(), 0o600)
+}
+
+func (s *MailService) prepareFolderOriginals(sess *profilemgr.Session, folder string) error {
+	rows, err := sess.DB.QueryContext(sess.Ctx, `SELECT DISTINCT m.id FROM messages m JOIN attachments a ON a.message_id=m.id
+        WHERE m.folder=? AND m.raw_blob_sha256='' AND a.remote_blob_id LIKE 'imap-part:%'`, folder)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	var pending []string
+	for rows.Next() {
+		var id string
+		if err := rows.Scan(&id); err != nil {
+			return err
+		}
+		pending = append(pending, id)
+	}
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	for _, id := range pending {
+		if err := syncer.EnsureIMAPOriginal(sess, s.tokenMgr, id); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func (s *MailService) kickSyncAndEmitDelta(sess *profilemgr.Session, accs, updatedIDs, removedIDs []string) {

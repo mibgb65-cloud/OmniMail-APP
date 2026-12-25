@@ -1,9 +1,6 @@
 .reader-ai {
   container: reader-ai / inline-size;
   min-width: 0;
-  background: var(--bg-ai-surface);
-  border: 1px solid var(--border-ai);
-  border-radius: var(--radius-md);
 }
 .reader-ai-bar,
 .reader-ai-result-top {
@@ -11,9 +8,12 @@
   align-items: center;
   min-width: 0;
   gap: 4px;
-  padding: 5px 7px;
+  padding: 0;
 }
 .reader-ai-bar {
+  --reader-action-padding: 9px;
+  /* 每行首项的内容与主题对齐，保留按钮两侧的点击区域。 */
+  margin-inline-start: calc(-1 * var(--reader-action-padding));
   flex-wrap: wrap;
   user-select: none;
 }
@@ -24,10 +24,10 @@
   justify-content: center;
   gap: 6px;
   min-height: 30px;
-  padding: 0 9px;
-  border-radius: var(--corner-7);
+  padding: 0 var(--reader-action-padding);
+  border-radius: var(--radius-pill);
   white-space: nowrap;
-  font-size: var(--ui-text-md);
+  font-size: 12.5px;
   font-weight: 500;
   color: var(--text-body);
   transition:
@@ -35,45 +35,39 @@
     color var(--dur-fast) var(--ease-standard);
 }
 .reader-ai-brand {
-  color: var(--brand-ai);
-  font-weight: 700;
-  position: relative;
-  margin-inline-end: 9px;
+  color: var(--text-ink);
+  font-weight: 600;
 }
-.reader-ai-brand::after {
-  content: "";
-  position: absolute;
-  right: -7px;
-  height: 16px;
-  width: 1px;
-  background: var(--border-ai);
-}
-.reader-ai-brand:hover,
-.reader-ai-action:is(:hover, [aria-expanded="true"]):not(:disabled) {
-  background: var(--bg-ai-subtle);
-  color: var(--brand-ai);
-}
-.reader-ai-action[aria-expanded="true"] {
-  font-weight: 650;
+.reader-ai-brand svg {
+  color: var(--ai-icon);
 }
 .reader-ai-more {
-  padding-inline: 7px;
+  padding-inline: min(7px, var(--reader-action-padding));
 }
 .reader-ai-ask {
   margin-inline-start: auto;
 }
-.reader-ai-ask .reader-ai-action {
-  background: var(--bg-card);
-  border: 1px solid var(--border-ai);
+
+:is(.reader-ai-brand, .reader-ai-bar > .reader-ai-action):hover:enabled {
+  background: var(--control-hover);
+}
+.reader-ai-bar > .reader-ai-action[aria-expanded="true"]:enabled {
+  background: var(--bg-ai-subtle);
+  border-color: var(--border-selected);
   color: var(--brand-ai);
-  font-weight: 600;
+  font-weight: 650;
+}
+:is(.reader-ai-brand, .reader-ai-bar > .reader-ai-action):active:enabled {
+  background: var(--control-pressed);
 }
 .reader-ai-result {
   padding: 0 var(--space-md) var(--space-md);
+  margin-top: 8px;
+  background: var(--bg-surface);
+  border-radius: var(--radius-list-row);
   animation: omni-reader-enter var(--dur-fast) var(--ease-enter) both;
 }
 .reader-ai-result-top {
-  border-top: 1px solid var(--border-ai);
   padding: 6px 0;
   justify-content: flex-end;
   color: var(--text-secondary);
@@ -125,12 +119,16 @@
   font-size: var(--ui-text-md);
 }
 .reader-ai-result .ai-deadline-row {
-  background: var(--bg-card);
+  background: var(--bg-surface);
   border: 0;
   font-size: var(--ui-text-sm);
 }
 .reader-ai-result .ai-draft-actions {
   margin-top: 4px;
+}
+.ai-draft-direction::placeholder {
+  color: var(--text-secondary);
+  opacity: 1;
 }
 .reader-ai-result .ai-status-box + .ai-card,
 .reader-ai-result .ai-processing-row + .ai-card {
@@ -138,15 +136,15 @@
 }
 @container reader-ai (max-width: 625px) {
   .reader-ai-bar {
+    --reader-action-padding: 6px;
     gap: 2px;
   }
   .reader-ai-action,
   .reader-ai-brand {
     font-size: var(--ui-text-sm);
-    padding-inline: 6px;
     gap: 4px;
   }
-  .reader-ai-bar:has(.reader-ai-ask) .reader-ai-brand span {
+  .reader-ai-bar:has(.reader-ai-more) .reader-ai-brand span {
     display: none;
   }
 }
@@ -165,8 +163,8 @@
   .reader-ai-bar .translation-main-action > svg {
     display: none;
   }
-  .reader-ai-action {
-    padding-inline: 5px;
+  .reader-ai-bar {
+    --reader-action-padding: 5px;
   }
 }
 @container reader-ai (max-width: 418px) {

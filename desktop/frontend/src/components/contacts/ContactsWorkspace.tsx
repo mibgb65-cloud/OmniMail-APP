@@ -17,7 +17,14 @@ import { ContactsTableRows } from "./ContactsTableRows";
 export function useContactsNavState() {
   const { workspace } = useApp();
   const [navFilter, setNavFilter] = useState<ContactNavFilter>("all");
-  const { groupFilter, setGroupFilter } = workspace;
+  const {
+    groupFilter: saved,
+    setGroupFilter,
+    contactGroupNames = [],
+  } = workspace;
+  const groupFilter = saved
+    ? (contactGroupNames.find((name) => sameGroup(name, saved)) ?? saved)
+    : null;
   const [accountFilter, setAccountFilter] = useState<string | null>(null);
   return {
     navFilter,
@@ -116,7 +123,7 @@ export function ContactsWorkspace({
   return (
     <>
       <section
-        className="panel-card contacts-directory-card"
+        className="panel-card contacts-directory-card sheet-pane"
         aria-label={t("contacts.directoryAria")}
       >
         <ContactsDirectoryHeader

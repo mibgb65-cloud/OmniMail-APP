@@ -20,7 +20,7 @@ func (s *jmapSync) saveMailboxes(mailboxes []jmap.Mailbox) error {
 	ids := make([]string, 0, len(mailboxes))
 	for _, mb := range mailboxes {
 		if mb.ID == "" {
-			return apperr.New(apperr.CodeConnFailed, "JMAP 邮箱文件夹缺少标识")
+			return apperr.New(apperr.CodeConnFailed, "邮箱文件夹缺少标识")
 		}
 		s.boxes[mb.ID] = mb
 		ids = append(ids, mb.ID)

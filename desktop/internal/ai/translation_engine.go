@@ -2,6 +2,9 @@ package ai
 
 import (
 	"context"
+	"errors"
+	"fmt"
+	"strings"
 	"time"
 
 	"omnimail/internal/apperr"
@@ -13,10 +16,12 @@ type translationBatchFunc func(context.Context, string, string, []string) (strin
 type translationSingleFunc func(context.Context, string, string, string) (string, string, error)
 
 type translationEngine struct {
-	provider      string
-	singleTimeout time.Duration
-	batch         translationBatchFunc
-	single        translationSingleFunc
+	provider          string
+	chunkWorkers      int
+	redactBeforeSplit bool
+	singleTimeout     time.Duration
+	batch             translationBatchFunc
+	single            translationSingleFunc
 }
 
 func resolveSingleTimeout(sec int, minSec int) time.Duration {
@@ -46,6 +51,8 @@ func mailTranslationEngine(sess *profilemgr.Session, settings config.AppSettings
 			batch:         freeTranslationBatch(endpoint, timeout),
 			single:        freeTranslationSingle(endpoint, timeout),
 		}, nil
+	case config.TranslationProviderGoogle, config.TranslationProviderMyMemory, config.TranslationProviderLibre:
+		return textTranslationEngine(settings)
 	case config.TranslationProviderAI:
 		if !settings.AiEnabled {
 			return translationEngine{}, apperr.New(apperr.CodeAiDisabled, "请先在 AI 助手设置中启用并配置模型，或切换翻译引擎")
@@ -53,8 +60,9 @@ func mailTranslationEngine(sess *profilemgr.Session, settings config.AppSettings
 		cfg := resolveProviderConfig(sess, settings)
 		timeout := resolveSingleTimeout(settings.TranslationTimeoutSec, 45)
 		return translationEngine{
-			provider:      config.TranslationProviderAI,
-			singleTimeout: timeout,
+			provider:          config.TranslationProviderAI,
+			redactBeforeSplit: requiresPromptRedaction(cfg.Provider, cfg.BaseURL),
+			singleTimeout:     timeout,
 			batch: func(ctx context.Context, source, target string, segments []string) (string, []string, error) {
 				return translateTextBatchWithTimeout(ctx, cfg, timeout, source, target, segments)
 			},
@@ -81,7 +89,17 @@ func (g *Gateway) TestTranslationConnection(ctx context.Context, sess *profilemg
 	_, _, err = engine.batch(testCtx, "en", "zh-CN", []string{"Hello, world."})
 	ms := time.Since(start).Milliseconds()
 	if err != nil {
-		return TestResult{Status: "error", LatencyMs: ms, Message: err.Error()}, nil
+		msg := "连接翻译服务失败，请检查网络或服务地址后重试"
+		var appErr *apperr.AppError
+		var pe *ProviderError
+		if errors.As(err, &appErr) && strings.TrimSpace(appErr.Message) != "" {
+			msg = appErr.Message
+		} else if errors.As(err, &pe) && strings.TrimSpace(pe.Message) != "" {
+			msg = pe.Message
+		} else if errors.Is(err, context.DeadlineExceeded) {
+			msg = "连接翻译服务超时，请检查网络或服务地址后重试"
+		}
+		return TestResult{Status: "error", LatencyMs: ms, Message: msg}, nil
 	}
-	return TestResult{OK: true, Status: "idle", LatencyMs: ms, Message: "接口连通正常"}, nil
+	return TestResult{OK: true, Status: "idle", LatencyMs: ms, Message: fmt.Sprintf("连接成功（耗时 %d 毫秒）", ms)}, nil
 }

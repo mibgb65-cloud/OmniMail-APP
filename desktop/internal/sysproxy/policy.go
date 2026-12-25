@@ -64,14 +64,14 @@ func proxyUnavailable(err error) error {
 
 func proxyStatusErr(code int) error {
 	if code == http.StatusProxyAuthRequired {
-		return apperr.New(apperr.CodeProxyUnreachable, "代理认证失败 (HTTP 407)，请检查代理用户名与密码")
+		return apperr.New(apperr.CodeProxyUnreachable, "代理认证失败（HTTP 407），请检查代理用户名与密码")
 	}
 	return proxyConnectStatus(code)
 }
 
 func wrapSOCKS5Err(err error) error {
 	if err != nil && strings.Contains(strings.ToLower(err.Error()), "authentication") {
-		return apperr.Wrap(apperr.CodeProxyUnreachable, "代理认证失败 (SOCKS5)，请检查代理用户名与密码", err)
+		return apperr.Wrap(apperr.CodeProxyUnreachable, "代理认证失败（SOCKS5），请检查代理用户名与密码", err)
 	}
 	return err
 }
@@ -79,7 +79,7 @@ func wrapSOCKS5Err(err error) error {
 type proxyConnectStatus int
 
 func (s proxyConnectStatus) Error() string {
-	return fmt.Sprintf("代理拒绝目标端口: HTTP %d", int(s))
+	return fmt.Sprintf("代理拒绝目标端口：HTTP %d", int(s))
 }
 
 // 代理自身不可达与代理拒绝特定目标不同；后者可以通过同一代理尝试其他端口。

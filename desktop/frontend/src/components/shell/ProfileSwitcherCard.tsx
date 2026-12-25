@@ -20,7 +20,6 @@ export function ProfileSwitcherCard({
   const { t, localizeText } = useI18n();
   const active = workspace.activeProfile;
   const name = localizeText(active?.name || t("common.personalWorkspace"));
-  const badge = localizeText(active?.badge || t("common.personalBadge"));
   const available =
     !active?.locked &&
     (!workspace.overlay || workspace.overlay.type === "none") &&
@@ -58,7 +57,7 @@ export function ProfileSwitcherCard({
         onKeyDown={onTriggerKeyDown}
         onClick={(e) => activate(e.detail === 0)}
       >
-        <SpaceMark label={name} color={active?.color} badge={badge} />
+        <SpaceMark label={name} color={active?.color} />
         {!rail && (
           <>
             <span className="truncate">{name}</span>
@@ -100,7 +99,6 @@ export function ProfileSwitcherCard({
                     <SpaceChoice
                       name={label}
                       color={profile.color}
-                      badge={localizeText(profile.badge)}
                       accounts={
                         current
                           ? workspace.accounts.length

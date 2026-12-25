@@ -7,13 +7,13 @@
 }
 
 /* 跟面板用同一行程与曲线，滑动过程也能保持阅读区与面板之间的间距。 */
-.route-main-stage[data-ai-docked] {
-  padding-inline-end: 0;
-  transition: padding-inline-end var(--ai-slide-motion);
+.workspace-sheet[data-ai-docked] {
+  margin-inline-end: 0;
+  transition: margin-inline-end var(--ai-slide-motion);
 }
 
-.route-main-stage[data-ai-docked="true"] {
-  padding-inline-end: var(--ai-slide-distance);
+.workspace-sheet[data-ai-docked="true"] {
+  margin-inline-end: var(--ai-slide-distance);
 }
 
 .workspace-drawer-layer.ai-slide-layer {
@@ -33,7 +33,7 @@
 }
 
 .ai-slide-layer[data-placement="drawer"] .ai-slide-panel {
-  border-radius: var(--corner-14);
+  border-radius: var(--radius-sheet);
   border-color: var(--border-ai);
   background: var(--bg-ai-surface);
   box-shadow: var(--shadow-drawer);
@@ -56,7 +56,7 @@
   opacity: 1;
 }
 
-.workspace-stage[data-ai-resizing="true"] .route-main-stage[data-ai-docked] {
+.workspace-stage[data-ai-resizing="true"] .workspace-sheet[data-ai-docked] {
   transition: none;
 }
 
@@ -76,7 +76,7 @@
   content: "";
   width: 2px;
   height: 32px;
-  border-radius: 2px;
+  border-radius: var(--radius-pill);
   background: transparent;
   transition: background var(--dur-fast);
 }
@@ -88,7 +88,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .route-main-stage[data-ai-docked],
+  .workspace-sheet[data-ai-docked],
   .ai-slide-layer .ai-slide-panel,
   .ai-slide-layer .ai-slide-scrim {
     transition: none;

@@ -1,11 +1,11 @@
 package services
 
 import (
+	"context"
 	"errors"
 	"testing"
 
 	"omnimail/internal/accounts"
-	"omnimail/internal/config"
 	"omnimail/internal/contacts/enterprise"
 	"omnimail/internal/events"
 	"omnimail/internal/profilemgr"
@@ -47,37 +47,33 @@ func seedDirectory(t *testing.T, sess *profilemgr.Session, id string) {
 	}
 }
 
-func TestDirectorySyncDisabledKeepsCacheAndDoesNotReadCredentials(t *testing.T) {
+func TestDirectoryCacheSurvivesMissingCredential(t *testing.T) {
 	svc, sess := directoryFixture(t)
 	seedDirectory(t, sess, "business")
+	svc.directory.fetch = func(context.Context, string, string, string) (enterprise.Snapshot, error) {
+		return enterprise.Snapshot{}, enterprise.ErrEAAccount
+	}
 	profile := sess.Meta.ID
 	if _, err := sess.DB.Exec(`UPDATE accounts SET imap_host='imap.263.net.example.test' WHERE id='first'`); err != nil {
 		t.Fatal(err)
 	}
-	// 凭据库置空后调用所有入口：若读取凭据会直接 panic。
 	vault := sess.Vault
 	sess.Vault = nil
 	defer func() { sess.Vault = vault }()
-	svc.directory.OnSessionOpened(sess)
-	svc.directory.OnSettingsChanged(sess, config.AppSettings{})
-	for _, force := range []bool{false, true} {
-		if _, err := svc.SyncEnterpriseDirectory(profile, "business", force); !errors.Is(err, enterprise.ErrDirectoryDisabled) {
-			t.Fatalf("手动刷新未封停：%v", err)
-		}
+	if _, err := svc.SyncEnterpriseDirectory(profile, "business", true); !errors.Is(err, enterprise.ErrEAAccount) {
+		t.Fatal("缺少凭据时应提示更新邮箱授权", err)
 	}
-	mail := &AccountService{directory: &svc.directory}
-	mail.refreshDirectory(sess, "business")
 	for _, id := range []string{"first", "missing"} {
 		if _, err := svc.SyncEnterpriseDirectory(profile, id, true); !errors.Is(err, enterprise.ErrAccount) {
-			t.Fatalf("无效邮箱未返回账户错误：%v", err)
+			t.Fatal("无效或非 263 邮箱未拦截", err)
 		}
 	}
 	if _, err := svc.SyncEnterpriseDirectory("stale", "business", true); !errors.Is(err, enterprise.ErrChanged) {
-		t.Fatalf("跨空间刷新未拒绝：%v", err)
+		t.Fatal("跨空间刷新未拒绝", err)
 	}
 	state, err := svc.GetEnterpriseDirectory(profile, "business")
 	if err != nil || state.Revision != 1 || len(state.Members) != 1 || state.Members[0].Email != "designer@example.test" {
-		t.Fatalf("本地目录缓存丢失：%+v %v", state, err)
+		t.Fatalf("同步失败后本地目录缓存丢失：%+v %v", state, err)
 	}
 	hits, err := svc.SuggestEnterpriseRecipients(profile, "business", "wm")
 	if err != nil || len(hits) != 1 || hits[0].Email != "designer@example.test" {
@@ -101,7 +97,6 @@ func TestDirectoryAttachKeepsContactSyncAndMailLogin(t *testing.T) {
 	if err != nil || state.Revision != 0 || len(state.Members) != 0 {
 		t.Fatalf("账户接入刷新仍写入了目录：%+v %v", state, err)
 	}
-	// 普通邮箱账号仍保留，独立联系人同步状态可正常读取。
 	list, err := accounts.List(sess.DB, vault)
 	if err != nil || len(list) != 2 {
 		t.Fatalf("普通邮箱账号受影响：%d %v", len(list), err)

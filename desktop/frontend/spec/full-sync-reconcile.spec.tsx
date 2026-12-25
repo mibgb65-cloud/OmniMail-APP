@@ -80,6 +80,7 @@ it("useDesktopRuntimeEvents 重渲染时不重复解绑重订并始终触发最�
   function Harness({ tag }: { tag: string }) {
     useDesktopRuntimeEvents({
       onTrayCompose: vi.fn(),
+      onTraySwitchProfile: (payload) => received.push({ tag, payload }),
       onTraySyncAll: vi.fn(),
       onOpenExternalFile: vi.fn(),
       onProfileSwitched: vi.fn(),
@@ -129,6 +130,11 @@ it("useDesktopRuntimeEvents 重渲染时不重复解绑重订并始终触发最�
     },
   });
   expect(received[1].tag).toBe("v3");
+  const intent = runtimeMock.listeners.get("omnimail:desktop:intent")?.[0];
+  for (const payload of [42, null, " ", " other "]) {
+    intent?.({ data: { type: "switch-profile", payload } });
+  }
+  expect(received.slice(2)).toEqual([{ tag: "v3", payload: "other" }]);
 });
 
 it("useFullSyncStore 拒绝旧快照回退、支持运行态 4s 单飞对账收敛及切空间丢弃在途请求", async () => {

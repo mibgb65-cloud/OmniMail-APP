@@ -184,7 +184,7 @@ it("支持侧栏与设置页搜索切换预设模型、输入自定义模型 ID�
   await act(async () => claudeTrigger.click());
   const defaultOpt = [
     ...document.querySelectorAll<HTMLButtonElement>('[role="option"]'),
-  ].find((el) => el.textContent?.includes("跟随 CLI 默认"))!;
+  ].find((el) => el.textContent?.includes("跟随默认设置"))!;
   await act(async () => defaultOpt.click());
   expect(mocks.updateSettings).toHaveBeenCalledWith("work", {
     agentCodexModel: "",

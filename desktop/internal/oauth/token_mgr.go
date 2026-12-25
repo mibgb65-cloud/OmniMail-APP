@@ -91,11 +91,11 @@ func (tm *TokenManager) getMailAccessToken(
 		defer unlock()
 		raw, ok := vault.Get(VaultOAuthKey(accountID))
 		if !ok || strings.TrimSpace(raw) == "" {
-			return "", apperr.New(apperr.CodeAuthExpired, "本地凭据盒缺少 OAuth 令牌，请重新授权")
+			return "", apperr.New(apperr.CodeAuthExpired, "本地加密凭据中缺少授权令牌，请重新授权")
 		}
 		var stored StoredToken
 		if err := json.Unmarshal([]byte(raw), &stored); err != nil {
-			return "", apperr.New(apperr.CodeAuthExpired, "OAuth 令牌记录已损坏，请重新授权")
+			return "", apperr.New(apperr.CodeAuthExpired, "授权令牌记录已损坏，请重新授权")
 		}
 		effProvider := strings.TrimSpace(provider)
 		if effProvider == "" {
@@ -113,7 +113,7 @@ func (tm *TokenManager) getMailAccessToken(
 			cid = ResolveClientID(effProvider, fallbackClientID)
 		}
 		if cid == "" {
-			return "", apperr.New(apperr.CodeAuthExpired, "缺少 OAuth Client ID，请前往设置补充或重新授权")
+			return "", apperr.New(apperr.CodeAuthExpired, "缺少客户端 ID，请前往设置补充或重新授权")
 		}
 		oauthCfg, err := buildOAuthConfig(effProvider, cid, "")
 		if err != nil {
@@ -151,7 +151,7 @@ func (tm *TokenManager) getMailAccessToken(
 			if isOAuthReauthRequiredError(err) {
 				return "", apperr.New(apperr.CodeAuthExpired, "邮箱授权已失效或需要重新确认权限，请重新验证")
 			}
-			return "", apperr.New(apperr.CodeConnFailed, "刷新 OAuth 令牌失败: "+security.RedactSensitive(err.Error()))
+			return "", apperr.New(apperr.CodeConnFailed, "刷新授权令牌失败，请检查网络或代理后重试")
 		}
 		if stored.Provider == "" {
 			stored.Provider = effProvider

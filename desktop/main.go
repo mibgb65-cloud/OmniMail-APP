@@ -78,6 +78,7 @@ func main() {
 	mcpMgr.SetLinkedMailboxes(museMgr, wbMgr)
 
 	profMgr.RegisterHook(syncMgr)
+	profMgr.RegisterHook(aiGateway)
 	profMgr.RegisterHook(outboxSched)
 	profMgr.RegisterHook(&calendarReminderHook{bus: bus})
 	profMgr.RegisterHook(museMgr)
@@ -98,7 +99,7 @@ func main() {
 	defer closeAllRuntime()
 
 	desktopSvc.attachUpdaterHooks(bus, closeAllRuntime)
-	bindMcpDesktopRuntime(mcpMgr, desktopSvc, profMgr)
+	bindMcpDesktopRuntime(mcpMgr, desktopSvc, profMgr, syncMgr)
 	profileSvc := services.NewProfileService(profMgr)
 	accountSvc := services.NewAccountService(profMgr, bus, tokenMgr)
 	mailSvc := services.NewMailService(profMgr, bus, tokenMgr)
@@ -115,7 +116,9 @@ func main() {
 	wbMailSvc := services.NewWorkBuddyMailService(profMgr, wbMgr)
 	mcpSvc := services.NewMcpService(profMgr, mcpMgr, bus)
 	agentSvc := services.NewAgentService(profMgr, mcpMgr, bus)
+	services.AttachAgentMemory(aiSvc, agentSvc)
 	services.AttachAutomationRuntime(pipeline, agentSvc)
+	services.AttachAutomationActions(agentSvc, syncMgr, notifyAutomation)
 	services.RegisterAgentLifecycleHook(profMgr, agentSvc)
 
 	for _, service := range []application.Service{

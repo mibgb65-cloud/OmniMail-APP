@@ -1,92 +1,110 @@
-/* 邮箱接入双栏高保真弹窗：左栏准备指引卡、右栏 40px 表单控件、折叠服务器参数、蓝色信息卡与 64px 底栏 */
+/* 引导与表单共用滚动区，展开高级连接选项时操作始终可见。 */
 .pcm-prep-card {
+  min-width: 0;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  gap: 18px;
-  padding: 18px;
-  border-radius: var(--corner-12);
-  background: var(--pcm-surf);
-  border: 1px solid var(--pcm-div);
-}
-
-.pcm-prep-top {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
+  gap: 32px;
+  padding: 6px 24px 22px;
+  overflow-wrap: anywhere;
 }
 
 .pcm-prep-title {
-  font-size: 15px;
-  font-weight: 700;
+  margin: 0 0 18px;
+  font-size: var(--ui-text-lg);
+  font-weight: 600;
   color: var(--text-ink);
 }
 
 .pcm-step-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
   margin: 0;
   padding: 0;
   list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
 }
 
 .pcm-step-item {
+  position: relative;
   display: flex;
   align-items: flex-start;
-  gap: 10px;
+  gap: 12px;
+}
+
+.pcm-step-item:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  inset: 26px auto -12px 10px;
+  width: 1px;
+  background: var(--border-control);
 }
 
 .pcm-step-num {
-  width: 24px;
-  height: 24px;
-  border-radius: var(--corner-7);
-  background: var(--pcm-info-bg);
-  border: 1px solid var(--pcm-info-bd);
-  color: var(--pcm-info-fg);
-  font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 700;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+  display: grid;
+  place-items: center;
   flex-shrink: 0;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--topbar-glass-bg);
+  color: var(--text-secondary);
+  font-size: var(--ui-text-sm);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 
 .pcm-step-text {
-  font-size: 13px;
-  line-height: 20px;
+  font-size: var(--ui-text-md);
+  line-height: 1.65;
   color: var(--text-body);
-}
-
-.pcm-prep-bottom {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+  text-wrap: balance;
 }
 
 .pcm-guide-btn {
-  width: 100%;
-  height: 38px;
-  border-radius: var(--corner-9);
-  background: var(--pcm-card-bg);
-  border: 1px solid var(--pcm-div);
-  color: var(--text-ink);
-  font-size: 13px;
-  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: var(--ui-control-sm);
+  margin: 10px 0 0 34px;
+  color: var(--brand-accent);
+  font-size: var(--ui-text-md);
+  font-weight: 500;
 }
 
-.pcm-guide-btn:hover:not(:disabled) {
-  border-color: var(--pcm-card-bd);
-  background: var(--bg-card);
+.pcm-guide-btn:hover span {
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .pcm-prep-footnote {
   margin: 0;
-  text-align: center;
-  font-size: 12px;
-  line-height: 1.45;
-  color: var(--text-muted);
+  text-wrap: balance;
+  font-size: var(--ui-text-sm);
+  line-height: 1.6;
+  color: var(--text-secondary);
+}
+
+@media (max-width: 819px) {
+  .pcm-prep-card {
+    padding: 10px var(--pcm-inset) 6px;
+    gap: 16px;
+  }
+  .pcm-step-list {
+    gap: 10px;
+  }
+  .pcm-step-num {
+    background: var(--pcm-surf);
+  }
+  .pcm-step-item:not(:last-child)::before {
+    bottom: -6px;
+  }
+}
+
+@media (min-width: 660px) and (max-width: 819px) {
+  .pcm-prep-card:has(.pcm-preview-card) {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  }
 }
 
 .pcm-form-col {
@@ -94,7 +112,7 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 13px;
+  gap: 16px;
 }
 
 .pcm-field {
@@ -105,9 +123,9 @@
 }
 
 .pcm-label {
-  font-size: 12.5px;
+  font-size: var(--ui-text-md);
   font-weight: 600;
-  color: var(--text-secondary);
+  color: var(--text-body);
 }
 
 .pcm-form-col .input,
@@ -145,7 +163,6 @@
   padding: 0 9px;
   border-radius: 999px;
   background: var(--pcm-surf);
-  border: 1px solid var(--pcm-div);
   font-size: 11px;
   font-weight: 600;
   color: var(--text-secondary);
@@ -158,6 +175,12 @@
   transform: none;
 }
 
-.pcm-oauth-box .row-between > [data-slot="badge"] {
-  flex-shrink: 0;
+.pcm-oauth-heading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-ink);
 }

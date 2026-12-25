@@ -85,6 +85,7 @@ export const calendarEN: typeof calendarZH = {
   descriptionPlaceholder: "Optional",
   composeHeading: "The invitation will be sent with this email",
   remove: "Remove",
+  removeInvite: "Remove meeting invitation",
   invalidTime: "End must be later than start",
   missingTo:
     "Add a To or Cc recipient. Bcc addresses are not included in invitations",

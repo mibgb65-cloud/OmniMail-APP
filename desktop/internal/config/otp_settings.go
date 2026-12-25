@@ -63,7 +63,7 @@ func NormalizeOtpEndpoint(raw string) (string, error) {
 }
 
 func invalidOtpEndpoint() error {
-	return apperr.New(apperr.CodeInvalidInput, "请输入有效的 HTTP(S) 网关地址，不得含凭据、查询参数或锚点")
+	return apperr.New(apperr.CodeInvalidInput, "请输入有效的 HTTP 或 HTTPS 服务地址，不含账号密码或参数")
 }
 
 func ValidateOtpSettingsPatch(p OtpSettingsPatch) error {
@@ -71,7 +71,7 @@ func ValidateOtpSettingsPatch(p OtpSettingsPatch) error {
 		return apperr.New(apperr.CodeInvalidInput, "验证码提取引擎无效")
 	}
 	if p.OtpCloudflareAccountID != nil && *p.OtpCloudflareAccountID != "" && !otpAccountID.MatchString(*p.OtpCloudflareAccountID) {
-		return apperr.New(apperr.CodeInvalidInput, "Cloudflare Account ID 应为 32 位十六进制字符")
+		return apperr.New(apperr.CodeInvalidInput, "Cloudflare 账号 ID 应为 32 位十六进制字符")
 	}
 	if p.OtpCloudflareEndpoint != nil {
 		_, err := NormalizeOtpEndpoint(*p.OtpCloudflareEndpoint)

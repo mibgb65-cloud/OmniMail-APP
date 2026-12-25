@@ -12,6 +12,7 @@ export type SettingsTabId =
   | "accounts"
   | "account-detail"
   | "sync"
+  | "reading"
   | "compose"
   | "rules"
   | "automation"
@@ -36,7 +37,8 @@ export interface AutoReplyConfig {
   repliedCount: number;
 }
 
-export type TranslationProvider = "bilibili" | "ai";
+export type TranslationProvider =
+  "bilibili" | "google" | "mymemory" | "libretranslate" | "ai";
 export type ProxyMode = "system" | "custom" | "off";
 export type ProxyProtocol = "http" | "socks5";
 export interface ProxySettings {
@@ -92,9 +94,11 @@ export interface AppSettings extends ProxySettings, OtpSettings {
   translationEnabled: boolean;
   translationProvider: TranslationProvider;
   translationEndpoint: string;
+  translationLibreEndpoint: string;
   translationTimeoutSec: number;
   aiAutoSummarizeOnOpen: boolean;
   aiRequireConfirmEachTime: boolean;
+  aiPersonalMemory: string;
   aiProvider: string;
   aiModel: string;
   aiBaseUrl?: string;
@@ -115,6 +119,8 @@ export interface AppSettings extends ProxySettings, OtpSettings {
   mcpPort: number;
   mcpPaused: boolean;
   agentActiveEngine: AgentEngineId;
+  agentEngineChosen?: boolean;
+  omniMemory?: boolean;
   agentDefaultCliEngine?: Exclude<AgentEngineId, "omni">;
   agentCredentialMode: AgentCredentialMode;
   agentKnowledgeDir: string;

@@ -63,6 +63,7 @@ func (m *Manager) LoadOlderMessages(
 	sess := m.sess
 	tm := m.tm
 	hooks := m.hooks
+	bus := m.bus
 	m.mu.Unlock()
 	if sess == nil {
 		return LoadOlderResult{}, apperr.New(apperr.CodeInternal, "当前工作空间尚未就绪")
@@ -73,7 +74,7 @@ func (m *Manager) LoadOlderMessages(
 	}
 	if _, hasDeadline := ctx.Deadline(); !hasDeadline {
 		var cancel context.CancelFunc
-		ctx, cancel = context.WithTimeout(ctx, 45*time.Second)
+		ctx, cancel = context.WithTimeout(ctx, 5*time.Minute)
 		defer cancel()
 	}
 	runCtx, stopWatch := context.WithCancel(ctx)
@@ -108,10 +109,15 @@ func (m *Manager) LoadOlderMessages(
 			if current.RemoteID != "" {
 				err = backfillJMAPFolder(runCtx, sess, hooks, current, remaining, step.merge)
 			} else {
-				err = backfillSingleMailboxIMAP(runCtx, sess, tm, hooks, current, remaining, step.merge)
+				download := newIMAPDownload(bus, current.AccountID, "older")
+				err = backfillSingleMailboxIMAP(runCtx, sess, tm, hooks, current, remaining, download, step.merge)
+				download.close()
 			}
 		}
 		unlock()
+		if step.queued {
+			emitBodyQueueProgress(bus, sess.DB, mb.AccountID)
+		}
 		totalFetched += step.created
 		remaining -= step.created
 		if err != nil && firstErr == nil {

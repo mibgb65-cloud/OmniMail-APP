@@ -28,6 +28,7 @@ type AgentTurnDeltaPayload struct {
 }
 
 type AgentToolTracePayload struct {
+	CallID     string `json:"callId,omitempty"`
 	ProfileID  string `json:"profileId"`
 	SessionID  string `json:"sessionId,omitempty"`
 	TurnID     string `json:"turnId,omitempty"`

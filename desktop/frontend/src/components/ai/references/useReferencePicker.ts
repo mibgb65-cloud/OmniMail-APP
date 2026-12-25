@@ -16,6 +16,7 @@ export function useReferencePicker(
 ) {
   const { agentStore, aiStore } = useApp();
   const references = agentStore?.references;
+  const omni = agentStore?.activeEngine === "omni";
   const [owner, setOwner] = useState(agentStore?.activeSessionId);
   const [mention, setMention] = useState<ReturnType<typeof activeMention>>();
   const [index, setIndex] = useState(0);
@@ -98,6 +99,20 @@ export function useReferencePicker(
   useEffect(() => {
     if (references?.focus && aiStore?.aiOpen) input.current?.focus();
   }, [input, references?.focus, aiStore?.aiOpen]);
+  const showSharing = omni && browse && !mention?.query;
+  const finish = () => {
+    close();
+    input.current?.focus({ preventScroll: true });
+  };
+  const onMenuKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (e.key === "Tab" && !e.shiftKey) {
+      const buttons = e.currentTarget.querySelectorAll(".omni-sharing button");
+      if (e.target !== buttons[buttons.length - 1]) return;
+    } else if (e.key !== "Escape") return;
+    e.preventDefault();
+    e.stopPropagation();
+    finish();
+  };
   const onKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
     if (!open) return false;
     if (e.shiftKey && e.key === "Enter") {
@@ -108,6 +123,14 @@ export function useReferencePicker(
     if (!["ArrowDown", "ArrowUp", "Enter", "Escape", "Tab"].includes(e.key))
       return false;
     if (e.key === "Tab") {
+      const first = document
+        .getElementById(listId + "-host")
+        ?.querySelector<HTMLButtonElement>(".omni-sharing button");
+      if (first && !e.shiftKey) {
+        e.preventDefault();
+        first.focus();
+        return true;
+      }
       close();
       return false;
     }
@@ -126,6 +149,10 @@ export function useReferencePicker(
   };
   return {
     references,
+    omni,
+    showSharing,
+    finish,
+    onMenuKeyDown,
     open,
     inspect,
     onKeyDown,

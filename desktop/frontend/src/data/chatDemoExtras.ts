@@ -99,7 +99,7 @@ export function buildDemoTopicsAndExtras(
       ? {
           title: "发起项目多人讨论",
           subjectHint: last?.normalizedTopic ?? "",
-          reasonText: `常与 ${others.map((o) => o.name).join("、")} 在同项目邮件协作`,
+          reasonText: `常与 ${others.map((o) => o.name).join("、")} 在同一项目的邮件中协作`,
           members: others.map((o) =>
             deriveDemoBadge(o.email, o.name, contacts, selfSet),
           ),

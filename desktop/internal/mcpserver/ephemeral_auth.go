@@ -51,7 +51,7 @@ func (m *Manager) authorizeEphemeralHTTPRequest(w http.ResponseWriter, r *http.R
 	sess, activeProfID, locked := m.profMgr.InspectActiveState()
 	if locked || sess == nil || sess.DB == nil {
 		m.clearEphemeralLeases()
-		writeHTTPError(w, http.StatusLocked, apperr.CodeMcpProfileLocked, "当前工作空间已处于 PIN 锁定态，已熔断智能体会话")
+		writeHTTPError(w, http.StatusLocked, apperr.CodeMcpProfileLocked, "当前工作空间已锁定，已暂停智能体会话")
 		return nil, false
 	}
 	if tokenProfID != "" && (activeProfID == "" || tokenProfID != activeProfID || tokenProfID != sess.Meta.ID) {
@@ -60,7 +60,7 @@ func (m *Manager) authorizeEphemeralHTTPRequest(w http.ResponseWriter, r *http.R
 	}
 	lease, ok := m.authenticateEphemeralToken(token)
 	if !ok || lease.ProfileID != sess.Meta.ID {
-		writeHTTPError(w, http.StatusUnauthorized, apperr.CodeMcpUnauthorized, "内置临时访问凭证已失效或已被吊销")
+		writeHTTPError(w, http.StatusUnauthorized, apperr.CodeMcpUnauthorized, "内置临时访问凭证已失效或已撤销")
 		return nil, false
 	}
 	sid := strings.TrimSpace(r.Header.Get(HeaderSessionID))

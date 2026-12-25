@@ -7,9 +7,9 @@
   display: flex;
   gap: 2px;
   padding: 2px;
-  border: 1px solid var(--border-ai);
+  flex-wrap: wrap;
   border-radius: var(--corner-8);
-  background: var(--bg-surface);
+  background: var(--segment-track);
 }
 
 .ai-draft-language .btn {
@@ -19,7 +19,8 @@
 }
 
 .ai-draft-language .btn[aria-pressed="true"] {
-  background: var(--bg-ai-subtle);
+  background: var(--segment-active);
+  box-shadow: var(--shadow-card);
   color: var(--brand-ai);
 }
 

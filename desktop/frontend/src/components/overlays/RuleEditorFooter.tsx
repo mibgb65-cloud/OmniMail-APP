@@ -53,6 +53,7 @@ interface RuleEditorFooterProps {
   onPreview: () => void;
   onCancel: () => void;
   onSave: () => void;
+  onLink?: () => void;
 }
 
 export function RuleEditorFooter({
@@ -64,6 +65,7 @@ export function RuleEditorFooter({
   onPreview,
   onCancel,
   onSave,
+  onLink,
 }: RuleEditorFooterProps) {
   const { t } = useI18n();
 
@@ -89,10 +91,18 @@ export function RuleEditorFooter({
           {t("overlays.ruleTestPreviewBtn")}
         </Button>
       </div>
-      <div className="row">
+      <div
+        className="row"
+        style={{ flexWrap: "wrap", justifyContent: "flex-end" }}
+      >
         <Button variant="secondary" disabled={busy} onClick={onCancel}>
           {t("common.cancel")}
         </Button>
+        {onLink && (
+          <Button variant="secondary" disabled={!canSave} onClick={onLink}>
+            {t("workflow.ruleSaveLink")}
+          </Button>
+        )}
         <Button disabled={!canSave} onClick={onSave}>
           {t("overlays.ruleSaveBtn")}
         </Button>

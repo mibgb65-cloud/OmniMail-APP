@@ -1,9 +1,18 @@
 import { useI18n } from "../../../i18n";
 import type { McpScope } from "../../../types/mcp";
-import { Icon } from "../../common/Icon";
 import { SwitchRow } from "../SwitchRow";
 import type { McpKeyFormState } from "./McpKeyModal";
 import { McpKeySection } from "./McpKeySection";
+import { scopeLabels, updateScope, workspaceScopes } from "./mcpPermissions";
+import {
+  catalogFor,
+  grantedTools,
+  groupTools,
+  type Access,
+} from "./catalog/permissions";
+import { usePermissionCatalog } from "./catalog/PermissionCatalog";
+import { EndpointList } from "./catalog/EndpointList";
+import { scopeTitle } from "./catalog/endpointText";
 import "./mcpPermissionFields.css";
 
 export function McpPermissionFields({
@@ -17,43 +26,23 @@ export function McpPermissionFields({
 }) {
   const { t } = useI18n();
   const isMcp = form.transport === "mcp";
-  const scopes: Array<[McpScope, string]> = [
-    ["read_meta", t("mcp.permMetadata")],
-    ["read_body", t("mcp.permBody")],
-  ];
-  if (isMcp) {
-    scopes.push(
-      ["read_folders", t("mcp.permFolders")],
-      ["read_attachments", t("mcp.permAttachments")],
-      ["write_draft", t("mcp.permDraft")],
-      ["send_mail", t("mcp.permSend")],
-      ["ui_control", t("mcp.permUiControl")],
-      ["propose_automation", t("codexUi.proposeAutomation")],
-      ["read_calendar", t("mcp.permReadCalendar")],
-      ["write_calendar", t("mcp.permWriteCalendar")],
-    );
-    if (form.allAccounts)
-      scopes.push(
-        ["read_contacts", t("mcp.permContacts")],
-        ["read_knowledge", t("mcp.permKnowledge")],
-        ["read_business", t("mcp.permBusiness")],
-      );
-  }
+  const catalog = usePermissionCatalog();
+  const access: Access = {
+    transport: form.transport,
+    scopes: form.scopes,
+    allAccounts: form.allAccounts,
+    sendPolicy: form.policy === "direct_controlled" ? form.policy : "approval",
+    hourlySendLimit: Number(form.hourlyLimit),
+  };
+  const tools = grantedTools(catalog, access);
+  const groups = groupTools(catalogFor(catalog, form.transport));
+  const scopes = (Object.keys(scopeLabels) as McpScope[]).filter((scope) => {
+    if (!isMcp) return scope === "read_meta" || scope === "read_body";
+    return form.allAccounts || !workspaceScopes.includes(scope);
+  });
   const toggleScope = (scope: McpScope, checked: boolean) => {
     onPatch({
-      scopes: checked
-        ? [
-            ...new Set([
-              ...form.scopes,
-              scope,
-              ...(scope === "read_attachments" ? ["read_body" as const] : []),
-            ]),
-          ]
-        : form.scopes.filter(
-            (item) =>
-              item !== scope &&
-              (scope !== "read_body" || item !== "read_attachments"),
-          ),
+      scopes: updateScope(form.scopes, scope, checked),
       ...(scope === "read_body" && !checked ? { allowOtp: false } : {}),
     });
   };
@@ -64,41 +53,66 @@ export function McpPermissionFields({
   return (
     <McpKeySection
       title={t("mcp.authModeLabel")}
-      description={t("mcp.permissionHelp")}
+      description={isMcp ? t("mcp.permissionHelp") : undefined}
       detail={
-        <span
-          className={`mcp-tag ${form.scopes.length ? "is-accent" : "is-neutral"}`}
-          aria-live="polite"
-        >
-          {t("mcp.permissionCount", { count: form.scopes.length })}
+        <span className="access-totals" aria-live="polite">
+          {t("access.scopeCount", { count: form.scopes.length })}
+          {catalog.length > 0 && (
+            <> · {t("access.toolCount", { count: tools.length })}</>
+          )}
         </span>
       }
     >
       <div className="mcp-perm-list">
-        {scopes.map(([scope, title]) => {
+        {scopes.map((scope) => {
           const enabled = form.scopes.includes(scope);
+          const group = groups.find((item) => item.scope === scope);
+          const heading =
+            scope === "send_mail" && form.policy !== "direct_controlled"
+              ? scopeLabels.send_mail
+              : scopeTitle(scope, form.transport, access);
           return (
             <div
               key={scope}
               className={`mcp-perm-item${enabled ? " is-enabled" : ""}`}
             >
               <SwitchRow
-                heading={title}
+                heading={t(heading)}
                 checked={enabled}
                 disabled={submitting}
                 onChange={(checked) => toggleScope(scope, checked)}
               />
+              {group && (
+                <details className="access-disclosure">
+                  <summary
+                    aria-label={[t(heading), t("access.details")].join(" · ")}
+                  >
+                    <code>{scope}</code>
+                  </summary>
+                  <EndpointList
+                    group={group}
+                    audience={form.transport}
+                    access={access}
+                  />
+                </details>
+              )}
             </div>
           );
         })}
       </div>
 
+      {isMcp && !form.allAccounts && (
+        <span className="text-xs text-muted">
+          {t("mcp.workspaceScopeHint")}
+        </span>
+      )}
       {(sendEnabled || otpOption) && (
         <div className="mcp-perm-extras">
           {keepDirect ? (
             <div className="mcp-perm-extra-card">
               <SwitchRow
                 heading={t("mcp.keepLegacyDirect")}
+                desc={t("access.directDetail", { limit: form.hourlyLimit })}
                 checked
                 disabled={submitting}
                 onChange={() => onPatch({ policy: "approval" })}
@@ -107,7 +121,6 @@ export function McpPermissionFields({
           ) : (
             sendEnabled && (
               <p className="mcp-perm-callout is-warn text-xs">
-                <Icon name="shield" size={14} />
                 <span>{t("mcp.sendRequiresApproval")}</span>
               </p>
             )

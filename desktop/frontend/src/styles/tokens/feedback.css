@@ -1,0 +1,68 @@
+:root,
+[data-theme="light"] {
+  --status-success: #166438;
+  --status-success-bg: #eaf8ef;
+  --status-warning: #874300;
+  --status-warning-bg: #fff4dc;
+  --status-danger: #a91c30;
+  --status-danger-bg: #fdecee;
+  --tooltip-bg: #182230;
+  --tooltip-ink: #f8fafc;
+  --tooltip-border: rgb(255 255 255 / 8%);
+  --tooltip-kbd-bg: #334155;
+  --tooltip-kbd-ink: #cbd5e1;
+  --tooltip-badge-bg: #203c60;
+  --tooltip-badge-ink: #bcd9ff;
+  --tag-gmail-bg: #faefef;
+  --tag-gmail-fg: #963342;
+  --tag-outlook-bg: #ebf2fc;
+  --tag-outlook-fg: #2255a5;
+  --tag-qq-bg: #eaf5f8;
+  --tag-qq-fg: #175677;
+  --tag-imap-bg: #f2f4f7;
+  --tag-imap-fg: #475464;
+  --tag-jmap-bg: #eaf5f8;
+  --tag-jmap-fg: #175677;
+  --tag-jmap-border: transparent;
+  --sse-live-ink: var(--status-success);
+  --sse-live-bg: var(--status-success-bg);
+  --sse-warn-ink: var(--status-warning);
+  --sse-warn-bg: var(--status-warning-bg);
+  --otp-code-ink: #312e81;
+  --otp-exp-bg: #f2f4f7;
+  --otp-exp-fg: #525d6c;
+}
+
+[data-theme="dark"] {
+  --status-success: #85dfab;
+  --status-success-bg: #142f26;
+  --status-warning: #ffcd82;
+  --status-warning-bg: #332818;
+  --status-danger: #ff939d;
+  --status-danger-bg: #301d26;
+  --tooltip-bg: #273346;
+  --tooltip-ink: #f8fafc;
+  --tooltip-border: rgb(255 255 255 / 16%);
+  --tooltip-kbd-bg: #152132;
+  --tooltip-kbd-ink: #d5deeb;
+  --tooltip-badge-bg: #1b2d4a;
+  --tooltip-badge-ink: #bcd9ff;
+  --tag-gmail-bg: #35242c;
+  --tag-gmail-fg: #ffb1b8;
+  --tag-outlook-bg: #203453;
+  --tag-outlook-fg: #aed2ff;
+  --tag-qq-bg: #183345;
+  --tag-qq-fg: #a0daf8;
+  --tag-imap-bg: #242f40;
+  --tag-imap-fg: #bbc8d9;
+  --tag-jmap-bg: #183345;
+  --tag-jmap-fg: #a0daf8;
+  --tag-jmap-border: transparent;
+  --sse-live-ink: var(--status-success);
+  --sse-live-bg: var(--status-success-bg);
+  --sse-warn-ink: var(--status-warning);
+  --sse-warn-bg: var(--status-warning-bg);
+  --otp-code-ink: #e0e7ff;
+  --otp-exp-bg: #242f40;
+  --otp-exp-fg: #a5b3c7;
+}

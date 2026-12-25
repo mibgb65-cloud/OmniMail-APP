@@ -103,6 +103,38 @@ test("TranslationPopover 初始聚焦、嵌套 Portal 防误关与双层 Esc 收
   assert.equal(hasOpenNestedSelect(closedPanel, openPortalDoc), true);
 });
 
+test("弹窗内宽菜单在右侧空间不足时与触发器右对齐，有空间时仍左对齐", () => {
+  const prevWindow = globalThis.window;
+  globalThis.window = { innerWidth: 1440, innerHeight: 900 };
+  try {
+    const modal = {
+      getBoundingClientRect: () => ({ left: 200, right: 1240, width: 1040 }),
+      querySelector: () => null,
+    };
+    const trigger = (left) => ({
+      getBoundingClientRect: () => ({
+        left,
+        right: left + 248,
+        width: 248,
+        top: 320,
+        bottom: 354,
+      }),
+      closest: (selector) => (selector === ".modal-card" ? modal : null),
+    });
+    for (const width of [260, 288, 290]) {
+      const menu = computePopoverGeometry(trigger(972), 150, width);
+      assert.equal(menu.width, width);
+      assert.equal(menu.left + menu.width, 1220);
+    }
+    assert.equal(computePopoverGeometry(trigger(600), 150, 288).left, 600);
+    const wide = computePopoverGeometry(trigger(972), 150, 1100);
+    assert.equal(wide.left, 200);
+    assert.equal(wide.width, 1040);
+  } finally {
+    globalThis.window = prevWindow;
+  }
+});
+
 test("computePopoverGeometry 在右侧与底部边界自动收敛并翻转，且层级高于气泡", () => {
   const prevWindow = globalThis.window;
   globalThis.window = { innerWidth: 420, innerHeight: 500 };
@@ -110,6 +142,7 @@ test("computePopoverGeometry 在右侧与底部边界自动收敛并翻转，且
     const rightBottomTrigger = {
       getBoundingClientRect: () => ({
         left: 310,
+        right: 406,
         top: 390,
         bottom: 420,
         width: 96,
@@ -119,9 +152,11 @@ test("computePopoverGeometry 在右侧与底部边界自动收敛并翻转，且
     const flipped = computePopoverGeometry(rightBottomTrigger, 220, 176);
     assert.equal(flipped.side, "top");
     assert.equal(flipped.width, 176);
-    assert.equal(flipped.left, 234);
+    assert.equal(flipped.left + flipped.width, 406);
     assert.equal(flipped.bottom, 116);
     assert.ok(flipped.maxHeight >= 120 && flipped.maxHeight <= 260);
+    globalThis.window.innerWidth = 410;
+    assert.equal(computePopoverGeometry(rightBottomTrigger, 220).left, 224);
 
     const shortViewportTrigger = {
       getBoundingClientRect: () => ({

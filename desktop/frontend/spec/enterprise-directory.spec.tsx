@@ -74,9 +74,6 @@ vi.mock("../src/state/AppContext", () => ({
 vi.mock("../src/services/enterpriseDirectory", () => ({
   enterpriseDirectory: api,
 }));
-vi.mock("../src/services/backendClient", () => ({
-  parseBackendError: () => ({ message: "error" }),
-}));
 let root: Root;
 function button(label: string) {
   const el = Array.from(document.querySelectorAll("button")).find(
@@ -113,17 +110,38 @@ afterEach(async () => {
   await act(async () => root.unmount());
   vi.unstubAllGlobals();
 });
-it("联网同步停用后仅读取缓存并提示，保留选人与写邮件", async () => {
-  api.load.mockResolvedValue({ members: [one], updatedAt: 1, revision: 1 });
+it("已有缓存的邮箱直接选人，不要求输入地址或管理员凭据", async () => {
+  api.load.mockResolvedValue({
+    members: [one],
+    updatedAt: Date.now(),
+    revision: 1,
+  });
   await act(async () => root.render(<EnterpriseDirectoryModal />));
   expect(api.load).toHaveBeenCalledWith("p", "b");
   expect(api.sync).not.toHaveBeenCalled();
-  expect(document.body.textContent).toContain("联网同步已停用");
+  expect(document.body.textContent).not.toContain("联网同步已停用");
+  expect(
+    document.querySelectorAll("input:not([type=search]):not([type=checkbox])"),
+  ).toHaveLength(0);
   expect(document.body.textContent).toContain("上次同步");
-  expect(document.querySelector('button[aria-label="刷新通讯录"]')).toBeNull();
-  expect(document.querySelector("input[type=password]")).toBeNull();
+  expect(button("刷新通讯录")).toBeTruthy();
   await click(one.name + " " + one.email);
   expect(button("写邮件").disabled).toBe(false);
+});
+it("过期名单打开时自动同步，手动刷新后移除失效的选择", async () => {
+  const cache = { members: [one], updatedAt: 1, revision: 1 };
+  api.load.mockResolvedValue(cache);
+  api.sync
+    .mockResolvedValueOnce(cache)
+    .mockResolvedValueOnce({ ...cache, members: [two], revision: 2 });
+  await act(async () => root.render(<EnterpriseDirectoryModal />));
+  expect(api.sync).toHaveBeenCalledWith("p", "b", false);
+  await click(one.name + " " + one.email);
+  expect(button("写邮件").disabled).toBe(false);
+  await click("刷新通讯录");
+  expect(api.sync).toHaveBeenLastCalledWith("p", "b", true);
+  expect(document.body.textContent).toContain(two.email);
+  expect(button("写邮件").disabled).toBe(true);
 });
 it("当前草稿抑制已选和拦截项，保留已有密送并维持身份", async () => {
   await act(async () =>
@@ -132,7 +150,7 @@ it("当前草稿抑制已选和拦截项，保留已有密送并维持身份", a
   expect(button("王明 one@example.test").disabled).toBe(true);
   expect(button("拦截 three@example.test").disabled).toBe(true);
   await click("全选");
-  await click("确定");
+  await click("添加");
   const apply = composeStore.setDraft.mock.calls[0][0];
   const prior = { ...composeStore.draft, subject: "未保存", body: "内容" };
   expect(apply(prior)).toEqual({

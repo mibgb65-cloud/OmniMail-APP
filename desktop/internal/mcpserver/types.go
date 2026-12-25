@@ -1,6 +1,7 @@
 package mcpserver
 
 const (
+	ScopeRunAutomation     = "run_automation"
 	ScopeProposeAutomation = "propose_automation"
 	ScopeReadMeta          = "read_meta"
 	ScopeReadAttachments   = "read_attachments"
@@ -14,6 +15,8 @@ const (
 	ScopeUIControl         = "ui_control"
 	ScopeReadCalendar      = "read_calendar"
 	ScopeWriteCalendar     = "write_calendar"
+	ScopeManageMail        = "manage_mail"
+	ScopeManageSettings    = "manage_settings"
 
 	TransportMCP = "mcp"
 	TransportAPI = "api"
@@ -128,6 +131,7 @@ type SendApprovalDTO struct {
 }
 
 type AuditLogDTO struct {
+	InternalAgent bool   `json:"internalAgent"`
 	ID            string `json:"id"`
 	ClientID      string `json:"clientId"`
 	ClientName    string `json:"clientName"`

@@ -36,7 +36,11 @@ func List(ctx context.Context, db *sql.DB) ([]Reminder, error) {
 	return out, rows.Err()
 }
 
-func Set(ctx context.Context, db *sql.DB, account, mailID string, days int, now time.Time) error {
+type reminderWriter interface {
+	ExecContext(context.Context, string, ...any) (sql.Result, error)
+}
+
+func Set(ctx context.Context, db reminderWriter, account, mailID string, days int, now time.Time) error {
 	if account == "" || mailID == "" || days < 0 || days > 365 {
 		return apperr.New(apperr.CodeInvalidInput, "请选择原信，并设置 1 至 365 天后的提醒")
 	}

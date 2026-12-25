@@ -7,7 +7,7 @@ import { parseBackendError } from "../services/errorParser.ts";
 import type { OAuthProxyOptions } from "../services/accountProxyApi.ts";
 import type { EmailAccount, ProviderId } from "../types/account.ts";
 import type { MuseStatus } from "../types/muse.ts";
-import type { OverlayModal, WorkspaceScreen } from "../types/ui.ts";
+import type { OverlayModal } from "../types/ui.ts";
 import type { WorkBuddyAccount } from "../types/workbuddy.ts";
 import {
   applyUntrustedCertToDraft,
@@ -25,8 +25,6 @@ export interface ConnectControllerDeps {
   triggerSyncAccount: (accountId: string) => void;
   getFailedFallbackText?: () => string;
   getOverlay?: () => OverlayModal;
-  getScreen?: () => WorkspaceScreen;
-  setScreen?: (next: WorkspaceScreen) => void;
   refreshProfilesAndAccounts?: () => Promise<unknown>;
   notifyOutlookReceiveOnly?: () => void;
   startOAuthFlow?: (

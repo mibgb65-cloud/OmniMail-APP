@@ -25,15 +25,12 @@
 }
 
 .list-mark-all-btn:focus-visible {
-  outline: 2px solid var(--brand-accent);
+  outline: 2px solid var(--focus-stroke);
   outline-offset: 2px;
 }
 
 .unread-dot {
-  transition:
-    opacity var(--dur-fast) var(--ease-standard),
-    width var(--dur-fast) var(--ease-standard),
-    margin-right var(--dur-fast) var(--ease-standard);
+  transition: opacity var(--dur-fast) var(--ease-standard);
 }
 
 .mail-card-sender,
@@ -45,8 +42,6 @@
 
 .mail-card.read .unread-dot {
   opacity: 0;
-  width: 0;
-  margin-right: -6px;
   pointer-events: none;
 }
 

@@ -22,10 +22,10 @@ const (
 var hiddenMailText = regexp.MustCompile(`(?i)(?:^|;)\s*(?:display\s*:\s*none|visibility\s*:\s*hidden)\b`)
 
 func safeSegmentRunes(provider string) int {
-	if provider == config.TranslationProviderFree {
-		return safeFreeSegmentRunes
+	if provider == config.TranslationProviderAI {
+		return safeAISegmentRunes
 	}
-	return safeAISegmentRunes
+	return safeFreeSegmentRunes
 }
 
 func mailTranslationSegments(markup, text string) ([]string, error) {
@@ -49,7 +49,7 @@ func mailTranslationSegments(markup, text string) ([]string, error) {
 	}
 	nodes, err := html.ParseFragment(strings.NewReader(markup), &html.Node{Type: html.ElementNode, Data: "div", DataAtom: atom.Div})
 	if err != nil {
-		return nil, apperr.New(apperr.CodeInvalidInput, "无法读取邮件正文排版")
+		return nil, apperr.New(apperr.CodeInvalidInput, "无法解析邮件正文格式")
 	}
 	var walk func(*html.Node)
 	walk = func(node *html.Node) {
@@ -88,9 +88,12 @@ func batchTranslationSegmentsForProvider(segments []string, provider string) ([]
 	if len(segments) > maxTranslationSegments {
 		return nil, translationSizeError()
 	}
-	maxSegments, preferredSize := 10, 2400
-	if provider == config.TranslationProviderFree {
-		maxSegments, preferredSize = 6, 1100
+	maxSegments, preferredSize := 6, 1100
+	switch provider {
+	case config.TranslationProviderAI:
+		maxSegments, preferredSize = 10, 2400
+	case config.TranslationProviderMyMemory:
+		maxSegments = 1
 	}
 	singleLimit := safeSegmentRunes(provider)
 	var batches [][]string
@@ -122,25 +125,28 @@ func batchTranslationSegmentsForProvider(segments []string, provider string) ([]
 	return batches, nil
 }
 
-func resolveWorkerCount(override int, provider string, batchCount int) int {
+func translationWorkerLimit(override int, provider string) int {
+	limit := 2
+	if provider == config.TranslationProviderAI || provider == config.TranslationProviderGoogle {
+		limit = 3
+	}
 	if override > 0 {
-		return override
+		limit = override
 	}
-	if batchCount < 4 {
-		return 1
-	}
-	if provider == config.TranslationProviderFree {
-		return 2
-	}
-	return 3
+	return limit
 }
 
-func buildOutboundBatches(in translationInput, batches [][]string) [][]string {
-	if !in.redact {
+func buildOutboundBatches(in translationInput, batches [][]string, engine translationEngine) [][]string {
+	if !in.redact && engine.provider == config.TranslationProviderAI && !engine.redactBeforeSplit {
 		return batches
 	}
+	segments := in.all
+	if in.redact {
+		segments = redactOTPInSegments(segments)
+	}
+	// 在长段拆分前完整脱敏，避免邮箱和号码跨分块泄露。
 	safe := make(map[string]string, len(in.all))
-	for i, s := range redactOTPInSegments(in.all) {
+	for i, s := range segments {
 		safe[in.all[i]] = RedactOutgoingPrompt(s)
 	}
 	out := make([][]string, len(batches))

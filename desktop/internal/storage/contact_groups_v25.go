@@ -61,6 +61,10 @@ func loadContactGroupRows(tx *sql.Tx) ([]contactGroupRow, error) {
 
 // normalizeContactGroups 合并存量大小写别名并保留历史超长分组；leading 仅用于首次迁移的预设。
 func normalizeContactGroups(tx *sql.Tx, leading, existing []string, rows []contactGroupRow) ([]string, error) {
+	// 部分预览库已安装阈值触发器，v25、v37 写回联系人时就会用到 v44 补齐的列。
+	if err := ensureAutomationDirtyColumn(tx); err != nil {
+		return nil, err
+	}
 	all := append(append([]string{}, leading...), existing...)
 	for _, rec := range rows {
 		if rec.valid {

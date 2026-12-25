@@ -35,14 +35,15 @@ func DefaultAppSettings() AppSettings {
 		TranslationEnabled:            true,
 		TranslationProvider:           TranslationProviderFree,
 		TranslationEndpoint:           DefaultTranslationEndpoint,
+		TranslationLibreEndpoint:      DefaultLibreEndpoint,
 		TranslationTimeoutSec:         DefaultTranslationTimeoutSec,
 		AiAutoSummarizeOnOpen:         false,
 		AiRequireConfirmEachTime:      true,
 		AiProvider:                    "openai",
 		AiModel:                       "gpt-4.1-mini",
 		AiBaseURL:                     "https://api.openai.com/v1",
-		AiApiKeyMasked:                "",
 		AiIncludeSenderAndAttachments: false,
+		OmniMemory:                    true,
 		AiIncludeChatHistory:          true,
 		BlockRemoteImages:             true,
 		PhishingCheckEnabled:          true,
@@ -127,20 +128,7 @@ func ApplySettingsPatch(cur AppSettings, p AppSettingsPatch) AppSettings {
 	if p.AiEnabled != nil {
 		out.AiEnabled = *p.AiEnabled
 	}
-	if p.TranslationEnabled != nil {
-		out.TranslationEnabled = *p.TranslationEnabled
-	}
-	if p.TranslationProvider != nil {
-		out.TranslationProvider = *p.TranslationProvider
-	}
-	if p.TranslationEndpoint != nil {
-		if endpoint, err := NormalizeTranslationEndpoint(*p.TranslationEndpoint); err == nil {
-			out.TranslationEndpoint = endpoint
-		}
-	}
-	if p.TranslationTimeoutSec != nil {
-		out.TranslationTimeoutSec = *p.TranslationTimeoutSec
-	}
+	applyTranslationPatch(&out, p)
 	if p.AiAutoSummarizeOnOpen != nil {
 		out.AiAutoSummarizeOnOpen = *p.AiAutoSummarizeOnOpen
 	}
@@ -192,6 +180,9 @@ func ApplySettingsPatch(cur AppSettings, p AppSettingsPatch) AppSettings {
 	}
 	if p.OAuthOutlookClientID != nil {
 		out.OAuthOutlookClientID = *p.OAuthOutlookClientID
+	}
+	if omniScopeChanged(cur, out) {
+		out.OmniRevision++
 	}
 	return out
 }

@@ -1,4 +1,4 @@
-/* 09 · 添加邮箱 · 统一双栏选型（980×760 零跳动转场 + 左栏 228px 分类导航） */
+/* 添加邮箱 · 目录侧栏与接入页面转场 */
 .pcm-stage-slot {
   flex: 1;
   min-height: 0;
@@ -38,29 +38,18 @@
   }
 }
 
-.connect-suite-stage .pcm-header,
 .connect-suite-stage .pcm-stage-slot {
   animation: omni-pcm-stage-fwd 160ms ease-out both;
 }
 
-.connect-suite-stage[data-dir="back"] .pcm-header,
 .connect-suite-stage[data-dir="back"] .pcm-stage-slot {
   animation: omni-pcm-stage-back 160ms ease-out both;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .connect-suite-stage .pcm-header,
   .connect-suite-stage .pcm-stage-slot {
     animation: none !important;
   }
-}
-
-.aam-btn-close {
-  height: 38px;
-  padding: 0 15px;
-  border-radius: var(--corner-9);
-  font-size: 13px;
-  font-weight: 600;
 }
 
 .aam-layout {
@@ -76,15 +65,13 @@
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  gap: 14px;
-  padding: 16px;
-  background: var(--pcm-surf);
+  gap: 24px;
+  padding: 22px 14px 18px;
+  background: var(--pcm-rail-bg);
   border-right: 1px solid var(--pcm-div);
   min-width: 0;
 }
 
-.aam-sidebar-top,
 .aam-sidebar-bottom,
 .aam-side-group {
   display: flex;
@@ -92,12 +79,20 @@
   gap: 8px;
 }
 
-.aam-sidebar-top {
-  gap: 14px;
+.aam-sidebar-bottom {
+  margin-top: auto;
+}
+
+.aam-sidebar-title {
+  margin: 0 10px;
+  font-size: 16px;
+  font-weight: 650;
+  line-height: 1.4;
+  color: var(--text-ink);
 }
 
 .aam-side-heading {
-  padding: 0 4px;
+  padding: 0 10px;
   font-size: 11.5px;
   font-weight: 600;
   color: var(--text-muted);
@@ -111,10 +106,10 @@
 
 .aam-nav-item {
   width: 100%;
-  height: 36px;
+  height: 34px;
   padding: 0 10px;
-  border-radius: var(--corner-9);
-  border: 1px solid transparent;
+  border-radius: var(--radius-nav);
+  border: 0;
   background: transparent;
   color: var(--text-body);
   font-size: 13px;
@@ -126,65 +121,60 @@
   text-align: left;
   transition:
     background var(--dur-fast) var(--ease-standard),
-    border-color var(--dur-fast) var(--ease-standard),
     color var(--dur-fast) var(--ease-standard);
 }
 
 .aam-nav-item:hover {
-  background: var(--pcm-card-bg);
-  border-color: var(--pcm-div);
+  background: var(--shell-hover);
   color: var(--text-ink);
 }
 
 .aam-nav-item.is-active {
-  background: var(--pcm-info-bg);
-  border-color: var(--pcm-info-bd);
-  color: var(--pcm-info-fg);
+  background: var(--nav-active-bg);
+  color: var(--nav-active-fg);
   font-weight: 600;
 }
-
+.aam-nav-item.is-active:focus-visible {
+  outline-color: var(--focus-stroke);
+  outline-offset: -3px;
+}
 .aam-nav-count {
-  min-width: 22px;
-  height: 20px;
-  padding: 0 6px;
-  border-radius: 999px;
-  background: var(--pcm-card-bg);
-  border: 1px solid var(--pcm-div);
   font-size: 11px;
-  font-weight: 600;
-  color: var(--text-secondary);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+  font-variant-numeric: tabular-nums;
+  color: inherit;
   flex-shrink: 0;
 }
 
-.aam-nav-item.is-active .aam-nav-count {
-  background: var(--pcm-card-bg);
-  border-color: var(--pcm-info-bd);
-  color: var(--pcm-info-fg);
-}
-
-.aam-side-divider {
-  height: 1px;
-  background: var(--pcm-div);
-}
-
-.aam-mode-tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.aam-mode-tag {
-  display: inline-flex;
-  align-items: center;
-  height: 22px;
-  padding: 0 8px;
-  border-radius: var(--corner-6);
-  background: var(--pcm-card-bg);
-  border: 1px solid var(--pcm-div);
-  font-size: 11px;
-  font-weight: 500;
-  color: var(--text-secondary);
+@media (max-width: 759px) {
+  .aam-layout {
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .aam-sidebar {
+    padding: 10px 18px 12px;
+    border: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px;
+    max-height: 38vh;
+  }
+  .aam-sidebar-title {
+    margin: 0;
+  }
+  .aam-side-group {
+    grid-area: 2 / 1 / 3 / -1;
+  }
+  .aam-side-heading,
+  .aam-manual-quick-sub,
+  .aam-vault-footnote {
+    display: none;
+  }
+  .aam-nav-list {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+  .aam-nav-item {
+    width: auto;
+  }
 }

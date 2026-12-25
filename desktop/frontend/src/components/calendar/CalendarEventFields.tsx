@@ -5,19 +5,24 @@ import type { ComposeCalendarInput } from "../../../bindings/omnimail/internal/m
 import { useI18n } from "../../i18n";
 import { Icon } from "../common/Icon";
 import { FadeTextarea } from "../common/scroll-fade/FadeTextarea";
-import { CalendarScheduleBox } from "./CalendarScheduleBox";
+import {
+  CalendarScheduleBox,
+  type ScheduleHeader,
+} from "./CalendarScheduleBox";
 import { detectMeetingPlatform } from "./meetingPlatformDetect";
 
 export function CalendarEventFields({
   event,
   onChange,
   showTitle = true,
+  scheduleHeader,
   autoFocusTitle = false,
   onSubmitTitle,
 }: {
   event: ComposeCalendarInput;
   onChange: (next: ComposeCalendarInput) => void;
   showTitle?: boolean;
+  scheduleHeader?: ScheduleHeader;
   autoFocusTitle?: boolean;
   onSubmitTitle?: () => void;
 }) {
@@ -63,7 +68,11 @@ export function CalendarEventFields({
         </Label>
       )}
 
-      <CalendarScheduleBox event={event} onChange={onChange} />
+      <CalendarScheduleBox
+        event={event}
+        onChange={onChange}
+        header={scheduleHeader}
+      />
 
       <Label>
         <span className="cal-field-label">{t("calendar.location")}</span>

@@ -45,3 +45,25 @@ func TestTranslationSettingsValidation(t *testing.T) {
 		t.Fatal("不应接受未知提供商或超出范围的超时")
 	}
 }
+
+func TestTranslationChannelPersistence(t *testing.T) {
+	dir := t.TempDir()
+	libre := "http://localhost:7654/translate"
+	for _, provider := range []string{"google", "mymemory", "libretranslate", "ai", "bilibili"} {
+		patch := AppSettingsPatch{TranslationProvider: &provider, TranslationLibreEndpoint: &libre}
+		if err := ValidateTranslationSettingsPatch(patch); err != nil {
+			t.Fatal(err)
+		}
+		if err := SaveProfileSettings(dir, ApplySettingsPatch(LoadProfileSettings(dir), patch)); err != nil {
+			t.Fatal(err)
+		}
+		saved := LoadProfileSettings(dir)
+		if saved.TranslationProvider != provider || !saved.TranslationEnabled || saved.TranslationLibreEndpoint != libre || saved.TranslationEndpoint != DefaultTranslationEndpoint {
+			t.Fatalf("切换至 %s 后渠道或端点有误", provider)
+		}
+	}
+	bad := "http://user:pass@localhost:7654/translate"
+	if ValidateTranslationSettingsPatch(AppSettingsPatch{TranslationLibreEndpoint: &bad}) == nil {
+		t.Fatal("拒绝带有账户信息的地址")
+	}
+}

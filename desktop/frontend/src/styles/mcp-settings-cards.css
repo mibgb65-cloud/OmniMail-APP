@@ -1,15 +1,13 @@
-/* MCP 授权客户端密钥列表与一次性片段样式（V2 单胶囊收敛风格） */
+/* 接入权限和一次性密钥 */
 .mcp-mono-pill {
-  padding: 2px 8px;
-  border-radius: var(--radius-pill);
-  background: var(--bg-subtle);
+  font-family: var(--font-mono);
   color: var(--text-secondary);
   font-size: 11px;
   font-weight: 500;
 }
 .mcp-empty-box {
   padding-top: var(--settings-gap);
-  border-top: 1px solid var(--border-default);
+  border-top: 1px solid var(--border-hairline);
   color: var(--text-secondary);
   font-size: var(--ui-text-sm);
 }
@@ -22,11 +20,11 @@
 .mcp-client-row {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
   padding-top: var(--settings-gap);
-  border-top: 1px solid var(--border-default);
+  border-top: 1px solid var(--border-hairline);
 }
 .mcp-client-meta {
   display: flex;
@@ -47,10 +45,6 @@
   color: var(--text-ink);
 }
 .mcp-token-prefix {
-  padding: 1px 7px;
-  border-radius: var(--corner-5);
-  background: var(--bg-subtle);
-  border: 1px solid var(--border-default);
   color: var(--text-secondary);
   font-family: var(--font-mono);
   font-size: 11.5px;
@@ -79,7 +73,7 @@
   color: var(--status-success);
 }
 .mcp-tag.is-neutral {
-  background: var(--bg-subtle);
+  padding-inline: 0;
   color: var(--text-secondary);
 }
 .mcp-client-actions {
@@ -88,7 +82,8 @@
   max-width: 100%;
   align-items: center;
   gap: 6px;
-  flex-shrink: 0;
+  justify-content: flex-end;
+  margin-inline-start: auto;
 }
 .mcp-row-btn,
 .mcp-snippet-tab {
@@ -125,10 +120,25 @@
   color: var(--status-danger);
   font-weight: 600;
 }
+.mcp-snippet-tabs {
+  gap: 2px;
+  padding: 3px;
+  background: var(--segment-track);
+  border-radius: var(--radius-control);
+  align-self: flex-start;
+}
+.mcp-snippet-tab {
+  background: transparent;
+  border: 0;
+}
+.mcp-snippet-tab:hover {
+  color: var(--text-ink);
+}
 .mcp-snippet-tab.is-active {
-  background: var(--brand-primary);
-  border-color: var(--brand-primary);
-  color: var(--brand-primary-ink);
+  background: var(--segment-active);
+  color: var(--text-ink);
+  font-weight: 600;
+  box-shadow: var(--shadow-card);
 }
 .mcp-snippet-stage {
   display: flex;
@@ -156,18 +166,16 @@
   margin: 0;
   padding: 12px 14px;
   border-radius: var(--corner-10);
-  background: #141e2e;
-  border: 1px solid #232b3a;
-  color: #e2e8f0;
+  background: var(--bg-surface);
+  color: var(--text-ink);
+  user-select: text;
   font-family: var(--font-mono);
   font-size: 11px;
   line-height: 1.55;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
-[data-theme="dark"] .mcp-code-block {
-  background: var(--bg-canvas);
-}
+
 .mcp-code-comment {
-  color: #94a3b8;
+  color: var(--text-secondary);
 }

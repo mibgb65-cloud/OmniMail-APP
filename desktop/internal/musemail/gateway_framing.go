@@ -23,15 +23,15 @@ func (s *noiseGatewaySession) readNextServiceFrameLocked(ctx context.Context, st
 			return serviceFrameMsg{}, classifyStageNetErr(stage, err)
 		}
 		if typ != websocket.MessageBinary || len(ct) > maxSingleWSFrameBytes {
-			return serviceFrameMsg{}, errStageGatewayFailed(stage, "网关分帧格式或大小超出安全上限")
+			return serviceFrameMsg{}, errStageGatewayFailed(stage, "Muse 邮件服务返回的数据格式或大小超出限制")
 		}
 		pt, err := s.recvCS.Decrypt(nil, nil, ct)
 		if err != nil {
-			return serviceFrameMsg{}, errStageGatewayFailed(stage, "网关加密帧解密校验失败")
+			return serviceFrameMsg{}, errStageGatewayFailed(stage, "Muse 邮件服务加密数据校验失败")
 		}
 		ntf, err := decodeTransportFrame(pt)
 		if err != nil {
-			return serviceFrameMsg{}, errStageGatewayFailed(stage, "网关传输层分帧解析失败")
+			return serviceFrameMsg{}, errStageGatewayFailed(stage, "Muse 邮件服务传输数据解析失败")
 		}
 		joined, ready, err := s.reassembleTransportLocked(stage, ntf)
 		if err != nil {
@@ -42,11 +42,11 @@ func (s *noiseGatewaySession) readNextServiceFrameLocked(ctx context.Context, st
 		}
 		srPayload, err := decodeServiceResponsePayload(joined)
 		if err != nil {
-			return serviceFrameMsg{}, errStageGatewayFailed(stage, "网关服务响应包解析失败")
+			return serviceFrameMsg{}, errStageGatewayFailed(stage, "Muse 邮件服务响应解析失败")
 		}
 		sf, err := decodeServiceFrame(srPayload)
 		if err != nil {
-			return serviceFrameMsg{}, errStageGatewayFailed(stage, "网关业务流帧解析失败")
+			return serviceFrameMsg{}, errStageGatewayFailed(stage, "Muse 邮件服务数据解析失败")
 		}
 		return sf, nil
 	}
@@ -58,7 +58,7 @@ func (s *noiseGatewaySession) reassembleTransportLocked(stage string, ntf transp
 		total = 1
 	}
 	if total > maxChunksPerGroup || ntf.ChunkIndex >= total || len(ntf.Payload) > maxSingleWSFrameBytes {
-		return nil, false, errStageGatewayFailed(stage, "网关分片索引或总数超出安全上限")
+		return nil, false, errStageGatewayFailed(stage, "Muse 邮件服务返回的数据超出限制")
 	}
 	if total == 1 {
 		return ntf.Payload, true, nil
@@ -66,19 +66,19 @@ func (s *noiseGatewaySession) reassembleTransportLocked(stage string, ntf transp
 	acc, exists := s.chunks[ntf.ChunkID]
 	if !exists {
 		if len(s.chunks) >= maxIncompleteGroups {
-			return nil, false, errStageGatewayFailed(stage, "网关并发未完成分片组超出安全上限")
+			return nil, false, errStageGatewayFailed(stage, "Muse 邮件服务并发数据过多")
 		}
 		acc = &chunkAccumulator{total: total, parts: make(map[uint32][]byte, int(total))}
 		s.chunks[ntf.ChunkID] = acc
 	} else if acc.total != total {
-		return nil, false, errStageGatewayFailed(stage, "网关分片组总数不一致")
+		return nil, false, errStageGatewayFailed(stage, "Muse 邮件服务返回的数据不完整")
 	}
 	if old, dup := acc.parts[ntf.ChunkIndex]; dup {
 		acc.bytes -= len(old)
 	}
 	if acc.bytes+len(ntf.Payload) > maxEnvelopeBytes {
 		delete(s.chunks, ntf.ChunkID)
-		return nil, false, errStageGatewayFailed(stage, "网关分片聚合大小超出安全上限")
+		return nil, false, errStageGatewayFailed(stage, "Muse 邮件服务返回的数据超出限制")
 	}
 	acc.parts[ntf.ChunkIndex] = ntf.Payload
 	acc.bytes += len(ntf.Payload)
@@ -90,7 +90,7 @@ func (s *noiseGatewaySession) reassembleTransportLocked(stage string, ntf transp
 	for idx := uint32(0); idx < total; idx++ {
 		part, ok := acc.parts[idx]
 		if !ok {
-			return nil, false, errStageGatewayFailed(stage, "网关分片组缺失分片")
+			return nil, false, errStageGatewayFailed(stage, "Muse 邮件服务返回的数据不完整")
 		}
 		out = append(out, part...)
 	}
@@ -102,7 +102,7 @@ func appendBounded(stage string, buf *bytes.Buffer, chunk []byte) error {
 		return nil
 	}
 	if buf.Len()+len(chunk) > maxCumulativeBodySize {
-		return errStageGatewayFailed(stage, "Muse 邮件响应数据超出安全上限")
+		return errStageGatewayFailed(stage, "Muse 邮件服务响应数据超出上限")
 	}
 	_, _ = buf.Write(chunk)
 	return nil

@@ -103,12 +103,12 @@ func fetchSessionVMID(ctx context.Context, client *http.Client, baseURL, cookieH
 	vmID := strings.TrimSpace(payload.VMID)
 	if vmID == "" {
 		if payload.Status == "unavailable" {
-			return "", errStageGatewayFailed(stageSession, "Muse 个人实例正在唤醒或暂不可用，请稍后重试")
+			return "", errStageGatewayFailed(stageSession, "Muse 邮件服务正在启动或暂不可用，请稍后重试")
 		}
 		return "", errStageAuthExpired(stageSession, 0)
 	}
 	if !validVMIDPattern.MatchString(vmID) {
-		return "", errStageGatewayFailed(stageSession, "网关实例标识格式异常")
+		return "", errStageGatewayFailed(stageSession, "Muse 邮件服务返回的连接信息异常")
 	}
 	return vmID, nil
 }
@@ -165,13 +165,13 @@ func fetchHatchToken(ctx context.Context, client *http.Client, baseURL, cookieHe
 		return "", errStageAuthExpired(stageHatchToken, resp.StatusCode)
 	}
 	if resp.StatusCode != http.StatusOK {
-		return "", errStageGatewayFailed(stageHatchToken, fmt.Sprintf("获取 Muse 网关握手令牌失败（HTTP %d）", resp.StatusCode))
+		return "", errStageGatewayFailed(stageHatchToken, fmt.Sprintf("获取 Muse 邮件服务连接令牌失败（HTTP %d）", resp.StatusCode))
 	}
 	var payload struct {
 		Token string `json:"token"`
 	}
 	if err := json.Unmarshal(raw, &payload); err != nil || strings.TrimSpace(payload.Token) == "" {
-		return "", errStageGatewayFailed(stageHatchToken, "Muse 网关握手令牌为空")
+		return "", errStageGatewayFailed(stageHatchToken, "Muse 邮件服务返回的连接令牌为空")
 	}
 	return strings.TrimSpace(payload.Token), nil
 }

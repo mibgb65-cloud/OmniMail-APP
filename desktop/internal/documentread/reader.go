@@ -3,7 +3,6 @@ package documentread
 import (
 	"context"
 	"errors"
-	"fmt"
 	"io"
 	"path/filepath"
 	"strings"
@@ -24,7 +23,7 @@ type Page struct {
 	Warning    string `json:"warning,omitempty"`
 }
 
-var ErrUnsupported = errors.New("该格式需要使用原文件读取工具")
+var ErrUnsupported = errors.New("该格式请直接读取原文件")
 var errPageFull = errors.New("已读取当前页")
 
 func Supported(name string) bool {
@@ -35,7 +34,12 @@ func Supported(name string) bool {
 	return false
 }
 
-func Read(ctx context.Context, name string, source io.ReaderAt, size int64, req PageRequest) (page Page, err error) {
+func Read(ctx context.Context, name string, source io.ReaderAt, size int64, req PageRequest) (Page, error) {
+	return ReadProjected(ctx, name, source, size, req, nil)
+}
+
+// ReadProjected 在完整提取文本后脱敏，偏移量以模型可见的字符计算。普通读取仍可在读满一页后停止。
+func ReadProjected(ctx context.Context, name string, source io.ReaderAt, size int64, req PageRequest, project func(string) string) (page Page, err error) {
 	defer func() {
 		if recover() != nil {
 			err = errors.New("资料结构损坏，无法解析内容")
@@ -45,12 +49,16 @@ func Read(ctx context.Context, name string, source io.ReaderAt, size int64, req 
 		return page, errors.New("资料大小无效")
 	}
 	if req.Offset < 0 || req.Limit < 0 || req.Limit > 32000 {
-		return page, errors.New("读取偏移和长度无效，单次最多 32000 字符")
+		return page, errors.New("读取位置或长度无效，单次最多 32000 个字符")
 	}
 	if req.Limit == 0 {
 		req.Limit = 16000
 	}
 	sink := &textPage{ctx: ctx, offset: req.Offset, limit: req.Limit}
+	if project != nil {
+		// 限制压缩文档最多展开的字符数，避免在不完整的文本边界上执行脱敏。
+		sink.offset, sink.limit = 0, 32<<20
+	}
 	source = contextReaderAt{ctx, source}
 	ext := detectedExtension(name, source, size)
 	switch ext {
@@ -73,17 +81,31 @@ func Read(ctx context.Context, name string, source io.ReaderAt, size int64, req 
 		err = readText(io.NewSectionReader(source, 0, size), ext, sink)
 	}
 	if err != nil && !errors.Is(err, errPageFull) {
-		return page, fmt.Errorf("读取资料失败: %w", err)
+		if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
+			return page, err
+		}
+		return page, errors.New("无法解析资料，请确认文件未损坏且未加密")
 	}
-	page = Page{Format: strings.TrimPrefix(ext, "."), Text: sink.text.String(), Offset: req.Offset, HasMore: errors.Is(err, errPageFull)}
-	if page.HasMore {
-		page.NextOffset = req.Offset + sink.written
-	}
-	if !page.HasMore && sink.seen < req.Offset {
-		return Page{}, errors.New("读取偏移超出资料内容")
+	if project != nil {
+		if errors.Is(err, errPageFull) {
+			return page, errors.New("资料展开后过长，无法完整脱敏")
+		}
+		page, err = TextPage(ctx, project(sink.text.String()), req)
+		if err != nil {
+			return page, err
+		}
+		page.Format = strings.TrimPrefix(ext, ".")
+	} else {
+		page = Page{Format: strings.TrimPrefix(ext, "."), Text: sink.text.String(), Offset: req.Offset, HasMore: errors.Is(err, errPageFull)}
+		if page.HasMore {
+			page.NextOffset = req.Offset + sink.written
+		}
+		if !page.HasMore && sink.seen < req.Offset {
+			return Page{}, errors.New("读取位置超出资料内容")
+		}
 	}
 	if page.Text == "" && req.Offset == 0 {
-		page.Warning = "文件没有可提取的文字，可能为扫描件或仅包含图片，可继续使用原文件读取工具。"
+		page.Warning = "文件没有可提取的文字，可能为扫描件或仅包含图片，可直接读取原文件。"
 	}
 	return page, nil
 }
@@ -126,7 +148,7 @@ func (p *textPage) append(s string) error {
 // 邮件正文已由平台解码，避免正文开头的文件标识触发二次格式检测。
 func TextPage(ctx context.Context, body string, req PageRequest) (Page, error) {
 	if req.Offset < 0 || req.Limit < 0 || req.Limit > 32000 {
-		return Page{}, errors.New("正文偏移或长度无效")
+		return Page{}, errors.New("正文读取位置或长度无效")
 	}
 	if req.Limit == 0 {
 		req.Limit = 16000
@@ -137,7 +159,7 @@ func TextPage(ctx context.Context, body string, req PageRequest) (Page, error) {
 		return Page{}, err
 	}
 	if sink.seen < req.Offset {
-		return Page{}, errors.New("读取偏移超出正文内容")
+		return Page{}, errors.New("读取位置超出正文内容")
 	}
 	out := Page{Text: sink.text.String(), Offset: req.Offset, HasMore: errors.Is(err, errPageFull)}
 	if out.HasMore {

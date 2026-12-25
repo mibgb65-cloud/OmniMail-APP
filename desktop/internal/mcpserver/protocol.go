@@ -161,6 +161,7 @@ func (m *Manager) dispatchRPC(w http.ResponseWriter, gctx *GuardContext, req jso
 			"protocolVersion": ver,
 			"capabilities":    map[string]any{"tools": map[string]any{"listChanged": false}},
 			"serverInfo":      map[string]any{"name": "omnimail-local-mcp", "version": "1.0.0"},
+			"instructions":    buildServerInstructions(gctx.Client, m.visibleTools(gctx.Client)),
 		}}, true
 	case "ping":
 		return jsonRPCResponse{JSONRPC: "2.0", ID: req.ID, Result: map[string]any{}}, true
@@ -173,7 +174,7 @@ func (m *Manager) dispatchRPC(w http.ResponseWriter, gctx *GuardContext, req jso
 		}
 		return jsonRPCResponse{JSONRPC: "2.0", ID: req.ID, Result: m.executeToolCall(gctx, p.Name, p.Arguments)}, true
 	default:
-		return jsonRPCResponse{JSONRPC: "2.0", ID: req.ID, Error: &jsonRPCError{Code: -32601, Message: "不支持的方法: " + req.Method}}, true
+		return jsonRPCResponse{JSONRPC: "2.0", ID: req.ID, Error: &jsonRPCError{Code: -32601, Message: "不支持的方法：" + req.Method}}, true
 	}
 }
 

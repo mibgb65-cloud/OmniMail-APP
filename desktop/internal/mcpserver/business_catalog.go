@@ -26,7 +26,7 @@ func peopleBusinessSources() []businessSource {
    r.groups_json AS groupsJson,r.is_vip AS vip,r.is_blocked AS blocked,r.mail_count AS mailCount,r.last_contact_at AS lastContactAt,
    (SELECT json_group_array(email) FROM contact_aliases WHERE contact_id=r.id) AS alternateEmailsJson`},
 		{Name: "contact_groups", Description: "全部联系人分组", From: "contact_groups r", ID: "r.name", Search: "r.name", Fields: "r.name"},
-		{Name: "contact_aliases", Description: "联系人主地址与备用邮箱对应关系", From: "contact_aliases r", ID: "r.email", Search: "r.email", Fields: "r.email,r.contact_id AS contactId"},
+		{Name: "contact_aliases", Description: "联系人主邮箱与备用邮箱对应关系", From: "contact_aliases r", ID: "r.email", Search: "r.email", Fields: "r.email,r.contact_id AS contactId"},
 		{Name: "blacklist", Description: "发件人及域名黑名单和拦截统计", From: "blacklist_entries r", ID: "r.id", Search: "r.target||' '||r.reason", Fields: "r.id,r.target,r.kind,r.reason,r.blocked_count AS blockedCount,r.added_at AS addedAt"},
 		{Name: "labels", Description: "全部邮件标签及颜色", From: "labels r", ID: "r.id", Search: "r.name", Fields: "r.id,r.name,r.color"},
 	}

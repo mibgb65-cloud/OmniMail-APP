@@ -19,19 +19,28 @@
 
 .otp-floating-card {
   position: fixed;
-  inset: auto 20px 22px auto;
+  right: var(--dock-right, var(--dock-edge));
+  bottom: max(22px, var(--dock-bottom, var(--workspace-dock-inset)));
   z-index: 151;
   width: min(340px, calc(100vw - 40px));
   padding: 14px;
   display: grid;
   gap: 10px;
-  border: 1px solid var(--border-ai);
-  border-radius: var(--corner-14);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-popover);
   background: var(--bg-card);
   box-shadow: var(--shadow-toast);
   animation: otp-slide 220ms cubic-bezier(0.05, 0.7, 0.1, 1) both;
 }
 
+/* 浮窗占用右下角时，为验证码留出独立位置。 */
+.app-boot-stage:has(
+    > :is(.connect-sync-dock, .mcp-approval-dock),
+    .route-main-stage .mail-question:not([hidden])
+  )
+  > .otp-floating-card {
+  inset: var(--dock-top-safe) auto auto var(--dock-edge);
+}
 .otp-floating-card[data-closing="true"] {
   animation-name: otp-slide-out;
   pointer-events: none;
@@ -81,7 +90,7 @@
   padding: 3px 6px;
   border-radius: var(--corner-8);
   width: fit-content;
-  background: var(--bg-ai-surface);
+  background: var(--bg-surface);
 }
 
 .otp-list[data-expired="true"] {
@@ -110,8 +119,8 @@
 .otp-reader-banner {
   margin: 10px 0;
   padding: 8px 12px;
-  background: var(--bg-ai-surface);
-  border: 1px solid var(--border-ai);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
   border-radius: var(--corner-9);
 }
 

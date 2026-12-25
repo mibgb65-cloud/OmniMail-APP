@@ -1,3 +1,4 @@
+import { useId } from "react";
 import { Input } from "../ui/input";
 import { Label } from "../ui/label";
 import { useI18n } from "../../i18n";
@@ -38,6 +39,7 @@ export function ManualImapFields({
   onEmailBlur: (email: string) => void;
 }) {
   const { t } = useI18n();
+  const emailInputId = useId();
   const securityOptions = [
     {
       value: "SSL/TLS",
@@ -56,7 +58,7 @@ export function ManualImapFields({
     <>
       <div className="pcm-field">
         <div className="pcm-label-row">
-          <Label className="pcm-label">
+          <Label htmlFor={emailInputId} className="pcm-label">
             {t("onboarding.emailAddressLabel")}
           </Label>
           {detectedMxHost && detectedProviderLabel && (
@@ -68,20 +70,13 @@ export function ManualImapFields({
         </div>
         <Input
           type="email"
-
+          id={emailInputId}
           value={val.email}
           onChange={(e) => onChange({ email: e.target.value })}
           onBlur={(e) => onEmailBlur(e.target.value)}
           placeholder={t("onboarding.fullEmailPlaceholder")}
         />
       </div>
-
-      <AccountDisplayNameField
-        provider={effectiveProvider}
-        email={val.email}
-        value={val.displayName}
-        onChange={onDisplayNameChange}
-      />
 
       <div className="pcm-field">
         <Label className="pcm-label">{t("onboarding.appPwdLabel")}</Label>
@@ -93,6 +88,13 @@ export function ManualImapFields({
           ariaLabel={t("onboarding.appPwdAria")}
         />
       </div>
+
+      <AccountDisplayNameField
+        provider={effectiveProvider}
+        email={val.email}
+        value={val.displayName}
+        onChange={onDisplayNameChange}
+      />
 
       <div className="pcm-server-panel">
         <div className="pcm-field">

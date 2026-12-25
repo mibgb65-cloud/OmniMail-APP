@@ -16,6 +16,7 @@ const CONDITION_FIELD_KEYS: Array<readonly [string, TranslationKey]> = [
 ];
 
 const ACTION_TYPE_KEYS: Array<readonly [string, TranslationKey]> = [
+  ["record", "workflow.ruleRecord"],
   ["move", "folders.move"],
   ["archive", "overlays.ruleActArchive"],
   ["add_label", "overlays.ruleActAddLabel"],

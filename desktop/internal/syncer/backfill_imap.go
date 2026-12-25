@@ -21,7 +21,7 @@ type backfillMailboxRow struct {
 }
 
 func backfillSingleMailboxIMAP(ctx context.Context, sess *profilemgr.Session, tm *oauth.TokenManager,
-	hooks PipelineHooks, mb backfillMailboxRow, limit int, report func(backfillStep)) error {
+	hooks PipelineHooks, mb backfillMailboxRow, limit int, download *imapDownload, report func(backfillStep)) error {
 	cfg, acc, err := accounts.ResolveEndpointConfig(ctx, sess.DB, sess.Vault, tm, mb.AccountID)
 	if err != nil {
 		return err
@@ -32,7 +32,7 @@ func backfillSingleMailboxIMAP(ctx context.Context, sess *profilemgr.Session, tm
 		return err
 	}
 	defer func() { closeIMAPQuietly(cli, ctx.Err() != nil) }()
-	cli, err = backfillMailboxIMAPWithClient(ctx, cli, reconnect, sess, hooks, acc, mb, limit, report)
+	cli, err = backfillMailboxIMAPWithClient(ctx, cli, reconnect, sess, hooks, acc, mb, limit, download, report)
 	return err
 }
 
@@ -46,7 +46,7 @@ func backfillIMAPDialer(ctx context.Context, cfg mailproto.EndpointConfig) imapR
 
 func backfillMailboxIMAPWithClient(ctx context.Context, cli *imapclient.Client, reconnect imapReconnectFunc,
 	sess *profilemgr.Session, hooks PipelineHooks, acc accounts.EmailAccountDTO,
-	mb backfillMailboxRow, limit int, report func(backfillStep)) (*imapclient.Client, error) {
+	mb backfillMailboxRow, limit int, download *imapDownload, report func(backfillStep)) (*imapclient.Client, error) {
 	sel, err := runIMAPWithTimeout(ctx, cli, imapControlCmdTimeout, "历史 SELECT", func() (*imap.SelectData, error) {
 		return cli.Select(mb.RemoteName, &imap.SelectOptions{ReadOnly: true}).Wait()
 	})
@@ -58,7 +58,7 @@ func backfillMailboxIMAPWithClient(ctx context.Context, cli *imapclient.Client, 
 	}
 	generation := sel.UIDValidity
 	disc := mailproto.DiscoveredMailbox{RemoteName: mb.RemoteName, LocalFolder: mb.LocalFolder}
-	opts := syncMailboxOptions{Ctx: ctx, ProfileDir: sess.ProfileDir, Reconnect: reconnect, ExpectedUIDValidity: &generation}
+	opts := syncMailboxOptions{Ctx: ctx, download: download, ProfileDir: sess.ProfileDir, Reconnect: reconnect, ExpectedUIDValidity: &generation}
 	// 没有持久检查点时从可见全集重新确认；本地最小 UID 可能来自不连续的定向补齐。
 	oldest := mb.OldestUID
 	store := func(ctx context.Context, oldest uint32, exhausted bool) (backfillStep, error) {
@@ -80,7 +80,7 @@ func backfillMailboxIMAPWithClient(ctx context.Context, cli *imapclient.Client, 
 		report(step)
 		return cli, err
 	}
-	chunks, cli, err := planMemoryBoundedBatches(cli, disc, opts, batch)
+	chunks, cli, err := planMemoryBoundedBatches(cli, disc, &opts, batch)
 	if err != nil {
 		return cli, err
 	}

@@ -9,6 +9,7 @@ import (
 
 	"omnimail/internal/apperr"
 	"omnimail/internal/contacts"
+	"omnimail/internal/contacts/enterprise"
 	"omnimail/internal/oauth"
 	"omnimail/internal/profilemgr"
 )
@@ -25,7 +26,10 @@ type ContactService struct {
 }
 
 func NewContactService(mgr *profilemgr.Manager) *ContactService {
-	return &ContactService{mgr: mgr, tokenMgr: oauth.NewTokenManager(), directory: directorySync{}}
+	return &ContactService{
+		mgr: mgr, tokenMgr: oauth.NewTokenManager(),
+		directory: directorySync{fetch: enterprise.FetchEADirectory, jobs: make(map[directoryKey]*directoryJob)},
+	}
 }
 
 func AttachContactRuntime(s *ContactService, app *application.App, win *application.WebviewWindow) {

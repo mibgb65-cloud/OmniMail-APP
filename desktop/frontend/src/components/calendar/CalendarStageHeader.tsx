@@ -1,7 +1,6 @@
 import { TodoCheck } from "../todo/TodoCheck";
 import type { CalendarEvent } from "./calendarEvents";
 import { Button } from "../ui/button";
-import { Kbd } from "../ui/kbd";
 import { useI18n } from "../../i18n";
 import { Icon } from "../common/Icon";
 import { isoWeekNumber, utcOffsetLabels } from "./calendarDates";
@@ -73,7 +72,7 @@ export function CalendarStageHeader({
           )}
         </div>
         <div className="cal-main-tools">
-          <div className="cal-switch" aria-label={t("calendar.nav")}>
+          <div className="cal-switch segmented" aria-label={t("calendar.nav")}>
             {(["month", "week", "agenda"] as const).map((value) => (
               <Button
                 variant="plain"
@@ -86,9 +85,6 @@ export function CalendarStageHeader({
               </Button>
             ))}
           </div>
-          <Kbd className="cal-shortcut-kbd" aria-hidden="true">
-            G C
-          </Kbd>
         </div>
       </header>
       {active && (

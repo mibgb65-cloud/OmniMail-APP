@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { ComposeCalendarInput } from "../../../bindings/omnimail/internal/mailproto/models";
 import { useI18n } from "../../i18n";
 import { useApp } from "../../state/AppContext";
@@ -8,6 +8,7 @@ import { CalendarSidebar } from "./CalendarSidebar";
 import { CalendarStageHeader } from "./CalendarStageHeader";
 import { CalendarTimeline } from "./CalendarTimeline";
 import {
+  dayKey,
   eventAnchorDate,
   newInvite,
   newInviteAtHour,
@@ -29,13 +30,8 @@ import {
   useCalendarTarget,
   useSelectedCalendarDate,
 } from "./calendarNavigation";
-import { resolveEventSourceTag } from "./calendarSources";
+import { buildCalendarLayers } from "./calendarSources";
 import "./calendar.css";
-import "./calendar-sidebar.css";
-import "./calendar-timeline.css";
-import "./calendar-items.css";
-import "./calendar-month-agenda.css";
-import "./calendar-details.css";
 import "./calendar-components.css";
 import "./calendar-cards.css";
 import "./calendar-form.css";
@@ -67,7 +63,7 @@ function CalendarSpace({
 }: {
   readOnly: boolean;
   initialDay?: Date;
-  initialTarget?: { uid: string; accountId?: string };
+  initialTarget?: ReturnType<typeof useCalendarTarget>;
   initialMode?: CalendarMode;
 }) {
   const { workspace } = useApp();
@@ -100,16 +96,30 @@ function CalendarSpace({
     shiftDay(days.at(-1)!, 1),
     !readOnly,
   );
+  const layers = useMemo(
+    () =>
+      buildCalendarLayers(
+        workspace.accounts,
+        items,
+        lang,
+        t("calendar.aiSource"),
+        t("calendar.manualSource"),
+      ),
+    [workspace.accounts, items, lang, t],
+  );
   const matches = items.filter(
     (ev) =>
       !hidden.includes(eventSourceBucket(ev)) &&
       (!query || matchesCalendarSearch(ev, query)),
   );
+  const moved =
+    initialTarget && dayKey(initialTarget.date) !== dayKey(selectedDay);
   const active = resolveCalendarActive(
     matches,
     selected,
     initialTarget,
     eventsOnDay(matches, selectedDay),
+    Boolean(query || hidden.length || selected || moved),
   );
   const conflictCount = matches.filter(
     (ev) => ev.conflict && ev.method !== "CANCEL",
@@ -130,7 +140,7 @@ function CalendarSpace({
       <CalendarSidebar
         day={selectedDay}
         onDay={setSelectedDay}
-        items={items}
+        layers={layers}
         visible={matches}
         hidden={hidden}
         onHidden={setHidden}
@@ -138,7 +148,7 @@ function CalendarSpace({
         canCreateLocal={Boolean(localAccount)}
         onOpenLocalNote={() => setNote(newInvite(selectedDay))}
       />
-      <div className="panel-card cal-main">
+      <div className="panel-card cal-main sheet-pane">
         <CalendarStageHeader
           active={active}
           selectedDay={selectedDay}
@@ -159,15 +169,7 @@ function CalendarSpace({
             selectedDay={selectedDay}
             events={matches}
             selected={active && eventKey(active)}
-            sourceLabel={(ev) =>
-              resolveEventSourceTag(
-                ev,
-                workspace.accounts,
-                lang,
-                "AI",
-                t("calendar.manualSource"),
-              )
-            }
+            sourceFor={layers.sourceFor}
             onPick={(event) => setSelected(eventKey(event))}
             onPickDay={setSelectedDay}
             onCreateSlot={

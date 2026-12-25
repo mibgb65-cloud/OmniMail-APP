@@ -103,7 +103,7 @@ func dialHTTPConnect(ctx context.Context, dialer *net.Dialer, proxyURL *url.URL,
 	proxyAddr := ensurePort(proxyURL.Host, proxyURL.Scheme)
 	conn, err := dialer.DialContext(ctx, "tcp", proxyAddr)
 	if err != nil {
-		return nil, fmt.Errorf("连接系统代理失败 (%s): %w", proxyAddr, err)
+		return nil, fmt.Errorf("连接系统代理失败（%s）：%w", proxyAddr, err)
 	}
 	if strings.EqualFold(proxyURL.Scheme, "https") {
 		proxyHost, _, sErr := net.SplitHostPort(proxyAddr)

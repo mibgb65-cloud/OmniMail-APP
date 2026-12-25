@@ -1,3 +1,4 @@
+import { withPlaceholder } from "../conditions/options";
 import { useI18n } from "../../i18n";
 import { useApp } from "../../state/AppContext";
 import { canUseFolders, folderPath } from "../../state/cloudFolders";
@@ -28,10 +29,15 @@ export function RuleTarget({
           fullWidth
           value={value}
           ariaLabel={t("labels.batchLabel")}
-          options={mailStore.labels.map((l) => ({
-            value: l.id,
-            label: l.name,
-          }))}
+          options={withPlaceholder(
+            mailStore.labels.map((l) => ({
+              value: l.id,
+              label: l.name,
+            })),
+            value,
+            t("conditionUi.choose"),
+            t("conditionUi.missing"),
+          )}
           onChange={onChange}
         />
       </RuleFieldRow>

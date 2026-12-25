@@ -1,29 +1,23 @@
 import { useI18n } from "../../i18n";
 import { Icon } from "../common/Icon";
 
-export function SpaceMark({
-  label,
-  color,
-  badge,
-  className = "space-avatar space-avatar-trigger",
-}: {
-  label: string;
-  color?: string;
-  badge?: string;
-  className?: string;
-}) {
-  const text =
-    badge?.trim() ||
-    Array.from(label.trim())[0]?.toUpperCase() ||
-    Array.from(label.trim())[0] ||
-    "·";
+export function SpaceMark({ label, color }: { label: string; color?: string }) {
+  // 内置个人空间的旧默认色接近黑色，徽标随主题取色。
+  const tint =
+    color && /^#[a-f0-9]{6}$/i.test(color) && color.toLowerCase() !== "#141e2e"
+      ? color
+      : "var(--space-default-tint)";
   return (
     <span
       aria-hidden="true"
-      className={className}
-      style={{ background: color || "#141E2E" }}
+      className="space-symbol"
+      style={{
+        backgroundColor: `color-mix(in srgb, ${tint} 14%, var(--bg-sheet))`,
+      }}
     >
-      {text}
+      {Array.from(label.trim())[0]?.toUpperCase() || (
+        <Icon name="workspace" size={14} />
+      )}
     </span>
   );
 }
@@ -31,29 +25,20 @@ export function SpaceMark({
 export function SpaceChoice({
   name,
   color,
-  badge,
   accounts,
   current,
   locked,
 }: {
   name: string;
   color?: string;
-  badge?: string;
   accounts?: number;
   current: boolean;
   locked: boolean;
 }) {
   const { t, plural, isEn } = useI18n();
-  const fallbackBadge = Array.from(name.trim())[0] || "·";
   return (
     <>
-      <span
-        className="space-avatar"
-        style={{ background: color || "#141E2E" }}
-        aria-hidden="true"
-      >
-        {badge?.trim() || fallbackBadge}
-      </span>
+      <SpaceMark label={name} color={color} />
       <span className="space-identity">
         <span
           className="truncate"
@@ -64,7 +49,7 @@ export function SpaceChoice({
         >
           {name}
         </span>
-        {current && accounts !== undefined && (
+        {accounts !== undefined && (
           <small>
             {isEn
               ? plural(accounts, "account")
@@ -81,7 +66,7 @@ export function SpaceChoice({
           <Icon name="lock" size={14} />
         </span>
       )}
-      {current && <Icon name="check" className="space-check" size={16} />}
+      {current && <Icon name="check" className="space-check" size={14} />}
     </>
   );
 }

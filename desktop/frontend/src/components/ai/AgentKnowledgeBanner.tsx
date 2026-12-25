@@ -18,7 +18,11 @@ export function AgentKnowledgeBanner() {
   return (
     <div className="agent-kb-banner" data-bound={bound}>
       <Tooltip
-        label={bound ? label + " · " + changeLabel + " · " + dir : label}
+        label={
+          bound
+            ? label + " · " + changeLabel + " · " + dir
+            : t("agentCopilot.kbUnboundLabel")
+        }
       >
         <Button
           variant="plain"
@@ -27,11 +31,7 @@ export function AgentKnowledgeBanner() {
           onClick={() => void agentStore.pickKnowledgeDir()}
         >
           <Icon name="folder" size={15} />
-          <span className="truncate">
-            {bound
-              ? t("codexUi.readOnlyFolder", { name: name || dir })
-              : t("codexUi.addKB")}
-          </span>
+          <span className="truncate">{label}</span>
         </Button>
       </Tooltip>
       {bound && (

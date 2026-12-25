@@ -37,6 +37,8 @@ interface SignatureToolbarProps {
   onOpenLink: () => void;
   onCloseLink: () => void;
   onConfirmLink: (url: string, text: string) => void;
+  onOpenImage: () => void;
+  onImageFile: (file: File) => void;
   onInsertImageUrl: (url: string) => void;
 }
 
@@ -137,14 +139,16 @@ export function SignatureRichToolbar(props: SignatureToolbarProps) {
           />
         )}
 
-        <Tooltip label={t("settings.signatureInsertImageUrl")}>
+        <Tooltip label={t("settings.signatureInsertImage")}>
           <Button
             variant="plain"
             className={`compose-fmt-btn${imgOpen ? " active" : ""}`}
-            aria-label={t("settings.signatureInsertImageUrl")}
+            aria-label={t("settings.signatureInsertImage")}
+            aria-expanded={imgOpen}
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => {
               props.onCloseLink();
+              if (!imgOpen) props.onOpenImage();
               setImgOpen((prev) => !prev);
             }}
           >
@@ -154,6 +158,7 @@ export function SignatureRichToolbar(props: SignatureToolbarProps) {
         {imgOpen && (
           <SignatureImageUrlPopover
             onConfirm={props.onInsertImageUrl}
+            onFile={props.onImageFile}
             onClose={() => setImgOpen(false)}
           />
         )}

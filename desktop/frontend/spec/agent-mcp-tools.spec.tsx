@@ -93,13 +93,13 @@ it("按需读取工具，按标识检索并附加到已有输入，发信显示�
   await click(trigger);
   expect(api.servers).toHaveBeenCalledWith("");
   expect(menu()?.textContent).toContain("2 个工具");
-  expect(menu()?.textContent).not.toContain("本轮已连接");
+  expect(menu()?.textContent).not.toContain("本次已连接");
   await search("memory_search");
   expect(document.querySelectorAll(".agent-mcp-row")).toHaveLength(1);
   expect(menu()?.textContent).toContain("查找记忆");
   await search("申请发送");
   await click(".agent-mcp-row");
-  expect(menu()?.textContent).toContain("发信需审批");
+  expect(menu()?.textContent).toContain("发送需审批");
   await click(".agent-mcp-detail button");
   expect(menu()).toBeNull();
   expect(document.querySelector("textarea")?.value).toContain(
@@ -133,7 +133,7 @@ it("运行中的 Codex 只查当前回合，其他引擎显示邮件工具", asy
   ready = true;
   await render();
   expect(api.servers).toHaveBeenCalledWith("t1");
-  expect(menu()?.textContent).toContain("本轮已连接");
+  expect(menu()?.textContent).toContain("本次已连接");
   await search("get_thread");
   turnId = "";
   ready = false;
@@ -141,7 +141,7 @@ it("运行中的 Codex 只查当前回合，其他引擎显示邮件工具", asy
   expect(
     document.querySelector<HTMLInputElement>(".agent-mcp-popover input")?.value,
   ).toBe("get_thread");
-  expect(menu()?.textContent).toContain("读取邮件会话");
+  expect(menu()?.textContent).toContain("读取邮件对话");
   await click(trigger);
   turnId = "";
   activeEngine = "claude";
@@ -150,7 +150,11 @@ it("运行中的 Codex 只查当前回合，其他引擎显示邮件工具", asy
   expect(api.servers).toHaveBeenCalledTimes(2);
   expect(menu()?.textContent).not.toContain("memory");
   await click(".agent-mcp-head button");
-  expect(api.setOverlay).toHaveBeenCalledWith({ type: "settings", tab: "mcp" });
+  expect(api.setOverlay).toHaveBeenCalledWith({
+    type: "settings",
+    tab: "mcp",
+    mcpSection: "internal",
+  });
 });
 
 it("第三方成功调用不能覆盖当前邮件连接故障", () => {

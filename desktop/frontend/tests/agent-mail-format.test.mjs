@@ -71,7 +71,7 @@ test("formatAgentMailTime 将 ISO-8601 时间字符串格式化为列表与详�
 
   const zhDetail = formatAgentMailTime(isoToday, "zh-CN", "detail", nowSameDay);
   assert.doesNotMatch(zhDetail, /T.*Z/);
-  assert.match(zhDetail, /^\d{1,2} 月 \d{1,2} 日 \d{2}:\d{2}$/);
+  assert.match(zhDetail, /^\d{1,2}月\d{1,2}日 \d{2}:\d{2}$/);
 
   const enDetail = formatAgentMailTime(isoToday, "en-US", "detail", nowSameDay);
   assert.match(enDetail, /^[A-Z][a-z]{2} \d{1,2}, \d{2}:\d{2}$/);

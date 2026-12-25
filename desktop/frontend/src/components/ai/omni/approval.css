@@ -1,0 +1,81 @@
+.omni-approval-trigger {
+  display: inline-flex;
+  flex: none;
+  gap: 5px;
+  align-items: center;
+  padding: 5px 8px;
+  min-height: 28px;
+  border-radius: var(--radius-pill);
+  font-size: var(--ui-text-sm);
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+.omni-approval-trigger:is(:hover, [aria-expanded="true"]) {
+  background: var(--bg-subtle);
+}
+.omni-approval-menu {
+  position: fixed;
+  z-index: 130;
+  overflow-y: auto;
+  padding: 6px;
+  border-radius: var(--radius-popover);
+  color: var(--text-ink);
+  border: 1px solid var(--border-popover);
+  background: var(--bg-popover);
+  box-shadow: var(--shadow-popover);
+  font-size: var(--ui-text-md);
+  line-height: 1.45;
+}
+.omni-approval-menu > div {
+  font-size: var(--ui-text-sm);
+  color: var(--text-secondary);
+  padding: 6px 10px 5px;
+}
+.omni-approval-menu [role="menuitemradio"] {
+  display: grid;
+  width: 100%;
+  grid-template-columns: minmax(0, 1fr) 18px;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 10px;
+  border-radius: var(--radius-control);
+  text-align: left;
+  font-weight: 550;
+  white-space: normal;
+}
+.omni-approval-menu [aria-checked="true"] {
+  background: var(--list-selected-bg);
+}
+.omni-approval-menu [role="menuitemradio"]:is(:hover, :focus-visible) {
+  background: var(--bg-popover-hover);
+  outline-offset: -2px;
+}
+.omni-approval-menu small {
+  display: block;
+  margin-top: 2px;
+  color: var(--text-secondary);
+  font-size: var(--ui-text-sm);
+  font-weight: 400;
+  text-wrap: pretty;
+}
+.omni-queue-mode {
+  flex: none;
+  font-size: var(--ui-text-sm);
+  color: var(--text-secondary);
+}
+.omni-approval-trigger[data-mode="auto"],
+.omni-approval-menu [data-mode="auto"],
+.omni-approval-menu [data-mode="auto"] small,
+.omni-queue-mode[data-mode="auto"] {
+  color: color-mix(in srgb, var(--status-warning) 82%, var(--text-ink));
+}
+.omni-approval-trigger[data-mode="auto"] {
+  background: var(--status-warning-bg);
+}
+@container agent-pane (max-width: 365px) {
+  .agent-composer-bar[data-running="true"]
+    .agent-composer-left:has(.omni-approval-trigger)
+    > .truncate {
+    display: none;
+  }
+}

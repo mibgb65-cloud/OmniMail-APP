@@ -108,7 +108,7 @@ func (s *DesktopService) DownloadUpdate(req UpdateDownloadRequest) error {
 	feedOverride := strings.TrimSpace(os.Getenv("OMNIMAIL_RELEASE_FEED_URL"))
 	ua := "OmniMail-Desktop/" + normalizedAppVersion()
 	if err := s.ensureUpdater().StartDownload(req, feedOverride, ua); err != nil {
-		return apperr.New(apperr.CodeInvalidInput, err.Error())
+		return apperr.Wrap(apperr.CodeInvalidInput, apperr.MessageOf(err, "无法启动更新下载，请稍后重试"), err)
 	}
 	return nil
 }
@@ -124,7 +124,7 @@ func (s *DesktopService) InstallDownloadedUpdate(filePath string, silent bool) e
 	mgr := s.ensureUpdater()
 	cleanPath, shaHex, err := mgr.EnsureVerified(filePath)
 	if err != nil {
-		return apperr.New(apperr.CodeInvalidInput, err.Error())
+		return apperr.Wrap(apperr.CodeInvalidInput, apperr.MessageOf(err, "安装包校验失败，请重新下载后重试"), err)
 	}
 
 	exePath, _ := os.Executable()
@@ -133,9 +133,9 @@ func (s *DesktopService) InstallDownloadedUpdate(filePath string, silent bool) e
 	if runtime.GOOS == "darwin" || runtime.GOOS == "linux" {
 		mgr.EmitStage(updater.ProgressPayload{Stage: "installing", SHA256: shaHex, FilePath: cleanPath, Percent: 100})
 		if err := updater.LaunchInstaller(cleanPath, installInfo, false); err != nil {
-			errMsg := "打开更新安装包失败：" + err.Error()
+			errMsg := "打开安装包失败，请在下载文件夹中手动运行安装"
 			mgr.EmitStage(updater.ProgressPayload{Stage: "error", SHA256: shaHex, FilePath: cleanPath, Error: errMsg})
-			return apperr.Wrap(apperr.CodeInternal, "打开安装包失败，可在下载目录中手动执行安装", err)
+			return apperr.Wrap(apperr.CodeInternal, errMsg, err)
 		}
 		mgr.EmitStage(updater.ProgressPayload{Stage: "ready", SHA256: shaHex, FilePath: cleanPath, Percent: 100})
 		return nil
@@ -144,7 +144,7 @@ func (s *DesktopService) InstallDownloadedUpdate(filePath string, silent bool) e
 	if !installInfo.IsInstalled && silent {
 		if err := updater.LaunchInstaller(cleanPath, updater.LocalInstallInfo{InstallMode: "CurrentUser"}, false); err != nil {
 			_ = updater.RevealInstallerInExplorer(cleanPath)
-			return apperr.New(apperr.CodeInternal, "当前为未安装的开发/便携运行环境，已为你打开安装包所在目录")
+			return apperr.New(apperr.CodeInternal, "当前为未安装的便携运行环境，已为你打开安装包所在文件夹")
 		}
 		s.quitGracefully()
 		return nil
@@ -152,8 +152,8 @@ func (s *DesktopService) InstallDownloadedUpdate(filePath string, silent bool) e
 
 	mgr.EmitStage(updater.ProgressPayload{Stage: "installing", SHA256: shaHex, FilePath: cleanPath, Percent: 100})
 	if err := updater.LaunchInstaller(cleanPath, installInfo, silent); err != nil {
-		mgr.EmitStage(updater.ProgressPayload{Stage: "error", SHA256: shaHex, FilePath: cleanPath, Error: "启动安装程序失败：" + err.Error()})
-		return apperr.Wrap(apperr.CodeInternal, "启动更新安装程序失败，可打开目录手动安装", err)
+		mgr.EmitStage(updater.ProgressPayload{Stage: "error", SHA256: shaHex, FilePath: cleanPath, Error: "启动更新安装程序失败，请打开文件夹手动安装"})
+		return apperr.Wrap(apperr.CodeInternal, "启动更新安装程序失败，请打开文件夹手动安装", err)
 	}
 
 	s.quitGracefully()
@@ -166,7 +166,7 @@ func (s *DesktopService) OpenUpdateDownloadDir(filePath string) error {
 	if trimmed != "" {
 		cleanPath, err := updater.ValidateInstallerInTempDir(trimmed)
 		if err != nil {
-			return apperr.New(apperr.CodeInvalidInput, err.Error())
+			return apperr.Wrap(apperr.CodeInvalidInput, apperr.MessageOf(err, "无法打开更新安装包所在文件夹"), err)
 		}
 		return updater.RevealInstallerInExplorer(cleanPath)
 	}

@@ -75,7 +75,7 @@ func readMaterial(gctx *GuardContext, name, mediaType string, source io.ReaderAt
 		result.Media = []mcpContentBlock{block}
 		return result, ctx.Err()
 	}
-	page, err := documentread.Read(ctx, name, source, size, input.PageRequest)
+	page, err := documentread.ReadProjected(ctx, name, source, size, input.PageRequest, gctx.projectMaterial)
 	if errors.Is(err, documentread.ErrUnsupported) && input.Mode == "auto" {
 		return materialBytes(result, source, size, input)
 	}

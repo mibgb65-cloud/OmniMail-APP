@@ -41,11 +41,11 @@ func discoverWellKnown(ctx context.Context, client *http.Client, endpoint string
 		if apperr.CodeOf(err) == apperr.CodeProxyUnreachable {
 			return "", err
 		}
-		return "", apperr.Wrap(apperr.CodeJMAPDiscoveryFailed, "无法自动发现 JMAP Session，请检查域名或手动填写端点", err)
+		return "", apperr.Wrap(apperr.CodeJMAPDiscoveryFailed, "无法自动获取 JMAP 服务地址，请检查域名或手动填写", err)
 	}
 	defer res.Body.Close()
 	if res.StatusCode < 200 || (res.StatusCode > 299 && res.StatusCode != 401 && res.StatusCode != 403) {
-		return "", apperr.New(apperr.CodeJMAPDiscoveryFailed, "邮箱域名未提供 JMAP Session，请手动填写端点")
+		return "", apperr.New(apperr.CodeJMAPDiscoveryFailed, "邮箱域名未提供 JMAP 服务地址，请手动填写")
 	}
 	return res.Request.URL.String(), nil
 }
@@ -73,7 +73,7 @@ func fetchSession(ctx context.Context, client *http.Client, sessionURL string, c
 	mailID := session.PrimaryAccounts[Mail]
 	if mailID == "" || session.Capabilities[Core] == nil || session.Capabilities[Mail] == nil ||
 		session.Accounts[mailID].AccountCapabilities[Mail] == nil {
-		return session, nil, apperr.New(apperr.CodeJMAPCapabilityMissing, "服务器未提供 JMAP Mail 能力或默认邮箱")
+		return session, nil, apperr.New(apperr.CodeJMAPCapabilityMissing, "服务器未提供邮件读取功能或默认邮箱")
 	}
 	return session, res.Request.URL, nil
 }

@@ -3,7 +3,7 @@ package rules
 import (
 	"database/sql"
 	"encoding/json"
-	"strings"
+	"omnimail/internal/conditions"
 	"time"
 
 	"omnimail/internal/mailproto"
@@ -15,17 +15,6 @@ type EvalOutcome struct {
 	MarkStarred    bool
 	AddLabelIDs    []string
 	HitRuleIDs     []string
-}
-
-type ruleEvalTarget struct {
-	accountID string
-	sender    string
-	address   string
-	subject   string
-	recipient string
-	body      string
-	hasAtt    bool
-	attExts   []string
 }
 
 func EvaluateOnIncoming(tx *sql.Tx, accountID string, parsed *mailproto.ParsedEmail) EvalOutcome {
@@ -58,26 +47,24 @@ func EvaluateForSource(tx *sql.Tx, accountID string, parsed *mailproto.ParsedEma
 	}
 	_ = rows.Close()
 
-	var recips, exts []string
-	for _, a := range append(append([]mailproto.EmailAddress{}, parsed.To...), parsed.Cc...) {
-		recips = append(recips, a.Email)
+	if len(loaded) == 0 {
+		return out
 	}
-	for _, att := range parsed.Attachments {
-		if !att.IsInline {
-			exts = append(exts, strings.ToLower(att.Ext))
-		}
+	var nodes []RuleCondition
+	for _, r := range loaded {
+		nodes = append(nodes, r.Conditions...)
 	}
-	target := ruleEvalTarget{
-		accountID: accountID,
-		address:   parsed.Sender.Email,
-		sender:    parsed.Sender.Name + " " + parsed.Sender.Email,
-		subject:   parsed.Subject,
-		recipient: strings.Join(recips, " "),
-		body:      parsed.BodyText,
-		hasAtt:    len(exts) > 0,
-		attExts:   exts,
+	at := parsed.ReceivedAt
+	if at.IsZero() {
+		at = parsed.SentAt
 	}
-
+	if at.IsZero() {
+		at = time.Now()
+	}
+	target, err := conditions.Mail(tx, accountID, parsed, nodes, at.Local())
+	if err != nil {
+		return out
+	}
 	for _, r := range loaded {
 		if !matchRuleTarget(r, target) || checkMoveRule(tx, r, incremental) != nil {
 			continue

@@ -39,13 +39,16 @@ SetCompressor /SOLID lzma
 
 !if "${APP_CHANNEL}" == "beta"
   !define APP_DISPLAY_TITLE "${APP_VERSION} (Beta)"
+  !define APP_DISPLAY_TITLE_ZH "${APP_VERSION}（Beta 测试版）"
   !define APP_UNINST_DISPLAY_NAME "${APP_NAME} ${APP_VERSION} (Beta)"
 !else
   !if "${APP_CHANNEL}" == "alpha"
     !define APP_DISPLAY_TITLE "${APP_VERSION} (Alpha)"
+    !define APP_DISPLAY_TITLE_ZH "${APP_VERSION}（Alpha 开发版）"
     !define APP_UNINST_DISPLAY_NAME "${APP_NAME} ${APP_VERSION} (Alpha)"
   !else
     !define APP_DISPLAY_TITLE "${APP_VERSION}"
+    !define APP_DISPLAY_TITLE_ZH "${APP_VERSION}"
     !define APP_UNINST_DISPLAY_NAME "${APP_NAME}"
   !endif
 !endif
@@ -81,7 +84,7 @@ VIAddVersionKey "CompanyName" "${APP_PUBLISHER}"
 VIAddVersionKey "FileDescription" "${APP_NAME} ${APP_DISPLAY_TITLE} Setup Wizard"
 VIAddVersionKey "FileVersion" "${APP_VERSION}"
 VIAddVersionKey "ProductVersion" "${APP_VERSION}"
-VIAddVersionKey "LegalCopyright" "Copyright (c) 2026 ${APP_PUBLISHER}"
+VIAddVersionKey "LegalCopyright" "Copyright (c) 2026 Mimanchi / OmniMail Studio"
 
 !define MUI_ICON "${APP_ICON}"
 !define MUI_UNICON "${APP_ICON}"

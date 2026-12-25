@@ -30,7 +30,7 @@ func consumePreparedStream(
 			batchTextBytes = 0
 			if err != nil {
 				snap.Status = StatusFailed
-				snap.ErrorMessage = "批量写入数据库失败: " + err.Error()
+				snap.ErrorMessage = "保存导入邮件失败，请检查磁盘空间后重试"
 				return false
 			}
 			snap.ImportedCount += len(res.importedIDs)

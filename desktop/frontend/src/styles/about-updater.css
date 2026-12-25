@@ -1,58 +1,34 @@
-/* 设置 → 关于 OmniMail 三卡片、左下角真实版本胶囊与更新详情弹窗样式 */
-.settings-nav-update-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--brand-accent);
-  flex-shrink: 0;
-}
-.settings-nav-update-dot[data-tone="ready"] {
-  background: var(--status-success);
-}
-.settings-footer-title {
+/* 关于页、导航版本状态与更新详情 */
+.settings-nav-footer .settings-footer-title {
+  white-space: normal;
   font-size: 12px;
   font-weight: 700;
   color: var(--text-ink);
 }
 .settings-footer-update-pill {
   height: 18px;
-  padding: 0 7px;
   border-radius: 999px;
   font-size: 10.5px;
   font-weight: 700;
   display: inline-flex;
   align-items: center;
   flex-shrink: 0;
-  background: rgba(37, 99, 235, 0.12);
-  border: 1px solid rgba(37, 99, 235, 0.28);
   color: var(--brand-accent);
 }
-[data-theme="dark"] .settings-footer-update-pill {
-  background: rgba(59, 130, 246, 0.2);
-  border-color: rgba(96, 165, 250, 0.36);
-  color: #93c5fd;
-}
 .settings-footer-update-pill[data-tone="ready"] {
-  background: var(--status-success-bg);
-  border-color: rgba(22, 163, 74, 0.32);
   color: var(--status-success);
 }
 .settings-footer-update-pill[data-tone="alpha"] {
-  background: var(--bg-ai-subtle);
-  border-color: var(--border-ai);
   color: var(--brand-ai);
 }
-[data-theme="dark"] .settings-footer-update-pill[data-tone="alpha"] {
-  color: #a5b4fc;
-}
 .settings-footer-update-pill[data-tone="beta"] {
-  background: var(--status-warning-bg);
-  border-color: color-mix(in srgb, var(--status-warning) 32%, transparent);
   color: var(--status-warning);
 }
-
-.about-identity > :first-child {
-  flex-shrink: 0;
+.settings-tab-stage .settings-card.about-hero-card {
+  background-color: var(--bg-rail);
+  background-image: var(--bg-shell-mist);
+  padding: 16px;
+  border-radius: var(--radius-lg);
 }
 
 .about-product-title {
@@ -70,35 +46,17 @@
   flex-wrap: wrap;
   padding: 10px 12px;
   border-radius: var(--corner-10);
-  background: rgba(37, 99, 235, 0.08);
-  border: 1px solid rgba(37, 99, 235, 0.22);
+  background: var(--bg-sheet);
   color: var(--brand-accent);
 }
-
-[data-theme="dark"] .about-update-subbanner {
-  background: rgba(59, 130, 246, 0.14);
-  border-color: rgba(96, 165, 250, 0.3);
-  color: #93c5fd;
-}
-
 .about-update-subbanner[data-tone="ready"] {
   background: var(--status-success-bg);
-  border-color: rgba(22, 163, 74, 0.26);
   color: var(--status-success);
 }
-
-[data-theme="dark"] .about-update-subbanner[data-tone="ready"] {
-  background: rgba(34, 197, 94, 0.14);
-  border-color: rgba(74, 222, 128, 0.3);
-  color: #86efac;
-}
-
 .about-update-subbanner[data-tone="error"] {
   background: var(--status-danger-bg);
-  border-color: rgba(220, 38, 38, 0.26);
   color: var(--status-danger);
 }
-
 .about-update-subbanner-text {
   display: flex;
   align-items: center;
@@ -124,6 +82,7 @@
 }
 
 .ufm-sha-line {
+  overflow-wrap: anywhere;
   font-family: var(--font-mono);
   font-size: 11px;
   color: var(--status-success);
@@ -147,7 +106,6 @@
   padding: 10px 12px;
   border-radius: var(--corner-9);
   background: var(--bg-surface);
-  border: 1px solid var(--border-default);
 }
 .ufm-mac-steps-title {
   display: flex;

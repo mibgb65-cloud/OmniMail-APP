@@ -10,8 +10,13 @@ func internalAgentRead(gctx *GuardContext) bool {
 	return gctx != nil && gctx.InternalLease != nil
 }
 
+// Omni AI 采用智能助手的邮件保护设置，其他内置引擎沿用原目录范围。
+func allowAllMailFolders(gctx *GuardContext) bool {
+	return internalAgentRead(gctx) && gctx.InternalLease.EngineName != "omni"
+}
+
 func classifyReadableMessage(gctx *GuardContext, id string) ai.SensitiveClassification {
-	return classifyStoredMessage(gctx.Session.DB, id, internalAgentRead(gctx))
+	return classifyStoredMessage(gctx.Session.DB, id, allowAllMailFolders(gctx))
 }
 
 func (gctx *GuardContext) context() context.Context {
@@ -33,13 +38,13 @@ func canReadSource(g *GuardContext, source businessSource) bool {
 		return false
 	}
 	switch source.Name {
-	case "contacts", "contact_groups", "contact_aliases", "blacklist":
+	case "contacts", "contact_groups", "contact_aliases", "blacklist", "enterprise_contacts":
 		return canCallTool(g.Client, ScopeReadContacts)
 	case "calendar", "todos":
 		return canCallTool(g.Client, ScopeReadCalendar)
-	case "mail_participants", "message_labels", "accounts", "rule_hits":
+	case "mail_participants", "message_labels", "accounts", "rule_hits", "reply_reminders":
 		return canCallTool(g.Client, ScopeReadMeta)
-	case "folders":
+	case "folders", "imap_folders", "smart_filing":
 		return canCallTool(g.Client, ScopeReadFolders)
 	default:
 		return true

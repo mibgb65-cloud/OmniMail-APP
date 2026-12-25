@@ -1,6 +1,18 @@
-.contacts-nav-trigger[aria-expanded="true"]:enabled {
-  background-color: var(--nav-selected);
+.contact-account-filter[aria-pressed="true"] {
+  font-weight: 600;
   color: var(--nav-ink);
+}
+.contact-account-filter[aria-pressed="true"]::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  flex: none;
+  background: var(--brand-accent);
+  border-radius: 50%;
+}
+.contacts-nav-trigger[aria-expanded="true"]:enabled {
+  background-color: var(--shell-hover);
+  color: var(--nav-fg);
 }
 .contacts-nav-trigger[aria-expanded="true"] .nav-count {
   color: inherit;
@@ -42,7 +54,7 @@
   flex: none;
   height: 1px;
   margin: 4px 8px;
-  background-color: var(--border-default);
+  background-color: var(--border-hairline);
 }
 .contacts-nav-views .contacts-nav-option:is(:hover, :focus-visible):enabled {
   color: var(--nav-ink);

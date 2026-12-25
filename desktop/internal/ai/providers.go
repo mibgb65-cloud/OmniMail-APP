@@ -68,16 +68,16 @@ func TestProvider(ctx context.Context, cfg ProviderConfig) (TestResult, error) {
 		if errors.As(err, &ae) {
 			return TestResult{OK: false, Status: "error", LatencyMs: lat, Message: ae.Message}, nil
 		}
-		return TestResult{OK: false, Status: "error", LatencyMs: lat, Message: "模型未能返回测试响应，请检查端点与模型配置"}, nil
+		return TestResult{OK: false, Status: "error", LatencyMs: lat, Message: "模型未返回测试结果，请检查服务地址与模型设置"}, nil
 	}
 	if strings.TrimSpace(out) == "" {
-		return TestResult{OK: false, Status: "error", LatencyMs: lat, Message: "端点没有返回模型响应，请确认该模型支持对话与流式输出"}, nil
+		return TestResult{OK: false, Status: "error", LatencyMs: lat, Message: "服务地址未返回模型内容，请确认该模型支持对话与流式输出"}, nil
 	}
 	return TestResult{
 		OK:        true,
 		Status:    "idle",
 		LatencyMs: lat,
-		Message:   fmt.Sprintf("连接成功（耗时 %d ms）", lat),
+		Message:   fmt.Sprintf("连接成功（耗时 %d 毫秒）", lat),
 	}, nil
 }
 
@@ -157,13 +157,13 @@ func mapHTTPStatusError(code int, rawBody string) error {
 	lower := strings.ToLower(rawBody)
 	switch {
 	case code == 401 || code == 403:
-		return &ProviderError{RunStatus: "invalid-key", Message: fmt.Sprintf("API Key 无效或权限不足 (HTTP %d)", code)}
+		return &ProviderError{RunStatus: "invalid-key", Message: fmt.Sprintf("API 密钥无效或权限不足（HTTP %d）", code)}
 	case code == 429 || strings.Contains(lower, "insufficient_quota") || strings.Contains(lower, "balance"):
-		return &ProviderError{RunStatus: "quota-exceeded", Message: "模型额度不足或触发限流 (HTTP 429)，请稍后再试或切换本地 Ollama"}
+		return &ProviderError{RunStatus: "quota-exceeded", Message: "模型额度不足或触发限流（HTTP 429），请稍后重试或切换至本地 Ollama"}
 	case code >= 500:
-		return &ProviderError{RunStatus: "unavailable", Message: fmt.Sprintf("上游模型服务暂时不可用 (HTTP %d)", code)}
+		return &ProviderError{RunStatus: "unavailable", Message: fmt.Sprintf("模型服务暂时不可用（HTTP %d）", code)}
 	default:
-		return &ProviderError{RunStatus: "error", Message: fmt.Sprintf("模型请求失败（HTTP %d），请检查所选端点和模型", code)}
+		return &ProviderError{RunStatus: "error", Message: fmt.Sprintf("模型请求失败（HTTP %d），请检查所选服务地址和模型", code)}
 	}
 }
 
@@ -177,6 +177,6 @@ func mapNetworkError(err error) error {
 	}
 	return &ProviderError{
 		RunStatus: "unavailable",
-		Message:   "无法连接到模型服务，请检查网络、端点或本地服务是否已启动",
+		Message:   "无法连接到模型服务，请检查网络、服务地址或本地服务是否已启动",
 	}
 }

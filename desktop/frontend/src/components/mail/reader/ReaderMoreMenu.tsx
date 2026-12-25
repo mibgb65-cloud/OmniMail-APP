@@ -47,6 +47,12 @@ export function ReaderMoreMenu({
         }),
     },
     {
+      label: t("workflow.run"),
+      icon: "zap",
+      onSelect: () =>
+        workspace.setOverlay({ type: "manual-automation", ids: [mail.id] }),
+    },
+    {
       label: t("automation.fromSender"),
       icon: "zap",
       disabled: !mail.senderEmail,
@@ -94,7 +100,7 @@ export function ReaderMoreMenu({
     <>
       <Tooltip label={t("reader.moreActionsTip")}>
         <Button
-          variant="iconOutline"
+          variant="icon"
           ref={(node) => {
             btnRef.current = node;
             if (triggerRef) triggerRef.current = node;
@@ -115,7 +121,7 @@ export function ReaderMoreMenu({
             if (rect) setMenuPos({ left: rect.left, top: rect.bottom + 6 });
           }}
         >
-          <Icon name="more" size={14} />
+          <Icon name="more" size={16} />
         </Button>
       </Tooltip>
 

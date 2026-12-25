@@ -94,6 +94,15 @@ test("后台同步闭环：syncing -> connected 后，即使残留『正在同�
   });
   assert.equal(chipJustDone.tone, "done");
   assert.equal(chipJustDone.text, "全部已同步");
+  const laptop = buildSyncChipModel({
+    accounts: doneList,
+    bannerMode: "none",
+    syncLabel: "",
+    viewport: "laptop",
+    showJustDone: true,
+    lang: "en-US",
+  });
+  assert.equal(laptop.text, "Synced");
 
   const chipHealthy = buildSyncChipModel({
     accounts: doneList,
@@ -124,7 +133,7 @@ test("部分失败收敛：1 个账户转为 error、其余 connected 时，不�
     syncLabel: "正在同步…",
     lang: "zh-CN",
   });
-  assert.equal(reconciled.nextSyncLabel, "同步部分受阻");
+  assert.equal(reconciled.nextSyncLabel, "部分邮箱同步异常");
   assert.equal(canTriggerManualSync(errorList, false), true);
 
   const chip = buildSyncChipModel({

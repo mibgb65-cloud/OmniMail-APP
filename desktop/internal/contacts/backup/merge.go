@@ -161,7 +161,7 @@ func mergePerson(tx *sql.Tx, p person, groups map[string]string, canonical []str
 		addresses.addContact(p.Email, id)
 	}
 	for _, alias := range missing {
-		if _, err = tx.Exec("INSERT INTO contact_aliases(email,contact_id) VALUES (?,?)", alias, id); err != nil {
+		if _, err = tx.Exec("INSERT INTO contact_aliases(email,contact_id) VALUES (?,?)", addressKey(alias), id); err != nil {
 			return false, err
 		}
 		addresses.addAlias(alias, id)

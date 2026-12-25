@@ -1,6 +1,7 @@
 package agentharness
 
 import (
+	"errors"
 	"fmt"
 	"strings"
 )
@@ -56,7 +57,7 @@ func codexEnsureThread(rpc *stdioRPC, req TurnRequest, cwd string, onStartup fun
 			resumeParams["model"] = model
 		}
 		if err := rpc.call("thread/resume", resumeParams, false, &resumed, onStartup); err != nil {
-			return "", fmt.Errorf("无法恢复 Codex 会话，请重试或新建会话：%w", err)
+			return "", errors.New("无法恢复 Codex 会话，请重试或新建会话")
 		}
 		if resumed.Thread.ID != threadID {
 			return "", ErrProtocolFailed

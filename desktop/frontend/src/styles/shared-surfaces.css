@@ -1,0 +1,63 @@
+.floating-surface,
+:where(
+  .custom-select-menu,
+  .dt-picker-popover,
+  .sidebar-popup,
+  .sync-status-popover,
+  .topbar-update-popover,
+  .context-menu
+) {
+  background: var(--bg-popover);
+  color: var(--text-ink);
+  border: 1px solid var(--border-popover);
+  border-radius: var(--radius-popover);
+  box-shadow: var(--shadow-popover);
+}
+.hairline-divider {
+  flex: none;
+  height: 1px;
+  width: 100%;
+  background: var(--border-hairline);
+}
+.hairline-divider[data-orientation="vertical"] {
+  width: 1px;
+  height: auto;
+  align-self: stretch;
+}
+.segmented {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px;
+  border-radius: var(--corner-12);
+  background: var(--segment-track);
+}
+.segmented > :is(button, [role="tab"]) {
+  min-height: 24px;
+  padding-inline: 8px;
+  color: var(--text-secondary);
+  font-size: 12px;
+  border-radius: var(--corner-9);
+}
+.segmented > :enabled:hover {
+  color: var(--text-ink);
+}
+.segmented
+  > :is(
+    .active,
+    [aria-selected="true"],
+    [aria-pressed="true"],
+    [aria-checked="true"]
+  ) {
+  color: var(--text-ink);
+  font-weight: 600;
+}
+.segmented:not(.settings-choice):not(:has(.filter-tabs-indicator))
+  > :is(
+    .active,
+    [aria-selected="true"],
+    [aria-pressed="true"],
+    [aria-checked="true"]
+  ) {
+  background: var(--segment-active);
+  box-shadow: var(--shadow-card);
+}

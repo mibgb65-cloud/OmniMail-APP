@@ -76,6 +76,7 @@ export function UpdateFlowModal({
 
   return (
     <ModalShell
+      cardClassName="modal-flat-sections"
       heading={t("overlays.updateHeading")}
       subtitle={`${t("overlays.updateSubtitle", {
         version: curVer,

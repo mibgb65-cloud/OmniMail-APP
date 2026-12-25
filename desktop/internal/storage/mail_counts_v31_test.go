@@ -57,6 +57,60 @@ func TestMailCountsBackfillAndRollback(t *testing.T) {
 	check()
 	exec(`BEGIN; UPDATE messages SET folder='spam'; DELETE FROM messages; ROLLBACK;`)
 	check()
+	// 早期预览版已登记 v31，但可能没有建表，或在缺触发器期间遗漏了移动、星标等变化。
+	const missing = `DROP TRIGGER mail_count_insert; DROP TRIGGER mail_count_delete; DROP TRIGGER mail_count_update; DROP TABLE mail_folder_counts;`
+	for _, tc := range []struct {
+		damage, versions string
+	}{
+		{`DROP TRIGGER mail_count_update; UPDATE messages SET folder='sent',is_starred=1 WHERE id='2'`, "45,46"},
+		{missing, "45,46"},
+		{missing, "45"},
+		{missing, "46"},
+	} {
+		exec(tc.damage)
+		exec(`UPDATE schema_migrations SET applied_at=456 WHERE version=46`)
+		exec(`DELETE FROM schema_migrations WHERE version IN (` + tc.versions + `)`)
+		for range 2 {
+			if err := RunMigrations(db); err != nil {
+				t.Fatal(err)
+			}
+			check()
+		}
+		if tc.versions == "45" {
+			var applied int64
+			if err := db.QueryRow(`SELECT applied_at FROM schema_migrations WHERE version=46`).Scan(&applied); err != nil || applied != 456 {
+				t.Fatalf("单独恢复 v45 时应保留 v46 登记时间，结果 %d，错误 %v", applied, err)
+			}
+		}
+		exec(`UPDATE messages SET is_unread=1-is_unread WHERE id='1'`)
+		check()
+	}
+	// 已经执行过早期 v45 的库，结构齐全且总量正确也可能分错文件夹。
+	exec(`DELETE FROM schema_migrations WHERE version=46;
+ UPDATE mail_folder_counts SET folder='trash' WHERE folder='sent';
+ CREATE TRIGGER interrupt_backfill BEFORE INSERT ON mail_folder_counts
+ BEGIN SELECT RAISE(ABORT,'stop backfill'); END;`)
+	if err := RunMigrations(db); err == nil || !strings.Contains(err.Error(), "stop backfill") {
+		t.Fatalf("应在回填处中断，实际为 %v", err)
+	}
+	var stale int
+	err = db.QueryRow(`SELECT total FROM mail_folder_counts WHERE folder='trash'`).Scan(&stale)
+	if err != nil || stale != 1 || hasMigrationVersion(db, folderCountRepairVersion) {
+		t.Fatalf("中断后应回滚计数和版本登记，计数 %d，错误 %v", stale, err)
+	}
+	exec(`DROP TRIGGER interrupt_backfill`)
+	if err := RunMigrations(db); err != nil {
+		t.Fatal(err)
+	}
+	check()
+	// 核对一致时只登记版本，避免重写已有计数。
+	exec(`DELETE FROM schema_migrations WHERE version=46;
+ CREATE TRIGGER forbid_reset BEFORE DELETE ON mail_folder_counts
+ BEGIN SELECT RAISE(ABORT,'unexpected reset'); END;`)
+	if err := RunMigrations(db); err != nil || !hasMigrationVersion(db, folderCountRepairVersion) {
+		t.Fatalf("完整计数应原样保留并登记 v46，错误 %v", err)
+	}
+	exec(`DROP TRIGGER forbid_reset`)
 	exec(`DELETE FROM accounts WHERE id='a'`)
 	check()
 }

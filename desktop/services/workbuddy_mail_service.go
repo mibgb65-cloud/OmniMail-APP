@@ -68,7 +68,7 @@ func (s *WorkBuddyMailService) CancelAuth(flowID string) error {
 func (s *WorkBuddyMailService) ConnectAccount(flowID, accountName string) (workbuddymail.AccountDTO, error) {
 	trimmed := strings.TrimSpace(accountName)
 	if utf8.RuneCountInString(trimmed) > 64 {
-		return workbuddymail.AccountDTO{}, apperr.New(apperr.CodeInvalidInput, "账户名称长度不能超过 64 个字符")
+		return workbuddymail.AccountDTO{}, apperr.New(apperr.CodeInvalidInput, "邮箱账户名称长度不能超过 64 个字符")
 	}
 	sess, err := s.prof.ActiveSession()
 	if err != nil {
@@ -95,7 +95,7 @@ func (s *WorkBuddyMailService) GetStatusAndAliases(accountID string) (workbuddym
 
 func (s *WorkBuddyMailService) ListMessages(accountID, aliasID, dir, cursor string, limit int) (workbuddymail.MessageListDTO, error) {
 	if len(cursor) > 512 {
-		return workbuddymail.MessageListDTO{}, apperr.New(apperr.CodeInvalidInput, "分页游标格式无效")
+		return workbuddymail.MessageListDTO{}, apperr.New(apperr.CodeInvalidInput, "分页参数格式无效")
 	}
 	sess, err := s.prof.ActiveSession()
 	if err != nil {
@@ -106,7 +106,7 @@ func (s *WorkBuddyMailService) ListMessages(accountID, aliasID, dir, cursor stri
 
 func (s *WorkBuddyMailService) SearchMessages(accountID, aliasID, dir, query, cursor string, limit int) (workbuddymail.MessageListDTO, error) {
 	if utf8.RuneCountInString(query) > 256 || len(cursor) > 512 {
-		return workbuddymail.MessageListDTO{}, apperr.New(apperr.CodeInvalidInput, "搜索关键词或分页游标格式无效")
+		return workbuddymail.MessageListDTO{}, apperr.New(apperr.CodeInvalidInput, "搜索关键词或分页参数格式无效")
 	}
 	sess, err := s.prof.ActiveSession()
 	if err != nil {

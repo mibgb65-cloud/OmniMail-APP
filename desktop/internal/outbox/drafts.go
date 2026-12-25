@@ -19,6 +19,19 @@ func DraftMessageID(draftID string) string {
 
 // CreateDraft 初始化新建/回复/全部回复/转发草稿，自动应用发件身份锁定与签名注入。
 func CreateDraft(db *sql.DB, settings config.AppSettings, req CreateDraftRequest) (ComposeDraftState, error) {
+	return CreateClientDraft(db, settings, req, false)
+}
+
+func CreateClientDraft(db *sql.DB, settings config.AppSettings, req CreateDraftRequest, background bool) (ComposeDraftState, error) {
+	draft, err := PrepareDraft(db, settings, req)
+	if err != nil {
+		return ComposeDraftState{}, err
+	}
+	return SaveClientDraft(db, draft, background)
+}
+
+// PrepareDraft 在内存中准备草稿，供调用方核验实际发件账号、补齐收件人与正文后一次保存。
+func PrepareDraft(db *sql.DB, settings config.AppSettings, req CreateDraftRequest) (ComposeDraftState, error) {
 	mode := strings.ToLower(strings.TrimSpace(req.Mode))
 	if mode == "" {
 		mode = "new"
@@ -58,11 +71,22 @@ func CreateDraft(db *sql.DB, settings config.AppSettings, req CreateDraftRequest
 	if settings.AutoAppendSignature {
 		appendAccountSignatureToDraft(db, &draft)
 	}
+	return draft, nil
+}
+
+func SaveClientDraft(db *sql.DB, draft ComposeDraftState, background bool) (ComposeDraftState, error) {
+	if background {
+		return saveWithUpdate(db, draft, markAutomationDraft)
+	}
 	return SaveDraft(db, draft)
 }
 
 // SaveDraft 原子写入草稿并同步更新草稿箱列表镜像记录；若身份已锁定且未经确认切号则拒绝。
 func SaveDraft(db *sql.DB, draft ComposeDraftState) (ComposeDraftState, error) {
+	return saveWithUpdate(db, draft, nil)
+}
+
+func saveWithUpdate(db *sql.DB, draft ComposeDraftState, update func(*sql.Tx, ComposeDraftState) error) (ComposeDraftState, error) {
 	calendarJSON := ""
 	if draft.CalendarInvite != nil {
 		if err := draft.CalendarInvite.Validate(); err != nil {
@@ -110,7 +134,19 @@ func SaveDraft(db *sql.DB, draft ComposeDraftState) (ComposeDraftState, error) {
 		lockInt = 1
 	}
 
-	_, err := db.Exec(`
+	tx, err := db.Begin()
+	if err != nil {
+		return ComposeDraftState{}, err
+	}
+	defer tx.Rollback()
+	if update != nil {
+		if err = update(tx, draft); err != nil {
+			return ComposeDraftState{}, err
+		}
+	} else if err = checkDraftRestoration(tx, draft.ID); err != nil {
+		return ComposeDraftState{}, err
+	}
+	_, err = tx.Exec(`
 		INSERT INTO drafts (
 			id, account_id, mode, reply_to_mail_id, locked_account,
 			to_json, cc_json, bcc_json, subject, body_text, body_html,
@@ -139,32 +175,15 @@ func SaveDraft(db *sql.DB, draft ComposeDraftState) (ComposeDraftState, error) {
 	if err != nil {
 		return ComposeDraftState{}, err
 	}
-	upsertDraftPreviewMessage(db, draft, nowMs)
+	if _, err = tx.Exec(`UPDATE mcp_send_approvals SET state='rejected',resolved_at=? WHERE state='pending_approval' AND id IN
+ (SELECT approval_id FROM omni_actions WHERE draft_id=? AND version<>?)`, nowMs, draft.ID, DraftVersion(draft)); err != nil {
+		return ComposeDraftState{}, err
+	}
+	if err = upsertDraftPreviewMessage(tx, draft, nowMs); err != nil {
+		return ComposeDraftState{}, err
+	}
+	if err = tx.Commit(); err != nil {
+		return ComposeDraftState{}, err
+	}
 	return draft, nil
-}
-
-// VerifyDraftIdentityLock 校验被锁定的回复草稿是否在未显式确认解锁的情况下被切换发件账号。
-func VerifyDraftIdentityLock(db *sql.DB, draftID, nextAccountID string, unlock bool) error {
-	cleanID := strings.TrimPrefix(strings.TrimSpace(draftID), "draftmsg-")
-	var origAccID string
-	var lockedInt int
-	err := db.QueryRow(`SELECT account_id, locked_account FROM drafts WHERE id = ?`, cleanID).Scan(&origAccID, &lockedInt)
-	if err != nil {
-		return nil
-	}
-	if lockedInt != 0 && !unlock && nextAccountID != "" && origAccID != "" && nextAccountID != origAccID {
-		return apperr.New(apperr.CodeIdentityLocked, "回复草稿已锁定原收件邮箱，如需更换发件身份请先确认解锁")
-	}
-	return nil
-}
-
-func DeleteDraft(db *sql.DB, draftID string) error {
-	cleanID := strings.TrimPrefix(strings.TrimSpace(draftID), "draftmsg-")
-	msgID := DraftMessageID(cleanID)
-	_, _ = db.Exec(`DELETE FROM messages_fts WHERE message_id = ?`, msgID)
-	_, _ = db.Exec(`DELETE FROM messages WHERE id = ?`, msgID)
-	_, _ = db.Exec(`DELETE FROM threads WHERE id = ?`, "thr-"+msgID)
-	_, _ = db.Exec(`DELETE FROM draft_inline_images WHERE draft_id = ?`, cleanID)
-	_, err := db.Exec(`DELETE FROM drafts WHERE id = ?`, cleanID)
-	return err
 }

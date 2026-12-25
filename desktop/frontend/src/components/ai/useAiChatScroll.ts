@@ -1,6 +1,15 @@
-import { useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useRef, type RefObject } from "react";
 import type { AgentTurn } from "../../types/agent";
 import type { AiChatTurn } from "../../types/workspace";
+
+function anchorBeforePrepend(viewport: RefObject<HTMLDivElement | null>) {
+  const el = viewport.current;
+  if (!el) return;
+  const distance = el.scrollHeight - el.scrollTop;
+  return () => {
+    if (viewport.current === el) el.scrollTop = el.scrollHeight - distance;
+  };
+}
 
 export function useAiChatScroll(
   mailId: string | undefined,
@@ -26,11 +35,15 @@ export function useAiChatScroll(
   }, [mailId, outgoing, latest, visible]);
 
   return {
-    ref: viewport,
-    onScroll: () => {
-      const el = viewport.current;
-      if (el)
-        follow.current = el.scrollHeight - el.scrollTop - el.clientHeight <= 24;
+    anchorBeforePrepend: () => anchorBeforePrepend(viewport),
+    viewportProps: {
+      ref: viewport,
+      onScroll: () => {
+        const el = viewport.current;
+        if (el)
+          follow.current =
+            el.scrollHeight - el.scrollTop - el.clientHeight <= 24;
+      },
     },
   };
 }
@@ -38,11 +51,24 @@ export function useAiChatScroll(
 export function useAgentStreamScroll(
   sessionId: string,
   runningTurnId: string | undefined,
-  latest: AgentTurn | undefined,
+  turns: AgentTurn[],
 ) {
   const viewport = useRef<HTMLDivElement>(null);
+  const first = turns[0];
+  const latest = turns.at(-1);
+  const restore = useRef<(() => void) | undefined>(undefined);
   const follow = useRef(true);
   const prev = useRef({ sessionId, runningTurnId });
+
+  const anchor = () => {
+    if (sessionId === prev.current.sessionId && !follow.current)
+      restore.current = anchorBeforePrepend(viewport);
+  };
+
+  useLayoutEffect(() => {
+    if (sessionId === prev.current.sessionId) restore.current?.();
+    restore.current = undefined;
+  }, [sessionId, first?.id]);
 
   useLayoutEffect(() => {
     const el = viewport.current;
@@ -66,11 +92,15 @@ export function useAgentStreamScroll(
   ]);
 
   return {
-    ref: viewport,
-    onScroll: () => {
-      const el = viewport.current;
-      if (el)
-        follow.current = el.scrollHeight - el.scrollTop - el.clientHeight <= 48;
+    anchor,
+    viewportProps: {
+      ref: viewport,
+      onScroll: () => {
+        const el = viewport.current;
+        if (el)
+          follow.current =
+            el.scrollHeight - el.scrollTop - el.clientHeight <= 48;
+      },
     },
   };
 }

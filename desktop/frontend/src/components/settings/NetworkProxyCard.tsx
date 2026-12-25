@@ -110,10 +110,10 @@ export function NetworkProxyCard({
       aria-labelledby={`${id}-title`}
       data-highlight={focus || undefined}
     >
-      <div className="settings-row">
+      <div className="settings-row settings-section-head">
         <div className="settings-copy">
           <h3
-            className="settings-field-title"
+            className="settings-section-title"
             id={`${id}-title`}
             tabIndex={-1}
             ref={heading}

@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useI18n } from "../../../i18n";
 import { useApp } from "../../../state/AppContext";
 import type { resolveMailSensitiveBlock } from "../../../state/sensitiveGuardState";
@@ -39,6 +40,7 @@ export function ReaderAiResult({
 }) {
   const { t, isEn } = useI18n();
   const { aiStore, requestAiAction } = useApp();
+  const [direction, setDirection] = useState("");
   const { result, analysis } = aiStore;
   const run =
     result.run?.mailId === mail.id &&
@@ -50,10 +52,7 @@ export function ReaderAiResult({
       : undefined;
   const busy = result.status === "processing";
   const uiLanguage = isEn ? "en" : "zh-CN";
-  const ready =
-    selected === "summary"
-      ? hasUsableSummary(insight, uiLanguage)
-      : selected === "draft" && Boolean(insight?.draftReply.trim());
+  const ready = selected === "summary" && hasUsableSummary(insight, uiLanguage);
   const props = { insight, busy, source, foreignLanguage };
   const title =
     selected === "summary"
@@ -64,13 +63,14 @@ export function ReaderAiResult({
   const allow = () => {
     if (!selection || block?.tier !== "soft") return;
     aiStore.allowSensitiveOnce(mail.id);
-    aiStore.runAction(mail.id, selection, true, true);
+    if (selection.kind !== "draft")
+      aiStore.runAction(mail.id, selection, true, true);
   };
   return (
     <div className="reader-ai-result">
       <div className="reader-ai-result-top">
         <strong className="reader-result-title">{title}</strong>
-        {!block && <AiPrivacyBadge />}
+        {!block && <AiPrivacyBadge action={selected} direction={direction} />}
         {selected === "summary" && ready && !block && (
           <Button
             variant="iconCompact"
@@ -117,8 +117,15 @@ export function ReaderAiResult({
           {(!run || ready) && selected === "summary" && (
             <AiSummaryCard {...props} uiLanguage={uiLanguage} />
           )}
-          {(!run || ready) && selected === "draft" && (
-            <AiReplyDraftCard {...props} />
+          {selected === "draft" && (
+            <AiReplyDraftCard
+              {...props}
+              direction={direction}
+              onDirectionChange={(text) => {
+                if (run && !busy) aiStore.dismissStatus();
+                setDirection(text);
+              }}
+            />
           )}
           {selection?.kind === "analysis" && (
             <div className="ai-card">

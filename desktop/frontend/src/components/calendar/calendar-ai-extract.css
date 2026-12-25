@@ -6,10 +6,6 @@
   flex-wrap: wrap;
 }
 
-.cal-suggestion {
-  gap: 10px;
-  padding: 12px 14px;
-}
 .cal-ai-head {
   gap: 8px;
   flex-wrap: wrap;
@@ -24,25 +20,18 @@
 .cal-ai-head-title strong {
   color: var(--text-ink);
 }
-.cal-date-leaf-ai {
-  border-color: color-mix(
-    in srgb,
-    var(--cal-event-ai-border) 55%,
-    var(--border-default)
-  );
+.cal-date-leaf.cal-date-leaf-ai {
+  background: transparent;
 }
 .cal-date-leaf-ai .cal-date-leaf-month {
-  background: var(--bg-ai-subtle);
-  color: var(--cal-event-ai-ink);
+  background: transparent;
+  color: var(--brand-ai);
 }
 .cal-ai-preview {
   display: flex;
   align-items: flex-start;
   gap: 11px;
-  padding: 10px 11px;
-  border-radius: var(--corner-10);
-  background: var(--bg-card);
-  border: 1px solid var(--border-default);
+  overflow-wrap: anywhere;
 }
 .cal-ai-preview-meta {
   flex: 1;
@@ -133,6 +122,11 @@
   );
   animation: omni-btn-shimmer 1.6s ease-in-out infinite;
 }
+@media (prefers-reduced-motion: reduce) {
+  .cal-ai-shimmer-bar::after {
+    animation: none;
+  }
+}
 .cal-ai-empty-bar {
   display: flex;
   align-items: center;
@@ -141,7 +135,6 @@
   padding: 7px 10px 7px 12px;
   border-radius: var(--corner-10);
   background: var(--bg-surface);
-  border: 1px dashed var(--border-strong);
   font-size: 12px;
   color: var(--text-secondary);
 }

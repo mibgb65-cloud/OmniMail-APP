@@ -7,7 +7,7 @@ import { Icon } from "../common/Icon";
 import { ConnectSyncDockCard } from "./ConnectSyncDockCard";
 import { proxySettingsOverlay } from "./ProxyProbeActions";
 
-export function ConnectSyncDock() {
+export function ConnectSyncDock({ inline = false }: { inline?: boolean } = {}) {
   const { workspace, connectStore, composeStore } = useApp();
   const { t } = useI18n();
   const [showAll, setShowAll] = useState(false);
@@ -23,7 +23,11 @@ export function ConnectSyncDock() {
 
   return (
     <section
-      className="connect-sync-dock"
+      className={
+        inline
+          ? "connect-sync-dock ob-sync"
+          : "connect-sync-dock floating-surface"
+      }
       aria-label={t("onboarding.connectDockRegionAria")}
       data-has-compose-dock={hasComposeDock ? "true" : undefined}
     >

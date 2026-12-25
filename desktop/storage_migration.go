@@ -93,14 +93,14 @@ func (s *DesktopStateStore) getStorageInfo() StorageInfo {
 func (s *DesktopStateStore) inspectTargetDir(rawTarget string) TargetDirCheck {
 	trimmed := strings.TrimSpace(rawTarget)
 	if trimmed == "" || len(trimmed) > 240 || !filepath.IsAbs(trimmed) {
-		return TargetDirCheck{Message: "请输入有效的本地绝对目录路径（如 D:\\OmniMailData）"}
+		return TargetDirCheck{Message: "请输入有效的完整文件夹路径（例如 D:\\OmniMailData）"}
 	}
 	clean := filepath.Clean(trimmed)
 	if filepath.Dir(clean) == clean {
-		return TargetDirCheck{NormalizedPath: clean, Message: "请勿直接选择磁盘根目录，请指定独立子文件夹（如 D:\\OmniMailData）"}
+		return TargetDirCheck{NormalizedPath: clean, Message: "请勿直接选择磁盘根目录，请选择单独的文件夹（例如 D:\\OmniMailData）"}
 	}
 	if s.installDir != "" && sameOrSubPath(s.installDir, clean) {
-		return TargetDirCheck{NormalizedPath: clean, Message: "数据目录不能位于程序安装目录内，避免覆盖升级冲突"}
+		return TargetDirCheck{NormalizedPath: clean, Message: "数据文件夹不能放在程序安装文件夹内，避免更新时被覆盖"}
 	}
 
 	current := s.getDataDir()
@@ -113,7 +113,7 @@ func (s *DesktopStateStore) inspectTargetDir(rawTarget string) TargetDirCheck {
 		}
 	}
 	if sameOrSubPath(current, clean) || sameOrSubPath(clean, current) {
-		return TargetDirCheck{NormalizedPath: clean, Message: "新旧数据目录不能互为父子目录，请选择独立文件夹"}
+		return TargetDirCheck{NormalizedPath: clean, Message: "新数据文件夹不能包含当前数据文件夹，也不能放在其内部，请选择其他文件夹"}
 	}
 
 	used := computeDirSize(current)
@@ -122,7 +122,7 @@ func (s *DesktopStateStore) inspectTargetDir(rawTarget string) TargetDirCheck {
 	free, _ := queryVolumeSpace(clean)
 	sufficient := free == 0 || free >= required
 	if !writable {
-		return TargetDirCheck{NormalizedPath: clean, FreeBytes: free, RequiredBytes: required, Message: "目标目录无写入权限，请选择当前用户可写的目录"}
+		return TargetDirCheck{NormalizedPath: clean, FreeBytes: free, RequiredBytes: required, Message: "目标文件夹没有写入权限，请选择当前用户可写入的文件夹"}
 	}
 	if !sufficient {
 		return TargetDirCheck{NormalizedPath: clean, Writable: true, FreeBytes: free, RequiredBytes: required, Message: "目标磁盘可用空间不足以容纳现有数据"}
@@ -130,7 +130,7 @@ func (s *DesktopStateStore) inspectTargetDir(rawTarget string) TargetDirCheck {
 	return TargetDirCheck{
 		Valid: true, NormalizedPath: clean, Writable: true,
 		FreeBytes: free, RequiredBytes: required, SufficientSpace: true,
-		Message: "目录读写权限与磁盘空间校验通过",
+		Message: "文件夹读写权限与可用空间校验通过",
 	}
 }
 
@@ -183,7 +183,7 @@ func copySingleFile(src, dst string) (uint64, error) {
 		return 0, copyErr
 	}
 	if closeErr != nil || written != stat.Size() {
-		return 0, errors.New("文件复制校验不一致")
+		return 0, errors.New("文件复制完整性校验不一致")
 	}
 	return uint64(written), nil
 }

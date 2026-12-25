@@ -39,7 +39,7 @@ func queryOlderRemoteUIDs(cli *imapclient.Client, mb mailproto.DiscoveredMailbox
 			return nil, cli, nil
 		}
 		if len(uids) == 0 {
-			return nil, cli, errors.New("历史邮箱未返回第一封邮件的 UID，请重新选择邮箱")
+			return nil, cli, errors.New("无法获取历史邮件列表，请重试")
 		}
 		// QQ 拒绝完全位于可见 UID 范围之前的区间，但接受第一封的序号。
 		if oldest <= uint32(uids[0]) {
@@ -92,7 +92,7 @@ func historyUIDsBySequence(cli *imapclient.Client, opts syncMailboxOptions, tota
 			return nil, err
 		}
 		if uint32(len(found)) != end-start+1 {
-			return nil, errors.New("历史邮箱序号范围不完整，请重新选择邮箱")
+			return nil, errors.New("历史邮件列表不完整，请重试")
 		}
 		for _, uid := range found {
 			if oldest == 0 || uint32(uid) < oldest {

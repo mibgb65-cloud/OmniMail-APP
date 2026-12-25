@@ -49,7 +49,7 @@ export function ContactsToolbarActions({
   return (
     <div className="contacts-toolbar-actions">
       <Button
-        variant="secondary"
+        variant="ghost"
         size="sm"
         aria-label={importLabel}
         title={importLabel}
@@ -59,7 +59,7 @@ export function ContactsToolbarActions({
         <Icon name="upload" size={14} /> <span>{importLabel}</span>
       </Button>
       <Button
-        variant="secondary"
+        variant="ghost"
         size="sm"
         aria-label={exportLabel}
         title={exportLabel}
@@ -69,7 +69,7 @@ export function ContactsToolbarActions({
       </Button>
       {workspace.isDesktop && workspace.accounts.some(canBackUp) && (
         <Button
-          variant="secondary"
+          variant="ghost"
           size="sm"
           aria-label={t("enterprise.cloud")}
           title={t("enterprise.cloud")}
@@ -79,7 +79,7 @@ export function ContactsToolbarActions({
         </Button>
       )}
       <Button
-        variant="secondary"
+        variant="ghost"
         size="sm"
         className="contacts-review-trigger"
         data-has-duplicates={groupCount > 0}

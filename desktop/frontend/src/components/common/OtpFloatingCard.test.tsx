@@ -76,7 +76,7 @@ it("浮层分组显示、调用后端复制与标已读，并可用 Escape 关�
     mailId: "mail",
   });
   expect(document.querySelector("[role=status]")?.textContent).toContain(
-    "已复制并标已读",
+    "✓ 已复制并标为已读",
   );
   await act(async () =>
     document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" })),

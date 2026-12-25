@@ -3,13 +3,10 @@ import { useApp } from "../../../state/AppContext";
 import { SettingDescription } from "../SettingDescription";
 import { Button } from "../../ui/button";
 import { Switch } from "../../ui/switch";
-import {
-  localTimestamp,
-  newTask,
-  taskSummary,
-  type Run,
-  type Task,
-} from "./tasks";
+import { localTimestamp, taskSummary, type Run, type Task } from "./tasks";
+import { TaskTemplates } from "./TaskTemplates";
+import { nodeCount } from "../../conditions/normalize";
+import { actionLabel } from "./workflow";
 import type { useAutomations } from "./useAutomations";
 
 type Controls = ReturnType<typeof useAutomations>;
@@ -23,41 +20,11 @@ export function TaskList({
   runs: Run[];
   controls: Controls;
 }) {
-  const { t } = useI18n();
   const latest = new Map<string, Run>();
   for (const run of runs)
     if (!latest.has(run.taskId)) latest.set(run.taskId, run);
-  if (tasks.length === 0)
-    return (
-      <>
-        {(["brief", "mail"] as const).map((kind) => {
-          const title = t(
-            kind === "mail" ? "automation.reply" : "automation.brief",
-          );
-          return (
-            <div className="settings-row automation-template" key={kind}>
-              <SettingDescription
-                heading={title}
-                desc={t(
-                  kind === "mail"
-                    ? "automation.replyNote"
-                    : "automation.briefNote",
-                )}
-              />
-              <Button
-                variant="secondary"
-                size="sm"
-                disabled={controls.busy}
-                aria-label={t("automation.useTemplate") + " · " + title}
-                onClick={() => controls.edit(newTask(kind))}
-              >
-                {t("automation.useTemplate")}
-              </Button>
-            </div>
-          );
-        })}
-      </>
-    );
+  if (!tasks.length)
+    return <TaskTemplates busy={controls.busy} edit={controls.edit} />;
   return (
     <>
       {tasks.map((task) => (
@@ -91,11 +58,31 @@ function TaskRow({
     !task.enabled &&
     Date.parse(task.localDate + "T" + task.localTime) <= controls.loadedAt;
   const detail = [taskSummary(task)];
+  if (task.edit)
+    detail.unshift(t("automation.suggestEdit", { name: task.proposedBy }));
   if (task.accountId)
     detail.push(
       workspace.accounts.find((a) => a.id === task.accountId)?.email ??
         t("automation.removed"),
     );
+  if (task.workflow?.event === "rule_hit") {
+    const rule = workspace.rules.find((r) => r.id === task.workflow?.target);
+    detail.push(rule?.enabled ? rule.name : t("workflow.rulePaused"));
+  }
+  if (task.workflow) {
+    const count =
+      nodeCount(task.workflow.conditions ?? []) +
+      nodeCount(task.workflow.exclude ?? []);
+    if (count) detail.push(t("conditionUi.count", { count }));
+    const actions = task.workflow.actions?.map((a) => actionLabel(a.type));
+    if (actions?.length) detail.push(actions.join(" → "));
+  }
+  if (task.workflow?.event === "external")
+    detail.push(
+      t("workflow.externalId", { id: task.id, revision: task.revision }),
+    );
+  if (run?.status === "delayed")
+    detail.push(t("workflow.delayed", { when: localTimestamp(run.due, lang) }));
   if (running) detail.push(t("automation.running"));
   else if (task.proposedBy) detail.push(t("automation.pending"));
   else if (!task.enabled && !pending)
@@ -144,12 +131,31 @@ function TaskRow({
           </Button>
         ) : (
           <>
+            {task.workflow?.event === "rule_hit" &&
+              workspace.rules.some(
+                (rule) => rule.id === task.workflow?.target,
+              ) && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  disabled={busy}
+                  onClick={() =>
+                    workspace.setOverlay({
+                      type: "rule-editor",
+                      ruleId: task.workflow?.target,
+                    })
+                  }
+                >
+                  {t("workflow.ruleOpen")}
+                </Button>
+              )}
             {pending ? (
               <span className="text-xs text-muted">
                 {t("automation.queued")}
               </span>
             ) : (
-              task.cadence !== "mail" && (
+              task.cadence !== "mail" &&
+              task.cadence !== "event" && (
                 <Button
                   size="sm"
                   variant="secondary"

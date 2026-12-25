@@ -18,6 +18,7 @@ import yandexPng from "../../assets/providers/yandex.png";
 import zohoExmailPng from "../../assets/providers/zoho_exmail.png";
 import type { ProviderId } from "../../types/account";
 import { Icon } from "./Icon";
+import "./provider-icon.css";
 
 export const OFFICIAL_ICONS: Partial<Record<ProviderId, string>> = {
   gmail: gmailPng,
@@ -43,76 +44,24 @@ export const OFFICIAL_ICONS: Partial<Record<ProviderId, string>> = {
 interface ProviderIconProps {
   provider: ProviderId;
   size?: number;
-  bare?: boolean;
 }
 
-/** 内置个人、企业与智能体服务商统一使用官方高清图标资产；通用 IMAP 使用中性服务器矢量图标 */
-export function ProviderIcon({
-  provider,
-  size = 24,
-  bare = false,
-}: ProviderIconProps) {
+export function ProviderIcon({ provider, size = 24 }: ProviderIconProps) {
   const src = OFFICIAL_ICONS[provider];
-  if (src) {
-    if (bare) {
-      return (
-        <img
-          src={src}
-          alt={provider}
-          width={size}
-          height={size}
-          style={{ objectFit: "contain", display: "block", flexShrink: 0 }}
-        />
-      );
-    }
-    return (
-      <span
-        style={{
-          width: size,
-          height: size,
-          borderRadius: Math.max(5, Math.round(size * 0.25)),
-          background: "var(--bg-card)",
-          border: "1px solid var(--border-default)",
-          display: "inline-flex",
-          alignItems: "center",
-          justifyContent: "center",
-          flexShrink: 0,
-          overflow: "hidden",
-        }}
-      >
-        <img
-          src={src}
-          alt={provider}
-          width={Math.round(size * 0.72)}
-          height={Math.round(size * 0.72)}
-          style={{ objectFit: "contain", display: "block" }}
-        />
-      </span>
-    );
-  }
-
   const fallbackIcon = provider === "local-archive" ? "archive" : "server";
-
-  if (bare) {
-    return <Icon name={fallbackIcon} size={size} />;
-  }
 
   return (
     <span
-      style={{
-        width: size,
-        height: size,
-        borderRadius: Math.max(5, Math.round(size * 0.25)),
-        background: "var(--bg-subtle)",
-        border: "1px solid var(--border-default)",
-        color: "var(--text-secondary)",
-        display: "inline-flex",
-        alignItems: "center",
-        justifyContent: "center",
-        flexShrink: 0,
-      }}
+      className="provider-icon"
+      data-provider={provider}
+      data-compact={size <= 20}
+      style={{ width: size, height: size }}
     >
-      <Icon name={fallbackIcon} size={Math.round(size * 0.56)} />
+      {src ? (
+        <img src={src} alt={provider} draggable={false} />
+      ) : (
+        <Icon name={fallbackIcon} size={size} />
+      )}
     </span>
   );
 }

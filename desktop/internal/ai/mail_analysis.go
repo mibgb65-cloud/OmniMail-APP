@@ -83,6 +83,9 @@ func (g *Gateway) GenerateReplyDraft(callCtx context.Context, sess *profilemgr.S
 	if options.Tone != "formal" && options.Tone != "friendly" {
 		return AiMailInsight{}, apperr.New(apperr.CodeInvalidInput, "不支持的回复语气")
 	}
+	if !config.ValidAiText(options.Direction, 1000) {
+		return AiMailInsight{}, apperr.New(apperr.CodeInvalidInput, "回复方向最多 1000 个字，请移除异常字符或私钥内容")
+	}
 	mailID = strings.TrimSpace(mailID)
 	ctx, done, err := g.startMailRequest(callCtx, sess, mailID, options.RequestID, options.SourceLanguage)
 	if err != nil {
@@ -91,7 +94,11 @@ func (g *Gateway) GenerateReplyDraft(callCtx context.Context, sess *profilemgr.S
 	defer done()
 
 	settings := config.LoadProfileSettings(sess.ProfileDir)
-	mailCtx, err := PrepareMailContextWithOverride(ctx, sess.DB, settings, mailID, consentConfirmed, false, options.AllowSensitiveOverride)
+	mail, err := loadGuardedMail(ctx, sess.DB, settings, mailID, false, options.AllowSensitiveOverride)
+	if err != nil {
+		return AiMailInsight{}, err
+	}
+	mailCtx, err := mail.prepare(ctx, sess.DB, settings, consentConfirmed, false)
 	if err != nil {
 		return AiMailInsight{}, err
 	}
@@ -101,7 +108,9 @@ func (g *Gateway) GenerateReplyDraft(callCtx context.Context, sess *profilemgr.S
 		DraftTag       string `json:"draftTag"`
 		SourceLanguage string `json:"sourceLanguage"`
 	}
-	err = requestMailInsight(ctx, pCfg, mailDraftPrompt(options), mailCtx, &ins)
+	redact := mail.forceRedactOTP || requiresPromptRedaction(pCfg.Provider, pCfg.BaseURL)
+	input := personalizedInput(mailCtx, settings.AiPersonalMemory, strings.TrimSpace(options.Direction), redact)
+	err = requestMailInsight(ctx, pCfg, mailDraftPrompt(options), input, &ins)
 	if err != nil {
 		return AiMailInsight{}, err
 	}
@@ -123,12 +132,12 @@ func (g *Gateway) GenerateReplyDraft(callCtx context.Context, sess *profilemgr.S
 func (g *Gateway) startMailRequest(callCtx context.Context, sess *profilemgr.Session, mailID, reqID, source string) (context.Context, func(), error) {
 	if mailID == "" || len(mailID) > 512 || !utf8.ValidString(mailID) ||
 		(source != "" && source != "auto" && translationLanguages[source] == "") {
-		return nil, nil, apperr.New(apperr.CodeInvalidInput, "邮件 ID 或原文语言无效")
+		return nil, nil, apperr.New(apperr.CodeInvalidInput, "邮件标识或原文语言无效")
 	}
 	if reqID == "" {
 		reqID = newAiRequestID()
 	} else if !mailRequestIDPattern.MatchString(reqID) {
-		return nil, nil, apperr.New(apperr.CodeInvalidInput, "AI 请求 ID 无效")
+		return nil, nil, apperr.New(apperr.CodeInvalidInput, "请求标识无效，请重试")
 	}
 	ctx, cancel := context.WithTimeout(callCtx, 65*time.Second)
 	// Wails 调用取消和本地空间退出都必须中断等待、网络请求及缓存写入。
@@ -164,7 +173,7 @@ func requestMailInsight(ctx context.Context, cfg ProviderConfig, prompt, mailCtx
 		raw = strings.TrimSpace(strings.TrimSuffix(strings.TrimPrefix(raw, "json"), "```"))
 	}
 	if json.Unmarshal([]byte(raw), response) != nil {
-		return errors.New("模型未返回有效的 JSON，请重试")
+		return errors.New("模型返回的结果格式无效，请重试")
 	}
 	return nil
 }

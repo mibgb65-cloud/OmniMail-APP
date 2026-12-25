@@ -59,7 +59,7 @@ function input(selector: string, value: string) {
 it("Fastmail 默认 Bearer 并在高级设置中预填官方 Session 地址", () => {
   act(() => root.render(<ProviderGuideModal provider="fastmail" />));
   expect(document.querySelector(".jmap-protocol-badge")?.textContent).toBe(
-    "Bearer Token",
+    "令牌登录（Bearer Token）",
   );
   expect(document.querySelector('input[autocomplete="username"]')).toBeNull();
   expect(

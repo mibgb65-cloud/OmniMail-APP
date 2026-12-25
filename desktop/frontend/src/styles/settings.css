@@ -11,8 +11,10 @@
   flex-direction: column;
   padding: 14px 12px;
   gap: 8px;
-  background: var(--bg-card);
-  border-right: 1px solid var(--border-default);
+  background:
+    radial-gradient(ellipse 115% 38% at 0 0, var(--mist-teal), transparent),
+    var(--bg-rail);
+  border-inline-end: 1px solid var(--border-hairline);
   min-width: 0;
   min-height: 0;
   overflow: hidden;
@@ -35,15 +37,70 @@
 .settings-nav-scroll {
   margin-inline: -12px;
   --scroll-padding: 0 12px;
-  --scroll-gap: 2px;
+  --scroll-gap: 1px;
+}
+.settings-nav-group {
+  margin: 10px 0 2px;
+  padding-inline: 5px;
+  font-size: var(--ui-text-xs);
+  font-weight: 600;
+  line-height: 18px;
+  color: var(--text-secondary);
+}
+.settings-nav-group:first-child {
+  margin-top: 2px;
 }
 
+.settings-nav-top .settings-search {
+  height: 32px;
+  border-color: var(--border-hairline);
+  background: color-mix(in srgb, var(--bg-sheet) 76%, transparent);
+}
+.settings-nav .nav-item {
+  padding: 5px 10px;
+  height: auto;
+  scroll-margin-block: 20px;
+  min-height: 34px;
+  flex-shrink: 0;
+}
+.settings-nav .nav-item.active[aria-current="page"] {
+  color: var(--nav-active-fg);
+  background: var(--nav-active-bg);
+  box-shadow: var(--shadow-nav-active);
+  font-weight: 600;
+}
+.settings-nav .nav-item.active:focus-visible {
+  outline-color: var(--focus-stroke);
+  outline-offset: -3px;
+}
+.settings-nav .nav-count,
+.settings-nav .nav-item.active svg {
+  color: inherit;
+  background: transparent;
+  font-variant-numeric: tabular-nums;
+}
+.settings-nav-footer {
+  flex: none;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 3px;
+  text-align: start;
+  padding: 8px 10px;
+  border-radius: var(--radius-nav);
+}
+.settings-nav-footer[aria-current="page"],
+.settings-nav-footer:hover {
+  background: var(--shell-hover);
+}
+.settings-nav-footer[aria-current="page"] .settings-footer-title {
+  color: var(--brand-accent);
+}
 .settings-content {
   display: flex;
   flex-direction: column;
   min-width: 0;
   min-height: 0;
-  background: var(--bg-card);
+  background: var(--bg-sheet);
   overflow: hidden;
 }
 
@@ -51,7 +108,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--settings-gap, 12px);
-  padding: var(--settings-block, 14px) var(--settings-inset, 16px);
+  padding: 14px 16px;
   border-radius: var(--radius-md);
   background: var(--bg-surface);
   border: 1px solid var(--border-default);
@@ -72,7 +129,7 @@
 
 .settings-row + .settings-row {
   padding-top: var(--settings-gap, 12px);
-  border-top: 1px solid var(--border-default);
+  border-top: 1px solid var(--border-hairline);
 }
 
 .settings-field-title {
@@ -112,7 +169,7 @@
   padding: 8px 10px;
   border-radius: var(--radius-sm);
   background: var(--bg-surface);
-  border: 1px solid var(--border-default);
+  overflow-wrap: anywhere;
   font-family: var(--font-mono);
   font-size: var(--ui-text-sm);
   color: var(--text-body);
@@ -130,13 +187,13 @@
 }
 
 .migrate-status-box[data-tone="ok"] {
-  border-color: var(--status-success);
+  border-color: color-mix(in srgb, var(--status-success) 32%, transparent);
   background: var(--status-success-bg);
   color: var(--status-success);
 }
 
 .migrate-status-box[data-tone="warn"] {
-  border-color: var(--status-danger);
+  border-color: color-mix(in srgb, var(--status-danger) 35%, transparent);
   background: var(--status-danger-bg);
   color: var(--status-danger);
 }

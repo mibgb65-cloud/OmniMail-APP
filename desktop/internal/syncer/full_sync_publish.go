@@ -2,9 +2,11 @@ package syncer
 
 import (
 	"context"
+	"errors"
 	"strings"
 	"sync"
 	"time"
+	"unicode"
 
 	"omnimail/internal/events"
 	"omnimail/internal/profilemgr"
@@ -96,8 +98,38 @@ func (m *Manager) finishFullSyncRun(sess *profilemgr.Session, st *FullSyncStateD
 }
 
 func shortFullSyncError(raw string) string {
-	r := []rune(strings.Join(strings.Fields(security.RedactSensitive(raw)), " "))
+	clean := strings.Join(strings.Fields(security.RedactSensitive(raw)), " ")
+	if clean == "" {
+		return ""
+	}
+	if needsFullSyncReasonFallback(clean) {
+		return friendlySyncReason(errors.New(clean))
+	}
+	r := []rune(clean)
 	return string(r[:min(len(r), 240)])
+}
+
+func needsFullSyncReasonFallback(clean string) bool {
+	if strings.HasPrefix(clean, "[ERR_") {
+		return true
+	}
+	low := strings.ToLower(clean)
+	for _, kw := range []string{
+		"select ", "uid search", "uid fetch", "login ", "fetch ",
+		"no space left", "disk full", "timeout", "timed out", "deadline exceeded",
+		"eof", "connection reset", "broken pipe", "connection refused", "no such host",
+		"authenticationfailed", "invalid credentials", "bad credentials", "authenticate failed", "failed",
+	} {
+		if strings.Contains(low, kw) {
+			return true
+		}
+	}
+	for _, r := range clean {
+		if unicode.Is(unicode.Han, r) {
+			return false
+		}
+	}
+	return true
 }
 
 type historyPublisher struct {

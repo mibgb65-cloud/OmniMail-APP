@@ -10,7 +10,7 @@ import { openSafeExternalUrl } from "../../state/desktopActions";
 import { Icon } from "../common/Icon";
 import { AccountProxyCollapsible } from "./AccountProxyCollapsible";
 
-export function OAuthPrimaryConnectButton({
+export function OAuthConnectActions({
   verifying,
   confirmMailbox,
   isProbeReverify,
@@ -21,6 +21,7 @@ export function OAuthPrimaryConnectButton({
   proxy,
   emailReady,
   onStart,
+  onSwitchAppPassword,
 }: {
   verifying: boolean;
   confirmMailbox: boolean;
@@ -32,6 +33,7 @@ export function OAuthPrimaryConnectButton({
   proxy: AccountProxy;
   emailReady: boolean;
   onStart: () => void;
+  onSwitchAppPassword?: () => void;
 }) {
   const { t } = useI18n();
   const labelKey = verifying
@@ -44,25 +46,33 @@ export function OAuthPrimaryConnectButton({
           ? "onboarding.reopenBrowser"
           : "networkProxy.accountStartOAuth";
   return (
-    <Button
-      type={confirmMailbox ? "submit" : "button"}
-      form={confirmMailbox ? mailboxFormId : undefined}
-      className="pcm-btn-connect"
-      disabled={
-        verifying || (!accountId && (!validProxyDraft(proxy) || !emailReady))
-      }
-      onClick={() => {
-        if (verifying || confirmMailbox) return;
-        if (canReopenExistingUrl) void openSafeExternalUrl(authUrl);
-        else onStart();
-      }}
-    >
-      <Icon
-        name={verifying || isProbeReverify ? "refresh" : "external"}
-        size={14}
-      />
-      <span>{t(labelKey)}</span>
-    </Button>
+    <>
+      {!verifying && onSwitchAppPassword && (
+        <Button variant="ghost" onClick={onSwitchAppPassword}>
+          <Icon name="lock" size={14} />
+          <span>{t("onboarding.use16CharAppPwd")}</span>
+        </Button>
+      )}
+      <Button
+        type={confirmMailbox ? "submit" : "button"}
+        form={confirmMailbox ? mailboxFormId : undefined}
+        className="pcm-btn-connect"
+        disabled={
+          verifying || (!accountId && (!validProxyDraft(proxy) || !emailReady))
+        }
+        onClick={() => {
+          if (verifying || confirmMailbox) return;
+          if (canReopenExistingUrl) void openSafeExternalUrl(authUrl);
+          else onStart();
+        }}
+      >
+        <Icon
+          name={verifying || isProbeReverify ? "refresh" : "external"}
+          size={14}
+        />
+        <span>{t(labelKey)}</span>
+      </Button>
+    </>
   );
 }
 
@@ -106,12 +116,16 @@ export function OAuthPreLaunchFields({
           />
         </Label>
       )}
-      <AccountProxyCollapsible
-        value={proxy}
-        openSignal={proxyOpenSignal}
-        onChange={onProxyChange}
-      />
-      <p className="text-xs text-muted">{t("networkProxy.accountOAuthHint")}</p>
+      <div className="pcm-field">
+        <AccountProxyCollapsible
+          value={proxy}
+          openSignal={proxyOpenSignal}
+          onChange={onProxyChange}
+        />
+        <span className="pcm-prep-footnote">
+          {t("networkProxy.accountOAuthHint")}
+        </span>
+      </div>
     </>
   );
 }

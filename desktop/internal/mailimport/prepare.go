@@ -104,7 +104,7 @@ func prepareRawMessage(
 	if blobs != nil {
 		storedSHA, putErr := blobs.PutRawEML(raw)
 		if putErr != nil {
-			res.err = fmt.Errorf("归档原始邮件失败: %w", putErr)
+			res.err = fmt.Errorf("保存邮件原件失败")
 			return res
 		}
 		if storedSHA != "" {

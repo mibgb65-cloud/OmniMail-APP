@@ -75,7 +75,7 @@ func (m *Manager) toolReadLinkedMailbox(gctx *GuardContext, raw json.RawMessage)
 				input.PageSize = 50
 			}
 			if input.PageSize < 1 || input.PageSize > 100 {
-				return toolOutcome{}, apperr.New(apperr.CodeInvalidInput, "单页数量应为 1~100")
+				return toolOutcome{}, apperr.New(apperr.CodeInvalidInput, "单页数量应为 1 至 100")
 			}
 			if input.Direction == "" {
 				input.Direction = "inbox"

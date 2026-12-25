@@ -11,14 +11,14 @@ import (
 )
 
 // 同一工具可同时读取多份资料，调用 ID 只在本轮预览中配对。
-func (m *Manager) startAgentActivity(g *GuardContext, tool string, raw json.RawMessage, started time.Time) func(any, string, string) {
+func (m *Manager) startAgentActivity(g *GuardContext, callID, tool string, raw json.RawMessage, started time.Time) func(any, string, string) {
 	lease := g.InternalLease
 	if m.bus == nil || lease == nil || lease.AgentTurnID == "" || lease.AgentSessionID == "" {
 		return func(any, string, string) {}
 	}
 	event := events.AgentActivityPayload{
 		ProfileID: g.Session.Meta.ID, SessionID: lease.AgentSessionID, TurnID: lease.AgentTurnID,
-		CallID: newSessionID(), Tool: tool, Status: "running", StartedAt: started.UnixMilli(),
+		CallID: callID, Tool: tool, Status: "running", StartedAt: started.UnixMilli(),
 	}
 	var args struct{ AttachmentID, Path, Resource, MailID, ID string }
 	if json.Unmarshal(raw, &args) == nil {

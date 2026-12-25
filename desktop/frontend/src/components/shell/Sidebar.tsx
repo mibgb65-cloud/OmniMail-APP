@@ -1,3 +1,4 @@
+import { Tooltip } from "../common/Tooltip";
 import { ContactsNavEntry, type ContactsEntryProps } from "./ContactsNavEntry";
 import { CalendarRailEntry } from "./CalendarRailEntry";
 import { SpamTrashFolders } from "./SpamTrashFolders";
@@ -58,14 +59,16 @@ export function Sidebar({
       {menu.popup}
       <div className="sidebar-core-fixed">
         <div className="sidebar-top-row">
-          <Button
-            variant="plain"
-            className="compose-cta"
-            onClick={() => composeStore.openNewCompose()}
-          >
-            <Icon name="pen" size={15} />
-            <span className="truncate">{t("sidebar.compose")}</span>
-          </Button>
+          <Tooltip label={t("sidebar.composeNewTip")} shortcut="C">
+            <Button
+              variant="plain"
+              className="compose-cta"
+              onClick={() => composeStore.openNewCompose()}
+            >
+              <Icon name="pen" size={15} />
+              <span className="truncate">{t("sidebar.compose")}</span>
+            </Button>
+          </Tooltip>
         </div>
 
         <nav className="nav-section" aria-label={t("sidebar.ariaFolders")}>
@@ -83,6 +86,8 @@ export function Sidebar({
                   variant="plain"
                   onContextMenu={(e) => menu.open(e, item.id, item.label)}
                   className={`nav-item ${isActive ? "active" : ""}`}
+                  data-nav-current={isActive}
+                  aria-current={isActive ? "page" : undefined}
                   onClick={() => openFolder(item.id)}
                 >
                   <span className="nav-item-main">
@@ -96,6 +101,8 @@ export function Sidebar({
                   <Button
                     variant="plain"
                     className={`nav-item ${inMail && isChatMode ? "active" : ""}`}
+                    data-nav-current={inMail && isChatMode}
+                    aria-current={inMail && isChatMode ? "page" : undefined}
                     onClick={chatView.openChatInbox}
                   >
                     <span className="nav-item-main">

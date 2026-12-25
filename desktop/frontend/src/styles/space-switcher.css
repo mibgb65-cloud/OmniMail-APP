@@ -1,82 +1,71 @@
 .space-trigger,
-.space-option,
-.space-manage-row {
+.space-option {
   display: flex;
   align-items: center;
-  gap: var(--space-sm);
   min-width: 0;
-}
-.space-trigger,
-.space-option {
   width: 100%;
-  min-height: 36px;
-  padding: 7px 10px;
-  color: var(--text-body);
+  color: var(--text-ink);
   font-size: var(--ui-text-md);
-  font-weight: 500;
   text-align: start;
-  border-radius: var(--radius-sm);
-  transition:
-    background-color var(--dur-instant),
-    color var(--dur-instant);
+  transition: background-color var(--dur-instant) var(--ease-standard);
 }
 .space-trigger {
+  gap: var(--space-sm);
+  min-height: 36px;
   font-weight: 550;
   padding: 6px 8px;
-  border-radius: 10px;
-  background: transparent;
-  color: var(--text-ink);
+  border-radius: var(--radius-nav);
+}
+.space-trigger:is(:hover, [aria-expanded="true"]):enabled {
+  background: var(--shell-hover);
+}
+.space-trigger:focus:not(:focus-visible) {
+  outline: none;
+}
+button:is(.space-trigger, .space-option):focus-visible {
+  outline: 1.5px solid color-mix(in srgb, var(--focus-stroke) 55%, transparent);
+  outline-offset: -2px;
 }
 .space-symbol {
+  --space-default-tint: var(--brand-primary);
   display: grid;
   place-items: center;
-  width: 24px;
-  height: 24px;
+  width: 30px;
+  height: 30px;
   flex: none;
   border-radius: 50%;
-  font-size: var(--ui-text-sm);
+  font-size: var(--ui-text-md);
   font-weight: 600;
-  color: var(--text-ink);
+  color: var(--brand-accent);
 }
-.space-avatar {
+[data-theme="dark"] .space-symbol {
+  --space-default-tint: var(--brand-accent);
+}
+.space-trigger .space-symbol {
   width: 24px;
   height: 24px;
-  flex: none;
-  border-radius: 7px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  color: #ffffff;
-  font-size: 12px;
-  font-weight: 700;
-  line-height: 1;
-  overflow: hidden;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12);
-}
-.space-avatar-trigger {
-  width: 22px;
-  height: 22px;
-  border-radius: 6px;
-}
-.rail-space-trigger .space-avatar-trigger {
-  width: 26px;
-  height: 26px;
-}
-.space-popup .space-avatar {
-  width: 29px;
-  height: 29px;
+  font-size: var(--ui-text-sm);
 }
 .space-trigger .truncate,
-.space-option .truncate {
+.space-identity {
   flex: 1;
   min-width: 0;
+}
+.space-identity {
+  display: grid;
+  gap: 2px;
+  font-weight: 550;
+}
+.space-identity small {
+  color: var(--text-muted);
+  font: 400 var(--ui-text-sm)/1.3 var(--font-sans);
 }
 .space-lock {
   color: var(--text-secondary);
   display: inline-flex;
 }
 .space-chevron {
-  color: var(--text-muted);
+  color: var(--shell-muted);
   transition: transform var(--dur-fast) var(--ease-standard);
 }
 .space-trigger[aria-expanded="true"] .space-chevron {
@@ -88,79 +77,30 @@
   justify-content: center;
   padding: 0;
 }
-.space-trigger:hover,
-.space-option:hover:not(:disabled),
-.space-option:focus-visible {
-  color: var(--control-ink);
-  background-color: var(--control-hover);
+.space-option {
+  flex: none;
+  gap: 10px;
+  min-height: 34px;
+  padding: 6px 10px;
+  border-radius: var(--corner-10);
+  font-weight: 450;
+  line-height: 1.4;
 }
-.space-trigger[aria-expanded="true"]:enabled {
+.space-option:where(:hover:enabled, :focus-visible) {
   background: var(--control-hover);
 }
-
-.space-option[aria-current="true"] {
-  font-weight: 600;
-  color: var(--nav-ink);
-  background-color: var(--nav-selected);
+.space-option:where(:active:enabled) {
+  background: var(--control-pressed);
+}
+.space-option:is([aria-checked="true"], [aria-current="true"]) {
+  background: color-mix(in srgb, var(--list-selected-bg) 52%, transparent);
+}
+[data-theme="dark"]
+  .space-option:is([aria-checked="true"], [aria-current="true"]) {
+  background: color-mix(in srgb, var(--list-selected-bg) 68%, transparent);
 }
 .space-check {
   color: var(--brand-accent);
-  stroke-width: 2;
-}
-.space-option[aria-current="true"]:hover {
-  background-color: color-mix(
-    in srgb,
-    var(--nav-selected),
-    var(--brand-accent) 6%
-  );
-}
-.space-trigger:enabled:active,
-.space-option:enabled:active {
-  background-color: var(--control-pressed);
-}
-button:is(.space-trigger, .space-option):focus-visible {
-  outline-offset: -2px;
-}
-.space-divider {
-  height: 1px;
-  background: var(--border-default);
-  margin: 4px 6px;
-  flex: none;
-}
-.space-manage-row .space-option {
-  flex: 1;
-}
-.space-manage-list {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-.space-manage-list .space-divider {
-  margin: 9px 0;
-}
-.space-manage-list .checkbox-row {
-  align-self: flex-end;
-  padding: 3px 0;
-}
-.space-manage-modal .modal-footer {
-  justify-content: flex-end;
-}
-.space-manage-row > .icon-btn {
-  color: var(--text-muted);
-}
-.space-manage-row > .icon-btn:hover:enabled {
-  color: var(--status-danger);
-  background: var(--status-danger-bg);
-}
-.space-field {
-  display: grid;
-  gap: 6px;
-  font-size: var(--ui-text-sm);
-  font-weight: 500;
-  color: var(--text-body);
-}
-.space-field .input {
-  min-width: 0;
 }
 @media (prefers-reduced-motion: reduce) {
   .space-trigger,

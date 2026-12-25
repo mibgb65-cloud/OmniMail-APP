@@ -10,10 +10,7 @@ import { AsyncActionButton } from "../common/AsyncActionButton";
 import { SidebarLivePreviewCard } from "./AccountNamingWidgets";
 import { JmapGuideForm } from "./JmapGuideForm";
 import { PreparationGuideCard } from "./ProbeReportList";
-import {
-  ProviderConnectShell,
-  ProviderSummaryCard,
-} from "./ProviderConnectShell";
+import { ProviderConnectShell } from "./ProviderConnectShell";
 import { ProviderGuideForm } from "./ProviderGuideForm";
 import { useProviderGuideController } from "./useProviderGuideController";
 
@@ -34,14 +31,30 @@ export function ProviderGuideModal({
 
   return (
     <ProviderConnectShell
-      heading={t("onboarding.connectHeading", { provider: c.meta.name })}
-      badgeText={
-        c.isJmap
-          ? c.meta.badgeText
-          : isEnterprise
-            ? t("onboarding.connectBadgeEnterprise")
-            : undefined
+      provider={provider}
+      domainHint={c.meta.domainHint}
+      methodLabel={
+        c.isJmap ? (provider === "jmap" ? "HTTPS" : "JMAP · HTTPS") : undefined
       }
+      footerNote={
+        !c.isJmap && c.status === "idle" && !c.report
+          ? t("onboarding.infoBannerTitle")
+          : undefined
+      }
+      guide={
+        <PreparationGuideCard
+          steps={c.meta.steps}
+          officialGuideUrl={c.meta.officialGuideUrl}
+          previewSlot={
+            <SidebarLivePreviewCard
+              provider={provider}
+              displayName={c.accountName}
+              email={c.email}
+            />
+          }
+        />
+      }
+      heading={t("onboarding.connectHeading", { provider: c.meta.name })}
       subtitle={
         isEnterprise ? t("onboarding.connectSubtitleEnterprise") : undefined
       }
@@ -62,93 +75,70 @@ export function ProviderGuideModal({
         />
       }
     >
-      <ProviderSummaryCard
-        provider={provider}
-        name={c.meta.name}
-        domainHint={c.meta.domainHint}
-        mode="tls"
-        pillLabel={c.isJmap ? "JMAP · HTTPS" : undefined}
-      />
-
-      <div className="pcm-columns">
-        <PreparationGuideCard
+      {c.isJmap ? (
+        <JmapGuideForm
           provider={provider}
-          steps={c.meta.steps}
-          officialGuideUrl={c.meta.officialGuideUrl}
-          previewSlot={
-            <SidebarLivePreviewCard
-              provider={provider}
-              displayName={c.accountName}
-              email={c.email}
-              placeholderEmail={c.meta.emailPlaceholder}
-            />
+          meta={c.meta}
+          email={c.email}
+          accountName={c.accountName}
+          secret={c.secret}
+          proxy={c.proxy}
+          proxyOpenSignal={proxyOpenSignal}
+          status={c.status}
+          report={c.report}
+          connection={c.jmap}
+          onConnectionChange={c.bindField(c.setJmap)}
+          onEmailChange={c.bindField(c.setEmail)}
+          onAccountNameChange={(next) => {
+            c.setUserEditedName(true);
+            c.bindField(c.setAccountName)(next);
+          }}
+          onSecretChange={c.bindField(c.setSecret)}
+          onProxyChange={c.bindField(c.setProxy)}
+          onStepLabelChange={c.setStepLabel}
+          onConfigureProxy={handleConfigureProxy}
+        />
+      ) : (
+        <ProviderGuideForm
+          provider={provider}
+          meta={c.meta}
+          email={c.email}
+          accountName={c.accountName}
+          secret={c.secret}
+          proxy={c.proxy}
+          proxyOpenSignal={proxyOpenSignal}
+          imapHost={c.imapHost}
+          imapPort={c.imapPort}
+          smtpHost={c.smtpHost}
+          smtpPort={c.smtpPort}
+          detectedMxHost={c.detectedMx?.[0]}
+          detectedProviderLabel={c.detectedMx?.[1]}
+          status={c.status}
+          report={c.report}
+          onEmailChange={c.bindField(c.setEmail)}
+          onEmailBlur={(val) => void c.autoResolveEmail(val)}
+          onAccountNameChange={(next) => {
+            c.setUserEditedName(true);
+            c.bindField(c.setAccountName)(next);
+          }}
+          onSecretChange={c.bindField(c.setSecret)}
+          onProxyChange={c.bindField(c.setProxy)}
+          onImapHostChange={c.bindField(c.setImapHost)}
+          onImapPortChange={c.bindField(c.setImapPort)}
+          onSmtpHostChange={c.bindField(c.setSmtpHost)}
+          onSmtpPortChange={c.bindField(c.setSmtpPort)}
+          onStepLabelChange={c.setStepLabel}
+          onConfigureProxy={handleConfigureProxy}
+          onSwitchOAuth={() =>
+            c.workspace.setOverlay({
+              type: "oauth-flow",
+              provider,
+              stage: "waiting",
+              proxy: c.proxy,
+            })
           }
         />
-        {c.isJmap ? (
-          <JmapGuideForm
-            provider={provider}
-            meta={c.meta}
-            email={c.email}
-            accountName={c.accountName}
-            secret={c.secret}
-            proxy={c.proxy}
-            proxyOpenSignal={proxyOpenSignal}
-            status={c.status}
-            report={c.report}
-            connection={c.jmap}
-            onConnectionChange={c.bindField(c.setJmap)}
-            onEmailChange={c.bindField(c.setEmail)}
-            onAccountNameChange={(next) => {
-              c.setUserEditedName(true);
-              c.bindField(c.setAccountName)(next);
-            }}
-            onSecretChange={c.bindField(c.setSecret)}
-            onProxyChange={c.bindField(c.setProxy)}
-            onStepLabelChange={c.setStepLabel}
-            onConfigureProxy={handleConfigureProxy}
-          />
-        ) : (
-          <ProviderGuideForm
-            provider={provider}
-            meta={c.meta}
-            email={c.email}
-            accountName={c.accountName}
-            secret={c.secret}
-            proxy={c.proxy}
-            proxyOpenSignal={proxyOpenSignal}
-            imapHost={c.imapHost}
-            imapPort={c.imapPort}
-            smtpHost={c.smtpHost}
-            smtpPort={c.smtpPort}
-            detectedMxHost={c.detectedMx?.[0]}
-            detectedProviderLabel={c.detectedMx?.[1]}
-            status={c.status}
-            report={c.report}
-            onEmailChange={c.bindField(c.setEmail)}
-            onEmailBlur={(val) => void c.autoResolveEmail(val)}
-            onAccountNameChange={(next) => {
-              c.setUserEditedName(true);
-              c.bindField(c.setAccountName)(next);
-            }}
-            onSecretChange={c.bindField(c.setSecret)}
-            onProxyChange={c.bindField(c.setProxy)}
-            onImapHostChange={c.bindField(c.setImapHost)}
-            onImapPortChange={c.bindField(c.setImapPort)}
-            onSmtpHostChange={c.bindField(c.setSmtpHost)}
-            onSmtpPortChange={c.bindField(c.setSmtpPort)}
-            onStepLabelChange={c.setStepLabel}
-            onConfigureProxy={handleConfigureProxy}
-            onSwitchOAuth={() =>
-              c.workspace.setOverlay({
-                type: "oauth-flow",
-                provider,
-                stage: "waiting",
-                proxy: c.proxy,
-              })
-            }
-          />
-        )}
-      </div>
+      )}
     </ProviderConnectShell>
   );
 }

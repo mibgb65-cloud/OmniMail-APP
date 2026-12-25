@@ -92,7 +92,7 @@ func (m *Manager) toolListCalendarEvents(gctx *GuardContext, raw json.RawMessage
 	filterAcc := strings.TrimSpace(in.AccountID)
 	if filterAcc != "" {
 		if _, ok := allowedMap[filterAcc]; !ok {
-			return toolOutcome{Summary: "越权查询未授权邮箱日程"}, apperr.New(apperr.CodeMcpForbidden, "指定邮箱不在密钥允许范围内")
+			return toolOutcome{Summary: "查询了未授权邮箱的日程"}, apperr.New(apperr.CodeMcpForbidden, "指定邮箱不在密钥允许范围内")
 		}
 	}
 

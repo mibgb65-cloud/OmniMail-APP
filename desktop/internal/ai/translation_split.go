@@ -1,7 +1,6 @@
 package ai
 
 import (
-	"context"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -160,36 +159,4 @@ func splitLongSegment(text string, maxRunes int) []textPiece {
 		fine = append(fine, splitOversizedPiece(s, maxRunes)...)
 	}
 	return packTextPieces(fine, maxRunes)
-}
-
-func translateSegmentInChunks(
-	ctx context.Context,
-	engine translationEngine,
-	source, target, text string,
-	maxRunes int,
-	onProgress func(),
-) (string, string, error) {
-	pieces := splitLongSegment(text, maxRunes)
-	var out strings.Builder
-	detected := source
-	for _, p := range pieces {
-		if p.text == "" || !canTranslateText(p.text) {
-			out.WriteString(p.text)
-			out.WriteString(p.sep)
-			continue
-		}
-		src, translated, err := engine.single(ctx, detected, target, p.text)
-		if err != nil {
-			return "", "", err
-		}
-		if detected == "auto" && translationLanguages[src] != "" {
-			detected = src
-		}
-		if onProgress != nil {
-			onProgress()
-		}
-		out.WriteString(strings.TrimSpace(translated))
-		out.WriteString(p.sep)
-	}
-	return detected, strings.TrimSpace(out.String()), nil
 }

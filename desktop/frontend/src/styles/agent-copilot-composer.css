@@ -33,7 +33,7 @@
 .agent-skill-pill {
   min-height: 29px;
   padding: 0 8px;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-control);
   white-space: nowrap;
 }
 .agent-kb-banner[data-bound="true"] {
@@ -55,7 +55,7 @@
   background: var(--bg-subtle);
 }
 .agent-composer-guard:focus-visible {
-  outline: 2px solid var(--brand-accent);
+  outline: 2px solid var(--focus-stroke);
   outline-offset: -2px;
 }
 .agent-slash-menu {
@@ -67,7 +67,7 @@
   display: grid;
   gap: 4px;
   padding: 7px;
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-popover);
   background: var(--bg-popover);
   color: var(--text-ink);
   border: 1px solid var(--border-popover);
@@ -88,6 +88,6 @@
   font-size: var(--ui-text-sm);
   line-height: 1.45;
 }
-.agent-slash-item:hover {
+.agent-slash-item:is(:hover, :focus-visible) {
   background: var(--bg-popover-hover);
 }

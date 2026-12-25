@@ -22,6 +22,7 @@ export function useAgentPermissionPrompts(activeProfileId: string) {
   }
 
   useEffect(() => {
+    if (!activeProfileId) return;
     let cancelled = false;
     void agentApi
       .listPendingToolPermissions?.()

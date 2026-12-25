@@ -6,6 +6,7 @@ import (
 	"strings"
 	"unicode"
 
+	"omnimail/internal/apperr"
 	"omnimail/internal/security"
 	"omnimail/internal/sysproxy"
 )
@@ -26,17 +27,61 @@ func imapProbeErrorDetail(err error, cfg EndpointConfig) string {
 	if err == nil {
 		return ""
 	}
-
-	detail := redactProbeCredentials(err.Error(), cfg)
+	redacted := redactProbeCredentials(err.Error(), cfg)
+	reason := friendlyIMAPProbeReason(err, redacted)
+	parts := make([]string, 0, 3)
 	var failure *imapCommandFailure
 	if errors.As(err, &failure) {
-		prefix := failure.command
-		if failure.route != "" {
-			prefix += " / " + string(failure.route)
+		if label := imapCommandStageLabel(failure.command); label != "" {
+			parts = append(parts, label)
 		}
-		detail = "[" + prefix + "] " + detail
+		if failure.route != "" {
+			parts = append(parts, string(failure.route))
+		}
 	}
-	return limitProbeDetail(detail)
+	parts = append(parts, reason)
+	return limitProbeDetail(strings.Join(parts, " · "))
+}
+
+func imapCommandStageLabel(command string) string {
+	cmd := strings.ToUpper(strings.TrimSpace(command))
+	switch {
+	case cmd == "GREETING":
+		return "建立连接"
+	case cmd == "SELECT":
+		return "打开收件箱"
+	case cmd == "LIST":
+		return "读取文件夹"
+	case cmd == "LOGIN", strings.HasPrefix(cmd, "AUTHENTICATE"):
+		return "登录验证"
+	default:
+		return ""
+	}
+}
+
+func friendlyIMAPProbeReason(err error, redacted string) string {
+	if apperr.CodeOf(err) == apperr.CodeProxyUnreachable {
+		return "代理无法连接"
+	}
+	if IsCertVerifyError(err) {
+		return "服务器证书不受信任"
+	}
+	if IsOutlookMailboxSessionError(redacted) {
+		return "身份已验证，但暂时无法连接邮箱"
+	}
+	low := strings.ToLower(redacted)
+	if isLikelyNetworkError(low) {
+		return "连接超时或网络中断"
+	}
+	for _, kw := range []string{"authenticationfailed", "login failed", "authenticate failed", "invalid credentials", "bad credentials", "application-specific password"} {
+		if strings.Contains(low, kw) {
+			return "收件登录验证失败"
+		}
+	}
+	if strings.HasPrefix(low, "imap: no ") || strings.HasPrefix(low, "no ") || strings.HasPrefix(low, "bad ") {
+		return "收件服务器拒绝请求"
+	}
+	return "收件服务连接异常"
 }
 
 func redactProbeCredentials(raw string, cfg EndpointConfig) string {

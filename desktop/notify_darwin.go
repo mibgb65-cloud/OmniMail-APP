@@ -121,7 +121,7 @@ func ensureDarwinNotificationAuth(ctx context.Context, client darwinNotification
 		return mapDarwinNotifyError(err)
 	}
 	if !granted {
-		return errors.New("macOS 未开启通知权限，请在「系统设置 → 通知 → OmniMail」中允许通知")
+		return errors.New("macOS 未开启通知权限，请在“系统设置 → 通知 → OmniMail”中允许通知")
 	}
 	return nil
 }
@@ -171,7 +171,7 @@ func mapDarwinNotifyError(err error) error {
 	if errors.Is(err, context.DeadlineExceeded) {
 		return errors.New("macOS 通知中心响应超时，请稍后重试")
 	}
-	return errors.New("macOS 未接受这条通知，请检查「系统设置 → 通知 → OmniMail」权限")
+	return errors.New("macOS 未能显示该通知，请检查“系统设置 → 通知 → OmniMail”权限")
 }
 
 // sendMacOSAScriptToast 从标准输入传递已转义文本，避免将验证码暴露在进程命令行中。
@@ -185,7 +185,7 @@ func sendMacOSAScriptToast(ctx context.Context, cleanTitle, cleanBody string) er
 		if errors.Is(runCtx.Err(), context.DeadlineExceeded) {
 			return errors.New("macOS 通知中心响应超时，请稍后重试")
 		}
-		return errors.New("macOS 未接受这条通知，请检查「系统设置 → 通知 → OmniMail」权限")
+		return errors.New("macOS 未能显示该通知，请检查“系统设置 → 通知 → OmniMail”权限")
 	}
 	return nil
 }

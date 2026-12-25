@@ -31,7 +31,7 @@ func (m *Manager) UpdateProfile(req UpdateProfileRequest) (ProfileSummary, error
 		}
 	}
 	if idx < 0 {
-		return ProfileSummary{}, apperr.New(apperr.CodeNotFound, "未找到指定的本地工作空间")
+		return ProfileSummary{}, apperr.New(apperr.CodeNotFound, "未找到指定的工作空间")
 	}
 	p := reg.Profiles[idx]
 	if req.Name != nil && strings.TrimSpace(*req.Name) != "" {
@@ -95,7 +95,7 @@ func (m *Manager) LockProfile(profileID string) error {
 			return nil
 		}
 	}
-	return apperr.New(apperr.CodeNotFound, "未找到指定的本地工作空间")
+	return apperr.New(apperr.CodeNotFound, "未找到指定的工作空间")
 }
 
 func (m *Manager) DeleteProfile(profileID string, deleteLocalFiles bool, pin string) error {
@@ -107,7 +107,7 @@ func (m *Manager) DeleteProfile(profileID string, deleteLocalFiles bool, pin str
 		return err
 	}
 	if len(reg.Profiles) <= 1 {
-		return apperr.New(apperr.CodeInvalidInput, "至少需要保留一个本地工作空间")
+		return apperr.New(apperr.CodeInvalidInput, "至少需要保留一个工作空间")
 	}
 	idx := -1
 	for i, p := range reg.Profiles {

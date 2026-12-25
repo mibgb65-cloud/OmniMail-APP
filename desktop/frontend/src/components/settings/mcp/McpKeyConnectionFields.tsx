@@ -4,7 +4,6 @@ import { Label } from "../../ui/label";
 import { useI18n } from "../../../i18n";
 import type { McpTransport } from "../../../types/mcp";
 import { CustomSelect } from "../../common/CustomSelect";
-import { Icon } from "../../common/Icon";
 import { buildMcpPresets, type McpKeyFormState } from "./McpKeyModal";
 import "./mcpKeyConnectionFields.css";
 
@@ -110,7 +109,6 @@ export function McpKeyConnectionFields({
       </div>
       {!isMcp && (
         <p className="mcp-perm-callout is-info text-xs">
-          <Icon name="info" size={14} />
           <span>{t("mcp.apiReadOnlyHint")}</span>
         </p>
       )}

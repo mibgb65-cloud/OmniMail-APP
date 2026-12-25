@@ -1,0 +1,17 @@
+export const workflowActions = {
+  agent: "Run agent",
+  notify: "Show notification",
+  read: "Mark as read",
+  unread: "Mark as unread",
+  star: "Star",
+  unstar: "Unstar",
+  move: "Move to folder",
+  archive: "Archive",
+  add_label: "Add label",
+  remove_label: "Remove label",
+  remind: "Set reply reminder",
+  todo: "Create task",
+  warn: "Warn and send",
+  confirm: "Require confirmation",
+  block: "Block sending",
+};

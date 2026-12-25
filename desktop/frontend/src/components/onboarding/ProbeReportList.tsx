@@ -4,7 +4,6 @@ import { useI18n } from "../../i18n";
 import type { ConnectionTestReport } from "../../services/backendClient";
 import { useApp } from "../../state/AppContext";
 import { openSafeExternalUrl } from "../../state/desktopActions";
-import type { ProviderId } from "../../types/account";
 import { HandshakeSteps } from "../common/HandshakeSteps";
 import { Icon } from "../common/Icon";
 import {
@@ -20,13 +19,14 @@ export function ProbeReportList({ report }: { report: ConnectionTestReport }) {
 export interface PreparationGuideCardProps {
   steps: string[];
   officialGuideUrl?: string;
-  provider?: ProviderId;
+  title?: string;
   footnoteText?: string;
   previewSlot?: ReactNode;
 }
 
 export function PreparationGuideCard({
   steps,
+  title,
   officialGuideUrl,
   footnoteText,
   previewSlot,
@@ -48,29 +48,25 @@ export function PreparationGuideCard({
 
   return (
     <>
-      <div className="pcm-prep-card">
+      <aside className="pcm-prep-card">
         <div className="pcm-prep-top">
-          <span className="pcm-prep-title">
-            {t("onboarding.prepCardTitle")}
-          </span>
+          <h3 className="pcm-prep-title">
+            {title ?? t("onboarding.prepCardTitle")}
+          </h3>
 
           <ol className="pcm-step-list">
             {steps.slice(0, 3).map((step, idx) => (
               <li key={`${idx}-${step}`} className="pcm-step-item">
-                <span className="pcm-step-num">
-                  {String(idx + 1).padStart(2, "0")}
+                <span className="pcm-step-num" aria-hidden="true">
+                  {idx + 1}
                 </span>
                 <span className="pcm-step-text">{step}</span>
               </li>
             ))}
           </ol>
-        </div>
-
-        <div className="pcm-prep-bottom">
-          {previewSlot}
           {officialGuideUrl && (
             <Button
-              variant="base"
+              variant="plain"
               className="pcm-guide-btn"
               onClick={handleOpenGuide}
             >
@@ -80,7 +76,8 @@ export function PreparationGuideCard({
           )}
           {footnoteText && <p className="pcm-prep-footnote">{footnoteText}</p>}
         </div>
-      </div>
+        {previewSlot}
+      </aside>
 
       {confirmUrl && (
         <ExternalLinkConfirmModal

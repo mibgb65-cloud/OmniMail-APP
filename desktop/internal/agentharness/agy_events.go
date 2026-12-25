@@ -54,7 +54,7 @@ func handleAgyEnvelope(ctx context.Context, rpc *stdioRPC, msg rpcEnvelope, prof
 		})
 		if !allowed {
 			if denyMsg == "" {
-				denyMsg = "已拒绝非 omnimail 原生写盘/命令请求"
+				denyMsg = "已拒绝未经授权的文件修改或命令请求"
 			}
 			tr := ToolTraceItem{ToolName: toolName, Summary: denyMsg, Status: "denied"}
 			outcome.ToolTraces = append(outcome.ToolTraces, tr)
@@ -82,11 +82,12 @@ func handleAgySessionUpdate(raw json.RawMessage, contentBuf, reasonBuf *strings.
 				Type string `json:"type"`
 				Text string `json:"text"`
 			} `json:"content"`
-			Delta    string `json:"delta"`
-			Text     string `json:"text"`
-			Title    string `json:"title"`
-			ToolName string `json:"toolName"`
-			Status   string `json:"status"`
+			Delta      string `json:"delta"`
+			Text       string `json:"text"`
+			Title      string `json:"title"`
+			ToolName   string `json:"toolName"`
+			Status     string `json:"status"`
+			ToolCallID string `json:"toolCallId"`
 		} `json:"update"`
 	}
 	if json.Unmarshal(raw, &env) != nil {
@@ -124,7 +125,7 @@ func handleAgySessionUpdate(raw json.RawMessage, contentBuf, reasonBuf *strings.
 			} else if st == "" || st == "completed" {
 				st = "allowed"
 			}
-			tr := ToolTraceItem{ToolName: name, Summary: strings.TrimSpace(u.Title), Status: st}
+			tr := ToolTraceItem{CallID: u.ToolCallID, ToolName: name, Summary: strings.TrimSpace(u.Title), Status: st}
 			outcome.ToolTraces = append(outcome.ToolTraces, tr)
 			if sink != nil {
 				sink.OnToolTrace(tr)

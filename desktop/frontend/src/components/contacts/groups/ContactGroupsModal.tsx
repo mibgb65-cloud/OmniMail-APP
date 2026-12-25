@@ -5,7 +5,7 @@ import { ModalShell } from "../../common/ModalShell";
 import { Icon } from "../../common/Icon";
 import { Button } from "../../ui/button";
 import { Input } from "../../ui/input";
-import { useContactGroups } from "../contactViews";
+import { sameGroup, useContactGroups } from "../contactViews";
 import { GroupMembers } from "./GroupMembers";
 import { useGroupActions } from "./useGroupActions";
 
@@ -18,14 +18,12 @@ export function ContactGroupsModal({ group }: { group?: string }) {
   const [mode, setMode] = useState<"create" | "rename" | "delete" | null>(null);
   const [draft, setDraft] = useState("");
   const current =
-    groups.find((g) => g.name === selected)?.name ?? groups[0]?.name;
+    groups.find((g) => sameGroup(g.name, selected))?.name ?? groups[0]?.name;
   const target = draft.trim();
   const duplicate = groups.some(
     ({ name }) =>
       name !== (mode === "rename" ? current : undefined) &&
-      [name, localizeGroup(name)].some(
-        (label) => label.toLowerCase() === target.toLowerCase(),
-      ),
+      [name, localizeGroup(name)].some((label) => sameGroup(label, target)),
   );
   const invalid =
     mode !== "delete" &&

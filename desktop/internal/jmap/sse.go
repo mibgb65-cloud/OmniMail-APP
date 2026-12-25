@@ -12,7 +12,7 @@ import (
 
 var (
 	ErrPushUnsupported = errors.New("JMAP 服务器不支持 EventSource 推送")
-	ErrPushIdle        = errors.New("JMAP EventSource 心跳超时")
+	ErrPushIdle        = errors.New("JMAP 实时推送连接超时")
 )
 
 func (c *Client) openEventSource(ctx context.Context) (*http.Response, error) {

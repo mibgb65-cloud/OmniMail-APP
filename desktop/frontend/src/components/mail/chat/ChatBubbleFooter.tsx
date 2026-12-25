@@ -60,23 +60,23 @@ export function ChatBubbleFooter({
         </Button>
       )}
 
+      {(undoActive || isScheduled) && (
+        <Button
+          variant="plain"
+          className="chat-outbox-action-btn"
+          onClick={() => void chat.sendScheduledNow(bubble)}
+        >
+          {t("chat.sendNowBtn")}
+        </Button>
+      )}
       {isScheduled && (
-        <>
-          <Button
-            variant="plain"
-            className="chat-outbox-action-btn"
-            onClick={() => void chat.sendScheduledNow(bubble)}
-          >
-            {t("chat.sendNowBtn")}
-          </Button>
-          <Button
-            variant="plain"
-            className="chat-outbox-action-btn"
-            onClick={() => void chat.recallBubble(bubble)}
-          >
-            {t("chat.recallBtn")}
-          </Button>
-        </>
+        <Button
+          variant="plain"
+          className="chat-outbox-action-btn"
+          onClick={() => void chat.recallBubble(bubble)}
+        >
+          {t("chat.recallBtn")}
+        </Button>
       )}
 
       {isFailed && (

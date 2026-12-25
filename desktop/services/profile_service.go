@@ -65,7 +65,7 @@ func (s *ProfileService) ExportProfileBackup(profileID string, req ExportBackupR
 	target := strings.TrimSpace(req.TargetZipPath)
 	if target == "" && req.UseSaveDialog && s.app != nil {
 		dlg := s.app.Dialog.SaveFile().
-			SetMessage("导出本地工作空间备份包").
+			SetMessage("导出工作空间备份包").
 			SetFilename("omnimail-backup.zip")
 		if s.win != nil {
 			dlg.AttachToWindow(s.win)
@@ -88,7 +88,7 @@ func (s *ProfileService) GetAppSettings() (config.AppSettings, error) {
 
 func (s *ProfileService) UpdateAppSettings(profileID string, patch config.AppSettingsPatch) (config.AppSettings, error) {
 	if patch.AiProvider != nil || patch.AiModel != nil || patch.AiBaseURL != nil {
-		return config.AppSettings{}, apperr.New(apperr.CodeInvalidInput, "请通过 AI 服务配置保存端点和模型")
+		return config.AppSettings{}, apperr.New(apperr.CodeInvalidInput, "请通过 AI 服务配置保存服务地址和模型")
 	}
 	return s.mgr.UpdateAppSettingsForProfile(profileID, patch)
 }
