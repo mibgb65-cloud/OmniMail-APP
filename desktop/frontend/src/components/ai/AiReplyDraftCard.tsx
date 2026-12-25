@@ -4,6 +4,7 @@ import { useI18n } from "../../i18n";
 import { useApp } from "../../state/AppContext";
 import type { DraftTarget, DraftTone } from "../../types/mailAi";
 import type { AiMailInsight } from "../../types/workspace";
+import { FadeTextarea } from "../common/scroll-fade/FadeTextarea";
 import {
   getLanguageLabel,
   isLanguage,
@@ -16,11 +17,15 @@ export function AiReplyDraftCard({
   busy,
   source,
   foreignLanguage,
+  direction,
+  onDirectionChange,
 }: {
   insight: AiMailInsight | null;
   busy: boolean;
   source: SourceLanguage;
   foreignLanguage?: SourceLanguage;
+  direction: string;
+  onDirectionChange: (text: string) => void;
 }) {
   const { lang, isEn, t } = useI18n();
   const { composeStore, toastStore, requestAiAction } = useApp();
@@ -42,6 +47,7 @@ export function AiReplyDraftCard({
       sourceLanguage: source,
       targetLanguage,
       tone,
+      direction: direction.trim() || undefined,
     });
   const existing = composeStore.quickReplyText.trimEnd();
   const insert = () => {
@@ -67,7 +73,10 @@ export function AiReplyDraftCard({
       : t("ai.insertReply");
   const headingLabel = t("ai.smartReplyDraft");
   const changeToneLabel = t("ai.changeTone");
-  const generateDraftLabel = t("ai.generateReplyDraft");
+  const generateDraftLabel = t(
+    draft ? "ai.regenerateDraft" : "ai.generateReplyDraft",
+  );
+  const tone = insight?.draftTone === "friendly" ? "friendly" : "formal";
 
   return (
     <section className="ai-card" aria-label={headingLabel}>
@@ -101,10 +110,24 @@ export function AiReplyDraftCard({
           ))}
         </div>
       )}
-      {draft ? (
-        <>
-          <p className="ai-card-text ai-draft-text">{draft}</p>
-          <div className="row ai-draft-actions">
+      <div className="ai-card-head">
+        <span>{t("ai.replyDirection")}</span>
+        <span className="text-xs text-muted">{direction.length}/1000</span>
+      </div>
+      <FadeTextarea
+        className="textarea ai-draft-direction"
+        rows={2}
+        maxLength={1000}
+        aria-label={t("ai.replyDirection")}
+        placeholder={t("ai.replyDirectionHint")}
+        value={direction}
+        disabled={busy}
+        onChange={(event) => onDirectionChange(event.target.value)}
+      />
+      {draft && <p className="ai-card-text ai-draft-text">{draft}</p>}
+      <div className="row ai-draft-actions">
+        {draft && (
+          <>
             <Button size="sm" disabled={busy} onClick={insert}>
               {existing ? t("ai.appendReply") : insertLabel}
             </Button>
@@ -115,26 +138,23 @@ export function AiReplyDraftCard({
               onClick={() =>
                 generate(
                   changeToneLabel,
-                  insight?.draftTone === "formal" ? "friendly" : "formal",
+                  tone === "formal" ? "friendly" : "formal",
                 )
               }
             >
               {changeToneLabel}
             </Button>
-          </div>
-        </>
-      ) : (
-        <div>
-          <Button
-            variant="secondary"
-            size="sm"
-            disabled={busy}
-            onClick={() => generate(generateDraftLabel, "formal")}
-          >
-            {generateDraftLabel}
-          </Button>
-        </div>
-      )}
+          </>
+        )}
+        <Button
+          variant={draft ? "secondary" : "default"}
+          size="sm"
+          disabled={busy}
+          onClick={() => generate(generateDraftLabel, tone)}
+        >
+          {generateDraftLabel}
+        </Button>
+      </div>
     </section>
   );
 }

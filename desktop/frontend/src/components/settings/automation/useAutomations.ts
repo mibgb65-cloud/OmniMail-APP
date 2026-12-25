@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   CancelTurn,
+  CancelPendingAutomation,
   DeleteAutomation,
   ListAutomations,
   RunAutomationNow,
@@ -14,9 +15,15 @@ import {
   onAgentEvent,
 } from "../../../state/agentEventDispatch";
 import { isWailsDesktop } from "../../../state/storageHelpers";
+import { workflowFor } from "./events";
+import type { Seed } from "./workflow";
 import { newTask, type Task, type Run } from "./tasks";
 
-export function useAutomations(sender?: string, accountId?: string) {
+export function useAutomations(
+  sender?: string,
+  accountId?: string,
+  seed?: Seed,
+) {
   const { workspace } = useApp();
   const profile = workspace.activeProfileId;
   const { t } = useI18n();
@@ -25,15 +32,42 @@ export function useAutomations(sender?: string, accountId?: string) {
     runs: Run[];
     loadedAt: number;
   }>();
-  const [editing, setEditing] = useState<Task | undefined>(() =>
-    sender ? newTask("mail", sender, accountId) : undefined,
-  );
+  const [editing, setEditing] = useState<Task | undefined>(() => {
+    if (seed?.linked && seed.linked.profileId === profile)
+      return seed.linked.task;
+    if (sender) return newTask("mail", sender, accountId);
+    if (seed?.ruleId) {
+      const rule = workspace.rules.find((r) => r.id === seed.ruleId);
+      return {
+        ...newTask(),
+        name: t("workflow.ruleName", { rule: rule?.name ?? "" }).slice(0, 80),
+        workflow: {
+          ...workflowFor("rule_hit"),
+          target: seed.ruleId,
+          accounts:
+            rule && rule.accountScope !== "all" ? [rule.accountScope] : [],
+        },
+      };
+    }
+    if (seed?.view)
+      return {
+        ...newTask(),
+        name: t("workflow.viewName"),
+        workflow: {
+          ...workflowFor("schedule"),
+          filterMail: true,
+          view: seed.view,
+        },
+      };
+    if (seed?.manual) return { ...newTask(), workflow: workflowFor("manual") };
+  });
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState(false);
   const [loadError, setLoadError] = useState("");
   const [error, setError] = useState("");
   const version = useRef(0);
   const alive = useRef(false);
+  const review = useRef(seed?.reviewId);
   const refresh = useCallback(() => {
     const ticket = ++version.current;
     const request = isWailsDesktop()
@@ -47,6 +81,13 @@ export function useAutomations(sender?: string, accountId?: string) {
           runs: data.runs ?? [],
           loadedAt: Date.now(),
         });
+        if (review.current) {
+          const proposal = data.tasks?.find(
+            (task) => task.id === review.current && task.proposedBy,
+          );
+          review.current = undefined;
+          if (proposal) setEditing(proposal);
+        }
         setLoadError("");
       })
       .catch((err) => {
@@ -122,6 +163,8 @@ export function useAutomations(sender?: string, accountId?: string) {
     saved,
     run,
     stop,
+    cancelPending: (run: Run) =>
+      void perform(() => CancelPendingAutomation(profile, run.id)),
     error,
     loadError,
     refresh,

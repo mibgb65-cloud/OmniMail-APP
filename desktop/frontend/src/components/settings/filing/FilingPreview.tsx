@@ -1,6 +1,5 @@
 import type { Example } from "../../../../bindings/omnimail/internal/mailfolders/models";
 import { useI18n } from "../../../i18n";
-import { Icon } from "../../common/Icon";
 
 export function FilingPreview({ examples }: { examples: Example[] }) {
   const { t } = useI18n();
@@ -13,7 +12,7 @@ export function FilingPreview({ examples }: { examples: Example[] }) {
           <span className="truncate" title={example.subject}>
             {example.subject || t("common.noSubject")}
           </span>
-          <Icon name="arrowRight" size={14} />
+          <span className="text-muted">{t("mailWorkflow.matchedFolder")}</span>
           <strong title={example.path}>{example.path}</strong>
           <p>
             {t(

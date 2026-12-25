@@ -51,6 +51,8 @@ type CreateDraftRequest struct {
 }
 
 type SendDraftRequest struct {
+	ProfileID         string             `json:"profileId,omitempty"`
+	CheckVersion      string             `json:"checkVersion,omitempty"`
 	DraftID           string             `json:"draftId"`
 	Draft             *ComposeDraftState `json:"draft,omitempty"`
 	ScheduledAtUnixMs int64              `json:"scheduledAtUnixMs,omitempty"`
@@ -77,6 +79,7 @@ type OutboxJobDTO struct {
 }
 
 type EnvelopeMeta struct {
+	OmniDirect         bool                     `json:"omniDirect,omitempty"`
 	FromName           string                   `json:"fromName"`
 	FromEmail          string                   `json:"fromEmail"`
 	EnvelopeRecipients []string                 `json:"envelopeRecipients"`

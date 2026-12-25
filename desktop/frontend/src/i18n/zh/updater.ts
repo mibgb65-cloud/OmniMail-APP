@@ -58,18 +58,18 @@ export const updater = {
   aboutCardBannerDownloading: "正在后台下载 {version}（{percent}%{speedPart}）",
   aboutCardBannerVerifying: "正在验证安装包…",
   aboutCardBannerReady: "已下载 {version}，重启后生效。",
-  aboutCardBannerError: "更新异常：{error}",
+  aboutCardBannerError: "更新失败：{error}",
   aboutViewChangelogBtn: "查看更新日志",
 
   aboutPrefsCardTitle: "更新设置",
   aboutAutoCheckTitle: "自动检查更新",
-  aboutAutoCheckDesc: "启动 10 秒后检查一次，此后每 12 小时检查一次。",
+  aboutAutoCheckDesc: "应用启动后及日常运行时自动检查新版本。",
   aboutChannelTitle: "更新通道",
-  aboutChannelDesc: "测试版可提前体验新功能，稳定性可能较低。",
+  aboutChannelDesc: "选择接收稳定版更新，或提前体验 Beta 测试版。",
   aboutChannelStable: "仅稳定版",
   aboutChannelBeta: "包含 Beta 测试版",
   aboutSecurityTitle: "安装包验证",
-  aboutSecurityDesc: "安装前会验证文件是否完整。更新会保留本机数据和启动设置。",
+  aboutSecurityDesc: "更新前自动校验安装包完整性，不会影响本地邮件与设置。",
   aboutSecurityBadge: "SHA-256",
 
   aboutLinksCardTitle: "帮助与支持",
@@ -82,7 +82,7 @@ export const updater = {
   modalShaVerifiedLabel: "已校验 SHA-256：{hash}",
   modalManualInstallBtn: "手动安装",
   modalOpenDownloadDirBtn: "打开安装包目录",
-  modalErrorRetryBtn: "重试检查",
+  modalErrorRetryBtn: "重新检查",
 
   macOpenDmgBtn: "打开 DMG 安装包",
   macRevealInFinderBtn: "在 Finder 中显示",
@@ -96,7 +96,7 @@ export const updater = {
   macAboutStatusReady: "DMG 已就绪",
   macAboutCardBannerReady: "已下载 {version}，打开 DMG 即可安装。",
   macAboutSecurityDesc:
-    "打开 DMG 前会验证文件是否完整。更新会保留工作空间和钥匙串中的登录信息。",
+    "打开前会校验安装包完整性，更新不会影响工作空间和登录信息。",
   macUpgradeStepsTitle: "在 macOS 上安装更新",
   macUpgradeStep1: "打开下载的 DMG 安装包。",
   macUpgradeStep2:

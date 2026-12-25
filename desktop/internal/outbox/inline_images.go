@@ -2,10 +2,7 @@ package outbox
 
 import (
 	"bytes"
-	"crypto/rand"
 	"encoding/base64"
-	"encoding/hex"
-	"fmt"
 	"mime"
 	"net/http"
 	"os"
@@ -93,39 +90,47 @@ func SaveDraftAttachmentBytes(sess *profilemgr.Session, _ string, filename, mime
 }
 
 // LoadDraftInlineImages 仅加载 HTML 正文中实际引用的 /omnimail-cid/{id} 图片数据供 MIME 组装使用。
-func LoadDraftInlineImages(sess *profilemgr.Session, bodyHTML string) []mailproto.InlineImage {
-	if sess == nil || strings.TrimSpace(bodyHTML) == "" {
-		return nil
+func LoadDraftInlineImages(sess *profilemgr.Session, bodyHTML string) ([]mailproto.InlineImage, error) {
+	if sess == nil || !strings.Contains(bodyHTML, "/omnimail-cid/") {
+		return nil, nil
 	}
 	matches := cidRefRe.FindAllStringSubmatch(bodyHTML, -1)
 	seen := make(map[string]bool, len(matches))
 	out := make([]mailproto.InlineImage, 0, len(matches))
 	for _, m := range matches {
-		if len(m) < 2 || seen[m[1]] {
-			continue
-		}
 		id := m[1]
+		if seen[id] {
+			continue
+		}
 		seen[id] = true
-		var cid, fn, mt, sha string
-		err := sess.DB.QueryRow(`SELECT content_id, filename, mime_type, blob_sha256 FROM draft_inline_images WHERE id = ?`, id).Scan(&cid, &fn, &mt, &sha)
-		if err != nil || sha == "" {
-			err = sess.DB.QueryRow(`SELECT COALESCE(NULLIF(content_id,''), id), filename, mime_type, blob_sha256 FROM attachments WHERE id = ? AND status = 'ready'`, id).Scan(&cid, &fn, &mt, &sha)
-		}
-		if err != nil || sha == "" {
-			continue
-		}
-		diskPath, pErr := sess.Blobs.AttachmentPath(sha)
-		if pErr != nil {
-			continue
-		}
-		if data, rErr := os.ReadFile(diskPath); rErr == nil && len(data) > 0 {
-			if cid == "" {
-				cid = id + "@omnimail.local"
-			}
-			out = append(out, mailproto.InlineImage{AttachmentID: id, ContentID: cid, Filename: fn, MimeType: mt, Data: data})
+		img, ok := loadInlineImage(sess, id)
+		if ok {
+			out = append(out, img)
+		} else if strings.HasPrefix(id, "simg-") && strings.Contains(bodyHTML, `src="`+m[0]+`"`) {
+			return nil, apperr.New(apperr.CodeInvalidInput, "签名图片无法读取，请重新插入图片后再发送")
 		}
 	}
-	return out
+	return out, nil
+}
+
+func loadInlineImage(sess *profilemgr.Session, id string) (mailproto.InlineImage, bool) {
+	var cid, fn, mt, sha string
+	err := sess.DB.QueryRow(`SELECT content_id, filename, mime_type, blob_sha256 FROM draft_inline_images WHERE id = ?`, id).Scan(&cid, &fn, &mt, &sha)
+	if (err != nil || sha == "") && !strings.HasPrefix(id, "simg-") {
+		err = sess.DB.QueryRow(`SELECT COALESCE(NULLIF(content_id,''), id), filename, mime_type, blob_sha256 FROM attachments WHERE id = ? AND status = 'ready'`, id).Scan(&cid, &fn, &mt, &sha)
+	}
+	if err != nil || sha == "" {
+		return mailproto.InlineImage{}, false
+	}
+	path, err := sess.Blobs.AttachmentPath(sha)
+	if err != nil {
+		return mailproto.InlineImage{}, false
+	}
+	if cid == "" {
+		cid = id + "@omnimail.local"
+	}
+	data, err := os.ReadFile(path)
+	return mailproto.InlineImage{AttachmentID: id, ContentID: cid, Filename: fn, MimeType: mt, Data: data}, err == nil && len(data) > 0
 }
 
 func storeDraftInlineBytes(sess *profilemgr.Session, draftID, filename, mimeType string, raw []byte) (DraftInlineImageDTO, error) {
@@ -144,20 +149,21 @@ func storeDraftInlineBytes(sess *profilemgr.Session, draftID, filename, mimeType
 	if cleanName == "attachment.bin" || !strings.Contains(cleanName, ".") {
 		cleanName = "image" + ext
 	}
+	return persistInlineImage(sess, draftID, "dimg", cleanName, mt, raw)
+}
+
+func persistInlineImage(sess *profilemgr.Session, draftID, prefix, cleanName, mt string, raw []byte) (DraftInlineImageDTO, error) {
 	sha, sz, _, err := sess.Blobs.PutAttachment(bytes.NewReader(raw))
 	if err != nil {
 		return DraftInlineImageDTO{}, err
 	}
-	rnd := make([]byte, 5)
-	_, _ = rand.Read(rnd)
-	nowMs := time.Now().UnixMilli()
-	attID := fmt.Sprintf("dimg-%d-%s", nowMs, hex.EncodeToString(rnd))
-	cid := fmt.Sprintf("img-%d-%s@omnimail.local", nowMs, hex.EncodeToString(rnd))
+	attID := newRandomJobID(prefix)
+	cid := attID + "@omnimail.local"
 	cleanDraftID := strings.TrimPrefix(strings.TrimSpace(draftID), "draftmsg-")
 	if _, err := sess.DB.Exec(`
 		INSERT INTO draft_inline_images(id, draft_id, content_id, filename, mime_type, size_bytes, blob_sha256, created_at)
 		VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-	`, attID, cleanDraftID, cid, cleanName, mt, sz, sha, nowMs); err != nil {
+	`, attID, cleanDraftID, cid, cleanName, mt, sz, sha, time.Now().UnixMilli()); err != nil {
 		return DraftInlineImageDTO{}, err
 	}
 	return DraftInlineImageDTO{
@@ -182,7 +188,7 @@ func decodeBase64Payload(rawB64 string, maxBytes int, allowEmpty bool, tooLargeM
 	}
 	raw, err := base64.StdEncoding.DecodeString(clean)
 	if err != nil {
-		return nil, apperr.New(apperr.CodeInvalidInput, "无效的 Base64 文件数据")
+		return nil, apperr.New(apperr.CodeInvalidInput, "无效的文件数据")
 	}
 	if len(raw) == 0 && !allowEmpty {
 		return nil, apperr.New(apperr.CodeInvalidInput, "文件内容为空")

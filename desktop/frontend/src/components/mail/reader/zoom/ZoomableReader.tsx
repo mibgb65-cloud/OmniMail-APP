@@ -7,6 +7,7 @@ import {
   useState,
   type ComponentPropsWithRef,
   type CSSProperties,
+  type ReactNode,
 } from "react";
 import { useI18n } from "../../../../i18n";
 import { useApp } from "../../../../state/AppContext";
@@ -24,7 +25,10 @@ const DEFAULT = 100;
 type ReaderProps = Pick<
   ComponentPropsWithRef<"div">,
   "children" | "className" | "ref"
->;
+> & {
+  footerStart?: ReactNode;
+  footerEndRef?: ComponentPropsWithRef<"div">["ref"];
+};
 
 function isZoom(value: number) {
   return value >= MIN && value <= MAX && value % STEP === 0;
@@ -51,6 +55,8 @@ function ReaderArea({
   ref,
   className,
   children,
+  footerStart,
+  footerEndRef,
 }: ReaderProps & { storageKey: string }) {
   const { t } = useI18n();
   const [zoom, setZoom] = useState(() => readZoom(storageKey));
@@ -104,51 +110,61 @@ function ReaderArea({
         {children}
       </div>
       <div
-        className="reader-zoom"
-        role="group"
-        aria-label={t("reader.bodyZoom")}
+        className={footerStart ? "reader-zoom has-footer-start" : "reader-zoom"}
       >
-        <Tooltip placement="top" label={t("reader.zoomOut")}>
-          <Button
-            variant="icon"
-            aria-label={t("reader.zoomOut")}
-            disabled={zoom <= MIN}
-            onClick={() => changeZoom(zoom - STEP)}
-          >
-            <Icon name="minus" size={14} />
-          </Button>
-        </Tooltip>
-        <Input
-          type="range"
-          variant="plain"
-          min={MIN}
-          max={MAX}
-          step={STEP}
-          value={zoom}
+        {footerStart && (
+          <div className="reader-footer-start">{footerStart}</div>
+        )}
+        <div
+          className="reader-zoom-controls"
+          role="group"
           aria-label={t("reader.bodyZoom")}
-          aria-valuetext={zoom + "%"}
-          onChange={(event) => changeZoom(event.currentTarget.valueAsNumber)}
-        />
-        <Tooltip placement="top" label={t("reader.zoomIn")}>
-          <Button
-            variant="icon"
-            aria-label={t("reader.zoomIn")}
-            disabled={zoom >= MAX}
-            onClick={() => changeZoom(zoom + STEP)}
-          >
-            <Icon name="plus" size={14} />
-          </Button>
-        </Tooltip>
-        <Tooltip placement="top" label={t("reader.resetZoom")}>
-          <Button
+        >
+          <Tooltip placement="top" label={t("reader.zoomOut")}>
+            <Button
+              variant="icon"
+              aria-label={t("reader.zoomOut")}
+              disabled={zoom <= MIN}
+              onClick={() => changeZoom(zoom - STEP)}
+            >
+              <Icon name="minus" size={14} />
+            </Button>
+          </Tooltip>
+          <Input
+            type="range"
             variant="plain"
-            className="reader-zoom-percent"
-            aria-label={t("reader.resetZoom")}
-            onClick={() => changeZoom(DEFAULT)}
-          >
-            {zoom}%
-          </Button>
-        </Tooltip>
+            min={MIN}
+            max={MAX}
+            step={STEP}
+            value={zoom}
+            aria-label={t("reader.bodyZoom")}
+            aria-valuetext={zoom + "%"}
+            onChange={(event) => changeZoom(event.currentTarget.valueAsNumber)}
+          />
+          <Tooltip placement="top" label={t("reader.zoomIn")}>
+            <Button
+              variant="icon"
+              aria-label={t("reader.zoomIn")}
+              disabled={zoom >= MAX}
+              onClick={() => changeZoom(zoom + STEP)}
+            >
+              <Icon name="plus" size={14} />
+            </Button>
+          </Tooltip>
+          <Tooltip placement="top" label={t("reader.resetZoom")}>
+            <Button
+              variant="plain"
+              className="reader-zoom-percent"
+              aria-label={t("reader.resetZoom")}
+              onClick={() => changeZoom(DEFAULT)}
+            >
+              {zoom}%
+            </Button>
+          </Tooltip>
+        </div>
+        {footerEndRef && (
+          <div className="reader-footer-end" ref={footerEndRef} />
+        )}
       </div>
     </>
   );

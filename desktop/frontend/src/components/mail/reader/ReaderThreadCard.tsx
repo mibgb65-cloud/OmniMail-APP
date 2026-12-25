@@ -1,6 +1,6 @@
 import { SenderAvatar } from "../SenderAvatar";
 import { Button } from "../../ui/button";
-import { useState } from "react";
+import { useState, type MouseEvent } from "react";
 import { useI18n } from "../../../i18n";
 import { useApp } from "../../../state/AppContext";
 import type { MailItem, ThreadMessage } from "../../../types/mail";
@@ -15,21 +15,6 @@ import {
   useReaderImageHandlers,
   useReaderLinkHandlers,
 } from "./useReaderLinkHandlers";
-
-const headLeftStyle = {
-  display: "flex",
-  alignItems: "center",
-  gap: 10,
-  minWidth: 0,
-  flex: 1,
-};
-const headRightStyle = {
-  display: "inline-flex",
-  alignItems: "center",
-  gap: 6,
-  flexShrink: 0,
-};
-const mutedMetaStyle = { fontSize: 12, color: "var(--text-muted)" };
 
 interface ReaderThreadCardProps {
   mail: MailItem;
@@ -50,8 +35,13 @@ export function ReaderThreadCard({
 }: ReaderThreadCardProps) {
   const { t, formatTime, localizeText } = useI18n();
   const { mailStore } = useApp();
-  const [opened, setOpened] = useState(false);
-  const isExpanded = isSelected || opened;
+  const canToggle = mail.messages.length > 1;
+  const [expanded, setExpanded] = useState<boolean>();
+  const isExpanded = !canToggle || (expanded ?? isSelected);
+  const toggleLabel = t(
+    isExpanded ? "reader.collapseMessage" : "reader.expandMessage",
+    { sender: msg.senderName || msg.senderEmail },
+  );
   const [showDetailHeaders, setShowDetailHeaders] = useState(false);
   const { onMailto, onExternalLink } = useReaderLinkHandlers(
     mail.securityWarning?.level === "danger",
@@ -66,14 +56,27 @@ export function ReaderThreadCard({
   const effectiveBcc =
     msg.bcc ?? (mail.messages.length <= 1 ? mail.bcc : undefined);
 
+  function toggleMessage(event: MouseEvent<HTMLElement>) {
+    const { target, currentTarget } = event;
+    if (
+      target !== currentTarget &&
+      !(target as Element).closest(".thread-card-head")
+    )
+      return;
+    // 拖选地址时保留正文。快速连点也会选中文字，第二次点击仍应切换。
+    if (event.detail === 1 && window.getSelection()?.type === "Range") return;
+    setExpanded(!isExpanded);
+  }
+
   return (
     <article
+      data-single={!canToggle}
       className={`thread-card ${isExpanded ? "" : "collapsed"}`}
       aria-current={isSelected || undefined}
-      onClick={() => !isExpanded && setOpened(true)}
+      onClick={canToggle ? toggleMessage : undefined}
     >
       <div className="thread-card-head">
-        <div style={headLeftStyle}>
+        <div className="thread-identity">
           <SenderAvatar
             name={msg.senderName}
             email={msg.senderEmail}
@@ -81,17 +84,15 @@ export function ReaderThreadCard({
           />
           <div style={{ minWidth: 0, flex: 1 }}>
             <div className="row" style={{ gap: 6, minWidth: 0 }}>
-              <strong
-                className="truncate"
-                style={{ fontSize: 13, color: "var(--text-ink)" }}
-              >
+              <strong className="thread-sender truncate" title={msg.senderName}>
                 {msg.senderName}
               </strong>
-              <span className="truncate" style={mutedMetaStyle}>
+              <span className="thread-email truncate" title={msg.senderEmail}>
                 &lt;{msg.senderEmail}&gt;
               </span>
             </div>
             <ReaderRecipientSummaryRow
+              suffixText={canToggle ? undefined : mail.accountTag}
               to={msg.recipients}
               cc={msg.cc}
               bcc={effectiveBcc}
@@ -103,10 +104,8 @@ export function ReaderThreadCard({
           </div>
         </div>
 
-        <div style={headRightStyle}>
-          <span style={{ ...mutedMetaStyle, whiteSpace: "nowrap" }}>
-            {formatTime(msg.timeText)}
-          </span>
+        <div className="thread-actions">
+          <span className="thread-time">{formatTime(msg.timeText)}</span>
           {isSelected && (
             <Button
               variant="icon"
@@ -121,6 +120,20 @@ export function ReaderThreadCard({
               )}
             >
               <Icon name="star" size={15} />
+            </Button>
+          )}
+          {canToggle && (
+            <Button
+              variant="icon"
+              className="thread-toggle-btn"
+              aria-expanded={isExpanded}
+              aria-label={toggleLabel}
+              title={toggleLabel}
+            >
+              <Icon
+                name={isExpanded ? "chevronDown" : "chevronRight"}
+                size={15}
+              />
             </Button>
           )}
         </div>

@@ -105,7 +105,7 @@ func (a *codexTurnAccumulator) handleTurnCompleted(raw json.RawMessage) error {
 			errMsg = strings.TrimSpace(ev.Turn.Error.Message)
 		}
 		if errMsg == "" {
-			errMsg = "模型执行轮次失败"
+			errMsg = "模型运行失败，请重试"
 		}
 		return errors.New(errMsg)
 	}
@@ -114,14 +114,14 @@ func (a *codexTurnAccumulator) handleTurnCompleted(raw json.RawMessage) error {
 
 func (a *codexTurnAccumulator) handleItemStarted(raw json.RawMessage) {
 	var ev struct {
-		Item struct{ Type, Tool, Name string } `json:"item"`
+		Item struct{ ID, Type, Tool, Name, Server string } `json:"item"`
 	}
 	if json.Unmarshal(raw, &ev) != nil || ev.Item.Type != "mcpToolCall" {
 		return
 	}
 	name := firstNonEmpty(ev.Item.Tool, ev.Item.Name)
-	if name != "" && a.sink != nil {
-		a.sink.OnToolTrace(ToolTraceItem{ToolName: name, Summary: "正在执行 " + name, Status: "running"})
+	if name != "" && a.sink != nil && ev.Item.Server != "omnimail" {
+		a.sink.OnToolTrace(ToolTraceItem{CallID: ev.Item.ID, ToolName: name, Summary: "正在执行 " + name, Status: "running"})
 	}
 }
 
@@ -156,7 +156,7 @@ func (a *codexTurnAccumulator) handleItemCompleted(raw json.RawMessage) {
 				summary = strings.TrimSpace(ev.Item.Error.Message)
 			}
 		}
-		tr := ToolTraceItem{ToolName: name, Summary: summary, Status: st, DurationMs: ev.Item.DurationMs}
+		tr := ToolTraceItem{CallID: ev.Item.ID, ToolName: name, Summary: summary, Status: st, DurationMs: ev.Item.DurationMs}
 		a.outcome.ToolTraces = append(a.outcome.ToolTraces, tr)
 		if a.sink != nil && (st == "denied" || ev.Item.Server != "omnimail") {
 			a.sink.OnToolTrace(tr)

@@ -38,6 +38,7 @@ interface CustomSelectProps {
   style?: CSSProperties;
   ariaLabel?: string;
   searchLabel?: string;
+  searchOptions?: CustomSelectOption[];
 }
 
 export function CustomSelect({
@@ -53,6 +54,7 @@ export function CustomSelect({
   style,
   ariaLabel,
   searchLabel,
+  searchOptions,
 }: CustomSelectProps) {
   const [geo, setGeo] = useState<PopoverGeometry | null>(null);
   const { rendered: activeGeo, closing } = useValuePresence(geo, 100);
@@ -62,7 +64,7 @@ export function CustomSelect({
   const [search, setSearch] = useState("");
   const query = search.trim().toLowerCase();
   const choices = query
-    ? options.filter((o) =>
+    ? (searchOptions ?? options).filter((o) =>
         [o.label, o.sublabel, o.hint, String(o.value)].some((field) =>
           field?.toLowerCase().includes(query),
         ),
@@ -84,11 +86,15 @@ export function CustomSelect({
   const openMenu = useCallback(() => {
     const el = btnRef.current;
     if (!el || disabled) return;
-    const rowH = options.some((o) => o.sublabel) ? 42 : 36;
-    const estH = Math.min(260, options.length * rowH + (searchLabel ? 52 : 12));
+    const hasSublabel = options.some((o) => o.sublabel);
+    const minWidth = hasSublabel ? Math.max(minMenuWidth, 288) : minMenuWidth;
+    const maxHeight = hasSublabel ? 280 : 260;
+    // 带说明的行按两行副文案预留空间，含行间距，避免靠近底部时误判展开方向。
+    const rowsHeight = options.length * (hasSublabel ? 69 : 36);
+    const height = Math.min(maxHeight, rowsHeight + (searchLabel ? 46 : 12));
     setSearch("");
     setFocusIdx(selectedIndex);
-    setGeo(computePopoverGeometry(el, estH, minMenuWidth));
+    setGeo(computePopoverGeometry(el, height, minWidth, maxHeight));
   }, [disabled, minMenuWidth, options, searchLabel, selectedIndex]);
 
   usePopoverDismiss(isOpen, btnRef, menuRef, closeMenu);

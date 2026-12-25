@@ -6,12 +6,12 @@ import { parseBackendError, profileApi } from "../../services/backendClient";
 import { useApp } from "../../state/AppContext";
 import { Icon } from "../common/Icon";
 import { ModalShell } from "../common/ModalShell";
-import { PasswordInput } from "../common/PasswordInput";
 import {
   ProfileCreateForm,
   type CreateProfileFormValues,
 } from "./ProfileCreateForm";
 import { ProfileSwitchList } from "./ProfileSwitchList";
+import { ProfileUnlockForm } from "./ProfileUnlockForm";
 
 export function ProfileManageModal({
   initialMode = "switch",
@@ -118,14 +118,11 @@ export function ProfileManageModal({
       : mode === "unlock"
         ? t("overlays.profUnlockEnterBtn")
         : t("overlays.profNewWorkspaceBtn");
-  const rawTargetName =
-    workspace.profiles.find((p) => p.id === unlockTargetId)?.name ??
-    unlockTargetId;
   return (
     <ModalShell
       heading={heading}
-      maxWidth={408}
-      cardClassName={mode === "switch" ? "space-manage-modal" : undefined}
+      maxWidth={448}
+      cardClassName="space-modal"
       onClose={closeModal}
       footer={
         <>
@@ -155,19 +152,12 @@ export function ProfileManageModal({
         </Badge>
       )}
       {mode === "unlock" && (
-        <div className="settings-card" style={{ gap: 10 }}>
-          <div style={{ fontSize: 13, fontWeight: 700 }}>
-            {t("overlays.profTargetLabel", {
-              name: localizeText(rawTargetName),
-            })}
-          </div>
-          <PasswordInput
-            value={pinInput}
-            onChange={setPinInput}
-            placeholder={t("overlays.profPinPlaceholder")}
-            ariaLabel={t("overlays.profPinAria")}
-          />
-        </div>
+        <ProfileUnlockForm
+          targetId={unlockTargetId}
+          pin={pinInput}
+          onChange={setPinInput}
+          onSubmit={primaryDisabled ? undefined : onPrimary}
+        />
       )}
       {mode === "create" && (
         <ProfileCreateForm

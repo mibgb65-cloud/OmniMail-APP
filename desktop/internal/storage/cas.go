@@ -34,6 +34,7 @@ func sharedZstdCodecs() (*zstd.Encoder, *zstd.Decoder) {
 // BlobStore 管理当前本地空间的 CAS 内容寻址存储（原始 .eml.zst 与去重附件）。
 type BlobStore struct {
 	profileDir string
+	rawWriteMu sync.RWMutex
 }
 
 func NewBlobStore(profileDir string) *BlobStore {
@@ -140,6 +141,14 @@ func (b *BlobStore) GetRawEML(shaHex string) ([]byte, error) {
 
 // PutAttachment 流式写入附件二进制内容并按 SHA-256 去重归档。
 func (b *BlobStore) PutAttachment(r io.Reader) (shaHex string, size int64, dstPath string, err error) {
+	return b.WriteAttachment(func(w io.Writer) error {
+		_, err := io.Copy(w, r)
+		return err
+	})
+}
+
+// WriteAttachment 在来源确认传输成功后，才将临时文件移入附件缓存。
+func (b *BlobStore) WriteAttachment(write func(io.Writer) error) (shaHex string, size int64, dstPath string, err error) {
 	if err := os.MkdirAll(b.AttachmentsDir(), 0o700); err != nil {
 		return "", 0, "", err
 	}
@@ -149,7 +158,8 @@ func (b *BlobStore) PutAttachment(r io.Reader) (shaHex string, size int64, dstPa
 	}
 	tmpName := tmpFile.Name()
 	hasher := sha256.New()
-	written, copyErr := io.Copy(io.MultiWriter(tmpFile, hasher), r)
+	w := &rawByteWriter{dst: io.MultiWriter(tmpFile, hasher)}
+	copyErr := write(w)
 	closeErr := tmpFile.Close()
 	if copyErr != nil || closeErr != nil {
 		_ = os.Remove(tmpName)
@@ -166,7 +176,7 @@ func (b *BlobStore) PutAttachment(r io.Reader) (shaHex string, size int64, dstPa
 	}
 	if _, statErr := os.Stat(dstPath); statErr == nil {
 		_ = os.Remove(tmpName)
-		return shaHex, written, dstPath, nil
+		return shaHex, w.size, dstPath, nil
 	}
 	if err := os.MkdirAll(filepath.Dir(dstPath), 0o700); err != nil {
 		_ = os.Remove(tmpName)
@@ -175,9 +185,9 @@ func (b *BlobStore) PutAttachment(r io.Reader) (shaHex string, size int64, dstPa
 	if err := os.Rename(tmpName, dstPath); err != nil {
 		_ = os.Remove(tmpName)
 		if _, statErr := os.Stat(dstPath); statErr == nil {
-			return shaHex, written, dstPath, nil
+			return shaHex, w.size, dstPath, nil
 		}
 		return "", 0, "", err
 	}
-	return shaHex, written, dstPath, nil
+	return shaHex, w.size, dstPath, nil
 }

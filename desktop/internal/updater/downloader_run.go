@@ -12,6 +12,8 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
+
+	"omnimail/internal/apperr"
 )
 
 func (m *Manager) runDownload(
@@ -32,7 +34,7 @@ func (m *Manager) runDownload(
 			m.EmitStage(ProgressPayload{Stage: "cancelled", Version: req.Version})
 			return
 		}
-		m.emitForSeq(seq, ProgressPayload{Stage: "error", Version: req.Version, Error: err.Error()})
+		m.emitForSeq(seq, ProgressPayload{Stage: "error", Version: req.Version, Error: apperr.MessageOf(err, "下载更新安装包失败，请稍后重试")})
 	}
 
 	expectedSHA, err := m.fetchExpectedSHA256(ctx, req.SumsURL, req.AssetName, feedOverride, userAgent, baseClient)
@@ -63,7 +65,7 @@ func (m *Manager) runDownload(
 	dlClient := m.newSafeClient(baseClient, feedOverride, 0)
 	httpReq, err := http.NewRequestWithContext(ctx, http.MethodGet, req.AssetURL, nil)
 	if err != nil {
-		failOrCancel(err)
+		failOrCancel(apperr.New(apperr.CodeInvalidInput, "无法创建更新下载请求，请稍后重试"))
 		return
 	}
 	if userAgent != "" {
@@ -71,13 +73,13 @@ func (m *Manager) runDownload(
 	}
 	resp, err := dlClient.Do(httpReq)
 	if err != nil {
-		failOrCancel(fmt.Errorf("下载更新安装包失败：%w", err))
+		failOrCancel(apperr.New(apperr.CodeConnFailed, "下载更新安装包失败，请检查网络后重试"))
 		return
 	}
 	defer resp.Body.Close()
 
 	if resp.StatusCode != http.StatusOK {
-		failOrCancel(fmt.Errorf("下载更新安装包返回 HTTP %d", resp.StatusCode))
+		failOrCancel(apperr.New(apperr.CodeConnFailed, fmt.Sprintf("下载更新安装包失败（HTTP %d）", resp.StatusCode)))
 		return
 	}
 
@@ -86,13 +88,13 @@ func (m *Manager) runDownload(
 		totalBytes = req.AssetSize
 	}
 	if totalBytes > maxInstallerBytes {
-		failOrCancel(errors.New("更新安装包体积超出安全限制"))
+		failOrCancel(apperr.New(apperr.CodeInvalidInput, "更新安装包大小超出限制"))
 		return
 	}
 
 	outFile, err := os.OpenFile(partPath, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0o600)
 	if err != nil {
-		failOrCancel(fmt.Errorf("创建临时更新文件失败：%w", err))
+		failOrCancel(apperr.New(apperr.CodeDiskFull, "创建临时更新文件失败，请检查磁盘空间和权限后重试"))
 		return
 	}
 
@@ -113,12 +115,12 @@ func (m *Manager) runDownload(
 			downloaded += int64(n)
 			if downloaded > maxInstallerBytes {
 				_ = outFile.Close()
-				failOrCancel(errors.New("更新安装包体积超出安全限制"))
+				failOrCancel(apperr.New(apperr.CodeInvalidInput, "更新安装包大小超出限制"))
 				return
 			}
 			if _, wErr := writer.Write(buf[:n]); wErr != nil {
 				_ = outFile.Close()
-				failOrCancel(fmt.Errorf("写入更新文件失败：%w", wErr))
+				failOrCancel(apperr.New(apperr.CodeDiskFull, "写入更新文件失败，请检查磁盘空间和权限后重试"))
 				return
 			}
 			if now := time.Now(); lastEmit.IsZero() || now.Sub(lastEmit) >= 120*time.Millisecond {
@@ -131,18 +133,18 @@ func (m *Manager) runDownload(
 		}
 		if rErr != nil {
 			_ = outFile.Close()
-			failOrCancel(fmt.Errorf("下载流中断：%w", rErr))
+			failOrCancel(apperr.New(apperr.CodeConnFailed, "更新包下载中断，请检查网络后重试"))
 			return
 		}
 	}
 
 	if err := outFile.Sync(); err != nil {
 		_ = outFile.Close()
-		failOrCancel(err)
+		failOrCancel(apperr.New(apperr.CodeDiskFull, "写入更新文件失败，请检查磁盘空间和权限后重试"))
 		return
 	}
 	if err := outFile.Close(); err != nil {
-		failOrCancel(err)
+		failOrCancel(apperr.New(apperr.CodeDiskFull, "保存更新文件失败，请检查磁盘空间和权限后重试"))
 		return
 	}
 
@@ -154,13 +156,13 @@ func (m *Manager) runDownload(
 
 	actualSHA := hex.EncodeToString(hasher.Sum(nil))
 	if !strings.EqualFold(actualSHA, expectedSHA) {
-		failOrCancel(errors.New("SHA-256 完整性校验未通过，已自动删除不安全临时包"))
+		failOrCancel(apperr.New(apperr.CodeInvalidInput, "安装包完整性校验未通过，已自动删除临时文件"))
 		return
 	}
 
 	_ = os.Remove(finalPath)
 	if err := os.Rename(partPath, finalPath); err != nil {
-		failOrCancel(fmt.Errorf("落盘已校验安装包失败：%w", err))
+		failOrCancel(apperr.New(apperr.CodeDiskFull, "保存更新安装包失败，请检查磁盘空间和权限后重试"))
 		return
 	}
 	if strings.HasSuffix(strings.ToLower(finalPath), ".appimage") {

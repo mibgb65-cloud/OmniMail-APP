@@ -14,6 +14,10 @@ import (
 func wrapAssetHandler(base http.Handler, mgr *profilemgr.Manager) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		p := r.URL.Path
+		if p == signatureImagePath {
+			serveSignatureImage(w, r, mgr)
+			return
+		}
 		if strings.HasPrefix(p, documentPreviewPath) {
 			serveDocumentPreview(w, r, mgr)
 			return

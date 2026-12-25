@@ -1,17 +1,15 @@
 export const otp = {
-  tokenHint: "Enter your Cloudflare API token",
-  accountHint: "Enter the 32-character Cloudflare account ID",
+  tokenHint: "Cloudflare API token",
+  accountHint: "32-character ID",
   title: "Verification code extraction",
   enable: "Extract codes from new email",
-  privacy:
-    "Only recent messages likely to contain codes are checked. Sensitive mail stays blocked from AI summaries.",
+  privacy: "Check recent likely matches only. AI privacy filters still apply.",
   cloudNotice:
-    "Clairic sends up to 2,000 characters of plain text to Cloudflare or your gateway. No HTML or attachments are sent. Custom gateways set their own retention policies. If the service is unavailable, extraction runs locally. Uncertain results are skipped.",
-  localNotice:
-    "Local mode does not send email excerpts to any external service.",
+    "Send up to 2,000 characters of plain text to Cloudflare or your gateway. HTML and attachments stay local. Gateway retention policies vary. If unavailable, use local extraction and skip uncertain results.",
+  localNotice: "Email stays on this device. No account or token is needed.",
   confirm: "Agree and enable",
   cancel: "Cancel",
-  cloud: "Clairic and local extraction",
+  cloud: "Cloud first (Clairic)",
   local: "On this device only",
   zeroRetention: "Clairic · Zero retention",
   localSource: "Local extraction",
@@ -19,11 +17,10 @@ export const otp = {
   gatewayMode: "Clairic · Custom gateway",
   cloudPending: "Clairic not configured · Local extraction",
   showInToast: "Show the code in system notifications",
-  toastHint:
-    "The code may be visible on the lock screen or in notification history.",
+  toastHint: "Codes may appear on the lock screen or in notification history.",
   autoCopy: "Automatically copy on arrival",
   clipboardHint:
-    "Replaces the current clipboard and may appear in clipboard history.",
+    "Replaces clipboard contents and may appear in clipboard history.",
   markRead: "Mark as read after manual copy",
   account: "Cloudflare Account ID",
   token: "Workers AI API Token",
@@ -31,7 +28,7 @@ export const otp = {
   clear: "Clear token",
   gateway: "Custom Worker gateway URL (optional)",
   test: "Test connection",
-  save: "Save configuration",
+  save: "Save settings",
   saved: "Verification code settings saved",
   testOK:
     "Sample {code} · {confidence}% confidence · {passes} passes · {ms} ms",

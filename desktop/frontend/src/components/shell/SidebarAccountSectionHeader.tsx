@@ -8,15 +8,22 @@ export function SidebarAccountSkeleton() {
   return (
     <div className="nav-section-list" aria-hidden="true">
       {[82, 68, 76].map((w, idx) => (
-        <div
-          key={idx}
-          className="row"
-          style={{ height: 30, padding: "0 8px", gap: 8 }}
-        >
+        <div key={idx} className="row account-skeleton-row">
           <Skeleton
-            style={{ width: 16, height: 16, borderRadius: 4, flexShrink: 0 }}
+            style={{
+              width: 16,
+              height: 16,
+              borderRadius: "var(--corner-6)",
+              flexShrink: 0,
+            }}
           />
-          <Skeleton style={{ width: `${w}%`, height: 12, borderRadius: 4 }} />
+          <Skeleton
+            style={{
+              width: `${w}%`,
+              height: 12,
+              borderRadius: "var(--corner-6)",
+            }}
+          />
         </div>
       ))}
     </div>
@@ -30,6 +37,7 @@ export function SidebarAccountSectionHeader({
   collapsed,
   hasIssueAccount,
   showRules,
+  onClearFilter,
   onToggleCollapsed,
   onAddAccount,
 }: {
@@ -39,6 +47,7 @@ export function SidebarAccountSectionHeader({
   collapsed: boolean;
   hasIssueAccount: boolean;
   showRules: boolean;
+  onClearFilter?: () => void;
   onToggleCollapsed: () => void;
   onAddAccount: () => void;
 }) {
@@ -82,6 +91,16 @@ export function SidebarAccountSectionHeader({
         </span>
       )}
 
+      {effectiveCollapsed && onClearFilter && (
+        <Button
+          variant="iconCompact"
+          aria-label={t("sidebar.clearAccountFilterAria")}
+          title={t("sidebar.clearAccountFilterAria")}
+          onClick={onClearFilter}
+        >
+          <Icon name="x" size={13} />
+        </Button>
+      )}
       {showRules && <FolderRulesButton />}
       <Button
         variant="plain"

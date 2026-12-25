@@ -1,62 +1,49 @@
-/* 多智能体协同中枢双主题设计令牌与主骨架样式（Page 35 规范） */
-:root {
-  --agent-pane-surface: #ffffff;
-  --agent-pane-border: #818cf8;
-  --agent-engine-active-bg: #eef2ff;
-  --agent-engine-active-fg: #4338ca;
-  --agent-tool-trace-bg: #f8fafc;
-  --agent-tool-trace-border: #cbd5e1;
-  --agent-ui-focus-bg: #f5f6ff;
-  --agent-ui-focus-border: #818cf8;
-  --agent-mcp-live-bg: #ecfdf3;
-  --agent-mcp-live-fg: #15803d;
-  --agent-approval-gate-bg: #fffbeb;
-  --agent-approval-gate-border: #f59e0b;
-  --agent-otp-shield-bg: #fef2f2;
-  --agent-otp-shield-border: #dc2626;
+/* 设置、Portal 和协同侧栏共享语义色，面板底色只作用于滑层。 */
+:root,
+[data-theme] {
+  --agent-pane-border: var(--border-selected);
+  --agent-engine-active-bg: var(--nav-selected);
+  --agent-engine-active-fg: var(--nav-ink);
+  --agent-ui-focus-bg: var(--bg-ai-subtle);
+  --agent-ui-focus-border: var(--ai-icon);
+  --agent-mcp-live-bg: var(--status-success-bg);
+  --agent-mcp-live-fg: var(--status-success);
 }
-
-[data-theme="dark"] {
-  --agent-pane-surface: #131822;
-  --agent-pane-border: #6366f1;
-  --agent-engine-active-bg: #1a1b32;
-  --agent-engine-active-fg: #e0e7ff;
-  --agent-tool-trace-bg: #181f2c;
-  --agent-tool-trace-border: #333e52;
-  --agent-ui-focus-bg: #1a1b32;
-  --agent-ui-focus-border: #4f46e5;
-  --agent-mcp-live-bg: #0f291e;
-  --agent-mcp-live-fg: #4ade80;
-  --agent-approval-gate-bg: #2b2110;
-  --agent-approval-gate-border: #fbbf24;
-  --agent-otp-shield-bg: #2a1619;
-  --agent-otp-shield-border: #f87171;
+.ai-slide-layer {
+  --agent-pane-surface: color-mix(
+    in srgb,
+    var(--bg-sheet) 75%,
+    var(--bg-surface)
+  );
 }
-
-.workspace-stage {
-  --ai-slide-motion: 240ms cubic-bezier(0.16, 1, 0.3, 1);
+.ai-slide-layer[data-placement="drawer"] {
+  --agent-pane-surface: var(--bg-popover);
 }
 .topbar-mcp-live-dot {
   width: 7px;
   height: 7px;
   flex-shrink: 0;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--agent-mcp-live-fg);
   box-shadow: 0 0 0 2px
     color-mix(in srgb, var(--agent-mcp-live-fg) 24%, transparent);
 }
-.agent-copilot-pane {
+.ai-slide-layer .agent-copilot-pane {
   container: agent-pane / inline-size;
+  width: var(--ai-slide-width);
+  min-width: var(--ai-slide-width);
   background: var(--agent-pane-surface);
-  border-color: var(--border-default);
+  border: 0;
+  border-radius: var(--radius-sheet);
+  box-shadow: var(--shadow-sheet);
 }
 .ai-slide-layer[data-placement="drawer"] .agent-copilot-pane {
   background: var(--agent-pane-surface);
-  border-color: var(--border-default);
+  box-shadow: var(--shadow-drawer);
 }
 .agent-copilot-header {
-  padding: 9px 12px;
-  min-height: 52px;
+  padding: 0 12px;
+  height: var(--sheet-head-height);
   gap: 8px;
 }
 .agent-header-meta {
@@ -85,7 +72,7 @@
 .agent-header-tools {
   padding: 2px;
   gap: 2px;
-  background: color-mix(in srgb, var(--bg-subtle) 72%, var(--bg-card));
+  background: var(--segment-track);
   border-radius: var(--corner-10);
 }
 .agent-header-actions .agent-hdr-icon-btn {
@@ -113,7 +100,7 @@
   color: var(--text-ink);
 }
 .agent-header-tools .agent-hdr-icon-btn:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--text-secondary) 11%, transparent);
+  background: var(--control-hover);
 }
 .agent-header-actions
   .agent-hdr-icon-btn:is(:active, [aria-expanded="true"]):not(:disabled) {

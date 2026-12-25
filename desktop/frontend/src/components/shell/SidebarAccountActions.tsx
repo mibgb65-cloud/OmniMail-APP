@@ -35,33 +35,38 @@ export function SidebarAccountActions({
           : "topbar.sidebarPillDiagnose",
     );
     return (
-      <Tooltip label={action} placement="right">
-        <Button
-          variant="plain"
-          className="account-issue-pill"
-          aria-label={action}
-          data-status={acc.status}
-          onClick={(e) => {
-            e.stopPropagation();
-            onNavigate?.();
-            workspace.setOverlay(
-              proxyBlocked
-                ? {
-                    type: "settings",
-                    tab: "accounts",
-                    accountId: acc.id,
-                    focusProxy: true,
-                  }
-                : resolveAccountActionOverlay(
-                    acc,
-                    isAuth ? "reauth" : "diagnostics",
-                  ),
-            );
-          }}
-        >
-          <Icon name="alertCircle" size={16} />
-        </Button>
-      </Tooltip>
+      <>
+        {acc.unreadCount > 0 && (
+          <span className="account-unread-count">{acc.unreadCount}</span>
+        )}
+        <Tooltip label={action} placement="right">
+          <Button
+            variant="plain"
+            className="account-issue-pill"
+            aria-label={action}
+            data-status={acc.status}
+            onClick={(e) => {
+              e.stopPropagation();
+              onNavigate?.();
+              workspace.setOverlay(
+                proxyBlocked
+                  ? {
+                      type: "settings",
+                      tab: "accounts",
+                      accountId: acc.id,
+                      focusProxy: true,
+                    }
+                  : resolveAccountActionOverlay(
+                      acc,
+                      isAuth ? "reauth" : "diagnostics",
+                    ),
+              );
+            }}
+          >
+            <Icon name="alertCircle" size={16} />
+          </Button>
+        </Tooltip>
+      </>
     );
   }
   return (

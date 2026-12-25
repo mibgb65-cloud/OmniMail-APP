@@ -13,8 +13,11 @@ export type McpScope =
   | "read_folders"
   | "ui_control"
   | "propose_automation"
+  | "run_automation"
   | "read_calendar"
-  | "write_calendar";
+  | "write_calendar"
+  | "manage_mail"
+  | "manage_settings";
 
 export type McpTransport = "mcp" | "api";
 
@@ -122,6 +125,7 @@ export interface McpSendApproval {
 }
 
 export interface McpAuditLog {
+  internalAgent?: boolean;
   id: string;
   clientId: string;
   clientName: string;

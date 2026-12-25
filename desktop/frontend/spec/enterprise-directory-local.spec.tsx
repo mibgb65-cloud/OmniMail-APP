@@ -103,26 +103,97 @@ beforeEach(() => {
   );
   document.body.innerHTML = "<div id='mount'></div>";
   root = createRoot(document.getElementById("mount")!);
-  api.load.mockResolvedValue({ members: [member], updatedAt: 1, revision: 1 });
+  api.load.mockResolvedValue({
+    members: [member],
+    updatedAt: Date.now(),
+    revision: 1,
+  });
+  api.sync.mockResolvedValue({
+    members: [member],
+    updatedAt: Date.now(),
+    revision: 1,
+  });
 });
 afterEach(async () => {
   await act(async () => root.unmount());
   vi.unstubAllGlobals();
 });
-it("停用后仍可查看缓存目录并切换本机通讯录，且不触发联网同步", async () => {
+it("没有联网来源时可查看缓存并切换本机通讯录", async () => {
   await act(async () =>
     root.render(<EnterpriseDirectoryModal draftId="draft" field="to" />),
   );
   expect(api.sync).not.toHaveBeenCalled();
   expect(document.body.textContent).toContain("本机联系人");
   await act(async () => button("企业通讯录").click());
-  expect(document.body.textContent).toContain("联网同步已停用");
+  expect(button("刷新通讯录").disabled).toBe(false);
   expect(document.body.textContent).toContain("王明");
-  expect(document.querySelector('button[aria-label="刷新通讯录"]')).toBeNull();
+  expect(
+    document.querySelector('button[aria-label="刷新通讯录"]'),
+  ).not.toBeNull();
   expect(api.sync).not.toHaveBeenCalled();
-  await act(async () => button("本机通讯录").click());
+  await act(async () => button("本地通讯录").click());
   expect(document.body.textContent).toContain("本机联系人");
   expect(document.body.textContent).not.toContain("联网同步已停用");
   await act(async () => button("本机联系人 local@example.test").click());
-  expect(button("确定").disabled).toBe(false);
+  expect(button("添加").disabled).toBe(false);
+});
+
+it("名单读取失败后可以重试，刷新会核对已选成员与拦截状态", async () => {
+  const reload = "刷新通讯录";
+  const person = member.name + " " + member.email;
+  api.load.mockRejectedValueOnce(new Error("read failed"));
+  await act(async () => root.render(<EnterpriseDirectoryModal />));
+  expect(document.querySelector('[role="alert"]')?.textContent).toContain(
+    "读取失败",
+  );
+  await act(async () => button(reload).click());
+  await act(async () => button(person).click());
+  expect(button("写邮件").disabled).toBe(false);
+  const blocked = {
+    members: [{ ...member, blocked: true }],
+    updatedAt: Date.now(),
+    revision: 2,
+  };
+  let finish!: (value: unknown) => void;
+  api.load.mockResolvedValueOnce(blocked);
+  api.sync.mockReturnValueOnce(
+    new Promise((resolve) => {
+      finish = resolve;
+    }),
+  );
+  await act(async () => button(reload).click());
+  expect(button(reload).disabled).toBe(true);
+  expect(button("写邮件").disabled).toBe(true);
+  await act(async () => finish(blocked));
+  expect(button(person).disabled).toBe(true);
+  expect(document.querySelector('[role="alert"]')).toBeNull();
+  expect(api.load).toHaveBeenLastCalledWith("p", "b");
+  expect(api.sync).toHaveBeenLastCalledWith("p", "b", true);
+});
+
+it("写信时按分组全选包含大小写差异的成员，跳过屏蔽地址", async () => {
+  const contact = workspace.contacts[0]!;
+  workspace.contacts = ["Team", "team", "TEAM", "team", "Other"].map(
+    (name, i) => ({
+      ...contact,
+      id: "member-" + i,
+      email: "member" + i + "@example.test",
+      name: "成员" + i,
+      groups: [name],
+      blocked: i === 3,
+    }),
+  );
+  await act(async () =>
+    root.render(<EnterpriseDirectoryModal draftId="draft" field="to" />),
+  );
+  await act(async () => button("联系人分组").click());
+  await act(async () => button("全选").click());
+  await act(async () => button("添加").click());
+  const update = composeStore.setDraft.mock.calls[0]?.[0];
+  expect(update).toBeTypeOf("function");
+  expect(update(composeStore.draft).to).toEqual([
+    "成员0 <member0@example.test>",
+    "成员1 <member1@example.test>",
+    "成员2 <member2@example.test>",
+  ]);
 });

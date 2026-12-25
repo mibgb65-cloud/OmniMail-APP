@@ -38,3 +38,17 @@ func processReplyReminders(sess *profilemgr.Session, bus *events.Bus) {
 	defer cancel()
 	_ = showSystemToast(ctx, toastMessage{title, body, events.OpenMailIntent{ProfileID: item.ProfileID, AccountID: item.AccountID, MailID: item.MailID}})
 }
+
+func notifyAutomation(sess *profilemgr.Session, account, mail, text string) {
+	settings := config.LoadProfileSettings(sess.ProfileDir)
+	if !settings.ShowDesktopNotifications || settings.NotificationPermission != "granted" || sess.Ctx.Err() != nil {
+		return
+	}
+	title := "OmniMail 自动化"
+	if settings.Language == "en-US" {
+		title = "OmniMail automation"
+	}
+	ctx, cancel := context.WithTimeout(sess.Ctx, 3*time.Second)
+	defer cancel()
+	_ = showSystemToast(ctx, toastMessage{title, text, events.OpenMailIntent{ProfileID: sess.Meta.ID, AccountID: account, MailID: mail}})
+}

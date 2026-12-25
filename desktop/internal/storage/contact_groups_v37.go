@@ -33,8 +33,23 @@ func migrateContactGroupsNormalize(db *sql.DB) error {
 			return err
 		}
 	}
+	// 已启用自动化的预览空间中，分组归一化只应触发联系人同步。
+	quiet, err := txHasTable(tx, "automation_quiet")
+	if err != nil {
+		return err
+	}
+	if quiet {
+		if _, err = tx.Exec(`INSERT INTO automation_quiet(reason) VALUES('contact_groups_v37')`); err != nil {
+			return err
+		}
+	}
 	if _, err := normalizeContactGroups(tx, nil, existing, rows); err != nil {
 		return err
+	}
+	if quiet {
+		if _, err = tx.Exec(`DELETE FROM automation_quiet WHERE reason='contact_groups_v37'`); err != nil {
+			return err
+		}
 	}
 	if _, err := tx.Exec(`INSERT INTO schema_migrations(version,applied_at) VALUES (?,?)`, contactGroupsNormalizeVersion, time.Now().UnixMilli()); err != nil {
 		return err

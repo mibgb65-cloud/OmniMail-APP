@@ -16,7 +16,7 @@ func TestAgentSettingsDefaultsAndValidation(t *testing.T) {
 		t.Fatalf("默认凭据模式应为 reuse_local，实际: %q", def.AgentCredentialMode)
 	}
 	if def.AgentKnowledgeDir != "" {
-		t.Fatalf("默认知识库目录应为空，实际: %q", def.AgentKnowledgeDir)
+		t.Fatalf("默认资料库目录应为空，实际: %q", def.AgentKnowledgeDir)
 	}
 
 	kbDir := filepath.Join(t.TempDir(), "kb-docs")

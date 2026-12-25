@@ -74,7 +74,7 @@ func (c *Client) doRequest(
 		var err error
 		payload, err = json.Marshal(reqBody)
 		if err != nil {
-			return 0, nil, DailyQuota{}, apperr.New(apperr.CodeInternal, "序列化请求参数失败")
+			return 0, nil, DailyQuota{}, apperr.New(apperr.CodeInternal, "准备请求参数失败")
 		}
 	}
 	creds := c.Credentials()
@@ -145,7 +145,7 @@ func (c *Client) execOnce(
 	}
 	if int64(len(data)) > maxBytes {
 		if maxBytes == MaxAttachmentResponseBytes {
-			return 0, nil, quota, apperr.New(apperr.CodeWBAttachmentTooLarge, "附件体积超过 25MB 安全上限")
+			return 0, nil, quota, apperr.New(apperr.CodeWBAttachmentTooLarge, "附件大小超过 25 MB 上限")
 		}
 		return 0, nil, quota, apperr.New(apperr.CodeWBGatewayFailed, "WorkBuddy 响应体超出大小上限")
 	}

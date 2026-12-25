@@ -1,6 +1,6 @@
 /* 正文阅读面板、固定顶部工具栏、安全横幅与会话卡片 */
 .reader-toolbar {
-  --reader-toolbar-height: 52px;
+  --reader-toolbar-height: var(--sheet-head-height);
   --reader-action-slot: var(--reader-action-width);
   flex: none;
   block-size: var(--reader-toolbar-height);
@@ -10,7 +10,7 @@
   align-items: center;
   gap: var(--reader-group-gap);
   padding: 4px 18px;
-  border-bottom: 1px solid var(--border-default);
+  border-bottom: 1px solid var(--border-hairline);
   /* 超出最小布局宽度时仍只使用一行，可横向滚动或用 Tab 访问操作。 */
   overflow-x: auto;
   overflow-y: hidden;
@@ -33,14 +33,18 @@
 
 .reader-toolbar .reader-act-btn {
   inline-size: var(--reader-action-slot);
-  height: 32px;
+  height: 30px;
   padding-inline: 0;
-  background: var(--bg-surface);
+  background: transparent;
   flex: none;
 }
 
 .reader-toolbar[data-tool-density="labels"] [data-action="reply-all"] {
   inline-size: var(--reader-reply-all-width);
+}
+
+.reader-toolbar[data-tool-density="labels"] [data-action="snooze"] {
+  inline-size: var(--reader-snooze-width);
 }
 
 .reader-toolbar[data-tool-density="icons"]
@@ -53,11 +57,19 @@
 .reader-toolbar .reader-icon-btn {
   inline-size: var(--reader-icon-width);
   block-size: 30px;
-  background: var(--bg-surface);
+  background: transparent;
   flex: none;
 }
 
-.thread-star-btn {
+.reader-toolbar .reader-icon-btn[aria-expanded="true"] {
+  background: var(--control-hover);
+}
+.reader-toolbar .reader-icon-btn[data-action="delete"]:hover:enabled {
+  color: var(--status-danger);
+  background: var(--status-danger-bg);
+}
+.thread-star-btn,
+.thread-toggle-btn {
   width: 26px;
   height: 26px;
 }
@@ -130,54 +142,58 @@
   color: var(--status-danger);
 }
 
-.thread-card {
-  border-radius: var(--radius-md);
-  border: 1px solid var(--border-default);
-  background: var(--bg-card);
-  overflow: hidden;
-  flex-shrink: 0;
+.mail-reading-sheet {
+  container: reading / inline-size;
 }
-
-.thread-card.collapsed {
-  background: var(--bg-surface);
-  cursor: pointer;
+.mail-reading-sheet .reader-scroll {
+  --scroll-padding: 28px 40px;
 }
-
-.thread-card-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
+.mail-reading-sheet .reader-motion-stage {
   gap: 12px;
-  padding: 12px 14px;
-  background: var(--bg-surface);
-  border-bottom: 1px solid var(--border-default);
+  min-width: 0;
 }
-
-.thread-card.collapsed .thread-card-head {
-  border-bottom: none;
+.mail-reading-sheet .reader-subject {
+  font-size: 22px;
 }
-
-.thread-detail-headers {
-  padding: 10px 14px;
-  background: var(--bg-surface);
-  border-bottom: 1px solid var(--border-default);
-  font-size: var(--ui-text-sm);
+.mail-reading-sheet .reader-badges-chips {
+  min-width: 0;
+  max-width: 100%;
+}
+.mail-reading-sheet :is(.reader-account-pill, .reader-label-chip) {
   color: var(--text-secondary);
-  display: grid;
-  gap: 4px;
+  font-size: 12px;
+  font-weight: 500;
+  max-width: 100%;
+  padding-inline: 0 6px;
+  background: none;
+  border: 0;
 }
-
-.thread-body {
-  padding: 16px 18px;
-  font-size: var(--ui-text-lg);
-  line-height: 1.65;
-  color: var(--text-body);
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  overflow-wrap: anywhere;
+.reader-account-pill span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-
-.thread-body p {
-  margin: 0;
+.mail-reading-sheet .reader-label-add-chip {
+  /* 22px 点击区内的 11px 加号与标签圆点共用起点。 */
+  margin-inline-start: -5.5px;
+}
+.mail-reading-sheet .reader-label-add-chip:not(:hover, .is-open) {
+  border: 0;
+  background: var(--bg-surface);
+}
+@container reading (width < 700px) {
+  .mail-reading-sheet .reader-scroll {
+    --scroll-padding: 22px 24px;
+  }
+  .mail-reading-sheet .reader-subject {
+    font-size: 20px;
+  }
+}
+@container reading (width < 480px) {
+  .mail-reading-sheet .reader-scroll {
+    --scroll-padding: 16px;
+  }
+  .mail-reading-sheet .reader-subject {
+    font-size: 18px;
+  }
 }

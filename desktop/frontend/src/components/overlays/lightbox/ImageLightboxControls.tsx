@@ -1,13 +1,9 @@
 import { Button } from "../../ui/button";
-import { useEffect, useRef } from "react";
 import { useI18n } from "../../../i18n";
-import type { LightboxImageItem } from "../../../types/ui";
 import { Icon } from "../../common/Icon";
 import { Tooltip } from "../../common/Tooltip";
 
 interface ImageLightboxControlsProps {
-  images: LightboxImageItem[];
-  activeIndex: number;
   zoomPct: number;
   fitMode: boolean;
   busyCopy: boolean;
@@ -18,7 +14,6 @@ interface ImageLightboxControlsProps {
   onRotate: () => void;
   onCopy: () => void;
   onSave: () => void;
-  onSelectIndex: (index: number) => void;
 }
 
 export function LightboxNavButton({
@@ -46,8 +41,6 @@ export function LightboxNavButton({
 }
 
 export function ImageLightboxControls({
-  images,
-  activeIndex,
   zoomPct,
   fitMode,
   busyCopy,
@@ -58,19 +51,8 @@ export function ImageLightboxControls({
   onRotate,
   onCopy,
   onSave,
-  onSelectIndex,
 }: ImageLightboxControlsProps) {
   const { t } = useI18n();
-  const activeThumbRef = useRef<HTMLButtonElement | null>(null);
-
-  useEffect(() => {
-    activeThumbRef.current?.scrollIntoView({
-      behavior: "smooth",
-      inline: "center",
-      block: "nearest",
-    });
-  }, [activeIndex]);
-
   return (
     <div
       className="lightbox-bottom-dock"
@@ -92,7 +74,9 @@ export function ImageLightboxControls({
             <Icon name="minus" size={14} />
           </Button>
         </Tooltip>
+
         <span className="lightbox-zoom-pct">{zoomPct}%</span>
+
         <Tooltip
           label={t("imageLightbox.zoomInTip")}
           shortcut="+"
@@ -107,7 +91,9 @@ export function ImageLightboxControls({
             <Icon name="plus" size={14} />
           </Button>
         </Tooltip>
+
         <span className="lightbox-ctrl-sep" aria-hidden="true" />
+
         <Tooltip
           label={t("imageLightbox.fitWindowTip")}
           shortcut="0"
@@ -121,6 +107,7 @@ export function ImageLightboxControls({
             {t("imageLightbox.fitWindowTip")}
           </Button>
         </Tooltip>
+
         <Tooltip
           label={t("imageLightbox.rotateRightTip")}
           shortcut="R"
@@ -135,7 +122,9 @@ export function ImageLightboxControls({
             <Icon name="refresh" size={14} />
           </Button>
         </Tooltip>
+
         <span className="lightbox-ctrl-sep" aria-hidden="true" />
+
         <Button
           variant="plain"
           className="lightbox-ctrl-text-btn"
@@ -145,6 +134,7 @@ export function ImageLightboxControls({
           <Icon name="copy" size={13} />
           <span>{t("imageLightbox.copyImageBtn")}</span>
         </Button>
+
         <Button
           variant="plain"
           className="lightbox-ctrl-text-btn primary"
@@ -155,30 +145,6 @@ export function ImageLightboxControls({
           <span>{t("imageLightbox.saveOriginalBtn")}</span>
         </Button>
       </div>
-      {images.length > 1 && (
-        <div className="lightbox-thumb-strip" role="tablist">
-          {images.map((item, idx) => {
-            const active = idx === activeIndex;
-            return (
-              <Button
-                key={item.id}
-                ref={active ? activeThumbRef : null}
-                variant="plain"
-                role="tab"
-                aria-selected={active}
-                aria-label={t("imageLightbox.thumbItemAria", {
-                  index: idx + 1,
-                  name: item.name,
-                })}
-                className={`lightbox-thumb-item${active ? " active" : ""}`}
-                onClick={() => onSelectIndex(idx)}
-              >
-                <img src={item.src} alt={item.name} draggable={false} />
-              </Button>
-            );
-          })}
-        </div>
-      )}
     </div>
   );
 }

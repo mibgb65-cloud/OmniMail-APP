@@ -163,7 +163,7 @@ func resolveFullSyncTargetAccounts(sess *profilemgr.Session, accountID string) (
 			return nil, err
 		}
 		if accounts.IsLocalArchive(acc) {
-			return nil, apperr.New(apperr.CodeInvalidInput, "本地归档账户无需远端全量同步")
+			return nil, apperr.New(apperr.CodeInvalidInput, "本地归档账号无需同步")
 		}
 		return []string{accountID}, nil
 	}

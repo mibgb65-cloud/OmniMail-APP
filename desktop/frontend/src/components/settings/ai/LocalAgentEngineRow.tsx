@@ -56,9 +56,7 @@ export function LocalAgentEngineRow({
     : engine.authenticated
       ? "agentCopilot.settingsReadyBadge"
       : "agentCopilot.settingsLoginRequiredBadge";
-  const detailLine = [engine.version, t(badgeKey), engine.statusSummary]
-    .filter(Boolean)
-    .join(" · ");
+  const detailLine = [t(badgeKey), engine.version].filter(Boolean).join(" · ");
 
   const canLoginBtn =
     (engine.installed && (!engine.authenticated || isWorkBuddy)) ||
@@ -97,14 +95,15 @@ export function LocalAgentEngineRow({
         className="row-between"
         style={{ gap: 10, width: "100%", flexWrap: "wrap" }}
       >
-        <div style={{ minWidth: 0, flex: 1 }}>
-          <div className="row" style={{ gap: 6, flexWrap: "wrap" }}>
-            <strong style={{ fontSize: 12.5 }}>{engine.name}</strong>
-            <span className="agent-proto-tag" data-engine={engine.id}>
-              {engine.protocolLabel}
-            </span>
-          </div>
-          <div className="text-xs text-muted truncate" style={{ marginTop: 3 }}>
+        <div style={{ minWidth: 0, flex: "1 1 150px" }}>
+          <strong className="settings-field-title">{engine.name}</strong>
+          <div
+            className="text-xs text-muted"
+            style={{ marginTop: 3 }}
+            title={[engine.protocolLabel, engine.statusSummary]
+              .filter(Boolean)
+              .join(" · ")}
+          >
             {detailLine}
           </div>
         </div>
@@ -113,13 +112,14 @@ export function LocalAgentEngineRow({
           className="row"
           style={{
             gap: 6,
-            flexShrink: 0,
+            maxWidth: "100%",
             flexWrap: "wrap",
             justifyContent: "flex-end",
           }}
         >
           {engine.installed && (
             <AgentModelPicker
+              compact
               value={selectedModel}
               defaultModel={engine.defaultModel}
               models={engine.models}

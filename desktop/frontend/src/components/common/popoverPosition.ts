@@ -16,18 +16,23 @@ export function computePopoverGeometry(
   heightLimit = 260,
 ): PopoverGeometry {
   const r = triggerEl.getBoundingClientRect();
+  const modal = triggerEl.closest(".modal-card");
+  const bounds = modal?.getBoundingClientRect();
   const footerTop =
-    triggerEl
-      .closest(".modal-card")
-      ?.querySelector(".modal-footer")
-      ?.getBoundingClientRect().top ?? Infinity;
+    modal?.querySelector(".modal-footer")?.getBoundingClientRect().top ??
+    Infinity;
   const bottomLimit = Math.min(window.innerHeight - 14, footerTop - 6);
   const spaceBelow = bottomLimit - r.bottom - 6;
   const spaceAbove = r.top - 16;
   const flipUp = spaceBelow < estHeight && spaceAbove > spaceBelow;
-  const maxWidth = Math.max(120, window.innerWidth - 20);
+  const leftEdge = Math.max(10, bounds?.left ?? 0);
+  const rightEdge = Math.min(window.innerWidth - 10, bounds?.right ?? Infinity);
+  const maxWidth = Math.max(120, rightEdge - leftEdge);
   const width = Math.min(Math.max(r.width, minWidth), maxWidth);
-  const left = Math.max(10, Math.min(r.left, window.innerWidth - width - 10));
+  // 宽菜单会侵入弹窗正文的 20px 内边距时，优先与触发器右缘对齐。
+  const rightLimit = bounds ? rightEdge - 20 : rightEdge;
+  const preferredLeft = r.left + width > rightLimit ? r.right - width : r.left;
+  const left = Math.max(leftEdge, Math.min(preferredLeft, rightEdge - width));
   const maxHeight = Math.max(
     120,
     Math.min(heightLimit, Math.floor(flipUp ? spaceAbove : spaceBelow)),

@@ -1,16 +1,8 @@
-import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
 import { useI18n } from "../../i18n";
 import type { ProviderCatalogItem, ProviderId } from "../../types/account";
 import { Icon } from "../common/Icon";
 import { ProviderIcon } from "../common/ProviderIcon";
-
-function resolveBadgeVariant(tone: ProviderCatalogItem["badgeTone"]) {
-  if (tone === "blue") return "accent";
-  if (tone === "violet") return "ai";
-  if (tone === "amber") return "warning";
-  return "default";
-}
 
 export function ProviderOptionCard({
   item,
@@ -23,21 +15,17 @@ export function ProviderOptionCard({
     <Button
       variant="plain"
       className="aam-provider-card"
+      title={item.subtitle}
       onClick={() => onSelect(item)}
     >
       <div className="aam-card-main">
         <ProviderIcon provider={item.id} size={34} />
         <div className="aam-card-meta">
           <span className="aam-card-name truncate">{item.name}</span>
+          <span className="aam-card-badge">{item.badgeText}</span>
           <span className="aam-card-sub truncate">{item.subtitle}</span>
         </div>
       </div>
-      <Badge
-        variant={resolveBadgeVariant(item.badgeTone)}
-        className="aam-card-badge"
-      >
-        {item.badgeText}
-      </Badge>
     </Button>
   );
 }
@@ -56,14 +44,14 @@ export function CustomBalanceCard({ onClick }: { onClick: () => void }) {
           <span className="aam-card-name truncate">
             {t("onboarding.pickerCustomCardTitle")}
           </span>
+          <span className="aam-card-badge">
+            {t("onboarding.pickerCustomCardBadge")}
+          </span>
           <span className="aam-card-sub truncate">
             {t("onboarding.pickerCustomCardSub")}
           </span>
         </div>
       </div>
-      <Badge className="aam-card-badge">
-        {t("onboarding.pickerCustomCardBadge")}
-      </Badge>
     </Button>
   );
 }

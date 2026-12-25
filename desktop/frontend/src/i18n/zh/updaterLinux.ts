@@ -10,11 +10,11 @@ export const updaterLinux = {
   linuxAboutStatusReady: "DEB 已就绪",
   linuxAboutCardBannerReady: "已下载 {version}，打开 DEB 安装包即可更新。",
   linuxAboutSecurityDesc:
-    "安装前会验证 DEB 文件的完整性。更新会保留本机数据和登录信息。",
+    "安装前会校验安装包完整性，更新会保留本地数据和登录信息。",
   linuxUpgradeStepsTitle: "在 Debian 或 Ubuntu 上安装更新",
   linuxUpgradeStep1: "打开 DEB 安装包，按系统提示安装。",
   linuxUpgradeStep2:
-    "也可在下载目录中运行 sudo apt install ./OmniMail-linux-*.deb。",
+    "也可在下载目录中运行以下命令：sudo apt install ./OmniMail-linux-*.deb",
   linuxUpgradeStep3: "重新打开 OmniMail。",
 
   linuxArchOpenBtn: "打开安装包目录",
@@ -25,14 +25,13 @@ export const updaterLinux = {
   linuxArchChipTooltipReady: "打开 {version} 的安装包目录",
   linuxArchToastReadyTitle: "已下载 {version} 的安装包",
   linuxArchToastReadyDetail: "在下载目录中使用 pacman 安装更新。",
-  linuxArchAboutStatusReady: "Arch 包已就绪",
+  linuxArchAboutStatusReady: "Arch 安装包已就绪",
   linuxArchAboutCardBannerReady: "已下载 {version}，请使用 pacman 安装。",
-  linuxArchAboutSecurityDesc:
-    "安装前会验证软件包的完整性。更新会保留本机数据。",
+  linuxArchAboutSecurityDesc: "安装前会校验安装包完整性，更新会保留本地数据。",
   linuxArchUpgradeStepsTitle: "在 Arch Linux 上安装更新",
   linuxArchUpgradeStep1: "打开安装包目录。",
   linuxArchUpgradeStep2:
-    "在此目录中运行 sudo pacman -U ./OmniMail-linux-*.pkg.tar.zst。",
+    "在此目录中运行以下命令：sudo pacman -U ./OmniMail-linux-*.pkg.tar.zst",
   linuxArchUpgradeStep3: "重新打开 OmniMail。",
 
   linuxAppImageOpenBtn: "查看 AppImage 文件",
@@ -46,7 +45,8 @@ export const updaterLinux = {
   linuxAppImageToastReadyDetail: "退出 OmniMail，替换旧文件后重新打开。",
   linuxAppImageAboutStatusReady: "AppImage 已就绪",
   linuxAppImageAboutCardBannerReady: "已下载 {version}，请替换旧版 AppImage。",
-  linuxAppImageAboutSecurityDesc: "下载后会验证 AppImage 文件并设置运行权限。",
+  linuxAppImageAboutSecurityDesc:
+    "下载后会验证 AppImage 文件的完整性并设置运行权限。",
   linuxAppImageUpgradeStepsTitle: "更新 AppImage",
   linuxAppImageUpgradeStep1: "打开下载目录。",
   linuxAppImageUpgradeStep2: "退出 OmniMail，用新下载的 AppImage 替换旧文件。",

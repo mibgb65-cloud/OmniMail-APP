@@ -5,6 +5,7 @@ import (
 
 	"omnimail/internal/apperr"
 	"omnimail/internal/automation"
+	"omnimail/internal/omniagent"
 	"omnimail/internal/profilemgr"
 )
 
@@ -38,6 +39,12 @@ func (s *AgentService) SaveAutomation(profileID string, t automation.Task) (auto
 	sess, err := s.automationSession(profileID)
 	if err != nil {
 		return automation.Task{}, err
+	}
+	if t.Engine == "omni" && t.Enabled && t.UsesAgent() {
+		t.ModelTarget, t.ScopeVersion, err = omniagent.AutomationTarget(sess)
+		if err != nil {
+			return automation.Task{}, err
+		}
 	}
 	saved, err := automation.Save(sess.Ctx, sess.DB, t, time.Now())
 	if err == nil {

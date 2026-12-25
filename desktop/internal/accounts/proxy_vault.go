@@ -52,7 +52,7 @@ func LoadProxyRuntime(db *sql.DB, vault *security.Vault, id string) (config.Acco
 	}
 	p, err := config.NormalizeAccountProxy(raw)
 	if err != nil {
-		return config.AccountProxy{}, apperr.New(apperr.CodeProxyUnreachable, "账户代理配置无效，请重新设置")
+		return config.AccountProxy{}, apperr.New(apperr.CodeProxyUnreachable, "邮箱代理配置无效，请重新设置")
 	}
 	return p, nil
 }
@@ -127,7 +127,7 @@ func SaveProxyRow(db proxyWriter, id string, p config.AccountProxy) error {
 func SyncProxyVault(vault *security.Vault, id string, p config.AccountProxy) error {
 	if p.Mode == config.ProxyModeCustom && p.Password != "" {
 		if vault == nil {
-			return apperr.New(apperr.CodeInvalidInput, "本地加密凭据盒不可用，无法保存代理密码")
+			return apperr.New(apperr.CodeInvalidInput, "本地加密凭据不可用，无法保存代理密码")
 		}
 		return vault.Set(VaultProxyPassKey(id), p.Password)
 	}
@@ -150,7 +150,7 @@ func UpdateProxyWithVault(db *sql.DB, vault *security.Vault, id string, draft co
 		return err
 	}
 	if resolved.Mode == config.ProxyModeCustom && resolved.Password != "" && vault == nil {
-		return apperr.New(apperr.CodeInvalidInput, "本地加密凭据盒不可用，无法保存代理密码")
+		return apperr.New(apperr.CodeInvalidInput, "本地加密凭据不可用，无法保存代理密码")
 	}
 	tx, err := db.Begin()
 	if err != nil {

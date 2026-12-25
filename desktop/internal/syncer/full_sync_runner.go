@@ -2,11 +2,11 @@ package syncer
 
 import (
 	"context"
-	"errors"
 	"time"
 
 	"github.com/emersion/go-imap/v2/imapclient"
 
+	"omnimail/internal/apperr"
 	"omnimail/internal/profilemgr"
 )
 
@@ -48,10 +48,12 @@ func (m *Manager) runFullSyncLoop(ctx context.Context, sess *profilemgr.Session,
 	defer func() { closeIMAPQuietly(cli, ctx.Err() != nil) }()
 	publish := historyPublisher{m: m, sess: sess, accountID: st.AccountID}
 	defer publish.flush()
+	download := newIMAPDownload(m.bus, st.AccountID, "full")
+	defer download.close()
 	failures := 0
 	for ctx.Err() == nil {
 		if !m.checkFullSyncDiskSpace(sess.ProfileDir) {
-			m.finishFullSyncRun(sess, &st, FullSyncPaused, "本地磁盘剩余空间低于 512 MB，已自动暂停全量拉取")
+			m.finishFullSyncRun(sess, &st, FullSyncPaused, "本地磁盘剩余空间低于 512 MB，已自动暂停同步")
 			return
 		}
 		mb, ok, err := pickNextFullSyncMailbox(ctx, sess.DB, st.AccountID, st.IncludeJunk)
@@ -70,7 +72,7 @@ func (m *Manager) runFullSyncLoop(ctx context.Context, sess *profilemgr.Session,
 					return
 				}
 			}
-			err = m.runFullSyncStep(ctx, sess, mb, &cli, func(part backfillStep) {
+			err = m.runFullSyncStep(ctx, sess, mb, &cli, download, func(part backfillStep) {
 				step.merge(part)
 				st.FetchedCount += part.created
 				publish.record(part)
@@ -100,12 +102,15 @@ func (m *Manager) runFullSyncLoop(ctx context.Context, sess *profilemgr.Session,
 			}
 			continue
 		}
+		var reason string
 		if err == nil {
-			err = errors.New("历史同步未写入邮件且检查点未前进")
+			reason = "历史邮件同步未取得进展，请重试"
+		} else {
+			reason = apperr.MessageOf(err, friendlySyncReason(err))
+			AppendSyncLog(sess.DB, sess.ProfileDir, st.AccountID, "", "error", "full-sync", 0, "历史邮件同步失败", err.Error())
 		}
 		closeIMAPQuietly(cli, true)
 		cli = nil
-		reason := shortFullSyncError(err.Error())
 		failures++
 		// 三次无进展后不再发起请求；最后一次退避结束即退出。
 		st.Phase, st.LastError = "retrying", reason

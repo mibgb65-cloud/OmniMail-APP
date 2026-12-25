@@ -11,7 +11,7 @@ import { isCloudId } from "../../state/cloudFolders";
 import { useProfileGuard } from "../../state/useProfileGuard";
 import type { InboxRule } from "../../types/workspace";
 
-export function useRuleRunner() {
+export function useRuleRunner(linked: ReadonlySet<string>) {
   const { workspace, mailStore, toastStore } = useApp();
   const { t } = useI18n();
   const active = useProfileGuard(workspace.activeProfileId);
@@ -33,20 +33,31 @@ export function useRuleRunner() {
     if (busy) return;
     setBusy(rule.id);
     try {
-      if (isCloudId(rule.actionTarget)) {
-        const target = workspace.folders.find(
+      const actions = rule.actions?.length
+        ? rule.actions
+        : [{ type: rule.actionType, target: rule.actionTarget }];
+      const cloud = actions.filter(
+        (a) => a.type === "move" && isCloudId(a.target),
+      );
+      for (const action of cloud) {
+        const available = workspace.folders.some(
           (f) =>
-            f.id === rule.actionTarget &&
+            f.id === action.target &&
             f.accountId === rule.accountScope &&
             f.selectable &&
             f.present,
         );
-        if (!target) throw new Error(t("folders.unavailable"));
-        if (!confirmed || preview?.rule !== rule) {
-          const data = await ruleApi.previewRule(rule, mailStore.mails);
-          if (active()) setPreview({ rule, data });
-          return;
-        }
+        if (!available) throw new Error(t("folders.unavailable"));
+      }
+      const review =
+        cloud.length ||
+        actions.length > 1 ||
+        linked.has(rule.id) ||
+        actions[0]?.type === "record";
+      if (review && (!confirmed || preview?.rule !== rule)) {
+        const data = await ruleApi.previewRule(rule, mailStore.mails);
+        if (active()) setPreview({ rule, data });
+        return;
       }
       const count = workspace.isDesktop
         ? await ruleApi.runRuleNow(rule.id)

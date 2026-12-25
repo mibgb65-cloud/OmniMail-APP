@@ -16,11 +16,14 @@ export function ComposeDock() {
       role="region"
       aria-label={t("compose.dockAria")}
     >
-      <div style={{ minWidth: 0 }}>
-        <div className="truncate" style={{ fontSize: 13, fontWeight: 700 }}>
+      <div className="compose-dock-summary">
+        <div
+          className="compose-dock-title truncate"
+          title={localizeText(draft.subject)}
+        >
           {localizeText(draft.subject) || t("compose.untitledDraft")}
         </div>
-        <div className="text-xs" style={{ color: "var(--text-secondary)" }}>
+        <div className="compose-saved truncate">
           {t("compose.dockSavedSub", { time: formatTime(draft.savedAt) })}
         </div>
       </div>

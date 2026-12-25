@@ -5,6 +5,11 @@ import type {
   UpdateProfileRequest,
 } from "../../bindings/omnimail/internal/profilemgr/models";
 import * as ProfileService from "../../bindings/omnimail/services/profileservice";
+import {
+  canEditSettings,
+  flushPendingSettings,
+  setActiveSettingsProfile,
+} from "../state/pendingSettings";
 import { isWailsDesktop } from "../state/storageHelpers";
 import type { AppSettings, ProxySettings } from "../types/settings";
 import { browserProfileState } from "./profileBrowserState";
@@ -36,6 +41,7 @@ export const profileApi = {
   },
 
   async createProfile(req: CreateProfileRequest): Promise<ProfileSummary> {
+    await flushPendingSettings();
     if (!isWailsDesktop()) return browserProfileState.create(req);
     return ProfileService.CreateProfile(req);
   },
@@ -48,8 +54,14 @@ export const profileApi = {
     profileId: string,
     pin = "",
   ): Promise<{ profile: ProfileSummary; settings: AppSettings }> {
-    if (!isWailsDesktop()) return browserProfileState.switchTo(profileId);
+    await flushPendingSettings();
+    if (!isWailsDesktop()) {
+      const result = browserProfileState.switchTo(profileId);
+      setActiveSettingsProfile(profileId);
+      return result;
+    }
     const res = await ProfileService.SwitchProfile(profileId, pin);
+    setActiveSettingsProfile(profileId);
     return {
       profile: res.profile,
       settings: mapBackendSettings(
@@ -60,7 +72,10 @@ export const profileApi = {
 
   async lockProfile(profileId: string): Promise<void> {
     if (!isWailsDesktop()) return;
+    // 锁定优先，保存失败或尚未返回都不能阻塞锁定和下一次解锁。
+    void flushPendingSettings().catch(() => undefined);
     await ProfileService.LockProfile(profileId);
+    if (canEditSettings(profileId)) setActiveSettingsProfile(profileId, true);
   },
   async deleteProfile(
     profileId: string,

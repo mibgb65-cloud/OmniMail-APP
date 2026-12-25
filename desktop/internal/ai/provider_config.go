@@ -43,7 +43,7 @@ func validModelID(id string) bool {
 
 func requireProviderKey(cfg ProviderConfig) error {
 	if config.AiPresetBaseURL(cfg.Provider) != "" && cfg.APIKey == "" {
-		return &ProviderError{RunStatus: "invalid-key", Message: "请先填写此服务提供方的 API 密钥"}
+		return &ProviderError{RunStatus: "invalid-key", Message: "请先填写该服务商的 API 密钥"}
 	}
 	return nil
 }

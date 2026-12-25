@@ -81,7 +81,7 @@ func (s *AccountService) StartOAuthFlowWithOptions(
 			s.emitOAuthResult(events.AccountOAuthResultPayload{
 				FlowID: done.FlowID, Provider: provider, OK: false,
 				FailurePhase: phase, ActionKind: action,
-				ErrorCode: apperr.CodeOf(flowErr), ErrorMessage: flowErr.Error(),
+				ErrorCode: apperr.CodeOf(flowErr), ErrorMessage: apperr.MessageOf(flowErr, "浏览器授权失败，请重试"),
 			})
 			return
 		}
@@ -90,7 +90,7 @@ func (s *AccountService) StartOAuthFlowWithOptions(
 		if email == "" {
 			s.emitOAuthResult(events.AccountOAuthResultPayload{
 				FlowID: done.FlowID, Provider: provider, OK: false, DisplayName: done.DisplayName,
-				FailurePhase: "browser_auth", ErrorCode: apperr.CodeAuthExpired, ErrorMessage: "未能从 OAuth ID Token 解析出邮箱地址",
+				FailurePhase: "browser_auth", ErrorCode: apperr.CodeAuthExpired, ErrorMessage: "未能从登录授权信息中获取邮箱地址",
 			})
 			return
 		}
@@ -102,7 +102,7 @@ func (s *AccountService) StartOAuthFlowWithOptions(
 			}
 			s.emitOAuthResult(events.AccountOAuthResultPayload{
 				FlowID: done.FlowID, Provider: provider, OK: false, Email: email, DisplayName: done.DisplayName,
-				FailurePhase: "vault", ErrorCode: code, ErrorMessage: "授权期间本地工作空间已切换或锁定，已中止写入账户",
+				FailurePhase: "vault", ErrorCode: code, ErrorMessage: "授权期间工作空间已切换或锁定，已取消添加账户",
 			})
 			return
 		}
@@ -110,7 +110,7 @@ func (s *AccountService) StartOAuthFlowWithOptions(
 			!verifyOAuthProxyTargetForFlow(curSess.DB, provider, email, accountID, p, explicitDraft) {
 			s.emitOAuthResult(events.AccountOAuthResultPayload{
 				FlowID: done.FlowID, Provider: provider, FailurePhase: "probe", ErrorCode: apperr.CodeInvalidInput,
-				ErrorMessage: "授权登录的邮箱地址与预期目标或账户专用代理设置不一致，请从对应账户重新授权",
+				ErrorMessage: "登录的邮箱地址与当前账户或代理设置不一致，请从对应账户重新授权",
 			})
 			return
 		}
@@ -137,7 +137,7 @@ func (s *AccountService) StartOAuthFlowWithOptions(
 		if sErr != nil || curSess != sess || curSess.Meta.ID != originProfileID {
 			s.emitOAuthResult(events.AccountOAuthResultPayload{
 				FlowID: done.FlowID, Provider: provider, OK: false, Email: email, DisplayName: done.DisplayName,
-				FailurePhase: "vault", ErrorCode: apperr.CodeAuthExpired, ErrorMessage: "授权期间本地工作空间已切换或锁定，已中止写入账户",
+				FailurePhase: "vault", ErrorCode: apperr.CodeAuthExpired, ErrorMessage: "授权期间工作空间已切换或锁定，已取消添加账户",
 			})
 			return
 		}
@@ -154,14 +154,14 @@ func (s *AccountService) StartOAuthFlowWithOptions(
 		if saveErr != nil {
 			s.emitOAuthResult(events.AccountOAuthResultPayload{
 				FlowID: done.FlowID, Provider: provider, OK: false, Email: email, DisplayName: done.DisplayName,
-				FailurePhase: "vault", ErrorCode: apperr.CodeOf(saveErr), ErrorMessage: saveErr.Error(),
+				FailurePhase: "vault", ErrorCode: apperr.CodeOf(saveErr), ErrorMessage: apperr.MessageOf(saveErr, "保存账户失败，请稍后重试"),
 			})
 			return
 		}
 		if vaultErr := s.tokenMgr.StoreToken(curSess.Vault, saved.ID, done.Token); vaultErr != nil {
 			s.emitOAuthResult(events.AccountOAuthResultPayload{
 				FlowID: done.FlowID, Provider: provider, OK: false, Email: email, DisplayName: done.DisplayName,
-				FailurePhase: "vault", ErrorCode: apperr.CodeInternal, ErrorMessage: "写入本地加密凭据盒失败: " + vaultErr.Error(),
+				FailurePhase: "vault", ErrorCode: apperr.CodeInternal, ErrorMessage: "保存授权凭据失败，请检查本地存储权限后重试",
 			})
 			return
 		}

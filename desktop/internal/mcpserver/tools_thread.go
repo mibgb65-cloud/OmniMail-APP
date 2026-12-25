@@ -3,11 +3,24 @@ package mcpserver
 import (
 	"encoding/json"
 	"fmt"
+	"strings"
+
 	"omnimail/internal/ai"
 	"omnimail/internal/apperr"
 	"omnimail/internal/search"
-	"strings"
 )
+
+func readableAccountIDs(g *GuardContext) ([]string, error) {
+	allowed, _, err := resolveReadableAccounts(g)
+	if err != nil {
+		return nil, err
+	}
+	ids := make([]string, 0, len(allowed))
+	for _, a := range allowed {
+		ids = append(ids, a.ID)
+	}
+	return ids, nil
+}
 
 func (m *Manager) toolGetThread(gctx *GuardContext, raw json.RawMessage) (toolOutcome, error) {
 	var in struct {
@@ -22,17 +35,16 @@ func (m *Manager) toolGetThread(gctx *GuardContext, raw json.RawMessage) (toolOu
 	if targetID == "" || !validInputText(targetID, 128) {
 		return toolOutcome{}, apperr.New(apperr.CodeInvalidInput, "缺少有效的邮件或会话 ID")
 	}
-	allowed, _, err := resolveReadableAccounts(gctx)
+	allowedIDs, err := readableAccountIDs(gctx)
 	if err != nil {
 		return toolOutcome{}, err
-	}
-	allowedIDs := make([]string, 0, len(allowed))
-	for _, a := range allowed {
-		allowedIDs = append(allowedIDs, a.ID)
 	}
 	detail, err := search.GetScopedThreadDetail(gctx.Session.DB, targetID, allowedIDs)
 	if err != nil {
 		return toolOutcome{}, err
+	}
+	if internalAgentRead(gctx) && gctx.InternalLease.EngineName == "omni" {
+		return omniThreadPageResult(detail, raw)
 	}
 	hardCount, redactCount := 0, 0
 	var hardReason string
@@ -74,15 +86,15 @@ func (m *Manager) toolGetThread(gctx *GuardContext, raw json.RawMessage) (toolOu
 	}
 
 	if len(outMsgs) > 0 && hardCount == len(outMsgs) {
-		summary := firstNonEmpty(hardReason, "命中高危钓鱼/垃圾箱/私钥硬拦截规则") + " (" + apperr.CodeMcpSensitiveBlocked + ")"
+		summary := firstNonEmpty(hardReason, "命中高危钓鱼、垃圾邮件箱或私钥保护规则")
 		return toolOutcome{Summary: summary}, apperr.New(apperr.CodeMcpSensitiveBlocked, hardReason)
 	}
-	auditState, summary := AuditAllowed, "读取邮件会话"
+	auditState, summary := AuditAllowed, "读取邮件对话"
 	if hardCount > 0 {
 		subj = "[SENSITIVE_BLOCKED]"
-		auditState, summary = AuditBlockedSensitive, fmt.Sprintf("%s · 会话内 %d 封敏感邮件已硬拦截", summary, hardCount)
+		auditState, summary = AuditBlockedSensitive, fmt.Sprintf("%s · 对话内 %d 封敏感邮件已拦截", summary, hardCount)
 	} else if redactCount > 0 {
-		auditState, summary = AuditRedacted, summary+" · 验证码自动替换为 [REDACTED_CODE]"
+		auditState, summary = AuditRedacted, summary+" · 已自动隐藏验证码"
 	}
 	return toolOutcome{
 		Data: map[string]any{

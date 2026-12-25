@@ -1,74 +1,40 @@
-/* 顶栏更新入口四档响应式胶囊与 <=1280px 搜索框防挤压保护 */
 .topbar-update-chip {
-  height: 30px;
-  padding: 0 9px 0 10px;
-  border-radius: 999px;
+  height: 28px;
+  padding: 0 10px;
   display: inline-flex;
   align-items: center;
   gap: 6px;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   white-space: nowrap;
   flex-shrink: 0;
   max-width: 248px;
-  border: 1px solid rgba(37, 99, 235, 0.24);
-  background: rgba(37, 99, 235, 0.08);
   color: var(--brand-accent);
-  transition:
-    background var(--dur-fast) var(--ease-standard),
-    border-color var(--dur-fast) var(--ease-standard),
-    transform var(--dur-fast) var(--ease-standard);
-}
-[data-theme="dark"] .topbar-update-chip {
-  background: rgba(59, 130, 246, 0.15);
-  border-color: rgba(96, 165, 250, 0.34);
-  color: #93c5fd;
+  transition: background-color var(--dur-instant) var(--ease-standard);
 }
 .topbar-update-chip:hover {
-  background: rgba(37, 99, 235, 0.13);
-  border-color: rgba(37, 99, 235, 0.4);
-}
-[data-theme="dark"] .topbar-update-chip:hover {
-  background: rgba(59, 130, 246, 0.22);
-  border-color: rgba(96, 165, 250, 0.52);
+  background: var(--shell-pressed);
 }
 .topbar-update-chip[data-tone="ready"] {
   background: var(--status-success-bg);
-  border-color: rgba(22, 163, 74, 0.34);
   color: var(--status-success);
-}
-[data-theme="dark"] .topbar-update-chip[data-tone="ready"] {
-  background: rgba(34, 197, 94, 0.16);
-  border-color: rgba(74, 222, 128, 0.36);
-  color: #86efac;
 }
 .topbar-update-chip[data-tone="error"] {
   background: var(--status-danger-bg);
-  border-color: rgba(220, 38, 38, 0.32);
   color: var(--status-danger);
 }
-
 .tuc-dot {
-  width: 7px;
-  height: 7px;
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
   background: currentColor;
   flex-shrink: 0;
 }
-
 .tuc-mini-badge {
-  height: 18px;
-  padding: 0 6px;
-  border-radius: 999px;
-  background: var(--brand-accent);
-  color: #ffffff;
-  font-size: 10.5px;
-  font-weight: 700;
-  display: inline-flex;
-  align-items: center;
-  flex-shrink: 0;
+  color: inherit;
+  font-size: 11px;
+  flex: none;
 }
-
 .topbar-update-chip.is-laptop {
   padding: 0 10px;
   max-width: 132px;
@@ -90,73 +56,6 @@
   font-family: var(--font-mono);
 }
 
-.topbar-lang-btn,
-.topbar-settings-btn {
-  width: 32px;
-  height: 32px;
-  border-radius: var(--corner-8);
-  background: var(--bg-surface);
-}
-.topbar-settings-btn {
-  position: relative;
-}
-.topbar-settings-update-dot {
-  display: none;
-  position: absolute;
-  top: 4px;
-  right: 4px;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--brand-accent);
-  box-shadow: 0 0 0 1.5px var(--bg-surface);
-}
-.topbar-settings-update-dot[data-tone="ready"] {
-  background: var(--status-success);
-}
-.theme-segmented {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  padding: 2px;
-  height: 32px;
-  border-radius: var(--corner-8);
-  background: var(--bg-surface);
-  border: 1px solid var(--border-default);
-  gap: 2px;
-}
-/* 顶栏主题分段滑块指示器（260ms 柔和缓动跟随） */
-.theme-seg-indicator {
-  position: absolute;
-  top: 2px;
-  left: 2px;
-  width: 26px;
-  height: 26px;
-  border-radius: 6px;
-  background: var(--bg-card);
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
-  transform: translateX(0);
-  transition: transform 260ms cubic-bezier(0.4, 0, 0.2, 1);
-  pointer-events: none;
-}
-html[data-theme="dark"] .theme-seg-indicator {
-  transform: translateX(28px);
-}
-.theme-seg-btn {
-  position: relative;
-  z-index: 1;
-  width: 26px;
-  height: 26px;
-  border-radius: var(--corner-6);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--text-muted);
-}
-html:not([data-theme="dark"]) .theme-seg-btn[data-seg-theme="light"],
-html[data-theme="dark"] .theme-seg-btn[data-seg-theme="dark"] {
-  color: var(--text-ink);
-}
 .win-controls {
   display: inline-flex;
   align-items: center;
@@ -176,22 +75,21 @@ html[data-theme="dark"] .theme-seg-btn[data-seg-theme="dark"] {
   color: var(--status-danger);
 }
 
+/* 宽屏保持搜索框居中，临时状态占满左翼时按实际内容分配空间。 */
+@media (max-width: 1680px) {
+  .topbar:has(.topbar-import-chip, .cal-countdown) {
+    grid-template-columns: auto minmax(180px, 1fr) auto;
+  }
+}
+
 @media (max-width: 1280px) {
   .topbar[data-has-update="true"] {
     grid-template-columns: auto minmax(180px, 1fr) auto;
-  }
-
-  .topbar[data-has-update="true"] .topbar-search-wrap {
-    max-width: 460px;
   }
 }
 
 @media (max-width: 859px) {
   .topbar-update-chip {
     display: none;
-  }
-
-  .topbar-settings-update-dot {
-    display: block;
   }
 }

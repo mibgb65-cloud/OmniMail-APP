@@ -51,7 +51,7 @@ func (s *AgentService) StartEngineLogin(ctx context.Context, engine string) (Eng
 
 	handle, err := drv.StartLogin(sess.Ctx, settings.AgentCredentialMode, sess.ProfileDir, openFn)
 	if err != nil {
-		return EngineLoginStartDTO{}, apperr.Wrap(apperr.CodeInternal, err.Error(), err)
+		return EngineLoginStartDTO{}, apperr.Wrap(apperr.CodeInternal, apperr.MessageOf(err, "无法启动引擎授权，请稍后重试"), err)
 	}
 	s.mu.Lock()
 	s.logins[handle.ID()] = activeLoginEntry{engine: eng, handle: handle}
@@ -67,7 +67,7 @@ func (s *AgentService) StartEngineLogin(ctx context.Context, engine string) (Eng
 		if errors.Is(waitErr, context.Canceled) || ctx.Err() != nil {
 			return EngineLoginStartDTO{LoginID: handle.ID(), Engine: eng}, nil
 		}
-		return EngineLoginStartDTO{}, apperr.Wrap(apperr.CodeInternal, waitErr.Error(), waitErr)
+		return EngineLoginStartDTO{}, apperr.Wrap(apperr.CodeInternal, apperr.MessageOf(waitErr, "等待引擎授权失败，请重试"), waitErr)
 	}
 	return EngineLoginStartDTO{LoginID: handle.ID(), Engine: eng}, nil
 }

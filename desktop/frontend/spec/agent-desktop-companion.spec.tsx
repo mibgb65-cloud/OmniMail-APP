@@ -115,6 +115,40 @@ it("收起时只发状态，回看只传选中资料，关闭后新事件不会�
   await action("stop");
   expect(app.agentStore.cancelActiveTurn).toHaveBeenCalledOnce();
 });
+it("Omni 回复逐段显示，可固定查看工具资料，折叠后移除正文", async () => {
+  await activity("one");
+  await action("expand");
+  const stream = async (streamSeq: number, content: string) => {
+    app.agentStore.activeTurns = [
+      {
+        ...turn,
+        content,
+        progress: {
+          canSteer: false,
+          omni: { seq: 3, streamSeq, calls: 2, tools: 1, mode: "tools" },
+        },
+      },
+    ];
+    await act(async () => root.render(<AgentCompanion />));
+  };
+  await stream(1, "第一句");
+  expect(current()).toMatchObject({
+    message: "第一句",
+    currentId: "",
+    canStop: true,
+  });
+  await action("pin", "one");
+  await stream(2, "第一句。第二句。");
+  expect(current()?.currentId).toBe("one");
+  expect(current()?.message).toBeUndefined();
+  await action("pin");
+  expect(current()?.message).toBe("第一句。第二句。");
+  await stream(3, "前文".repeat(400) + "最新一段 🌏");
+  expect(current()?.message).toMatch(/最新一段 🌏$/);
+  expect(Array.from(current()!.message!).length).toBeLessThanOrEqual(641);
+  await action("collapse");
+  expect(current()?.message).toBeUndefined();
+});
 it("处理完成优先展示回复，可回看资料再返回结果，下一轮恢复图标", async () => {
   await activity("one");
   await action("expand");

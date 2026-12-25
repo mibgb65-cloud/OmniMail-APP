@@ -52,8 +52,25 @@ test("单封确认框按请求种类和工作空间字段生成范围", () => {
     aiIncludeChatHistory: false,
   };
   const scope = mailAiScope(settings, "zh-CN", "chat");
+  const personal = { ...settings, aiPersonalMemory: "先说结论" };
+  assert.match(
+    mailAiScope(personal, "zh-CN", "draft", "婉拒").mailContent,
+    /本次回复方向、个性化记忆/,
+  );
+  assert.doesNotMatch(
+    mailAiScope(personal, "zh-CN", "draft", " ").mailContent,
+    /方向/,
+  );
+  assert.doesNotMatch(
+    mailAiScope(personal, "zh-CN", "calendar").mailContent,
+    /个性化记忆/,
+  );
+  assert.match(
+    mailAiScope(personal, "zh-CN", "chat").mailContent,
+    /个性化记忆/,
+  );
   assert.equal(scope.mailContent, "邮件正文、邮件优先级、发件人姓名、本次提问");
-  assert.match(scope.notShared, /近期问答/);
+  assert.match(scope.notShared, /问答记忆/);
   assert.match(scope.notShared, /附件/);
   assert.doesNotMatch(
     mailAiScope(settings, "zh-CN", "analysis").mailContent,

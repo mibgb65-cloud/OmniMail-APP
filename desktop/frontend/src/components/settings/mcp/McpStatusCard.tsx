@@ -1,143 +1,166 @@
-import { INITIAL_SETTINGS } from "../../../data/settingsDefaults";
-import { Button } from "../../ui/button";
-import { Input } from "../../ui/input";
-import { Label } from "../../ui/label";
 import { useState } from "react";
 import { useI18n } from "../../../i18n";
 import { parseBackendError } from "../../../services/backendClient";
+import { normalizeMcpEndpointUrl } from "../../../services/mcpSnippets";
 import { useApp } from "../../../state/AppContext";
-import { SettingDescription } from "../SettingDescription";
+import { Button } from "../../ui/button";
+import { Input } from "../../ui/input";
+import { Label } from "../../ui/label";
 import { SwitchRow } from "../SwitchRow";
 
 export function McpStatusCard() {
   const { workspace, mcpStore, toastStore } = useApp();
   const { t } = useI18n();
   const st = mcpStore.status;
-  const port = st.port || INITIAL_SETTINGS.mcpPort || 42891;
-  const [customPort, setCustomPort] = useState<string | null>(null);
+  const [draft, setDraft] = useState<string>();
   const [saving, setSaving] = useState(false);
-  const [portErr, setPortErr] = useState("");
-
-  const portDraft = customPort ?? String(port);
-  const parsedPort = Number(portDraft.trim());
-  const portValid =
-    Number.isInteger(parsedPort) && parsedPort >= 1024 && parsedPort <= 65535;
-  const portDirty = customPort !== null && portValid && parsedPort !== st.port;
-
-  const activeProfileLabel =
+  const [error, setError] = useState("");
+  const port = draft ?? String(st.port);
+  const parsed = Number(port);
+  const valid = /^\d{4,5}$/.test(port) && parsed >= 1024 && parsed <= 65535;
+  const changed = parsed !== st.port;
+  const profile =
     st.activeProfileName ||
     workspace.profiles.find((p) => p.id === workspace.activeProfileId)?.name ||
     workspace.activeProfileId;
-
-  const handleToggle = async (next: boolean) => {
+  const endpoint = normalizeMcpEndpointUrl(st.port);
+  const addresses = [
+    [t("mcp.transportMcp"), endpoint],
+    [t("mcp.transportApi"), endpoint.replace(/\/mcp$/, "/api/v1")],
+  ];
+  const update = async (enabled: boolean, nextPort: number) => {
+    if (saving) return;
     setSaving(true);
-    setPortErr("");
-    const targetPort = portValid
-      ? parsedPort
-      : st.port || INITIAL_SETTINGS.mcpPort;
-    const res = await mcpStore.updateServerConfig(next, targetPort);
-    if (!res.ok) setPortErr(res.error.message);
-    else setCustomPort(null);
-    setSaving(false);
-  };
-
-  const handleSavePort = async () => {
-    if (!portValid) {
-      setPortErr(parseBackendError("ERR_INVALID_INPUT:").message);
-      return;
+    setError("");
+    try {
+      const result = await mcpStore.updateServerConfig(enabled, nextPort);
+      if (!result.ok) setError(result.error.message);
+      else if (nextPort === parsed) setDraft(undefined);
+    } finally {
+      setSaving(false);
     }
+  };
+  const pause = async () => {
     setSaving(true);
-    setPortErr("");
-    const res = await mcpStore.updateServerConfig(st.enabled, parsedPort);
-    if (!res.ok) setPortErr(res.error.message);
-    else setCustomPort(null);
-    setSaving(false);
+    try {
+      await mcpStore.togglePaused(!st.paused);
+    } finally {
+      setSaving(false);
+    }
   };
-
-  const copyEndpoint = async () => {
-    await navigator.clipboard?.writeText(st.endpointUrl).catch(() => undefined);
-    toastStore.pushToast({ tone: "info", title: t("mcp.copiedEndpointToast") });
+  const copy = async (url: string) => {
+    try {
+      await navigator.clipboard.writeText(url);
+      toastStore.pushToast({
+        tone: "success",
+        title: t("mcp.copiedEndpointToast"),
+      });
+    } catch {
+      toastStore.pushToast({
+        tone: "warning",
+        title: t("codexUi.clipboardError"),
+      });
+    }
   };
-
-  const conflictError =
-    portErr || (st.lastError ? parseBackendError(st.lastError).message : "");
-
+  const issue =
+    error || (st.lastError ? parseBackendError(st.lastError).message : "");
   return (
-    <div className="settings-card">
-      <SwitchRow
-        heading={t("mcp.enableTitle")}
-        desc={t("mcp.enableDesc", { profile: activeProfileLabel })}
-        checked={st.enabled}
-        disabled={saving}
-        onChange={(next) => void handleToggle(next)}
-      />
-
-      <div className="settings-row">
-        <SettingDescription
-          heading={t("mcp.endpointRowTitle")}
-          desc={t("mcp.endpointRowDesc")}
+    <>
+      <section className="settings-card">
+        <h3 className="settings-section-title">
+          {t("settings.mcpServiceHeading")}
+        </h3>
+        <SwitchRow
+          heading={t("mcp.enableTitle")}
+          desc={t("mcp.enableDesc", { profile })}
+          checked={st.enabled}
+          disabled={saving || st.profileLocked}
+          onChange={(enabled) => void update(enabled, st.port)}
         />
-        <div className="mcp-endpoint-controls">
-          <div className="mcp-endpoint-pill">
-            <code className="mcp-endpoint-url">{st.endpointUrl}</code>
-            <span className="mcp-endpoint-sep" aria-hidden="true" />
+        {st.enabled && (st.running || st.paused) && (
+          <div className="settings-row">
+            <span className="text-xs text-muted">
+              {t(st.paused ? "mcp.pausedHint" : "mcp.pauseHint")}
+            </span>
             <Button
-              variant="plain"
-              className="mcp-inline-copy-btn"
-              onClick={() => void copyEndpoint()}
+              size="sm"
+              variant="secondary"
+              disabled={saving}
+              onClick={() => void pause()}
             >
-              {t("mcp.copyEndpointBtn")}
+              {t(st.paused ? "mcp.resumeReceiveBtn" : "mcp.pauseReceiveBtn")}
             </Button>
           </div>
-
-          <Label className="mcp-port-box">
-            <span className="mcp-port-label">{t("mcp.portLabel")}</span>
+        )}
+      </section>
+      <section className="settings-card mcp-service-card">
+        <div className="settings-section-head">
+          <h3 className="settings-section-title">
+            {t("mcp.endpointRowTitle")}
+          </h3>
+          <div className="settings-field-description text-xs">
+            {t("mcp.endpointRowDesc")}
+          </div>
+        </div>
+        {addresses.map(([name, url]) => (
+          <div key={name} className="mcp-address-row">
+            <span className="settings-field-title">{name}</span>
+            <div className="mcp-endpoint-pill">
+              <code className="selectable">{url}</code>
+              <Button
+                variant="ghost"
+                size="sm"
+                aria-label={t("mcp.copyAddress", { name })}
+                onClick={() => void copy(url)}
+              >
+                {t("mcp.copyEndpointBtn")}
+              </Button>
+            </div>
+          </div>
+        ))}
+        <div className="mcp-address-row">
+          <Label htmlFor="mcp-port" className="settings-field-title">
+            {t("mcp.portLabel")}
+          </Label>
+          <div className="mcp-port-controls">
             <Input
-              variant="plain"
-              type="text"
+              id="mcp-port"
               inputMode="numeric"
               aria-label={t("mcp.portInputAria")}
-              className="mcp-port-input"
-              value={portDraft}
-              placeholder={String(port)}
+              aria-invalid={!valid}
+              disabled={saving}
+              value={port}
               onChange={(e) => {
-                setCustomPort(e.target.value.replace(/[^\d]/g, "").slice(0, 5));
-                if (portErr) setPortErr("");
+                setDraft(e.target.value);
+                setError("");
               }}
               onKeyDown={(e) => {
-                if (e.key === "Enter" && portDirty) void handleSavePort();
+                if (e.key === "Enter" && valid && changed)
+                  void update(st.enabled, parsed);
               }}
             />
-          </Label>
-
-          {portDirty && (
             <Button
               variant="secondary"
               size="sm"
-              disabled={saving}
-              onClick={() => void handleSavePort()}
+              disabled={saving || !valid || !changed}
+              onClick={() => void update(st.enabled, parsed)}
             >
               {t("mcp.savePortBtn")}
             </Button>
-          )}
-
-          {st.enabled && (
-            <Button
-              variant="plain"
-              className={`mcp-pause-btn ${st.paused ? "is-resume" : ""}`}
-              onClick={() => void mcpStore.togglePaused(!st.paused)}
+            <span
+              className={valid ? "text-xs text-muted" : "settings-form-error"}
+              role={valid ? undefined : "alert"}
             >
-              {st.paused ? t("mcp.resumeReceiveBtn") : t("mcp.pauseReceiveBtn")}
-            </Button>
-          )}
+              {t("mcp.portHint")}
+            </span>
+          </div>
         </div>
-      </div>
-
-      {conflictError && (
-        <div className="mcp-port-error" role="alert">
-          {conflictError}
-        </div>
-      )}
-    </div>
+        {issue && (
+          <div className="mcp-port-error" role="alert">
+            {issue}
+          </div>
+        )}
+      </section>
+    </>
   );
 }

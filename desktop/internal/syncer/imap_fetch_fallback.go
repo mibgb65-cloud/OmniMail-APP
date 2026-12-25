@@ -25,13 +25,13 @@ var errIMAPEmptyBody = errors.New("单封重取未返回正文")
 func fetchIndividually(
 	cli *imapclient.Client, db *sql.DB, acc accounts.EmailAccountDTO, mb mailproto.DiscoveredMailbox,
 	uids []imap.UID, body *imap.FetchItemBodySection, opts syncMailboxOptions,
-	out []*imapclient.FetchMessageBuffer, batchErr error,
+	out []*imapclient.FetchMessageBuffer, batchErr error, metrics transferMetrics,
 ) ([]*imapclient.FetchMessageBuffer, *imapclient.Client, error) {
 	if err := imapContextErr(opts.Ctx); err != nil {
 		return out, cli, err
 	}
 	if batchErr != nil {
-		AppendSyncLog(db, opts.ProfileDir, acc.ID, "IMAP", "warn", "folder-sync", 0,
+		AppendSyncLog(db, opts.ProfileDir, acc.ID, "IMAP", "warn", "folder-sync", metrics.duration.Milliseconds(),
 			fmt.Sprintf("文件夹 %s 批量拉取失败，降级为逐封拉取（%d 封）", mb.RemoteName, len(uids)), batchErr.Error())
 		if opts.Reconnect != nil && (isConnectionLevelError(batchErr) || len(uids) > 1) {
 			next, _, err := opts.reconnectMailbox(cli, mb.RemoteName)
@@ -51,7 +51,7 @@ func fetchIndividually(
 			return out, cli, err
 		}
 		t0 := time.Now()
-		single, err := fetchMessagesWithTimeout(opts.Ctx, cli, []imap.UID{uid}, body, opts.bodyFetchTimeout())
+		single, _, err := fetchSections(opts.Ctx, cli, []imap.UID{uid}, []*imap.FetchItemBodySection{body}, opts.sizes[uid], opts.bodyFetchTimeout([]imap.UID{uid}), opts.batch)
 		if cancelErr := imapCancellation(opts.Ctx, err); cancelErr != nil {
 			return append(out, single...), cli, cancelErr
 		}
@@ -98,6 +98,22 @@ func hasIMAPBodyPeer(bodies []*imapclient.FetchMessageBuffer, body *imap.FetchIt
 
 func uidBodyError(uid imap.UID, err error) error {
 	return fmt.Errorf("UID=%d 拉取失败: %w", uid, err)
+}
+
+func confirmTimedOutBody(cli *imapclient.Client, db *sql.DB, account string, mb mailproto.DiscoveredMailbox, uid imap.UID,
+	body *imap.FetchItemBodySection, opts syncMailboxOptions, metrics transferMetrics, err error) ([]*imapclient.FetchMessageBuffer, *imapclient.Client, error) {
+	AppendSyncLog(db, opts.ProfileDir, account, "IMAP", "error", "message-fetch", metrics.duration.Milliseconds(),
+		fmt.Sprintf("文件夹 %s 单封邮件 UID=%d 拉取失败", mb.RemoteName, uid), err.Error())
+	if opts.OnMissingUID == nil || opts.Reconnect == nil {
+		return nil, cli, uidBodyError(uid, err)
+	}
+	next, selected, reconnectErr := opts.reconnectMailbox(cli, mb.RemoteName)
+	if reconnectErr != nil {
+		return nil, nil, reconnectError(opts, "单封拉取", reconnectErr)
+	}
+	issues := map[imap.UID]imapBodyIssue{uid: classifyIMAPBodyIssue(err)}
+	next, err = resolveIMAPBodyFailures(next, mb, opts, []imap.UID{uid}, issues, nil, body, selected)
+	return nil, next, err
 }
 
 func firstIMAPBodyError(ordered []imap.UID, issues map[imap.UID]imapBodyIssue) error {

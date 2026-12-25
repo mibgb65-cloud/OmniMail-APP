@@ -30,6 +30,7 @@ type FullSyncStateDTO struct {
 	LocalSynced         int    `json:"localSynced"`
 	RemoteTotal         int    `json:"remoteTotal"`
 	RemainingMailboxes  int    `json:"remainingMailboxes"`
+	PendingBodies       int    `json:"pendingBodies,omitempty"`
 	LastError           string `json:"lastError,omitempty"`
 	StartedAt           int64  `json:"startedAt,omitempty"`
 	UpdatedAt           int64  `json:"updatedAt,omitempty"`
@@ -49,6 +50,7 @@ func (s FullSyncStateDTO) toEventPayload() events.SyncFullProgressPayload {
 		LocalSynced:         s.LocalSynced,
 		RemoteTotal:         s.RemoteTotal,
 		RemainingMailboxes:  s.RemainingMailboxes,
+		PendingBodies:       s.PendingBodies,
 		LastError:           s.LastError,
 		StartedAt:           s.StartedAt,
 		UpdatedAt:           s.UpdatedAt,
@@ -103,11 +105,13 @@ func loadAccountFullSyncState(db *sql.DB, accountID string) FullSyncStateDTO {
 
 func countFullSyncState(db *sql.DB, st FullSyncStateDTO) FullSyncStateDTO {
 	st.LocalSynced, st.RemoteTotal, st.RemainingMailboxes = 0, 0, 0
+	st.PendingBodies = 0
 	st.CurrentFolderSynced, st.CurrentFolderTotal = 0, 0
 	allowed := fullSyncAllowedFolders(st.IncludeJunk)
 	rows, qErr := db.Query(`
 		SELECT rm.local_folder, rm.total_count, rm.oldest_uid, rm.history_exhausted,
-		       (SELECT COUNT(1) FROM messages m WHERE m.remote_mailbox_id = rm.id)
+		       (SELECT COUNT(1) FROM messages m WHERE m.remote_mailbox_id = rm.id),
+		       (SELECT COUNT(1) FROM imap_body_retries r WHERE r.mailbox_id=rm.id AND r.uid_validity=rm.uid_validity AND r.retry_at>0)
 		FROM remote_mailboxes rm WHERE rm.account_id = ?`, st.AccountID)
 	if qErr != nil {
 		return st
@@ -116,8 +120,8 @@ func countFullSyncState(db *sql.DB, st FullSyncStateDTO) FullSyncStateDTO {
 	totalBoxes := 0
 	for rows.Next() {
 		var folder string
-		var total, oldest, exhausted, localCnt int
-		if rows.Scan(&folder, &total, &oldest, &exhausted, &localCnt) != nil {
+		var total, oldest, exhausted, localCnt, pending int
+		if rows.Scan(&folder, &total, &oldest, &exhausted, &localCnt, &pending) != nil {
 			return st
 		}
 		if st.CurrentFolder != "" && folder == st.CurrentFolder {
@@ -129,6 +133,7 @@ func countFullSyncState(db *sql.DB, st FullSyncStateDTO) FullSyncStateDTO {
 		totalBoxes++
 		st.RemoteTotal += total
 		st.LocalSynced += localCnt
+		st.PendingBodies += pending
 		if exhausted == 0 && total > 0 && (oldest > 1 || total > localCnt) {
 			st.RemainingMailboxes++
 		}

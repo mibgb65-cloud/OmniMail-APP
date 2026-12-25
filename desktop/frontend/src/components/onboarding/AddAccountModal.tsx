@@ -1,4 +1,3 @@
-import { Button } from "../ui/button";
 import { useEffect, useMemo, useState } from "react";
 import { mergePickerPresets, PROVIDER_CATALOG } from "../../data/providers";
 import { localizeProviderPreset, useI18n } from "../../i18n";
@@ -6,9 +5,7 @@ import { accountApi } from "../../services/backendClient";
 import { useApp } from "../../state/AppContext";
 import type { ProviderCatalogItem } from "../../types/account";
 import { isNonWindowsDesktop } from "../../utils/platform";
-import { Icon } from "../common/Icon";
 import { ModalShell } from "../common/ModalShell";
-import { Tooltip } from "../common/Tooltip";
 import {
   adaptPickerPresetsForPlatform,
   countProvidersByCategory,
@@ -74,46 +71,14 @@ export function AddAccountModal() {
     <ModalShell
       maxWidth={980}
       noPadding
+      backdropClassName="pcm-backdrop"
       ariaLabel={headingText}
       cardClassName="pcm-modal-card aam-modal-card"
       onClose={handleClose}
-      footer={
-        <div className="pcm-footer-actions">
-          <Button
-            variant="base"
-            className="pcm-btn-back"
-            onClick={handleManualImap}
-          >
-            <Icon name="server" size={14} />
-            <span>{t("onboarding.pickerManualBtn")}</span>
-          </Button>
-          <Button
-            variant="ghost"
-            className="aam-btn-close"
-            onClick={handleClose}
-          >
-            {t("common.close")}
-          </Button>
-        </div>
-      }
     >
-      <div className="pcm-header">
-        <h2 className="pcm-title">{headingText}</h2>
-
-        <Tooltip label={t("common.closeModal")} shortcut="Esc">
-          <Button
-            variant="icon"
-            className="pcm-close-btn"
-            onClick={handleClose}
-            aria-label={t("common.closeModal")}
-          >
-            <Icon name="x" size={15} />
-          </Button>
-        </Tooltip>
-      </div>
-
       <div className="aam-layout">
         <AddAccountSidebar
+          heading={headingText}
           activeCategory={activeCategory}
           counts={counts}
           onSelectCategory={setActiveCategory}
@@ -136,6 +101,7 @@ export function AddAccountModal() {
             })
           }
           onOpenManualImap={handleManualImap}
+          onClose={handleClose}
         />
       </div>
     </ModalShell>

@@ -73,7 +73,7 @@ func ParseICSInvite(rawICS, fileName, selfEmail, extraBody string) (*ParsedMeeti
 	}
 	ev := events[0]
 	if ev.Props.Get(ical.PropRecurrenceID) != nil {
-		return nil, fmt.Errorf("暂不支持单次循环实例的日程变更")
+		return nil, fmt.Errorf("暂不支持修改重复日程中的单次安排")
 	}
 	uid := propText(ev.Props, ical.PropUID)
 	if uid == "" || len(uid) > 255 || strings.ContainsAny(uid, "\r\n\x00") {

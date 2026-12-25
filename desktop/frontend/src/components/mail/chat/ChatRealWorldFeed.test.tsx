@@ -105,7 +105,7 @@ it("默认混排全部会话并区分静音未读角标，默认纯文本气泡�
   });
   const autoItem = Array.from(
     document.querySelectorAll<HTMLButtonElement>(".chat-filter-menu-item"),
-  ).find((b) => b.textContent?.includes("仅通知与订阅"));
+  ).find((b) => b.textContent?.includes("仅显示通知与订阅"));
   await act(async () => {
     autoItem!.click();
     await new Promise((r) => setTimeout(r, 20));
@@ -122,7 +122,7 @@ it("默认混排全部会话并区分静音未读角标，默认纯文本气泡�
   const moreTopicsBtn = document.querySelector<HTMLButtonElement>(
     ".chat-ctx-topics-more-btn",
   );
-  expect(moreTopicsBtn?.textContent).toContain("展开全部 (8)");
+  expect(moreTopicsBtn?.textContent).toContain("展开全部（8）");
   await act(async () => {
     moreTopicsBtn!.click();
   });
@@ -130,7 +130,7 @@ it("默认混排全部会话并区分静音未读角标，默认纯文本气泡�
 
   // 4. 点击悬浮条「图文」按需展开 HTML，再点击「显示图片」解锁外链图片
   const richBtn = document.querySelector<HTMLButtonElement>(
-    'button[aria-label="图文"]',
+    'button[aria-label="富文本"]',
   );
   await act(async () => {
     richBtn!.click();

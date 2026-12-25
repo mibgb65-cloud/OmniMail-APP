@@ -1,17 +1,17 @@
+import { MuseThreadRow } from "./MuseThreadRow";
 import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
 import { useI18n } from "../../i18n";
 import type { MuseThreadSummary } from "../../types/muse";
 import {
   formatAgentClockTime,
-  formatAgentMailTime,
-  parseMailAddressDisplay,
   resolveConciseAgentTitle,
 } from "../../utils/agentMailFormat";
 import { Icon } from "../common/Icon";
 import { Tooltip } from "../common/Tooltip";
 import { FadeScroll } from "../common/scroll-fade/FadeScroll";
 import { MailListSkeleton } from "../mail/MailListSkeleton";
+import { MailListResizeHandle } from "../mail/MailListResizeHandle";
 
 export function MuseThreadListPane({
   accountName,
@@ -44,7 +44,7 @@ export function MuseThreadListPane({
   onSelectThread: (id: string) => void;
   onLoadMore: () => void;
 }) {
-  const { lang, t } = useI18n();
+  const { t } = useI18n();
   const title = resolveConciseAgentTitle(accountName, "muse");
   const subtitle = verifiedEmail
     ? t("muse.listSubtitle", { email: verifiedEmail, count: threads.length })
@@ -56,7 +56,7 @@ export function MuseThreadListPane({
 
   return (
     <section
-      className="panel-card mail-list-pane muse-list-pane"
+      className="panel-card sheet-pane sheet-divider-end mail-list-pane muse-list-pane"
       aria-label={title}
     >
       <div className="list-header">
@@ -118,63 +118,15 @@ export function MuseThreadListPane({
               </span>
             </div>
 
-            {threads.map((item) => {
-              const selected = item.id === selectedThreadId;
-              const rawSender =
-                item.lastFromName ||
-                item.lastFrom ||
-                item.participants[0] ||
-                "";
-              const parsed = parseMailAddressDisplay(rawSender);
-              const sender =
-                parsed.name || parsed.email || t("muse.unknownSenderFallback");
-              const timeStr =
-                item.timeKnown && item.createdAtMs > 0
-                  ? formatAgentMailTime(
-                      new Date(item.createdAtMs).toISOString(),
-                      lang,
-                      "list",
-                    )
-                  : t("muse.timeUnknown");
-
-              return (
-                <Button
-                  variant="plain"
-                  key={item.id}
-                  className={`mail-card muse-thread-card ${selected ? "selected" : ""}`}
-                  aria-pressed={selected}
-                  onClick={() => onSelectThread(item.id)}
-                >
-                  <div className="mail-card-top">
-                    <div className="mail-card-sender">
-                      <span className="truncate">{sender}</span>
-                    </div>
-                    <span className="mail-card-time">{timeStr}</span>
-                  </div>
-
-                  <div className="mail-card-subject truncate">
-                    {item.subject || t("muse.noSubjectFallback")}
-                  </div>
-
-                  {!compact && item.preview && (
-                    <div className="mail-card-snippet wb-card-snippet">
-                      {item.preview}
-                    </div>
-                  )}
-
-                  <div className="mail-card-bottom">
-                    <span className="source-tag truncate" data-provider="muse">
-                      Muse
-                    </span>
-                    <Badge className="mail-meta-pill">
-                      {t("muse.messageCountBadge", {
-                        count: item.messageCount,
-                      })}
-                    </Badge>
-                  </div>
-                </Button>
-              );
-            })}
+            {threads.map((item) => (
+              <MuseThreadRow
+                key={item.id}
+                item={item}
+                compact={compact}
+                selected={item.id === selectedThreadId}
+                onSelectThread={onSelectThread}
+              />
+            ))}
 
             {hasMore && (
               <Button
@@ -190,6 +142,7 @@ export function MuseThreadListPane({
           </>
         )}
       </FadeScroll>
+      <MailListResizeHandle />
     </section>
   );
 }

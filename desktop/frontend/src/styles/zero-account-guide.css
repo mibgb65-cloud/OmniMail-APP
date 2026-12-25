@@ -1,6 +1,7 @@
 /* 右侧阅读区 0 邮箱冷启动快速接入引导卡（双主题与小屏自适应） */
 .zero-guide-stage {
   width: 100%;
+  container: zero-guide / inline-size;
   --scroll-padding: 28px 24px;
 }
 
@@ -13,9 +14,7 @@
   align-items: center;
   gap: 20px;
   padding: 32px;
-  border-radius: var(--corner-18);
-  background: var(--bg-surface);
-  border: 1px solid var(--border-default);
+  overflow-wrap: anywhere;
   text-align: center;
 }
 
@@ -24,11 +23,7 @@
   align-items: center;
   gap: 6px;
   height: 26px;
-  padding: 0 12px;
-  border-radius: 999px;
-  background: var(--bg-selected);
-  border: 1px solid var(--border-selected);
-  color: var(--brand-accent);
+  color: var(--text-secondary);
   font-size: 11px;
   font-weight: 600;
 }
@@ -42,6 +37,7 @@
 }
 
 .zero-guide-head {
+  max-width: 100%;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -75,8 +71,7 @@
   height: 40px;
   padding: 0 10px;
   border-radius: var(--corner-10);
-  background: var(--bg-card);
-  border: 1px solid var(--border-default);
+  background: var(--bg-surface);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -87,13 +82,13 @@
   min-width: 0;
   transition:
     background var(--dur-fast) var(--ease-standard),
-    border-color var(--dur-fast) var(--ease-standard),
+    box-shadow var(--dur-fast) var(--ease-standard),
     color var(--dur-fast) var(--ease-standard);
 }
 
 .zero-guide-chip:hover {
   background: var(--bg-selected);
-  border-color: var(--brand-accent);
+  box-shadow: var(--shadow-card);
   color: var(--brand-accent);
 }
 
@@ -110,6 +105,7 @@
   height: 40px;
   border-radius: var(--corner-10);
   font-weight: 600;
+  max-width: 100%;
 }
 
 .zero-guide-primary-btn {
@@ -150,5 +146,18 @@
   }
   .zero-guide-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container zero-guide (max-width:430px) {
+  .zero-guide-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .zero-guide-card {
+    padding: 14px 6px;
+  }
+}
+@container zero-guide (max-width:280px) {
+  .zero-guide-grid {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

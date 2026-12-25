@@ -182,3 +182,16 @@ test("StatusBanner 不再为 partial-sync 渲染顶部通栏 .runtime-banner 且
   assert.doesNotMatch(diagSrc, /accounts\[0\]/);
   assert.doesNotMatch(serverSrc, /accounts\[0\]/);
 });
+
+test("笔记本宽度用短授权提示，保留异常详情入口", () => {
+  const chip = buildSyncChipModel({
+    accounts: [{ ...makeBaseAccounts()[0], status: "auth-expired" }],
+    bannerMode: "none",
+    syncLabel: "",
+    viewport: "laptop",
+    showJustDone: false,
+    lang: "en-US",
+  });
+  assert.equal(chip.text, "Authorize (1)");
+  assert.equal(chip.opensPopover, true);
+});

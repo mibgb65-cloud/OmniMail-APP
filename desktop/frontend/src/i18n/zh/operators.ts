@@ -1,0 +1,16 @@
+export const operators = {
+  contains: "包含",
+  not_contains: "不包含",
+  equals: "等于",
+  not_equals: "不等于",
+  starts_with: "开头为",
+  ends_with: "结尾为",
+  contains_any: "包含任一",
+  in: "属于任一",
+  not_in: "均不属于",
+  regex: "正则匹配",
+  gt: "大于",
+  gte: "大于等于",
+  lt: "小于",
+  lte: "小于等于",
+};

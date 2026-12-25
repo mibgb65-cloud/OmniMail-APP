@@ -150,5 +150,5 @@ func verifyNegotiatedALPN(negotiated string, allowedALPN []string) error {
 	if slices.Contains(allowedALPN, negotiated) {
 		return nil
 	}
-	return errGatewayFailed(fmt.Sprintf("TLS ALPN 协议不匹配（服务端返回 %s，预期 %s）", sanitizeDiagnosticToken(negotiated), allowedALPN[0]))
+	return errGatewayFailed("加密连接协议不匹配，请检查网络或代理设置")
 }

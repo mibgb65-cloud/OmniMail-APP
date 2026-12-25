@@ -60,7 +60,11 @@ export function AiConsentModal({
           <Button
             variant="ghost"
             onClick={() =>
-              workspace.setOverlay({ type: "settings", tab: "ai" })
+              workspace.setOverlay({
+                type: "settings",
+                tab: "ai",
+                aiSection: "sharing",
+              })
             }
           >
             {t("ai.consentGoSettings")}
@@ -79,7 +83,10 @@ export function AiConsentModal({
         </>
       }
     >
-      <AiConsentScope action={action.kind} />
+      <AiConsentScope
+        action={action.kind}
+        direction={action.kind === "draft" ? action.direction : undefined}
+      />
 
       <Checkbox
         checked={rememberChoice}

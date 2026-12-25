@@ -56,7 +56,7 @@ func RevealInstallerInExplorer(filePath string) error {
 	}
 	xdgOpen, err := exec.LookPath("xdg-open")
 	if err != nil {
-		return errors.New("未检测到 xdg-open，请前往更新缓存目录手动完成升级")
+		return errors.New("无法自动打开文件夹，请前往更新缓存文件夹手动完成安装")
 	}
 	return exec.Command(xdgOpen, dir).Start()
 }

@@ -1,5 +1,5 @@
 import { Button } from "../ui/button";
-import { t, useI18n, zhCN } from "../../i18n";
+import { getCurrentLanguage, t, useI18n, zhCN } from "../../i18n";
 import {
   formatFileBytes,
   MAX_TOTAL_ATTACHMENTS_BYTES,
@@ -14,11 +14,14 @@ const WARN_ATTACHMENTS_BYTES = 20 * 1024 * 1024;
 export function buildDemoDraftAttachment(
   simulateFailure = false,
 ): ComposeDraftState["attachments"][number] {
+  const isEn = getCurrentLanguage() === "en-US";
   const id = `att-${Date.now()}`;
   return simulateFailure
     ? {
         id,
-        name: "OmniMail-设计走查录屏-28MB.mp4",
+        name: isEn
+          ? "OmniMail-design-walkthrough-28MB.mp4"
+          : "OmniMail-设计演示录屏-28MB.mp4",
         sizeBytes: 29779558,
         sizeText: "28.4 MB",
         status: "failed",
@@ -26,7 +29,9 @@ export function buildDemoDraftAttachment(
       }
     : {
         id,
-        name: "OmniMail-评审议程-v2.pdf",
+        name: isEn
+          ? "OmniMail-review-agenda-v2.pdf"
+          : "OmniMail-评审议程-v2.pdf",
         sizeBytes: 1468006,
         sizeText: "1.4 MB",
         status: "ready",

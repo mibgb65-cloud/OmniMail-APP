@@ -1,4 +1,19 @@
 export const automation = {
+  assistant: "Create or edit tasks with your AI assistant",
+  assistantNote:
+    "Tell Omni AI or Codex when to run and what to do. To edit a task, include its name.",
+  openAssistant: "Open AI assistant",
+  suggestEdit: "Changes suggested by {name}",
+  applyEdit: "Apply changes",
+  discard: "Discard suggestion",
+  discardHint: "Discard this suggestion?",
+  editActive: "Apply these changes to “{name}” and keep it enabled.",
+  editPaused: "Apply these changes to “{name}” and keep it paused.",
+  staleEdit:
+    "The original task changed or was removed. Ask the assistant to read the latest settings and try again.",
+  before: "Current",
+  after: "Proposed",
+  sentToSettings: "Submitted to Automations.",
   title: "Automations",
   fromSender: "Automate mail from this sender…",
   tasks: "My tasks ({count})",
@@ -8,14 +23,13 @@ export const automation = {
   review: "Review task",
   pending: "Needs review",
   source: "Proposed by {name}",
-  reviewNote:
-    "Check the instructions. Codex will use this workspace’s permissions.",
+  reviewNote: "Review the trigger, filters and actions before enabling.",
   saveEnable: "Create and enable",
   confirmEnable: "Confirm and enable",
   name: "Task name",
   nameHint: "Enter a task name",
-  prompt: "What should Codex do?",
-  promptMail: "Describe what to do when a message arrives",
+  prompt: "Task instructions",
+  promptMail: "Describe what to do with matching messages",
   promptScheduled: "Describe what to do each time the task runs",
   promptTime:
     "Summarize today’s unread mail. List what needs a reply and when it’s due.",
@@ -53,7 +67,7 @@ export const automation = {
   pluginNote:
     "Enable “Propose automations for review” in the local plugin. Approve each task in OmniMail.",
   connect: "Set up plugin",
-  noRuns: "No runs yet.",
+  noRuns: "No tasks have run yet.",
   paused: "Paused",
   ended: "Finished",
   scheduled: "Next run {when}",

@@ -1,7 +1,6 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { useI18n } from "../../../i18n";
 import { useApp } from "../../../state/AppContext";
-import { mailReaderScrollFlags } from "../../../state/mailListArrivalPolicy";
 import type { DarkHtmlMode } from "../../../types/settings";
 import {
   ScrollToTopPill,
@@ -12,6 +11,7 @@ import { useTranslation } from "../translation/TranslationContext";
 import { TranslationBanner } from "../translation/TranslationBanner";
 import { ReaderCalendarCard } from "./ReaderCalendarCard";
 import { QuickReplyBox } from "./QuickReplyBox";
+import { QuickReplyTrigger } from "./QuickReplyTrigger";
 import { ReaderAttachmentsSection } from "./ReaderAttachmentsSection";
 import { ReaderSecurityBanners } from "./ReaderSecurityBanners";
 import { ReaderEmptyOrSkeleton } from "./ReaderSkeleton";
@@ -19,34 +19,32 @@ import { ReaderSubjectSection } from "./ReaderSubjectSection";
 import { ReaderThread } from "./ReaderThread";
 import { ReaderAi } from "../../ai/reader/ReaderAi";
 import { ReaderToolbar } from "./ReaderToolbar";
+import { useReaderScroll } from "./useReaderScroll";
 import { ZoomableReader } from "./zoom/ZoomableReader";
-
-const AT_TOP = { scrolled: false, showReturnTop: false };
 
 export function MailReaderPane() {
   const { t: tr } = useI18n();
-  const { workspace, mailStore } = useApp();
+  const { workspace, mailStore, composeStore } = useApp();
   const t = useTranslation();
   const { filteredMails, selectedMail, labels } = mailStore;
+  const [footerEnd, setFooterEnd] = useState<HTMLDivElement | null>(null);
   const [layer, setLayer] = useState<HTMLDivElement | null>(null);
   const [summaryProfile, setSummaryProfile] = useState<string>();
+  const [quickReplyScope, setQuickReplyScope] = useState("");
   const [htmlModeOverride, setHtmlModeOverride] = useState<{
     mailId: string;
     mode: DarkHtmlMode;
   }>();
-  const [scrollState, setScrollState] = useState<{
-    scope: string;
-    scrolled: boolean;
-    showReturnTop: boolean;
-  }>();
-  const scrollRef = useRef<HTMLDivElement | null>(null);
   const selectedMailId = selectedMail?.id;
   const oldestFirst = workspace.settings.threadOrder === "asc";
   const scrollScope = selectedMailId
     ? `${workspace.activeProfileId}:${selectedMailId}:${oldestFirst}`
     : "";
-  const { scrolled, showReturnTop } =
-    scrollScope && scrollState?.scope === scrollScope ? scrollState : AT_TOP;
+  const hasThread = (selectedMail?.messages.length ?? 0) > 1;
+  const { scrollRef, scrolled, showReturnTop, onScroll } = useReaderScroll(
+    scrollScope,
+    hasThread,
+  );
   const defaultHtmlMode: DarkHtmlMode =
     workspace.settings.darkHtmlMode ?? "adaptive";
   const htmlThemeMode: DarkHtmlMode =
@@ -54,23 +52,6 @@ export function MailReaderPane() {
       ? htmlModeOverride.mode
       : defaultHtmlMode;
   const content = t.result?.content;
-  const hasThread = (selectedMail?.messages.length ?? 0) > 1;
-  const lastPosition = useRef("");
-  useLayoutEffect(() => {
-    // 列表摘要先到，会话详情到达后再定位。收起写信返回时保留阅读进度。
-    const position = scrollScope + ":" + hasThread;
-    if (lastPosition.current === position) return;
-    lastPosition.current = position;
-    const viewport = scrollRef.current;
-    if (!viewport) return;
-    viewport.scrollTop = 0;
-    if (!hasThread) return;
-    const card = viewport.querySelector('.thread-card[aria-current="true"]');
-    if (!card) return;
-    const top =
-      card.getBoundingClientRect().top - viewport.getBoundingClientRect().top;
-    if (top > viewport.clientHeight / 2) viewport.scrollTop = top - 16;
-  }, [scrollScope, hasThread]);
 
   if (!selectedMail) {
     return (
@@ -96,10 +77,14 @@ export function MailReaderPane() {
   const mailLabels = labels.filter((l) => selectedMail.labels.includes(l.id));
   const translatedSubject =
     t.mode !== "original" ? content?.subject : undefined;
+  const mailReplyScope = `${workspace.activeProfileId}:${selectedMail.id}`;
+  const quickReplyExpanded = quickReplyScope === mailReplyScope;
+  const quickReplyOpen =
+    quickReplyExpanded || Boolean(composeStore.quickReplyText.trim());
 
   return (
     <section
-      className="panel-card mail-reader-pane"
+      className="panel-card mail-reader-pane sheet-pane mail-reading-sheet"
       aria-label={tr("reader.ariaBodyPane")}
     >
       <ReaderToolbar
@@ -116,28 +101,24 @@ export function MailReaderPane() {
       />
       <TranslationBanner />
 
-      <ZoomableReader className="reader-body" ref={setLayer}>
+      <ZoomableReader
+        className="reader-body"
+        ref={setLayer}
+        footerEndRef={setFooterEnd}
+        footerStart={
+          !quickReplyOpen ? (
+            <QuickReplyTrigger
+              mail={selectedMail}
+              onExpand={() => setQuickReplyScope(mailReplyScope)}
+            />
+          ) : undefined
+        }
+      >
         <FadeScroll
           className="reader-scroll selectable"
           data-return-pill={showReturnTop}
           label={tr("reader.ariaBodyScroll")}
-          viewportProps={{
-            ref: scrollRef,
-            onScroll: (event) => {
-              const el = event.currentTarget;
-              const flags =
-                el.scrollHeight > el.clientHeight
-                  ? mailReaderScrollFlags(el.scrollTop)
-                  : AT_TOP;
-              setScrollState((prev) =>
-                prev?.scope === scrollScope &&
-                prev.scrolled === flags.scrolled &&
-                prev.showReturnTop === flags.showReturnTop
-                  ? prev
-                  : { scope: scrollScope, ...flags },
-              );
-            },
-          }}
+          viewportProps={{ ref: scrollRef, onScroll }}
         >
           <div
             key={workspace.activeProfileId + ":" + selectedMail.id}
@@ -154,6 +135,7 @@ export function MailReaderPane() {
             <ReaderAi
               mail={selectedMail}
               layer={layer}
+              footerEnd={footerEnd}
               followSummary={summaryProfile === workspace.activeProfileId}
               onFollowSummary={(v) =>
                 setSummaryProfile(v ? workspace.activeProfileId : undefined)
@@ -180,7 +162,14 @@ export function MailReaderPane() {
         />
       </ZoomableReader>
 
-      <QuickReplyBox mail={selectedMail} />
+      <QuickReplyBox
+        mail={selectedMail}
+        expanded={quickReplyExpanded}
+        onExpandedChange={(open) =>
+          setQuickReplyScope(open ? mailReplyScope : "")
+        }
+        hideCollapsedTrigger
+      />
     </section>
   );
 }

@@ -72,6 +72,7 @@ func ListAuditLogs(db *sql.DB, filter AuditFilter) ([]AuditLogDTO, error) {
 			&item.ID, &item.ClientID, &item.ClientName, &item.ToolName, &item.TargetSummary,
 			&item.Status, &item.ErrorCode, &item.DraftID, &item.ApprovalID, &item.CreatedAt,
 		); err == nil {
+			item.InternalAgent = strings.HasPrefix(item.ClientID, internalClientPrefix)
 			out = append(out, item)
 		}
 	}

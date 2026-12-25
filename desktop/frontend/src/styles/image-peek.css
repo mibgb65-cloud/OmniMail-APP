@@ -11,6 +11,9 @@
   border-radius: var(--radius-sm);
   filter: drop-shadow(0 6px 16px rgb(0 0 0 / 16%));
 }
+body:has(.lightbox-backdrop, .modal-backdrop) .mail-image-peek {
+  display: none;
+}
 .mail-image-peek[data-visible="true"] {
   animation: image-peek-in 180ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
@@ -59,7 +62,7 @@
   transform: scale(0.985);
 }
 .chat-image-thumb:focus-visible {
-  outline: 2px solid var(--brand-accent);
+  outline: 2px solid var(--focus-stroke);
   outline-offset: 2px;
 }
 @media (prefers-reduced-motion: reduce) {

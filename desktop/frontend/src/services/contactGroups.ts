@@ -48,12 +48,9 @@ export async function editGroup(
     );
     return;
   }
-  if (action === "create" && names.some((name) => sameGroup(name, target))) {
-    throw new Error("该分组名称已存在");
-  }
   if (
-    action === "rename" &&
-    target !== source &&
+    (action === "create" ||
+      (action === "rename" && !sameGroup(source, target))) &&
     names.some((name) => sameGroup(name, target))
   ) {
     throw new Error("该分组名称已存在");

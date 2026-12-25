@@ -146,9 +146,9 @@ func (p *MailPipelineCoordinator) AfterMessageCommit(
 		return
 	}
 	if isNew && parsed.RawICS != "" && finalFolder != "spam" && finalFolder != "trash" && finalFolder != "drafts" {
-		p.commitCalendarMessage(db, accountID, accountEmail, msgID, parsed.Sender.Email)
+		p.commitCalendarMessage(db, accountID, accountEmail, msgID, parsed.Sender.Email, source == syncer.IngestSourceIncremental)
 	}
-	contacts.ExtractFromMessage(db, accountID, accountEmail, parsed)
+	contacts.ExtractForAutomation(db, accountID, accountEmail, parsed, isNew && source == syncer.IngestSourceIncremental && finalFolder != "spam" && finalFolder != "trash" && finalFolder != "drafts")
 
 	if !isNew || source != syncer.IngestSourceIncremental || finalFolder != "inbox" {
 		return

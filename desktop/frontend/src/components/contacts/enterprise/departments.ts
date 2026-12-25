@@ -31,6 +31,15 @@ export function departmentTree(members: Member[]) {
   return roots;
 }
 
+export function hasDepartment(tree: Map<string, Department>, path: string) {
+  for (const part of path.split(" / ")) {
+    const node = tree.get(part);
+    if (!node) return false;
+    tree = node.children;
+  }
+  return true;
+}
+
 export function matchingMembers(
   members: Member[],
   department: string,

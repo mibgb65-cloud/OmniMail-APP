@@ -1,3 +1,4 @@
+import { eventName } from "./events";
 import { useI18n } from "../../../i18n";
 import { SettingDescription } from "../SettingDescription";
 import { Button } from "../../ui/button";
@@ -32,13 +33,24 @@ export function RunList({
             desc={[
               names.has(run.taskId) && run.subject,
               localTimestamp(run.queuedAt, lang),
-              run.manual && t("automation.manual"),
+              run.event && eventName(run.event),
+              run.count > 1 && t("workflow.items", { count: run.count }),
+              run.manual && run.event !== "manual" && t("automation.manual"),
               runState(run),
             ]
               .filter(Boolean)
               .join(" · ")}
           />
-          {run.status === "running" ? (
+          {["delayed", "queued"].includes(run.status) ? (
+            <Button
+              size="sm"
+              variant="secondary"
+              disabled={controls.busy}
+              onClick={() => controls.cancelPending(run)}
+            >
+              {t("workflow.stopPending")}
+            </Button>
+          ) : run.status === "running" ? (
             <Button
               size="sm"
               variant="secondary"

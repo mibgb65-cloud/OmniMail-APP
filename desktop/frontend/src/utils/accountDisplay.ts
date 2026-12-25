@@ -153,12 +153,12 @@ export function buildAccountNameSuggestions(
 
   const candidates = [
     concise,
-    isEn ? "Work Mail" : "公司工作邮",
+    isEn ? "Work Mail" : "工作邮箱",
     capStem && capStem.length >= 2 ? capStem : domain,
     provider === "tencent_exmail"
       ? isEn
         ? "WeCom Mail"
-        : "企微工作邮"
+        : "企微邮箱"
       : provider === "imap"
         ? isEn
           ? "Tencent Exmail"

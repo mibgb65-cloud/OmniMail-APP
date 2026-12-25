@@ -1,0 +1,146 @@
+.toast-item[data-send-window] {
+  width: min(440px, calc(100vw - 32px));
+}
+@media (max-width: 460px) {
+  .toast-item[data-send-window] > .row-between {
+    flex-wrap: wrap;
+  }
+  .toast-item[data-send-window] > .row-between > .row:first-child {
+    flex-basis: 100% !important;
+  }
+}
+.download-progress {
+  width: 100%;
+  min-width: 0;
+  display: grid;
+  gap: 5px;
+  font-variant-numeric: tabular-nums;
+  font-size: 11.5px;
+  color: var(--text-secondary);
+}
+.download-stats,
+.download-stats strong {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.download-stats {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.download-stats strong {
+  color: var(--brand-accent);
+}
+.download-progress progress {
+  width: 100%;
+  height: 3px;
+  border: 0;
+  appearance: none;
+  border-radius: var(--radius-pill);
+  background: var(--border-default);
+  overflow: hidden;
+  accent-color: var(--brand-accent);
+}
+.download-progress progress::-webkit-progress-bar {
+  background: var(--border-default);
+}
+.download-progress progress::-webkit-progress-value {
+  background: var(--brand-accent);
+  border-radius: var(--radius-pill);
+}
+.mail-list-status-pill.is-remote:has(.download-progress) {
+  flex-wrap: wrap;
+  padding: 9px 10px;
+}
+.mail-list-status-pill.is-remote .mail-list-status-text {
+  flex: 1;
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.chat-history-completeness-bar:has(.download-progress) {
+  flex-wrap: wrap;
+}
+.chat-history-completeness-bar .download-progress {
+  order: 1;
+}
+
+.send-progress {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 6px;
+  color: var(--brand-accent);
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  --wails-draggable: no-drag;
+  -webkit-app-region: no-drag;
+}
+.send-ring {
+  display: grid;
+  place-items: center;
+  position: relative;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.send-ring::before,
+.send-ring::after {
+  content: "";
+  position: absolute;
+  border-radius: inherit;
+}
+.send-ring::before {
+  inset: 3px;
+  background: var(--bg-sheet);
+}
+.send-ring svg {
+  position: relative;
+}
+.send-progress:is([data-stage="sending"], [data-stage="confirming"])
+  .send-ring {
+  background: var(--border-default);
+}
+.send-progress:is([data-stage="sending"], [data-stage="confirming"])
+  .send-ring::after {
+  inset: 0;
+  border: 3px solid transparent;
+  border-top-color: currentColor;
+  animation: send-wait 900ms linear infinite;
+}
+.send-progress[data-stage="sent"] {
+  color: var(--status-success);
+}
+@keyframes send-wait {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .topbar .send-progress[data-stage] .send-ring::after {
+    animation: none;
+  }
+}
+@media (max-width: 1400px) {
+  .topbar:has(.send-progress) {
+    grid-template-columns: auto minmax(160px, 1fr) auto;
+  }
+}
+@media (max-width: 1200px) {
+  .topbar-left:has(.send-progress) {
+    gap: 6px;
+  }
+  .topbar-left:has(.send-progress) .brand-wordmark {
+    display: none;
+  }
+}
+@media (max-width: 980px) {
+  .send-progress-label {
+    display: none;
+  }
+}

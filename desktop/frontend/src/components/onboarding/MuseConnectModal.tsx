@@ -7,10 +7,7 @@ import { AsyncActionButton } from "../common/AsyncActionButton";
 import { Icon } from "../common/Icon";
 import { MuseConnectForm } from "./MuseConnectForm";
 import { PreparationGuideCard } from "./ProbeReportList";
-import {
-  ProviderConnectShell,
-  ProviderSummaryCard,
-} from "./ProviderConnectShell";
+import { ProviderConnectShell } from "./ProviderConnectShell";
 import { useMuseLoginAutoFlow } from "./useMuseLoginAutoFlow";
 
 export function MuseConnectModal({
@@ -59,13 +56,22 @@ export function MuseConnectModal({
       accountName: flow.accountName,
     });
     workspace.setOverlay({ type: "none" });
-    if (workspace.screen === "onboarding") {
-      workspace.setScreen("mail");
-    }
   };
 
   return (
     <ProviderConnectShell
+      provider="muse"
+      domainHint={t("muse.providerDomain")}
+      methodLabel={
+        isNonWindows ? t("muse.macWindowsOnlySub") : t("muse.summaryPill")
+      }
+      guide={
+        <PreparationGuideCard
+          steps={steps}
+          officialGuideUrl={MUSE_OFFICIAL_GUIDE_URL}
+          footnoteText={t("muse.prepFootnote")}
+        />
+      }
       heading={t("muse.connectHeading")}
       onClose={() => cleanupUnboundAndClose(false)}
       onBack={() => cleanupUnboundAndClose(true)}
@@ -88,15 +94,6 @@ export function MuseConnectModal({
         />
       }
     >
-      <ProviderSummaryCard
-        provider="muse"
-        name={t("muse.providerName")}
-        domainHint={t("muse.providerDomain")}
-        pillLabel={
-          isNonWindows ? t("muse.macWindowsOnlySub") : t("muse.summaryPill")
-        }
-      />
-
       {isNonWindows && (
         <div
           className="settings-card"
@@ -115,28 +112,19 @@ export function MuseConnectModal({
         </div>
       )}
 
-      <div className="pcm-columns">
-        <PreparationGuideCard
-          provider="muse"
-          steps={steps}
-          officialGuideUrl={MUSE_OFFICIAL_GUIDE_URL}
-          footnoteText={t("muse.prepFootnote")}
-        />
-
-        <MuseConnectForm
-          loginStage={flow.loginStage}
-          verifiedEmail={flow.verifiedEmail}
-          accountName={flow.accountName}
-          openingLogin={flow.openingLogin}
-          busy={flow.busy}
-          error={flow.error}
-          onAccountNameChange={(val) => {
-            flow.setAccountName(val);
-            if (flow.actionStatus === "error") flow.setActionStatus("idle");
-          }}
-          onOpenLoginWindow={() => void flow.openLoginWindow()}
-        />
-      </div>
+      <MuseConnectForm
+        loginStage={flow.loginStage}
+        verifiedEmail={flow.verifiedEmail}
+        accountName={flow.accountName}
+        openingLogin={flow.openingLogin}
+        busy={flow.busy}
+        error={flow.error}
+        onAccountNameChange={(val) => {
+          flow.setAccountName(val);
+          if (flow.actionStatus === "error") flow.setActionStatus("idle");
+        }}
+        onOpenLoginWindow={() => void flow.openLoginWindow()}
+      />
     </ProviderConnectShell>
   );
 }

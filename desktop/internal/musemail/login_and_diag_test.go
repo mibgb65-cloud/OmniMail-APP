@@ -16,8 +16,11 @@ func TestStageDiagnosticsPreserveStageAndStripSecrets(t *testing.T) {
 		t.Fatalf("预期 ERR_MUSE_GATEWAY_FAILED, got: %v", wrapped)
 	}
 	msg := wrapped.Error()
-	if !strings.Contains(msg, "[ws_dial]") || !strings.Contains(msg, "http_protocol_mismatch") {
-		t.Fatalf("应包含脱敏阶段标签 [ws_dial] 与简要原因: %s", msg)
+	if !strings.Contains(msg, "服务协议不匹配") {
+		t.Fatalf("应包含中文原因说明: %s", msg)
+	}
+	if strings.Contains(msg, "[ws_dial]") || strings.Contains(msg, "http_protocol_mismatch") {
+		t.Fatalf("面向用户的错误不应包含内部阶段标签或英文枚举: %s", msg)
 	}
 	for _, secret := range []string{"ht_secret_999", "top_secret", "hatch_sess", "metaaivm.com/v1"} {
 		if strings.Contains(msg, secret) {
@@ -26,13 +29,13 @@ func TestStageDiagnosticsPreserveStageAndStripSecrets(t *testing.T) {
 	}
 
 	expErr := errStageAuthExpired(stageHatchToken, 401)
-	if apperr.CodeOf(expErr) != apperr.CodeMuseAuthExpired || !strings.Contains(expErr.Error(), "[hatch_token]") || !strings.Contains(expErr.Error(), "HTTP 401") {
-		t.Fatalf("阶段过期错误应包含 [hatch_token] 与 HTTP 401: %v", expErr)
+	if apperr.CodeOf(expErr) != apperr.CodeMuseAuthExpired || !strings.Contains(expErr.Error(), "HTTP 401") || strings.Contains(expErr.Error(), "[hatch_token]") {
+		t.Fatalf("阶段过期错误应包含 HTTP 401 且不含内部阶段标签: %v", expErr)
 	}
 
 	toErr := classifyStageNetErr(stageNoiseXX, context.DeadlineExceeded)
-	if apperr.CodeOf(toErr) != apperr.CodeMuseGatewayTimeout || !strings.Contains(toErr.Error(), "[noise_xx]") {
-		t.Fatalf("阶段超时错误应包含 [noise_xx]: %v", toErr)
+	if apperr.CodeOf(toErr) != apperr.CodeMuseGatewayTimeout || strings.Contains(toErr.Error(), "[noise_xx]") {
+		t.Fatalf("阶段超时错误应返回 ERR_MUSE_GATEWAY_TIMEOUT 且不含内部阶段标签: %v", toErr)
 	}
 }
 

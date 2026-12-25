@@ -17,7 +17,7 @@
 [![Platform](https://img.shields.io/badge/Platform-Windows%20x64%20%C2%B7%20macOS%20Universal%20%C2%B7%20Linux%20AppImage%20%2F%20Arch%20%2F%20DEB-0078D4?logo=windows)](https://github.com/mibgb65-cloud/OmniMail-APP/releases)
 [![Stack](https://img.shields.io/badge/Wails%20v3.1-Go%201.27%20%C2%B7%20React%2019-00ADD8?logo=go)](desktop/docs/architecture/TECH_STACK.md)
 [![Installer](https://img.shields.io/badge/Installer-~7.4%20MB%20%C2%B7%20CGO%20Free-16a34a)](desktop/docs/development/BUILD.md)
-[![License](https://img.shields.io/badge/License-MIT-f59e0b)](LICENSE)
+[![License](https://img.shields.io/badge/License-AGPL--3.0--only-f59e0b)](LICENSE)
 
 [**立即下载**](#quick-start) · [**为什么做 OmniMail**](#why-omnimail) · [**18+ 邮箱矩阵**](#providers) · [**核心特性**](#features) · [**隐私与安全边界**](#privacy) · [**系统架构**](#architecture) · [**源码构建**](#build) · [**分支与贡献**](#contributing) · [**特别致谢**](#acknowledgments)
 
@@ -301,7 +301,7 @@ task package:macos:stable VERSION=v0.0.1
 1. 基于最新 `origin/dev` 创建功能分支：`git switch -c feat/your-feature origin/dev`；
 2. 保持变更聚焦，手写前后端源码单文件不超过 `200` 行（详见 [编码规范](desktop/docs/development/CODING_RULES.md)）；
 3. 提交前在本地运行 `task verify` 确保全部静态检查与前后端单测通过；
-4. 向 `dev` 分支发起 Pull Request。
+4. 向 `dev` 分支发起 Pull Request，首次提交时按 PR 下方机器人指引回复签署 [OmniMail 贡献者许可协议（CLA）](CLA.md)（完整细则见 [CONTRIBUTING.md](CONTRIBUTING.md)）。
 
 ---
 
@@ -330,6 +330,8 @@ task package:macos:stable VERSION=v0.0.1
 
 ---
 
-## 开源协议
+## 开源协议与商标声明
 
-本项目基于 [**MIT License**](LICENSE) 开源。Copyright (c) 2026 OmniMail Studio & Contributors.
+- 本项目源代码基于 [**GNU Affero General Public License v3.0（AGPL-3.0-only）**](LICENSE) 开源。Copyright (c) 2026 Mimanchi / OmniMail Studio.
+- 所有外部代码贡献须签署 [**OmniMail 贡献者许可协议（CLA）**](CLA.md)，详情见 [参与贡献指南](CONTRIBUTING.md)。如需商业授权或闭源分发许可，请联系维护者。
+- OmniMail 名称、Logo 及官方品牌资产归 Mimanchi / OmniMail Studio 所有，不随源代码开源协议自动授权，衍生分发不得冒用官方名义。

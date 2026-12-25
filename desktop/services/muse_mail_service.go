@@ -54,7 +54,7 @@ func (s *MuseMailService) VerifyConnection() (musemail.VerifyResultDTO, error) {
 func (s *MuseMailService) ConfirmConnection(accountName string) (musemail.StatusDTO, error) {
 	trimmed := strings.TrimSpace(accountName)
 	if utf8.RuneCountInString(trimmed) > 64 {
-		return musemail.StatusDTO{LoginStage: "idle"}, apperr.New(apperr.CodeInvalidInput, "账户名称长度不能超过 64 个字符")
+		return musemail.StatusDTO{LoginStage: "idle"}, apperr.New(apperr.CodeInvalidInput, "邮箱账户名称长度不能超过 64 个字符")
 	}
 	sess, err := s.prof.ActiveSession()
 	if err != nil {
@@ -65,7 +65,7 @@ func (s *MuseMailService) ConfirmConnection(accountName string) (musemail.Status
 
 func (s *MuseMailService) ListThreads(cursor string) (musemail.ThreadListDTO, error) {
 	if len(cursor) > 128 {
-		return musemail.ThreadListDTO{}, apperr.New(apperr.CodeInvalidInput, "分页游标格式无效")
+		return musemail.ThreadListDTO{}, apperr.New(apperr.CodeInvalidInput, "分页参数格式无效")
 	}
 	sess, err := s.prof.ActiveSession()
 	if err != nil {

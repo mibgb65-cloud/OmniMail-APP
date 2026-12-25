@@ -1,3 +1,4 @@
+import { DownloadProgress } from "../common/DownloadProgress";
 import { Button } from "../ui/button";
 import { useI18n } from "../../i18n";
 import { useApp } from "../../state/AppContext";
@@ -20,7 +21,12 @@ export function FullSyncPopoverSection() {
     }))
     .filter(({ state }) => {
       const s = state?.state;
-      return s === "running" || s === "paused" || s === "error";
+      return (
+        s === "running" ||
+        s === "paused" ||
+        s === "error" ||
+        Boolean(state?.pendingBodies)
+      );
     });
 
   if (activeItems.length === 0) return null;
@@ -43,28 +49,32 @@ export function FullSyncPopoverSection() {
                     {resolveSidebarAccountTitle(account, lang)}
                   </span>
                 </span>
-                <Button
-                  variant="plain"
-                  className="ssp-full-sync-action"
-                  onClick={() =>
-                    void (isRunning
-                      ? fullSyncStore.pauseFullSync(account.id)
-                      : fullSyncStore.startFullSync(
-                          account.id,
-                          Boolean(state?.includeJunk),
-                        ))
-                  }
-                >
-                  {isRunning
-                    ? t("fullSync.pauseBtn")
-                    : state?.state === "error"
-                      ? t("common.retry")
-                      : t("fullSync.resumeBtn")}
-                </Button>
+                {state?.state !== "completed" && state?.state !== "idle" && (
+                  <Button
+                    variant="plain"
+                    className="ssp-full-sync-action"
+                    onClick={() =>
+                      void (isRunning
+                        ? fullSyncStore.pauseFullSync(account.id)
+                        : fullSyncStore.startFullSync(
+                            account.id,
+                            Boolean(state?.includeJunk),
+                          ))
+                    }
+                  >
+                    {isRunning
+                      ? t("fullSync.pauseBtn")
+                      : state?.state === "error"
+                        ? t("common.retry")
+                        : t("fullSync.resumeBtn")}
+                  </Button>
+                )}
               </div>
               <div className="ssp-full-sync-sub" data-state={state?.state}>
                 {formatFullSyncStatusText(state, t)}
               </div>
+              <DownloadProgress scope="full" accountId={account.id} />
+              <DownloadProgress scope="retry" accountId={account.id} />
               <div className="full-sync-progress-track" aria-hidden="true">
                 <div
                   className="full-sync-progress-fill"

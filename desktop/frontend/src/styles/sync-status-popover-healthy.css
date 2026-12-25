@@ -1,14 +1,11 @@
-/* 同步进度和连接提示 */
 .ssp-badge[data-tone="syncing"] {
-  background: #e0f2fe;
-  color: #0369a1;
+  background: var(--nav-selected);
+  color: var(--nav-ink);
 }
-
-[data-theme="dark"] .ssp-badge[data-tone="syncing"] {
-  background: #14273c;
-  color: #7dd3fc;
+.ssp-syncing-row + .ssp-syncing-row,
+.jmap-sync-row + .jmap-sync-row {
+  border-top: 1px solid var(--border-hairline);
 }
-
 .ssp-syncing-section {
   display: flex;
   flex-direction: column;
@@ -18,26 +15,14 @@
 .ssp-syncing-row {
   padding: 10px 12px;
   border-radius: var(--corner-10);
-  background: #f8fafc;
-  border: 1px solid #dbe4f0;
+
   display: flex;
   flex-direction: column;
   gap: 6px;
 }
 
 .ssp-syncing-row.is-slow {
-  border-color: #f59e0b;
-  background: #fffbeb;
-}
-
-[data-theme="dark"] .ssp-syncing-row {
-  background: #181f2c;
-  border-color: #263144;
-}
-
-[data-theme="dark"] .ssp-syncing-row.is-slow {
-  background: #271f12;
-  border-color: #b45309;
+  background: var(--status-warning-bg);
 }
 
 .ssp-syncing-top {
@@ -79,16 +64,11 @@
 .ssp-slow-sync-banner {
   padding: 10px 12px;
   border-radius: var(--corner-10);
-  background: #fffbeb;
-  border: 1px solid #fcd34d;
+  background: var(--status-warning-bg);
+
   display: flex;
   flex-direction: column;
   gap: 8px;
-}
-
-[data-theme="dark"] .ssp-slow-sync-banner {
-  background: #271f12;
-  border-color: #92400e;
 }
 
 .ssp-slow-sync-text {

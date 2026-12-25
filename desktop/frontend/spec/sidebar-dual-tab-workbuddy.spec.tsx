@@ -112,7 +112,7 @@ it("旧空间的 Omni 配置直接打开首选智能体，设置页切换后实�
   expect(sidebar.querySelector("[role=tablist]")).toBeNull();
   const wbRow = [
     ...document.querySelectorAll<HTMLElement>(".agent-engine-setting-row"),
-  ].find((el) => el.textContent?.includes("WorkBuddy / CodeBuddy"))!;
+  ].find((el) => el.textContent?.includes("WorkBuddy"))!;
   expect(wbRow).toBeTruthy();
   const setDefaultBtn = [...wbRow.querySelectorAll("button")].find((b) =>
     b.textContent?.includes("设为默认"),
@@ -128,7 +128,7 @@ it("旧空间的 Omni 配置直接打开首选智能体，设置页切换后实�
   expect(
     document.querySelector(".agent-composer-bar .agent-model-trigger")
       ?.textContent,
-  ).toContain("Auto · 智能路由");
+  ).toContain("Auto（自动选择）");
 });
 
 it("WorkBuddy 未安装独立 CLI 但可自动引导时展示「安装并扫码授权」按钮并打开登录页", async () => {
@@ -148,14 +148,14 @@ it("WorkBuddy 未安装独立 CLI 但可自动引导时展示「安装并扫码�
   await act(async () => root.render(<AgentSidebarHarness />));
   const wbRow = [
     ...document.querySelectorAll<HTMLElement>(".agent-engine-setting-row"),
-  ].find((el) => el.textContent?.includes("WorkBuddy / CodeBuddy"))!;
+  ].find((el) => el.textContent?.includes("WorkBuddy"))!;
   const setDefaultBtn = [...wbRow.querySelectorAll("button")].find((b) =>
     b.textContent?.includes("设为默认"),
   )!;
   await act(async () => setDefaultBtn.click());
 
   const installBtn = [...document.querySelectorAll("button")].find((b) =>
-    b.textContent?.includes("安装并扫码授权"),
+    b.textContent?.includes("安装并登录授权"),
   )!;
   expect(installBtn).toBeTruthy();
   await act(async () => installBtn.click());
@@ -163,5 +163,5 @@ it("WorkBuddy 未安装独立 CLI 但可自动引导时展示「安装并扫码�
   expect(
     document.querySelector(".agent-composer-bar .agent-model-trigger")
       ?.textContent,
-  ).toContain("Auto · 智能路由");
+  ).toContain("Auto（自动选择）");
 });

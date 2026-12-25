@@ -3,7 +3,6 @@
 package musemail
 
 import (
-	"fmt"
 	"syscall"
 	"unsafe"
 
@@ -37,14 +36,14 @@ type envCompletedBridge struct {
 func (b *envCompletedBridge) EnvironmentCompleted(errorCode webviewloader.HRESULT, env *webviewloader.ICoreWebView2Environment) webviewloader.HRESULT {
 	hwnd := b.host.hwnd.Load()
 	if errorCode < 0 || env == nil {
-		notifyReadyErr(b.readyCh, hwnd, errUnsupported(fmt.Sprintf("初始化独立 WebView2 登录环境失败（HRESULT %s）", formatHResult(uintptr(uint32(errorCode))))))
+		notifyReadyErr(b.readyCh, hwnd, errUnsupported("初始化内置登录环境失败"))
 		return webviewloader.HRESULT(windows.S_OK)
 	}
 	env.AddRef()
 	b.host.env = (*w2Environment)(unsafe.Pointer(env))
 	b.host.ctrlCb = combridge.New[w2ControllerCompletedHandler](&ctrlCompletedImpl{host: b.host, readyCh: b.readyCh})
 	if hr := envCreateController(b.host.env, windows.Handle(hwnd), b.host.ctrlCb.Ref()); int32(hr) < 0 {
-		notifyReadyErr(b.readyCh, hwnd, errUnsupported(fmt.Sprintf("创建独立 WebView2 控制器失败（HRESULT %s）", formatHResult(hr))))
+		notifyReadyErr(b.readyCh, hwnd, errUnsupported("创建内置登录窗口失败"))
 	}
 	return webviewloader.HRESULT(windows.S_OK)
 }
@@ -75,7 +74,7 @@ func (c *cookiesCompletedImpl) CookiesCompleted(errorCode int32, list *w2CookieL
 	if req := c.host.activeReq; req != nil {
 		c.host.activeReq = nil
 		if errorCode < 0 || list == nil {
-			req <- cookieReply{err: errGatewayFailed(fmt.Sprintf("读取登录会话状态失败（HRESULT %s）", formatHResult(uintptr(uint32(errorCode)))))}
+			req <- cookieReply{err: errGatewayFailed("读取登录状态失败")}
 		} else {
 			req <- cookieReply{cookies: extractCookieList(list)}
 		}
@@ -98,15 +97,15 @@ func (h *isolatedLoginHost) dispatchHostMsg(hwnd uintptr, msg uint32) {
 func (h *isolatedLoginHost) onControllerCompleted(errorCode int32, ctrl *w2Controller, readyCh chan<- error) uintptr {
 	hwnd := h.hwnd.Load()
 	if errorCode < 0 || ctrl == nil {
-		notifyReadyErr(readyCh, hwnd, errUnsupported(fmt.Sprintf("无法绑定独立登录视图控制器（HRESULT %s）", formatHResult(uintptr(uint32(errorCode))))))
+		notifyReadyErr(readyCh, hwnd, errUnsupported("无法创建内置登录视图"))
 		return uintptr(windows.S_OK)
 	}
 	comAddRef(unsafe.Pointer(ctrl))
 	h.ctrl = ctrl
 	controllerPutDarkBackground(ctrl)
-	wv, hr := controllerGetWebView(ctrl)
+	wv, _ := controllerGetWebView(ctrl)
 	if wv == nil {
-		notifyReadyErr(readyCh, hwnd, errUnsupported(fmt.Sprintf("无法获取独立登录内核实例（HRESULT %s）", formatHResult(hr))))
+		notifyReadyErr(readyCh, hwnd, errUnsupported("无法加载内置登录组件"))
 		return uintptr(windows.S_OK)
 	}
 	h.wv = wv
@@ -117,7 +116,7 @@ func (h *isolatedLoginHost) onControllerCompleted(errorCode int32, ctrl *w2Contr
 	controllerPutVisible(ctrl, true)
 	activateLoginWindowForeground(windows.Handle(hwnd))
 	if navHR := webViewNavigate(wv, museLoginStartURL); int32(navHR) < 0 {
-		notifyReadyErr(readyCh, hwnd, errGatewayFailed(fmt.Sprintf("打开 Muse 官方登录页面失败（HRESULT %s）", formatHResult(navHR))))
+		notifyReadyErr(readyCh, hwnd, errGatewayFailed("打开 Muse 登录页面失败"))
 		return uintptr(windows.S_OK)
 	}
 	h.alive.Store(true)
@@ -149,15 +148,15 @@ func (h *isolatedLoginHost) handleExtractCookiesOnSTA() {
 	default:
 		return
 	}
-	wv2, qhr := queryWebView2(h.wv)
+	wv2, _ := queryWebView2(h.wv)
 	if wv2 == nil {
-		replyCh <- cookieReply{err: errGatewayFailed(fmt.Sprintf("读取隔离内核接口失败（HRESULT %s）", formatHResult(qhr)))}
+		replyCh <- cookieReply{err: errGatewayFailed("无法读取内置登录状态")}
 		return
 	}
 	defer comRelease(unsafe.Pointer(wv2))
 	var mgr *w2CookieMgr
 	if hr, _, _ := syscall.SyscallN(wv2.vtbl.GetCookieManager, uintptr(unsafe.Pointer(wv2)), uintptr(unsafe.Pointer(&mgr))); int32(hr) < 0 || mgr == nil {
-		replyCh <- cookieReply{err: errGatewayFailed(fmt.Sprintf("无法获取隔离会话管理器（HRESULT %s）", formatHResult(hr)))}
+		replyCh <- cookieReply{err: errGatewayFailed("无法读取内置登录信息")}
 		return
 	}
 	defer comRelease(unsafe.Pointer(mgr))
@@ -168,7 +167,7 @@ func (h *isolatedLoginHost) handleExtractCookiesOnSTA() {
 	uriPtr, _ := windows.UTF16PtrFromString("https://muse.ai")
 	if hr, _, _ := syscall.SyscallN(mgr.vtbl.GetCookies, uintptr(unsafe.Pointer(mgr)), uintptr(unsafe.Pointer(uriPtr)), h.cookieCb.Ref()); int32(hr) < 0 {
 		h.activeReq = nil
-		replyCh <- cookieReply{err: errGatewayFailed(fmt.Sprintf("请求登录会话状态失败（HRESULT %s）", formatHResult(hr)))}
+		replyCh <- cookieReply{err: errGatewayFailed("请求登录状态失败")}
 	}
 }
 

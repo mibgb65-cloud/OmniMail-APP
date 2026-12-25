@@ -79,7 +79,7 @@ function Harness({ index = 0 }: { index?: number }) {
       value={{
         workspace,
         mailStore,
-        composeStore: {},
+        composeStore: { quickReplyText: "" },
         aiStore,
         requestAiAction,
       }}
@@ -172,4 +172,27 @@ it("手动摘要后跟随切信，收起摘要后停止自动调用", async () =
   await act(async () => root.render(<Harness index={2} />));
   await act(async () => vi.advanceTimersByTime(400));
   expect(mocks.summary).toHaveBeenCalledTimes(2);
+});
+
+it("拟回复先填方向，允许留空，再次生成和换语气使用新方向，切信清空", async () => {
+  mocks.draft.mockResolvedValue({ draftReply: "新的草稿" });
+  const openDraft = () =>
+    click(".reader-ai-bar > .reader-ai-action + .reader-ai-action");
+  await openDraft();
+  expect(mocks.draft).not.toHaveBeenCalled();
+  await click(".ai-draft-actions button:last-child");
+  expect(mocks.draft.mock.calls[0][2].direction).toBeUndefined();
+  const input = () =>
+    document.querySelector<HTMLTextAreaElement>(".ai-draft-direction")!;
+  await act(async () => setNativeInputValue(input(), "  改到下周一  "));
+  await click(".ai-draft-actions button:last-child");
+  expect(mocks.draft.mock.calls[1][2].direction).toBe("改到下周一");
+  await click(".ai-draft-actions button:nth-child(2)");
+  expect(mocks.draft.mock.calls[2][2]).toMatchObject({
+    direction: "改到下周一",
+    tone: "friendly",
+  });
+  await act(async () => root.render(<Harness index={1} />));
+  await openDraft();
+  expect(input().value).toBe("");
 });

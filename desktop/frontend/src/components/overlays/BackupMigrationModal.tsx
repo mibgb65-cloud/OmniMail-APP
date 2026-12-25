@@ -82,6 +82,7 @@ export function BackupMigrationModal() {
 
   return (
     <ModalShell
+      cardClassName="modal-flat-sections"
       heading={t("overlays.backupHeading")}
       maxWidth={560}
       onClose={closeToStorage}

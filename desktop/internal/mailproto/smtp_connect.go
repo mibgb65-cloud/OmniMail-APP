@@ -21,7 +21,7 @@ func ConnectSMTP(ctx context.Context, cfg EndpointConfig) (*smtp.Client, error) 
 	ctx = sysproxy.WithAccountProxy(sysproxy.WithRoute(ctx, cfg.Route), cfg.Proxy)
 	rawConn, route, err := dialTCPWithRoute(ctx, cfg.SmtpHost, cfg.SmtpPort)
 	connectError := func(err error) error {
-		return fmt.Errorf("SMTP %s（%s）建立连接失败: %w", security.RedactSensitive(net.JoinHostPort(cfg.SmtpHost, strconv.Itoa(cfg.SmtpPort))), route, err)
+		return fmt.Errorf("连接发件服务器 %s（%s）失败：%w", security.RedactSensitive(net.JoinHostPort(cfg.SmtpHost, strconv.Itoa(cfg.SmtpPort))), route, err)
 	}
 	if err != nil {
 		return nil, connectError(err)

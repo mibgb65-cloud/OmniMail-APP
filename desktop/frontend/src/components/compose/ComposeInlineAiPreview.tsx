@@ -1,3 +1,4 @@
+import { Kbd } from "../ui/kbd";
 import { Button } from "../ui/button";
 import { useLayoutEffect, useRef } from "react";
 import { useI18n } from "../../i18n";
@@ -10,6 +11,7 @@ interface ComposeInlineAiPreviewProps {
   preview: string;
   stopped: boolean;
   canRegenerate: boolean;
+  onStop: () => void;
   onReplace: () => void;
   onAppend: () => void;
   onRegenerate: () => void;
@@ -21,6 +23,7 @@ export function ComposeInlineAiPreview({
   preview,
   stopped,
   canRegenerate,
+  onStop,
   onReplace,
   onAppend,
   onRegenerate,
@@ -44,86 +47,55 @@ export function ComposeInlineAiPreview({
     }
   }, [phase, preview]);
 
-  if (phase === "warmup") {
-    return (
-      <div
-        className="cia-preview-shell is-warmup"
-        aria-live="polite"
-        aria-busy="true"
-      >
-        <div className="cia-preview-inner">
-          <div className="cia-preview-head">
-            <span className="cia-thinking-row">
-              <span className="cia-stagger-dots" aria-hidden="true">
-                <i />
-                <i />
-                <i />
-              </span>
-              <span>{t("compose.thinkingStatus")}</span>
-            </span>
-          </div>
-          <div className="cia-skeleton-box" aria-hidden="true">
-            <div className="cia-skeleton-line w-92" />
-            <div className="cia-skeleton-line w-78" />
-            <div className="cia-skeleton-line w-54" />
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  const charCount = countInlineAiChars(preview);
-  const isStreaming = phase === "streaming";
+  const busy = phase !== "completed";
+  const streaming = phase === "streaming";
+  let heading = t(
+    stopped ? "compose.stoppedStatus" : "compose.previewDraftPill",
+  );
+  if (phase === "warmup") heading = t("compose.thinkingStatus");
+  if (streaming)
+    heading = t("compose.streamingCountStatus", {
+      count: countInlineAiChars(preview),
+    });
 
   return (
-    <div
-      className={`cia-preview-shell ${isStreaming ? "is-streaming" : "is-completed"}`}
-      aria-live="polite"
-      aria-busy={isStreaming ? "true" : undefined}
+    <section
+      className="cia-preview-shell"
+      aria-label={t("compose.previewDraftPill")}
     >
-      <div className="cia-preview-inner">
-        <div className="cia-preview-head">
-          <div className="cia-preview-head-left">
-            {isStreaming ? (
-              <>
-                <span className="cia-draft-pill">
-                  <i className="cia-dot-pulse" aria-hidden="true" />
-                  <span>{t("compose.previewDraftPill")}</span>
-                </span>
-                <span className="cia-preview-hint">
-                  {t("compose.previewSafeHint")}
-                </span>
-              </>
-            ) : (
-              <>
-                <span
-                  className={`cia-done-pill${stopped ? " is-stopped" : ""}`}
-                >
-                  <Icon name="check" size={11} />
-                  <span>
-                    {t(
-                      stopped
-                        ? "compose.stoppedCountBadge"
-                        : "compose.generatedCountBadge",
-                      { count: charCount },
-                    )}
-                  </span>
-                </span>
-                <span className="cia-preview-hint">
-                  {t("compose.continueRefineHint")}
-                </span>
-              </>
-            )}
-          </div>
-          {isStreaming && (
-            <span className="cia-writing-tag">
-              {t("compose.writingBodyStatus")}
-            </span>
-          )}
+      <div className="cia-preview-head">
+        <strong
+          className="cia-preview-title"
+          role="status"
+          aria-live={streaming ? "off" : "polite"}
+        >
+          {busy && <i className="cia-dot-pulse" aria-hidden="true" />}
+          {heading}
+        </strong>
+        {busy && (
+          <Button
+            variant="secondary"
+            size="sm"
+            className="cia-stop-btn"
+            onClick={onStop}
+            title={t("compose.escToStopHint")}
+          >
+            <Icon name="square" size={14} />
+            {t("compose.stopGeneratingBtn")}
+            <Kbd>Esc</Kbd>
+          </Button>
+        )}
+      </div>
+      {phase === "warmup" ? (
+        <div className="cia-skeleton-box" aria-hidden="true">
+          <div className="cia-skeleton-line w-92" />
+          <div className="cia-skeleton-line w-78" />
+          <div className="cia-skeleton-line w-54" />
         </div>
-
+      ) : (
         <FadeScroll
           className="cia-preview-scroll"
+          surface="--bg-surface"
           label={t("compose.previewDraftPill")}
           viewportProps={{
             ref: viewportRef,
@@ -138,50 +110,38 @@ export function ComposeInlineAiPreview({
         >
           <div className="cia-preview-text selectable">
             {preview}
-            {isStreaming && (
+            {streaming && (
               <span className="cia-stream-caret" aria-hidden="true" />
             )}
           </div>
         </FadeScroll>
-
-        {isStreaming ? (
-          <div className="cia-preview-stream-foot">
-            <span className="cia-esc-hint">{t("compose.escToStopHint")}</span>
-          </div>
-        ) : (
-          <div className="cia-preview-actions">
-            <div className="cia-preview-actions-left">
-              <Button size="sm" onClick={onReplace}>
-                <Icon name="check" size={12} />
-                <span>{t("compose.replaceCurrentBodyBtn")}</span>
-              </Button>
-              <Button
-                variant="base"
-                size="sm"
-                className="cia-append-btn"
-                onClick={onAppend}
-              >
-                <Icon name="plus" size={12} />
-                <span>{t("compose.appendToEndBtn")}</span>
-              </Button>
-              {canRegenerate && (
-                <Button variant="secondary" size="sm" onClick={onRegenerate}>
-                  <Icon name="refresh" size={12} />
-                  <span>{t("compose.regenerateBtn")}</span>
-                </Button>
-              )}
-            </div>
-            <Button
-              variant="plain"
-              className="cia-discard-btn"
-              onClick={onDiscard}
-            >
-              <Icon name="x" size={12} />
-              <span>{t("compose.discardAiBtn")}</span>
+      )}
+      {!busy && (
+        <div className="cia-preview-actions">
+          <Button size="sm" onClick={onReplace}>
+            <Icon name="check" size={14} />
+            {t("compose.replaceCurrentBodyBtn")}
+          </Button>
+          <Button variant="secondary" size="sm" onClick={onAppend}>
+            <Icon name="plus" size={14} />
+            {t("compose.appendToEndBtn")}
+          </Button>
+          {canRegenerate && (
+            <Button variant="ghost" size="sm" onClick={onRegenerate}>
+              <Icon name="refresh" size={14} />
+              {t("compose.regenerateBtn")}
             </Button>
-          </div>
-        )}
-      </div>
-    </div>
+          )}
+          <Button
+            variant="ghost"
+            size="sm"
+            className="cia-discard-btn"
+            onClick={onDiscard}
+          >
+            {t("compose.discardAiBtn")}
+          </Button>
+        </div>
+      )}
+    </section>
   );
 }

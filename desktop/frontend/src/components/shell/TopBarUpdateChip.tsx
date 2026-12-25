@@ -170,7 +170,7 @@ export function TopBarUpdateChip() {
         <Button
           variant="plain"
           ref={btnRef}
-          className={`topbar-update-chip is-${tier}`}
+          className={`topbar-update-chip topbar-pill is-${tier}`}
           data-tone={tone}
           aria-expanded={open}
           aria-haspopup="dialog"

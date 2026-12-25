@@ -6,7 +6,6 @@ import (
 	"strings"
 
 	"omnimail/internal/apperr"
-	"omnimail/internal/security"
 )
 
 type translationErrorFlag uint8
@@ -108,21 +107,31 @@ func isFatalTranslationError(err error, taskCtx context.Context) bool {
 		code == apperr.CodeAiSensitiveBlocked || code == apperr.CodeAiSensitiveSoftBlocked
 }
 
+func stripTranslationHint(reason string) string {
+	clean := strings.TrimSpace(reason)
+	clean = strings.TrimSuffix(clean, "。"+translationSettingsHint)
+	return strings.TrimRight(clean, "。")
+}
+
+func ensureTranslationServiceFailure(reason string) error {
+	clean := stripTranslationHint(reason)
+	if clean == "" {
+		clean = "翻译服务未能完成此批请求"
+	}
+	return translationServiceFailure(clean)
+}
+
 func extractTranslationFailureMessage(err error) string {
 	if err == nil {
 		return ""
 	}
 	var appErr *apperr.AppError
-	if errors.As(err, &appErr) && appErr.Code == apperr.CodeTranslationFailed {
+	if errors.As(err, &appErr) && strings.TrimSpace(appErr.Message) != "" {
 		return appErr.Message
 	}
 	var pe *ProviderError
 	if errors.As(err, &pe) && strings.TrimSpace(pe.Message) != "" {
 		return pe.Message
 	}
-	msg := strings.TrimSpace(security.RedactSensitive(err.Error()))
-	if msg == "" {
-		return "翻译服务未能完成此批请求"
-	}
-	return msg
+	return "翻译服务未能完成此批请求"
 }

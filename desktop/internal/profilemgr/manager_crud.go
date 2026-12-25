@@ -49,7 +49,7 @@ func (m *Manager) ListProfiles() (ProfileListResponse, error) {
 func (m *Manager) CreateProfile(req CreateProfileRequest) (ProfileSummary, error) {
 	name := strings.TrimSpace(req.Name)
 	if name == "" || len([]rune(name)) > 40 {
-		return ProfileSummary{}, apperr.New(apperr.CodeInvalidInput, "请输入 1~40 字符的工作空间名称")
+		return ProfileSummary{}, apperr.New(apperr.CodeInvalidInput, "请输入 1 至 40 个字符的工作空间名称")
 	}
 	badge := strings.TrimSpace(req.Badge)
 	if badge == "" {
@@ -126,13 +126,13 @@ func (m *Manager) SwitchProfile(profileID, pin string) (ProfileSwitchResult, err
 	}
 	if idx < 0 {
 		m.mu.Unlock()
-		return ProfileSwitchResult{}, apperr.New(apperr.CodeNotFound, "未找到指定的本地工作空间")
+		return ProfileSwitchResult{}, apperr.New(apperr.CodeNotFound, "未找到指定的工作空间")
 	}
 	target := reg.Profiles[idx]
 	if target.PinEnabled && !m.unlocked[target.ID] {
 		if strings.TrimSpace(pin) == "" {
 			m.mu.Unlock()
-			return ProfileSwitchResult{}, apperr.New(apperr.CodePinRequired, "该空间已设 PIN 锁，请输入 PIN 解锁")
+			return ProfileSwitchResult{}, apperr.New(apperr.CodePinRequired, "该工作空间已设 PIN 码保护，请输入 PIN 码解锁")
 		}
 		if err := m.pinGuard.CheckAndVerify(target.ID, pin, target.PinSalt, target.PinHash); err != nil {
 			m.mu.Unlock()

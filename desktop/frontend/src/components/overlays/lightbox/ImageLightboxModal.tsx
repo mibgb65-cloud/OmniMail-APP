@@ -21,12 +21,6 @@ interface ImageLightboxModalProps {
   closing?: boolean;
 }
 
-const HINT_KEYS = {
-  light: "imageLightbox.autoHintLight",
-  dark: "imageLightbox.autoHintDark",
-  checker: "imageLightbox.autoHintChecker",
-} as const;
-
 export function ImageLightboxModal({
   images,
   initialIndex,
@@ -40,7 +34,6 @@ export function ImageLightboxModal({
   const gallery = useLightboxGalleryState(
     images,
     initialIndex,
-    workspace.settings.theme,
     vp.resetViewport,
   );
   const act = useLightboxActions(gallery.current, imgRef);
@@ -72,18 +65,16 @@ export function ImageLightboxModal({
         previous.focus({ preventScroll: true });
     };
   }, []);
-  const { current, pres } = gallery;
+  const { current } = gallery;
   if (!current) return null;
 
-  const autoHint = pres.autoHintKind ? t(HINT_KEYS[pres.autoHintKind]) : null;
   const { x, y, scale, rotation, fitMode } = vp.transform;
   const imgTransform = `translate3d(${x}px, ${y}px, 0) scale(${scale}) rotate(${rotation}deg)`;
   const carrierCls = [
-    "lightbox-media-carrier",
+    "lightbox-canvas-img",
     fitMode && "fit",
     vp.canPan && "pannable",
     vp.dragging && "dragging",
-    pres.matSurface && "lightbox-media-mat",
   ]
     .filter(Boolean)
     .join(" ");
@@ -95,18 +86,13 @@ export function ImageLightboxModal({
       aria-modal="true"
       aria-label={t("imageLightbox.ariaDialog")}
       data-closing={closing ? "true" : "false"}
-      data-canvas-tone={pres.canvasTone}
-      data-pure-dark={pres.pureDark ? "true" : "false"}
       onClick={close}
     >
       <ImageLightboxTopbar
         name={current.name}
-        subtitle={gallery.subtitle}
         indexPill={
           images.length > 1 ? `${gallery.index + 1} / ${images.length}` : null
         }
-        activeSurface={pres.activeChoice}
-        onSelectSurface={gallery.setManualSurface}
         onClose={close}
       />
 
@@ -127,10 +113,14 @@ export function ImageLightboxModal({
               key={`${current.id}-${gallery.retryTick}`}
               className="lightbox-slide-swap"
             >
-              <div
+              <img
+                ref={imgRef}
                 className={carrierCls}
-                data-mat={pres.matSurface ?? undefined}
+                src={gallery.imgSrc}
+                alt={current.name}
+                draggable={false}
                 style={{ transform: imgTransform }}
+                onError={gallery.markCurrentFailed}
                 onClick={(event) => event.stopPropagation()}
                 onDoubleClick={(event) => {
                   event.stopPropagation();
@@ -140,20 +130,7 @@ export function ImageLightboxModal({
                 onPointerMove={vp.handlePointerMove}
                 onPointerUp={vp.handlePointerUp}
                 onPointerCancel={vp.handlePointerUp}
-              >
-                <img
-                  ref={imgRef}
-                  src={gallery.imgSrc}
-                  alt={current.name}
-                  draggable={false}
-                  className="lightbox-canvas-img"
-                  onLoad={gallery.handleImgLoad}
-                  onError={gallery.markCurrentFailed}
-                />
-                {autoHint && fitMode && (
-                  <span className="lightbox-mat-hint">{autoHint}</span>
-                )}
-              </div>
+              />
             </div>
           )}
         </div>
@@ -168,8 +145,6 @@ export function ImageLightboxModal({
       </div>
 
       <ImageLightboxControls
-        images={images}
-        activeIndex={gallery.index}
         zoomPct={vp.zoomPct}
         fitMode={fitMode}
         busyCopy={act.busyCopy}
@@ -180,7 +155,6 @@ export function ImageLightboxModal({
         onRotate={vp.rotateRight}
         onCopy={act.handleCopy}
         onSave={act.handleSave}
-        onSelectIndex={gallery.goTo}
       />
     </div>
   );

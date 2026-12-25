@@ -14,7 +14,10 @@ func TestMixedCaseGroupsUpgradeFilterRenameDeleteAndReopen(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := db.Exec(`ALTER TABLE calendar_events DROP COLUMN completed_at; DROP TABLE contact_groups; DELETE FROM schema_migrations WHERE version IN (24,25,37);`); err != nil {
+	if _, err := db.Exec(`DROP TRIGGER IF EXISTS automation_todo_state;
+ ALTER TABLE calendar_events DROP COLUMN completed_at;
+ DROP TABLE contact_groups;
+ DELETE FROM schema_migrations WHERE version IN (24,25,37,40);`); err != nil {
 		t.Fatal(err)
 	}
 	for _, row := range []struct{ id, email, groups string }{

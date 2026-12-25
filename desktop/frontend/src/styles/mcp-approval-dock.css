@@ -1,56 +1,36 @@
-/* 右下角 Agent 发信审批悬浮卡容器、定位避让与进退场动效 (1599875673:249 / 579) */
+/* 审批面板与进退场，位置和可用高度见 agent-dock-layout.css。 */
 .mcp-approval-dock {
-  position: fixed;
-  right: 20px;
-  --approval-bottom: 16px;
-  bottom: var(--approval-bottom);
-  max-height: calc(100vh - var(--approval-bottom) - 16px);
-  overflow-y: auto;
   z-index: 50;
-  width: 592px;
-  max-width: calc(100vw - 32px);
   display: flex;
   flex-direction: column;
   gap: 10px;
-  padding: 18px;
-  border-radius: var(--radius-lg);
-  background: var(--bg-card);
-  border: 1.5px solid #f59e0b;
-  box-shadow: var(--shadow-modal);
-  animation: mcp-approval-in 240ms cubic-bezier(0.05, 0.7, 0.1, 1) both;
+  padding: 14px;
+  animation: mcp-approval-in var(--dur-emphasis) var(--ease-enter) both;
 }
-[data-theme="dark"] .mcp-approval-dock {
-  border-color: #d97706;
-}
-.mcp-approval-dock[data-offset="compose"] {
-  --approval-bottom: 84px;
-}
-.mcp-approval-dock[data-offset="connect"] {
-  right: 378px;
-}
-.mcp-approval-dock[data-offset="both"] {
-  right: 378px;
-  --approval-bottom: 16px;
-}
-@media (max-width: 1024px) {
-  .mcp-approval-dock[data-offset="connect"],
-  .mcp-approval-dock[data-offset="both"] {
-    right: 20px;
-    --approval-bottom: 240px;
-  }
+.mcp-approval-dock > * {
+  flex: none;
+  min-width: 0;
 }
 .mcp-approval-dock[data-exiting="true"] {
   pointer-events: none;
-  animation: mcp-approval-out 180ms cubic-bezier(0.3, 0, 0.8, 0.15) both;
+  animation: mcp-approval-out 180ms var(--ease-exit) both;
 }
 .mcp-approval-head,
 .mcp-approval-actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
 }
+.mcp-approval-head .row,
+.mcp-approval-actions .row {
+  max-width: 100%;
+  flex-wrap: wrap;
+}
 .mcp-approval-title-group {
+  min-width: 0;
+  overflow-wrap: anywhere;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -58,18 +38,19 @@
   color: var(--text-ink);
 }
 .mcp-approval-pulse {
+  flex: none;
   width: 9px;
   height: 9px;
   border-radius: 50%;
-  background: #d97706;
+  background: var(--status-warning);
 }
 .mcp-approval-client-pill {
   padding: 2px 8px;
   border-radius: var(--radius-pill);
-  background: var(--bg-ai-subtle);
-  color: var(--brand-ai);
-  font-size: 10px;
-  font-weight: 700;
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+  font-size: var(--ui-text-sm);
+  font-weight: 600;
 }
 .mcp-approval-pager {
   display: inline-flex;
@@ -78,9 +59,11 @@
   padding: 2px 6px;
   border-radius: var(--radius-pill);
   background: var(--bg-surface);
-  border: 1px solid var(--border-default);
 }
 .mcp-pager-btn {
+  min-width: 24px;
+  min-height: 24px;
+  justify-content: center;
   display: inline-flex;
   align-items: center;
   background: transparent;
@@ -89,8 +72,8 @@
   cursor: pointer;
 }
 .mcp-pager-count {
-  font-family: var(--font-mono);
-  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  font-size: var(--ui-text-sm);
   color: var(--text-secondary);
 }
 .mcp-approval-timer {
@@ -98,8 +81,8 @@
   border-radius: var(--radius-pill);
   background: var(--status-warning-bg);
   color: var(--status-warning);
-  font-family: var(--font-mono);
-  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  font-size: var(--ui-text-sm);
   font-weight: 700;
 }
 .mcp-approval-timer.is-expired {

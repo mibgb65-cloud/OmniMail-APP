@@ -25,12 +25,13 @@ const (
 )
 
 func (s *Scheduler) deliverGmailSMTP(ctx context.Context, sess *profilemgr.Session, job dueJobRow,
-	ep mailproto.EndpointConfig, env EnvelopeMeta, raw []byte,
+	ep mailproto.EndpointConfig, env EnvelopeMeta, raw mimePayload, progress *sendProgress,
 ) (string, error) {
 	client, resolved, blocked, err := mailproto.ConnectSMTPWithGmailFallback(ctx, ep)
 	if err == nil {
 		defer client.Close()
-		err = submitGmailSMTP(client, env, raw)
+		defer context.AfterFunc(ctx, func() { _ = client.Close() })()
+		err = submitSMTPMessage(client, env.FromEmail, env.EnvelopeRecipients, raw, progress, gmailDeliveryUnconfirmed())
 		if err == nil && resolved.SmtpPort != ep.SmtpPort {
 			_, _ = sess.DB.Exec(`UPDATE accounts SET smtp_port=?, smtp_security=? WHERE id=? AND send_mode=? AND smtp_port=?`,
 				resolved.SmtpPort, resolved.SmtpSecurity, job.accountID, accounts.SendSMTP, ep.SmtpPort)
@@ -41,7 +42,11 @@ func (s *Scheduler) deliverGmailSMTP(ctx context.Context, sess *profilemgr.Sessi
 		return "SMTP", err
 	}
 	// 此时尚未执行 SMTP MAIL FROM，可安全换到 HTTPS；不会对投递阶段的 EOF 进行通道降级。
-	if err := s.deliverGmailAPI(ctx, sess, job.accountID, raw, env.BccAddrs); err != nil {
+	var buf bytes.Buffer
+	if err := raw.copyTo(&buf, nil); err != nil {
+		return "Gmail HTTPS API", apperr.New(apperr.CodeInvalidInput, "无法读取待发送的邮件内容")
+	}
+	if err := s.deliverGmailAPI(ctx, sess, job.accountID, buf.Bytes(), env.BccAddrs); err != nil {
 		return "Gmail HTTPS API", err
 	}
 	_, _ = sess.DB.Exec(`UPDATE accounts SET send_mode=? WHERE id=? AND provider='gmail' AND auth_mode='oauth' AND send_mode=?`,
@@ -49,11 +54,7 @@ func (s *Scheduler) deliverGmailSMTP(ctx context.Context, sess *profilemgr.Sessi
 	return "Gmail HTTPS API", nil
 }
 
-func submitGmailSMTP(client *smtp.Client, env EnvelopeMeta, raw []byte) error {
-	return submitSMTPMessage(client, env.FromEmail, env.EnvelopeRecipients, raw, gmailDeliveryUnconfirmed())
-}
-
-func submitSMTPMessage(client *smtp.Client, from string, recipients []string, raw []byte, unconfirmed error) error {
+func submitSMTPMessage(client *smtp.Client, from string, recipients []string, raw mimePayload, progress *sendProgress, unconfirmed error) error {
 	if err := client.Mail(from, nil); err != nil {
 		return err
 	}
@@ -67,7 +68,7 @@ func submitSMTPMessage(client *smtp.Client, from string, recipients []string, ra
 		return err
 	}
 	// DATA 已开始；失去最终响应时不能让出站队列再由另一通道投递。
-	if _, err := io.Copy(body, bytes.NewReader(raw)); err != nil {
+	if err := progress.writeBody(body, raw); err != nil {
 		return unconfirmed
 	}
 	if err := body.Close(); err != nil {
@@ -81,7 +82,7 @@ func submitSMTPMessage(client *smtp.Client, from string, recipients []string, ra
 }
 
 func gmailDeliveryUnconfirmed() error {
-	return apperr.New(apperr.CodeDeliveryUnconfirmed, "无法确认 Gmail 是否已受理邮件。请先查看 Gmail「已发送」，再决定是否重试。")
+	return apperr.New(apperr.CodeDeliveryUnconfirmed, "无法确认 Gmail 是否已接收邮件，请先查看 Gmail“已发送”，再决定是否重试")
 }
 
 func gmailHTTPClient(ctx context.Context) *http.Client {
@@ -163,7 +164,7 @@ func gmailAPIRequest(ctx context.Context, client *http.Client, method, endpoint,
 	}
 	req, err := http.NewRequestWithContext(ctx, method, endpoint, body)
 	if err != nil {
-		return apperr.New(apperr.CodeInternal, "无法创建 Gmail HTTPS 请求")
+		return apperr.New(apperr.CodeInternal, "无法创建 Gmail 发件请求")
 	}
 	req.Header.Set("Authorization", "Bearer "+token)
 	mime, _ := body.(*sizedGmailMIME)
@@ -177,9 +178,9 @@ func gmailAPIRequest(ctx context.Context, client *http.Client, method, endpoint,
 			return gmailDeliveryUnconfirmed()
 		}
 		if apperr.CodeOf(err) == apperr.CodeProxyUnreachable {
-			return apperr.New(apperr.CodeProxyUnreachable, "代理无法连接 Gmail HTTPS 服务")
+			return apperr.New(apperr.CodeProxyUnreachable, "代理无法连接 Gmail 发件服务")
 		}
-		return apperr.New(apperr.CodeConnFailed, "无法连接 Gmail HTTPS 服务，将按发件箱策略重试")
+		return apperr.New(apperr.CodeConnFailed, "无法连接 Gmail 发件服务，系统将自动重试")
 	}
 	defer resp.Body.Close()
 	_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 16<<10))
@@ -189,10 +190,10 @@ func gmailAPIRequest(ctx context.Context, client *http.Client, method, endpoint,
 	case resp.StatusCode == http.StatusUnauthorized:
 		return apperr.New(errGmailTokenRejected, "Gmail 拒绝当前授权")
 	case resp.StatusCode == http.StatusForbidden:
-		return apperr.New(apperr.CodeAuthExpired, "Gmail API 未授权发信或未启用，请检查 Google OAuth 配置")
+		return apperr.New(apperr.CodeAuthExpired, "Gmail 未授权发件或未启用发件服务，请检查 Google 授权配置")
 	case resp.StatusCode >= 500:
-		return apperr.New(apperr.CodeConnFailed, "Gmail HTTPS 服务暂时不可用，将按发件箱策略重试")
+		return apperr.New(apperr.CodeConnFailed, "Gmail 发件服务暂时不可用，系统将自动重试")
 	default:
-		return apperr.New(apperr.CodeInvalidInput, "Gmail API 拒绝请求，请检查邮件格式、附件大小或服务配额")
+		return apperr.New(apperr.CodeInvalidInput, "Gmail 拒绝了此请求，请检查邮件格式、附件大小或服务额度")
 	}
 }

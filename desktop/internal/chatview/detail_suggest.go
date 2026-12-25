@@ -82,7 +82,7 @@ func detectGroupSuggestion(
 	return &ChatGroupSuggestionDTO{
 		Title:       "发起项目多人讨论",
 		SubjectHint: subjHint,
-		ReasonText:  "常与 " + strings.Join(names, "、") + " 在同主题邮件协作",
+		ReasonText:  "常与 " + strings.Join(names, "、") + " 在同一主题邮件中协作",
 		Members:     members,
 	}
 }

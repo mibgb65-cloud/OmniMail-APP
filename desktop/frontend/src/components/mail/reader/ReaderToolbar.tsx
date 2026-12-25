@@ -38,11 +38,13 @@ export function ReaderToolbar({
   onNavigate: (delta: -1 | 1) => void;
 }) {
   const { lang, t } = useI18n();
-  const reservedToggleWidth = showHtmlThemeToggle
-    ? lang === "en-US"
-      ? 206
-      : 162
-    : 0;
+  // 为正文主题切换器和相邻按钮间距一起预留空间。
+  const reservedToggleWidth =
+    showHtmlThemeToggle && onHtmlThemeModeChange
+      ? lang === "en-US"
+        ? 217
+        : 166
+      : 0;
   const { ref, layout } = useReaderToolbarLayout(reservedToggleWidth);
   const labelBtnRef = useRef<HTMLButtonElement | null>(null);
   const moreBtnRef = useRef<HTMLButtonElement | null>(null);
@@ -80,7 +82,7 @@ export function ReaderToolbar({
           const isOpen = isLabel && labelAnchor !== null;
           return (
             <Button
-              variant="secondary"
+              variant="ghost"
               size="sm"
               key={act.id}
               data-action={act.id}
@@ -92,7 +94,7 @@ export function ReaderToolbar({
               onMouseDown={isLabel ? (e) => e.stopPropagation() : undefined}
               onClick={(e) => act.onSelect(e.currentTarget)}
             >
-              {act.icon && <Icon name={act.icon} size={13} />}
+              {act.icon && <Icon name={act.icon} size={15} />}
               <span>{act.label}</span>
             </Button>
           );
@@ -107,12 +109,13 @@ export function ReaderToolbar({
         {layout.showDelete && (
           <Tooltip label={deleteTip} shortcut="Del">
             <Button
-              variant="iconOutline"
+              variant="icon"
               className="reader-icon-btn"
+              data-action="delete"
               onClick={handleDelete}
               aria-label={t("reader.deleteMailAria")}
             >
-              <Icon name="trash" size={13} />
+              <Icon name="trash" size={15} />
             </Button>
           </Tooltip>
         )}
@@ -132,24 +135,24 @@ export function ReaderToolbar({
         )}
         <Tooltip label={t("reader.prevMailTip")} shortcut="K">
           <Button
-            variant="iconOutline"
+            variant="icon"
             className="reader-icon-btn"
             disabled={currentIndex <= 0}
             onClick={() => onNavigate(-1)}
             aria-label={t("reader.prevMailTip")}
           >
-            <Icon name="chevronLeft" size={13} />
+            <Icon name="chevronLeft" size={15} />
           </Button>
         </Tooltip>
         <Tooltip label={t("reader.nextMailTip")} shortcut="J">
           <Button
-            variant="iconOutline"
+            variant="icon"
             className="reader-icon-btn"
             disabled={currentIndex >= totalCount - 1}
             onClick={() => onNavigate(1)}
             aria-label={t("reader.nextMailTip")}
           >
-            <Icon name="chevronRight" size={13} />
+            <Icon name="chevronRight" size={15} />
           </Button>
         </Tooltip>
       </div>

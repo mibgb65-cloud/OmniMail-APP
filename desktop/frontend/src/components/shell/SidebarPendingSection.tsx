@@ -1,4 +1,3 @@
-import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
 import { useI18n } from "../../i18n";
 import { useApp } from "../../state/AppContext";
@@ -28,6 +27,8 @@ export function SidebarPendingSection({
   const inMail = workspace.screen === "mail";
   const isChatMode = chatView?.viewMode === "chat";
   const canHighlight = inMail && !isChatMode && !activeLabelId && !searchQuery;
+  const outboxActive = canHighlight && activeFolder === "outbox";
+  const scheduledActive = canHighlight && activeFolder === "scheduled";
   const itemClass = compact ? "nav-item nav-item-drawer" : "nav-item";
   const iconSize = compact ? 13 : 14;
   const openFolder = (folder: "outbox" | "scheduled") => {
@@ -41,23 +42,22 @@ export function SidebarPendingSection({
     <div className="nav-section">
       <Button
         variant="plain"
-        className={`${itemClass}${canHighlight && activeFolder === "outbox" ? " active" : ""}`}
+        className={`${itemClass}${outboxActive ? " active" : ""}`}
+        data-nav-current={outboxActive}
+        aria-current={outboxActive ? "page" : undefined}
         onClick={() => openFolder("outbox")}
       >
         <span className="nav-item-main">
           <Icon name="upload" size={iconSize} />
           <span className="nav-item-label">{t("sidebar.outbox")}</span>
         </span>
-        <Badge
-          variant="destructive"
-          style={{ height: 18, padding: "0 6px", fontSize: 11 }}
-        >
-          {outboxCount}
-        </Badge>
+        <span className="nav-count">{outboxCount}</span>
       </Button>
       <Button
         variant="plain"
-        className={`${itemClass}${canHighlight && activeFolder === "scheduled" ? " active" : ""}`}
+        className={`${itemClass}${scheduledActive ? " active" : ""}`}
+        data-nav-current={scheduledActive}
+        aria-current={scheduledActive ? "page" : undefined}
         onClick={() => openFolder("scheduled")}
       >
         <span className="nav-item-main">

@@ -15,6 +15,7 @@ export interface FullSyncState {
   localSynced: number;
   remoteTotal: number;
   remainingMailboxes: number;
+  pendingBodies?: number;
   lastError?: string;
   startedAt?: number;
   updatedAt?: number;

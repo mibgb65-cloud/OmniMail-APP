@@ -8,11 +8,8 @@ import {
   type SetStateAction,
 } from "react";
 import { setCurrentLanguage } from "../i18n";
-import type {
-  AppSettings,
-  ThemeMode,
-  ThemePreference,
-} from "../types/settings";
+import type { AppSettings, ThemeMode } from "../types/settings";
+import { canEditSettings } from "./pendingSettings";
 import { resolveThemeFromPref } from "./storageHelpers";
 import {
   scheduleSettingsPersist,
@@ -29,20 +26,23 @@ export function useWorkspaceThemeSettings(
   settings: AppSettings,
   setSettings: Dispatch<SetStateAction<AppSettings>>,
   profileId: string,
+  locked = false,
 ) {
   const profileIdRef = useRef(profileId);
-  const previousProfileRef = useRef(profileId);
+  const settingsRef = useRef(settings);
   useLayoutEffect(() => {
-    profileIdRef.current = profileId;
-    if (previousProfileRef.current !== profileId) {
-      previousProfileRef.current = profileId;
+    settingsRef.current = settings;
+  }, [settings]);
+  useLayoutEffect(() => {
+    setActiveSettingsProfile(profileId, locked);
+  }, [profileId, locked]);
+  useLayoutEffect(() => {
+    if (profileIdRef.current !== profileId) {
+      profileIdRef.current = profileId;
       cancelThemeTransition();
       syncThemeDocument(settings.theme);
     }
   }, [profileId, settings.theme]);
-  useEffect(() => {
-    setActiveSettingsProfile(profileId);
-  }, [profileId]);
   useLayoutEffect(() => {
     document.documentElement.dataset.radius = settings.cornerRadius ?? "medium";
   }, [settings.cornerRadius]);
@@ -60,30 +60,42 @@ export function useWorkspaceThemeSettings(
     setCurrentLanguage(settings.language, true);
   }, [settings.language]);
 
+  const showTheme = useCallback(
+    (next: ThemeMode) => {
+      runThemeTransition(next, (theme) => {
+        if (profileIdRef.current !== profileId) return;
+        startTransition(() => {
+          setSettings((prev) => {
+            if (profileIdRef.current !== profileId || prev.theme === theme)
+              return prev;
+            return { ...prev, theme };
+          });
+        });
+      });
+    },
+    [profileId, setSettings],
+  );
+
   useEffect(() => {
     if (settings.themePreference !== "system" || !window.matchMedia) return;
     const mq = window.matchMedia("(prefers-color-scheme: dark)");
     const onChange = () => {
-      if (profileIdRef.current !== profileId) return;
-      const next: ThemeMode = mq.matches ? "dark" : "light";
-      runThemeTransition(next, (finalTheme) => {
-        if (profileIdRef.current !== profileId) return;
-        startTransition(() => {
-          setSettings((prev) => {
-            if (profileIdRef.current !== profileId) return prev;
-            return { ...prev, theme: finalTheme };
-          });
-        });
-      });
+      if (
+        profileIdRef.current !== profileId ||
+        settingsRef.current.themePreference !== "system"
+      )
+        return;
+      showTheme(mq.matches ? "dark" : "light");
     };
     mq.addEventListener("change", onChange);
     return () => mq.removeEventListener("change", onChange);
-  }, [profileId, settings.themePreference, setSettings]);
+  }, [profileId, settings.themePreference, showTheme]);
 
   const applySettingsFromBackend = useCallback(
     (patch: Partial<AppSettings>, forProfileId?: string) => {
       const origin = forProfileId ?? profileId;
       if (origin !== profileId || profileIdRef.current !== profileId) return;
+      settingsRef.current = { ...settingsRef.current, ...patch };
       if (patch.language) setCurrentLanguage(patch.language, true);
       setSettings((prev) => {
         if (profileIdRef.current !== profileId) return prev;
@@ -97,43 +109,22 @@ export function useWorkspaceThemeSettings(
     (patch: Partial<AppSettings>, forProfileId?: string) => {
       const origin = forProfileId ?? profileId;
       if (origin !== profileId || profileIdRef.current !== profileId) return;
-      if (patch.language) setCurrentLanguage(patch.language, true);
-      let nextPref: ThemePreference | undefined = patch.themePreference;
-      if (!nextPref && patch.theme) nextPref = patch.theme;
-      const nextResolved: ThemeMode | undefined = nextPref
-        ? resolveThemeFromPref(nextPref)
-        : patch.theme;
-
-      if (nextResolved) {
-        runThemeTransition(nextResolved, (finalTheme) => {
-          if (profileIdRef.current !== profileId) return;
-          const finalPref: ThemePreference =
-            nextPref === "system" ? "system" : finalTheme;
-          const finalPatch: Partial<AppSettings> = {
-            ...patch,
-            themePreference: finalPref,
-            theme: finalTheme,
-          };
-          startTransition(() => {
-            setSettings((prev) => {
-              if (profileIdRef.current !== profileId) return prev;
-              const merged: AppSettings = { ...prev, ...finalPatch };
-              scheduleSettingsPersist(profileId, merged, finalPatch);
-              return merged;
-            });
-          });
-        });
-        return;
-      }
-
-      setSettings((prev) => {
-        if (profileIdRef.current !== profileId) return prev;
-        const merged: AppSettings = { ...prev, ...patch };
-        scheduleSettingsPersist(profileId, merged, patch);
-        return merged;
-      });
+      if (!canEditSettings(profileId)) return;
+      // 选择时就登记偏好。动画可能被切换空间取消，只在结束时同步渲染主题。
+      const { theme, ...changes } = patch;
+      const preference = changes.themePreference ?? theme;
+      if (preference) changes.themePreference = preference;
+      const next = { ...settingsRef.current, ...changes };
+      next.theme = resolveThemeFromPref(next.themePreference);
+      scheduleSettingsPersist(
+        profileId,
+        next,
+        preference ? { ...changes, theme: next.theme } : changes,
+      );
+      applySettingsFromBackend(changes, origin);
+      if (preference) showTheme(next.theme);
     },
-    [profileId, setSettings],
+    [applySettingsFromBackend, profileId, showTheme],
   );
 
   const toggleTheme = useCallback(() => {

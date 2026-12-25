@@ -6,6 +6,7 @@ import type {
   LocalCliEngineId,
 } from "../types/agent";
 import type { AgentEngineId, AppSettings } from "../types/settings";
+import { compareOmniOrder, isOmniProgressOnly } from "./omniOrder";
 
 export function isLocalCliEngine(
   engine: AgentEngineId,
@@ -21,11 +22,17 @@ export function isLocalCliEngine(
 export function resolvePreferredCliEngine(
   s: AppSettings,
   engines: ReadonlyArray<{
-    id: LocalCliEngineId;
+    id: AgentEngineId;
+    preferred?: boolean;
     installed?: boolean;
     authenticated?: boolean;
   }>,
-): LocalCliEngineId {
+): AgentEngineId {
+  if (
+    s.agentActiveEngine === "omni" &&
+    (s.agentEngineChosen || engines.some((e) => e.id === "omni" && e.preferred))
+  )
+    return "omni";
   if (isLocalCliEngine(s.agentActiveEngine)) return s.agentActiveEngine;
   const preferred = s.agentDefaultCliEngine ?? "codex";
   if (!engines.length || preferred !== "codex") return preferred;
@@ -40,8 +47,9 @@ export function resolvePreferredCliEngine(
 
 export function getSelectedEngineModel(
   s: AppSettings,
-  engine: LocalCliEngineId,
+  engine: AgentEngineId,
 ): string {
+  if (engine === "omni") return s.aiModel;
   if (engine === "codex") return (s.agentCodexModel ?? "").trim();
   if (engine === "codebuddy") return (s.agentCodebuddyModel ?? "").trim();
   if (engine === "claude") return (s.agentClaudeModel ?? "").trim();
@@ -64,9 +72,15 @@ export function applyTurnDeltaToTurns(
   const next = turns.map((turn) => {
     if (turn.id !== ev.turnId) return turn;
     found = true;
-    if (turn.status !== "running" && ev.status === "running") return turn;
+    if (ev.progress?.omni) {
+      if (compareOmniOrder(turn.progress?.omni, ev.progress.omni) >= 0)
+        return turn;
+      if (turn.status === "cancelled" && ev.status === "running") return turn;
+    } else if (turn.status !== "running" && ev.status === "running")
+      return turn;
     return {
       ...turn,
+      toolTraces: ev.progress?.omni?.trace ?? turn.toolTraces,
       progress: ev.progress?.requestId
         ? { ...turn.progress, ...ev.progress, canSteer: false }
         : (ev.progress ?? turn.progress),
@@ -81,6 +95,8 @@ export function applyTurnDeltaToTurns(
       errorMessage: ev.errorMessage || turn.errorMessage,
     };
   });
+  // 清除记忆时只更新已加载的历史，旧页的正文留到用户查看时再读。
+  if (!found && isOmniProgressOnly(ev)) return turns;
   if (!found && ev.turnId) {
     next.push({
       id: ev.turnId,
@@ -89,7 +105,7 @@ export function applyTurnDeltaToTurns(
       content: ev.contentSnapshot ?? ev.contentDelta ?? "",
       progress: ev.progress,
       reasoningText: ev.reasoningDelta ?? "",
-      toolTraces: [],
+      toolTraces: ev.progress?.omni?.trace ?? [],
       status: ev.status || "running",
       createdAt: Date.now(),
       durationMs: ev.durationMs,
@@ -107,6 +123,7 @@ export function applyToolTraceToTurns(
   const targetTurnId = ev.turnId || fallbackTurnId;
   if (!targetTurnId) return turns;
   const item: AgentToolTraceItem = {
+    callId: ev.callId,
     toolName: ev.toolName,
     summary: ev.summary,
     status: ev.status,
@@ -117,14 +134,18 @@ export function applyToolTraceToTurns(
   return turns.map((turn) => {
     if (turn.id !== targetTurnId) return turn;
     const traces = [...turn.toolTraces];
-    const runningIdx = traces.findIndex(
-      (t) => t.toolName === item.toolName && t.status === "running",
+    const idx = traces.findIndex((t) =>
+      item.callId
+        ? t.callId === item.callId
+        : !t.callId &&
+          item.status !== "running" &&
+          t.toolName === item.toolName &&
+          t.status === "running",
     );
-    if (runningIdx >= 0 && item.status !== "running") {
-      traces[runningIdx] = item;
-    } else {
-      traces.push(item);
-    }
+    if (idx < 0) traces.push(item);
+    else if (item.status !== "running" || traces[idx].status === "running")
+      traces[idx] = item;
+    else return turn;
     return { ...turn, toolTraces: traces };
   });
 }
@@ -136,12 +157,18 @@ export function mergeSubmittedTurnPair(
   userTurn: AgentTurn,
   assistantTurn: AgentTurn,
 ): { nextTurns: AgentTurn[]; effectiveAssistant: AgentTurn } {
-  const early = turns.find((t) => t.id === assistantTurn.id);
+  const event = turns.find((t) => t.id === assistantTurn.id);
+  const early =
+    compareOmniOrder(event?.progress?.omni, assistantTurn.progress?.omni) < 0
+      ? undefined
+      : event;
   const effectiveAssistant: AgentTurn = early
     ? {
         ...assistantTurn,
-        progress: early.progress,
-        content: early.content || assistantTurn.content,
+        progress: early.progress ?? assistantTurn.progress,
+        content: early.progress?.omni
+          ? early.content
+          : early.content || assistantTurn.content,
         reasoningText: early.reasoningText || assistantTurn.reasoningText,
         toolTraces: early.toolTraces.length
           ? early.toolTraces

@@ -187,7 +187,7 @@ func wrapSubprocessError(err error, stderr *limitedDiagBuf, redactSecret string)
 		}
 	}
 	if errors.Is(err, io.EOF) {
-		return errors.New("本地智能体子进程意外退出，请检查 CLI 登录态或模型可用性")
+		return errors.New("本地智能体意外退出，请检查登录状态或所选模型是否可用")
 	}
 	return err
 }

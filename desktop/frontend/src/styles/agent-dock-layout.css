@@ -1,0 +1,96 @@
+/* 最小化写信已在外壳底部占位。阅读器页脚的问答入口在其上方。 */
+.app-boot-stage {
+  --dock-right: var(--dock-edge);
+  --dock-base: max(var(--dock-floor), var(--workspace-dock-inset));
+  --dock-bottom: var(--dock-base);
+  --dock-height: calc(100dvh - var(--dock-top-safe) - var(--dock-bottom));
+  --dock-width: calc(100vw - var(--dock-right) - 16px);
+  --sync-width: 344px;
+  --stack-limit: min(
+    220px,
+    calc((var(--dock-height) - var(--dock-gap)) * 0.38)
+  );
+}
+.app-boot-stage:has(.ai-slide-layer[data-open="true"]) {
+  --dock-right: calc(var(--ai-slide-width) + 12px + var(--dock-gap));
+}
+.app-boot-stage:has(.workspace-sheet[data-ai-docked="true"]) {
+  /* 停靠后窄阅读器会把缩放条换到问答入口下方。 */
+  --ask-clearance: 100px;
+}
+.app-boot-stage:where(
+  :has(.route-main-stage .mail-question-restore:not([hidden]))
+) {
+  --dock-bottom: calc(var(--dock-base) + var(--ask-clearance, 68px));
+}
+.app-boot-stage > .compose-dock {
+  right: var(--dock-right);
+  max-width: var(--dock-width);
+}
+:is(.connect-sync-dock, .mcp-approval-dock).floating-surface {
+  position: fixed;
+  right: var(--dock-right);
+  bottom: var(--dock-bottom);
+  max-width: var(--dock-width);
+  max-height: var(--dock-height);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 0;
+  box-shadow: var(--shadow-float-soft);
+}
+.connect-sync-dock {
+  width: var(--sync-width);
+}
+.mcp-approval-dock {
+  width: 592px;
+}
+
+/* 双卡默认纵排。退场动画结束、DOM 移除后才归还空间。 */
+.app-boot-stage:has(> .mcp-approval-dock) > .connect-sync-dock {
+  max-height: var(--sync-height, var(--stack-limit));
+}
+.app-boot-stage:has(> .connect-sync-dock) > .mcp-approval-dock {
+  --lift: var(--approval-lift, calc(var(--stack-limit) + var(--dock-gap)));
+  right: calc(var(--dock-right) + var(--approval-shift, 0px));
+  bottom: calc(var(--dock-bottom) + var(--lift));
+  max-height: calc(var(--dock-height) - var(--lift));
+}
+/* 592 + 12 + 344，加两侧留白。AI 打开时按 640px 上限预留。 */
+@media (min-width: 984px) {
+  .app-boot-stage:where(:not(:has(.ai-slide-layer[data-open="true"]))) {
+    --sync-height: var(--dock-height);
+    --approval-lift: 0px;
+    --approval-shift: calc(var(--sync-width) + var(--dock-gap));
+  }
+}
+@media (min-width: 1628px) {
+  .app-boot-stage {
+    --sync-height: var(--dock-height);
+    --approval-lift: 0px;
+    --approval-shift: calc(var(--sync-width) + var(--dock-gap));
+  }
+}
+
+/* 展开问答独占阅读器右下角，浮卡在左侧纵排，给 440px 对话框和边距留位。 */
+.app-boot-stage:has(.route-main-stage .mail-question:not([hidden])) {
+  --dock-bottom: var(--dock-base);
+  --sync-height: var(--stack-limit);
+  --approval-lift: calc(var(--stack-limit) + var(--dock-gap));
+  --dock-width: clamp(240px, calc(100vw - var(--dock-right) - 488px), 392px);
+}
+.app-boot-stage:has(.route-main-stage .mail-question:not([hidden]))
+  > :is(.connect-sync-dock, .mcp-approval-dock) {
+  right: auto;
+  left: 16px;
+}
+/* 抽屉遮住问答时，按实际抽屉宽度收窄。 */
+.app-boot-stage:has(
+  .ai-slide-layer[data-open="true"][data-placement="drawer"]
+) {
+  --dock-width: calc(100vw - var(--dock-right) - 16px);
+  --dock-bottom: var(--dock-base);
+}
+.app-boot-stage:has(> :is(.connect-sync-dock, .mcp-approval-dock))
+  > .agent-companion:not([style]) {
+  inset: var(--dock-top-safe) auto auto 16px;
+}

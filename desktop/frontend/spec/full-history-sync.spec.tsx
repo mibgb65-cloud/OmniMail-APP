@@ -121,9 +121,7 @@ it("FullHistorySyncCard 与浮层面板支持启动、勾选垃圾箱、暂停�
     ),
   );
   try {
-    expect(document.body.textContent).toContain(
-      "部分邮箱会限制 IMAP 的收信时间范围",
-    );
+    expect(document.body.textContent).toContain("部分邮箱默认只同步近期邮件");
     const junkBox = document.querySelector<HTMLElement>(
       ".full-sync-junk-toggle [role='checkbox']",
     );

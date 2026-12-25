@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"omnimail/internal/accounts"
+	"omnimail/internal/apperr"
 	"omnimail/internal/config"
 	"omnimail/internal/mailproto"
 	"omnimail/internal/outbox"
@@ -55,7 +56,7 @@ func (s *AccountService) TestProxyDraft(draft config.AccountProxy) (sysproxy.Pro
 	}
 	resolved, err := accounts.ResolveDraftProxy(sess.DB, sess.Vault, "", &draft)
 	if err != nil {
-		return sysproxy.ProxyTestResult{ErrorCode: "ERR_INVALID_INPUT", Message: err.Error()}, nil
+		return sysproxy.ProxyTestResult{ErrorCode: "ERR_INVALID_INPUT", Message: apperr.MessageOf(err, "代理配置无效，请检查后重试")}, nil
 	}
 	return sysproxy.TestAccountProxyConnectivity(sess.Ctx, resolved), nil
 }

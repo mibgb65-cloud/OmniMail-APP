@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 )
 
 func DirSizeBytes(root string) int64 {
@@ -27,6 +28,18 @@ func DirSizeBytes(root string) int64 {
 func (b *BlobStore) CleanOrphanBlobs(db *sql.DB) (int64, error) {
 	if db == nil {
 		return 0, nil
+	}
+	b.rawWriteMu.Lock()
+	defer b.rawWriteMu.Unlock()
+	// 编辑中的新上传保留一天。替换签名后，旧草稿和本地发件副本仍可引用原图。
+	_, err := db.Exec(`DELETE FROM draft_inline_images AS img
+		WHERE draft_id='' AND id GLOB 'simg-*' AND created_at < ?
+		AND NOT EXISTS (SELECT 1 FROM accounts WHERE instr(signature_html, '/omnimail-cid/' || img.id))
+		AND NOT EXISTS (SELECT 1 FROM drafts WHERE instr(body_html, '/omnimail-cid/' || img.id))
+		AND NOT EXISTS (SELECT 1 FROM messages WHERE id GLOB 'outmsg-*'
+			AND instr(body_html_sanitized, '/omnimail-cid/' || img.id))`, time.Now().Add(-24*time.Hour).UnixMilli())
+	if err != nil {
+		return 0, err
 	}
 	rawRefs := make(map[string]struct{})
 	rows, err := db.Query(`SELECT raw_blob_sha256 FROM messages WHERE raw_blob_sha256 != ''

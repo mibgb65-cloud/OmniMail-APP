@@ -36,7 +36,16 @@ export function useMailMutations(
           if (!unread) rememberRead(mailIds);
           const changed = new Set(mailIds);
           setMails((prev) =>
-            prev.map((m) => (changed.has(m.id) ? { ...m, unread } : m)),
+            prev.map((m) => {
+              if (!changed.has(m.id) || m.unread === unread) return m;
+              if (!m.senderGroup) return { ...m, unread };
+              const count = m.senderGroup.unread + (unread ? 1 : -1);
+              return {
+                ...m,
+                unread,
+                senderGroup: { ...m.senderGroup, unread: count },
+              };
+            }),
           );
           if (isWailsDesktop()) void refreshCounts();
           return true;

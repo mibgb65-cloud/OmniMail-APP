@@ -50,7 +50,7 @@ func CheckCalendarConflict(q calendarDB, accountID string, inv *ParsedMeetingInv
 				}
 				when := calendarTimeText(time.UnixMilli(at).In(loc), time.UnixMilli(at+span).In(loc), inv.IsAllDay)
 				inv.ConflictStatus = "conflict"
-				inv.ConflictHint = fmt.Sprintf("与「%s」(%s) 时间重叠", title, when)
+				inv.ConflictHint = fmt.Sprintf("与“%s”（%s）时间重叠", title, when)
 				return
 			}
 		}

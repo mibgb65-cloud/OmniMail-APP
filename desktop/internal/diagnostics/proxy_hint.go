@@ -15,10 +15,10 @@ import (
 
 func accountProxyHint(p config.AccountProxy) string {
 	if p.IsDedicated() {
-		return "账户专用代理（严格阻断回退）：" + security.RedactSensitive(p.Address)
+		return "邮箱专用代理（失败时不直连）：" + security.RedactSensitive(p.Address)
 	}
 	if p.IsDirect() {
-		return "账户强制直连（绕过全局代理）"
+		return "邮箱强制直连（绕过全局代理）"
 	}
 	return connectionProxyHint()
 }

@@ -50,6 +50,7 @@ export interface DesktopBridgeDeps {
     title: string;
     detail?: string;
   }) => void;
+  dismissSendWindow?: (jobId?: string) => void;
   onTraySyncAll: () => void;
   onOpenNotification: (
     target: NotificationMailIntent,

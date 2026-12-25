@@ -6,41 +6,65 @@ import {
   resolveThemeFromPref,
 } from "../state/storageHelpers";
 
-// 浏览器演示只在本机记录界面偏好与共享开关。桌面端由各工作空间的设置文件管理。
-export function readBrowserAppearance(profile: string): Partial<AppSettings> {
-  const language = readStoredLanguage();
+// 浏览器演示按空间记录本机偏好。桌面端由各工作空间的设置文件管理。
+function readRecord(profile: string): Partial<AppSettings> {
   try {
-    const saved = window.localStorage.getItem(THEME_PREF_STORAGE_KEY);
-    const themePreference =
-      saved === "light" || saved === "dark" ? saved : "system";
-    const key = "omnimail:appearance:" + profile;
-    const stored = JSON.parse(localStorage.getItem(key) ?? "{}") ?? {};
-    return {
-      language,
-      ...sharingPreferences(stored),
-      themePreference,
-      theme: resolveThemeFromPref(themePreference),
-      darkHtmlMode: readStoredDarkHtmlMode(),
-      cornerRadius:
-        stored.cornerRadius === "large" || stored.cornerRadius === "small"
-          ? stored.cornerRadius
-          : "medium",
-      spamTrashPosition:
-        stored.spamTrashPosition === "bottom" ? "bottom" : "archive",
-      threadOrder: stored.threadOrder === "asc" ? "asc" : "desc",
-      mailListStyle: stored.mailListStyle === "divider" ? "divider" : "card",
-      composeDisplayMode:
-        stored.composeDisplayMode === "popup" ? "popup" : "pane",
-      density: stored.density === "compact" ? "compact" : "comfortable",
-    };
+    const raw = localStorage.getItem("omnimail:appearance:" + profile);
+    const data = raw && JSON.parse(raw);
+    return data && typeof data === "object" && !Array.isArray(data) ? data : {};
   } catch {
-    return {
-      language,
-      threadOrder: "desc",
-      composeDisplayMode: "pane",
-      ...sharingPreferences({}),
-    };
+    return {};
   }
+}
+
+export function readBrowserAppearance(
+  profile: string,
+  defaults?: AppSettings,
+): Partial<AppSettings> {
+  const stored = readRecord(profile);
+  let fallbackTheme = defaults?.themePreference ?? "system";
+  if (!defaults) {
+    try {
+      const saved = window.localStorage.getItem(THEME_PREF_STORAGE_KEY);
+      if (saved === "dark" || saved === "light") fallbackTheme = saved;
+    } catch {
+      // 旧版没有独立偏好，受限环境使用系统主题。
+    }
+  }
+  const themePreference =
+    stored.themePreference === "light" ||
+    stored.themePreference === "dark" ||
+    stored.themePreference === "system"
+      ? stored.themePreference
+      : fallbackTheme;
+  return {
+    language:
+      stored.language === "zh-CN" || stored.language === "en-US"
+        ? stored.language
+        : (defaults?.language ?? readStoredLanguage()),
+    ...sharingPreferences(stored),
+    themePreference,
+    theme: resolveThemeFromPref(themePreference),
+    darkHtmlMode:
+      stored.darkHtmlMode === "paper" || stored.darkHtmlMode === "adaptive"
+        ? stored.darkHtmlMode
+        : (defaults?.darkHtmlMode ?? readStoredDarkHtmlMode()),
+    cornerRadius:
+      stored.cornerRadius === "large" || stored.cornerRadius === "small"
+        ? stored.cornerRadius
+        : "medium",
+    spamTrashPosition:
+      stored.spamTrashPosition === "bottom" ? "bottom" : "archive",
+    threadOrder: stored.threadOrder === "asc" ? "asc" : "desc",
+    mailListStyle: stored.mailListStyle === "divider" ? "divider" : "card",
+    composeDisplayMode:
+      stored.composeDisplayMode === "popup" ? "popup" : "pane",
+    density: stored.density === "compact" ? "compact" : "comfortable",
+    undoSendSeconds:
+      stored.undoSendSeconds === 5 || stored.undoSendSeconds === 20
+        ? stored.undoSendSeconds
+        : 10,
+  };
 }
 
 export function saveBrowserAppearance(profile: string, settings: AppSettings) {
@@ -50,6 +74,10 @@ export function saveBrowserAppearance(profile: string, settings: AppSettings) {
       "omnimail:appearance:" + profile,
       JSON.stringify({
         ...sharingPreferences(settings),
+        language: settings.language,
+        themePreference: settings.themePreference,
+        darkHtmlMode: settings.darkHtmlMode ?? "adaptive",
+        undoSendSeconds: settings.undoSendSeconds,
         cornerRadius,
         spamTrashPosition,
         threadOrder: settings.threadOrder,
@@ -65,6 +93,10 @@ export function saveBrowserAppearance(profile: string, settings: AppSettings) {
 
 function sharingPreferences(value: Partial<AppSettings>) {
   return {
+    aiPersonalMemory:
+      typeof value.aiPersonalMemory === "string"
+        ? value.aiPersonalMemory.slice(0, 2000).trim()
+        : "",
     aiIncludeSenderAndAttachments: value.aiIncludeSenderAndAttachments === true,
     aiIncludeSenderName: value.aiIncludeSenderName === true,
     aiIncludeRecipientNames: value.aiIncludeRecipientNames === true,

@@ -168,7 +168,7 @@ func parseClaudeStreamLine(line []byte, contentBuf, reasonBuf *strings.Builder, 
 				effName, _ := unwrapDeferredToolCall(blk.Name, blk.Input)
 				if effName != "" && !strings.EqualFold(effName, "ToolSearch") {
 					cleanName := strings.TrimPrefix(effName, "mcp__omnimail__")
-					tr := ToolTraceItem{ToolName: cleanName, Summary: "工具协同调用", Status: "allowed"}
+					tr := ToolTraceItem{ToolName: cleanName, Summary: "调用工具", Status: "allowed"}
 					outcome.ToolTraces = append(outcome.ToolTraces, tr)
 					if sink != nil && !strings.HasPrefix(effName, "mcp__omnimail__") {
 						sink.OnToolTrace(tr)

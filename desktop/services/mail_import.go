@@ -24,13 +24,13 @@ func RegisterMailImportLifecycleHook(mgr *profilemgr.Manager, s *MailService) {
 
 func (s *MailService) PickMailImportFiles() (mailimport.ScanSummary, error) {
 	if s.app == nil {
-		return mailimport.ScanSummary{}, apperr.New(apperr.CodeInternal, "当前不处于桌面窗口环境")
+		return mailimport.ScanSummary{}, apperr.New(apperr.CodeInternal, "当前无法打开系统文件选择窗口")
 	}
 	dlg := s.app.Dialog.OpenFile().
-		SetTitle("选择要导入的邮件文件（.eml / .mbox / .pst）").
+		SetTitle("选择要导入的邮件文件（.eml/.mbox/.pst）").
 		CanChooseFiles(true).
 		CanChooseDirectories(false).
-		AddFilter("邮件文件 (*.eml;*.mbox;*.mbx;*.pst)", "*.eml;*.mbox;*.mbx;*.pst")
+		AddFilter("邮件文件（*.eml;*.mbox;*.mbx;*.pst）", "*.eml;*.mbox;*.mbx;*.pst")
 	if s.win != nil {
 		dlg.AttachToWindow(s.win)
 	}
@@ -43,10 +43,10 @@ func (s *MailService) PickMailImportFiles() (mailimport.ScanSummary, error) {
 
 func (s *MailService) PickMailImportDirectory() (mailimport.ScanSummary, error) {
 	if s.app == nil {
-		return mailimport.ScanSummary{}, apperr.New(apperr.CodeInternal, "当前不处于桌面窗口环境")
+		return mailimport.ScanSummary{}, apperr.New(apperr.CodeInternal, "当前无法打开系统文件夹选择窗口")
 	}
 	dlg := s.app.Dialog.OpenFile().
-		SetTitle("选择包含 .eml / .mbox / .pst 邮件的文件夹").
+		SetTitle("选择包含 .eml/.mbox/.pst 邮件的文件夹").
 		CanChooseFiles(false).
 		CanChooseDirectories(true)
 	if s.win != nil {
@@ -98,7 +98,7 @@ func (s *MailService) StartMailImport(req mailimport.ImportRequest) (mailimport.
 		return mailimport.JobSnapshot{}, apperr.New(apperr.CodeInvalidInput, "请先选择要导入的邮件文件或文件夹")
 	}
 	if req.UploadPST && (acc.Protocol != "imap" || accounts.IsLocalArchive(acc)) {
-		return mailimport.JobSnapshot{}, apperr.New(apperr.CodeInvalidInput, "请选择 IMAP 邮箱上传 PST")
+		return mailimport.JobSnapshot{}, apperr.New(apperr.CodeInvalidInput, "请选择 IMAP 邮箱账户上传 PST 文件")
 	}
 	return s.importer.Start(sess, acc.Email, req, func(ctx context.Context, account, job string, report func(syncer.PSTProgress)) error {
 		return syncer.UploadPST(ctx, sess, s.tokenMgr, account, job, report)
@@ -132,17 +132,17 @@ func (s *MailService) ExportMailImportFailures() (string, error) {
 		return "", err
 	}
 	if s.importer == nil {
-		return "", apperr.New(apperr.CodeNotFound, "当前没有可导出的失败记录")
+		return "", apperr.New(apperr.CodeNotFound, "当前没有可导出的导入失败记录")
 	}
 	st := s.importer.State()
 	if len(st.Failures) == 0 {
-		return "", apperr.New(apperr.CodeNotFound, "当前没有导入失败记录")
+		return "", apperr.New(apperr.CodeNotFound, "当前没有可导出的导入失败记录")
 	}
 	var sb strings.Builder
-	fmt.Fprintf(&sb, "OmniMail 批量邮件导入失败清单 (%s)\r\n", time.Now().Format("2006-01-02 15:04:05"))
-	fmt.Fprintf(&sb, "总失败数: %d（以下列出前 %d 条）\r\n\r\n", st.FailedCount+st.UploadFailed, len(st.Failures))
+	fmt.Fprintf(&sb, "OmniMail 批量邮件导入失败清单（%s）\r\n", time.Now().Format("2006-01-02 15:04:05"))
+	fmt.Fprintf(&sb, "总失败数：%d（以下列出前 %d 条）\r\n\r\n", st.FailedCount+st.UploadFailed, len(st.Failures))
 	for i, f := range st.Failures {
-		fmt.Fprintf(&sb, "%d. %s\r\n   原因: %s\r\n", i+1, f.Source, f.Reason)
+		fmt.Fprintf(&sb, "%d. %s\r\n   原因：%s\r\n", i+1, f.Source, f.Reason)
 	}
 	fn := fmt.Sprintf("omnimail-import-failures-%s.txt", time.Now().Format("20060102-150405"))
 	target := filepath.Join(sess.ProfileDir, "exports", fn)

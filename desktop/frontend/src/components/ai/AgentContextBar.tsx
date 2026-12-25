@@ -45,12 +45,14 @@ export function AgentContextBar({
           textareaRef.current?.focus();
         }}
       />
-      <AgentMcpTools
-        disabled={composer.sending}
-        input={textareaRef}
-        prompt={promptInput}
-        onChange={composer.setPromptInput}
-      />
+      {agentStore?.activeEngine !== "omni" && (
+        <AgentMcpTools
+          disabled={composer.sending}
+          input={textareaRef}
+          prompt={promptInput}
+          onChange={composer.setPromptInput}
+        />
+      )}
       <AgentKnowledgeBanner />
       {latest && (
         <Tooltip label={t("collab.reopen")}>
@@ -64,16 +66,18 @@ export function AgentContextBar({
           </Button>
         </Tooltip>
       )}
-      <Tooltip label={t("agentCopilot.guardFootnote")}>
-        <span
-          className="agent-composer-guard"
-          tabIndex={0}
-          role="img"
-          aria-label={t("agentCopilot.guardFootnote")}
-        >
-          <Icon name="shield" size={15} />
-        </span>
-      </Tooltip>
+      {agentStore?.activeEngine !== "omni" && (
+        <Tooltip label={t("agentCopilot.guardFootnote")}>
+          <span
+            className="agent-composer-guard"
+            tabIndex={0}
+            role="img"
+            aria-label={t("agentCopilot.guardFootnote")}
+          >
+            <Icon name="shield" size={15} />
+          </span>
+        </Tooltip>
+      )}
     </div>
   );
 }

@@ -32,7 +32,10 @@ export function useMcpCatalog() {
     const request = listMailTools();
     void request.then(
       (result) => {
-        if (active) setMail(result);
+        if (active)
+          setMail(
+            result?.filter((tool) => tool.scope !== "run_automation") ?? null,
+          );
       },
       () => {
         if (active) setMail(null);

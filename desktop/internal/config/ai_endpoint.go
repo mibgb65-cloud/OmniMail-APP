@@ -12,24 +12,42 @@ import (
 
 const OllamaDefaultBaseURL = "http://127.0.0.1:11434/v1"
 
-func AiPresetBaseURL(provider string) string {
-	switch provider {
-	case "openai":
-		return "https://api.openai.com/v1"
-	case "deepseek":
-		return "https://api.deepseek.com/v1"
-	case "claude":
-		return "https://api.anthropic.com/v1"
-	case "gemini":
-		return "https://generativelanguage.googleapis.com/v1beta"
-	default:
-		return ""
+// 官方渠道固定域名，兼容网关按实际地址隔离凭据。
+var aiEndpoints = map[string]struct{ name, officialURL string }{
+	"openai":      {"OpenAI", "https://api.openai.com/v1"},
+	"deepseek":    {"DeepSeek", "https://api.deepseek.com/v1"},
+	"claude":      {"Claude", "https://api.anthropic.com/v1"},
+	"gemini":      {"Gemini", "https://generativelanguage.googleapis.com/v1beta"},
+	"qwen":        {"通义千问", "https://dashscope.aliyuncs.com/compatible-mode/v1"},
+	"kimi":        {"Kimi", "https://api.moonshot.cn/v1"},
+	"zhipu":       {"智谱 GLM", "https://open.bigmodel.cn/api/paas/v4"},
+	"doubao":      {"豆包", "https://ark.cn-beijing.volces.com/api/v3"},
+	"siliconflow": {"硅基流动", "https://api.siliconflow.cn/v1"},
+	"xai":         {"xAI", "https://api.x.ai/v1"},
+	"mistral":     {"Mistral AI", "https://api.mistral.ai/v1"},
+	"openrouter":  {"OpenRouter", "https://openrouter.ai/api/v1"},
+	"ollama":      {"本地 Ollama", ""},
+	"lmstudio":    {"LM Studio", ""},
+	"magpie":      {"Magpie", ""},
+	"ccswitch":    {"CC Switch", ""},
+	"kettu":       {"Kettu", ""},
+	"custom":      {"自定义模型服务", ""},
+}
+
+func AiProviderName(provider string) string {
+	if endpoint, ok := aiEndpoints[strings.ToLower(strings.TrimSpace(provider))]; ok {
+		return endpoint.name
 	}
+	return "AI 模型服务"
+}
+
+func AiPresetBaseURL(provider string) string {
+	return aiEndpoints[provider].officialURL
 }
 
 func ResolveAiEndpoint(provider, baseURL string) (string, string, error) {
 	if len(provider) > 32 {
-		return "", "", apperr.New(apperr.CodeInvalidInput, "不支持该 AI 服务提供方")
+		return "", "", apperr.New(apperr.CodeInvalidInput, "不支持该 AI 服务商")
 	}
 	provider = strings.ToLower(strings.TrimSpace(provider))
 	if provider == "" {
@@ -39,8 +57,8 @@ func ResolveAiEndpoint(provider, baseURL string) (string, string, error) {
 		// 旧配置、表单残留和 IPC 参数都不能覆盖官方域名。
 		return provider, official, nil
 	}
-	if provider != "custom" && provider != "ollama" {
-		return "", "", apperr.New(apperr.CodeInvalidInput, "不支持该 AI 服务提供方")
+	if _, ok := aiEndpoints[provider]; !ok {
+		return "", "", apperr.New(apperr.CodeInvalidInput, "不支持该 AI 服务商")
 	}
 	if len(baseURL) > 2048 {
 		return "", "", invalidAiBaseURL()
@@ -64,7 +82,7 @@ func ResolveAiEndpoint(provider, baseURL string) (string, string, error) {
 }
 
 func invalidAiBaseURL() error {
-	return apperr.New(apperr.CodeInvalidInput, "请输入有效的 HTTP(S) Base URL，不含用户名、密码、查询参数或锚点")
+	return apperr.New(apperr.CodeInvalidInput, "请输入有效的 HTTP 或 HTTPS 服务地址，不含用户名、密码或参数")
 }
 
 func LegacyAiVaultKey(provider string) string {

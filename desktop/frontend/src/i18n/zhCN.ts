@@ -1,8 +1,16 @@
+import { workflow } from "./zh/workflow.ts";
+import { workflowActions } from "./zh/workflowActions.ts";
+import { workflowEvents } from "./zh/workflowEvents.ts";
+import { conditionFields } from "./zh/conditionFields.ts";
+import { conditionUi } from "./zh/conditionUi.ts";
+import { operators } from "./zh/operators.ts";
+import { omni } from "./zh/omni.ts";
 import { folders } from "./zh/folders.ts";
 import { automation } from "./zh/automation.ts";
 import { mailWorkflow } from "./zh/mailWorkflow.ts";
 import { collab } from "./zh/collab.ts";
 import { agentTools } from "./zh/agentTools.ts";
+import { access } from "./zh/access.ts";
 import { codexUi } from "./zh/codexUi.ts";
 import { addAccountPicker } from "./zh/addAccountPicker.ts";
 import { agentCopilot } from "./zh/agentCopilot.ts";
@@ -48,6 +56,12 @@ import { workbuddy, workbuddyErrors } from "./zh/workBuddy.ts";
 import { calendarZH } from "./calendar.ts";
 
 export const zhCN = {
+  workflow,
+  workflowActions,
+  workflowEvents,
+  conditionFields,
+  conditionUi,
+  operators,
   automation,
   mailWorkflow,
   folders,
@@ -84,7 +98,9 @@ export const zhCN = {
     ...aiSensitiveGuard,
   },
   agentCopilot,
+  omni,
   agentTools,
+  access,
   collab,
   codexUi,
   compose: {

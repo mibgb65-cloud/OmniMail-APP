@@ -31,22 +31,30 @@ export function ContactEditModal({
   const [saving, setSaving] = useState(false);
   const [vip, setVip] = useState(existing?.vip ?? false);
   const [note, setNote] = useState(existing?.note ?? "");
+  const canSave =
+    Boolean(name.trim()) &&
+    (email.includes("@") || (!!email && email === existing?.email));
 
   const handleSave = async () => {
     const cleanName = name.trim();
-    if (!cleanName || !email.includes("@")) return;
-    if (saving) return;
+    if (saving || !canSave) return;
     setSaving(true);
     try {
       await workspace.upsertContact({
         id: existing?.id ?? `ct-${Date.now()}`,
-        name: cleanName,
-        email: email.trim(),
+        name: name === existing?.name ? name : cleanName,
+        email: email === existing?.email ? email : email.trim(),
         alternateEmails: existing?.alternateEmails,
         avatarText: cleanName.slice(0, 1),
         avatarTone: existing?.avatarTone ?? "blue",
-        company: company.trim() || t("contacts.defaultNoCompany"),
-        title: roleTitle.trim() || t("contacts.defaultRoleContact"),
+        company:
+          company === existing?.company
+            ? company
+            : company.trim() || t("contacts.defaultNoCompany"),
+        title:
+          roleTitle === existing?.title
+            ? roleTitle
+            : roleTitle.trim() || t("contacts.defaultRoleContact"),
         sourceAccountId:
           existing?.sourceAccountId ?? workspace.accounts[0]?.id ?? "acc-gmail",
         sourceTag:
@@ -60,7 +68,7 @@ export function ContactEditModal({
         mailCount: existing?.mailCount ?? 1,
         lastContactAt: existing?.lastContactAt ?? Date.now(),
         lastContactText: existing?.lastContactText ?? "刚刚",
-        note: note.trim() || undefined,
+        note: note === existing?.note ? note : note.trim() || undefined,
       });
       workspace.setOverlay({ type: "none" });
       toastStore.pushToast({
@@ -97,10 +105,7 @@ export function ContactEditModal({
             >
               {t("common.cancel")}
             </Button>
-            <Button
-              disabled={saving || !name.trim() || !email.includes("@")}
-              onClick={handleSave}
-            >
+            <Button disabled={saving || !canSave} onClick={handleSave}>
               {t("contacts.saveContactBtn")}
             </Button>
           </div>

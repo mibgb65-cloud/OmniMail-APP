@@ -4,17 +4,17 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 5px 9px;
-  border-radius: 9px;
-  background: var(--bg-card);
-  border: 1px solid var(--border-default);
+  padding: 2px 0 8px;
+  border-bottom: 1px solid var(--border-hairline);
   font-size: 12px;
   min-width: 0;
 }
 
 .quick-reply-target-bar.is-invalid {
+  padding: 5px 9px;
+  border-radius: var(--corner-8);
   background: var(--status-warning-bg);
-  border-color: color-mix(in srgb, var(--status-warning) 35%, transparent);
+  border: 0;
 }
 
 .quick-reply-target-summary {
@@ -110,7 +110,7 @@
   height: 26px;
   padding: 0 8px;
   border-radius: 7px;
-  border: 1px solid var(--border-strong);
+  border: 1px solid var(--border-hairline);
   background: var(--bg-surface);
   color: var(--text-ink);
   font-size: 12px;
@@ -118,7 +118,7 @@
 }
 
 .quick-reply-target-input:focus {
-  border-color: var(--brand-accent);
+  border-color: var(--border-selected);
   box-shadow: 0 0 0 2px var(--focus-ring);
 }
 

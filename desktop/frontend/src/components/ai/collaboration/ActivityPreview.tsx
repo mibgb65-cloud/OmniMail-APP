@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { useI18n } from "../../../i18n";
 import { Button } from "../../ui/button";
 import { Icon } from "../../common/Icon";
@@ -49,6 +49,35 @@ function PreviewImage({ step }: { step: CompanionStep }) {
   );
 }
 
+function ReplyPreview({
+  message,
+  running,
+}: {
+  message: string;
+  running: boolean;
+}) {
+  const viewport = useRef<HTMLParagraphElement>(null);
+  const follow = useRef(true);
+  useLayoutEffect(() => {
+    const el = viewport.current;
+    if (!el || !follow.current) return;
+    // 长回复完成后预览由最新片段切回开头。
+    el.scrollTop = running ? el.scrollHeight : 0;
+  }, [message, running]);
+  return (
+    <p
+      className="companion-empty"
+      ref={viewport}
+      tabIndex={0}
+      onScroll={({ currentTarget: el }) => {
+        follow.current = el.scrollHeight - el.scrollTop - el.clientHeight <= 24;
+      }}
+    >
+      {message.replace(/^#{1,6}\s+/gm, "").replace(/\*\*/g, "")}
+    </p>
+  );
+}
+
 export function ActivityPreview({ view, act }: CompanionProps) {
   const { t } = useI18n();
   const steps = view.steps ?? [];
@@ -86,11 +115,11 @@ export function ActivityPreview({ view, act }: CompanionProps) {
           <PreviewImage step={step} />
         </section>
       ) : (
-        <p className="companion-empty">
-          {message
-            ?.replace(/^#{1,6}\s+/gm, "")
-            .replace(/\*\*([^*]+)\*\*/g, "$1")}
-        </p>
+        <ReplyPreview
+          key={view.turnId}
+          message={message ?? ""}
+          running={view.state === "running"}
+        />
       )}
       {step && failed && <p className="companion-error">{message}</p>}
       {(steps.length > 1 || (steps.length > 0 && !view.latestId)) && (

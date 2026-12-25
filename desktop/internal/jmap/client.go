@@ -72,7 +72,7 @@ func (c *Client) endpoint(template string, params map[string]string) (string, er
 	u, err := parseEndpoint(clearURL)
 	if err != nil || strings.ContainsAny(clearURL, "{}") ||
 		(!sameOrigin(c.origin, u) && (c.origin.Scheme != "https" || u.Scheme != "https")) {
-		return "", apperr.New(apperr.CodeConnFailed, "JMAP Session 声明了无效或不安全的服务端点")
+		return "", apperr.New(apperr.CodeConnFailed, "服务器返回了无效或不安全的服务地址")
 	}
 	return clearURL, nil
 }
@@ -134,17 +134,17 @@ func readMethod(res Response, method, id string, dst any) error {
 func methodError(kind string) error {
 	switch kind {
 	case "cannotCalculateChanges":
-		return apperr.New(apperr.CodeJMAPStateExpired, "JMAP 增量游标已失效，需要重新对齐邮件")
+		return apperr.New(apperr.CodeJMAPStateExpired, "同步状态已过期，需要重新同步邮件")
 	case "accountReadOnly", "forbidden":
-		return apperr.New(apperr.CodeInvalidInput, "JMAP 账户或对象不允许此操作")
+		return apperr.New(apperr.CodeInvalidInput, "当前邮箱账号或对象不允许此操作")
 	case "tooLarge", "requestTooLarge", "tooManyObjects":
-		return apperr.New(apperr.CodeInvalidInput, "JMAP 请求超过服务器限制")
+		return apperr.New(apperr.CodeInvalidInput, "请求超过服务器限制")
 	case "unknownMethod", "unknownCapability", "accountNotSupportedByMethod":
-		return apperr.New(apperr.CodeJMAPCapabilityMissing, "服务器不支持此 JMAP 方法")
+		return apperr.New(apperr.CodeJMAPCapabilityMissing, "服务器不支持此功能")
 	case "stateMismatch":
 		return errStateMismatch
 	default:
-		return apperr.New(apperr.CodeConnFailed, "JMAP 方法执行失败")
+		return apperr.New(apperr.CodeConnFailed, "服务器操作失败")
 	}
 }
 

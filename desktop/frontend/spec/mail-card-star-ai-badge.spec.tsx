@@ -104,7 +104,7 @@ it("将 AI 已摘要左置与来源标签归组，不再遮蔽右下角星标或
   expect(leftTags).not.toBeNull();
   expect(leftTags.querySelector(".source-tag")?.textContent).toBe("QQ 邮箱");
   expect(leftTags.querySelector(".mail-summary-badge")?.textContent).toContain(
-    "AI 已摘要",
+    "AI 摘要",
   );
 
   // 2. 右侧元信息区同时展示附件数量胶囊与独立点亮态星标按钮，零互斥遮蔽
@@ -113,7 +113,7 @@ it("将 AI 已摘要左置与来源标签归组，不再遮蔽右下角星标或
   )!;
   expect(rightMeta.querySelector(".mail-summary-badge")).toBeNull();
   expect(rightMeta.querySelector(".mail-meta-pill")?.textContent).toContain(
-    "2 附件",
+    "2 个附件",
   );
   const starBtn = rightMeta.querySelector<HTMLButtonElement>(
     ".mail-card-star-btn",

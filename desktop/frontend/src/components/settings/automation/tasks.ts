@@ -1,3 +1,5 @@
+import { eventName, workflowFor } from "./events";
+import { validateWorkflow } from "./workflow";
 import { t } from "../../../i18n";
 import type {
   Task,
@@ -5,7 +7,14 @@ import type {
 } from "../../../../bindings/omnimail/internal/automation/models";
 export type { Task, Run };
 
-export const schedules = ["daily", "weekdays", "weekly", "once"] as const;
+export const schedules = [
+  "daily",
+  "weekdays",
+  "weekly",
+  "monthly",
+  "interval",
+  "once",
+] as const;
 
 export function newTask(
   template?: "mail" | "brief",
@@ -15,6 +24,7 @@ export function newTask(
   const tomorrow = new Date();
   tomorrow.setDate(tomorrow.getDate() + 1);
   return {
+    workflow: !template ? workflowFor("received") : undefined,
     id: "",
     revision: 0,
     proposedBy: "",
@@ -43,6 +53,16 @@ export function newTask(
 }
 
 export function validateTask(task: Task) {
+  if (task.workflow) {
+    const issue = validateWorkflow(task.workflow);
+    if (issue || task.workflow.event !== "schedule") return issue;
+    if (task.cadence === "interval") {
+      const n = task.workflow.interval ?? 0;
+      return Number.isInteger(n) && n > 0 && n <= 525600
+        ? ""
+        : t("workflow.minCount");
+    }
+  }
   if (task.cadence === "mail") {
     if (!/^[^\s@<>]+@[^\s@<>]+$/.test(task.sender.trim()))
       return t("automation.senderError");
@@ -60,11 +80,34 @@ export function validateTask(task: Task) {
 }
 
 export function taskSummary(task: Task) {
+  if (task.workflow && task.workflow.event !== "schedule")
+    return eventName(task.workflow.event);
+  if (task.cadence === "mail")
+    return [t("automation.whenMail", { sender: task.sender }), task.subject]
+      .filter(Boolean)
+      .join(" · ");
+  return scheduleSummary(task);
+}
+
+export function scheduleSummary(
+  task: Pick<Task, "cadence" | "localTime" | "localDate" | "weekday"> & {
+    workflow?: { interval?: number; monthDay?: number } | null;
+  },
+) {
   switch (task.cadence) {
-    case "mail":
-      return [t("automation.whenMail", { sender: task.sender }), task.subject]
-        .filter(Boolean)
-        .join(" · ");
+    case "interval":
+      return t("workflow.intervalSummary", {
+        count: task.workflow?.interval ?? 60,
+      });
+    case "monthly": {
+      const day = task.workflow?.monthDay ?? 1;
+      return [
+        day < 0
+          ? t(day === -1 ? "workflow.lastDay" : "workflow.lastWeekday")
+          : t("workflow.dayOfMonth", { day }),
+        task.localTime,
+      ].join(" ");
+    }
     case "weekly":
       return [
         t("automation.weekly"),
@@ -88,6 +131,10 @@ export function taskSummary(task: Task) {
 
 export function runState(run: Run) {
   switch (run.reason) {
+    case "semantic":
+      return t("workflow.excluded");
+    case "action":
+      return t("workflow.failedAction");
     case "timeout":
     case "missing":
     case "login":
@@ -97,6 +144,17 @@ export function runState(run: Run) {
       return t("automation.unavailable");
   }
   switch (run.status) {
+    case "waiting_input":
+    case "waiting_permission":
+      return t("omni.waiting");
+    case "delayed":
+      return t("workflow.delayed", {
+        when: new Date(run.due).toLocaleString(),
+      });
+    case "applying":
+    case "skipped":
+    case "cancelled":
+      return t(`workflow.${run.status}`);
     case "queued":
     case "running":
     case "completed":

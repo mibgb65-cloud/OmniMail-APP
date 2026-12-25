@@ -1,7 +1,7 @@
-/* 09 · 添加邮箱 · 2 列服务商卡片、空态与 < 760px 窄屏降级 */
+/* 添加邮箱 · 服务商、空态与企业入口 */
 .aam-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));
   gap: 10px;
 }
 
@@ -9,31 +9,25 @@
   min-height: 61px;
   padding: 10px 13px;
   border-radius: var(--corner-11);
-  background: var(--pcm-card-bg);
-  border: 1px solid var(--pcm-div);
+  background: color-mix(in srgb, var(--pcm-surf) 70%, transparent);
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
   text-align: left;
-  transition:
-    background var(--dur-fast) var(--ease-standard),
-    border-color var(--dur-fast) var(--ease-standard);
+  transition: background var(--dur-fast) var(--ease-standard);
 }
 
-.aam-provider-card.is-custom-balance {
-  background: var(--pcm-surf);
-  border-style: dashed;
+.aam-provider-card:hover {
+  background: var(--control-hover);
 }
-
-.aam-provider-card:hover,
+.aam-provider-card:active {
+  background: var(--control-pressed);
+}
 .aam-provider-card:focus-visible {
-  background: var(--pcm-info-bg);
-  border-color: var(--pcm-info-bd);
-  border-style: solid;
-  outline: none;
+  outline: 2px solid var(--focus-stroke);
+  outline-offset: 2px;
 }
-
 .aam-card-main {
   display: flex;
   align-items: center;
@@ -51,7 +45,7 @@
 
 .aam-card-name {
   font-size: 13.5px;
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.25;
   color: var(--text-ink);
 }
@@ -63,7 +57,22 @@
 }
 
 .aam-card-badge {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--text-secondary);
   flex-shrink: 0;
+}
+
+.aam-provider-card .aam-card-meta {
+  flex: 1;
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 8px;
+}
+
+.aam-provider-card .aam-card-sub {
+  grid-column: 1 / -1;
 }
 
 .aam-empty-state {
@@ -81,7 +90,6 @@
   height: 40px;
   border-radius: var(--corner-11);
   background: var(--pcm-surf);
-  border: 1px solid var(--pcm-div);
   color: var(--text-muted);
   display: inline-flex;
   align-items: center;
@@ -120,7 +128,6 @@
   padding: 10px 14px;
   border-radius: var(--corner-11);
   background: var(--pcm-surf);
-  border: 1px solid var(--pcm-div);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -143,28 +150,13 @@
   flex-shrink: 0;
 }
 
-@media (max-width: 759px) {
-  .aam-layout {
-    grid-template-columns: minmax(0, 1fr);
+@media (max-width: 520px) {
+  .aam-ent-banner-meta,
+  .aam-ent-banner .aam-card-main {
+    flex-basis: 100%;
   }
-  .aam-sidebar {
-    padding: 12px 18px;
-    border-right: 0;
-    border-bottom: 1px solid var(--pcm-div);
-  }
-  .aam-nav-list {
-    flex-direction: row;
+  .aam-ent-banner-actions,
+  .aam-empty-actions {
     flex-wrap: wrap;
-  }
-  .aam-nav-item {
-    width: auto;
-  }
-  .aam-side-divider,
-  .aam-auth-modes,
-  .aam-sidebar-bottom {
-    display: none;
-  }
-  .aam-grid {
-    grid-template-columns: minmax(0, 1fr);
   }
 }

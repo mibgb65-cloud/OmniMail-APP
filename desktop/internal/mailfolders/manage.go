@@ -18,7 +18,7 @@ func Lookup(db Queryer, account, id string) (Folder, error) {
  FROM remote_mailboxes m JOIN imap_folders f ON f.mailbox_id=m.id
  WHERE m.account_id=? AND m.local_folder=? AND f.present=1 AND f.selectable=1`, account, id).Scan(&f.ID, &f.AccountID, &f.Path, &f.Delimiter, &f.Selectable, &f.CanCreate, &f.Present)
 	if errors.Is(err, sql.ErrNoRows) {
-		err = invalid("目录已变动，请刷新后重试")
+		err = invalid("文件夹已变动，请刷新后重试")
 	}
 	return f, err
 }
@@ -44,7 +44,7 @@ func PlanChange(db *sql.DB, f Folder, boxes []mailproto.DiscoveredMailbox, name 
 			continue
 		}
 		if protected(b) {
-			return "", invalid("系统文件夹和只读目录不支持此操作")
+			return "", invalid("系统文件夹和只读文件夹不支持此操作")
 		}
 		if child && remove {
 			return "", invalid("请先处理子文件夹")
@@ -54,7 +54,7 @@ func PlanChange(db *sql.DB, f Folder, boxes []mailproto.DiscoveredMailbox, name 
 		}
 	}
 	if !found {
-		return "", invalid("云端目录已变动，请同步邮箱后重试")
+		return "", invalid("邮箱文件夹已变动，请同步邮箱后重试")
 	}
 	if remove {
 		return "", checkEmpty(db, f)
@@ -75,7 +75,7 @@ func PlanChange(db *sql.DB, f Folder, boxes []mailproto.DiscoveredMailbox, name 
 	var exists bool
 	err = db.QueryRow(`SELECT EXISTS(SELECT 1 FROM remote_mailboxes WHERE account_id=? AND (remote_name=? OR (?<>'' AND instr(remote_name,?)=1)))`, f.AccountID, target, f.Delimiter, target+f.Delimiter).Scan(&exists)
 	if exists {
-		return "", invalid("目标位置已存在同名目录或历史缓存")
+		return "", invalid("目标位置已存在同名文件夹或本地缓存")
 	}
 	return target, err
 }

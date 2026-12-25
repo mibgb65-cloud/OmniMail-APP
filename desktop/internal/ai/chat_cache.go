@@ -13,13 +13,13 @@ import (
 	"omnimail/internal/profilemgr"
 )
 
-func (g *Gateway) ReadMailInsight(ctx context.Context, sess *profilemgr.Session, mailID string) (*AiMailInsight, []AiChatTurn, error) {
+func (g *Gateway) ReadMailInsight(ctx context.Context, sess *profilemgr.Session, mailID string, override bool) (*AiMailInsight, []AiChatTurn, error) {
 	mailID = strings.TrimSpace(mailID)
-	if mailID == "" || len(mailID) > 512 {
-		return nil, nil, apperr.New(apperr.CodeInvalidInput, "邮件 ID 无效")
+	if !validChatMailID(mailID) {
+		return nil, nil, apperr.New(apperr.CodeInvalidInput, "邮件标识无效")
 	}
 	// 缓存只读不外发，无需确认，但不应展示后来被标记为禁读的邮件结果。
-	if _, err := loadGuardedMail(ctx, sess.DB, config.LoadProfileSettings(sess.ProfileDir), mailID, false, false); err != nil {
+	if _, err := loadGuardedMail(ctx, sess.DB, config.LoadProfileSettings(sess.ProfileDir), mailID, false, override); err != nil {
 		return nil, nil, err
 	}
 	return g.GetCachedInsight(ctx, sess.DB, mailID)
@@ -52,49 +52,39 @@ func (g *Gateway) GetCachedInsight(ctx context.Context, db *sql.DB, mailID strin
 }
 
 type storedChatTurn struct {
-	Scope *mailSharingScope `json:"scope,omitempty"`
+	Scope     *mailSharingScope `json:"scope,omitempty"`
+	Highlight *chatPoint        `json:"highlight,omitempty"`
+	Memory    *chatTrace        `json:"memory,omitempty"`
 	AiChatTurn
 	IncludesSubject *bool `json:"includesSubject,omitempty"`
 }
 
-func loadChatHistory(db *sql.DB, mailID string, scope mailSharingScope) ([]AiChatTurn, error) {
-	if !scope.History {
-		return nil, nil
-	}
-	var raw string
-	err := db.QueryRow(`SELECT chat_turns_json FROM ai_insights WHERE message_id = ?`, mailID).Scan(&raw)
-	if errors.Is(err, sql.ErrNoRows) {
-		return nil, nil
-	}
-	if err != nil {
-		return nil, err
-	}
-	var turns []storedChatTurn
-	if err := json.Unmarshal([]byte(raw), &turns); err != nil {
-		return nil, err
-	}
-	var history []AiChatTurn
-	for _, turn := range turns {
-		if turn.matchesScope(scope) {
-			history = append(history, turn.AiChatTurn)
-		}
-	}
-	return history, nil
-}
-
-func appendChatTurnsToDB(ctx context.Context, db *sql.DB, mailID, model, reqID, question, answer string, scope mailSharingScope) error {
+func saveChatExchange(ctx context.Context, db *sql.DB, mailID, model, reqID, question, answer string, scope mailSharingScope, trace *chatTrace) error {
 	now := time.Now()
 	ts := now.Format("15:04")
 	turns := []storedChatTurn{
 		{AiChatTurn: AiChatTurn{ID: reqID + "-user", Role: "user", Content: question, Timestamp: ts}, Scope: &scope},
-		{AiChatTurn: AiChatTurn{ID: reqID + "-assistant", Role: "assistant", Content: answer, Timestamp: ts}, Scope: &scope},
+		{AiChatTurn: AiChatTurn{ID: reqID + "-assistant", Role: "assistant", Content: answer, Timestamp: ts}, Scope: &scope,
+			Highlight: chatHighlight(question, answer), Memory: trace},
 	}
 	raw, err := json.Marshal(turns)
 	if err != nil {
 		return err
 	}
-	// 单条 SQLite 更新原子地追加一整轮问答，并保留最近十轮；不覆盖摘要。
-	_, err = db.ExecContext(ctx, `
+	tx, err := db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	// 归档与首页滚动在同一事务内，任一步失败都保留原始记录。
+	_, err = tx.ExecContext(ctx, `
+		INSERT INTO ai_chat_archive(message_id, turns_json)
+		SELECT message_id, json_array(json_extract(chat_turns_json, '$[0]'), json_extract(chat_turns_json, '$[1]'))
+		FROM ai_insights WHERE message_id = ? AND json_array_length(chat_turns_json) >= 20`, mailID)
+	if err != nil {
+		return err
+	}
+	_, err = tx.ExecContext(ctx, `
 		INSERT INTO ai_insights(message_id, model_name, insight_json, chat_turns_json, updated_at)
 		VALUES (?, ?, '{}', ?, ?)
 		ON CONFLICT(message_id) DO UPDATE SET chat_turns_json = json_insert(
@@ -105,5 +95,8 @@ func appendChatTurnsToDB(ctx context.Context, db *sql.DB, mailID, model, reqID, 
 			'$[#]', json_extract(excluded.chat_turns_json, '$[1]')
 		), updated_at=excluded.updated_at
 	`, mailID, model, string(raw), now.UnixMilli())
-	return err
+	if err != nil {
+		return err
+	}
+	return tx.Commit()
 }

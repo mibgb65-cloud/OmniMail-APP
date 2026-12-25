@@ -1,9 +1,7 @@
 import { SettingDescription } from "./SettingDescription";
-import { useState } from "react";
+import { useTranslationSettings } from "../mail/translation/useTranslationSettings";
 import { useI18n } from "../../i18n";
-import { parseBackendError, profileApi } from "../../services/backendClient";
 import { useApp } from "../../state/AppContext";
-import type { AppSettings } from "../../types/settings";
 import { CustomSelect, type CustomSelectOption } from "../common/CustomSelect";
 import { useTranslation } from "../mail/translation/TranslationContext";
 import {
@@ -14,23 +12,12 @@ import { getTranslationModes } from "../mail/translation/translationTypes";
 import { SwitchRow } from "./SwitchRow";
 import { TranslationEngineFields } from "./translation/TranslationEngineFields";
 
-export type TranslationSettingsPatch = Partial<
-  Pick<
-    AppSettings,
-    | "translationEnabled"
-    | "translationProvider"
-    | "translationEndpoint"
-    | "translationTimeoutSec"
-  >
->;
-
 export function TranslationSettingsTab({ onOpenAi }: { onOpenAi: () => void }) {
   const { workspace } = useApp();
   const { lang, t } = useI18n();
   const { preferences, savePreferences } = useTranslation();
   const { settings } = workspace;
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState("");
+  const { saving, save, error } = useTranslationSettings();
 
   const targetLanguageOptions: CustomSelectOption[] = Object.entries(
     getLanguages(lang),
@@ -56,25 +43,12 @@ export function TranslationSettingsTab({ onOpenAi }: { onOpenAi: () => void }) {
           },
     );
 
-  const save = async (patch: TranslationSettingsPatch) => {
-    const profileId = workspace.activeProfileId;
-    setSaving(true);
-    setError("");
-    try {
-      const next = await profileApi.updateAppSettings(profileId, patch);
-      const persisted: TranslationSettingsPatch = { ...patch };
-      if (patch.translationEndpoint !== undefined)
-        persisted.translationEndpoint = next.translationEndpoint;
-      workspace.applySettingsFromBackend(persisted, profileId);
-    } catch (err) {
-      setError(parseBackendError(err).message || t("settings.transSaveFailed"));
-    } finally {
-      setSaving(false);
-    }
-  };
   return (
     <>
       <div className="settings-card">
+        <h3 className="settings-section-title">
+          {t("settings.transReadingHeading")}
+        </h3>
         <SwitchRow
           heading={t("settings.transEnableTitle")}
           desc={t("settings.transEnableDesc")}
@@ -89,6 +63,7 @@ export function TranslationSettingsTab({ onOpenAi }: { onOpenAi: () => void }) {
             workspace.activeProfileId,
             settings.translationProvider,
             settings.translationEndpoint,
+            settings.translationLibreEndpoint,
             settings.translationTimeoutSec,
           ])}
           settings={settings}
@@ -114,9 +89,9 @@ export function TranslationSettingsTab({ onOpenAi }: { onOpenAi: () => void }) {
           </div>
         </TranslationEngineFields>
         <div className="settings-card">
-          <strong className="settings-section-title">
+          <h3 className="settings-section-title">
             {t("settings.transLayoutBehaviorSection")}
-          </strong>
+          </h3>
           <div className="settings-row">
             <SettingDescription heading={t("settings.transDefaultModeTitle")} />
             <CustomSelect
@@ -134,7 +109,6 @@ export function TranslationSettingsTab({ onOpenAi }: { onOpenAi: () => void }) {
           </div>
           <SwitchRow
             heading={t("settings.transSyncSubjectTitle")}
-            desc={t("settings.transSyncSubjectDesc")}
             checked={preferences.includeSubject}
             onChange={(includeSubject) =>
               savePreferences({ ...preferences, includeSubject })

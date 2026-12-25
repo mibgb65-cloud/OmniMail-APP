@@ -50,7 +50,7 @@ func (s *DesktopStateStore) migrateDataDir(rawTarget string, keepSource bool) (M
 		if afterFn != nil {
 			_ = afterFn()
 		}
-		return MigrationResult{}, errors.New("迁移复制数据文件失败：" + err.Error())
+		return MigrationResult{}, errors.New("迁移复制数据文件失败，请检查目标文件夹权限和可用空间后重试")
 	}
 
 	nextBoot := BootstrapConfig{
@@ -64,7 +64,7 @@ func (s *DesktopStateStore) migrateDataDir(rawTarget string, keepSource bool) (M
 		if afterFn != nil {
 			_ = afterFn()
 		}
-		return MigrationResult{}, errors.New("更新引导配置 bootstrap.json 失败")
+		return MigrationResult{}, errors.New("更新启动配置失败，请检查系统写入权限后重试")
 	}
 	s.mu.Unlock()
 

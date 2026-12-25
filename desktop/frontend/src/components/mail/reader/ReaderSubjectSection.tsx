@@ -35,34 +35,42 @@ export function ReaderSubjectSection({
 
   return (
     <>
+      <h2
+        className="reader-subject"
+        title={translatedSubject ? displaySubject : undefined}
+      >
+        {translationMode === "translated" && translatedSubject
+          ? translatedSubject
+          : displaySubject}
+      </h2>
+      {translationMode === "bilingual" && translatedSubject && (
+        <p className="reader-translated-subject" lang={targetLanguage}>
+          {translatedSubject}
+        </p>
+      )}
       <div className="reader-badges-row">
         <div className="reader-badges-chips">
-          <Badge className="reader-account-pill">
-            <ProviderIcon provider={mail.provider} size={16} />
-            <span>{mail.accountTag}</span>
-          </Badge>
+          {mail.messages.length !== 1 && (
+            <Badge variant="base" className="reader-account-pill">
+              <ProviderIcon provider={mail.provider} size={16} />
+              <span>{mail.accountTag}</span>
+            </Badge>
+          )}
           {mail.meetingInvite && (
             <Badge variant="blue">{t("reader.calendarInvitePill")}</Badge>
           )}
           {labels.map((lbl) => {
             const dispName = localizeText(lbl.name);
             return (
-              <Badge
-                variant="base"
-                key={lbl.id}
-                className="reader-label-chip"
-                style={{
-                  background: `${lbl.color}18`,
-                  color: lbl.color,
-                  border: `1px solid ${lbl.color}38`,
-                }}
-              >
+              <Badge variant="base" key={lbl.id} className="reader-label-chip">
                 <span
                   className="reader-label-chip-dot"
                   style={{ background: lbl.color }}
                   aria-hidden="true"
                 />
-                <span>{dispName}</span>
+                <span className="truncate" title={dispName}>
+                  {dispName}
+                </span>
                 <Button
                   variant="plain"
                   className="reader-label-chip-remove"
@@ -110,7 +118,7 @@ export function ReaderSubjectSection({
               detail: mail.senderName,
             }}
           />
-          {(!mail.meetingInvite || mail.messages.length > 1) && (
+          {mail.messages.length > 1 && (
             <span className="reader-thread-meta">
               {t("reader.threadCountMeta", { count: mail.messages.length })}
             </span>
@@ -126,19 +134,6 @@ export function ReaderSubjectSection({
         />
       )}
 
-      <h2
-        className="reader-subject"
-        title={translatedSubject ? displaySubject : undefined}
-      >
-        {translationMode === "translated" && translatedSubject
-          ? translatedSubject
-          : displaySubject}
-      </h2>
-      {translationMode === "bilingual" && translatedSubject && (
-        <p className="reader-translated-subject" lang={targetLanguage}>
-          {translatedSubject}
-        </p>
-      )}
       {mail.otp && <ReaderOtpBanner mail={mail} />}
     </>
   );

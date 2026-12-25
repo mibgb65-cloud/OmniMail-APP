@@ -159,7 +159,7 @@ test("点击服务商跳转目标模态框与 980×760 零跳动样式门禁", (
     resolveConnectSuiteStageKey({ type: "provider-guide", provider: "qq" }),
     "provider-guide:qq",
   );
-  assert.equal(zhCN.onboarding.pickerCatStandard, "个人与常规");
+  assert.equal(zhCN.onboarding.pickerCatStandard, "常用邮箱");
   assert.equal(zhCN.onboarding.pickerCatEnterprise, "企业邮箱");
   assert.equal(enUS.onboarding.pickerCatEnterprise, "Enterprise Mail");
 

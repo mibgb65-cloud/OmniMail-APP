@@ -55,7 +55,7 @@ func (m *Manager) toolGetWorkspaceContext(gctx *GuardContext, _ json.RawMessage)
 						"sensitiveBlocked": true,
 						"reason":           firstNonEmpty(cls.Reason, "命中验证码或敏感邮件保护规则"),
 					},
-					Summary:    "读取工作区上下文（选中邮件命中敏感守卫已物理隔离）",
+					Summary:    "读取工作空间上下文（选中邮件已按敏感保护规则隔离）",
 					AuditState: AuditBlockedSensitive,
 				}, nil
 			}
@@ -63,7 +63,7 @@ func (m *Manager) toolGetWorkspaceContext(gctx *GuardContext, _ json.RawMessage)
 			res["selectedMailSender"] = firstNonEmpty(senderName, senderEmail)
 		}
 	}
-	return toolOutcome{Data: res, Summary: "读取当前工作区视图上下文 · " + snap.Screen}, nil
+	return toolOutcome{Data: res, Summary: "读取当前工作空间视图 · " + snap.Screen}, nil
 }
 
 func (m *Manager) toolUINavigate(gctx *GuardContext, raw json.RawMessage) (toolOutcome, error) {
@@ -90,7 +90,7 @@ func (m *Manager) toolUINavigate(gctx *GuardContext, raw json.RawMessage) (toolO
 		max int
 	}{{in.Folder, 64}, {in.MailID, 128}, {in.PeerEmail, 256}, {in.CalendarDate, 32}, {in.CalendarView, 16}, {in.SearchQuery, 512}} {
 		if !validInputText(f.v, f.max) {
-			return toolOutcome{}, apperr.New(apperr.CodeInvalidInput, "导航参数超出长度或包含非法字符")
+			return toolOutcome{}, apperr.New(apperr.CodeInvalidInput, "导航参数超出长度或包含无效字符")
 		}
 	}
 	calView := strings.ToLower(strings.TrimSpace(in.CalendarView))
@@ -98,8 +98,8 @@ func (m *Manager) toolUINavigate(gctx *GuardContext, raw json.RawMessage) (toolO
 		return toolOutcome{}, apperr.New(apperr.CodeInvalidInput, "calendarView 仅支持 month | week | agenda")
 	}
 	folder := strings.ToLower(strings.TrimSpace(in.Folder))
-	if !internalAgentRead(gctx) && (folder == "spam" || folder == "trash") {
-		return toolOutcome{Summary: "拒绝导航至垃圾箱/回收站"}, apperr.New(apperr.CodeMcpSensitiveBlocked, "禁止遥控跳转至垃圾邮件箱或回收站")
+	if !allowAllMailFolders(gctx) && (folder == "spam" || folder == "trash") {
+		return toolOutcome{Summary: "拒绝跳转至垃圾邮件箱或回收站"}, apperr.New(apperr.CodeMcpSensitiveBlocked, "禁止跳转至垃圾邮件箱或回收站")
 	}
 	payload := events.AgentUINavigatePayload{
 		ProfileID:    gctx.Session.Meta.ID,
@@ -118,7 +118,7 @@ func (m *Manager) toolUINavigate(gctx *GuardContext, raw json.RawMessage) (toolO
 	}
 	return toolOutcome{
 		Data:    map[string]any{"navigated": true, "route": route, "calendarDate": payload.CalendarDate, "mailId": payload.MailID},
-		Summary: "遥控主界面跳转 · " + route,
+		Summary: "切换主界面视图 · " + route,
 	}, nil
 }
 
@@ -132,10 +132,10 @@ func (m *Manager) toolUIHighlightMessages(gctx *GuardContext, raw json.RawMessag
 	}
 	reason := strings.TrimSpace(in.Reason)
 	if reason == "" || !validInputText(reason, 256) {
-		return toolOutcome{}, apperr.New(apperr.CodeInvalidInput, "请提供 1~256 字符的高亮聚焦原因")
+		return toolOutcome{}, apperr.New(apperr.CodeInvalidInput, "请提供 1 至 256 个字符的高亮原因")
 	}
 	if len(in.MailIDs) == 0 || len(in.MailIDs) > 50 {
-		return toolOutcome{}, apperr.New(apperr.CodeInvalidInput, "mailIds 数量须在 1~50 之间")
+		return toolOutcome{}, apperr.New(apperr.CodeInvalidInput, "mailIds 数量须在 1 至 50 之间")
 	}
 	_, allowedMap, err := resolveReadableAccounts(gctx)
 	if err != nil {
@@ -152,7 +152,7 @@ func (m *Manager) toolUIHighlightMessages(gctx *GuardContext, raw json.RawMessag
 		if gctx.Session.DB.QueryRow(`SELECT account_id, folder FROM messages WHERE id = ?`, id).Scan(&accID, &folder) != nil {
 			continue
 		}
-		if _, ok := allowedMap[accID]; !ok || (!internalAgentRead(gctx) && (folder == "spam" || folder == "trash")) {
+		if _, ok := allowedMap[accID]; !ok || (!allowAllMailFolders(gctx) && (folder == "spam" || folder == "trash")) {
 			continue
 		}
 		seen[id] = true

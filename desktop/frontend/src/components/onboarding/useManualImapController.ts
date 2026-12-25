@@ -143,9 +143,6 @@ export function useManualImapController(
     });
     setForm((p) => ({ ...p, password: "" }));
     workspace.setOverlay({ type: "none" });
-    if (workspace.screen === "onboarding") {
-      workspace.setScreen("mail");
-    }
   };
 
   return {

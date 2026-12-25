@@ -76,7 +76,7 @@ func NormalizeAccountProxy(p AccountProxy) (AccountProxy, error) {
 	case ProxyModeCustom:
 		return normalizeCustomAccountProxy(p)
 	default:
-		return AccountProxy{}, apperr.New(apperr.CodeInvalidInput, "邮箱账户的代理模式无效")
+		return AccountProxy{}, apperr.New(apperr.CodeInvalidInput, "邮箱账号的代理模式无效")
 	}
 }
 
@@ -89,7 +89,7 @@ func normalizeCustomAccountProxy(p AccountProxy) (AccountProxy, error) {
 	if rawAddr == "" || len(rawAddr) > 512 || !utf8.ValidString(rawAddr) ||
 		strings.ContainsAny(rawAddr, `\?#`) ||
 		strings.ContainsFunc(rawAddr, func(r rune) bool { return unicode.IsSpace(r) || unicode.IsControl(r) }) {
-		return invalid("请输入有效的代理主机与端口，不要包含路径或查询参数")
+		return invalid("请输入有效的代理地址与端口，不要包含路径或参数")
 	}
 	if scheme, rest, ok := strings.Cut(rawAddr, "://"); ok {
 		proto = normalizeAccountProxyProto(scheme)
@@ -100,12 +100,12 @@ func normalizeCustomAccountProxy(p AccountProxy) (AccountProxy, error) {
 	}
 	u, err := url.Parse(proto + "://" + rawAddr)
 	if err != nil || u.Path != "" || u.RawQuery != "" || u.Fragment != "" {
-		return invalid("请输入有效的代理主机与端口，不要包含路径或查询参数")
+		return invalid("请输入有效的代理地址与端口，不要包含路径或参数")
 	}
 	host, portText, err := net.SplitHostPort(u.Host)
 	port, portErr := strconv.ParseUint(portText, 10, 16)
 	if err != nil || portErr != nil || port == 0 || !validProxyHost(host) {
-		return invalid("请输入有效的代理主机与端口（例如 127.0.0.1:7890）")
+		return invalid("请输入有效的代理地址与端口（例如 127.0.0.1:7890）")
 	}
 
 	user := strings.TrimSpace(p.Username)

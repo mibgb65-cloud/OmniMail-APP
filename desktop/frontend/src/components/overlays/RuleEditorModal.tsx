@@ -1,5 +1,6 @@
 import { useRuleDraft, type EditorProps } from "../folders/useRuleDraft";
-import { RuleTarget } from "../folders/RuleTarget";
+import { RuleActions } from "../folders/RuleActions";
+import { ConditionTree } from "../conditions/ConditionTree";
 import { CreateFolderModal } from "../folders/CreateFolderModal";
 import { Input } from "../ui/input";
 import { useState } from "react";
@@ -13,7 +14,7 @@ import { useApp } from "../../state/AppContext";
 
 import { Checkbox } from "../common/Checkbox";
 import { RuleAccountSelect } from "../folders/RuleAccountSelect";
-import { CustomSelect } from "../common/CustomSelect";
+
 import { ModalShell } from "../common/ModalShell";
 
 import {
@@ -21,30 +22,20 @@ import {
   RuleFieldRow,
   RulePreviewCard,
 } from "./RuleEditorFooter";
-import {
-  getActionTypeOptions,
-  getConditionFieldOptions,
-} from "./ruleEditorMeta";
 
 export function RuleEditorModal(props: EditorProps) {
   const { workspace, toastStore, mailStore } = useApp();
-  const { lang, t } = useI18n();
+  const { t } = useI18n();
   const { fields, update, existing, draft, valid, warning } =
     useRuleDraft(props);
   const [preview, setPreview] = useState<{
     key: string;
     data: RulePreviewResult;
   }>();
-  const [adding, setAdding] = useState(false);
+  const [adding, setAdding] = useState<number>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const key = JSON.stringify(fields);
-  const valueLabel =
-    fields.conditionField === "sender_email"
-      ? t("folders.address")
-      : fields.conditionField === "sender_domain"
-        ? t("folders.domainValue")
-        : t("overlays.ruleCondValLabel");
   const close = () =>
     workspace.setOverlay(
       props.seed ? { type: "none" } : { type: "settings", tab: "rules" },
@@ -53,7 +44,7 @@ export function RuleEditorModal(props: EditorProps) {
     setError("");
     update(patch);
   };
-  async function submit(kind: "save" | "delete" | "preview") {
+  async function submit(kind: "save" | "delete" | "preview" | "link") {
     if (busy) return;
     setError("");
     setBusy(true);
@@ -74,6 +65,14 @@ export function RuleEditorModal(props: EditorProps) {
           tone: "success",
           title: t("folders.saved", { name: draft.name }),
         });
+        if (kind === "link") {
+          workspace.setOverlay({
+            type: "settings",
+            tab: "automation",
+            automationSeed: { ruleId: saved.id },
+          });
+          return;
+        }
       }
       close();
     } catch (e) {
@@ -82,14 +81,18 @@ export function RuleEditorModal(props: EditorProps) {
       setBusy(false);
     }
   }
-  if (adding)
+  if (adding !== undefined)
     return (
       <CreateFolderModal
         accountId={fields.accountScope}
-        onCancel={() => setAdding(false)}
+        onCancel={() => setAdding(undefined)}
         onCreated={(folder) => {
-          change({ actionTarget: folder.id });
-          setAdding(false);
+          change({
+            actions: fields.actions.map((item, i) =>
+              i === adding ? { ...item, target: folder.id } : item,
+            ),
+          });
+          setAdding(undefined);
         }}
       />
     );
@@ -104,9 +107,11 @@ export function RuleEditorModal(props: EditorProps) {
             : t("overlays.ruleNewHeading")
       }
       subtitle={
-        fields.actionType === "move" ? t("folders.ruleHint") : undefined
+        fields.actions.some((a) => a.type === "move")
+          ? t("folders.ruleHint")
+          : undefined
       }
-      maxWidth={560}
+      maxWidth={760}
       onClose={() => {
         if (!busy) close();
       }}
@@ -120,6 +125,7 @@ export function RuleEditorModal(props: EditorProps) {
           onPreview={() => void submit("preview")}
           onCancel={close}
           onSave={() => void submit("save")}
+          onLink={draft.enabled ? () => void submit("link") : undefined}
         />
       }
     >
@@ -135,49 +141,21 @@ export function RuleEditorModal(props: EditorProps) {
         value={fields.accountScope}
         onChange={(accountScope) => change({ accountScope })}
       />
-      <div className="filing-controls">
-        <RuleFieldRow label={t("folders.scope")}>
-          <CustomSelect
-            fullWidth
-            value={fields.conditionField}
-            options={getConditionFieldOptions(lang)}
-            ariaLabel={t("overlays.ruleCondFieldAria")}
-            onChange={(conditionField) => change({ conditionField })}
-          />
-        </RuleFieldRow>
-        <RuleFieldRow label={valueLabel}>
-          <Input
-            aria-label={valueLabel}
-            value={fields.conditionValue}
-            onChange={(e) => change({ conditionValue: e.target.value })}
-            placeholder={
-              fields.conditionField === "sender_email"
-                ? "name@example.com"
-                : fields.conditionField === "sender_domain"
-                  ? "example.com"
-                  : t("overlays.ruleCondValPlaceholder")
-            }
-          />
-        </RuleFieldRow>
-      </div>
-      <div className="filing-controls">
-        <RuleFieldRow label={t("folders.action")}>
-          <CustomSelect
-            fullWidth
-            value={fields.actionType}
-            options={getActionTypeOptions(lang)}
-            ariaLabel={t("overlays.ruleActionAria")}
-            onChange={(actionType) => change({ actionType })}
-          />
-        </RuleFieldRow>
-        <RuleTarget
-          action={fields.actionType}
-          accountId={fields.accountScope}
-          value={fields.actionTarget}
-          onChange={(actionTarget) => change({ actionTarget })}
-          onCreate={() => setAdding(true)}
-        />
-      </div>
+      <ConditionTree
+        title={t("workflow.filters")}
+        scope="inbox"
+        nodes={fields.conditions}
+        mode={fields.matchMode}
+        exclude={fields.exclude}
+        onExclude={(exclude) => change({ exclude })}
+        onChange={(conditions, matchMode) => change({ conditions, matchMode })}
+      />
+      <RuleActions
+        actions={fields.actions}
+        accountId={fields.accountScope}
+        onChange={(actions) => change({ actions })}
+        create={setAdding}
+      />
       <Checkbox
         checked={fields.stopMatching}
         onChange={(stopMatching) => change({ stopMatching })}

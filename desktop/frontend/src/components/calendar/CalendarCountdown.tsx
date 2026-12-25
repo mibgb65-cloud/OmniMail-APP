@@ -43,7 +43,7 @@ export function CalendarCountdown() {
     <Button
       variant="plain"
       title={label}
-      className="pill pill-accent cal-countdown"
+      className="cal-countdown"
       onClick={() => {
         focusCalendarEvent(
           workspace.activeProfileId,

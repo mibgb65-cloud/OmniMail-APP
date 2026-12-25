@@ -71,17 +71,17 @@ func (v *Vault) loadFromDisk() error {
 		return err
 	}
 	if len(raw) < vaultHeaderLen || string(raw[:4]) != vaultMagic {
-		return errors.New("凭据盒文件头校验失败")
+		return errors.New("本地加密凭据文件校验失败")
 	}
 	ver := binary.BigEndian.Uint16(raw[4:6])
 	if ver != vaultVersion {
-		return errors.New("不支持的凭据盒版本")
+		return errors.New("不支持的本地加密凭据版本")
 	}
 	fileEntropy := raw[6:vaultHeaderLen]
 	cipherData := raw[vaultHeaderLen:]
 	plain, err := unprotectBytes(cipherData, bindProfileEntropy(fileEntropy, v.profileID))
 	if err != nil {
-		return errors.New("解密本地凭据盒失败，可能属于其他系统账户或已损坏")
+		return errors.New("无法解密本地加密凭据，可能属于其他系统账号或文件已损坏")
 	}
 	defer func() {
 		for i := range plain {
@@ -90,7 +90,7 @@ func (v *Vault) loadFromDisk() error {
 	}()
 	var payload VaultPayload
 	if err := json.Unmarshal(plain, &payload); err != nil {
-		return errors.New("凭据盒内容解析失败")
+		return errors.New("本地加密凭据读取失败")
 	}
 	if payload.Entries != nil {
 		v.entries = payload.Entries

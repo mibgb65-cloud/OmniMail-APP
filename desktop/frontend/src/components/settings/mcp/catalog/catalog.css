@@ -1,0 +1,165 @@
+.access-directory,
+.access-list,
+.access-group,
+.access-endpoints,
+.access-disclosure {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: var(--ui-text-sm);
+  line-height: 1.55;
+}
+.access-heading,
+.access-group-header,
+.access-grant-scope {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+}
+.access-grant-scope {
+  justify-content: flex-start;
+  color: var(--text-secondary);
+}
+.access-totals {
+  font-size: var(--ui-text-sm);
+  color: var(--brand-accent);
+  font-weight: 600;
+}
+.access-note {
+  color: var(--text-secondary);
+  font-size: var(--ui-text-sm);
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.access-note > div {
+  margin-top: 5px;
+}
+.access-policies {
+  display: grid;
+  gap: 12px;
+  color: var(--text-ink);
+}
+.access-policies p {
+  color: var(--text-secondary);
+  margin: 2px 0 0;
+}
+.access-search-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 18px;
+  margin-bottom: 12px;
+}
+.access-filter {
+  position: relative;
+  min-width: 0;
+  flex: 1 1 225px;
+}
+.access-directory .access-group {
+  padding-block: 12px;
+}
+.access-directory .access-endpoints {
+  padding-inline-start: var(--settings-indent);
+}
+.access-filter .input {
+  width: 100%;
+}
+.access-group {
+  padding: 12px 0;
+  border-top: 1px solid var(--border-hairline);
+}
+.access-group:last-child {
+  padding-bottom: 0;
+}
+.access-group-header {
+  margin-bottom: 6px;
+  color: var(--text-ink);
+  font-size: var(--ui-text-md);
+}
+.access-group-header code,
+.access-endpoint code {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  line-height: 1.55;
+  white-space: normal;
+}
+.access-group-header code {
+  color: var(--text-secondary);
+}
+.access-endpoints {
+  display: grid;
+  gap: 7px;
+  container-type: inline-size;
+}
+.access-endpoint {
+  display: grid;
+  grid-template-columns: minmax(0, 39%) minmax(0, 1fr);
+  align-items: baseline;
+  gap: 2px 12px;
+  color: var(--text-body);
+}
+.access-endpoint code {
+  color: var(--brand-accent);
+}
+.access-endpoint .access-condition {
+  margin-inline-start: 8px;
+}
+.access-condition {
+  color: var(--text-secondary);
+  font-size: var(--ui-text-sm);
+}
+.access-condition.is-missing {
+  color: var(--status-warning);
+}
+.access-disclosure summary {
+  width: fit-content;
+  cursor: pointer;
+  color: var(--brand-accent);
+  font-size: var(--ui-text-sm);
+}
+.access-disclosure[open] summary {
+  margin-bottom: 9px;
+}
+.access-disclosure[open] > .access-note,
+.access-grant-scope {
+  margin-bottom: 10px;
+}
+.access-grant,
+.quick-scopes .access-disclosure {
+  flex-basis: 100%;
+  width: 100%;
+  grid-column: 1 / -1;
+}
+.access-grant {
+  margin-top: -5px;
+}
+.quick-scopes .access-disclosure {
+  margin-top: 6px;
+}
+.mcp-perm-item .access-disclosure {
+  margin-top: 3px;
+}
+.mcp-perm-item .access-disclosure[open] {
+  margin-top: 6px;
+}
+.mcp-perm-item .access-endpoints {
+  padding: 8px 10px;
+  border-radius: var(--corner-7);
+  background: var(--bg-subtle);
+}
+.mcp-perm-item .access-disclosure summary {
+  font-size: 11.5px;
+}
+.mcp-key-section-head .access-totals {
+  max-width: 45%;
+  text-align: end;
+}
+.mcp-client-name {
+  overflow-wrap: anywhere;
+}
+@container (max-width: 420px) {
+  .access-endpoint {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

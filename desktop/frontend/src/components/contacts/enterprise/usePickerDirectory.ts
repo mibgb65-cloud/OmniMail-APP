@@ -1,9 +1,10 @@
 import { useMemo, useState } from "react";
 import { useI18n } from "../../../i18n";
 import { useApp } from "../../../state/AppContext";
-import { useContactGroups } from "../contactViews";
+import { sameGroup, useContactGroups } from "../contactViews";
 import {
   departmentTree,
+  hasDepartment,
   matchingMembers,
   type Department,
 } from "./departments";
@@ -47,14 +48,18 @@ export function usePickerDirectory(account: string, compose: boolean) {
     }
     return nodes;
   }, [company, enterprise, groups, localizeGroup]);
-  const current =
-    byGroup && !tree.has(path)
-      ? (groups.find((g) => g.count)?.name ?? groups[0]?.name ?? "")
-      : path;
+  const current = byGroup
+    ? (groups.find((g) => sameGroup(g.name, path))?.name ??
+      groups.find((g) => g.count)?.name ??
+      groups[0]?.name ??
+      "")
+    : company && path && hasDepartment(tree, path)
+      ? path
+      : "";
   const filtered = useMemo(() => {
     if (company) return matchingMembers(enterprise, current, query);
     const rows = byGroup
-      ? local.filter((p) => p.groups.includes(current))
+      ? local.filter((p) => p.groups.some((name) => sameGroup(name, current)))
       : local;
     return matchingMembers(rows, "", query);
   }, [company, byGroup, enterprise, local, current, query]);
@@ -72,10 +77,7 @@ export function usePickerDirectory(account: string, compose: boolean) {
     if (byGroup && !tree.size) return t("contacts.noGroups");
     if (byGroup && !tree.get(current)?.count) return t("contacts.noMembers");
     if (company && !enterprise.length) {
-      if (remote.busy) return "";
-      return remote.disabled
-        ? t("enterprise.disabledEmpty")
-        : t("enterprise.empty");
+      return remote.busy || remote.error ? "" : t("enterprise.emptyDirectory");
     }
     if (!company && !local.length) return t("enterprise.emptyLocal");
     return t("contacts.noMatches");

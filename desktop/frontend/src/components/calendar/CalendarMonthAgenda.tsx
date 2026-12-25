@@ -1,3 +1,7 @@
+import {
+  calendarEventProps,
+  type CalendarSourceLookup,
+} from "./calendarSources";
 import { Button } from "../ui/button";
 import { useI18n } from "../../i18n";
 import { FadeScroll } from "../common/scroll-fade/FadeScroll";
@@ -16,7 +20,7 @@ export function CalendarMonthAgenda({
   selectedDay,
   events,
   selected,
-  sourceLabel,
+  sourceFor,
   onPick,
   onPickDay,
   onCreateSlot,
@@ -26,7 +30,7 @@ export function CalendarMonthAgenda({
   selectedDay: Date;
   events: CalendarEvent[];
   selected?: string;
-  sourceLabel?: (ev: CalendarEvent) => string;
+  sourceFor?: CalendarSourceLookup;
   onPick: (event: CalendarEvent) => void;
   onPickDay?: (day: Date) => void;
   onCreateSlot?: (day: Date, hour: number) => void;
@@ -42,7 +46,7 @@ export function CalendarMonthAgenda({
         days={days}
         events={events}
         selected={selected}
-        sourceLabel={sourceLabel}
+        sourceFor={sourceFor}
         onPick={onPick}
       />
     );
@@ -57,7 +61,7 @@ export function CalendarMonthAgenda({
       </div>
       <FadeScroll
         className="cal-month-scroll"
-        surface="--cal-grid-canvas"
+        surface="--bg-sheet"
         label={t("calendar.month")}
       >
         <div className="cal-month">
@@ -100,7 +104,7 @@ export function CalendarMonthAgenda({
                       key={eventKey(ev)}
                       className="cal-item cal-month-chip"
                       data-done={Boolean(ev.completedAtMs)}
-                      title={ev.title}
+                      {...calendarEventProps(ev, sourceFor?.(ev))}
                       data-status={eventStatus(ev)}
                       aria-pressed={selected === eventKey(ev)}
                       onClick={() => onPick(ev)}

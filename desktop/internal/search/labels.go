@@ -49,7 +49,7 @@ func ListLabels(db *sql.DB) ([]MailLabelDTO, error) {
 func SaveLabel(db *sql.DB, in MailLabelDTO) (MailLabelDTO, error) {
 	name := strings.TrimSpace(in.Name)
 	if name == "" || len([]rune(name)) > 30 {
-		return MailLabelDTO{}, apperr.New(apperr.CodeInvalidInput, "标签名称长度须为 1~30 字符")
+		return MailLabelDTO{}, apperr.New(apperr.CodeInvalidInput, "标签名称长度须为 1 至 30 个字符")
 	}
 	color := strings.TrimSpace(in.Color)
 	if color == "" {
@@ -77,15 +77,27 @@ func ApplyLabels(db *sql.DB, mailIDs, addIDs, removeIDs []string) error {
 	if err != nil {
 		return err
 	}
-	for _, mid := range mailIDs {
-		for _, rid := range removeIDs {
-			_, _ = tx.Exec(`DELETE FROM message_labels WHERE message_id=? AND label_id=?`, mid, rid)
-		}
-		for _, aid := range addIDs {
-			_, _ = tx.Exec(`INSERT OR IGNORE INTO message_labels(message_id, label_id) VALUES (?, ?)`, mid, aid)
-		}
+	defer tx.Rollback()
+	if err = ApplyLabelsTx(tx, mailIDs, addIDs, removeIDs); err != nil {
+		return err
 	}
 	return tx.Commit()
+}
+
+func ApplyLabelsTx(tx *sql.Tx, mailIDs, addIDs, removeIDs []string) error {
+	for _, mid := range mailIDs {
+		for _, rid := range removeIDs {
+			if _, err := tx.Exec(`DELETE FROM message_labels WHERE message_id=? AND label_id=?`, mid, rid); err != nil {
+				return err
+			}
+		}
+		for _, aid := range addIDs {
+			if _, err := tx.Exec(`INSERT OR IGNORE INTO message_labels(message_id, label_id) VALUES (?, ?)`, mid, aid); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
 }
 
 func pickAvatarChar(name, email string) string {

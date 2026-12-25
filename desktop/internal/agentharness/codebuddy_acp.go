@@ -111,7 +111,7 @@ func runCodeBuddyACPLogin(ctx context.Context, bin, cwd string, env []string, pr
 		err = attemptCodeBuddyACPLogin(ctx, bin, cwd, env, profileDir, authMode, endpoint, openURL)
 	}
 	if errors.Is(err, errAuthURLTimeout) {
-		return errors.New("获取 WorkBuddy 登录链接超时，请检查网络连接、系统代理端口是否正常或企业专属域名是否可达")
+		return errors.New("获取 WorkBuddy 登录链接超时，请检查网络、代理设置或企业专属域名")
 	}
 	return err
 }

@@ -9,11 +9,14 @@ import type { AgentModelOption, AgentSkillMeta } from "../../types/agent";
 import { Icon } from "../common/Icon";
 import { FadeTextarea } from "../common/scroll-fade/FadeTextarea";
 import { AgentModelPicker } from "./AgentModelPicker";
+import { OmniApprovalPicker } from "./omni/OmniApprovalPicker";
 import { AgentContextBar } from "./AgentContextBar";
 
 import { CustomSelect } from "../common/CustomSelect";
 import type { useComposer } from "./codex/useComposer";
 import { useApp } from "../../state/AppContext";
+
+import { localizedEffort } from "./codex/effort";
 
 export function AgentComposerBox({
   skills,
@@ -41,12 +44,6 @@ export function AgentComposerBox({
     setPromptInput: onChangePrompt,
   } = composer;
   const onClearSkill = () => composer.setSelectedSkillId(undefined);
-  const effortLabel = (id: string) => {
-    const known = (
-      ["none", "minimal", "low", "medium", "high", "xhigh", "ultra"] as const
-    ).find((x) => x === id);
-    return known ? t(`codexUi.${known}`) : id;
-  };
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
 
   const picker = useReferencePicker(textareaRef, promptInput, onChangePrompt);
@@ -57,7 +54,15 @@ export function AgentComposerBox({
     el.style.height = `${Math.min(96, Math.max(36, el.scrollHeight))}px`;
   }, [promptInput]);
 
-  const canSend = Boolean(promptInput.trim() || selectedSkillId);
+  const canSend =
+    !composer.paused && Boolean(promptInput.trim() || selectedSkillId);
+  const hint = t(
+    composer.paused
+      ? "omni.wait"
+      : composer.canSteer
+        ? "codexUi.steerHint"
+        : "codexUi.compose",
+  );
 
   return (
     <div className="ai-input-footer agent-input-footer">
@@ -69,7 +74,7 @@ export function AgentComposerBox({
         textareaRef={textareaRef}
       />
       <div className="ai-composer agent-composer-box">
-        <ReferencePicker picker={picker} />
+        <ReferencePicker picker={picker} composer={composer} />
         <SelectedSkill
           selectedSkillId={selectedSkillId}
           onClearSkill={onClearSkill}
@@ -82,13 +87,9 @@ export function AgentComposerBox({
           surface="--bg-card"
           frameClassName="agent-composer-textarea-frame"
           className="agent-composer-textarea"
-          aria-label={t(
-            composer.canSteer ? "codexUi.steerHint" : "codexUi.compose",
-          )}
+          aria-label={hint}
           readOnly={composer.sending}
-          placeholder={t(
-            composer.canSteer ? "codexUi.steerHint" : "codexUi.compose",
-          )}
+          placeholder={hint}
           aria-controls={picker.open ? picker.listId : undefined}
           aria-activedescendant={
             picker.open && picker.options.items.length
@@ -115,14 +116,22 @@ export function AgentComposerBox({
 
         <div className="agent-composer-bar" data-running={isRunning}>
           <div className="agent-composer-left">
-            <AgentModelPicker
-              compact
-              disabled={isRunning || composer.sending}
-              value={selectedModel}
-              defaultModel={defaultModel}
-              models={models}
-              onChange={onChangeModel}
-            />
+            {agentStore?.activeEngine === "omni" ? (
+              <OmniApprovalPicker
+                key={agentStore.activeSessionId}
+                model={selectedModel}
+                disabled={composer.sending}
+              />
+            ) : (
+              <AgentModelPicker
+                compact
+                disabled={isRunning || composer.sending}
+                value={selectedModel}
+                defaultModel={defaultModel}
+                models={models}
+                onChange={onChangeModel}
+              />
+            )}
             {composer.efforts.length > 0 && !isRunning && (
               <CustomSelect
                 compact
@@ -133,7 +142,7 @@ export function AgentComposerBox({
                   { value: "", label: t("codexUi.auto") },
                   ...composer.efforts.map((id) => ({
                     value: id,
-                    label: effortLabel(id),
+                    label: localizedEffort(id, t),
                   })),
                 ]}
                 onChange={composer.setChoice}

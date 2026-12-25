@@ -80,7 +80,11 @@ func (s *DesktopStateStore) defaultDataDir() string {
 	if strings.TrimSpace(base) == "" {
 		base = os.TempDir()
 	}
-	return filepath.Join(base, "OmniMail", "Data")
+	dir := filepath.Join(base, "OmniMail", "Data")
+	if s.installDir != "" && sameOrSubPath(s.installDir, dir) {
+		return filepath.Join(base, "OmniMailData")
+	}
+	return dir
 }
 
 func (s *DesktopStateStore) webviewUserDataDir() string {
@@ -100,7 +104,6 @@ func (s *DesktopStateStore) readBootstrap() BootstrapConfig {
 func (s *DesktopStateStore) readBootstrapUnlocked() BootstrapConfig {
 	fallback := BootstrapConfig{
 		DataDir:         s.defaultDataDir(),
-		Initialized:     false,
 		ActiveProfileID: "personal",
 		LaunchBehavior:  "last-profile",
 	}
@@ -155,7 +158,9 @@ func (s *DesktopStateStore) writeBootstrapUnlocked(cfg BootstrapConfig) error {
 	if err := os.Rename(tmpPath, bootPath); err != nil {
 		return err
 	}
-	syncDataDirRegistryHint(cfg.DataDir)
+	if userRoot, err := os.UserConfigDir(); err == nil && s.configRoot == userRoot {
+		syncDataDirRegistryHint(cfg.DataDir)
+	}
 	return nil
 }
 

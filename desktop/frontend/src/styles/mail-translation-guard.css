@@ -11,7 +11,11 @@
 
 [data-theme="dark"] {
   --tr-guard-soft-bg: #261d0f;
-  --tr-guard-soft-border: #854d0e;
+  --tr-guard-soft-border: color-mix(
+    in srgb,
+    var(--status-warning, #854d0e) 32%,
+    transparent
+  );
   --tr-guard-soft-ink: #fde68a;
 }
 

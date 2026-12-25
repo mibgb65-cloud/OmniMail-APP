@@ -156,13 +156,13 @@ func (a *AuthClient) doRawJSON(
 	if reqBody != nil {
 		buf, err := json.Marshal(reqBody)
 		if err != nil {
-			return 0, nil, apperr.New(apperr.CodeInternal, "序列化请求体失败")
+			return 0, nil, apperr.New(apperr.CodeInternal, "准备请求数据失败")
 		}
 		reader = bytes.NewReader(buf)
 	}
 	req, err := http.NewRequestWithContext(ctx, method, endpoint, reader)
 	if err != nil {
-		return 0, nil, apperr.New(apperr.CodeWBGatewayFailed, "构造 WorkBuddy 请求失败")
+		return 0, nil, apperr.New(apperr.CodeWBGatewayFailed, "创建 WorkBuddy 请求失败")
 	}
 	req.Header.Set("Accept", "application/json")
 	req.Header.Set("X-Product", "SaaS")

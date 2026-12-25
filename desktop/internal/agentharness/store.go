@@ -24,6 +24,7 @@ type AgentSessionDTO struct {
 }
 
 type AgentTurnDTO struct {
+	HasEarlier    bool            `json:"hasEarlier,omitempty"`
 	Progress      *CodexProgress  `json:"progress,omitempty"`
 	ID            string          `json:"id"`
 	SessionID     string          `json:"sessionId"`
@@ -143,9 +144,15 @@ func UpdateTurnOutcome(db *sql.DB, turnID, content, reasoning string, traces []T
 	return err
 }
 
+const selectTurns = `SELECT id, session_id, role, skill_id, content, reasoning_text, tool_traces_json, status, created_at,progress_json
+	FROM agent_turns WHERE session_id = ?`
+
 func GetSessionTurns(db *sql.DB, sessionID string) ([]AgentTurnDTO, error) {
-	rows, err := db.Query(`SELECT id, session_id, role, skill_id, content, reasoning_text, tool_traces_json, status, created_at,progress_json
-		FROM agent_turns WHERE session_id = ? ORDER BY created_at ASC, rowid ASC`, strings.TrimSpace(sessionID))
+	return queryTurns(db, selectTurns+" ORDER BY created_at, rowid", strings.TrimSpace(sessionID))
+}
+
+func queryTurns(db *sql.DB, query string, args ...any) ([]AgentTurnDTO, error) {
+	rows, err := db.Query(query, args...)
 	if err != nil {
 		return nil, err
 	}

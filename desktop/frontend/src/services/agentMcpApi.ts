@@ -5,9 +5,13 @@ import {
   ListMailMcpTools,
 } from "../../bindings/omnimail/services/agentservice";
 import { isWailsDesktop } from "../state/storageHelpers";
+import { mockMailTools } from "./mcpMockCatalog";
 
 // 名称用于匹配本地化文案与分组。桌面端展示范围以会话授权后的目录为准。
 export const toolGroups = {
+  read_automations: "workspace",
+  configure_automation: "workspace",
+  run_automation: "workspace",
   propose_automation: "workspace",
   get_message: "mail",
   list_attachments: "files",
@@ -34,6 +38,15 @@ export const toolGroups = {
   delete_draft: "drafts",
   list_calendar_events: "calendar",
   upsert_calendar_event: "calendar",
+  set_calendar_completed: "calendar",
+  update_messages: "mail",
+  set_reply_reminder: "mail",
+  upsert_inbox_rule: "rulesAndSettings",
+  upsert_label: "rulesAndSettings",
+  upsert_contact: "rulesAndSettings",
+  configure_auto_reply: "rulesAndSettings",
+  configure_smart_filing: "rulesAndSettings",
+  update_business_preferences: "rulesAndSettings",
   send_draft: "outbox",
   get_outbox_status: "outbox",
   cancel_outbox_job: "outbox",
@@ -52,13 +65,7 @@ type Request<T> = Promise<T[] | null> & { cancel?: () => void };
 
 export function listMailTools(): Request<AgentToolInfo> {
   if (isWailsDesktop()) return ListMailMcpTools();
-  return Promise.resolve(
-    Object.keys(toolGroups).map((name) => ({
-      name,
-      readOnly: /^(list|get|search|read)_/.test(name),
-      approval: name === "send_draft",
-    })),
-  );
+  return Promise.resolve(mockMailTools());
 }
 
 export function listCodexServers(turnId: string): Request<McpServerInfo> {

@@ -33,11 +33,11 @@ func (d *CodeBuddyDriver) Probe(ctx context.Context, credMode string, profileDir
 		st.CanAutoInstall = canBootstrapCodeBuddyCLI()
 		switch {
 		case st.DesktopDetected && st.CanAutoInstall:
-			st.StatusSummary = "已检测到本机 WorkBuddy · 点击即可启用协同组件并登录"
+			st.StatusSummary = "已检测到本机 WorkBuddy · 点击即可安装组件并登录"
 		case st.CanAutoInstall:
-			st.StatusSummary = "支持一键安装官方协同组件并扫码登录"
+			st.StatusSummary = "可一键安装官方组件并扫码登录"
 		default:
-			st.StatusSummary = "未检测到 codebuddy CLI（npm i -g @tencent-ai/codebuddy-code）"
+			st.StatusSummary = "未检测到 CodeBuddy CLI（需先执行 npm i -g @tencent-ai/codebuddy-code）"
 		}
 		return st, nil
 	}
@@ -64,7 +64,7 @@ func (d *CodeBuddyDriver) Probe(ctx context.Context, credMode string, profileDir
 		st.ErrorMessage = pErr.Error()
 	}
 	if authed {
-		st.StatusSummary = strings.TrimSpace(st.Version + " · " + modeLabel + " · 凭据已就绪")
+		st.StatusSummary = strings.TrimSpace(st.Version + " · " + modeLabel + " · 已登录")
 	} else {
 		st.StatusSummary = strings.TrimSpace(st.Version + " · " + modeLabel + " · 待登录授权")
 	}

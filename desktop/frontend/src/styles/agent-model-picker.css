@@ -22,7 +22,7 @@
   background: var(--bg-subtle);
 }
 .agent-model-trigger-icon {
-  color: var(--brand-ai);
+  color: var(--ai-icon);
 }
 .agent-model-trigger-text {
   min-width: 0;
@@ -34,12 +34,10 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  border-radius: 18px;
+  border-radius: var(--radius-popover);
   background: var(--bg-popover);
   border: 1px solid var(--border-popover);
-  box-shadow:
-    0 3px 9px rgba(15, 23, 42, 0.04),
-    0 10px 34px rgba(15, 23, 42, 0.12);
+  box-shadow: var(--shadow-popover);
   color: var(--text-ink);
 }
 .agent-model-search-row {
@@ -47,17 +45,18 @@
   align-items: center;
   gap: 9px;
   flex: none;
-  margin-inline: 12px;
+  margin: 8px 8px 0;
   font-weight: 400;
   cursor: text;
-  padding: 0 4px;
+  padding: 0 9px;
   color: var(--text-secondary);
-  border-bottom: 1px solid var(--border-default);
+  background: var(--bg-surface);
+  border-radius: var(--radius-control);
 }
 .agent-model-search-row .agent-model-search {
   flex: 1;
   min-width: 0;
-  height: 45px;
+  height: 37px;
   padding: 0;
   border: 0;
   background: transparent;
@@ -65,8 +64,11 @@
   font: inherit;
   font-size: var(--ui-text-md);
   font-weight: 400;
-  outline: none;
   box-shadow: none;
+}
+/* 搜索栏通过 :focus-within 显示焦点，避免 combobox 再画一层直角框。 */
+.agent-model-search-row .agent-model-search:focus-visible {
+  outline: none;
 }
 .agent-model-search::placeholder {
   color: var(--text-secondary);
@@ -117,6 +119,17 @@
 }
 .agent-model-option[data-focused="true"] {
   background: var(--bg-popover-hover);
+}
+@media (forced-colors: active) {
+  .agent-model-search-row:focus-within,
+  .agent-model-option[data-focused="true"] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}
+.agent-model-option[aria-selected="true"] {
+  background: var(--list-selected-bg);
+  color: var(--list-selected-fg);
 }
 .agent-model-option[aria-selected="true"] .agent-model-name {
   font-weight: 600;

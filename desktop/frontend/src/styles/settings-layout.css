@@ -1,7 +1,22 @@
 /* 设置正文独立于其他复用 settings-card 的弹窗。 */
+.settings-content {
+  --settings-gutter: clamp(16px, 3vw, 30px);
+}
+.settings-content > .modal-body {
+  --scroll-padding: 22px var(--settings-gutter) 32px;
+}
+.settings-content > .modal-body:has(.settings-sections) {
+  --scroll-padding: 0 var(--settings-gutter) 32px;
+}
+.settings-page-title .modal-title {
+  font-size: 18px;
+}
 .settings-page-title {
   min-width: 0;
   gap: 8px;
+}
+.settings-content > .modal-header {
+  padding: 14px var(--settings-gutter);
 }
 .settings-content .settings-header-button {
   width: 30px;
@@ -11,12 +26,28 @@
 .settings-tab-stage {
   container: settings / inline-size;
   --settings-control-width: 248px;
-  --settings-gap: 10px;
-  --settings-block: 12px;
-  --settings-inset: 16px;
+  --settings-gap: 12px;
+  --settings-indent: 18px;
+}
+.settings-tab-stage.settings-stack,
+.settings-tab-stage .settings-stack {
+  gap: 20px;
 }
 .settings-tab-stage :is(.settings-card, .settings-group) {
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
   overflow-wrap: anywhere;
+}
+.settings-tab-stage
+  :is(.settings-card, .settings-group, .settings-stack):not([hidden])
+  ~ :is(.settings-card, .settings-group, .settings-stack):not(
+    [hidden],
+    [role="tabpanel"]
+  ) {
+  padding-block-start: 20px;
+  border-block-start: 1px solid var(--border-hairline);
 }
 .settings-tab-stage .settings-row,
 .settings-actions,
@@ -28,7 +59,19 @@
   min-width: 0;
 }
 .settings-tab-stage .settings-row {
-  column-gap: var(--settings-gap);
+  column-gap: 18px;
+  min-height: 34px;
+}
+.settings-tab-stage .settings-row:has(> [role="switch"]) {
+  flex-wrap: nowrap;
+}
+.settings-tab-stage .settings-field-title {
+  font-weight: 500;
+  line-height: 1.5;
+}
+.settings-tab-stage .settings-field-description {
+  margin-top: 3px;
+  line-height: 1.55;
 }
 .settings-tab-stage
   .settings-row
@@ -54,8 +97,10 @@
   flex: 1 0 auto;
 }
 .settings-section-title {
-  font-size: var(--ui-text-lg);
-  font-weight: 600;
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.5;
+  font-weight: 650;
   color: var(--text-ink);
 }
 .settings-copy,
@@ -80,7 +125,7 @@
 .settings-checks,
 .settings-checks + .settings-row {
   padding-top: var(--settings-gap);
-  border-top: 1px solid var(--border-default);
+  border-top: 1px solid var(--border-hairline);
 }
 .settings-content .modal-body:has(.settings-save-bar)::after {
   height: 8px;
@@ -89,10 +134,10 @@
   position: sticky;
   bottom: 0;
   z-index: 1;
-  border-top: 1px solid var(--border-default);
+  border-top: 1px solid var(--border-hairline);
   padding-block: 10px;
   margin-bottom: -10px;
-  background: var(--bg-surface);
+  background: var(--bg-sheet);
 }
 .settings-tab-stage :is(input, textarea, [contenteditable], button) {
   scroll-margin-bottom: 72px;
@@ -110,10 +155,7 @@
   flex-direction: column;
   gap: 6px;
   padding-top: var(--settings-gap);
-  border-top: 1px solid var(--border-default);
-}
-.settings-tab-stage .agent-cred-radio-grid {
-  grid-template-columns: minmax(0, 1fr);
+  border-top: 1px solid var(--border-hairline);
 }
 .settings-account-open .settings-field-description {
   display: block;

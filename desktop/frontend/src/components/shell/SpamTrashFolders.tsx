@@ -25,6 +25,7 @@ export function SpamTrashFolders({ placement, layout = "wide" }: FolderProps) {
   const items = (["spam", "trash"] as const).map((folder) => {
     const label = t(folder === "spam" ? "sidebar.spam" : "sidebar.trash");
     const active =
+      (!rail || !workspace.leftNavOpen) &&
       workspace.screen === "mail" &&
       chat?.viewMode !== "chat" &&
       !mailStore.activeLabelId &&
@@ -43,6 +44,7 @@ export function SpamTrashFolders({ placement, layout = "wide" }: FolderProps) {
         variant="plain"
         className={style + (active ? " active" : "")}
         aria-label={label}
+        data-nav-current={active}
         aria-current={active ? "page" : undefined}
         onContextMenu={(event) => menu.open(event, folder, label)}
         onClick={() => {

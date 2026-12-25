@@ -29,7 +29,7 @@ const (
 func HashPIN(pin string) (saltB64 string, hashB64 string, err error) {
 	cleaned := strings.TrimSpace(pin)
 	if len(cleaned) < 4 || len(cleaned) > 32 {
-		return "", "", apperr.New(apperr.CodeInvalidInput, "PIN 码长度须为 4~32 位字符")
+		return "", "", apperr.New(apperr.CodeInvalidInput, "PIN 码长度须为 4 至 32 个字符")
 	}
 	salt := make([]byte, pinSaltBytes)
 	if _, err := rand.Read(salt); err != nil {
@@ -83,7 +83,7 @@ func (g *PINGuard) CheckAndVerify(profileID, pin, saltB64, hashB64 string) error
 	if !rec.lockedUntilAt.IsZero() && now.Before(rec.lockedUntilAt) {
 		sec := int(rec.lockedUntilAt.Sub(now).Seconds()) + 1
 		g.mu.Unlock()
-		return apperr.New(apperr.CodePinInvalid, fmt.Sprintf("PIN 连续输错次数过多，请等待 %d 秒后再试", sec))
+		return apperr.New(apperr.CodePinInvalid, fmt.Sprintf("PIN 码连续输错次数过多，请等待 %d 秒后再试", sec))
 	}
 	g.mu.Unlock()
 
@@ -102,7 +102,7 @@ func (g *PINGuard) CheckAndVerify(profileID, pin, saltB64, hashB64 string) error
 		rec.failures = 0
 		g.records[profileID] = rec
 		g.mu.Unlock()
-		return apperr.New(apperr.CodePinInvalid, "PIN 校验失败已达 5 次，已触发 30 秒安全冷却")
+		return apperr.New(apperr.CodePinInvalid, "PIN 码连续输错 5 次，请在 30 秒后再试")
 	}
 	remain := maxFailedPinAttempts - rec.failures
 	g.records[profileID] = rec

@@ -86,7 +86,7 @@ func ResolveEndpointForProxy(
 		return mailproto.EndpointConfig{}, EmailAccountDTO{}, err
 	}
 	if IsLocalArchive(dto) {
-		return mailproto.EndpointConfig{}, dto, apperr.New(apperr.CodeInvalidInput, "此账户为本地归档容器，不支持 IMAP 或 SMTP 网络连接")
+		return mailproto.EndpointConfig{}, dto, apperr.New(apperr.CodeInvalidInput, "此邮箱为本地归档，不支持收发件连接")
 	}
 	if dto.Protocol == "jmap" {
 		return mailproto.EndpointConfig{}, dto, apperr.New(apperr.CodeInvalidInput, "此邮箱使用 JMAP，不支持 IMAP 或 SMTP 直连")
@@ -136,7 +136,7 @@ func ResolveEndpointForProxy(
 	}
 	secret, ok := vault.Get(VaultImapPassKey(dto.ID))
 	if !ok || strings.TrimSpace(secret) == "" {
-		return mailproto.EndpointConfig{}, dto, apperr.New(apperr.CodeAuthExpired, "本地凭据盒未找到该邮箱授权码，请重新填写")
+		return mailproto.EndpointConfig{}, dto, apperr.New(apperr.CodeAuthExpired, "本地加密凭据中未找到该邮箱授权码，请重新填写")
 	}
 	cfg.Secret = secret
 	return cfg, dto, nil

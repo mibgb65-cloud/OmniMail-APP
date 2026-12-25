@@ -14,13 +14,13 @@ export const QUEUE_AND_SECURITY_MAILS: MailItem[] = [
     recipients: "财务团队 <finance@omnimail.example>",
     subject: "Re: 11 月云服务账单与报销凭证（发送失败）",
     snippet:
-      "SMTP 握手超时（smtp.omnimail.example:465），已保留在待发送队列等待重试。",
+      "SMTP 连接超时（smtp.omnimail.example:465），已保留在待发送队列等待重试。",
     timeText: "10:35",
     fullTimeText: "11 月 15 日 10:35",
     unread: false,
     starred: false,
     labels: ["lbl-finance"],
-    outboxError: "SMTP 服务器握手超时（错误码 421），已保留在本地待发送队列。",
+    outboxError: "SMTP 服务器连接超时（错误码 421），已保留在本地待发送队列。",
     statusBadge: "发送失败",
     attachments: [],
     messages: [
@@ -49,7 +49,7 @@ export const QUEUE_AND_SECURITY_MAILS: MailItem[] = [
     recipients: "顾言蹊 <yanxi.gu@partner.example>",
     subject: "OmniMail Q4 里程碑与路线图同步",
     snippet:
-      "将于 明天 09:00 通过 工作邮箱（Gmail） 自动发送，发送前可随时取消或改期。",
+      "将于明天 09:00 通过工作邮箱（Gmail）自动发送，发送前可随时取消或改期。",
     timeText: "明天 09:00",
     fullTimeText: "计划发送：11 月 16 日 09:00",
     unread: false,
@@ -128,7 +128,7 @@ export const QUEUE_AND_SECURITY_MAILS: MailItem[] = [
     recipients: "陆星河 <xinghe@qq.example>",
     subject: "双十一会员扩容限时折扣（已删除）",
     snippet:
-      "回收站中的邮件将在 30 天后自动永久清理，可恢复至收件箱或立即彻底删除。",
+      "回收站中的邮件将在 30 天后自动永久删除，可恢复至收件箱或立即删除。",
     timeText: "11 月 10 日",
     fullTimeText: "11 月 10 日 11:20",
     unread: false,

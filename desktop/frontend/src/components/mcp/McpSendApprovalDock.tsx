@@ -69,7 +69,7 @@ export function McpSendApprovalDock() {
 
   return (
     <aside
-      className="mcp-approval-dock"
+      className="mcp-approval-dock floating-surface"
       data-offset={dockOffset}
       data-exiting={closing ? "true" : undefined}
       role="region"
@@ -126,22 +126,29 @@ export function McpSendApprovalDock() {
             <span className="mcp-provider-tag">{rendered.providerLabel}</span>
           )}
         </div>
-        <div className="mcp-envelope-row">
-          <span className="mcp-envelope-label">{t("mcp.dockToLabel")}</span>
-          <code className="mcp-envelope-mono truncate">
-            {rendered.to.join(", ")}
-          </code>
-          {rendered.cc.length > 0 && (
-            <span className="mcp-envelope-cc truncate">
-              {t("mcp.dockCcInline", { cc: rendered.cc.join(", ") })}
-            </span>
-          )}
-        </div>
+        {(["to", "cc", "bcc"] as const).map((kind) =>
+          rendered[kind]?.length ? (
+            <div key={kind} className="mcp-envelope-row">
+              <span className="mcp-envelope-label">
+                {t(
+                  kind === "to"
+                    ? "mcp.dockToLabel"
+                    : kind === "cc"
+                      ? "compose.ccLabel"
+                      : "compose.bccLabel",
+                )}
+              </span>
+              <code className="mcp-envelope-mono">
+                {rendered[kind].join(", ")}
+              </code>
+            </div>
+          ) : null,
+        )}
         <div className="mcp-envelope-row">
           <span className="mcp-envelope-label">
             {t("mcp.dockSubjectLabel")}
           </span>
-          <strong className="mcp-envelope-subject truncate">
+          <strong className="mcp-envelope-subject">
             {rendered.subject || t("mcp.dockUntitled")}
           </strong>
         </div>

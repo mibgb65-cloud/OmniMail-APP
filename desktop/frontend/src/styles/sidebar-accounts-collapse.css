@@ -57,6 +57,7 @@
   place-items: center;
   flex: 0 0 24px;
   height: 26px;
+  margin-inline-end: 2px;
   border-radius: var(--corner-6);
   color: var(--text-secondary);
 }
@@ -81,15 +82,32 @@
   .account-section-head .nav-section-action span {
     display: none;
   }
+  .account-expander,
+  .account-provider {
+    margin-inline-end: 0;
+  }
   .account-folders {
     margin-inline-start: 16px;
   }
 }
 
 .account-selected-dot {
+  display: grid;
+  place-content: center;
   width: 6px;
   height: 6px;
   border-radius: 50%;
   background: var(--brand-accent);
   flex-shrink: 0;
+}
+
+.account-selected-dot svg {
+  display: none;
+}
+.account-row-main-btn:is(:hover, :focus-visible) .account-selected-dot {
+  background: transparent;
+  color: var(--brand-accent);
+}
+.account-row-main-btn:is(:hover, :focus-visible) .account-selected-dot svg {
+  display: block;
 }

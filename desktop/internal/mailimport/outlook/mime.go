@@ -28,7 +28,7 @@ func (p *fields) build(ctx context.Context, item *Item, hasAttachments bool, max
 			return err
 		}
 		if body != "" {
-			content.BodyText = "此邮件使用 Outlook 富文本格式，请打开随附的正文.rtf。"
+			content.BodyText = "此邮件使用 Outlook 富文本格式，请打开附件中的“正文.rtf”。"
 			content.Attachments = append(content.Attachments, mailproto.OutgoingAttachment{Filename: "正文.rtf", MimeType: "application/rtf", Data: []byte(body)})
 		}
 	}

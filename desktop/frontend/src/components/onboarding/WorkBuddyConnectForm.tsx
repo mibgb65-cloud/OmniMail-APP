@@ -10,6 +10,7 @@ import {
 } from "../../types/workbuddy";
 import { Icon } from "../common/Icon";
 import { ProviderConnectInfoBanner } from "./ProviderConnectShell";
+import { formatWorkBuddyMailboxStatus } from "./workBuddyMailboxStatus";
 
 export interface WorkBuddyConnectFormProps {
   stage: WorkBuddyAuthStage;
@@ -36,7 +37,7 @@ export function WorkBuddyConnectForm({
   onStartAuth,
   onCancelAuth,
 }: WorkBuddyConnectFormProps) {
-  const { t } = useI18n();
+  const { t, isEn } = useI18n();
   const { isPolling, isAuthorized, isNotBound } = deriveConnectModalState({
     stage,
     detectedEmail,
@@ -119,7 +120,9 @@ export function WorkBuddyConnectForm({
             <div className="pcm-info-title">{t("workbuddy.notBoundTitle")}</div>
             <div className="pcm-info-desc">
               {mailboxStatus !== "not_bound" && mailboxStatus !== "deactivated"
-                ? t("workbuddy.statusSuspendedHint", { status: mailboxStatus })
+                ? t("workbuddy.statusSuspendedHint", {
+                    status: formatWorkBuddyMailboxStatus(mailboxStatus, isEn),
+                  })
                 : t("workbuddy.notBoundDesc")}
             </div>
           </div>

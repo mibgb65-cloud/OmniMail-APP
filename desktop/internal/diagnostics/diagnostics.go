@@ -70,7 +70,7 @@ func RunAccountDiagnostics(ctx context.Context, sess *profilemgr.Session, tm *oa
 		_ = sess.DB.QueryRow(`SELECT id FROM accounts ORDER BY is_default DESC, created_at ASC LIMIT 1`).Scan(&accountID)
 	}
 	if accountID == "" {
-		return DiagnosticReport{}, apperr.New(apperr.CodeNotFound, "当前空间尚无邮箱账户可供诊断")
+		return DiagnosticReport{}, apperr.New(apperr.CodeNotFound, "当前工作空间尚无邮箱账户可供诊断")
 	}
 	ep, dto, err := accounts.ResolveEndpointConfig(ctx, sess.DB, sess.Vault, tm, accountID)
 	proxyHint := connectionProxyHint()
@@ -116,7 +116,7 @@ func RunAccountDiagnostics(ctx context.Context, sess *profilemgr.Session, tm *oa
 		steps = append(steps, *histStep)
 		if overallOK && inErrState {
 			overallOK = false
-			summary = "基础通道连通，但最近同步受阻: " + histSummary
+			summary = "连接测试通过，但最近同步失败：" + histSummary
 		} else if overallOK && histSummary != "" {
 			summary = summary + "（注意：存在最近同步告警，详见诊断步骤）"
 		}

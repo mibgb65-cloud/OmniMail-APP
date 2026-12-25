@@ -4,12 +4,69 @@
   align-items: center;
   gap: 8px;
 }
+.dialog-actions {
+  flex-shrink: 0;
+}
 .dialog-title-row {
+  min-width: 0;
+  overflow-wrap: anywhere;
   flex-wrap: wrap;
 }
 .dialog-stage {
-  flex: 1;
+  flex: 1 1 auto;
+  min-width: 0;
   min-height: 0;
   display: flex;
   flex-direction: column;
+}
+.modal-flat-sections
+  > .modal-body
+  > .fade-scroll-viewport
+  > .fade-scroll-content
+  > .settings-card {
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  overflow-wrap: anywhere;
+}
+.modal-flat-sections
+  > .modal-body
+  > .fade-scroll-viewport
+  > .fade-scroll-content
+  > .settings-card
+  + .settings-card {
+  padding-block-start: 14px;
+  border-block-start: 1px solid var(--border-hairline);
+}
+.modal-footer > :last-child {
+  margin-inline-start: auto;
+}
+.modal-flat-sections .segmented {
+  width: fit-content;
+  flex-wrap: wrap;
+}
+.modal-label-row,
+.modal-snooze-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 8px 12px;
+}
+.modal-label-row > :first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.modal-label-row + .modal-label-row {
+  border-top: 1px solid var(--border-hairline);
+}
+.modal-snooze-row {
+  background: var(--bg-surface);
+  border-radius: var(--radius-control);
+  text-align: start;
+}
+.modal-snooze-row:hover {
+  background: var(--control-hover);
 }

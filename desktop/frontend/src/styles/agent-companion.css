@@ -8,16 +8,30 @@
   flex-direction: column;
   background: var(--bg-popover);
   color: var(--text-ink);
-  border: 1px solid var(--border-popover);
-  border-radius: 24px;
+  border: 0;
+  border-radius: var(--radius-sheet);
   z-index: 44;
-  box-shadow: var(--shadow-popover), var(--shadow-card);
+  box-shadow: var(--shadow-float-soft);
   overflow: hidden;
   font: 400 var(--ui-text-md)/1.5 var(--font-sans);
 }
 .agent-companion[data-expanded="true"] {
   width: min(386px, calc(100vw - 24px));
-  border-radius: 19px;
+}
+:is(.companion-icon, .agent-companion) {
+  --companion-status: var(--brand-accent);
+}
+:is(.companion-icon, .agent-companion)[data-state="completed"] {
+  --companion-status: var(--status-success);
+}
+:is(.companion-icon, .agent-companion)[data-state="failed"] {
+  --companion-status: var(--status-danger);
+}
+:is(.companion-icon, .agent-companion)[data-state="waiting"] {
+  --companion-status: var(--status-warning);
+}
+:is(.companion-icon, .agent-companion)[data-state="interrupted"] {
+  --companion-status: var(--text-muted);
 }
 .agent-companion button,
 .companion-reopen {
@@ -39,7 +53,7 @@
 }
 .agent-companion button:focus-visible,
 .companion-reopen:focus-visible {
-  outline: 2px solid var(--brand-accent);
+  outline: 2px solid var(--focus-stroke);
   outline-offset: -2px;
 }
 .companion-head {
@@ -78,7 +92,8 @@
   gap: 5px;
   flex: none;
   padding: 8px 11px 10px;
-  border-top: 1px solid var(--border-default);
+  flex-wrap: wrap;
+  border-top: 1px solid var(--border-hairline);
 }
 .companion-actions button {
   font-size: var(--ui-text-sm);

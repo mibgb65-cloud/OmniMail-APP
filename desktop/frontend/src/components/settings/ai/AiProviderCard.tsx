@@ -1,17 +1,21 @@
-import { Badge } from "../../ui/badge";
 import { useState } from "react";
 import { useI18n } from "../../../i18n";
 import { useApp } from "../../../state/AppContext";
 import { AsyncActionButton } from "../../common/AsyncActionButton";
 import { CustomSelect } from "../../common/CustomSelect";
 import { AiProviderFields } from "./AiProviderFields";
-import { getProviderSelectOptions, resolveAiProvider } from "./providerOptions";
+import {
+  getAiProviders,
+  providerHint,
+  resolveAiProvider,
+  type AiProviderOption,
+} from "./providerOptions";
 import { useAiProviderForm } from "./useAiProviderForm";
 
 export function AiProviderCard() {
   const { workspace } = useApp();
   const { t } = useI18n();
-  const [providerId, setProviderId] = useState<string | null>(null);
+  const [providerId, setProviderId] = useState<string>();
   const provider = resolveAiProvider(
     providerId ?? workspace.settings.aiProvider,
     t,
@@ -29,7 +33,7 @@ function AiProviderFormCard({
   provider,
   onProviderChange,
 }: {
-  provider: ReturnType<typeof resolveAiProvider>;
+  provider: AiProviderOption;
   onProviderChange: (id: string) => void;
 }) {
   const { workspace } = useApp();
@@ -40,90 +44,75 @@ function AiProviderFormCard({
     workspace.applySettingsFromBackend,
     workspace.activeProfileId,
   );
-  const preset = provider.mode === "preset";
   const locked = Boolean(form.busy);
-  const badge = preset
-    ? form.models?.length
-      ? t("settings.aiBadgeModelsLoaded", { count: form.models.length })
-      : form.keyMask || form.apiKey.trim()
-        ? t("settings.aiBadgePendingFetch")
-        : t("settings.aiBadgePendingKey")
-    : provider.mode === "ollama"
-      ? t("settings.aiBadgeLocalOllama")
-      : t("settings.aiBadgeCustomGateway");
-  const footerHint = preset
-    ? t("settings.aiFooterPresetHint")
-    : provider.mode === "ollama"
-      ? t("settings.aiFooterOllamaHint")
-      : t("settings.aiFooterCustomHint");
+  const error = form.feedback?.error;
   return (
     <section
-      className="ai-provider-settings"
-      aria-label={t("settings.aiByokSection")}
+      className="settings-card ai-provider-settings"
+      aria-label={t("settings.aiConnectionHeading")}
     >
-      <div className="settings-row">
-        <strong className="settings-section-title">
-          {t("settings.modelSetup")}
-        </strong>
-        <Badge
-          variant={form.models?.length ? "success" : "accent"}
-          role="status"
-        >
-          {badge}
-        </Badge>
-      </div>
-      <div className="ai-provider-surface">
-        <div className="settings-row">
-          <div className="ai-provider-caption">
-            <strong>{t("settings.aiProviderLabel")}</strong>
+      <h3 className="settings-section-title">
+        {t("settings.aiConnectionHeading")}
+      </h3>
+      <div className="ai-provider-field">
+        <span>{t("settings.aiProviderLabel")}</span>
+        <div className="ai-provider-control">
+          <CustomSelect
+            fullWidth
+            ariaLabel={t("settings.aiProviderSelectAria")}
+            value={provider.value}
+            searchLabel={t("settings.aiProviderSelectAria")}
+            options={getAiProviders(t).map(({ value, label }) => ({
+              value,
+              label,
+            }))}
+            disabled={locked}
+            onChange={onProviderChange}
+          />
+          {provider.manualModel && (
             <span className="text-xs text-muted">
-              {preset
-                ? t("settings.aiProviderPresetDesc")
-                : t("settings.aiProviderCustomDesc")}
+              {t(providerHint(provider))}
             </span>
-          </div>
-          <div className="ai-provider-choice">
-            <CustomSelect
-              fullWidth
-              ariaLabel={t("settings.aiProviderSelectAria")}
-              value={provider.value}
-              options={getProviderSelectOptions(t)}
-              disabled={form.busy === "save" || form.busy === "clear"}
-              onChange={onProviderChange}
-            />
-          </div>
+          )}
         </div>
-        <AiProviderFields provider={provider} form={form} />
-        {form.feedback && (
+      </div>
+      <AiProviderFields provider={provider} form={form} showIcons={false} />
+      <div className="ai-provider-footer">
+        {form.feedback ? (
           <p
-            className={`ai-provider-feedback${form.feedback.error ? " error" : ""}`}
-            role={form.feedback.error ? "alert" : "status"}
+            className={"ai-provider-feedback" + (error ? " error" : " success")}
+            role={error ? "alert" : "status"}
           >
-            {form.feedback.message}
+            {form.feedback.saved && !workspace.settings.aiEnabled
+              ? t("settings.aiSetupComplete")
+              : form.feedback.message}
           </p>
+        ) : (
+          <span className="text-xs text-muted">{t("settings.aiTestHint")}</span>
         )}
-        <div className="ai-provider-footer">
-          <span className="text-xs text-muted">{footerHint}</span>
-          <div className="ai-provider-actions">
-            <AsyncActionButton
-              size="sm"
-              variant="secondary"
-              status={form.busy === "test" ? "loading" : "idle"}
-              disabled={locked || !form.canSaveOrTest}
-              idleIcon="zap"
-              idleLabel={t("settings.aiTestConnIdle")}
-              loadingLabel={t("settings.aiTestConnLoading")}
-              onClick={() => void form.run("test")}
-            />
-            <AsyncActionButton
-              size="sm"
-              status={form.busy === "save" ? "loading" : "idle"}
-              disabled={locked || !form.canSaveOrTest}
-              idleLabel={t("settings.aiSaveConfigIdle")}
-              loadingLabel={t("settings.aiSaveConfigLoading")}
-              onClick={() => void form.run("save")}
-            />
-          </div>
+        <div className="settings-actions">
+          {form.dirty && (
+            <span className="text-xs text-muted">
+              {t("settings.unsavedSettings")}
+            </span>
+          )}
+          <AsyncActionButton
+            size="sm"
+            variant="secondary"
+            status={form.busy === "test" ? "loading" : "idle"}
+            disabled={locked || !form.canSaveOrTest}
+            idleLabel={t("settings.aiTestConnIdle")}
+            loadingLabel={t("settings.aiTestConnLoading")}
+            onClick={() => void form.run("test")}
+          />
+          <AsyncActionButton
+            size="sm"
+            status={form.busy === "save" ? "loading" : "idle"}
+            disabled={locked || !form.canSaveOrTest || !form.dirty}
+            idleLabel={t("settings.aiSaveConfigIdle")}
+            loadingLabel={t("settings.aiSaveConfigLoading")}
+            onClick={() => void form.run("save")}
+          />
         </div>
       </div>
     </section>

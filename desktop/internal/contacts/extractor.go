@@ -17,6 +17,10 @@ func IsAutomatedAddress(email string) bool {
 
 // ExtractFromMessage 从新入库邮件中自动提取往来联系人（绝不覆盖用户手动编辑记录）。
 func ExtractFromMessage(db *sql.DB, accountID, selfEmail string, parsed *mailproto.ParsedEmail) {
+	ExtractForAutomation(db, accountID, selfEmail, parsed, false)
+}
+
+func ExtractForAutomation(db *sql.DB, accountID, selfEmail string, parsed *mailproto.ParsedEmail, incremental bool) {
 	if db == nil || parsed == nil {
 		return
 	}
@@ -28,9 +32,25 @@ func ExtractFromMessage(db *sql.DB, accountID, selfEmail string, parsed *mailpro
 	if ts <= 0 {
 		ts = time.Now().UnixMilli()
 	}
-	for _, addr := range all {
-		upsertExtractedContact(db, accountID, selfEmail, addr.Name, addr.Email, ts)
+	tx, err := db.Begin()
+	if err != nil {
+		return
 	}
+	defer tx.Rollback()
+	if !incremental {
+		if _, err = tx.Exec(`INSERT INTO automation_quiet VALUES('contacts')`); err != nil {
+			return
+		}
+	}
+	for _, addr := range all {
+		upsertExtractedContact(tx, accountID, selfEmail, addr.Name, addr.Email, ts)
+	}
+	if !incremental {
+		if _, err = tx.Exec(`DELETE FROM automation_quiet WHERE reason='contacts'`); err != nil {
+			return
+		}
+	}
+	_ = tx.Commit()
 }
 
 func ExtractFromSent(db *sql.DB, accountID string, to, cc []mailproto.EmailAddress) {
@@ -45,7 +65,9 @@ func ExtractFromSent(db *sql.DB, accountID string, to, cc []mailproto.EmailAddre
 	}
 }
 
-func upsertExtractedContact(db *sql.DB, accountID, selfEmail, rawName, rawEmail string, ts int64) {
+func upsertExtractedContact(db interface {
+	Exec(string, ...any) (sql.Result, error)
+}, accountID, selfEmail, rawName, rawEmail string, ts int64) {
 	email := strings.ToLower(strings.TrimSpace(rawEmail))
 	if email == "" || !strings.Contains(email, "@") || strings.EqualFold(email, selfEmail) {
 		return

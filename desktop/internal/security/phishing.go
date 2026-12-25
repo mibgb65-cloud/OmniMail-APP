@@ -51,7 +51,7 @@ func EvaluatePhishing(in PhishingCheckInput) *SecurityWarningResult {
 
 	// 1. 认证失败判定（遵循 DMARC 对齐原则：dmarc=pass 且 dkim=pass 时不因转发导致的 spf fail/softfail 误报）
 	if dmarc == "fail" || (spf == "fail" && dkim == "fail") {
-		elevate("danger", "发件域身份认证未通过（DMARC/SPF+DKIM 校验失败），极可能为伪造发件人")
+		elevate("danger", "发件域名身份验证未通过，可能是伪造发件人")
 	} else if dmarc != "pass" && (spf == "fail" || spf == "softfail" || dkim == "fail") {
 		elevate("warning", "部分发件服务器签名校验未通过，请谨慎核实对方身份")
 	}
@@ -68,7 +68,7 @@ func EvaluatePhishing(in PhishingCheckInput) *SecurityWarningResult {
 
 	// 3. Punycode 国际化同形异义字域名
 	if strings.Contains(fromDom, "xn--") || strings.Contains(strings.ToLower(in.BodyHTML), "://xn--") {
-		elevate("danger", "检测到 Punycode (xn--) 同形异义字混淆域名，警惕仿冒知名机构")
+		elevate("danger", "发件地址或链接含易混淆的相似字符域名，谨防仿冒知名机构")
 	}
 
 	// 4. Reply-To 跨域名劫持
@@ -98,7 +98,7 @@ func EvaluatePhishing(in PhishingCheckInput) *SecurityWarningResult {
 		low := strings.ToLower(strings.TrimSpace(fn))
 		ext := strings.TrimPrefix(filepath.Ext(low), ".")
 		if dangerExts[ext] {
-			elevate("danger", "包含高危可执行或脚本附件（."+ext+"），切勿盲目双击运行")
+			elevate("danger", "包含高危可执行或脚本附件（."+ext+"），请勿直接打开或运行")
 			break
 		}
 		base := strings.TrimSuffix(low, "."+ext)

@@ -4,11 +4,11 @@ export const aiSensitiveGuard = {
   softBlockRedactionNote:
     "邮件尚未发送给 AI。继续前，OmniMail 会在本机隐藏验证码、手机号和银行卡号。",
   softBlockAllowBtn: "隐藏敏感信息后分析",
-  softBlockFooter: "仅对本次会话中的这封邮件生效，可随时撤销。",
+  softBlockFooter: "仅在本次使用期间对这封邮件生效，可随时撤销。",
   hardBlockTitle: "AI 无法分析这封邮件",
   hardBlockDefaultReason: "为保护敏感信息，已限制 AI 访问这封邮件。",
   hardBlockLockedHint: "邮件内容不会发送给 AI。",
-  overrideActiveLabel: "已授权 AI 分析脱敏后的邮件",
+  overrideActiveLabel: "已授权 AI 分析隐藏敏感信息后的邮件",
   overrideRevokeBtn: "撤销授权",
 };
 

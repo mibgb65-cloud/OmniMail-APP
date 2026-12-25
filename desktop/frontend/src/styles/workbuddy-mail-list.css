@@ -10,14 +10,18 @@
 }
 
 .wb-filter-tabs {
+  background: var(--segment-track);
+  border: 0;
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 .wb-filter-tabs .filter-tabs-indicator {
   width: calc((100% - 6px) / 2);
+  background: var(--segment-active);
+  box-shadow: var(--shadow-card);
 }
 
-.list-head-icon-btn.is-active {
+.wb-list-pane .list-head-icon-btn.is-active {
   background: var(--bg-selected);
   border-color: var(--border-selected);
   color: var(--brand-accent);
@@ -31,12 +35,13 @@
   padding: 0 8px 0 10px;
   border-radius: var(--radius-sm);
   background: var(--bg-surface);
-  border: 1px solid var(--border-default);
+  border: 1px solid var(--border-hairline);
   color: var(--text-muted);
 }
 
 .wb-list-search-row:focus-within {
-  border-color: var(--brand-accent);
+  border-color: var(--border-selected);
+  box-shadow: 0 0 0 2px var(--focus-ring);
   background: var(--bg-card);
 }
 
@@ -56,30 +61,6 @@
   flex-shrink: 0;
 }
 
-.wb-msg-card {
-  width: 100%;
-}
-
-.wb-card-snippet {
-  white-space: normal;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  line-height: 1.45;
-}
-
-.source-tag[data-provider="workbuddy"] {
-  background: var(--status-success-bg);
-  color: var(--status-success);
-  border: 1px solid color-mix(in srgb, var(--status-success) 24%, transparent);
-}
-
-.source-tag[data-provider="muse"] {
-  background: var(--bg-selected);
-  color: var(--brand-accent);
-  border: 1px solid color-mix(in srgb, var(--brand-accent) 24%, transparent);
-}
-
 .wb-card-meta-status {
   font-size: 11px;
   font-weight: 500;
@@ -90,6 +71,9 @@
 .wb-load-more-btn {
   width: 100%;
   margin-top: 2px;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
 }
 
 .wb-empty-box {
@@ -106,7 +90,8 @@
   flex: 1;
 }
 
-.wb-empty-icon {
+.wb-empty-icon,
+.wb-list-pane .list-empty-icon-box {
   width: 44px;
   height: 44px;
   border-radius: var(--corner-12);
@@ -114,7 +99,7 @@
   align-items: center;
   justify-content: center;
   background: var(--bg-subtle);
-  border: 1px solid var(--border-default);
+  border: 0;
   color: var(--text-muted);
 }
 

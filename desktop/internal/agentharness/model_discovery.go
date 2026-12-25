@@ -145,7 +145,7 @@ func discoverCodeBuddyModels(credMode, isoHome string) (string, []EngineModelOpt
 		defModel = "auto"
 	}
 	presets := []struct{ id, label string }{
-		{"auto", "Auto · 智能路由 (auto)"},
+		{"auto", "自动选择（auto）"},
 		{"deepseek-v3-2-volc", "DeepSeek V3.2"},
 		{"glm-5.1", "智谱 GLM-5.1"},
 		{"glm-5.0-turbo", "智谱 GLM-5.0 Turbo"},

@@ -1,3 +1,4 @@
+import { useApp } from "../../state/AppContext";
 import { useI18n } from "../../i18n";
 import { Icon } from "../common/Icon";
 import { Button } from "../ui/button";
@@ -9,30 +10,36 @@ export function AgentEmptyWelcome({
   onQuickPrompt?: (prompt: string, skillId?: string) => void;
 }) {
   const { t } = useI18n();
+  const { agentStore } = useApp();
+  const omni = agentStore?.activeEngine === "omni";
   const prompts = [
     {
       icon: "mail",
-      title: t("agentCopilot.quickReadMailTitle"),
-      prompt: t("agentCopilot.quickReadMailPrompt"),
+      title: t(omni ? "omni.read" : "agentCopilot.quickReadMailTitle"),
+      prompt: t(omni ? "omni.readPrompt" : "agentCopilot.quickReadMailPrompt"),
       skillId: undefined,
     },
     {
       icon: "inbox",
-      title: t("agentCopilot.quickTriageTitle"),
-      prompt: t("agentCopilot.quickTriagePrompt"),
+      title: t(omni ? "omni.triage" : "agentCopilot.quickTriageTitle"),
+      prompt: t(omni ? "omni.triagePrompt" : "agentCopilot.quickTriagePrompt"),
       skillId: "triage",
     },
     {
       icon: "calendar",
-      title: t("agentCopilot.quickScheduleTitle"),
-      prompt: t("agentCopilot.quickSchedulePrompt"),
+      title: t(omni ? "omni.schedule" : "agentCopilot.quickScheduleTitle"),
+      prompt: t(
+        omni ? "omni.schedulePrompt" : "agentCopilot.quickSchedulePrompt",
+      ),
       skillId: "schedule",
     },
     {
       icon: "pen",
-      title: t("agentCopilot.quickReplyKbTitle"),
-      prompt: t("agentCopilot.quickReplyKbPrompt"),
-      skillId: "reply-with-kb",
+      title: t(omni ? "omni.library" : "agentCopilot.quickReplyKbTitle"),
+      prompt: t(
+        omni ? "omni.libraryPrompt" : "agentCopilot.quickReplyKbPrompt",
+      ),
+      skillId: "reply-with-library",
     },
   ] as const;
 

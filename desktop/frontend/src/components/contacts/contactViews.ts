@@ -5,7 +5,17 @@ import type { ContactItem } from "../../types/workspace";
 import type { IconName } from "../common/Icon";
 
 export function groupKey(name: string) {
-  return name.trim().toLowerCase();
+  const value = name.trim();
+  if (/^\p{ASCII}*$/u.test(value)) return value.toLowerCase();
+  // 与 Go 的 EqualFold 一致，逐字符折叠末尾 ς 等变体。保留独立的点号 I 和多字符映射。
+  let key = "";
+  for (const letter of value) {
+    const upper = letter.toUpperCase();
+    if (letter === "ı" || letter === "İ") key += letter;
+    else if (upper.length !== letter.length) key += letter.toLowerCase();
+    else key += upper.toLowerCase();
+  }
+  return key;
 }
 
 export function sameGroup(a: string, b: string) {

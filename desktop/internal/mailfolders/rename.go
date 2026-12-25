@@ -21,7 +21,7 @@ func RenameLocal(db *sql.DB, f Folder, target string, remote map[string]bool) er
 		return err
 	}
 	if paths[f.Path] != f.ID {
-		return invalid("目录已变动，请同步后重试")
+		return invalid("文件夹已变动，请同步后重试")
 	}
 	for old := range paths {
 		if old != f.Path && (f.Delimiter == "" || !strings.HasPrefix(old, f.Path+f.Delimiter)) {

@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"omnimail/internal/agentharness"
+	"omnimail/internal/apperr"
 	"omnimail/internal/config"
 	"omnimail/internal/mcpserver"
 	"omnimail/internal/profilemgr"
@@ -32,7 +33,7 @@ func (s *AgentService) executeTurnAsync(turnCtx context.Context, cancel context.
 	if lErr != nil {
 		_ = agentharness.UpdateTurnOutcome(sess.DB, turnID, "", "", nil, "failed")
 		finish()
-		s.emitTurnDelta(sess.Meta.ID, agSess.ID, turnID, drv.ID(), "failed", "", "", "", lErr.Error(), 0)
+		s.emitTurnDelta(sess.Meta.ID, agSess.ID, turnID, drv.ID(), "failed", "", "", "", apperr.MessageOf(lErr, "无法启动智能体工作会话，请稍后重试"), 0)
 		return "failed", lErr
 	}
 
@@ -74,7 +75,7 @@ func (s *AgentService) executeTurnAsync(turnCtx context.Context, cancel context.
 			status, runErr = "failed", turnCtx.Err()
 		}
 	} else if runErr != nil {
-		status, errMsg = "failed", runErr.Error()
+		status, errMsg = "failed", apperr.MessageOf(runErr, "智能体执行失败，请稍后重试")
 	}
 	if outcome.RemoteSessionID != "" && outcome.RemoteSessionID != agSess.RemoteSessionID {
 		_, _ = sess.DB.Exec(`UPDATE agent_sessions SET remote_session_id=?,kb_dir=? WHERE id=?`, outcome.RemoteSessionID, settings.AgentKnowledgeDir, agSess.ID)

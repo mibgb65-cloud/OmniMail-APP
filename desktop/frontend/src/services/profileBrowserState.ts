@@ -9,6 +9,7 @@ import type {
 } from "../../bindings/omnimail/internal/profilemgr/models";
 import { INITIAL_SETTINGS } from "../data/settingsDefaults";
 import { t } from "../i18n";
+import { resolveThemeFromPref } from "../state/storageHelpers";
 import type { AppSettings } from "../types/settings";
 
 let profiles: ProfileSummary[] = [
@@ -28,10 +29,17 @@ let profiles: ProfileSummary[] = [
 ];
 let activeId = "personal";
 let launch: "last-profile" | "ask-on-launch" = "last-profile";
-let settings: AppSettings = {
-  ...INITIAL_SETTINGS,
-  ...readBrowserAppearance(activeId),
-};
+// 即使浏览器限制存储，也要在本次会话内保留每个空间的独立设置。
+const snapshots = new Map<string, AppSettings>();
+let settings: AppSettings | undefined;
+
+function currentSettings() {
+  // 桌面端导入服务时无需读取演示环境的偏好。
+  return (settings ??= {
+    ...INITIAL_SETTINGS,
+    ...readBrowserAppearance(activeId),
+  });
+}
 
 export const browserProfileState = {
   list() {
@@ -56,6 +64,15 @@ export const browserProfileState = {
       createdAt: new Date().toISOString(),
       lastActiveAt: new Date().toISOString(),
     };
+    const pref =
+      req.themePreference === "light" || req.themePreference === "dark"
+        ? req.themePreference
+        : "system";
+    snapshots.set(item.id, {
+      ...INITIAL_SETTINGS,
+      themePreference: pref,
+      theme: resolveThemeFromPref(pref),
+    });
     profiles = [...profiles, item];
     return item;
   },
@@ -73,22 +90,28 @@ export const browserProfileState = {
     return profiles.find((p) => p.id === req.id) ?? profiles[0];
   },
   switchTo(profileId: string) {
+    snapshots.set(activeId, currentSettings());
     activeId = profileId;
-    Object.assign(settings, readBrowserAppearance(profileId));
+    const saved = snapshots.get(profileId) ?? {
+      ...INITIAL_SETTINGS,
+      ...readBrowserAppearance(profileId, INITIAL_SETTINGS),
+    };
+    settings = { ...saved, theme: resolveThemeFromPref(saved.themePreference) };
     const found = profiles.find((p) => p.id === profileId) ?? profiles[0];
     return { profile: found, settings };
   },
   remove(profileId: string) {
+    snapshots.delete(profileId);
     profiles = profiles.filter((p) => p.id !== profileId);
   },
   getSettings() {
-    return settings;
+    return currentSettings();
   },
   updateSettings(profileId: string, patch: Partial<AppSettings>) {
     if (profileId !== activeId) {
       throw new Error("活动空间已切换，请重新打开设置");
     }
-    settings = { ...settings, ...patch };
+    settings = { ...currentSettings(), ...patch };
     saveBrowserAppearance(activeId, settings);
     return settings;
   },

@@ -72,7 +72,7 @@ export function ChatStreamPane() {
   if (!detail) {
     return (
       <section
-        className="panel-card chat-stream-pane is-empty"
+        className="panel-card chat-stream-pane sheet-pane is-empty"
         aria-label={t("chat.streamAria")}
       >
         <div className="chat-empty-stream">
@@ -104,7 +104,7 @@ export function ChatStreamPane() {
 
   return (
     <section
-      className="panel-card chat-stream-pane"
+      className="panel-card chat-stream-pane sheet-pane"
       aria-label={t("chat.streamAria")}
     >
       <ChatStreamHeader detail={detail} />

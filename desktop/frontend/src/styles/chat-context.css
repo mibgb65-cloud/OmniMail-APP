@@ -18,20 +18,22 @@
   position: absolute;
   inset: 0;
   background: var(--drawer-scrim);
-  border-radius: var(--radius-lg);
 }
 .chat-context-sidebar.is-drawer {
   position: relative;
   z-index: 1;
   height: 100%;
   box-shadow: var(--shadow-drawer);
+  border-radius: var(--radius-sheet) 0 0 var(--radius-sheet);
+  border: 0;
 }
 .chat-ctx-topbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 13px 14px;
-  border-bottom: 1px solid var(--border-default);
+  padding: 6px 14px;
+  min-height: var(--sheet-head-height);
+  border-bottom: 1px solid var(--border-hairline);
 }
 .chat-ctx-topbar-title {
   margin: 0;
@@ -43,8 +45,6 @@
   width: 26px;
   height: 26px;
   border-radius: var(--corner-7);
-  border: 1px solid var(--border-default);
-  background: var(--bg-surface);
 }
 .chat-ctx-scroll {
   flex: 1;
@@ -58,9 +58,8 @@
   align-items: center;
   gap: 6px;
   padding: 14px 12px 12px;
-  border-radius: var(--corner-12);
+  border-radius: var(--radius-list-row);
   background: var(--bg-surface);
-  border: 1px solid var(--border-default);
   text-align: center;
 }
 .chat-ctx-avatar-wrap {
@@ -98,7 +97,6 @@
   padding: 6px 4px;
   border-radius: var(--corner-8);
   background: var(--bg-card);
-  border: 1px solid var(--border-default);
 }
 .chat-ctx-stat-cell strong {
   font-family: var(--font-mono);
@@ -145,7 +143,6 @@
   padding: 7px 9px;
   border-radius: var(--corner-9);
   background: var(--bg-surface);
-  border: 1px solid var(--border-default);
   font-size: 12px;
   text-align: left;
 }

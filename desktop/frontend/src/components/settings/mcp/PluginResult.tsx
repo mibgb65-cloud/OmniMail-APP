@@ -3,7 +3,6 @@ import { ImportPlugin } from "../../../../bindings/omnimail/services/mcpservice"
 import { useI18n } from "../../../i18n";
 import type { McpCreateKeyResult } from "../../../types/mcp";
 import { Button } from "../../ui/button";
-import { Icon } from "../../common/Icon";
 
 export type PluginTarget = "codex" | "claude_code" | "generic";
 export type ImportedPlugin = Awaited<ReturnType<typeof ImportPlugin>>;
@@ -31,7 +30,6 @@ export function PluginResult({
   return (
     <div className="quick-result" role="status">
       <strong>
-        <Icon name="checkCircle" size={16} />
         {generic
           ? t("codexUi.generic")
           : t("codexUi.success", { name: result.name })}

@@ -6,7 +6,6 @@
   --paper-green: linear-gradient(135deg, #34a853, #137333);
   --paper-red: linear-gradient(135deg, #ea4335, #c5221f);
   --paper-yellow: linear-gradient(135deg, #fdd663, #f9ab00);
-  --paper-shadow: rgb(24 43 78 / 13%);
 }
 :root[data-theme="dark"] {
   --splash-bg: #0b0e14;
@@ -15,7 +14,6 @@
   --paper-green: linear-gradient(135deg, #4ade80, #22c55e);
   --paper-red: linear-gradient(135deg, #ff6b5e, #ea4335);
   --paper-yellow: linear-gradient(135deg, #fde68a, #fbbf24);
-  --paper-shadow: rgb(0 0 0 / 36%);
 }
 html[data-splash-active="true"],
 html[data-splash-active="true"] body,
@@ -41,23 +39,22 @@ html[data-splash-active="true"] #root {
   position: absolute;
   z-index: -1;
   inset: 0;
-  background: var(--splash-bg);
+  background-color: var(--splash-bg);
+  background-image: var(--bg-shell-mist);
 }
 .splash-center {
   position: relative;
   display: grid;
   justify-items: center;
-  gap: 23px;
+  gap: 4px;
   margin-block-end: 4vh;
 }
 .splash-emblem {
   position: relative;
-  width: clamp(98px, 14vmin, 132px);
+  width: clamp(112px, 16vmin, 152px);
   aspect-ratio: 1;
 }
-.splash-tile-layer,
 .splash-flight-layer,
-.splash-emblem img,
 .flight-path,
 .paper-plane,
 .splash-letter,
@@ -66,12 +63,6 @@ html[data-splash-active="true"] #root {
   inset: 0;
   width: 100%;
   height: 100%;
-}
-.splash-tile-layer {
-  border-radius: 22%;
-  box-shadow:
-    0 12px 28px -8px var(--paper-shadow),
-    0 3px 6px -3px var(--paper-shadow);
 }
 .paper-plane {
   transform-origin: 50% 52%;

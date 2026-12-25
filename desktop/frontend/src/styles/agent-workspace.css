@@ -1,26 +1,22 @@
 .agent-copilot-pane .agent-input-footer {
-  padding: 8px clamp(10px, 3.5cqi, 18px) 14px;
+  padding: 8px clamp(10px, 3.5cqi, 14px) 12px;
   border: 0;
   gap: 7px;
 }
 .agent-copilot-pane .agent-composer-box {
   padding: 13px 10px 9px;
   gap: 10px;
-  border-radius: 23px;
+  border-radius: var(--radius-popover);
   background: var(--bg-card);
-  border-color: color-mix(in srgb, var(--border-strong) 75%, var(--bg-card));
-  box-shadow:
-    0 1px 3px rgb(15 23 42 / 4%),
-    0 5px 20px rgb(15 23 42 / 5%);
+  border: 1px solid var(--border-default);
+  box-shadow: var(--shadow-card);
   transition:
-    box-shadow var(--dur-fast),
-    border-color var(--dur-fast);
+    border-color var(--dur-fast),
+    box-shadow var(--dur-fast);
 }
 .agent-copilot-pane .agent-composer-box:focus-within {
-  border-color: color-mix(in srgb, var(--text-secondary) 50%, var(--bg-card));
-  box-shadow:
-    0 2px 6px rgb(15 23 42 / 5%),
-    0 6px 24px rgb(15 23 42 / 6%);
+  border-color: var(--border-selected);
+  box-shadow: 0 0 0 2px var(--focus-ring);
 }
 .agent-composer-textarea::placeholder {
   color: var(--text-secondary);
@@ -34,6 +30,8 @@
 }
 .agent-composer-actions {
   flex: none;
+  flex-wrap: wrap;
+  max-width: 100%;
 }
 .agent-composer-actions :is(.agent-send-btn, .agent-interrupt-btn) {
   display: inline-grid;
@@ -86,7 +84,7 @@
   :is(.custom-select-trigger, .agent-model-trigger):focus-visible:not(
     [aria-expanded="true"]
   ) {
-  outline: 2px solid var(--brand-accent);
+  outline: 2px solid var(--focus-stroke);
   outline-offset: 1px;
 }
 @container agent-pane (max-width:340px) {
@@ -106,7 +104,7 @@
 .codex-plan {
   display: grid;
   gap: 8px;
-  border-left: 2px solid var(--border-selected);
+  border-inline-start: 1px solid var(--border-selected);
   padding: 4px 10px;
   color: var(--text-secondary);
   font-size: var(--ui-text-sm);
@@ -149,7 +147,7 @@
   line-height: 1.5;
   text-align: left;
   background: var(--bg-surface);
-  border: 1px solid var(--border-default);
+  border: 1px solid var(--border-hairline);
   border-radius: var(--radius-sm);
 }
 .codex-question button[aria-pressed="true"] {
@@ -165,6 +163,8 @@
   font-size: var(--ui-text-sm);
   color: var(--text-secondary);
   padding: 4px;
+  background: var(--bg-surface);
+  border-radius: var(--radius-control);
 }
 .agent-queue .row {
   min-width: 0;

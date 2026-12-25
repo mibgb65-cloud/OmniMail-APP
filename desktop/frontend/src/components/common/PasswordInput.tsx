@@ -11,6 +11,7 @@ interface PasswordInputProps {
   placeholder?: string;
   style?: CSSProperties;
   ariaLabel?: string;
+  autoFocus?: boolean;
   disabled?: boolean;
   maxLength?: number;
   badgeText?: string;
@@ -22,6 +23,7 @@ export function PasswordInput({
   placeholder,
   style,
   ariaLabel,
+  autoFocus,
   disabled = false,
   maxLength,
   badgeText,
@@ -64,6 +66,7 @@ export function PasswordInput({
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
         aria-label={ariaLabel}
+        autoFocus={autoFocus}
         disabled={disabled}
         maxLength={maxLength}
       />

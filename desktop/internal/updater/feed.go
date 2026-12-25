@@ -80,7 +80,7 @@ func CheckRelease(ctx context.Context, cfg CheckConfig) (UpdateCheckResult, erro
 
 	req, err := http.NewRequestWithContext(reqCtx, http.MethodGet, apiURL, nil)
 	if err != nil {
-		res.ErrorMessage = "无效的更新检查地址：" + err.Error()
+		res.ErrorMessage = "更新检查地址无效"
 		return res, errors.New(res.ErrorMessage)
 	}
 	req.Header.Set("Accept", "application/vnd.github+json")
@@ -92,14 +92,14 @@ func CheckRelease(ctx context.Context, cfg CheckConfig) (UpdateCheckResult, erro
 	}
 	resp, err := client.Do(req)
 	if err != nil {
-		res.ErrorMessage = "无法连接更新服务器：" + err.Error()
+		res.ErrorMessage = "无法连接更新服务器，请检查网络或代理设置后重试"
 		return res, errors.New(res.ErrorMessage)
 	}
 	defer resp.Body.Close()
 
 	bodyBytes, readErr := io.ReadAll(io.LimitReader(resp.Body, 4<<20))
 	if readErr != nil {
-		res.ErrorMessage = "读取更新响应失败：" + readErr.Error()
+		res.ErrorMessage = "读取更新信息失败，请稍后重试"
 		return res, errors.New(res.ErrorMessage)
 	}
 	if resp.StatusCode != http.StatusOK {
@@ -109,7 +109,7 @@ func CheckRelease(ctx context.Context, cfg CheckConfig) (UpdateCheckResult, erro
 
 	releases, err := decodeReleasesJSON(bodyBytes)
 	if err != nil {
-		res.ErrorMessage = "解析版本发布元数据失败：" + err.Error()
+		res.ErrorMessage = "解析版本信息失败，请稍后重试"
 		return res, errors.New(res.ErrorMessage)
 	}
 

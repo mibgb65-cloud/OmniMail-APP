@@ -1,0 +1,39 @@
+.mail-memory {
+  font-size: var(--ui-text-md);
+  line-height: 1.55;
+  color: var(--text-body);
+}
+.mail-memory-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: space-between;
+}
+.mail-memory-items summary {
+  cursor: pointer;
+  color: var(--brand-ai);
+  font-weight: 600;
+}
+.mail-memory-items p {
+  margin: 6px 0 0;
+  padding: 7px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.mail-memory-items b {
+  color: var(--brand-ai);
+}
+.mail-question-head .btn-icon[aria-pressed="true"] {
+  background: var(--bg-ai-subtle);
+  color: var(--brand-ai);
+}
+.mail-chat-older {
+  align-self: center;
+}
+.mail-memory-source {
+  display: block;
+  margin-top: 3px;
+}

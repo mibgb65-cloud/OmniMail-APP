@@ -3,6 +3,7 @@ package diagnostics
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"fmt"
 	"strings"
 	"time"
@@ -11,20 +12,21 @@ import (
 
 	"omnimail/internal/mailproto"
 	"omnimail/internal/security"
+	"omnimail/internal/syncer"
 )
 
-// probeInboxReadOnly 执行轻量只读 SELECT INBOX 探测，验证收件箱实际可读而非仅登录/LIST 可通。
+// probeInboxReadOnly 执行轻量只读收件箱探测，验证收件箱实际可读而非仅登录/LIST 可通。
 func probeInboxReadOnly(ctx context.Context, ep mailproto.EndpointConfig) mailproto.ProbeStepResult {
 	step := mailproto.ProbeStepResult{
 		Stage: "imap-inbox",
-		Label: "INBOX 收件箱只读访问",
+		Label: "收件箱只读访问",
 	}
 	t0 := time.Now()
 	cli, err := mailproto.ConnectIMAP(ctx, ep, nil)
 	if err != nil {
 		step.DurationMs = time.Since(t0).Milliseconds()
-		step.Detail = security.RedactSensitive(err.Error())
-		step.Suggestion = "无法再次建立 IMAP 连接以检查 INBOX，请留意服务器并发连接限制或网络抖动"
+		step.Detail = syncer.FriendlySyncReason(err)
+		step.Suggestion = "无法再次建立连接以检查收件箱，请留意服务器并发连接限制或网络连接是否稳定"
 		return step
 	}
 	sel, selErr := cli.Select("INBOX", &imap.SelectOptions{ReadOnly: true}).Wait()
@@ -32,12 +34,12 @@ func probeInboxReadOnly(ctx context.Context, ep mailproto.EndpointConfig) mailpr
 	_ = cli.Close()
 	step.DurationMs = time.Since(t0).Milliseconds()
 	if selErr != nil {
-		step.Detail = security.RedactSensitive(selErr.Error())
-		step.Suggestion = "IMAP 登录正常但无法打开 INBOX，请检查邮箱服务端状态或授权范围"
+		step.Detail = syncer.FriendlySyncReason(selErr)
+		step.Suggestion = "登录正常但无法打开收件箱，请检查邮箱服务状态或授权范围"
 		return step
 	}
 	step.OK = true
-	step.Detail = fmt.Sprintf("INBOX 只读打开正常（共 %d 封，UIDNext=%d）", sel.NumMessages, sel.UIDNext)
+	step.Detail = fmt.Sprintf("收件箱只读打开正常（共 %d 封邮件）", sel.NumMessages)
 	return step
 }
 
@@ -80,22 +82,51 @@ func buildRecentSyncErrorStep(db *sql.DB, accountID string) (*mailproto.ProbeSte
 		if summary == "" {
 			summary = cleanMsg
 		}
-		line := fmt.Sprintf("[%s][%s] %s", tsText, errStage, cleanMsg)
+		line := fmt.Sprintf("%s · %s · %s", tsText, syncStageLabel(errStage), cleanMsg)
 		if cleanDetail != "" && cleanDetail != cleanMsg {
-			line += " — " + cleanDetail
+			line += "；" + syncer.FriendlySyncReason(errors.New(cleanDetail))
 		}
 		detailParts = append(detailParts, line)
 	}
 	if summary != "" && (len(detailParts) == 0 || !strings.Contains(detailParts[0], summary)) {
-		detailParts = append(detailParts, "账户状态摘要: "+summary)
+		detailParts = append(detailParts, "账户状态摘要："+summary)
 	}
 
 	step := &mailproto.ProbeStepResult{
 		Stage:      "sync-history",
 		Label:      "最近同步故障记录",
 		OK:         false,
-		Detail:     strings.Join(detailParts, " | "),
-		Suggestion: "基础连通探测仅校验握手与目录，请依据以上最近一次真实同步错误排查对应文件夹或重试同步",
+		Detail:     strings.Join(detailParts, "；"),
+		Suggestion: "连接测试仅校验登录与文件夹，请根据最近一次同步错误排查对应文件夹或重试同步",
 	}
 	return step, summary, inErrorState
+}
+
+func syncStageLabel(stage string) string {
+	switch strings.ToLower(strings.TrimSpace(stage)) {
+	case "auth":
+		return "收件连接"
+	case "list":
+		return "读取文件夹"
+	case "folder-sync":
+		return "文件夹同步"
+	case "reconnect":
+		return "断线重连"
+	case "flags-sync":
+		return "状态同步"
+	case "message-fetch", "message-fetch-skip":
+		return "邮件拉取"
+	case "message-ingest":
+		return "邮件保存"
+	case "full-sync":
+		return "历史邮件同步"
+	case "sync":
+		return "邮件同步"
+	case "imap":
+		return "收件同步"
+	case "smtp", "邮件发送失败":
+		return "邮件发送"
+	default:
+		return "同步"
+	}
 }

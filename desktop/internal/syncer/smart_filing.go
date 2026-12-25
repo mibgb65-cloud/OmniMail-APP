@@ -35,6 +35,9 @@ func fileSentMirror(tx *sql.Tx, in IngestInput, id string) error {
 	if target == "" {
 		return nil
 	}
+	if _, err = tx.Exec(`INSERT OR IGNORE INTO automation_filed(message_id) VALUES (?)`, id); err != nil {
+		return err
+	}
 	_, err = MoveMessagesTx(tx, []string{id}, target)
 	return err
 }

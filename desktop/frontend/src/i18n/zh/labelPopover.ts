@@ -1,10 +1,10 @@
 export const labelPopover = {
-  ctxApplyLabel: "贴标签",
+  ctxApplyLabel: "添加标签",
   batchLabel: "标签",
-  pickerAria: "为邮件贴标签",
+  pickerAria: "为邮件添加标签",
   searchPlaceholder: "搜索或新建标签",
-  enterToCreateHint: "Enter 创建",
-  createAndApplyBtn: "创建并应用「{name}」",
+  enterToCreateHint: "按 Enter 创建",
+  createAndApplyBtn: "创建并应用“{name}”",
   quickNewAndApplyBtn: "新建标签并立即应用",
   emptyLabelsHint: "输入名称，按 Enter 创建标签",
   triStateCheckedAria: "已应用标签 {name}（点击移除）",
@@ -20,6 +20,6 @@ export const labelPopover = {
   sidebarEditBtnAria: "编辑标签 {name}",
   removeSubjectLabelAria: "移除标签 {name}",
   addSubjectLabelTip: "添加标签",
-  updatedLabelToast: "已更新标签「{name}」",
-  createdAndAppliedToast: "已创建并应用标签「{name}」",
+  updatedLabelToast: "已更新标签“{name}”",
+  createdAndAppliedToast: "已创建并应用标签“{name}”",
 };

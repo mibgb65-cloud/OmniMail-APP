@@ -35,7 +35,7 @@ func mapRestError(status int, body []byte) error {
 	var env rawErrorEnvelope
 	var errMsg string
 	if json.Unmarshal(body, &env) == nil && env.Error != nil {
-		errMsg = sanitizeServerMessage(env.Error.Message)
+		errMsg = safeChineseServerMessage(env.Error.Message)
 		if env.Error.Code != "" {
 			switch env.Error.Code {
 			case "AUTHENTICATION_REQUIRED":
@@ -54,7 +54,7 @@ func mapRestError(status int, body []byte) error {
 		}
 	}
 	_, envMsg, _ := unwrapEnvelope(body)
-	fallbackMsg := firstNonEmpty(errMsg, sanitizeServerMessage(envMsg))
+	fallbackMsg := firstNonEmpty(errMsg, safeChineseServerMessage(envMsg))
 	switch {
 	case status == 401 || status == 403:
 		return apperr.New(apperr.CodeWBAuthRequired, "WorkBuddy 登录状态已失效，请重新授权")
@@ -63,10 +63,30 @@ func mapRestError(status int, body []byte) error {
 	case status == 429:
 		return apperr.New(apperr.CodeWBRateLimited, "请求过于频繁，请稍后再试")
 	case status >= 400:
-		return apperr.New(apperr.CodeWBGatewayFailed, firstNonEmpty(fallbackMsg, "智能体邮箱网关返回异常状态"))
+		return apperr.New(apperr.CodeWBGatewayFailed, firstNonEmpty(fallbackMsg, "智能体邮箱服务返回异常状态"))
 	default:
 		return nil
 	}
+}
+
+// safeChineseServerMessage 仅保留脱敏后的安全中文服务端提示，避免把未翻译英文或异常堆栈直接展示给用户。
+func safeChineseServerMessage(raw string) string {
+	clean := sanitizeServerMessage(raw)
+	if clean == "" || strings.ContainsAny(clean, "{}") {
+		return ""
+	}
+	var han, ascii int
+	for _, r := range clean {
+		if r >= 0x4e00 && r <= 0x9fff {
+			han++
+		} else if (r >= 'a' && r <= 'z') || (r >= 'A' && r <= 'Z') {
+			ascii++
+		}
+	}
+	if han == 0 || ascii > han*3 {
+		return ""
+	}
+	return clean
 }
 
 func NormalizeMailboxStatus(raw string) MailboxServiceStatus {

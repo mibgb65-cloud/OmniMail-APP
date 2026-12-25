@@ -50,12 +50,8 @@
     inset: -7px 0 -1px;
   }
 
-  .batch-actions .btn {
+  .batch-bar .icon-btn {
     min-height: 36px;
-  }
-
-  .batch-actions .btn-danger-soft {
-    margin-inline-start: 4px;
   }
 
   .mail-card-sender .checkbox-box::after {

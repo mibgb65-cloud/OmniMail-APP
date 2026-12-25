@@ -1,182 +1,60 @@
-/* 19 · 写信内联 AI：输入锁定、骨架屏首字预热、流光边框、呼吸光标与只读正文保护 */
-@keyframes cia-border-flow {
-  0% {
-    background-position: 0% 50%;
-  }
-  100% {
-    background-position: 260% 50%;
-  }
-}
-
-@keyframes cia-shimmer-sweep {
-  0% {
-    transform: translateX(-100%);
-  }
-  100% {
-    transform: translateX(220%);
-  }
-}
-
-@keyframes cia-caret-breathe {
-  0%,
-  100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0.22;
-  }
-}
-
-.cia-controls-row {
+/* 预览与正文之间用分隔线区分，生成时保留停止入口。 */
+.cia-preview-shell {
   display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
+  flex-direction: column;
+  gap: 10px;
+  padding-block: 6px;
 }
-
-.cia-preset-btn.is-active-run {
-  background: #eef2ff;
-  border: 1.5px solid #6366f1;
-  color: #3730a3;
-  opacity: 1 !important;
-}
-
-[data-theme="dark"] .cia-preset-btn.is-active-run {
-  background: #1e1b4b;
-  border-color: #818cf8;
-  color: #e0e7ff;
-}
-
-.cia-preset-btn.is-dimmed {
-  opacity: 0.45 !important;
-}
-
-.cia-prompt-wrap {
-  flex: 1;
-  min-width: 210px;
-  height: 32px;
-  padding: 0 5px 0 10px;
-  border-radius: var(--corner-8);
-  border: 1px solid var(--border-strong);
-  background: var(--bg-card);
+.cia-preview-head,
+.cia-preview-actions,
+.cia-preview-title {
   display: flex;
   align-items: center;
   gap: 6px;
-  transition:
-    border-color var(--dur-fast) var(--ease-standard),
-    background var(--dur-fast) var(--ease-standard);
 }
-
-.cia-prompt-wrap:focus-within {
-  border-color: var(--brand-ai);
-  box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.16);
+.cia-preview-head {
+  justify-content: space-between;
+  flex-wrap: wrap;
 }
-
-.cia-prompt-wrap.is-locked {
-  background: #eef2ff;
-  border-color: #a5b4fc;
-}
-
-[data-theme="dark"] .cia-prompt-wrap.is-locked {
-  background: #1a1f3d;
-  border-color: #4338ca;
-}
-
-.cia-prompt-input {
-  flex: 1;
-  min-width: 0;
-  border: none;
-  outline: none;
-  background: transparent;
-  color: var(--text-ink);
-  font-size: 12px;
-}
-
-.cia-prompt-input:disabled {
-  color: #4338ca;
-  cursor: not-allowed;
-}
-
-[data-theme="dark"] .cia-prompt-input:disabled {
-  color: #c7d2fe;
-}
-
-.cia-locked-pill {
-  height: 20px;
-  padding: 0 7px;
-  border-radius: 999px;
-  background: var(--bg-card);
-  border: 1px solid #c7d2fe;
-  color: #4f46e5;
-  font-size: 10.5px;
+.cia-preview-title {
+  font-size: var(--ui-text-md);
   font-weight: 600;
-  display: inline-flex;
-  align-items: center;
-  flex-shrink: 0;
+  color: var(--text-ink);
 }
-
-[data-theme="dark"] .cia-locked-pill {
-  background: #1e1b4b;
-  border-color: #4f46e5;
-  color: #a5b4fc;
+.cia-stop-btn .kbd {
+  color: var(--text-secondary);
+  font-size: 11px;
 }
-
-.cia-send-prompt-btn {
-  width: 24px;
-  height: 24px;
-  border-radius: var(--corner-6);
-  background: var(--brand-ai);
-  color: #ffffff;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
+.cia-preview-scroll {
+  --scroll-padding: 0 12px;
+  margin-inline: -12px;
+  max-height: min(220px, 32vh);
 }
-
-.cia-send-prompt-btn:disabled {
-  opacity: 0.36;
-  cursor: not-allowed;
+.cia-preview-text {
+  font-size: var(--ui-text-md);
+  line-height: 1.65;
+  color: var(--text-body);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
-
-.cia-preview-shell {
-  padding: 1.5px;
-  border-radius: 11var (--corner-5);
-  background: var(--border-default);
-  transition:
-    background 260ms var(--ease-standard),
-    box-shadow 260ms var(--ease-standard);
+.cia-preview-actions {
+  flex-wrap: wrap;
 }
-
-.cia-preview-shell.is-warmup {
-  background: #c7d2fe;
+.cia-discard-btn {
+  margin-inline-start: auto;
 }
-
-[data-theme="dark"] .cia-preview-shell.is-warmup {
-  background: #3730a3;
-}
-
-.cia-preview-shell.is-streaming {
-  background: linear-gradient(120deg, #6366f1, #38bdf8, #a855f7, #6366f1);
-  background-size: 260% 260%;
-  box-shadow: 0 6px 22px rgba(79, 70, 229, 0.14);
-  animation: cia-border-flow 3.2s linear infinite;
-}
-
-[data-theme="dark"] .cia-preview-shell.is-streaming {
-  box-shadow: 0 8px 26px rgba(99, 102, 241, 0.24);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .cia-aurora-beam,
-  .cia-dot-pulse,
-  .cia-stagger-dots > i,
-  .cia-preview-shell.is-streaming,
-  .cia-skeleton-line::after,
-  .cia-stream-caret {
-    animation: none !important;
+@container drafting (max-width: 470px) {
+  .cia-preview-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .cia-aurora-beam {
-    width: 100%;
-    transform: none !important;
+  .cia-preview-actions .btn {
+    margin-inline: 0;
+    padding-inline: 4px;
+  }
+}
+@container drafting (max-width: 320px) {
+  .cia-preview-actions .btn svg {
+    display: none;
   }
 }

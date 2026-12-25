@@ -99,7 +99,9 @@ func TestV36SpaceWithSyncStateUpgradesToV37AndReopens(t *testing.T) {
 		}
 		var revision, updatedAt int64
 		var name string
-		if err := db.QueryRow(`SELECT revision,updated_at FROM enterprise_directory WHERE account_id='a'`).Scan(&revision, &updatedAt); err != nil || revision != 3 || updatedAt != 123 {
+		var source string
+		if err := db.QueryRow(`SELECT revision,updated_at,source_url FROM enterprise_directory WHERE account_id='a'`).
+			Scan(&revision, &updatedAt, &source); err != nil || revision != 3 || updatedAt != 123 || source != "" {
 			t.Fatalf("企业目录缓存版本丢失：%v", err)
 		}
 		if err := db.QueryRow(`SELECT name FROM enterprise_members WHERE account_id='a' AND email='cache@example.test'`).Scan(&name); err != nil || name != "缓存成员" {

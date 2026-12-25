@@ -1,3 +1,7 @@
+import {
+  calendarEventProps,
+  type CalendarSourceLookup,
+} from "./calendarSources";
 import { Button } from "../ui/button";
 import type { CSSProperties } from "react";
 import { useI18n } from "../../i18n";
@@ -7,14 +11,14 @@ import { eventKey, eventStatus, type CalendarEvent } from "./calendarEvents";
 export function CalendarEventChip({
   event,
   selected,
-  sourceLabel,
+  sourceFor,
   allDayChip = false,
   style,
   onPick,
 }: {
   event: CalendarEvent;
   selected?: string;
-  sourceLabel?: (event: CalendarEvent) => string;
+  sourceFor?: CalendarSourceLookup;
   allDayChip?: boolean;
   style?: CSSProperties;
   onPick: (event: CalendarEvent) => void;
@@ -22,7 +26,7 @@ export function CalendarEventChip({
   const { lang, t } = useI18n();
   const isSelected = selected === eventKey(event);
   const st = eventStatus(event);
-  const src = sourceLabel?.(event) ?? "";
+  const source = sourceFor?.(event);
   const rsvpText =
     event.method === "CANCEL"
       ? t("calendar.cancelled")
@@ -36,7 +40,7 @@ export function CalendarEventChip({
                 : event.rsvp === "organizer"
                   ? `★ ${t("calendar.organizer")}`
                   : "",
-            event.location || src,
+            event.location || source?.label,
           ]
             .filter(Boolean)
             .join(" · ");
@@ -46,14 +50,13 @@ export function CalendarEventChip({
       variant="plain"
       className={`cal-item ${allDayChip ? "cal-allday-chip" : ""}`}
       data-done={Boolean(event.completedAtMs)}
-      title={event.title}
+      {...calendarEventProps(event, source, style)}
       data-status={st}
       aria-pressed={isSelected}
       onClick={(e) => {
         e.stopPropagation();
         onPick(event);
       }}
-      style={style}
     >
       <span className="cal-item-head">
         <strong className="truncate">

@@ -1,41 +1,12 @@
-/* Windows 11 一体式无边框顶栏与原生非客户区控件适配。
-   规则限定在 html[data-platform="windows"] 下，不影响 macOS 与 Linux 原生窗口外壳。 */
-
-/* 1. 外壳：顶栏与下方画布融为一体，左右与底部保留 10px 工作区呼吸位 */
-html[data-platform="windows"] .app-shell {
-  padding: 0 10px 10px;
-  gap: 8px;
-}
-
-/* 2. 一体式顶栏：与画布同底色、去底边框，右侧零内边距让三键紧贴窗口右上角（Fitts's Law） */
+/* 三键紧贴窗口右上角，横向补偿统一由 .topbar 提供。 */
 html[data-platform="windows"] .topbar {
   height: 46px;
   min-height: 46px;
-  margin: 0 -10px -4px;
   padding: 0;
-  background: var(--bg-canvas);
-  border: none;
-  border-radius: 0;
-  box-shadow: none;
 }
-
 html[data-platform="windows"] .topbar-left {
   padding-left: 14px;
 }
-
-html[data-platform="windows"] .topbar .topbar-search-wrap,
-html[data-platform="windows"]
-  .topbar
-  .sync-status-chip:not([data-sync-tone="warning"]):not(
-    [data-sync-tone="danger"]
-  ) {
-  background: var(--bg-card);
-}
-
-html[data-platform="windows"] .topbar .theme-segmented {
-  background: color-mix(in srgb, var(--bg-card) 65%, var(--bg-canvas));
-}
-
 html[data-platform="windows"] .topbar-right {
   height: 100%;
   gap: 6px;
@@ -123,13 +94,19 @@ html[data-platform="windows"][data-window-focused="false"]
   opacity: 1;
 }
 
-/* 4. 首次引导页上的窗口控制按钮同步保持 Win11 规格 */
+/* 4. 首次引导页顶栏与窗口控制按钮同步保持 Win11 贴边规格 */
+html[data-platform="windows"] .onboarding-topbar {
+  height: 46px;
+  min-height: 46px;
+  padding: 0;
+}
+
 html[data-platform="windows"] .onboarding-page .win-controls {
-  height: 36px;
+  height: 100%;
 }
 
 html[data-platform="windows"] .onboarding-page .win-controls .win-ctrl-btn {
-  border-radius: 4px;
+  border-radius: 0;
 }
 
 @media (prefers-reduced-motion: reduce) {

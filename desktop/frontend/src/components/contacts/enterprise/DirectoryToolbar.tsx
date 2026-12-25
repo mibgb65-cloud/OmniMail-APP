@@ -6,10 +6,10 @@ import { Input } from "../../ui/input";
 
 interface Props {
   local?: boolean;
-  disabled?: boolean;
   query: string;
   setQuery: (value: string) => void;
   busy: boolean;
+  syncing?: boolean;
   error: string;
   updatedAt?: number;
   refresh: () => void;
@@ -18,10 +18,10 @@ interface Props {
 
 export function DirectoryToolbar({
   local,
-  disabled,
   query,
   setQuery,
   busy,
+  syncing,
   error,
   updatedAt,
   refresh,
@@ -67,33 +67,23 @@ export function DirectoryToolbar({
           <>
             <span role="status" className="ed-status">
               {busy
-                ? disabled
-                  ? null
-                  : t("enterprise.syncing")
+                ? t(syncing ? "enterprise.syncing" : "enterprise.reading")
                 : date
                   ? t("enterprise.stats", { date })
                   : null}
             </span>
-            {!disabled && (
-              <Button
-                variant="icon"
-                title={t("enterprise.refresh")}
-                aria-label={t("enterprise.refresh")}
-                disabled={busy}
-                onClick={refresh}
-              >
-                <Icon name="refresh" size={16} />
-              </Button>
-            )}
+            <Button
+              variant="icon"
+              title={t("enterprise.refresh")}
+              aria-label={t("enterprise.refresh")}
+              disabled={busy}
+              onClick={refresh}
+            >
+              <Icon name="refresh" size={16} />
+            </Button>
           </>
         )}
       </div>
-      {!local && disabled && (
-        <div role="status" className="ed-error ed-notice">
-          <Icon name="alertCircle" size={16} />
-          {t("enterprise.disabledNotice")} {date && t("enterprise.cached")}
-        </div>
-      )}
       {!local && error && (
         <div role="alert" className="ed-error">
           <Icon name="alertCircle" size={16} />

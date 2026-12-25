@@ -16,9 +16,10 @@ import { useSensitiveGuard } from "./useSensitiveGuard";
 
 export function useAiStore() {
   const [aiOpen, setAiOpen] = useState(false);
-  const { insights, chats, loadCachedForMail, saveInsight, addTurns, clear } =
-    useAiMailCache();
   const guard = useSensitiveGuard();
+  const cache = useAiMailCache(guard.isSensitiveOverridden);
+  const { insights, chats, loadCachedForMail, saveInsight, addTurns, clear } =
+    cache;
   const {
     recordSensitiveBlock,
     allowSensitiveOnce: allowGuardOnce,
@@ -190,6 +191,7 @@ export function useAiStore() {
     hasMailSummary: (mail: Pick<MailItem, "id" | "aiSummarized">) =>
       Boolean(mail.aiSummarized || hasUsableSummary(insights[mail.id])),
     getChats,
+    history: cache.history,
     runAction,
     autoSummarize,
     stopGeneration,

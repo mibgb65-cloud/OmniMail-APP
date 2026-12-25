@@ -152,7 +152,7 @@ func TestTranslateMail_BoundedConcurrencyAndRateLimitDowngrade(t *testing.T) {
 			}
 			time.Sleep(25 * time.Millisecond)
 		}
-		if call == 2 || call == 3 {
+		if call == 1 || call == 2 {
 			if cur >= 2 {
 				enteredOnce.Do(func() { close(bothEntered) })
 			}

@@ -10,6 +10,7 @@ import (
 	"omnimail/internal/apperr"
 	"omnimail/internal/config"
 	"omnimail/internal/mcpserver"
+	"omnimail/internal/omniagent"
 )
 
 func (s *AgentService) ListSessions(engine string) ([]agentharness.AgentSessionDTO, error) {
@@ -26,19 +27,14 @@ func (s *AgentService) CreateSession(engine string) (agentharness.AgentSessionDT
 		return agentharness.AgentSessionDTO{}, err
 	}
 	eng := strings.ToLower(strings.TrimSpace(engine))
+	if eng == "omni" {
+		return agentharness.CreateSession(sess.DB, eng, "新建智能体会话", "")
+	}
 	if s.drivers[eng] == nil {
-		return agentharness.AgentSessionDTO{}, apperr.New(apperr.CodeInvalidInput, "不支持的本地智能体引擎")
+		return agentharness.AgentSessionDTO{}, apperr.New(apperr.CodeInvalidInput, "不支持该智能体引擎")
 	}
 	settings := config.LoadProfileSettings(sess.ProfileDir)
 	return agentharness.CreateSession(sess.DB, eng, "新建智能体会话", settings.AgentKnowledgeDir)
-}
-
-func (s *AgentService) GetSessionTurns(sessionID string) ([]agentharness.AgentTurnDTO, error) {
-	sess, err := s.mgr.ActiveSession()
-	if err != nil {
-		return nil, err
-	}
-	return s.loadReconciledTurns(sess.DB, sessionID)
 }
 
 func (s *AgentService) DeleteSession(sessionID string) error {
@@ -48,7 +44,7 @@ func (s *AgentService) DeleteSession(sessionID string) error {
 	}
 	s.submitMu.Lock()
 	defer s.submitMu.Unlock()
-	if s.sessionBusy(sessionID) || s.maintenance[sessionID] {
+	if s.sessionBusy(sessionID) || s.maintenance[sessionID] || omniagent.Busy(sess.DB, sessionID) {
 		return apperr.New(apperr.CodeInvalidInput, "请先停止当前任务")
 	}
 	s.clearSessionGrants(sess.Meta.ID, sessionID)
@@ -56,6 +52,8 @@ func (s *AgentService) DeleteSession(sessionID string) error {
 }
 
 func (s *AgentService) CancelTurn(turnID string) error {
+	s.submitMu.Lock()
+	defer s.submitMu.Unlock()
 	id := strings.TrimSpace(turnID)
 	if id == "" {
 		return nil
@@ -65,17 +63,18 @@ func (s *AgentService) CancelTurn(turnID string) error {
 	done := s.controls[id].done
 
 	s.mu.Unlock()
-	if ok {
-		cancel()
-		if done != nil {
-			select {
-			case <-done:
-			case <-time.After(5 * time.Second):
-				return apperr.New(apperr.CodeInvalidInput, "正在等待智能体结束任务")
-			}
+	if !ok {
+		return s.cancelWaitingOmni(id)
+	}
+	cancel()
+	if done != nil {
+		select {
+		case <-done:
+		case <-time.After(5 * time.Second):
+			return apperr.New(apperr.CodeInvalidInput, "正在等待智能体结束任务，请稍候")
 		}
 	}
-	return nil
+	return s.cancelWaitingOmni(id)
 }
 
 func resolveEngineModel(eng, explicit string, s config.AppSettings) (string, error) {
@@ -103,21 +102,28 @@ func (s *AgentService) SendTurn(ctx context.Context, req SendAgentTurnRequest) (
 	}
 	s.submitMu.Lock()
 	defer s.submitMu.Unlock()
+	s.recoverLocked(sess)
 	if !agentharness.ValidEffort(req.Effort) || (req.Effort != "" && req.Engine != "codex") {
-		return SendAgentTurnResponse{}, apperr.New(apperr.CodeInvalidInput, "无效的推理强度")
+		return SendAgentTurnResponse{}, apperr.New(apperr.CodeInvalidInput, "推理强度无效")
 	}
 	req.SessionID = strings.TrimSpace(req.SessionID)
-	if s.sessionBusy(req.SessionID) || s.maintenance[req.SessionID] {
-		return SendAgentTurnResponse{}, apperr.New(apperr.CodeInvalidInput, "本次会话已有运行中的任务")
+	if (req.Engine != "omni" && s.sessionBusy(req.SessionID)) || s.maintenance[req.SessionID] {
+		return SendAgentTurnResponse{}, apperr.New(apperr.CodeInvalidInput, "当前会话已有正在运行的任务")
 	}
 	prompt := strings.TrimSpace(req.Prompt)
 	if prompt == "" || utf8.RuneCountInString(prompt) > 16000 {
-		return SendAgentTurnResponse{}, apperr.New(apperr.CodeInvalidInput, "请输入 1~16000 字符的指令")
+		return SendAgentTurnResponse{}, apperr.New(apperr.CodeInvalidInput, "请输入 1 至 16000 个字符的指令")
 	}
 	eng := strings.ToLower(strings.TrimSpace(req.Engine))
+	if eng == "omni" {
+		return s.sendOmni(ctx, sess, req, prompt)
+	}
+	if req.ApprovalMode != "" {
+		return SendAgentTurnResponse{}, apperr.New(apperr.CodeInvalidInput, "执行模式只适用于 Omni AI")
+	}
 	drv, ok := s.drivers[eng]
 	if !ok {
-		return SendAgentTurnResponse{}, apperr.New(apperr.CodeInvalidInput, "不支持的本地智能体引擎")
+		return SendAgentTurnResponse{}, apperr.New(apperr.CodeInvalidInput, "不支持该智能体引擎")
 	}
 	settings := config.LoadProfileSettings(sess.ProfileDir)
 	modelID, err := resolveEngineModel(eng, req.Model, settings)
@@ -125,7 +131,7 @@ func (s *AgentService) SendTurn(ctx context.Context, req SendAgentTurnRequest) (
 		return SendAgentTurnResponse{}, err
 	}
 	if req.PinWorkspace && req.WorkspaceContext == nil {
-		return SendAgentTurnResponse{}, apperr.New(apperr.CodeInvalidInput, "排队任务缺少工作区选中项")
+		return SendAgentTurnResponse{}, apperr.New(apperr.CodeInvalidInput, "排队任务缺少工作空间选中项")
 	}
 	if req.WorkspaceContext != nil {
 		if req.WorkspaceContext.ProfileID != "" && req.WorkspaceContext.ProfileID != sess.Meta.ID {
@@ -165,12 +171,14 @@ func (s *AgentService) SendTurn(ctx context.Context, req SendAgentTurnRequest) (
 	return SendAgentTurnResponse{Session: agSess, UserTurn: userTurn, AssistantTurn: asstTurn}, nil
 }
 
-func (s *AgentService) trackTurn(profileID, sessionID, turnID string, cancel context.CancelFunc) {
+func (s *AgentService) trackTurn(profileID, sessionID, turnID string, cancel context.CancelFunc) chan struct{} {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	done := make(chan struct{})
 	s.turnCancels[turnID] = cancel
-	s.controls[turnID] = turnControl{done: make(chan struct{}), profileID: profileID, sessionID: sessionID}
+	s.controls[turnID] = turnControl{done: done, profileID: profileID, sessionID: sessionID}
 	s.traceBufs[turnID] = []agentharness.ToolTraceItem{}
+	return done
 }
 
 func (s *AgentService) sessionBusy(sessionID string) bool {

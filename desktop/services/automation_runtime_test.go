@@ -10,6 +10,7 @@ import (
 	"omnimail/internal/automation"
 	"omnimail/internal/mailproto"
 	"omnimail/internal/mcpserver"
+	"omnimail/internal/outbox"
 	"omnimail/internal/profilemgr"
 	"omnimail/internal/syncer"
 )
@@ -35,7 +36,7 @@ func testAutomations(t *testing.T) (*AgentService, *profilemgr.Session, testAuto
 	t.Helper()
 	boot := &aiTestBootstrap{state: profilemgr.BootstrapState{DataDir: t.TempDir(), ActiveProfileID: "personal"}}
 	mgr := profilemgr.NewManager(boot, nil)
-	mcp := mcpserver.NewManager(mgr, nil, nil)
+	mcp := mcpserver.NewManager(mgr, outbox.NewScheduler(nil, nil), nil)
 	mgr.RegisterHook(mcp)
 	svc := NewAgentService(mgr, mcp, nil)
 	driver := testAutomationDriver{started: make(chan agentharness.TurnRequest, 5), release: make(chan struct{})}

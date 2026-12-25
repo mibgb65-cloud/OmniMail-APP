@@ -136,15 +136,15 @@ func buildOAuthConfig(provider, clientID, redirectURL string) (*oauth2.Config, e
 			Scopes:      append(outlookMailScopes(), "openid", "email", "profile"),
 		}, nil
 	default:
-		return nil, apperr.New(apperr.CodeInvalidInput, "该邮箱服务商不支持 OAuth2 流程")
+		return nil, apperr.New(apperr.CodeInvalidInput, "该邮箱服务商不支持浏览器授权登录")
 	}
 }
 
 func missingClientIDAdvice(provider string) string {
 	if provider == "outlook" {
-		return "当前构建未预置 Outlook OAuth Client ID，请前往「设置 → 邮箱账户」填写自建 Microsoft Entra 公开客户端（Public Client）Client ID 后重试"
+		return "当前版本未预置 Outlook 客户端 ID，请前往“设置 → 邮箱账号”填写自建客户端 ID 后重试"
 	}
-	return "当前开源构建未预置 Google OAuth Client ID，可前往「设置 → 邮箱账户」填入自建 Client ID，或改用「16 位应用专用密码」直接连接"
+	return "当前版本未预置 Google 客户端 ID，请前往“设置 → 邮箱账号”填写自建客户端 ID，或改用“16 位应用专用密码”连接"
 }
 
 func randomHex(nBytes int) (string, error) {

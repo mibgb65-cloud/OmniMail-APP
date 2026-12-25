@@ -15,6 +15,10 @@ import (
 	"omnimail/internal/storage"
 )
 
+func appendChatTurnsToDB(ctx context.Context, db *sql.DB, mailID, model, reqID, question, answer string, scope mailSharingScope) error {
+	return saveChatExchange(ctx, db, mailID, model, reqID, question, answer, scope, nil)
+}
+
 func seedAiChatMails(t *testing.T, db *sql.DB) {
 	t.Helper()
 	for _, stmt := range []string{
@@ -114,7 +118,7 @@ func TestChatCacheKeepsRecentPairsAndSummary(t *testing.T) {
 		VALUES ('mail-a','test','{"summary":"已有摘要"}','[{"id":"t-u-1","role":"user","content":"旧版提问"},{"id":"t-a-2","role":"assistant","content":"旧版回复"}]',1)`); err != nil {
 		t.Fatal(err)
 	}
-	if history, err := loadChatHistory(db, "mail-a", mailSharingScope{Subject: false, History: true}); err != nil || len(history) != 0 {
+	if history, err := buildChatMemory(t.Context(), db, "mail-a", mailSharingScope{History: true}, "", false); err != nil || history.Total != 0 {
 		t.Fatalf("旧版问答不应自动外发：%v", err)
 	}
 	for i := range 12 {
@@ -123,7 +127,7 @@ func TestChatCacheKeepsRecentPairsAndSummary(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if history, err := loadChatHistory(db, "mail-a", mailSharingScope{Subject: false, History: true}); err != nil || len(history) != 10 || history[0].ID != "aireq-3-user" {
+	if history, err := buildChatMemory(t.Context(), db, "mail-a", mailSharingScope{History: true}, "", false); err != nil || history.Total != 6 || history.Recent[0].ID != "aireq-1-user" {
 		t.Fatalf("不同隐私范围的问答不应自动外发：%v", err)
 	}
 	insight, turns, _ := NewGateway(nil).GetCachedInsight(t.Context(), db, "mail-a")

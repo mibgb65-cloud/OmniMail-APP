@@ -6,6 +6,18 @@ import (
 	"github.com/teambition/rrule-go"
 )
 
+// ValidRule 供忙闲核对使用，无法展开的重复项会使整段查询失去依据。
+func (s *InviteSchedule) ValidRule(start int64, zone string) bool {
+	if s == nil || s.Rule == "" {
+		return s == nil || s.Frequency == ""
+	}
+	loc, err := time.LoadLocation(zone)
+	if err != nil {
+		return false
+	}
+	return inviteRule(s.Rule, time.UnixMilli(start).In(loc)) != nil
+}
+
 // Starts 返回半开时间窗内的开始时刻。全天事件一律以 UTC 零点携带民用日期。
 func (s *InviteSchedule) Starts(start int64, zone string, from, to int64, limit int) []int64 {
 	if from >= to || limit < 1 {

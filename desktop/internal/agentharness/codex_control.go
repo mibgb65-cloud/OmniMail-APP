@@ -24,7 +24,7 @@ type codexControl struct {
 func (c *codexControl) steer(ctx context.Context, text string) error {
 	text = strings.TrimSpace(text)
 	if text == "" || utf8.RuneCountInString(text) > 16000 || !utf8.ValidString(text) {
-		return errors.New("请输入 1~16000 字符的补充指令")
+		return errors.New("请输入 1 至 16000 个字符的补充指令")
 	}
 	c.mu.Lock()
 	if c.closed || c.turnID == "" || ctx.Err() != nil {
@@ -74,7 +74,7 @@ func (c *codexControl) resolve(message rpcEnvelope) {
 	delete(c.pending, id)
 	var result struct{ TurnID string }
 	if len(message.Error) > 0 && string(message.Error) != "null" || json.Unmarshal(message.Result, &result) != nil || result.TurnID != c.turnID {
-		ack <- errors.New("Codex 未接受补充指令，请检查本轮状态并重试")
+		ack <- errors.New("Codex 未接受补充指令，请检查当前回复状态后重试")
 		return
 	}
 	ack <- nil

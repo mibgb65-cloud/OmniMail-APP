@@ -1,10 +1,10 @@
-import { useEffect, useRef, type Dispatch, type SetStateAction } from "react";
+import { useLayoutEffect, type Dispatch, type SetStateAction } from "react";
 import type {
   AgentSession,
   AgentToolTraceEvent,
   AgentTurn,
   AgentTurnDeltaEvent,
-  LocalCliEngineId,
+  AgentEngineId,
 } from "../types/agent";
 import {
   AGENT_EVENT_TOOL_TRACE,
@@ -17,20 +17,23 @@ import {
   applyTurnDeltaToTurns,
   isLocalCliEngine,
 } from "./agentTurnMerge";
+import { compareOmniOrder, type OmniOrder } from "./omniOrder";
 
 export interface RunningTurnRef {
   turnId: string;
   sessionId: string;
-  engine: LocalCliEngineId;
+  engine: AgentEngineId;
 }
 
-export const EMPTY_SESSIONS: Record<LocalCliEngineId, AgentSession[]> = {
+export const EMPTY_SESSIONS: Record<AgentEngineId, AgentSession[]> = {
+  omni: [],
   codex: [],
   codebuddy: [],
   claude: [],
   agy: [],
 };
-export const EMPTY_IDS: Record<LocalCliEngineId, string> = {
+export const EMPTY_IDS: Record<AgentEngineId, string> = {
+  omni: "",
   codex: "",
   codebuddy: "",
   claude: "",
@@ -38,18 +41,18 @@ export const EMPTY_IDS: Record<LocalCliEngineId, string> = {
 };
 
 export function useAgentTurnStreamEvents(params: {
-  profileRef: { readonly current: string };
+  activeProfileId: string;
   runningRef: { readonly current: RunningTurnRef | null };
   setTurnsBySession: Dispatch<SetStateAction<Record<string, AgentTurn[]>>>;
   setRunningTurn: Dispatch<SetStateAction<RunningTurnRef | null>>;
   onAuthExpired?: () => void;
   onTurnDone?: (turnId: string, remote?: string) => void;
   setSessionsByEngine: Dispatch<
-    SetStateAction<Record<LocalCliEngineId, AgentSession[]>>
+    SetStateAction<Record<AgentEngineId, AgentSession[]>>
   >;
 }) {
   const {
-    profileRef,
+    activeProfileId,
     runningRef,
     setTurnsBySession,
     setRunningTurn,
@@ -58,30 +61,51 @@ export function useAgentTurnStreamEvents(params: {
     setSessionsByEngine,
   } = params;
 
-  const background = useRef("");
-  useEffect(() => {
+  useLayoutEffect(() => {
+    if (!activeProfileId) return;
+    let background = "";
+    const latest = new Map<string, OmniOrder>();
     // 工作空间内的自动化串行运行。结果按需从历史加载，避免把后台流拼入当前聊天。
     const offAutomation = onAgentEvent<{
       profileId: string;
       turnId?: string;
       status: string;
     }>(AGENT_EVENT_AUTOMATION, (event) => {
-      if (event.profileId !== profileRef.current || !event.turnId) return;
-      if (event.status === "running") background.current = event.turnId;
-      else if (background.current === event.turnId) background.current = "";
+      if (event.profileId !== activeProfileId || !event.turnId) return;
+      if (event.status === "running") background = event.turnId;
+      else if (background === event.turnId) background = "";
     });
     const offDelta = onAgentEvent<AgentTurnDeltaEvent>(
       AGENT_EVENT_TURN_DELTA,
       (ev) => {
-        if (ev.turnId && ev.turnId === background.current) return;
-        if (ev.profileId && ev.profileId !== profileRef.current) return;
-        setTurnsBySession((p) => ({
-          ...p,
-          [ev.sessionId]: applyTurnDeltaToTurns(p[ev.sessionId] ?? [], ev),
-        }));
+        const isBackground = ev.turnId === background;
+        if (isBackground && !ev.progress?.omni) return;
+        if (ev.profileId && ev.profileId !== activeProfileId) return;
+        if (ev.progress?.omni) {
+          const { seq, streamSeq } = ev.progress.omni;
+          if (compareOmniOrder(latest.get(ev.turnId), ev.progress.omni) >= 0)
+            return;
+          latest.set(ev.turnId, { seq, streamSeq });
+          if (ev.status === "running" && !isBackground)
+            setRunningTurn(
+              (cur) =>
+                cur ?? {
+                  engine: "omni",
+                  turnId: ev.turnId,
+                  sessionId: ev.sessionId,
+                },
+            );
+        }
+        setTurnsBySession((sessions) => {
+          const turns = sessions[ev.sessionId] ?? [];
+          const next = applyTurnDeltaToTurns(turns, ev);
+          return next === turns
+            ? sessions
+            : { ...sessions, [ev.sessionId]: next };
+        });
         if (ev.status !== "running") {
           onTurnDone?.(ev.turnId, ev.remoteSessionId);
-          const engine = ev.engine as LocalCliEngineId;
+          const engine = ev.engine as AgentEngineId;
           if (ev.remoteSessionId && isLocalCliEngine(engine))
             setSessionsByEngine((prev) => ({
               ...prev,
@@ -107,8 +131,8 @@ export function useAgentTurnStreamEvents(params: {
     const offTrace = onAgentEvent<AgentToolTraceEvent>(
       AGENT_EVENT_TOOL_TRACE,
       (ev) => {
-        if (ev.turnId && ev.turnId === background.current) return;
-        if (ev.profileId && ev.profileId !== profileRef.current) return;
+        if (ev.turnId && ev.turnId === background) return;
+        if (ev.profileId && ev.profileId !== activeProfileId) return;
         const sid = ev.sessionId || runningRef.current?.sessionId;
         if (!sid) return;
         setTurnsBySession((p) => ({
@@ -130,7 +154,7 @@ export function useAgentTurnStreamEvents(params: {
     onAuthExpired,
     onTurnDone,
     setSessionsByEngine,
-    profileRef,
+    activeProfileId,
     runningRef,
     setRunningTurn,
     setTurnsBySession,

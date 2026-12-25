@@ -95,9 +95,10 @@ export function buildSyncChipModel(params: {
     const count = derived.authExpiredAccounts.length;
     return {
       tone: "danger",
-      text: isCompact
-        ? translateWithLang(lang, "topbar.chipAuthShort", { count })
-        : translateWithLang(lang, "topbar.chipAuthExpiredCount", { count }),
+      text:
+        isCompact || isLaptop
+          ? translateWithLang(lang, "topbar.chipAuthShort", { count })
+          : translateWithLang(lang, "topbar.chipAuthExpiredCount", { count }),
       showChevron: true,
       opensPopover: true,
     };
@@ -118,9 +119,10 @@ export function buildSyncChipModel(params: {
   if (showJustDone) {
     return {
       tone: "done",
-      text: isCompact
-        ? translateWithLang(lang, "topbar.syncedShort")
-        : translateWithLang(lang, "topbar.allSyncedDone"),
+      text:
+        isCompact || isLaptop
+          ? translateWithLang(lang, "topbar.syncedShort")
+          : translateWithLang(lang, "topbar.allSyncedDone"),
       showChevron: false,
       opensPopover: false,
     };

@@ -1,24 +1,35 @@
 package ai
 
-import "omnimail/internal/config"
+import (
+	"crypto/sha256"
+	"fmt"
+
+	"omnimail/internal/config"
+)
 
 // 新增共享字段时必须同步更新问答范围，避免缩小范围后把历史里出现的姓名等信息重新发送。
 type mailSharingScope struct {
-	Subject    bool `json:"subject"`
-	Sender     bool `json:"sender"`
-	Recipients bool `json:"recipients"`
-	Cc         bool `json:"cc"`
-	SentAt     bool `json:"sentAt"`
-	Priority   bool `json:"priority"`
-	History    bool `json:"history"`
+	MemoryHash string `json:"memoryHash,omitempty"`
+	Subject    bool   `json:"subject"`
+	Sender     bool   `json:"sender"`
+	Recipients bool   `json:"recipients"`
+	Cc         bool   `json:"cc"`
+	SentAt     bool   `json:"sentAt"`
+	Priority   bool   `json:"priority"`
+	History    bool   `json:"history"`
 }
 
 func sharingScope(s config.AppSettings) mailSharingScope {
-	return mailSharingScope{
+	scope := mailSharingScope{
 		Subject: s.AiIncludeSenderAndAttachments, Sender: s.AiIncludeSenderName,
 		Recipients: s.AiIncludeRecipientNames, Cc: s.AiIncludeCcNames,
 		SentAt: s.AiIncludeSentAt, Priority: s.AiIncludePriority, History: s.AiIncludeChatHistory,
 	}
+	// 编辑或清空记忆后，旧回答可能带有原来的偏好。仅存摘要用于匹配。
+	if s.AiPersonalMemory != "" {
+		scope.MemoryHash = fmt.Sprintf("%x", sha256.Sum256([]byte(s.AiPersonalMemory)))
+	}
+	return scope
 }
 
 func (turn storedChatTurn) matchesScope(scope mailSharingScope) bool {

@@ -12,10 +12,14 @@ import (
 	"omnimail/internal/config"
 	"omnimail/internal/events"
 	"omnimail/internal/mcpserver"
+	"omnimail/internal/omniagent"
 	"omnimail/internal/profilemgr"
 )
 
 type SendAgentTurnRequest struct {
+	ApprovalMode     string                         `json:"approvalMode,omitempty"`
+	SubmissionID     string                         `json:"submissionId,omitempty"`
+	IncludeChat      bool                           `json:"includeChat,omitempty"`
 	Effort           string                         `json:"effort,omitempty"`
 	SessionID        string                         `json:"sessionId"`
 	Engine           string                         `json:"engine"`
@@ -38,15 +42,20 @@ type EngineLoginStartDTO struct {
 }
 
 type AgentService struct {
-	automationDB   *sql.DB
-	automationWake chan struct{}
-	maintenance    map[string]bool
-	mgr            *profilemgr.Manager
-	mcpMgr         *mcpserver.Manager
-	bus            *events.Bus
-	app            *application.App
-	win            *application.WebviewWindow
-	drivers        map[string]agentharness.Driver
+	omniReads       omniagent.WorkspaceReads
+	automationSync  SyncDriver
+	automationToast func(*profilemgr.Session, string, string, string)
+	recoveredDB     *sql.DB
+	automationDB    *sql.DB
+	automationDone  chan struct{}
+	automationWake  chan struct{}
+	maintenance     map[string]bool
+	mgr             *profilemgr.Manager
+	mcpMgr          *mcpserver.Manager
+	bus             *events.Bus
+	app             *application.App
+	win             *application.WebviewWindow
+	drivers         map[string]agentharness.Driver
 
 	mu            sync.Mutex
 	controls      map[string]turnControl
@@ -91,18 +100,35 @@ func AttachAgentRuntime(s *AgentService, app *application.App, win *application.
 
 type agentLifecycleHook struct{ svc *AgentService }
 
+// 工作空间打开通知可能晚于用户第一次提交。恢复和首次提交共用同一把锁。
+func (s *AgentService) recoverLocked(sess *profilemgr.Session) {
+	if s.recoveredDB == sess.DB || sess.Ctx.Err() != nil {
+		return
+	}
+	omniagent.Recover(sess.DB)
+	agentharness.CleanupOrphanRunningTurns(sess.DB)
+	s.recoveredDB = sess.DB
+}
+
 func (h agentLifecycleHook) OnSessionOpened(sess *profilemgr.Session) {
 	if sess != nil && sess.DB != nil {
-		agentharness.CleanupOrphanRunningTurns(sess.DB)
+		h.svc.submitMu.Lock()
+		h.svc.recoverLocked(sess)
+		h.svc.submitMu.Unlock()
 		h.svc.startAutomations(sess)
+		go h.svc.watchOmni(sess)
 	}
 }
-func (h agentLifecycleHook) OnSessionClosing(_ *profilemgr.Session) {
+func (h agentLifecycleHook) OnSessionClosing(sess *profilemgr.Session) {
 	if h.svc != nil {
 		h.svc.abortAllActive()
+		h.svc.omniReads.Clear()
+		h.svc.waitAutomationClose(sess)
 	}
 }
-func (h agentLifecycleHook) OnSettingsChanged(_ *profilemgr.Session, _ config.AppSettings) {}
+func (h agentLifecycleHook) OnSettingsChanged(sess *profilemgr.Session, _ config.AppSettings) {
+	h.svc.recheckOmni(sess)
+}
 
 func RegisterAgentLifecycleHook(mgr *profilemgr.Manager, s *AgentService) {
 	if mgr != nil && s != nil {
@@ -154,7 +180,7 @@ func (s *AgentService) ProbeEngines(ctx context.Context) ([]agentharness.EngineS
 		}(idx, drv)
 	}
 	wg.Wait()
-	return out, nil
+	return append([]agentharness.EngineStatusDTO{omniagent.Probe(sess, settings)}, out...), nil
 }
 
 func (s *AgentService) SyncWorkspaceContext(ctxSnapshot mcpserver.WorkspaceContextDTO) error {

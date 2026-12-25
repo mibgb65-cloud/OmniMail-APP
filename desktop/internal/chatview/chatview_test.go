@@ -123,7 +123,7 @@ func TestChatConversationsAliasGroupAndAutomated(t *testing.T) {
 		t.Fatalf("GetConversationDetail with inline screenshot: %v", err)
 	}
 	gotAtts := detailWithShot.Messages[1].Attachments
-	if len(gotAtts) != 1 || gotAtts[0].ID != "att-shot" || gotAtts[0].Name != "正文截图.png" {
+	if len(gotAtts) != 1 || gotAtts[0].ID != "att-shot" || gotAtts[0].Name != "正文图片.png" {
 		t.Fatalf("expected >=8KB inline screenshot extracted & <8KB logo skipped, got %+v", gotAtts)
 	}
 }

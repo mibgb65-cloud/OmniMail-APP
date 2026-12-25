@@ -15,6 +15,7 @@ import (
 )
 
 const ephemeralTokenPrefix = "om_mcp_ephemeral."
+const internalClientPrefix = "mcpcli-internal-"
 
 type ephemeralLease struct {
 	ctx             context.Context
@@ -72,7 +73,7 @@ func enginePresetAndDisplayName(engineName string) (preset, display string) {
 func ensureInternalShadowClient(db *sql.DB, engineName string) (string, error) {
 	preset, display := enginePresetAndDisplayName(engineName)
 	safeEngine := firstNonEmpty(strings.ToLower(strings.TrimSpace(engineName)), "agent")
-	id := "mcpcli-internal-" + safeEngine
+	id := internalClientPrefix + safeEngine
 	tokenHash := "internal-ephemeral-shadow-" + safeEngine
 	now := time.Now().UnixMilli()
 	_, err := db.Exec(`

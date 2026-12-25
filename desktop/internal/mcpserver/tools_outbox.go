@@ -33,7 +33,7 @@ func (m *Manager) toolGetOutboxStatus(gctx *GuardContext, raw json.RawMessage) (
 			return toolOutcome{}, err
 		}
 		if apr.ClientID != gctx.Client.ID {
-			return toolOutcome{Summary: "越权查询其他客户端审批单"}, apperr.New(apperr.CodeMcpForbidden, "无权访问该审批请求")
+			return toolOutcome{Summary: "查询了其他客户端的审批请求"}, apperr.New(apperr.CodeMcpForbidden, "无权访问该审批请求")
 		}
 		res := map[string]any{
 			"approvalId": apr.ID,
@@ -51,7 +51,7 @@ func (m *Manager) toolGetOutboxStatus(gctx *GuardContext, raw json.RawMessage) (
 			}
 		}
 		return toolOutcome{
-			Data: res, Summary: "查询发信审批状态 · " + apr.State, ApprovalID: apr.ID, DraftID: apr.DraftID,
+			Data: res, Summary: "查询发件审批状态 · " + approvalStateLabel(apr.State), ApprovalID: apr.ID, DraftID: apr.DraftID,
 		}, nil
 	}
 
@@ -60,7 +60,7 @@ func (m *Manager) toolGetOutboxStatus(gctx *GuardContext, raw json.RawMessage) (
 		return toolOutcome{}, err
 	}
 	if _, ok := allowedMap[jb.AccountID]; !ok {
-		return toolOutcome{Summary: "越权查询未授权账号发件状态"}, apperr.New(apperr.CodeMcpForbidden, "无权访问该发件队列任务")
+		return toolOutcome{Summary: "查询了未授权账户的发件状态"}, apperr.New(apperr.CodeMcpForbidden, "无权访问该发件箱任务")
 	}
 	return toolOutcome{
 		Data: map[string]any{
@@ -71,7 +71,7 @@ func (m *Manager) toolGetOutboxStatus(gctx *GuardContext, raw json.RawMessage) (
 			"lastError":   jb.LastError,
 			"updatedAt":   jb.UpdatedAt,
 		},
-		Summary: "查询队列任务状态 · " + jb.State, DraftID: jb.DraftID,
+		Summary: "查询发件箱任务状态 · " + outboxStateLabel(jb.State), DraftID: jb.DraftID,
 	}, nil
 }
 
@@ -94,7 +94,7 @@ func (m *Manager) toolCancelOutboxJob(gctx *GuardContext, raw json.RawMessage) (
 			return toolOutcome{}, err
 		}
 		if apr.ClientID != gctx.Client.ID {
-			return toolOutcome{Summary: "越权取消其他客户端审批单"}, apperr.New(apperr.CodeMcpForbidden, "无权取消该审批请求")
+			return toolOutcome{Summary: "尝试取消其他客户端的审批请求"}, apperr.New(apperr.CodeMcpForbidden, "无权取消该审批请求")
 		}
 		if apr.State == ApprovalApproved && apr.OutboxJobID != "" {
 			jobID = apr.OutboxJobID
@@ -107,18 +107,18 @@ func (m *Manager) toolCancelOutboxJob(gctx *GuardContext, raw json.RawMessage) (
 				return toolOutcome{}, err
 			}
 			if n, _ := res.RowsAffected(); n == 0 {
-				return toolOutcome{}, apperr.New(apperr.CodeMcpApprovalExpired, "审批单已被处理或已超时过期")
+				return toolOutcome{}, apperr.New(apperr.CodeMcpApprovalExpired, "审批请求已被处理或已过期")
 			}
 			m.emitApprovalUpdated(apr.ID, apr.DraftID, ApprovalRejected, "")
 			m.emitStatusChanged()
 			return toolOutcome{
 				Data:       map[string]any{"canceled": true, "approvalId": apr.ID, "state": ApprovalRejected},
-				Summary:    "主动撤回待审批发信请求",
+				Summary:    "已撤销待审批的发件请求",
 				ApprovalID: apr.ID,
 				DraftID:    apr.DraftID,
 			}, nil
 		} else {
-			return toolOutcome{}, apperr.New(apperr.CodeMcpApprovalExpired, "当前审批状态不可取消: "+apr.State)
+			return toolOutcome{}, apperr.New(apperr.CodeMcpApprovalExpired, "当前审批状态不可取消："+approvalStateLabel(apr.State))
 		}
 	}
 
@@ -131,16 +131,50 @@ func (m *Manager) toolCancelOutboxJob(gctx *GuardContext, raw json.RawMessage) (
 		return toolOutcome{}, err
 	}
 	if _, ok := allowedMap[jb.AccountID]; !ok {
-		return toolOutcome{Summary: "越权取消未授权账号队列任务"}, apperr.New(apperr.CodeMcpForbidden, "无权取消该发件队列任务")
+		return toolOutcome{Summary: "尝试取消未授权账户的发件任务"}, apperr.New(apperr.CodeMcpForbidden, "无权取消该发件箱任务")
 	}
 	if _, err := m.scheduler.UndoSend(gctx.Session, jb.ID); err != nil {
 		return toolOutcome{DraftID: jb.DraftID}, err
 	}
 	return toolOutcome{
 		Data:    map[string]any{"canceled": true, "outboxJobId": jb.ID, "draftId": jb.DraftID},
-		Summary: "撤回待发队列任务并还原为草稿",
+		Summary: "已撤销待发任务并还原为草稿",
 		DraftID: jb.DraftID,
 	}, nil
+}
+
+func approvalStateLabel(state string) string {
+	switch state {
+	case ApprovalPending:
+		return "待审批"
+	case ApprovalApproved:
+		return "已批准"
+	case ApprovalRejected:
+		return "已拒绝"
+	case ApprovalExpired:
+		return "已过期"
+	default:
+		return "未知"
+	}
+}
+
+func outboxStateLabel(state string) string {
+	switch state {
+	case "undo_pending":
+		return "可撤销"
+	case "scheduled":
+		return "定时发送"
+	case "sending":
+		return "发送中"
+	case "sent":
+		return "已发送"
+	case "failed", "failed_retry":
+		return "发送失败"
+	case "canceled":
+		return "已取消"
+	default:
+		return "未知"
+	}
 }
 
 type outboxJobBrief struct {
@@ -157,7 +191,7 @@ func queryOutboxJobBrief(db *sql.DB, jobID string) (outboxJobBrief, error) {
 		&jb.ID, &jb.AccountID, &jb.DraftID, &jb.State, &jb.NotBeforeAt, &jb.LastError, &jb.UpdatedAt,
 	)
 	if err != nil {
-		return outboxJobBrief{}, apperr.New(apperr.CodeNotFound, "未找到对应的发件队列任务")
+		return outboxJobBrief{}, apperr.New(apperr.CodeNotFound, "未找到对应的发件箱任务")
 	}
 	return jb, nil
 }

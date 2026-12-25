@@ -8,6 +8,7 @@ import (
 
 func parseCodexMcpToolEvent(method string, raw json.RawMessage) (ToolTraceItem, bool) {
 	var ev struct {
+		CallID, ItemID                  string
 		ToolName, Name, Summary, Status string
 		DurationMs                      int64 `json:"durationMs"`
 	}
@@ -25,7 +26,7 @@ func parseCodexMcpToolEvent(method string, raw json.RawMessage) (ToolTraceItem, 
 			st = "running"
 		}
 	}
-	return ToolTraceItem{ToolName: name, Summary: strings.TrimSpace(ev.Summary), Status: st, DurationMs: ev.DurationMs}, true
+	return ToolTraceItem{CallID: firstNonEmpty(ev.CallID, ev.ItemID), ToolName: name, Summary: strings.TrimSpace(ev.Summary), Status: st, DurationMs: ev.DurationMs}, true
 }
 
 func (a *codexTurnAccumulator) handleCodexApprovalRequest(msg rpcEnvelope) {

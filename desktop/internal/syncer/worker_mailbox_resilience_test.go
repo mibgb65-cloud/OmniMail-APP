@@ -187,7 +187,7 @@ func TestSingleFolderDropReconnectsAndWritesSyncLogs(t *testing.T) {
 
 	var lastErr, logMsg, logDetail string
 	_ = db.QueryRow(`SELECT last_error FROM accounts WHERE id='acc-qq'`).Scan(&lastErr)
-	if !strings.Contains(lastErr, "INBOX 同步失败:") {
+	if !strings.Contains(lastErr, "INBOX 同步失败：") {
 		t.Fatalf("accounts.last_error 应记录具体文件夹错误，实际: %q", lastErr)
 	}
 	err = db.QueryRow(`SELECT message, detail FROM sync_logs WHERE account_id='acc-qq' AND level='error' AND stage='folder-sync' ORDER BY id DESC LIMIT 1`).Scan(&logMsg, &logDetail)

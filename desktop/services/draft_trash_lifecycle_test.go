@@ -151,6 +151,14 @@ func TestDraftScheduledQueueAndAccountRemovalCounts(t *testing.T) {
 		t.Fatal(err)
 	}
 	futureMs := time.Now().Add(2 * time.Hour).UnixMilli()
+	draft.ScheduledAtUnixMs = futureMs
+	if _, err = composeSvc.SaveDraft(draft); err != nil {
+		t.Fatal(err)
+	}
+	reopened, err := composeSvc.GetDraft(draft.ID)
+	if err != nil || reopened.ScheduledAt != time.UnixMilli(futureMs).Format("2006-01-02 15:04") {
+		t.Fatalf("重新打开草稿时未显示定时时间: %v", err)
+	}
 	job, err := composeSvc.SendDraft(outbox.SendDraftRequest{DraftID: draft.ID, ScheduledAtUnixMs: futureMs})
 	if err != nil {
 		t.Fatalf("SendDraft scheduled: %v", err)
@@ -161,10 +169,14 @@ func TestDraftScheduledQueueAndAccountRemovalCounts(t *testing.T) {
 	if fc.Counts["scheduled"] != 1 {
 		t.Fatalf("定时队列计数 = %d，期望 1", fc.Counts["scheduled"])
 	}
-	if err := composeSvc.CancelOutboxJob(job.ID); err != nil {
+	if err := composeSvc.CancelOutboxJob(job.MessageID); err != nil {
 		t.Fatalf("CancelOutboxJob: %v", err)
 	}
 	assertDraftCountsConsistent(t, mailSvc, "", 1)
+	restored, err := composeSvc.GetDraft(draft.ID)
+	if err != nil || restored.ScheduledAt != "" || restored.ScheduledAtUnixMs != 0 || restored.Body != draft.Body {
+		t.Fatalf("取消定时后应恢复为普通草稿: %v", err)
+	}
 
 	// 移除拥有草稿的邮箱账户后，不得残留孤儿草稿使统一草稿箱虚标 1
 	if err := accounts.Remove(sess.DB, sess.Vault, "acc-a"); err != nil {

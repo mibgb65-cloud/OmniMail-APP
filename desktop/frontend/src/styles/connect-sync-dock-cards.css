@@ -1,5 +1,6 @@
 /* ConnectSyncDock 卡片内部排版、进度条、错误摘要与按钮样式 */
 .csd-head {
+  flex-wrap: wrap;
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
@@ -11,7 +12,7 @@
   align-items: center;
   gap: 10px;
   min-width: 0;
-  flex: 1;
+  flex: 1 1 130px;
 }
 
 .csd-icon-box {
@@ -19,7 +20,6 @@
   height: 32px;
   border-radius: var(--corner-9);
   background: var(--bg-surface);
-  border: 1px solid var(--border-default);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -28,32 +28,17 @@
 }
 
 .csd-icon-box[data-phase="done"] {
-  background: #dcfce7;
-  border-color: #86efac;
+  background: var(--status-success-bg);
   color: var(--status-success);
 }
-
-[data-theme="dark"] .csd-icon-box[data-phase="done"] {
-  background: #14532d;
-  border-color: #166534;
-}
-
 .csd-icon-box[data-phase="connect-failed"] {
-  border-color: #fca5a5;
+  background: var(--status-danger-bg);
+  color: var(--status-danger);
 }
-
-[data-theme="dark"] .csd-icon-box[data-phase="connect-failed"] {
-  border-color: #b91c1c;
-}
-
 .csd-icon-box[data-phase="sync-issue"] {
-  border-color: #fcd34d;
+  background: var(--status-warning-bg);
+  color: var(--status-warning);
 }
-
-[data-theme="dark"] .csd-icon-box[data-phase="sync-issue"] {
-  border-color: #b45309;
-}
-
 .csd-titles {
   display: flex;
   flex-direction: column;
@@ -92,28 +77,22 @@
   padding: 0 7px;
   border-radius: var(--radius-pill);
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: var(--ui-text-sm);
+  font-variant-numeric: tabular-nums;
   font-weight: 600;
   background: var(--bg-selected);
-  border: 1px solid var(--border-selected);
   color: var(--brand-accent);
 }
 
 .csd-pill[data-tone="danger"] {
   font-family: var(--font-sans);
   background: var(--status-danger-bg);
-  border-color: #fca5a5;
   color: var(--status-danger);
-}
-
-[data-theme="dark"] .csd-pill[data-tone="danger"] {
-  border-color: #991b1b;
 }
 
 .csd-pill[data-tone="warning"] {
   font-family: var(--font-sans);
   background: var(--status-warning-bg);
-  border-color: #f59e0b;
   color: var(--status-warning);
 }
 
@@ -139,7 +118,7 @@
 }
 
 .csd-step-seg {
-  height: 4px;
+  height: 3px;
   border-radius: var(--radius-pill);
   background: var(--border-strong);
   transition: background 180ms var(--ease-standard);
@@ -158,7 +137,7 @@
 .csd-countdown-track {
   position: relative;
   width: 100%;
-  height: 4px;
+  height: 3px;
   border-radius: var(--radius-pill);
   background: var(--bg-subtle);
   overflow: hidden;

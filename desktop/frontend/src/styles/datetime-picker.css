@@ -1,10 +1,10 @@
 /* 自定义日期时间选择器浮层与预设色板（替代原生 date / time / color input） */
 .dt-picker-trigger {
   width: 100%;
-  height: 36px;
-  padding: 0 11px;
-  border-radius: var(--corner-10);
-  border: 1px solid var(--border-strong);
+  height: var(--ui-control-md);
+  padding: 0 10px;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--border-control);
   background: var(--bg-card);
   color: var(--text-ink);
   display: inline-flex;
@@ -12,17 +12,8 @@
   justify-content: space-between;
   gap: 8px;
   font-family: var(--font-mono);
-  font-size: 12.5px;
+  font-size: var(--ui-text-md);
   font-weight: 500;
-}
-
-.dt-picker-trigger:hover {
-  border-color: var(--brand-accent);
-}
-
-.dt-picker-trigger[data-open="true"] {
-  border-color: var(--brand-accent);
-  box-shadow: 0 0 0 3px var(--focus-ring);
 }
 
 .dt-picker-popover {
@@ -31,10 +22,6 @@
   z-index: 125;
   width: 276px;
   padding: 12px;
-  border-radius: var(--corner-12);
-  background: var(--bg-popover);
-  border: 1px solid var(--border-popover);
-  box-shadow: var(--shadow-popover);
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -49,7 +36,7 @@
 }
 
 .dt-weekdays span {
-  font-size: 10px;
+  font-size: var(--ui-text-xs);
   color: var(--text-muted);
   padding: 2px 0;
 }
@@ -71,19 +58,17 @@
 
 .dt-day-btn.muted {
   color: var(--text-muted);
-  opacity: 0.48;
 }
 
 .dt-day-btn.today {
-  background: var(--bg-selected);
   border: 1px solid var(--border-selected);
   color: var(--brand-accent);
   font-weight: 700;
 }
 
 .dt-day-btn.selected {
-  background: var(--brand-accent);
-  color: #ffffff;
+  background: var(--list-selected-bg);
+  color: var(--list-selected-fg);
   font-weight: 700;
 }
 
@@ -92,13 +77,19 @@
   flex-direction: column;
   gap: 6px;
   padding-top: 8px;
-  border-top: 1px solid var(--border-default);
+  border-top: 1px solid var(--border-hairline);
+}
+
+.dt-time-section > .row-between {
+  gap: 5px;
+  white-space: nowrap;
 }
 
 .dt-quick-chips {
-  display: flex;
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 3px;
-  flex-wrap: wrap;
 }
 
 .dt-slot-grid {
@@ -114,12 +105,12 @@
 .dt-time-chip,
 .dt-slot-btn {
   height: 23px;
-  padding: 0 5px;
+  padding: 0 2px;
   border-radius: var(--corner-6);
   border: 1px solid var(--border-default);
   background: var(--bg-surface);
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: var(--ui-text-xs);
   color: var(--text-body);
 }
 
@@ -130,9 +121,9 @@
 
 .dt-time-chip.active,
 .dt-slot-btn.active {
-  background: var(--bg-selected);
+  background: var(--list-selected-bg);
   border-color: var(--border-selected);
-  color: var(--brand-accent);
+  color: var(--list-selected-fg);
   font-weight: 700;
 }
 
@@ -152,7 +143,7 @@
 }
 
 .swatch-btn.active {
-  border-color: var(--text-ink);
+  border-color: color-mix(in srgb, var(--text-ink) 55%, transparent);
   transform: scale(1.12);
 }
 

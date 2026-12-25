@@ -77,7 +77,7 @@ func findDuplicateContacts(db contactReader) ([]DuplicateGroupDTO, error) {
 		for _, item := range list {
 			seen[item.ID] = true
 		}
-		addGroup("alias:"+k, "同一主邮箱 +alias 别名", list)
+		addGroup("alias:"+k, "同一邮箱的加号别名", list)
 	}
 	for k, list := range byName {
 		if len(list) < 2 {

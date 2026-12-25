@@ -6,7 +6,6 @@ import (
 	"strings"
 	"time"
 
-	"omnimail/internal/followup"
 	"omnimail/internal/mailproto"
 	"omnimail/internal/mailsignal"
 	"omnimail/internal/security"
@@ -100,7 +99,9 @@ func IngestMessage(db *sql.DB, blobs *storage.BlobStore, hooks PipelineHooks, in
 	}
 	var decision PreIngestDecision
 	if hooks != nil {
-		decision = hooks.BeforeMessageInsert(tx, in.AccountID, in.AccountEmail, in.Parsed, finalFolder, in.Source)
+		incoming := *in.Parsed
+		incoming.ReceivedAt = time.UnixMilli(recvMs)
+		decision = hooks.BeforeMessageInsert(tx, in.AccountID, in.AccountEmail, &incoming, finalFolder, in.Source)
 		if decision.OverrideFolder != "" {
 			finalFolder = decision.OverrideFolder
 		}
@@ -144,15 +145,12 @@ func IngestMessage(db *sql.DB, blobs *storage.BlobStore, hooks PipelineHooks, in
 		return "", false, err
 	}
 
-	if err := applyIngestRules(tx, in, msgID, decision, nowMs); err != nil {
+	if err := applyIngestRules(tx, in, msgID, decision, nowMs, workflowFolder != finalFolder); err != nil {
 		return "", false, err
 	}
-	if in.Folder == "sent" {
-		if err := followup.ClearSyncedReply(tx, in.AccountID, in.Parsed.InReplyTo, in.Parsed.Subject); err != nil {
-			return "", false, err
-		}
+	if err = insertIngestedLabels(tx, in, msgID, attRows, attNames, decision, nowMs, explicitIncrement); err != nil {
+		return "", false, err
 	}
-	insertIngestedAuxRows(tx, msgID, in.Parsed, attRows, attNames, decision.AddLabelIDs, nowMs)
 	if err := storage.SaveChatDigest(tx, msgID, digest.IsAutomated, digest.ChatPreview, digest.RichLayout, mailsignal.DigestVersion); err != nil {
 		return "", false, err
 	}
@@ -164,8 +162,8 @@ func IngestMessage(db *sql.DB, blobs *storage.BlobStore, hooks PipelineHooks, in
 	_ = mailproto.RefreshThreadStats(tx, tid)
 	tasks, ok := hooks.(incomingTaskHooks)
 	queued := false
-	if ok && explicitIncrement && in.Folder == "inbox" && workflowFolder == "inbox" {
-		queued, err = tasks.QueueIncomingTasks(tx, in.AccountID, msgID, rfcClean, in.Parsed.Sender.Email, in.Parsed.Subject, nowMs)
+	if ok && explicitIncrement {
+		queued, err = tasks.QueueIncomingTasks(tx, in.AccountID, msgID, rfcClean, in.Parsed.Sender.Email, in.Parsed.Subject, in.Folder, finalFolder, nowMs)
 		if err != nil {
 			return "", false, err
 		}

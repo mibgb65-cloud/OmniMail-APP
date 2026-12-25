@@ -56,7 +56,7 @@ func emitLaunchIntent(app *application.App, intent LaunchIntent) {
 func setupSystemTray(app *application.App, svc *DesktopService, profMgr *profilemgr.Manager) *application.SystemTray {
 	tray := app.SystemTray.New()
 	applyPlatformTrayIcons(tray, isPlatformDarkMode(app), false)
-	tray.SetTooltip("OmniMail · 本地优先多源邮件工作台")
+	tray.SetTooltip("OmniMail · 邮件客户端")
 
 	wake := func() {
 		wakeMainWindow(svc.mainWindow())
@@ -87,7 +87,7 @@ func rebuildTrayMenu(app *application.App, tray *application.SystemTray, svc *De
 
 	if profMgr != nil {
 		if resp, err := profMgr.ListProfiles(); err == nil && len(resp.Profiles) > 0 {
-			sub := menu.AddSubmenu("切换本地空间")
+			sub := menu.AddSubmenu("切换工作空间")
 			for _, p := range resp.Profiles {
 				prof := p
 				label := prof.Name
@@ -95,18 +95,15 @@ func rebuildTrayMenu(app *application.App, tray *application.SystemTray, svc *De
 					label = "✓ " + label
 				}
 				if prof.PinEnabled {
-					label += " (PIN)"
+					label += "（PIN）"
 				}
 				sub.Add(label).OnClick(func(_ *application.Context) {
 					wake()
-					if prof.PinEnabled && prof.Locked {
-						app.Event.Emit(events.DesktopIntent, events.DesktopIntentPayload{
-							Type:    "switch-profile",
-							Payload: prof.ID,
-						})
-						return
-					}
-					_, _ = profMgr.SwitchProfile(prof.ID, "")
+					// 由前端先保存当前空间的设置，再通过 ProfileService 切换并校验 PIN。
+					app.Event.Emit(events.DesktopIntent, events.DesktopIntentPayload{
+						Type:    "switch-profile",
+						Payload: prof.ID,
+					})
 				})
 			}
 		}
@@ -127,6 +124,6 @@ func updateTrayUnreadCount(tray *application.SystemTray, unread int) {
 	if unread > 0 {
 		tray.SetTooltip(fmt.Sprintf("OmniMail · %d 封未读邮件", unread))
 	} else {
-		tray.SetTooltip("OmniMail · 所有邮件已读")
+		tray.SetTooltip("OmniMail · 暂无未读邮件")
 	}
 }

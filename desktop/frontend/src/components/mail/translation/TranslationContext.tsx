@@ -2,6 +2,7 @@ import { createContext, useContext, useMemo, type ReactNode } from "react";
 import { t as globalT, useI18n } from "../../../i18n";
 import { useApp } from "../../../state/AppContext";
 import { localizeSensitiveReason } from "../../../state/sensitiveGuardState";
+import { translationAiReady, translationScope } from "./translationChannels";
 import { detectMailLanguage } from "./translationLanguages";
 import { useTranslationSession } from "./useTranslationSession";
 import {
@@ -20,18 +21,9 @@ function useMailTranslations() {
   const profileId = workspace.activeProfileId;
   const key = `omnimail.translation.${profileId}`;
   const { settings } = workspace;
-  const usesAI = settings.translationProvider === "ai";
   const providerEnabled =
-    settings.translationEnabled && (!usesAI || settings.aiEnabled);
-  const scope = JSON.stringify([
-    key,
-    isEn,
-    providerEnabled,
-    settings.translationProvider,
-    ...(usesAI
-      ? [settings.aiProvider, settings.aiBaseUrl, settings.aiModel]
-      : [settings.translationEndpoint, settings.translationTimeoutSec]),
-  ]);
+    settings.translationProvider !== "ai" || translationAiReady(settings);
+  const scope = translationScope(profileId, settings);
   const id = mail?.id ?? "";
   const selectedMessage = mail?.messages.find((m) => m.id === id);
   const { rawEntry, preferences, token, update, updateFor, savePreferences } =
@@ -120,9 +112,6 @@ function useMailTranslations() {
     confirmedSource: result?.content.source ?? "auto",
     disabled,
     disabledReason,
-    engineLabel: t(
-      usesAI ? "translation.aiModel" : "translation.builtInFreeEngine",
-    ),
     preferences,
     savePreferences,
     translate,

@@ -74,8 +74,8 @@ it("默认不授权任何邮箱，只有显式全选才覆盖新增邮箱；Port
     const backdrop = document.body.querySelector(
       ":scope > .modal-backdrop.mcp-key-modal-backdrop",
     )!;
-    expect(backdrop.textContent).toContain("仅限当前工作空间：个人空间");
-    const submit = getButton("生成独立密钥");
+    expect(backdrop.textContent).toContain("当前工作空间 · 个人空间");
+    const submit = getButton("创建密钥");
     expect(submit.disabled).toBe(true);
     expect(backdrop.textContent).toContain("请至少选择一个邮箱");
     expect(backdrop.textContent).toContain("demo@example.test");
@@ -86,9 +86,11 @@ it("默认不授权任何邮箱，只有显式全选才覆盖新增邮箱；Port
     await act(async () => (checkboxes[0] as HTMLButtonElement).click());
     expect(submit.disabled).toBe(false);
     expect(backdrop.textContent).toContain("已选 1 个");
-    const all = getControl("switch", "授权整个工作空间的常规邮箱");
+    const all = getControl("switch", "允许访问全部普通邮箱");
     await act(async () => all.click());
-    expect(backdrop.textContent).toContain("包含此空间以后新增的常规邮箱");
+    expect(backdrop.textContent).toContain(
+      "也会授权以后添加到此工作空间的普通邮箱",
+    );
     expect(backdrop.querySelector(".mcp-accounts-grid")).toBeNull();
     expect(backdrop.querySelector(".mcp-scope-all-state")).not.toBeNull();
     await act(async () => submit.click());
@@ -120,12 +122,8 @@ it("MCP 可独立授权草稿与审批发信；API 单独签发且不显示写�
     ),
   );
   const stage = document.getElementById("settings-stage")!;
-  expect(stage.querySelector(".mcp-audit-list")).toBeNull();
-  await act(async () =>
-    (stage.querySelector(".mcp-audit-toggle-btn") as HTMLButtonElement).click(),
-  );
   expect(stage.textContent).toContain("deepseek-harness");
-  expect(stage.textContent).toContain("已脱敏");
+  expect(stage.textContent).toContain("已隐藏敏感信息");
 
   const preset = getControl("combobox", "客户端预设");
   await act(async () => preset.click());
@@ -148,11 +146,13 @@ it("MCP 可独立授权草稿与审批发信；API 单独签发且不显示写�
     document.querySelectorAll('.mcp-accounts-grid [role="checkbox"]'),
   ).toHaveLength(1);
   await act(async () => getControl("checkbox", "demo@example.test").click());
-  for (const label of ["管理草稿", "发起发送请求"]) {
+  for (const label of ["管理草稿", "申请发信"]) {
     await act(async () => getControl("switch", label).click());
   }
-  expect(document.body.textContent).toContain("每次发信需要桌面审批");
-  const submitBtn = getButton("生成独立密钥");
+  expect(document.body.textContent).toContain(
+    "每次发信都需要你在 OmniMail 中确认",
+  );
+  const submitBtn = getButton("创建密钥");
   await act(async () => submitBtn.click());
   expect(createKeyMock).toHaveBeenLastCalledWith(
     expect.objectContaining({
@@ -168,9 +168,9 @@ it("MCP 可独立授权草稿与审批发信；API 单独签发且不显示写�
 
   await act(async () => getButton("HTTP API").click());
   expect(getButton("HTTP API").getAttribute("aria-pressed")).toBe("true");
-  expect(document.body.textContent).not.toMatch(/发起发送请求|读取空间通讯录/);
-  expect(document.body.textContent).toContain("HTTP API 仅提供本机只读访问");
-  await act(async () => getControl("switch", "读取已过滤的纯文本正文").click());
+  expect(document.body.textContent).not.toMatch(/申请发信|读取工作空间通讯录/);
+  expect(document.body.textContent).toContain("HTTP API 仅支持本地只读访问");
+  await act(async () => getControl("switch", "读取邮件正文（纯文本）").click());
   await act(async () => submitBtn.click());
   expect(createKeyMock).toHaveBeenLastCalledWith(
     expect.objectContaining({

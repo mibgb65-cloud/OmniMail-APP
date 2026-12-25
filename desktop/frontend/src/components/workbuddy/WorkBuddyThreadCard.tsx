@@ -1,3 +1,4 @@
+import { SenderAvatar } from "../mail/SenderAvatar";
 import { useState } from "react";
 import { useI18n } from "../../i18n";
 import { useApp } from "../../state/AppContext";
@@ -31,13 +32,16 @@ export function WorkBuddyThreadCard({
 
   const senderParsed = parseMailAddressDisplay(detail.from);
   const senderName = senderParsed.name || senderParsed.email || "—";
-  const avatarChar = (senderName.slice(0, 1) || "W").toUpperCase();
 
   return (
     <article className="thread-card wb-thread-card">
       <div className="thread-card-head wb-thread-head">
         <div className="wb-thread-head-left">
-          <div className="avatar-circle wb-avatar">{avatarChar}</div>
+          <SenderAvatar
+            name={senderName}
+            email={senderParsed.email}
+            className="agent-reader-avatar"
+          />
           <div style={{ minWidth: 0, flex: 1 }}>
             <div className="row" style={{ gap: 6, minWidth: 0 }}>
               <strong className="wb-sender-name truncate">{senderName}</strong>

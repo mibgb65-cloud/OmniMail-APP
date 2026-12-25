@@ -27,7 +27,7 @@ func (d *AntigravityDriver) Probe(ctx context.Context, credMode string, profileD
 	}
 	bin, err := ResolveTrustedBinary(d.BinaryOverride, "agy")
 	if err != nil {
-		st.StatusSummary = "未检测到 agy 可执行文件"
+		st.StatusSummary = "未检测到 Antigravity CLI"
 		return st, nil
 	}
 	st.Installed = true
@@ -48,7 +48,7 @@ func (d *AntigravityDriver) Probe(ctx context.Context, credMode string, profileD
 	}
 	if authed {
 		st.DefaultModel, st.Models = discoverAgyModels(ctx, bin, env)
-		st.StatusSummary = strings.TrimSpace(st.Version + " · 原生 ACP JSON-RPC 2.0 · 凭据已就绪")
+		st.StatusSummary = strings.TrimSpace(st.Version + " · 已登录")
 	} else {
 		st.StatusSummary = strings.TrimSpace(st.Version + " · 待登录授权")
 	}
@@ -159,7 +159,7 @@ func resolveAgyPermissionOption(ctx context.Context, sink EventSink, params json
 		} `json:"options"`
 	}
 	if json.Unmarshal(params, &req) != nil {
-		return "reject", false, "permission_guard", "无效的权限请求负载"
+		return "reject", false, "permission_guard", "权限请求内容无效"
 	}
 	rawTool := firstNonEmpty(req.ToolName, req.ToolCall.Name)
 	if rawTool == "" {

@@ -108,6 +108,7 @@ export function DataDirMigrateModal() {
 
   return (
     <ModalShell
+      cardClassName="modal-flat-sections"
       heading={t("overlays.migrateHeading")}
       subtitle={t("overlays.migrateSubtitle")}
       maxWidth={580}

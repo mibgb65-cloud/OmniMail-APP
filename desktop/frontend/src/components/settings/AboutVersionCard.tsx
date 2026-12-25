@@ -9,8 +9,6 @@ import {
   resolveBuildChannel,
 } from "../../utils/updateFormat";
 import { resolveUpdaterPlatformCopy } from "../../utils/updaterPlatformKeys";
-import { BrandLogo } from "../common/BrandLogo";
-import { Icon } from "../common/Icon";
 
 export function AboutVersionCard() {
   const { workspace, updateStore } = useApp();
@@ -71,11 +69,6 @@ export function AboutVersionCard() {
       : hasAvail
         ? t("updater.aboutStatusHasUpdate", { version: latestVer })
         : t("updater.aboutStatusLatest");
-  const bannerIcon = isReady
-    ? "checkCircle"
-    : isError
-      ? "alertCircle"
-      : "sparkle";
   const bannerText = isReady
     ? t(platformCopy.aboutCardBannerReadyKey, { version: latestVer })
     : flowState === "verifying"
@@ -98,11 +91,12 @@ export function AboutVersionCard() {
   return (
     <div className="settings-card about-hero-card">
       <div className="settings-row">
-        <div className="row settings-copy about-identity">
-          <BrandLogo size={32} showWordmark={false} />
+        <div className="row settings-copy">
           <div style={{ minWidth: 0 }}>
             <div className="settings-item-title">
-              <span className="about-product-title">OmniMail Desktop</span>
+              <h3 className="about-product-title settings-section-title">
+                OmniMail Desktop
+              </h3>
               <Badge variant={channelVariant}>{channelBadgeLabel}</Badge>
               <Badge variant={statusVariant}>{statusPillLabel}</Badge>
             </div>
@@ -123,7 +117,6 @@ export function AboutVersionCard() {
             void updateStore.runCheck({ manual: true, toastOnLatest: true })
           }
         >
-          <Icon name="refresh" size={14} />
           <span>
             {checking
               ? t("updater.aboutCheckingBtn")
@@ -138,7 +131,6 @@ export function AboutVersionCard() {
           data-tone={isReady ? "ready" : isError ? "error" : "accent"}
         >
           <div className="about-update-subbanner-text">
-            <Icon name={bannerIcon} size={15} />
             <span>{bannerText}</span>
           </div>
           <div className="settings-actions">

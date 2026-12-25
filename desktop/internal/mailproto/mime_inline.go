@@ -2,6 +2,7 @@ package mailproto
 
 import (
 	"bytes"
+	"io"
 	"mime"
 	"path/filepath"
 	"strings"
@@ -13,7 +14,7 @@ import (
 // BuildArchivedMIME 为外部归档复用正文与附件编码，保留导入者提供的历史邮件头。
 func BuildArchivedMIME(header mail.Header, content BuildMessageInput) ([]byte, error) {
 	var buf bytes.Buffer
-	if err := writeMimeBodyHierarchy(&buf, header, content); err != nil {
+	if err := writeMimeBodyHierarchy(&buf, header, content, nil); err != nil {
 		return nil, err
 	}
 	return buf.Bytes(), nil
@@ -21,7 +22,7 @@ func BuildArchivedMIME(header mail.Header, content BuildMessageInput) ([]byte, e
 
 // writeMimeBodyHierarchy 按需拼装标准 MIME 层次：
 // 纯文本 → text/plain；富文本 → multipart/alternative；带内嵌图 → multipart/related；混普通附件 → 最外层 multipart/mixed。
-func writeMimeBodyHierarchy(buf *bytes.Buffer, baseHdr mail.Header, in BuildMessageInput) error {
+func writeMimeBodyHierarchy(buf io.Writer, baseHdr mail.Header, in BuildMessageInput, files []BuiltAttachment) error {
 	rewrittenHTML, usedInline := rewriteInlineImageSources(in.BodyHTML, in.InlineImages)
 	hasHTML := strings.TrimSpace(rewrittenHTML) != ""
 	hasCal := strings.TrimSpace(in.CalendarICS) != ""
@@ -45,7 +46,7 @@ func writeMimeBodyHierarchy(buf *bytes.Buffer, baseHdr mail.Header, in BuildMess
 		if err := writeContentPart(root, plainText, rewrittenHTML, in.CalendarICS, in.CalendarMethod, hasAlt, hasRelated, usedInline); err != nil {
 			return err
 		}
-		if err := writeRawAttachmentParts(root, in.Attachments); err != nil {
+		if err := writeRawAttachmentParts(root, in.Attachments, files); err != nil {
 			return err
 		}
 		return root.Close()

@@ -169,7 +169,7 @@ func ensureLinuxToastIconFile(dark bool) (string, error) {
 func sendLinuxNotifySendFallback(ctx context.Context, cleanTitle, cleanBody, iconPath string) error {
 	bin, err := exec.LookPath("notify-send")
 	if err != nil {
-		return errors.New("当前 Linux 桌面会话未检测到 D-Bus 通知服务（org.freedesktop.Notifications）或 notify-send")
+		return errors.New("当前 Linux 桌面未检测到系统通知服务，请确认通知组件已开启")
 	}
 	runCtx, cancel := context.WithTimeout(ctx, 4*time.Second)
 	defer cancel()
@@ -179,7 +179,7 @@ func sendLinuxNotifySendFallback(ctx context.Context, cleanTitle, cleanBody, ico
 	}
 	args = append(args, "--", cleanTitle, cleanBody)
 	if err := exec.CommandContext(runCtx, bin, args...).Run(); err != nil {
-		return errors.New("Linux 桌面通知守护进程未接受这条通知，请检查系统通知服务状态")
+		return errors.New("Linux 系统未能显示该通知，请检查系统通知服务状态")
 	}
 	return nil
 }

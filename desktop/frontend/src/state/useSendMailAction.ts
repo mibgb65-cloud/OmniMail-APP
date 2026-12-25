@@ -1,7 +1,9 @@
+import { useProfileGuard } from "./useProfileGuard";
+import { showSendWindow } from "./sendWindow";
 import { useCallback } from "react";
 import { t } from "../i18n";
 import { composeApi, parseBackendError } from "../services/backendClient";
-import type { EmailAccount } from "../types/account";
+import type { useWorkspaceStore } from "./useWorkspaceStore";
 import type { ComposeDraftState } from "../types/settings";
 import { validateRecipientTokens } from "../utils/replyTarget";
 import { createSentMailItem, type SendMailPayload } from "./mailFactory";
@@ -16,12 +18,14 @@ export type FullSendPayload = SendMailPayload & {
 };
 
 export function useSendMailAction(
-  accounts: EmailAccount[],
+  workspace: ReturnType<typeof useWorkspaceStore>,
   undoSendSeconds: number,
   mailStore: ReturnType<typeof useMailStore>,
   composeStore: ReturnType<typeof useComposeStore>,
   toastStore: ReturnType<typeof useToasts>,
 ) {
+  const { accounts, activeProfileId, setOverlay } = workspace;
+  const current = useProfileGuard(activeProfileId);
   return useCallback(
     (payload: FullSendPayload) => {
       const recipientsCheck = validateRecipientTokens([
@@ -52,6 +56,16 @@ export function useSendMailAction(
                   account:
                     account?.shortTag ?? t("toasts.defaultMailboxFallback"),
                 }),
+            sendWindow: payload.scheduledAt
+              ? undefined
+              : {
+                  jobId: created.id,
+                  deadline: Date.now() + undoSendSeconds * 1000,
+                  sendNow: () =>
+                    mailStore.updateMail(created.id, {
+                      statusBadge: undefined,
+                    }),
+                },
             detail: t("toasts.undoSecondsDetail", {
               seconds: undoSendSeconds,
             }),
@@ -65,10 +79,19 @@ export function useSendMailAction(
         );
         return;
       }
-
       void (async () => {
+        let targetDraft = payload.draft;
+        const recover = (err: unknown) => {
+          if (!current()) return;
+          toastStore.pushToast({
+            tone: "danger",
+            title: t("toasts.submitOutboxFailed"),
+            detail: parseBackendError(err).message,
+          });
+          const failed = targetDraft;
+          if (failed) composeStore.setDraft((existing) => existing ?? failed);
+        };
         try {
-          let targetDraft = payload.draft;
           if (!targetDraft) {
             const init = await composeApi.createDraft({
               mode: payload.replyToMailId ? "reply" : "new",
@@ -78,7 +101,7 @@ export function useSendMailAction(
               subject: payload.subject,
               body: payload.body,
             });
-            if (!init) return;
+            if (!init || !current()) return;
             targetDraft = {
               ...init,
               to: payload.to.length ? payload.to : init.to,
@@ -87,70 +110,70 @@ export function useSendMailAction(
               subject: payload.subject,
             };
           }
-          const job = await composeApi.sendDraft({
-            draft: targetDraft,
-            scheduledAtUnixMs: targetDraft.scheduledAtUnixMs,
-            unlockIdentity: targetDraft.unlockIdentity,
-          });
-          if (!job) return;
-          void mailStore.reloadMessages();
-          toastStore.pushToast(
-            {
-              tone: "success",
-              title:
-                job.state === "scheduled"
-                  ? t("toasts.queuedScheduled", {
-                      time:
-                        payload.scheduledAt ??
-                        t("toasts.scheduledFallbackTime"),
-                    })
-                  : t("toasts.queuedOutbox", {
-                      account:
-                        account?.shortTag ?? t("toasts.defaultMailboxFallback"),
-                    }),
-              detail:
-                job.state === "scheduled"
-                  ? t("toasts.scheduledPersistsDetail")
-                  : t("toasts.undoZeroNetDetail", {
-                      seconds: undoSendSeconds,
-                    }),
-              actionLabel:
-                job.state === "undo_pending"
-                  ? t("toasts.undoSendAction")
-                  : undefined,
-              onAction:
-                job.state === "undo_pending"
-                  ? () => {
-                      void composeApi
-                        .undoSend(job.id)
-                        .then((restored) => {
-                          if (restored) composeStore.setDraft(restored);
-                          toastStore.pushToast({
-                            tone: "info",
-                            title: t("toasts.undoRestoredDraft"),
-                          });
-                        })
-                        .catch((err) =>
-                          toastStore.pushToast({
-                            tone: "warning",
-                            title: t("toasts.undoFailedTitle"),
-                            detail: parseBackendError(err).message,
-                          }),
-                        );
-                    }
-                  : undefined,
-            },
-            undoSendSeconds * 1000,
+          const { check, saved, send } = await composeApi.checkDraft(
+            activeProfileId,
+            targetDraft,
           );
+          if (!current()) return;
+          targetDraft = saved;
+          const proceed = async () => {
+            if (!current()) return;
+            const job = await send();
+            if (!job || !current()) return;
+            void mailStore.reloadMessages();
+            if (job.state === "scheduled") {
+              toastStore.pushToast(
+                {
+                  tone: "success",
+                  title: t("toasts.queuedScheduled", {
+                    time:
+                      payload.scheduledAt ?? t("toasts.scheduledFallbackTime"),
+                  }),
+                  detail: t("toasts.scheduledPersistsDetail"),
+                },
+                undoSendSeconds * 1000,
+              );
+              return;
+            }
+            showSendWindow(
+              job,
+              account?.shortTag,
+              current,
+              composeStore.setDraft,
+              toastStore.pushToast,
+            );
+          };
+          if (check.blocks?.length || check.confirmations?.length) {
+            setOverlay({
+              type: "send-check",
+              check,
+              profileId: activeProfileId,
+              draft: saved,
+              accept: () => void proceed().catch(recover),
+            });
+            return;
+          }
+          if (check.warnings?.length)
+            toastStore.pushToast({
+              tone: "warning",
+              title: t("workflow.checkWarn"),
+              detail: check.warnings.join("\n"),
+            });
+          await proceed();
         } catch (err) {
-          toastStore.pushToast({
-            tone: "danger",
-            title: t("toasts.submitOutboxFailed"),
-            detail: parseBackendError(err).message,
-          });
+          recover(err);
         }
       })();
     },
-    [accounts, undoSendSeconds, mailStore, toastStore, composeStore],
+    [
+      accounts,
+      current,
+      activeProfileId,
+      setOverlay,
+      undoSendSeconds,
+      mailStore,
+      toastStore,
+      composeStore,
+    ],
   );
 }

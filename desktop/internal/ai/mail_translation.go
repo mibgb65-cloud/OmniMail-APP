@@ -56,15 +56,15 @@ func (g *Gateway) TranslateMail(callCtx context.Context, sess *profilemgr.Sessio
 		return MailTranslation{}, apperr.New(apperr.CodeInvalidInput, "工作空间已切换，请重新选择邮件")
 	}
 	if !translationRequestID.MatchString(req.RequestID) {
-		return MailTranslation{}, apperr.New(apperr.CodeInvalidInput, "翻译请求 ID 无效")
+		return MailTranslation{}, apperr.New(apperr.CodeInvalidInput, "翻译请求标识无效，请重试")
 	}
 	req.MailID = strings.TrimSpace(req.MailID)
 	if req.MailID == "" || len(req.MailID) > 512 || translationLanguages[req.Target] == "" ||
 		(req.Source != "auto" && translationLanguages[req.Source] == "") || req.Source == req.Target {
-		return MailTranslation{}, apperr.New(apperr.CodeInvalidInput, "邮件或翻译语言无效，请检查源语言和目标语言")
+		return MailTranslation{}, apperr.New(apperr.CodeInvalidInput, "邮件或语言设置无效，请检查原文语言和目标语言")
 	}
 	if !req.ConsentConfirmed {
-		return MailTranslation{}, apperr.New(apperr.CodeAiConsentRequired, "请确认允许向配置的翻译引擎发送邮件文字")
+		return MailTranslation{}, apperr.New(apperr.CodeAiConsentRequired, "请确认允许将邮件文字发送给当前翻译引擎")
 	}
 	settings := config.LoadProfileSettings(sess.ProfileDir)
 	if req.Provider != "" && req.Provider != settings.TranslationProvider {
@@ -77,7 +77,7 @@ func (g *Gateway) TranslateMail(callCtx context.Context, sess *profilemgr.Sessio
 	ctx, cancel := context.WithCancel(sess.Ctx)
 	if !g.registerCancel(req.RequestID, cancel) {
 		cancel()
-		return MailTranslation{}, apperr.New(apperr.CodeInvalidInput, "翻译请求已在运行")
+		return MailTranslation{}, apperr.New(apperr.CodeInvalidInput, "该翻译任务正在运行，请稍候")
 	}
 	defer g.finishRequest(req.RequestID)
 	stop := context.AfterFunc(callCtx, cancel)
@@ -92,7 +92,7 @@ func (g *Gateway) TranslateMail(callCtx context.Context, sess *profilemgr.Sessio
 		key     translationCacheKey
 	}{sess.ProfileDir, key}
 	if _, busy := g.translating.LoadOrStore(lock, true); busy {
-		return MailTranslation{}, apperr.New(apperr.CodeInvalidInput, "此邮件正在翻译")
+		return MailTranslation{}, apperr.New(apperr.CodeInvalidInput, "该邮件正在翻译，请稍候")
 	}
 	defer g.translating.Delete(lock)
 	input, err := prepareMailTranslation(ctx, sess.DB, key, req.AllowSensitiveOverride)

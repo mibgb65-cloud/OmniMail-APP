@@ -9,7 +9,7 @@ import (
 // 本地导入校验不更新客户端实际连接时间。
 func ValidatePluginKey(db *sql.DB, id, token, profile string) (ClientKeyDTO, error) {
 	var empty ClientKeyDTO
-	denied := errors.New("当前空间的 MCP 授权已失效，请重新创建")
+	denied := errors.New("当前工作空间的 MCP 授权已失效，请重新创建")
 	if prof, ok := ParseTokenProfileID(token); !ok || prof != profile {
 		return empty, denied
 	}

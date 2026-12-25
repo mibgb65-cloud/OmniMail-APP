@@ -12,10 +12,7 @@ import {
   MxDetectedBanner,
 } from "./AccountNamingWidgets";
 import { AccountProxyCollapsible } from "./AccountProxyCollapsible";
-import {
-  ProviderConnectInfoBanner,
-  resolveSecretLabelKey,
-} from "./ProviderConnectShell";
+import { resolveSecretLabelKey } from "./ProviderConnectShell";
 import { ProviderServerConfigCollapsible } from "./ProviderServerConfigCollapsible";
 import { needsProxyAction, ProxyProbeActions } from "./ProxyProbeActions";
 
@@ -70,7 +67,6 @@ export function ProviderGuideForm(p: ProviderGuideFormProps) {
         </div>
         <Input
           type="email"
-
           value={p.email}
           onChange={(e) => p.onEmailChange(e.target.value)}
           onBlur={(e) => p.onEmailBlur(e.target.value)}
@@ -79,13 +75,6 @@ export function ProviderGuideForm(p: ProviderGuideFormProps) {
           }
         />
       </div>
-
-      <AccountDisplayNameField
-        provider={p.provider}
-        email={p.email}
-        value={p.accountName}
-        onChange={p.onAccountNameChange}
-      />
 
       <div className="pcm-field">
         <Label className="pcm-label">{secretLabel}</Label>
@@ -98,35 +87,40 @@ export function ProviderGuideForm(p: ProviderGuideFormProps) {
         />
       </div>
 
-      <ProviderServerConfigCollapsible
-        meta={p.meta}
-        imapHost={p.imapHost}
-        imapPort={p.imapPort}
-        smtpHost={p.smtpHost}
-        smtpPort={p.smtpPort}
-        onImapHostChange={p.onImapHostChange}
-        onImapPortChange={p.onImapPortChange}
-        onSmtpHostChange={p.onSmtpHostChange}
-        onSmtpPortChange={p.onSmtpPortChange}
+      <AccountDisplayNameField
+        provider={p.provider}
+        email={p.email}
+        value={p.accountName}
+        onChange={p.onAccountNameChange}
       />
 
-      <AccountProxyCollapsible
-        value={p.proxy}
-        openSignal={p.proxyOpenSignal}
-        disabled={p.status === "loading"}
-        onChange={p.onProxyChange}
-      />
+      <div className="pcm-field">
+        <ProviderServerConfigCollapsible
+          meta={p.meta}
+          imapHost={p.imapHost}
+          imapPort={p.imapPort}
+          smtpHost={p.smtpHost}
+          smtpPort={p.smtpPort}
+          onImapHostChange={p.onImapHostChange}
+          onImapPortChange={p.onImapPortChange}
+          onSmtpHostChange={p.onSmtpHostChange}
+          onSmtpPortChange={p.onSmtpPortChange}
+        />
 
-      {showHandshake ? (
+        <AccountProxyCollapsible
+          value={p.proxy}
+          openSignal={p.proxyOpenSignal}
+          disabled={p.status === "loading"}
+          onChange={p.onProxyChange}
+        />
+      </div>
+
+      {showHandshake && (
         <HandshakeSteps
           running={p.status === "loading"}
           report={p.report}
           endpointHint={`${p.imapHost.trim()}:${p.imapPort}`}
           onStepLabelChange={p.onStepLabelChange}
-        />
-      ) : (
-        <ProviderConnectInfoBanner
-          description={t("onboarding.namingInfoNote")}
         />
       )}
       {p.status !== "loading" && p.report && !p.report.ok && (

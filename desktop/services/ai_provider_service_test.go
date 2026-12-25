@@ -111,3 +111,17 @@ func TestAiProviderSaveIgnoresSuppliedPresetBaseURL(t *testing.T) {
 		t.Fatalf("非本机 HTTP 自定义网关应支持加密保存 API 密钥：%v %+v", err, lanRes)
 	}
 }
+
+func TestAiProviderSaveCanEnableOmniAi(t *testing.T) {
+	manager := profilemgr.NewManager(&aiTestBootstrap{state: profilemgr.BootstrapState{DataDir: t.TempDir()}}, nil)
+	t.Cleanup(manager.Close)
+	if err := manager.InitStartup(); err != nil {
+		t.Fatal(err)
+	}
+	result, err := NewAiService(manager, nil).SaveAiProviderConfig(ai.SaveConfigRequest{
+		Provider: "lmstudio", BaseURL: "http://127.0.0.1:1234/v1", Model: "qwen3:8b", Enable: true,
+	})
+	if err != nil || !result.AiEnabled || result.AiProvider != "lmstudio" {
+		t.Fatalf("首次配置保存后应启用当前本地模型：%v %+v", err, result)
+	}
+}

@@ -62,16 +62,16 @@ export const accountApi = {
           ["smtp", "SMTP auth", 76, "Ready"],
         ] as const)
       : ([
-          ["dns", "DNS 与端口连通", 18, "端口可达"],
-          ["tls", "TLS 安全握手", 42, "TLS 1.3 验证通过"],
-          ["imap", "IMAP 认证", 95, "已识别 6 个文件夹"],
-          ["smtp", "SMTP 认证", 76, "发件通道正常"],
+          ["dns", "检查服务器地址和连接", 18, "连接正常"],
+          ["tls", "验证安全证书", 42, "安全连接已建立"],
+          ["imap", "收件服务器登录", 95, "已识别 6 个文件夹"],
+          ["smtp", "发件服务器登录", 76, "发件通道正常"],
         ] as const);
     return {
       ok: true,
       summary: en
-        ? "Preview mode: 4-step handshake simulated"
-        : "预览模式：四阶段连接模拟通过",
+        ? "Preview mode: 4-step connection check simulated"
+        : "预览模式：模拟 4 步连接检查",
       discoveredMailboxes: 6,
       steps: rows.map(([stage, label, durationMs, detail]) => ({
         stage,
@@ -105,6 +105,7 @@ export const accountApi = {
     req: CreateLocalArchiveRequest,
   ): Promise<EmailAccount> {
     if (!isWailsDesktop()) {
+      const en = getCurrentLanguage() === "en-US";
       const id = `acc-local-${Date.now()}`;
       return {
         ...INITIAL_ACCOUNTS[0],
@@ -113,7 +114,7 @@ export const accountApi = {
         shortTag: req.name.slice(0, 10),
         email: req.email?.trim() || `${id}@archive.local`,
         provider: "local-archive",
-        providerLabel: "本地归档",
+        providerLabel: en ? "Local archive" : "本地归档",
         protocol: "local",
         authMode: "local",
         sendMode: "receive-only",
@@ -122,7 +123,7 @@ export const accountApi = {
         indexedEmails: 0,
         storageMb: 0,
         attachmentCacheMb: 0,
-        lastSyncedAt: "本地归档",
+        lastSyncedAt: en ? "Local archive" : "本地归档",
         isDefault: false,
       };
     }

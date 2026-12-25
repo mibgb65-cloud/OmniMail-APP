@@ -26,11 +26,16 @@ export interface McpKeyFormState {
   allowOtp: boolean;
 }
 
-export function createInitialKeyForm(editing?: McpClientKey): McpKeyFormState {
+export function createInitialKeyForm(
+  editing?: McpClientKey,
+  initial: McpTransport = "mcp",
+): McpKeyFormState {
+  const transport = editing?.transport ?? initial;
+  const api = transport === "api";
   return {
-    preset: editing?.preset ?? "claude_code",
-    name: editing?.name ?? "Claude Code",
-    transport: editing?.transport ?? "mcp",
+    preset: editing?.preset ?? (api ? "generic" : "claude_code"),
+    name: editing?.name ?? (api ? "HTTP API" : "Claude Code"),
+    transport,
     scopes: editing?.scopes.filter(
       (scope) => scope !== "send_mail" || editing.sendPolicy !== "disabled",
     ) ?? ["read_meta"],
@@ -89,6 +94,7 @@ export function McpKeyModal() {
   ) : (
     <McpKeyEditorDialog
       editing={mode.editing}
+      initialTransport={mode.transport}
       accounts={workspace.accounts}
       onClose={() => mcpStore.setKeyModalMode({ open: false })}
       onError={(err) =>

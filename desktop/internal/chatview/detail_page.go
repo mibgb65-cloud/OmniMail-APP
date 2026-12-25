@@ -62,7 +62,7 @@ func decodeBubbleCursor(raw string) (bubbleCursor, error) {
 			return bubbleCursor{Timestamp: *wire.Timestamp, Received: *wire.Received, ID: wire.ID}, nil
 		}
 	}
-	return bubbleCursor{}, apperr.New(apperr.CodeInvalidInput, "无效的对话分页游标")
+	return bubbleCursor{}, apperr.New(apperr.CodeInvalidInput, "对话分页参数无效")
 }
 
 func GetConversationPage(db *sql.DB, query ChatConversationPageQuery, blockRemoteImages bool) (ChatBubblePageDTO, error) {

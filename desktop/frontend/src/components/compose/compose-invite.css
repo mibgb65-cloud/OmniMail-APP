@@ -1,0 +1,154 @@
+.compose-toolbar .btn-secondary[aria-pressed="true"] {
+  background: var(--bg-selected);
+  border-color: var(--border-selected);
+  color: var(--brand-accent);
+}
+
+.cal-compose-card {
+  flex: none;
+  container: invitation / inline-size;
+  padding: 10px 16px 14px;
+  background: var(--bg-card);
+  border-bottom: 1px solid var(--border-default);
+}
+.cal-compose-card .cal-schedule-box {
+  gap: 9px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+}
+.cal-compose-card .cal-fields,
+.cal-compose-card .cal-schedule-pickers {
+  gap: 10px 16px;
+}
+.cal-compose-heading,
+.cal-compose-heading strong,
+.cal-compose-status,
+.cal-schedule-warning {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.cal-compose-heading {
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.cal-compose-heading strong {
+  color: var(--text-ink);
+  font-size: var(--ui-text-lg);
+  font-weight: 600;
+  gap: 7px;
+}
+.cal-compose-status,
+.cal-schedule-warning {
+  font-size: var(--ui-text-sm);
+  color: var(--text-secondary);
+}
+.cal-compose-status svg {
+  color: var(--status-success);
+}
+.cal-compose-status[data-conflict="true"],
+.cal-compose-status[data-conflict="true"] svg {
+  color: var(--status-warning);
+}
+.cal-schedule-warning {
+  color: var(--status-danger);
+}
+.cal-schedule-warning svg {
+  flex: none;
+}
+.cal-compose-card .cal-zone-pill {
+  padding: 0;
+  border: 0;
+  height: auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-family: inherit;
+  font-weight: 400;
+  font-size: var(--ui-text-sm);
+}
+.cal-compose-card .cal-schedule-meta {
+  font-size: var(--ui-text-sm);
+  gap: 12px;
+}
+.cal-compose-card .cal-compose-remove {
+  padding: 0 6px;
+  gap: 3px;
+}
+.cal-compose-card .cal-compose-remove:hover:not(:disabled) {
+  color: var(--status-danger);
+  background: var(--status-danger-bg);
+}
+.cal-compose-card .cal-field-label,
+.cal-compose-card .cal-duration-caption {
+  font-size: var(--ui-text-sm);
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+.cal-compose-card .cal-duration-bar {
+  padding: 0;
+  border: none;
+  gap: 10px;
+}
+.cal-compose-card .cal-duration-chips {
+  gap: 3px;
+}
+.cal-compose-card .cal-duration-chip {
+  border: 0;
+  border-radius: var(--radius-sm);
+  height: 26px;
+  padding: 0 9px;
+  font-size: var(--ui-text-sm);
+}
+.cal-compose-card .cal-duration-chip[aria-pressed="true"] {
+  color: var(--brand-accent);
+  background: var(--bg-selected);
+}
+.cal-compose-card .cal-input-affix input:not([type="checkbox"]),
+.cal-compose-card .dt-picker-trigger {
+  height: 34px;
+  border-radius: var(--radius-sm);
+}
+.cal-compose-card .cal-fields textarea {
+  min-height: 0;
+  height: 52px;
+  padding-block: 5px;
+  border-radius: var(--radius-sm);
+}
+@container compose (max-width: 540px) {
+  .cal-compose-card {
+    padding-inline: 12px;
+  }
+}
+@container invitation (max-width: 560px) {
+  .cal-compose-card .cal-schedule-head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 5px 8px;
+  }
+  .cal-compose-card .cal-schedule-meta {
+    display: contents;
+  }
+  .cal-compose-remove {
+    grid-area: 1 / 2;
+    justify-self: end;
+  }
+  .cal-schedule-meta .checkbox-row {
+    justify-self: end;
+  }
+  .cal-compose-card .cal-duration-bar {
+    gap: 4px;
+  }
+  .cal-compose-card .cal-duration-chip {
+    padding-inline: 6px;
+  }
+}
+@container invitation (max-width: 420px) {
+  .cal-compose-card .cal-fields,
+  .cal-compose-card .cal-schedule-pickers {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .cal-compose-card .cal-compose-remove span {
+    display: none;
+  }
+}

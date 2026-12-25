@@ -14,37 +14,36 @@
   gap: 6px;
   padding: 10px 11px;
   border-radius: var(--corner-10);
-  background: var(--agent-approval-gate-bg);
-  border: 1px solid var(--agent-approval-gate-border);
+  background: var(--status-warning-bg);
 }
 
 .agent-perm-card[data-risk="elevated"] {
-  border-width: 1.5px;
+  box-shadow: inset 2px 0 var(--status-warning);
 }
 
 .agent-perm-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 8px;
-  font-size: 11.5px;
+  font-size: var(--ui-text-md);
   font-weight: 700;
   color: var(--text-ink);
 }
 
 .agent-perm-risk-pill {
   padding: 1px 7px;
-  border-radius: 999px;
-  border: 1px solid var(--agent-approval-gate-border);
+  border-radius: var(--radius-pill);
   background: var(--bg-card);
-  color: var(--text-ink);
-  font-size: 10px;
+  color: var(--status-warning);
+  font-size: var(--ui-text-sm);
   font-weight: 600;
   flex-shrink: 0;
 }
 
 .agent-perm-summary {
-  font-size: 11.5px;
+  font-size: var(--ui-text-md);
   font-weight: 600;
   color: var(--text-ink);
   word-break: break-word;
@@ -57,15 +56,15 @@
   overflow: auto;
   border-radius: var(--corner-6);
   background: var(--bg-card);
-  border: 1px solid var(--border-default);
-  font: 10.5px/1.45 var(--font-mono);
+  overscroll-behavior: contain;
+  font: 12px/1.55 var(--font-mono);
   color: var(--text-muted);
   white-space: pre-wrap;
-  word-break: break-all;
+  overflow-wrap: anywhere;
 }
 
 .agent-perm-hint {
-  font-size: 10.5px;
+  font-size: var(--ui-text-sm);
   line-height: 1.45;
   color: var(--text-muted);
 }

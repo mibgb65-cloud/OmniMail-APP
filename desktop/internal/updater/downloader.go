@@ -2,7 +2,6 @@ package updater
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -11,6 +10,7 @@ import (
 	"sync"
 	"time"
 
+	"omnimail/internal/apperr"
 	"omnimail/internal/sysproxy"
 )
 
@@ -49,13 +49,13 @@ func (m *Manager) StartDownload(req UpdateDownloadRequest, feedOverride string, 
 		return err
 	}
 	if strings.TrimSpace(req.SumsURL) == "" {
-		return errors.New("缺少 SHA256SUMS.txt 校验文件链接，已拒绝不安全更新")
+		return apperr.New(apperr.CodeInvalidInput, "缺少完整性校验文件链接，已阻止本次更新")
 	}
 	if err := ValidateTrustedDownloadURL(req.SumsURL, feedOverride); err != nil {
 		return err
 	}
 	if err := os.MkdirAll(UpdatesTempDir(), 0o700); err != nil {
-		return fmt.Errorf("无法创建更新缓存目录：%w", err)
+		return apperr.New(apperr.CodeDiskFull, "无法创建更新缓存文件夹，请检查磁盘权限后重试")
 	}
 
 	m.mu.Lock()
@@ -98,15 +98,15 @@ func (m *Manager) EnsureVerified(filePath string) (string, string, error) {
 	expectedHash := m.verified[key]
 	m.mu.Unlock()
 	if expectedHash == "" {
-		return "", "", errors.New("该安装包尚未完成 SHA-256 安全校验，已拒绝执行")
+		return "", "", apperr.New(apperr.CodeInvalidInput, "该安装包尚未完成完整性校验，已阻止运行")
 	}
 	actualHash, err := ComputeFileSHA256(cleanPath)
 	if err != nil {
-		return "", "", fmt.Errorf("复核安装包哈希失败：%w", err)
+		return "", "", apperr.New(apperr.CodeInternal, "复核安装包完整性失败，请重新下载")
 	}
 	if !strings.EqualFold(actualHash, expectedHash) {
 		_ = os.Remove(cleanPath)
-		return "", "", errors.New("安装包文件校验和不匹配，已被移除")
+		return "", "", apperr.New(apperr.CodeInvalidInput, "安装包完整性校验未通过，已被移除")
 	}
 	return cleanPath, actualHash, nil
 }
@@ -141,7 +141,7 @@ func (m *Manager) newSafeClient(base *http.Client, feedOverride string, timeout 
 		Timeout:   timeout,
 		CheckRedirect: func(req *http.Request, via []*http.Request) error {
 			if len(via) >= 10 {
-				return errors.New("更新下载重定向次数过多")
+				return apperr.New(apperr.CodeConnFailed, "更新下载跳转次数过多，请稍后重试")
 			}
 			return ValidateTrustedDownloadURL(req.URL.String(), feedOverride)
 		},
@@ -152,24 +152,28 @@ func (m *Manager) fetchExpectedSHA256(ctx context.Context, sumsURL, assetName, f
 	client := m.newSafeClient(base, feedOverride, 20*time.Second)
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, sumsURL, nil)
 	if err != nil {
-		return "", err
+		return "", apperr.New(apperr.CodeInvalidInput, "无法创建校验文件请求，请稍后重试")
 	}
 	if ua != "" {
 		req.Header.Set("User-Agent", ua)
 	}
 	resp, err := client.Do(req)
 	if err != nil {
-		return "", fmt.Errorf("拉取 SHA256SUMS.txt 失败：%w", err)
+		return "", apperr.New(apperr.CodeConnFailed, "获取完整性校验信息失败，请检查网络后重试")
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
-		return "", fmt.Errorf("拉取 SHA256SUMS.txt 返回 HTTP %d", resp.StatusCode)
+		return "", apperr.New(apperr.CodeConnFailed, fmt.Sprintf("获取完整性校验信息失败（HTTP %d）", resp.StatusCode))
 	}
 	raw, err := io.ReadAll(io.LimitReader(resp.Body, 256<<10))
 	if err != nil {
-		return "", err
+		return "", apperr.New(apperr.CodeConnFailed, "读取完整性校验信息失败，请检查网络后重试")
 	}
-	return ParseSHA256Sums(string(raw), assetName)
+	sha, err := ParseSHA256Sums(string(raw), assetName)
+	if err != nil {
+		return "", apperr.New(apperr.CodeInvalidInput, err.Error())
+	}
+	return sha, nil
 }
 
 func buildDownloadProgress(req UpdateDownloadRequest, downloaded, total int64, started time.Time) ProgressPayload {
@@ -180,18 +184,10 @@ func buildDownloadProgress(req UpdateDownloadRequest, downloaded, total int64, s
 	}
 	pct := 0
 	if total > 0 {
-		pct = int((downloaded * 100) / total)
-		if pct > 99 {
-			pct = 99
-		}
+		pct = min(99, int((downloaded*100)/total))
 	}
 	return ProgressPayload{
-		Stage:           "downloading",
-		Version:         req.Version,
-		DownloadedBytes: downloaded,
-		TotalBytes:      total,
-		SpeedBps:        speed,
-		Percent:         pct,
-		AutoInstall:     req.AutoInstall,
+		Stage: "downloading", Version: req.Version, DownloadedBytes: downloaded,
+		TotalBytes: total, SpeedBps: speed, Percent: pct, AutoInstall: req.AutoInstall,
 	}
 }

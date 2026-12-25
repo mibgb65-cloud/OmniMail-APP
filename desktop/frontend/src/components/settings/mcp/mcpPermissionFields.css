@@ -1,18 +1,15 @@
 /* 密钥弹窗左栏：单列细分割线权限列表与敏感子选项 */
 .mcp-perm-list {
-  border-radius: var(--corner-10);
-  background: var(--bg-surface);
-  border: 1px solid var(--border-default);
-  overflow: hidden;
+  margin-inline: -8px;
 }
 
 .mcp-perm-item {
-  padding: 9px 12px;
+  padding: 9px 8px;
   transition: background var(--dur-instant) var(--ease-standard);
 }
 
 .mcp-perm-item + .mcp-perm-item {
-  border-top: 1px solid var(--border-default);
+  border-top: 1px solid var(--border-hairline);
 }
 
 .mcp-perm-item:hover {
@@ -29,6 +26,7 @@
 }
 
 .mcp-perm-extras {
+  padding-inline-start: 12px;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -43,7 +41,6 @@
   padding: 8px 10px;
   border-radius: var(--corner-8);
   line-height: 1.45;
-  border: 1px solid var(--border-default);
 }
 
 .mcp-perm-callout.is-info {
@@ -53,7 +50,6 @@
 
 .mcp-perm-callout.is-warn {
   background: var(--status-warning-bg);
-  border-color: color-mix(in srgb, var(--status-warning) 24%, transparent);
   color: var(--status-warning);
 }
 
@@ -61,10 +57,8 @@
   padding: 10px 12px;
   border-radius: var(--corner-10);
   background: var(--bg-surface);
-  border: 1px solid var(--border-default);
 }
 
 .mcp-perm-extra-card.is-caution {
   background: var(--status-warning-bg);
-  border-color: color-mix(in srgb, var(--status-warning) 28%, transparent);
 }

@@ -24,9 +24,9 @@ func resolveGmailOAuthProbe(ctx context.Context, report mailproto.ConnectionTest
 		case apperr.CodeProxyUnreachable, apperr.CodeConnFailed, apperr.CodeAuthExpired:
 			report.ErrorCode = code
 		}
-		report.Steps[3].Detail += "；Gmail HTTPS 443 探测未通过：" + err.Error()
+		report.Steps[3].Detail += "；Gmail HTTPS 发信探测未通过，请检查网络或代理设置"
 		if code == apperr.CodeAuthExpired {
-			report.Steps[3].Suggestion = "请在 Google Cloud 项目中启用 Gmail API，并重新授权。"
+			report.Steps[3].Suggestion = "请在 Google Cloud 控制台中启用 Gmail API 后重新授权。"
 			report.Summary = report.Steps[3].Suggestion
 		}
 		return report

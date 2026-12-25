@@ -1,8 +1,11 @@
 export const fullSync = {
+  downloaded: "已下载 {size}",
+  liveBatch: "本批 {done}/{total} 封",
+  liveBatches: "{count} 批共 {done}/{total} 封",
   last365Days: "最近 1 年",
   allHistoryOption: "全部历史邮件",
   cardTitle: "同步历史邮件",
-  cardDesc: "历史邮件会下载到本机，方便离线查看。同步时不会收到旧邮件的通知。",
+  cardDesc: "将历史邮件下载到本地以支持离线阅读，不会触发新邮件提醒。",
   includeJunkLabel: "包括垃圾邮件和回收站",
   startAllBtn: "同步所有邮箱",
   pauseAllBtn: "全部暂停",
@@ -17,11 +20,13 @@ export const fullSync = {
   statusRunningFolder:
     "正在同步“{folder}”（{folderLocal} / {folderRemote} 封）· 此邮箱 {local} / {remote} 封",
   statusRunningNoTotal: "正在同步“{folder}” · 本次已同步 {fetched} 封",
-  statusRetrying: "正在重试“{folder}”（{error}）· 此邮箱 {local} / {remote} 封",
+  statusRetrying:
+    "正在重试同步“{folder}”（{error}）· 此邮箱 {local} / {remote} 封",
   statusRetryingNoTotal:
-    "正在重试“{folder}”（{error}）· 本次已同步 {fetched} 封",
+    "正在重试同步“{folder}”（{error}）· 本次已同步 {fetched} 封",
   statusPaused: "已暂停 · 此邮箱 {local} / {remote} 封",
   statusCompleted: "已同步可获取的历史邮件，此邮箱共 {local} 封",
+  statusPendingBodies: "已同步 {local} 封，另有 {count} 封将在后台重试",
   folderInbox: "收件箱",
   folderSent: "已发送",
   folderArchive: "归档",
@@ -29,10 +34,10 @@ export const fullSync = {
   folderSpam: "垃圾邮件",
   folderTrash: "回收站",
   providerRangeTip:
-    "部分邮箱会限制 IMAP 的收信时间范围。如需同步更早的邮件，请在网页版邮箱的 IMAP 设置中选择接收全部邮件。",
+    "部分邮箱默认只同步近期邮件，如需全部历史请在网页版邮箱设置中放开限制。",
   popoverSectionTitle: "历史邮件同步",
   popoverProgress: "{local} / {remote} 封",
-  chatIncompleteHint: "历史邮件尚未同步完成，较早的往来邮件可能暂时看不到。",
+  chatIncompleteHint: "历史邮件尚未同步完，较早往来可能暂未显示。",
   chatRunningHint:
     "正在同步历史邮件（{local} / {remote}），可优先同步此联系人的邮件。",
   chatBackfillBtn: "同步更早的往来邮件",
@@ -41,5 +46,5 @@ export const fullSync = {
   chatBackfillAddedToast: "已同步 {count} 封更早的邮件",
   chatBackfillNoneToast: "服务器上没有更多往来邮件",
   accountCardTitle: "同步历史邮件",
-  accountCardDesc: "将此邮箱的历史邮件同步到本机。中断后可继续。",
+  accountCardDesc: "下载该邮箱全部历史邮件供离线查看，支持断点续传。",
 };

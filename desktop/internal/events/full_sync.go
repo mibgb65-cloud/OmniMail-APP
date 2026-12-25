@@ -14,6 +14,7 @@ type SyncFullProgressPayload struct {
 	LocalSynced         int    `json:"localSynced"`
 	RemoteTotal         int    `json:"remoteTotal"`
 	RemainingMailboxes  int    `json:"remainingMailboxes"`
+	PendingBodies       int    `json:"pendingBodies,omitempty"`
 	LastError           string `json:"lastError,omitempty"`
 	StartedAt           int64  `json:"startedAt,omitempty"`
 	UpdatedAt           int64  `json:"updatedAt,omitempty"`

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -11,69 +11,106 @@ const rootDir = path.resolve(
   "..",
 );
 
-test("OnboardingInitCard 已彻底移除与 NSIS 重复的数据目录输入与托盘/自启勾选", () => {
-  const initCardSrc = readFileSync(
-    path.join(rootDir, "src/components/onboarding/OnboardingInitCard.tsx"),
+test("首次配置页已移除冗余工程路径条、营销卡片及与安装向导重复的选项", () => {
+  const screenSrc = readFileSync(
+    path.join(rootDir, "src/components/onboarding/OnboardingScreen.tsx"),
     "utf8",
   );
+  const pickerSrc = readFileSync(
+    path.join(
+      rootDir,
+      "src/components/onboarding/OnboardingAppearancePicker.tsx",
+    ),
+    "utf8",
+  );
+  assert.equal(
+    existsSync(
+      path.join(rootDir, "src/components/onboarding/OnboardingHero.tsx"),
+    ),
+    false,
+  );
+  assert.equal(
+    existsSync(
+      path.join(rootDir, "src/components/onboarding/OnboardingInitCard.tsx"),
+    ),
+    false,
+  );
+  const combined = `${screenSrc}\n${pickerSrc}`;
   for (const legacyToken of [
     "pickDirectory",
     "changeDirBtn",
     "closeToTrayLabel",
     "launchAtStartupLabel",
-    "onChangeDataDir",
+    "onboarding-ready-strip",
+    "installReadyTitle",
+    "versionEncryptedBadge",
+    "heroFeat1Title",
   ]) {
     assert.equal(
-      initCardSrc.includes(legacyToken),
+      combined.includes(legacyToken),
       false,
-      `OnboardingInitCard 不应再包含重复配置项标识 ${legacyToken}`,
+      `首次配置页不应再包含冗余标识 ${legacyToken}`,
     );
   }
-  assert.match(initCardSrc, /onboarding-ready-strip/);
-  assert.match(initCardSrc, /installReadyTitle/);
-  assert.match(initCardSrc, /appearanceLangTitle/);
+  assert.match(pickerSrc, /role="radiogroup"/);
+  assert.match(pickerSrc, /ob-theme-grid/);
+  assert.match(pickerSrc, /ob-lang-segment/);
 });
 
-test("OnboardingScreen 与 OnboardingHero 动态读取 buildInfo.version 且合并单行法律条款", () => {
+test("首次配置先校验协议，再连接邮箱和启用 AI", () => {
   const screenSrc = readFileSync(
     path.join(rootDir, "src/components/onboarding/OnboardingScreen.tsx"),
     "utf8",
   );
-  const heroSrc = readFileSync(
-    path.join(rootDir, "src/components/onboarding/OnboardingHero.tsx"),
+  assert.match(screenSrc, /completeInitialSetup\(dataDir\)/);
+  assert.match(screenSrc, /role="alert"/);
+  assert.match(screenSrc, /\[role="checkbox"\][\s\S]*?focus\(\)/);
+  const mailStep = readFileSync(
+    path.join(rootDir, "src/components/onboarding/setup/MailStep.tsx"),
     "utf8",
   );
-  assert.doesNotMatch(screenSrc, /0\.1\.0/);
-  assert.doesNotMatch(heroSrc, /OmniMail 0\.1\b|0\.1\.0/);
-  assert.match(screenSrc, /updateStore\.buildInfo\.version/);
-  assert.match(heroSrc, /updateStore\.buildInfo\.version/);
-  assert.match(screenSrc, /onboarding-legal-attention/);
-  assert.match(screenSrc, /agreeLegalRequiredToast/);
+  assert.match(screenSrc, /<SetupProgress/);
+  assert.match(mailStep, /type: "add-account"/);
+  assert.match(mailStep, /<ManualImapInputs/);
+  assert.match(screenSrc, /<AiStep/);
+  assert.match(screenSrc, /setScreen\("mail"\)/);
+  assert.match(screenSrc, /onAgree:/);
+  const modalSrc = readFileSync(
+    path.join(rootDir, "src/components/onboarding/LegalDocModal.tsx"),
+    "utf8",
+  );
+  assert.match(modalSrc, /legalAgreeBtn/);
+  assert.match(modalSrc, /legalCloseBtn/);
 });
 
-test("中英文 onboarding 精简欢迎首屏词条完全对称且保留 {version}/{dir} 占位符", () => {
+test("中英文 onboarding 首次配置词条完全对称且无空值", () => {
   const zhKeys = Object.keys(zhCN.onboarding).sort();
   const enKeys = Object.keys(enUS.onboarding).sort();
   assert.deepEqual(enKeys, zhKeys);
 
   for (const requiredKey of [
-    "installReadyTitle",
-    "installReadyPath",
-    "installReadyReadonlyBadge",
-    "appearanceLangTitle",
-    "appearanceLangHint",
+    "setupHeading",
+    "setupSubtitle",
+    "appearanceLabel",
+    "themeLight",
+    "themeDark",
+    "themeSystem",
+    "languageLabel",
     "agreeLegalAria",
     "legalAndConj",
     "agreeLegalRequiredToast",
+    "addFirstMailboxBtn",
+    "manualImapDirectBtn",
+    "skipForNowBtn",
+    "welcome",
+    "mailStep",
+    "aiStep",
+    "local",
+    "domestic",
+    "global",
+    "aiEnable",
   ]) {
     assert.ok(zhCN.onboarding[requiredKey]?.length > 0, `zh.${requiredKey}`);
     assert.ok(enUS.onboarding[requiredKey]?.length > 0, `en.${requiredKey}`);
   }
-
-  assert.match(zhCN.onboarding.versionEncryptedBadge, /\{version\}/);
-  assert.match(enUS.onboarding.versionEncryptedBadge, /\{version\}/);
-  assert.match(zhCN.onboarding.heroPill, /\{version\}/);
-  assert.match(enUS.onboarding.heroPill, /\{version\}/);
-  assert.match(zhCN.onboarding.installReadyPath, /\{dir\}/);
-  assert.match(enUS.onboarding.installReadyPath, /\{dir\}/);
 });

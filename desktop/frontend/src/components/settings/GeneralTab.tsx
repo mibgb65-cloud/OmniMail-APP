@@ -4,7 +4,7 @@ import { useI18n } from "../../i18n";
 import { useApp } from "../../state/AppContext";
 import { isWailsDesktop } from "../../state/storageHelpers";
 import { AppearanceCard } from "./AppearanceCard";
-import { SettingsGroup } from "./SettingsGroup";
+import { SettingsSection } from "./SettingsGroup";
 import { SettingDescription } from "./SettingDescription";
 import { SwitchRow } from "./SwitchRow";
 
@@ -17,15 +17,7 @@ export function GeneralTab() {
     <>
       <AppearanceCard />
 
-      <SettingsGroup
-        title={t("settings.desktopIntegrationSection")}
-        icon="bell"
-        summary={t(
-          s.showDesktopNotifications
-            ? "settings.notificationsOn"
-            : "settings.notificationsOff",
-        )}
-      >
+      <SettingsSection title={t("settings.desktopIntegrationSection")}>
         <SwitchRow
           heading={t("settings.launchAtStartupTitle")}
           checked={s.launchAtStartup}
@@ -37,16 +29,18 @@ export function GeneralTab() {
           }}
         />
         {s.launchAtStartup && (
-          <SwitchRow
-            heading={t("settings.silentTrayTitle")}
-            checked={Boolean(s.silentStartToTray)}
-            onChange={(v) => {
-              workspace.updateSettings({ silentStartToTray: v });
-              if (isWailsDesktop()) {
-                void SetLaunchAtLogin(s.launchAtStartup, v);
-              }
-            }}
-          />
+          <div className="settings-dependent">
+            <SwitchRow
+              heading={t("settings.silentTrayTitle")}
+              checked={Boolean(s.silentStartToTray)}
+              onChange={(v) => {
+                workspace.updateSettings({ silentStartToTray: v });
+                if (isWailsDesktop()) {
+                  void SetLaunchAtLogin(s.launchAtStartup, v);
+                }
+              }}
+            />
+          </div>
         )}
         <SwitchRow
           heading={t("settings.closeToTrayTitle")}
@@ -84,7 +78,7 @@ export function GeneralTab() {
             </Button>
           </div>
         </div>
-      </SettingsGroup>
+      </SettingsSection>
     </>
   );
 }

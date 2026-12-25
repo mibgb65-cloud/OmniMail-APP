@@ -110,7 +110,7 @@ func TestAccountProxyConnectivity(ctx context.Context, p config.AccountProxy) Pr
 		res.Message = "连接成功"
 	} else {
 		res.ErrorCode = apperr.CodeProxyUnreachable
-		res.Message = apperr.MessageOf(err, "专用代理连接失败，请检查地址、端口、鉴权与节点状态")
+		res.Message = apperr.MessageOf(err, "专用代理连接失败，请检查地址、端口、账号密码或身份验证及节点状态")
 	}
 	return res
 }

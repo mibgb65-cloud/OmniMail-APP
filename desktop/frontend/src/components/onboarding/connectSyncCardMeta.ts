@@ -1,4 +1,4 @@
-import type { TranslationKey } from "../../i18n";
+import { getCurrentLanguage, type TranslationKey } from "../../i18n";
 import type { AccountConnectTask } from "../../state/useAccountConnectStore";
 
 const STEP_META: ReadonlyArray<{
@@ -22,7 +22,15 @@ const STEP_META: ReadonlyArray<{
     hintKey: "onboarding.connectDockStep4Hint",
   },
 ];
-const JMAP_SHORT = ["Session", "TLS", "Mail", "SSE"] as const;
+const JMAP_SHORT_EN = ["Session", "TLS", "Mail", "SSE"] as const;
+const JMAP_SHORT_ZH = ["发现服务", "安全连接", "收发权限", "实时推送"] as const;
+const STD_SHORT_EN = ["DNS", "TLS", "IMAP", "SMTP"] as const;
+const STD_SHORT_ZH = [
+  "服务器解析",
+  "安全连接",
+  "收件登录",
+  "发件登录",
+] as const;
 const JMAP_HINTS = [
   "jmap.discoveryStep",
   "jmap.authStep",
@@ -36,6 +44,9 @@ export function resolveDockCardTexts(
   task: AccountConnectTask,
   stepIdx: number,
 ) {
+  const isEn = getCurrentLanguage() === "en-US";
+  const jmapShort = isEn ? JMAP_SHORT_EN : JMAP_SHORT_ZH;
+  const stdShort = isEn ? STD_SHORT_EN : STD_SHORT_ZH;
   const stepInfo = STEP_META[stepIdx];
   const isJmap = task.provider === "jmap" || task.provider === "fastmail";
   const isDone = task.phase === "done";
@@ -73,7 +84,7 @@ export function resolveDockCardTexts(
       : task.source === "muse"
         ? t("onboarding.connectDockMuseSessionPill")
         : isJmap
-          ? `${stepIdx + 1}/4 ${JMAP_SHORT[stepIdx]}`
+          ? `${stepIdx + 1}/4 ${jmapShort[stepIdx]}`
           : t(stepInfo.shortKey);
 
   const failedStepIdx = (task.report?.steps ?? []).findIndex((s) => !s.ok);
@@ -81,10 +92,7 @@ export function resolveDockCardTexts(
     failedStepIdx >= 0
       ? t("onboarding.connectDockFailedStageBadge", {
           step: failedStepIdx + 1,
-          stage:
-            (isJmap ? JMAP_SHORT : ["DNS", "TLS", "IMAP", "SMTP"])[
-              failedStepIdx
-            ] ?? "",
+          stage: (isJmap ? jmapShort : stdShort)[failedStepIdx] ?? "",
         })
       : task.source === "oauth" || task.source === "muse"
         ? t("onboarding.connectDockFailedDiagnoseBadge")
@@ -120,12 +128,17 @@ export function resolveSyncBodyTexts(
     task.source === "muse"
       ? t("onboarding.connectDockMuseEncryptedHint")
       : t("onboarding.connectDockEncryptedHint");
+  const isEn = getCurrentLanguage() === "en-US";
   const isDiagSource = task.source === "oauth" || task.source === "muse";
   const savedHint =
     task.source === "oauth" && task.report
       ? t("onboarding.connectDockOAuthFailedSavedHint")
-      : isDiagSource || task.source === "workbuddy"
-        ? t("onboarding.connectDockAgentFailedSavedHint")
-        : t("onboarding.connectDockFailedSavedHint");
+      : task.source === "muse"
+        ? isEn
+          ? "Temporary session is not saved. Check the error and retry."
+          : "临时会话未保存，可查看失败原因后重试。"
+        : task.source === "oauth" || task.source === "workbuddy"
+          ? t("onboarding.connectDockAgentFailedSavedHint")
+          : t("onboarding.connectDockFailedSavedHint");
   return { soonHint, encLabel, isDiagSource, savedHint };
 }

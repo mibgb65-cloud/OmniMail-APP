@@ -19,6 +19,10 @@ import (
 const MaxRequestBodyBytes = 1 << 20 // 1 MiB
 
 type GuardContext struct {
+	projectMaterial     func(string) string
+	omniDraftVersions   map[string]string
+	omniDraft           *omniDraftGuard
+	omniCalendar        *omniCalendarGuard
 	Ctx                 context.Context
 	Session             *profilemgr.Session
 	Client              ClientKeyDTO
@@ -103,11 +107,11 @@ func writeHTTPError(w http.ResponseWriter, status int, code, message string) {
 
 func (m *Manager) authorizeHTTPRequest(w http.ResponseWriter, r *http.Request, boundPort int, transport string) (*GuardContext, bool) {
 	if !IsAllowedHostHeader(r.Host, boundPort) {
-		writeHTTPError(w, http.StatusForbidden, apperr.CodeMcpForbidden, "非法的 Host 请求头，仅允许本机回环地址访问")
+		writeHTTPError(w, http.StatusForbidden, apperr.CodeMcpForbidden, "无效的请求来源，仅允许本机回环地址访问")
 		return nil, false
 	}
 	if !IsAllowedOriginHeader(r.Header.Get("Origin")) {
-		writeHTTPError(w, http.StatusForbidden, apperr.CodeMcpForbidden, "非法的 Origin 来源头，已拦截潜在跨站探测请求")
+		writeHTTPError(w, http.StatusForbidden, apperr.CodeMcpForbidden, "无效的来源地址，已拦截跨站请求")
 		return nil, false
 	}
 	token, ok := ExtractBearerToken(r.Header.Get("Authorization"))
@@ -131,7 +135,7 @@ func (m *Manager) authorizeHTTPRequest(w http.ResponseWriter, r *http.Request, b
 		return nil, false
 	}
 	if locked || sess == nil || sess.DB == nil {
-		writeHTTPError(w, http.StatusLocked, apperr.CodeMcpProfileLocked, "当前工作空间已处于 PIN 锁定态，已熔断外部 Agent 请求")
+		writeHTTPError(w, http.StatusLocked, apperr.CodeMcpProfileLocked, "当前工作空间已锁定，已暂停外部智能体请求")
 		return nil, false
 	}
 
@@ -141,7 +145,7 @@ func (m *Manager) authorizeHTTPRequest(w http.ResponseWriter, r *http.Request, b
 		return nil, false
 	}
 	if settings.McpPaused {
-		writeHTTPError(w, http.StatusServiceUnavailable, apperr.CodeMcpPaused, "本地 MCP 服务处于紧急暂停态")
+		writeHTTPError(w, http.StatusServiceUnavailable, apperr.CodeMcpPaused, "本地 MCP 服务已暂停")
 		return nil, false
 	}
 	if tokenProfID != "" && tokenProfID != sess.Meta.ID {
@@ -151,7 +155,7 @@ func (m *Manager) authorizeHTTPRequest(w http.ResponseWriter, r *http.Request, b
 
 	client, err := AuthenticateToken(sess.DB, token, transport)
 	if err != nil {
-		writeHTTPError(w, http.StatusUnauthorized, apperr.CodeMcpUnauthorized, "密钥无效、已吊销或未授权此接入方式")
+		writeHTTPError(w, http.StatusUnauthorized, apperr.CodeMcpUnauthorized, "密钥无效、已撤销或未授权此接入方式")
 		return nil, false
 	}
 	if transport == TransportAPI {

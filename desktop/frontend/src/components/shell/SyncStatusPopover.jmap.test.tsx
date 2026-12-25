@@ -63,8 +63,8 @@ it("保持连接健康时分别显示 SSE 在线和轮询降级，并提供同�
   try {
     const badges = [...document.querySelectorAll(".jmap-protocol-badge")];
     expect(badges.map((badge) => badge.textContent)).toEqual([
-      "JMAP · SSE",
-      "JMAP · 轮询",
+      "JMAP · 实时推送",
+      "JMAP · 定时检查",
     ]);
     const fallbackRow = badges[1].closest(".jmap-sync-row");
     const buttons = Array.from(fallbackRow?.querySelectorAll("button") ?? []);

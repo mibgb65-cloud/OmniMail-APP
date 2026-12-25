@@ -124,9 +124,14 @@ export function WorkspaceStageSlot({
   }, [exitingRoute]);
 
   return (
-    <div className="route-slot-wrap">
+    <div className="route-slot-wrap workspace-sheet" data-ai-docked={aiDocked}>
       {exitingRoute && (
-        <div className="route-exit-layer" aria-hidden="true">
+        <div
+          className="route-exit-layer"
+          data-sheet={exitingRoute}
+          inert
+          aria-hidden="true"
+        >
           {renderStageContent(exitingRoute, contactsNav, isChatMode, true)}
         </div>
       )}
@@ -134,7 +139,7 @@ export function WorkspaceStageSlot({
         key={activeRoute}
         className="route-main-stage"
         data-dir={routeDir}
-        data-ai-docked={aiDocked}
+        data-sheet={activeRoute}
       >
         {renderStageContent(
           activeRoute,

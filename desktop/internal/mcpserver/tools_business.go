@@ -11,19 +11,22 @@ import (
 
 func (m *Manager) toolListBusinessResources(gctx *GuardContext, _ json.RawMessage) (toolOutcome, error) {
 	resources := []map[string]any{}
-	for _, source := range businessSources() {
+	for _, source := range visibleBusinessSources(gctx) {
 		if !canReadSource(gctx, source) {
 			continue
 		}
 		resources = append(resources, map[string]any{"resource": source.Name, "description": source.Description, "tool": "read_business_data", "supportsSearch": source.Search != "", "supportsAccount": source.Account != ""})
 	}
-	resources = append(resources, map[string]any{"resource": "preferences", "description": "工作台业务偏好、默认发件身份及休假自动回复", "tool": "read_business_data"})
+	if canReadSource(gctx, businessSource{Name: "enterprise_contacts"}) {
+		resources = append(resources, map[string]any{"resource": "enterprise_contacts", "description": "已同步的 263 企业通讯录成员（按邮箱、姓名、部门或拼音检索）", "tool": "read_business_data", "supportsSearch": true, "supportsAccount": true})
+	}
+	resources = append(resources, map[string]any{"resource": "preferences", "description": "常用设置、默认发件邮箱、AI/翻译/验证码开关及自动回复", "tool": "read_business_data", "supportsSearch": false, "supportsAccount": false})
 	routes := m.toolRoutes()
 	for _, entry := range []struct{ name, description, tool string }{
 		{"mail", "全部邮件正文、邮件头和往来", "search_messages / get_thread / get_message"},
-		{"attachments", "邮件附件、内联图片及原文件", "list_attachments / read_attachment"},
-		{"knowledge", "绑定知识库中的文件与目录", "list_knowledge_files / read_knowledge_file"},
-		{"conversations", "联系人对话和群聊往来", "list_conversations / get_conversation"},
+		{"attachments", "邮件附件、内嵌图片及原文件", "list_attachments / read_attachment"},
+		{"knowledge", "本地资料库中的文件与文件夹", "list_knowledge_files / read_knowledge_file"},
+		{"conversations", "联系人对话和多人讨论往来", "list_conversations / get_conversation"},
 		{"linked_mailboxes", "WorkBuddy 与 Muse 接入邮箱业务", "read_linked_mailbox"},
 	} {
 		var available []string
@@ -36,7 +39,7 @@ func (m *Manager) toolListBusinessResources(gctx *GuardContext, _ json.RawMessag
 			resources = append(resources, map[string]any{"resource": entry.name, "description": entry.description, "tool": strings.Join(available, " / ")})
 		}
 	}
-	return toolOutcome{Data: map[string]any{"resources": resources, "fullWorkspaceRead": internalAgentRead(gctx)}, Summary: fmt.Sprintf("查看业务读取目录 · %d 类", len(resources))}, nil
+	return toolOutcome{Data: map[string]any{"resources": resources, "fullWorkspaceRead": internalAgentRead(gctx)}, Summary: fmt.Sprintf("查看邮箱数据列表 · %d 类", len(resources))}, nil
 }
 
 func (m *Manager) toolReadBusinessData(gctx *GuardContext, raw json.RawMessage) (toolOutcome, error) {
@@ -48,20 +51,17 @@ func (m *Manager) toolReadBusinessData(gctx *GuardContext, raw json.RawMessage) 
 		Query     string `json:"query"`
 	}
 	if json.Unmarshal(raw, &input) != nil || !validInputText(input.Resource, 64) || !validInputText(input.AccountID, 128) || !validInputText(input.ID, 4096) || !validInputText(input.Query, 1024) {
-		return toolOutcome{}, apperr.New(apperr.CodeInvalidInput, "业务查询参数无效")
+		return toolOutcome{}, apperr.New(apperr.CodeInvalidInput, "数据查询参数无效")
 	}
 	if input.Resource == "preferences" {
 		settings := config.LoadProfileSettings(gctx.Session.ProfileDir)
-		return toolOutcome{Data: map[string]any{
-			"language": settings.Language, "threadOrder": settings.ThreadOrder, "defaultSendAccountId": settings.DefaultSendAccountID,
-			"lockReplyToOriginalAccount": settings.LockReplyToOriginalAccount, "undoSendSeconds": settings.UndoSendSeconds,
-			"autoAppendSignature": settings.AutoAppendSignature, "autoReply": settings.AutoReply,
-			"syncIntervalMinutes": settings.SyncIntervalMinutes, "offlineRetentionDays": settings.OfflineRetentionDays,
-			"calendarReminders": settings.CalendarReminders,
-		}, Summary: "读取工作台业务偏好"}, nil
+		return toolOutcome{Data: workspacePreferencesSnapshot(settings), Summary: "读取常用设置"}, nil
+	}
+	if input.Resource == "enterprise_contacts" {
+		return readEnterpriseContactsPage(gctx, input.AccountID, input.ID, input.Query, input.readPageInput)
 	}
 	var source *businessSource
-	for _, item := range businessSources() {
+	for _, item := range visibleBusinessSources(gctx) {
 		if item.Name == input.Resource {
 			source = &item
 			break
@@ -71,7 +71,7 @@ func (m *Manager) toolReadBusinessData(gctx *GuardContext, raw json.RawMessage) 
 		return toolOutcome{}, apperr.New(apperr.CodeInvalidInput, "未知业务资源，请先调用 list_business_resources")
 	}
 	if !canReadSource(gctx, *source) {
-		return toolOutcome{}, apperr.New(apperr.CodeMcpForbidden, "当前连接缺少此业务资料所需的读取权限")
+		return toolOutcome{}, apperr.New(apperr.CodeMcpForbidden, "当前连接缺少读取此数据的权限")
 	}
 	where, args := []string{firstNonEmpty(source.Where, "1=1")}, []any{}
 	if source.Account != "" {

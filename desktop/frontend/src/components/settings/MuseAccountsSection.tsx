@@ -2,7 +2,6 @@ import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
 import { useI18n } from "../../i18n";
 import { useApp } from "../../state/AppContext";
-import { ProviderIcon } from "../common/ProviderIcon";
 
 export function MuseAccountsSection() {
   const { workspace, museStore } = useApp();
@@ -13,12 +12,11 @@ export function MuseAccountsSection() {
     <div className="settings-card">
       <div className="settings-row">
         <div className="row settings-copy">
-          <ProviderIcon provider="muse" size={26} />
           <div>
             <div className="settings-item-title">
-              <strong className="settings-field-title">
+              <h3 className="settings-section-title">
                 {museStore.status.accountName || t("muse.settingsCardTitle")}
-              </strong>
+              </h3>
               <Badge variant="accent">{t("muse.addModalCardBadge")}</Badge>
             </div>
             <div className="text-xs text-muted">

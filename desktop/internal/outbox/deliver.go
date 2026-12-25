@@ -1,9 +1,11 @@
 package outbox
 
 import (
+	"bytes"
 	"context"
 	"database/sql"
 	"encoding/json"
+	"io"
 	"strings"
 	"time"
 
@@ -17,6 +19,7 @@ import (
 type dueJobRow struct {
 	id, accountID, draftID, msgID, rfcID, envJSON, rawSHA, state string
 	retryCount, maxRetries                                       int
+	rawSize                                                      int64
 }
 
 func ListJobs(db *sql.DB, filter string) ([]OutboxJobDTO, error) {
@@ -58,66 +61,19 @@ func ListJobs(db *sql.DB, filter string) ([]OutboxJobDTO, error) {
 	return out, nil
 }
 
-func (s *Scheduler) processDueJobs(ctx context.Context, sess *profilemgr.Session) {
-	if sess == nil || sess.DB == nil {
-		return
-	}
-	// 串行化单次扫描与投递，避免异步触发与定时/测试调用抢占同一任务后提前穿透返回。
-	s.deliverMu.Lock()
-	defer s.deliverMu.Unlock()
-	if ctx.Err() != nil {
-		return
-	}
-	nowMs := time.Now().UnixMilli()
-	rows, err := sess.DB.Query(`
-		SELECT id, account_id, draft_id, message_id, rfc_message_id, envelope_json, raw_mime_sha256, state, retry_count, max_retries
-		FROM outbox_jobs
-		WHERE state IN ('undo_pending', 'scheduled', 'failed_retry') AND not_before_at <= ?
-		ORDER BY not_before_at ASC LIMIT 10
-	`, nowMs)
-	if err != nil {
-		return
-	}
-	var due []dueJobRow
-	for rows.Next() {
-		var r dueJobRow
-		if rows.Scan(&r.id, &r.accountID, &r.draftID, &r.msgID, &r.rfcID, &r.envJSON, &r.rawSHA, &r.state, &r.retryCount, &r.maxRetries) == nil {
-			due = append(due, r)
-		}
-	}
-	_ = rows.Close()
-
-	for _, job := range due {
-		if ctx.Err() != nil {
-			return
-		}
-		// 原子抢占状态为 sending，彻底消除与 UndoSend 的并发竞态
-		res, uErr := sess.DB.Exec(`UPDATE outbox_jobs SET state='sending', updated_at=? WHERE id=? AND state=?`,
-			time.Now().UnixMilli(), job.id, job.state)
-		if uErr != nil {
-			continue
-		}
-		if n, _ := res.RowsAffected(); n == 0 {
-			continue
-		}
-		s.deliverSingleJob(ctx, sess, job)
-	}
-}
-
-func (s *Scheduler) deliverSingleJob(ctx context.Context, sess *profilemgr.Session, job dueJobRow) {
+func (s *Scheduler) deliverSingleJob(ctx context.Context, sess *profilemgr.Session, job dueJobRow,
+	appendSent func(mailproto.EndpointConfig, string, int64),
+) {
 	start := time.Now()
+	progress := s.startSending(job.id)
+	defer progress.finish()
 	accDTO, err := accounts.GetByID(sess.DB, nil, job.accountID)
 	if err != nil {
-		s.markJobFailed(sess.DB, job, isPermanentSendError(err), security.RedactSensitive(err.Error()), 0, false)
+		s.markJobFailed(sess.DB, job, isPermanentSendError(err), apperr.MessageOf(err, humanizeSendError(security.RedactSensitive(err.Error()))), 0, false)
 		return
 	}
 	if accDTO.SendMode == accounts.SendReceiveOnly {
 		s.markJobFailed(sess.DB, job, true, accounts.ReceiveOnlyError().Error(), 0, false)
-		return
-	}
-	rawBytes, err := sess.Blobs.GetRawEML(job.rawSHA)
-	if err != nil {
-		s.markJobFailed(sess.DB, job, true, "读取本地归档邮件失败: "+err.Error(), 0, false)
 		return
 	}
 	var env EnvelopeMeta
@@ -128,11 +84,28 @@ func (s *Scheduler) deliverSingleJob(ctx context.Context, sess *profilemgr.Sessi
 	sentHook := s.onMessageSent
 	s.mu.Unlock()
 
-	sendCtx, cancel := context.WithTimeout(ctx, 60*time.Second)
+	var rawBytes []byte
+	var raw mimePayload
+	if accDTO.SendMode == accounts.SendSMTP && override == nil && job.rawSize > 0 {
+		var r io.ReadCloser
+		r, err = sess.Blobs.OpenRawEML(job.rawSHA)
+		if err == nil {
+			defer r.Close()
+			raw = mimePayload{reader: r, size: job.rawSize}
+		}
+	} else {
+		rawBytes, err = sess.Blobs.GetRawEML(job.rawSHA)
+		raw = mimePayload{reader: bytes.NewReader(rawBytes), size: int64(len(rawBytes))}
+	}
+	if err != nil {
+		s.markJobFailed(sess.DB, job, true, "无法读取待发送的邮件内容", 0, false)
+		return
+	}
+	sendCtx, cancel := context.WithTimeout(ctx, smtpTransferTimeout(raw.size))
 	defer cancel()
 	sendCtx, err = accounts.ContextWithProxy(sendCtx, sess.DB, job.accountID)
 	if err != nil {
-		s.markJobFailed(sess.DB, job, false, security.RedactSensitive(err.Error()), 0, apperr.CodeOf(err) == apperr.CodeProxyUnreachable)
+		s.markJobFailed(sess.DB, job, false, apperr.MessageOf(err, humanizeSendError(security.RedactSensitive(err.Error()))), 0, apperr.CodeOf(err) == apperr.CodeProxyUnreachable)
 		return
 	}
 	var ep mailproto.EndpointConfig
@@ -154,41 +127,50 @@ func (s *Scheduler) deliverSingleJob(ctx context.Context, sess *profilemgr.Sessi
 			if override != nil {
 				sendErr = override(sendCtx, ep, env.FromEmail, env.EnvelopeRecipients, rawBytes)
 			} else if ep.Provider == "gmail" {
-				transport, sendErr = s.deliverGmailSMTP(sendCtx, sess, job, ep, env, rawBytes)
+				transport, sendErr = s.deliverGmailSMTP(sendCtx, sess, job, ep, env, raw, progress)
 			} else {
-				sendErr = sendViaSMTP(sendCtx, ep, env.FromEmail, env.EnvelopeRecipients, rawBytes)
+				sendErr = sendViaSMTP(sendCtx, ep, env.FromEmail, env.EnvelopeRecipients, raw, progress)
 			}
 		}
 	}
 
 	durMs := time.Since(start).Milliseconds()
 	if sendErr != nil {
-		redacted := humanizeSendError(security.RedactSensitive(sendErr.Error()))
+		if ctx.Err() != nil && !isPermanentSendError(sendErr) {
+			_, _ = sess.DB.Exec(`UPDATE outbox_jobs SET state=?, updated_at=? WHERE id=? AND state='sending'`,
+				job.state, time.Now().UnixMilli(), job.id)
+			return
+		}
+		redacted := apperr.MessageOf(sendErr, humanizeSendError(security.RedactSensitive(sendErr.Error())))
 		waitForProxy := apperr.CodeOf(sendErr) == apperr.CodeProxyUnreachable
 		s.markJobFailed(sess.DB, job, isPermanentSendError(sendErr), redacted, durMs, waitForProxy)
 		return
 	}
 
+	progress.emit("sent")
 	nowMs := time.Now().UnixMilli()
-	_, _ = sess.DB.Exec(`UPDATE outbox_jobs SET state='sent', last_error='', updated_at=? WHERE id=?`, nowMs, job.id)
-	_, _ = sess.DB.Exec(`
-		UPDATE messages SET folder='sent', scheduled_at=0, outbox_error='', sent_at=?, received_at=?, is_unread=0
-		WHERE id=?
-	`, nowMs, nowMs, job.msgID)
+	if err = markDelivered(sess.DB, job, nowMs); err != nil {
+		// 远端已经接受。只修复本地状态，避免再次投递。
+		const msg = "邮件已发出，本地已发送副本更新失败"
+		_, _ = sess.DB.Exec(`UPDATE outbox_jobs SET state='sent',last_error=?,updated_at=? WHERE id=?`, msg, nowMs, job.id)
+		recordSendLog(sess.DB, job.accountID, "ERROR", msg, err.Error(), durMs)
+		s.emitOutboxAndDelta(sess.DB, job.accountID, job.id, "sent", nowMs, msg)
+		return
+	}
 	if jmapSentID != "" {
 		mergeJMAPSentMirror(sess.DB, job, jmapSentID)
 	}
 	if job.draftID != "" {
 		_ = DeleteDraft(sess.DB, job.draftID)
 	}
-	recordSendLog(sess.DB, job.accountID, "INFO", transport+" 已受理邮件", "", durMs)
+	recordSendLog(sess.DB, job.accountID, "INFO", transport+" 已发送邮件", "", durMs)
 	if sentHook != nil {
 		sentHook(sess.DB, job.accountID, env.ToAddrs, env.CcAddrs)
 	}
 	s.emitOutboxAndDelta(sess.DB, job.accountID, job.id, "sent", nowMs, "")
 
 	preset := mailproto.PresetByID(accDTO.Provider)
-	if accDTO.SendMode == accounts.SendSMTP && override == nil && !preset.AutoAppendsSent {
-		go appendToRemoteSent(sess.Ctx, sess.DB, ep, rawBytes)
+	if transport == "SMTP" && override == nil && !preset.AutoAppendsSent {
+		appendSent(ep, job.rawSHA, raw.size)
 	}
 }

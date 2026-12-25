@@ -12,6 +12,7 @@ import {
   SearchMessages,
   StartAuth,
 } from "../../bindings/omnimail/services/workbuddymailservice";
+import { getCurrentLanguage } from "../i18n";
 import { isWailsDesktop } from "../state/storageHelpers";
 import {
   EMPTY_DAILY_QUOTA,
@@ -38,8 +39,11 @@ import {
 
 function ensureDesktop() {
   if (!isWailsDesktop()) {
+    const isEn = getCurrentLanguage() === "en-US";
     throw new Error(
-      "[ERR_WB_GATEWAY_FAILED] 请在 OmniMail 桌面客户端中连接 WorkBuddy 邮箱",
+      isEn
+        ? "[ERR_WB_GATEWAY_FAILED] WorkBuddy Mail connection is only available in the desktop app"
+        : "[ERR_WB_GATEWAY_FAILED] WorkBuddy 邮箱连接仅在桌面客户端中可用",
     );
   }
 }

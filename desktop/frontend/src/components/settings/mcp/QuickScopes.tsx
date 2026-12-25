@@ -1,65 +1,92 @@
-import type { Dispatch, SetStateAction } from "react";
-import type { McpScope } from "../../../types/mcp";
-import { Checkbox } from "../../common/Checkbox";
 import { useI18n } from "../../../i18n";
+import type { McpCreateKeyInput, McpScope } from "../../../types/mcp";
+import { Checkbox } from "../../common/Checkbox";
+import { Button } from "../../ui/button";
+import { scopeTitle } from "./catalog/endpointText";
+import { usePermissionCatalog } from "./catalog/PermissionCatalog";
+import { PermissionList } from "./catalog/PermissionList";
+import { grantedTools, type PermissionGroup } from "./catalog/permissions";
+
 export function QuickScopes({
-  scopes,
-  setScopes,
+  input,
+  groups,
   locked,
+  onScope,
+  onOtp,
+  onRestore,
 }: {
-  scopes: McpScope[];
-  setScopes: Dispatch<SetStateAction<McpScope[]>>;
+  input: McpCreateKeyInput;
+  groups: PermissionGroup[];
   locked: boolean;
+  onScope: (scope: McpScope, checked: boolean) => void;
+  onOtp: (checked: boolean) => void;
+  onRestore: () => void;
 }) {
   const { t } = useI18n();
+  const catalog = usePermissionCatalog();
+  const tools = grantedTools(catalog, input);
+  const { scopes, allAccounts } = input;
+  if (!catalog.length) return null;
   return (
     <div
-      className="settings-checks quick-scopes"
+      className="quick-scopes"
       role="group"
       aria-label={t("codexUi.permission")}
     >
-      <span className="settings-field-title">{t("codexUi.permission")}</span>
-      {(
-        [
-          ["read_meta", "meta"],
-          ["read_body", "body"],
-          ["read_attachments", "attachments"],
-          ["write_draft", "draft"],
-          ["send_mail", "send"],
-          ["propose_automation", "proposeAutomation"],
-        ] as const
-      ).map(([scope, label]) => {
-        const name = t(`codexUi.${label}`);
+      <div className="quick-heading">
+        <h3 className="settings-section-title">
+          {t("codexUi.permission")}
+          <span className="access-totals" aria-live="polite">
+            {t("access.scopeCount", { count: scopes.length })} ·{" "}
+            {t("access.toolCount", { count: tools.length })}
+          </span>
+        </h3>
+        <Button variant="ghost" size="sm" disabled={locked} onClick={onRestore}>
+          {t("access.restoreQuick")}
+        </Button>
+      </div>
+      {groups.map(({ scope, tools }) => {
+        const restricted =
+          !allAccounts && tools.every((tool) => tool.allAccounts);
+        const name = t(
+          scope === "read_body"
+            ? "codexUi.body"
+            : scope === "send_mail"
+              ? "mcp.permSend"
+              : scopeTitle(scope, "mcp"),
+        );
         return (
           <Checkbox
             key={scope}
-            disabled={locked || scope === "read_meta"}
+            disabled={locked || restricted}
             checked={scopes.includes(scope)}
             ariaLabel={name}
-            onChange={(v) =>
-              setScopes((prev) =>
-                v
-                  ? [
-                      ...new Set([
-                        ...prev,
-                        scope,
-                        ...(scope === "read_attachments"
-                          ? ["read_body" as const]
-                          : []),
-                      ]),
-                    ]
-                  : prev.filter(
-                      (k) =>
-                        k !== scope &&
-                        (scope !== "read_body" || k !== "read_attachments"),
-                    ),
-              )
-            }
+            onChange={(value) => onScope(scope, value)}
           >
             {name}
           </Checkbox>
         );
       })}
+      <Checkbox
+        checked={input.allowOtpPlaintext}
+        disabled={locked || !scopes.includes("read_body")}
+        onChange={onOtp}
+        ariaLabel={t("access.quickOtp")}
+      >
+        {t("access.quickOtp")}
+      </Checkbox>
+      <span className="access-note">
+        {!allAccounts && t("mcp.workspaceScopeHint")} {t("access.quickHelp")}
+      </span>
+      {input.allowOtpPlaintext && (
+        <span className="access-condition is-missing">
+          {t("access.otpDetail")}
+        </span>
+      )}
+      <details className="access-disclosure">
+        <summary>{t("access.details")}</summary>
+        <PermissionList audience="mcp" tools={tools} access={input} />
+      </details>
     </div>
   );
 }

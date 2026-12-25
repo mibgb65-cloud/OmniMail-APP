@@ -47,7 +47,7 @@ func GetMessageRawSource(sess *profilemgr.Session, mailID string) (RawSourceView
 	viewText := string(rawBytes)
 	if len(rawBytes) > maxView {
 		truncated = true
-		viewText = string(rawBytes[:maxView]) + "\n\n[--- 源码超过 2 MB，后续大附件 Base64 已截断，请导出 .eml 查看完整文件 ---]"
+		viewText = string(rawBytes[:maxView]) + "\n\n[--- 邮件原文超过 2 MB，后续内容已截断，请导出 .eml 查看完整文件 ---]"
 	}
 
 	spf, dkim, dmarc := security.ParseAuthResults(rawHeaders)

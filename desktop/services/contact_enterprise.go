@@ -6,25 +6,27 @@ import (
 	"omnimail/internal/profilemgr"
 )
 
-func (s *ContactService) directorySession(profileID, accountID string) (*profilemgr.Session, error) {
+func (s *ContactService) directorySession(profileID, accountID string) (*profilemgr.Session, enterprise.Mailbox, error) {
 	sess, current, locked := s.mgr.InspectActiveState()
 	if locked {
-		return nil, apperr.New(apperr.CodePinRequired, "工作空间已锁定，请先解锁")
+		return nil, enterprise.Mailbox{}, apperr.New(apperr.CodePinRequired, "工作空间已锁定，请先解锁")
 	}
 	if sess == nil || sess.Ctx.Err() != nil || profileID == "" || current != profileID {
-		return nil, enterprise.ErrChanged
+		return nil, enterprise.Mailbox{}, enterprise.ErrChanged
 	}
-	if _, err := enterprise.LookupMailbox(sess.Ctx, sess.DB, accountID); err != nil {
-		return nil, err
-	}
-	return sess, nil
+	box, err := enterprise.LookupMailbox(sess.Ctx, sess.DB, accountID)
+	return sess, box, err
 }
 
 func (s *ContactService) GetEnterpriseDirectory(profileID, accountID string) (enterprise.Directory, error) {
-	sess, err := s.directorySession(profileID, accountID)
+	sess, _, err := s.directorySession(profileID, accountID)
 	if err != nil {
 		return enterprise.Directory{}, err
 	}
+	return cachedDirectory(sess, accountID)
+}
+
+func cachedDirectory(sess *profilemgr.Session, accountID string) (enterprise.Directory, error) {
 	result, err := enterprise.Load(sess.Ctx, sess.DB, accountID)
 	if err != nil || sess.Ctx.Err() != nil {
 		return enterprise.Directory{}, enterprise.ErrChanged
@@ -33,21 +35,18 @@ func (s *ContactService) GetEnterpriseDirectory(profileID, accountID string) (en
 }
 
 func (s *ContactService) SyncEnterpriseDirectory(profileID, accountID string, force bool) (enterprise.Directory, error) {
-	sess, err := s.directorySession(profileID, accountID)
+	sess, _, err := s.directorySession(profileID, accountID)
 	if err != nil {
 		return enterprise.Directory{}, err
 	}
 	if err = s.directory.refresh(sess, accountID, force); err != nil {
 		return enterprise.Directory{}, err
 	}
-	if sess.Ctx.Err() != nil {
-		return enterprise.Directory{}, enterprise.ErrChanged
-	}
-	return s.GetEnterpriseDirectory(profileID, accountID)
+	return cachedDirectory(sess, accountID)
 }
 
 func (s *ContactService) SuggestEnterpriseRecipients(profileID, accountID, query string) ([]enterprise.Member, error) {
-	sess, err := s.directorySession(profileID, accountID)
+	sess, _, err := s.directorySession(profileID, accountID)
 	if err != nil {
 		return nil, err
 	}

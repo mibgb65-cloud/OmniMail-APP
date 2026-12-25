@@ -91,9 +91,9 @@ func TestPartialFreeTranslationKeepsSafeUpstreamFailure(t *testing.T) {
 	if _, err := sess.DB.Exec(`UPDATE messages SET body_text=? WHERE id='mail-a'`, strings.Join(lines, "\n")); err != nil {
 		t.Fatal(err)
 	}
-	var calls atomic.Int32
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		if calls.Add(1) == 1 {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, segments, _ := decodeFreePrompt(t, r)
+		if segments["0"] == lines[0] {
 			writeFreeTestResponse(w, `{"0":"甲","1":"乙","2":"丙","3":"丁","4":"戊","5":"己"}`)
 			return
 		}

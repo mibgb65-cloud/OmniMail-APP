@@ -45,7 +45,7 @@ func bootstrapManagedCodeBuddyCLI(ctx context.Context) (string, error) {
 	}
 	home, err := os.UserHomeDir()
 	if err != nil || home == "" {
-		return "", errors.New("无法定位用户目录以安装 CodeBuddy CLI")
+		return "", errors.New("无法定位用户文件夹以安装 CodeBuddy CLI")
 	}
 	installDir := filepath.Join(home, ".omnimail", "agent-runtimes", "codebuddy")
 	if err := os.MkdirAll(installDir, 0o700); err != nil {
@@ -78,7 +78,7 @@ func bootstrapManagedCodeBuddyCLI(ctx context.Context) (string, error) {
 	}
 	if runInstall("https://registry.npmmirror.com") != nil {
 		if err2 := runInstall(""); err2 != nil {
-			return "", errors.New("自动安装腾讯 CodeBuddy CLI 失败：" + err2.Error())
+			return "", errors.New("自动安装 CodeBuddy CLI 失败，请检查网络或 Node.js 环境后重试")
 		}
 	}
 	return resolveStandaloneCodeBuddyCLI()

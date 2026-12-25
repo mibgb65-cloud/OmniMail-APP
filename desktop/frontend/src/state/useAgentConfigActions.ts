@@ -7,7 +7,11 @@ import {
 import { emptyKnowledgeScan } from "../services/agentMockData";
 import { useAgentProbe } from "./useAgentProbe";
 import { useAgentLoginState } from "./useAgentLoginState";
-import type { AgentWorkspaceSnapshot, LocalCliEngineId } from "../types/agent";
+import type {
+  AgentWorkspaceSnapshot,
+  AgentEngineId,
+  LocalCliEngineId,
+} from "../types/agent";
 import type {
   AgentCredentialMode,
   AppSettings,
@@ -37,6 +41,13 @@ export function useAgentConfigActions(deps: AgentStoreDeps) {
   const { setKbScan, ...probe } = useAgentProbe(
     deps.activeProfileId,
     deps.aiOpen,
+    JSON.stringify([
+      deps.settings.aiEnabled,
+      deps.settings.aiProvider,
+      deps.settings.aiModel,
+      deps.settings.aiBaseUrl,
+      deps.settings.aiApiKeyMasked,
+    ]),
   );
   const { refreshProbe } = probe;
   const warnErr = useCallback(
@@ -56,9 +67,14 @@ export function useAgentConfigActions(deps: AgentStoreDeps) {
 
   const persistPatch = useCallback(
     async (patch: Partial<AppSettings>, reprobe = false) => {
-      deps.applySettingsFromBackend(patch, deps.activeProfileId);
       try {
         await profileApi.updateAppSettings(deps.activeProfileId, patch);
+        deps.applySettingsFromBackend(
+          patch.agentActiveEngine
+            ? { ...patch, agentEngineChosen: true }
+            : patch,
+          deps.activeProfileId,
+        );
         if (reprobe) await refreshProbe();
         return true;
       } catch (err) {
@@ -70,9 +86,9 @@ export function useAgentConfigActions(deps: AgentStoreDeps) {
   );
 
   const setDefaultCliEngine = useCallback(
-    (engine: LocalCliEngineId) =>
+    (engine: AgentEngineId) =>
       persistPatch({
-        agentDefaultCliEngine: engine,
+        ...(engine === "omni" ? {} : { agentDefaultCliEngine: engine }),
         agentActiveEngine: engine,
       }),
     [persistPatch],

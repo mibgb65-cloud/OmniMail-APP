@@ -57,14 +57,14 @@ func createIMAPFolder(ctx context.Context, db *sql.DB, cli *imapclient.Client, a
 	var empty mailfolders.Folder
 	boxes, err := listIMAPFolders(ctx, cli)
 	if err != nil {
-		return empty, apperr.New(apperr.CodeNetworkOffline, "读取云端目录失败，请稍后重试")
+		return empty, apperr.New(apperr.CodeNetworkOffline, "读取邮箱文件夹失败，请稍后重试")
 	}
 	path, err := mailfolders.CreatePath(db, boxes, account, parent, name)
 	if err != nil {
 		return empty, err
 	}
 	if err = runIMAPActionWithTimeout(ctx, cli, imapControlCmdTimeout, "CREATE", func() error { return cli.Create(path, nil).Wait() }); err != nil {
-		return empty, apperr.New(apperr.CodeInvalidInput, "邮箱未确认创建，请刷新目录并检查名称与权限")
+		return empty, apperr.New(apperr.CodeInvalidInput, "邮箱未确认创建，请刷新文件夹并检查名称与权限")
 	}
 	// 部分客户端仅显示订阅目录。订阅为可选项，CREATE 的结果以重新列举为准。
 	_ = runIMAPActionWithTimeout(ctx, cli, imapControlCmdTimeout, "SUBSCRIBE", func() error { return cli.Subscribe(path).Wait() })
@@ -83,5 +83,5 @@ func createIMAPFolder(ctx context.Context, db *sql.DB, cli *imapclient.Client, a
 			}
 		}
 	}
-	return empty, apperr.New(apperr.CodeNetworkOffline, "云端已创建，请同步邮箱以刷新目录")
+	return empty, apperr.New(apperr.CodeNetworkOffline, "服务器已创建文件夹，请同步邮箱以刷新列表")
 }

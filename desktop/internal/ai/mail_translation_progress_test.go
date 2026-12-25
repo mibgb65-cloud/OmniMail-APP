@@ -51,7 +51,7 @@ func runTwoTranslationBatches(t *testing.T, failSecond bool) {
 	var once sync.Once
 	release := func() { once.Do(func() { close(allowSecond) }) }
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
-		call := requests.Add(1)
+		requests.Add(1)
 		var payload struct{ Messages []ChatMessage }
 		var inputs []string
 		if json.NewDecoder(req.Body).Decode(&payload) != nil || len(payload.Messages) != 2 ||
@@ -59,7 +59,7 @@ func runTwoTranslationBatches(t *testing.T, failSecond bool) {
 			http.Error(w, "invalid test request", http.StatusBadRequest)
 			return
 		}
-		if call == 2 {
+		if len(inputs) == 5 {
 			close(secondStarted)
 			select {
 			case <-allowSecond:
@@ -67,8 +67,7 @@ func runTwoTranslationBatches(t *testing.T, failSecond bool) {
 				return
 			}
 		}
-		expected := map[int32]int{1: 10, 2: 5}
-		if len(inputs) != expected[call] {
+		if len(inputs) != 10 && len(inputs) != 5 {
 			http.Error(w, "unexpected batch size", http.StatusBadRequest)
 			return
 		}
@@ -76,7 +75,7 @@ func runTwoTranslationBatches(t *testing.T, failSecond bool) {
 		for i, input := range inputs {
 			output[i] = "译：" + input
 		}
-		if call == 2 && failSecond {
+		if len(inputs) == 5 && failSecond {
 			output = output[:1] // 让第二批校验不通过，而非发出坏片段。
 		}
 		reply, _ := json.Marshal(map[string]any{"source": "en", "segments": output})

@@ -7,6 +7,7 @@ import { resolveSidebarAccountTitle } from "../../../utils/accountDisplay";
 import { Icon } from "../../common/Icon";
 import { Tooltip } from "../../common/Tooltip";
 import { MarkAllReadButton } from "../MarkAllReadButton";
+import { MailListResizeHandle } from "../MailListResizeHandle";
 import { ChatConversationRow } from "./ChatConversationRow";
 import { ChatListFilterMenu } from "./ChatListFilterMenu";
 import { ChatVipStrip } from "./ChatVipStrip";
@@ -58,7 +59,7 @@ export function ChatListPane({
 
   return (
     <section
-      className="panel-card mail-list-pane chat-list-pane"
+      className="panel-card mail-list-pane chat-list-pane sheet-pane sheet-divider-end"
       aria-label={t("chat.paneAria")}
     >
       <div className="list-header chat-list-header-slim">
@@ -84,7 +85,7 @@ export function ChatListPane({
             {!isCompact && (
               <Tooltip label={t("mailList.refreshSyncTip")} shortcut="Ctrl+R">
                 <Button
-                  variant="iconOutline"
+                  variant="icon"
                   className={`list-head-icon-btn${isBusy ? " is-spinning" : ""}`}
                   onClick={triggerSyncAll}
                   aria-label={t("mailList.refreshSyncTip")}
@@ -141,6 +142,7 @@ export function ChatListPane({
           ))
         )}
       </div>
+      {!readOnlyExit && <MailListResizeHandle />}
     </section>
   );
 }

@@ -104,6 +104,9 @@ export function formatLocalizedTime(raw: string, lang: LanguageCode): string {
   if (s === "暂无往来" || s === "No messages yet") {
     return isEn ? "No messages yet" : "暂无往来";
   }
+  if (s === "本地归档" || s === "Local archive") {
+    return isEn ? "Local archive" : "本地归档";
+  }
 
   const yday = s.match(/^(?:昨天|Yesterday)\s+(\d{1,2}:\d{2})$/i);
   if (yday) return isEn ? `Yesterday ${yday[1]}` : `昨天 ${yday[1]}`;

@@ -1,4 +1,4 @@
-import { SettingsGroup } from "./SettingsGroup";
+import { SettingsSection } from "./SettingsGroup";
 import { Input } from "../ui/input";
 import { Label } from "../ui/label";
 import { useReplySettings } from "./useReplySettings";
@@ -6,9 +6,9 @@ import { useI18n } from "../../i18n";
 import { useApp } from "../../state/AppContext";
 import { resolveSidebarAccountTitle } from "../../utils/accountDisplay";
 import { AsyncActionButton } from "../common/AsyncActionButton";
+import { Icon } from "../common/Icon";
 import { CustomSelect } from "../common/CustomSelect";
 import { DateTimePicker } from "../common/DateTimePicker";
-import { ProviderIcon } from "../common/ProviderIcon";
 import { FadeTextarea } from "../common/scroll-fade/FadeTextarea";
 import { SwitchRow } from "./SwitchRow";
 
@@ -17,8 +17,6 @@ export function AutoReplyTab() {
   const { lang, t } = useI18n();
   const {
     ar,
-    expanded,
-    setExpanded,
     saveStatus,
     updateAutoReply,
     toggle,
@@ -29,34 +27,30 @@ export function AutoReplyTab() {
   } = useReplySettings();
   return (
     <>
-      <div className="settings-card">
-        <SwitchRow
-          heading={t("settings.autoReplyEnableTitle")}
-          desc={t("settings.autoReplyEnableDesc")}
-          checked={ar.enabled}
-          disabled={saveStatus === "loading"}
-          onChange={toggle}
-        />
-      </div>
-      {error && (
-        <div role="alert" className="settings-form-error">
-          {error}
-        </div>
-      )}
-      <SettingsGroup
-        title={t("settings.replyDetails")}
-        open={expanded}
-        onOpenChange={setExpanded}
-        icon="clock"
-        summary={
-          dirty
-            ? t("settings.unsavedSettings")
-            : ar.enabled
-              ? ar.endTime
-              : undefined
-        }
+      <fieldset
+        className="reply-fields settings-stack"
+        disabled={saveStatus === "loading"}
       >
-        <fieldset className="reply-fields" disabled={saveStatus === "loading"}>
+        <SettingsSection title={t("settings.replySchedule")}>
+          <SwitchRow
+            heading={t("settings.autoReplyEnableTitle")}
+            desc={t("settings.autoReplyEnableDesc")}
+            checked={ar.enabled}
+            disabled={saveStatus === "loading"}
+            onChange={toggle}
+          />
+          <div className="settings-row" role="note">
+            <div className="settings-resident-hint">
+              <Icon name="info" size={14} />
+              <span>{t("settings.autoReplyResidentHint")}</span>
+            </div>
+          </div>
+          {error && (
+            <div role="alert" className="settings-form-error">
+              {error}
+            </div>
+          )}
+
           <div className="settings-row">
             <span className="settings-field-title">
               {t("settings.autoReplyAccountLabel")}
@@ -82,7 +76,6 @@ export function AutoReplyTab() {
                   value: acc.id,
                   label: resolveSidebarAccountTitle(acc, lang),
                   sublabel: acc.email,
-                  icon: <ProviderIcon provider={acc.provider} size={18} />,
                 })),
               ]}
               onChange={(val) => updateAutoReply({ accountId: val })}
@@ -122,22 +115,21 @@ export function AutoReplyTab() {
               ariaLabel={t("settings.autoReplyEndAria")}
             />
           </div>
-          <SettingsGroup title={t("settings.replyScope")} icon="shield">
-            <SwitchRow
-              heading={t("settings.autoReplyContactsOnlyTitle")}
-              desc={t("settings.autoReplyContactsOnlyDesc")}
-              checked={ar.contactsAndSameDomainOnly}
-              onChange={(v) =>
-                updateAutoReply({ contactsAndSameDomainOnly: v })
-              }
-            />
-            <SwitchRow
-              heading={t("settings.autoReplyLimit4dTitle")}
-              desc={t("settings.autoReplyLimit4dDesc")}
-              checked={ar.limitOncePer4Days}
-              onChange={(v) => updateAutoReply({ limitOncePer4Days: v })}
-            />
-          </SettingsGroup>
+        </SettingsSection>
+        <SettingsSection title={t("settings.replyScope")}>
+          <SwitchRow
+            heading={t("settings.autoReplyContactsOnlyTitle")}
+            checked={ar.contactsAndSameDomainOnly}
+            onChange={(v) => updateAutoReply({ contactsAndSameDomainOnly: v })}
+          />
+          <SwitchRow
+            heading={t("settings.autoReplyLimit4dTitle")}
+            desc={t("settings.autoReplyLimit4dDesc")}
+            checked={ar.limitOncePer4Days}
+            onChange={(v) => updateAutoReply({ limitOncePer4Days: v })}
+          />
+        </SettingsSection>
+        <SettingsSection title={t("settings.replyContent")}>
           <div className="settings-field">
             <Label
               className="settings-field-title"
@@ -148,7 +140,6 @@ export function AutoReplyTab() {
             <Input
               id="auto-reply-subject"
               value={ar.subject}
-              placeholder={t("settings.autoReplySubjectHint")}
               onChange={(e) => updateAutoReply({ subject: e.target.value })}
             />
           </div>
@@ -162,26 +153,25 @@ export function AutoReplyTab() {
               className="textarea"
               rows={4}
               value={ar.body}
-              placeholder={t("settings.autoReplyBodyHint")}
               onChange={(e) => updateAutoReply({ body: e.target.value })}
             />
           </div>
-        </fieldset>
-        <div className="settings-actions settings-save-bar">
-          <AsyncActionButton
-            disabled={!dirty || saveStatus === "loading"}
-            size="sm"
-            status={saveStatus}
-            idleLabel={t("settings.autoReplySaveIdle")}
-            loadingLabel={t("settings.autoReplySaveLoading")}
-            successLabel={t("settings.autoReplySaveSuccess")}
-            errorLabel={t("settings.saveIdentityError")}
-            successHoldMs={900}
-            onSuccessHoldEnd={resetStatus}
-            onClick={() => void save()}
-          />
-        </div>
-      </SettingsGroup>
+        </SettingsSection>
+      </fieldset>
+      <div className="settings-actions settings-save-bar">
+        <AsyncActionButton
+          disabled={!dirty || saveStatus === "loading"}
+          size="sm"
+          status={saveStatus}
+          idleLabel={t("settings.autoReplySaveIdle")}
+          loadingLabel={t("settings.autoReplySaveLoading")}
+          successLabel={t("settings.autoReplySaveSuccess")}
+          errorLabel={t("settings.saveIdentityError")}
+          successHoldMs={900}
+          onSuccessHoldEnd={resetStatus}
+          onClick={() => void save()}
+        />
+      </div>
     </>
   );
 }

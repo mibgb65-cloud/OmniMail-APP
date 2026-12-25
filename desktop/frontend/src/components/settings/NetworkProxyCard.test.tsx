@@ -68,7 +68,7 @@ it("切换模式、聚焦代理卡片、展示测试结果并仅保存代理字�
 
   await act(async () => root.render(<View />));
   expect(document.activeElement?.textContent).toBe("网络连接与代理");
-  expect(host.textContent).toContain("已检测系统代理 127.0.0.1:7890");
+  expect(host.textContent).toContain("已检测到系统代理 127.0.0.1:7890");
   const address = host.querySelector<HTMLInputElement>("input[maxlength]")!;
   expect(address.disabled).toBe(true);
   act(() =>
@@ -95,7 +95,7 @@ it("切换模式、聚焦代理卡片、展示测试结果并仅保存代理字�
       errorCode: "ERR_PROXY_UNREACHABLE",
     });
   await act(async () => button("测试连通性").click());
-  expect(host.querySelector("[role=status]")?.textContent).toContain("18 ms");
+  expect(host.querySelector("[role=status]")?.textContent).toContain("18 毫秒");
   await act(async () => button("测试连通性").click());
   expect(host.querySelector("[role=status]")?.textContent).toContain(
     "ERR_PROXY_UNREACHABLE",

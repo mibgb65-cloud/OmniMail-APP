@@ -124,7 +124,7 @@ func (s *AgentService) ResolveToolPermission(requestID string, decision string) 
 	if id == "" || (dec != string(agentharness.PermissionAllowOnce) &&
 		dec != string(agentharness.PermissionAllowSession) &&
 		dec != string(agentharness.PermissionDeny)) {
-		return apperr.New(apperr.CodeInvalidInput, "无效的工具授权决策参数")
+		return apperr.New(apperr.CodeInvalidInput, "授权操作无效")
 	}
 
 	s.mu.Lock()

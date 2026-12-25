@@ -16,7 +16,11 @@ type Probe = {
 };
 
 // 首次打开侧栏或设置页时探测。收起后继续当前请求，同一空间再次展开可直接使用。
-export function useAgentProbe(profile: string, requested = true) {
+export function useAgentProbe(
+  profile: string,
+  requested = true,
+  provider = "",
+) {
   const [probe, setProbe] = useState<Probe>();
   const [knowledge, setKnowledge] = useState<{
     profile: string;
@@ -58,7 +62,7 @@ export function useAgentProbe(profile: string, requested = true) {
       engines: prev?.profile === profile ? prev.engines : [],
       phase: "pending",
     }));
-    // 知识库扫描的耗时和错误不影响引擎连接。
+    // 资料库扫描的耗时和错误不影响引擎连接。
     void agentApi
       .inspectKnowledgeDirectory()
       .then((scan) => {
@@ -79,17 +83,21 @@ export function useAgentProbe(profile: string, requested = true) {
     }
   }, [profile, setKbScan]);
 
+  const lastProvider = useRef(provider);
   const pending = started && !current;
   useEffect(() => {
-    if (!pending) return;
+    if (!pending && (!started || lastProvider.current === provider)) return;
     let cancelled = false;
     void Promise.resolve().then(() => {
-      if (!cancelled) return refreshProbe();
+      if (!cancelled) {
+        lastProvider.current = provider;
+        return refreshProbe();
+      }
     });
     return () => {
       cancelled = true;
     };
-  }, [pending, refreshProbe]);
+  }, [pending, refreshProbe, started, provider]);
 
   return {
     started,

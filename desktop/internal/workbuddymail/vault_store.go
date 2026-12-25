@@ -109,10 +109,10 @@ func saveStoredAccount(sess *profilemgr.Session, rec storedAccount) error {
 	rec.WorkspaceID = sess.Meta.ID
 	buf, err := json.Marshal(rec)
 	if err != nil {
-		return apperr.New(apperr.CodeInternal, "序列化本地 WorkBuddy 凭据失败")
+		return apperr.New(apperr.CodeInternal, "保存 WorkBuddy 本地凭据失败")
 	}
 	if err := sess.Vault.Set(vaultRecordKey(sess.Meta.ID, rec.AccountID), string(buf)); err != nil {
-		return apperr.New(apperr.CodeInternal, "写入加密凭据盒失败")
+		return apperr.New(apperr.CodeInternal, "保存本地加密凭据失败")
 	}
 	ids, _ := readAccountIDIndex(sess)
 	exists := false
@@ -125,7 +125,7 @@ func saveStoredAccount(sess *profilemgr.Session, rec storedAccount) error {
 	if !exists {
 		ids = append(ids, rec.AccountID)
 		if err := writeAccountIDIndex(sess, ids); err != nil {
-			return apperr.New(apperr.CodeInternal, "更新 WorkBuddy 凭据索引失败")
+			return apperr.New(apperr.CodeInternal, "更新 WorkBuddy 账号列表失败")
 		}
 	}
 	return nil

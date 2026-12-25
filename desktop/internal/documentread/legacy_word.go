@@ -47,11 +47,11 @@ func readLegacyWord(src io.ReaderAt, sink *textPage) error {
 		return err
 	}
 	if len(clx) < 4 {
-		return errors.New("Word 文档缺少文字分片表")
+		return errors.New("Word 文档内容结构不完整或已损坏，无法读取")
 	}
 	count := (len(clx) - 4) / 12
 	if count < 0 || 4*(count+1)+8*count != len(clx) {
-		return errors.New("Word 文字分片表损坏")
+		return errors.New("Word 文档内容结构不完整或已损坏，无法读取")
 	}
 	for i := 0; i < count; i++ {
 		start, end := binary.LittleEndian.Uint32(clx[i*4:]), binary.LittleEndian.Uint32(clx[(i+1)*4:])
@@ -93,7 +93,7 @@ func readLegacyWord(src io.ReaderAt, sink *textPage) error {
 }
 
 func wordPieceTable(word, table []byte) ([]byte, error) {
-	bad := errors.New("无法解析 Word 文字分片表")
+	bad := errors.New("Word 文档内容结构不完整或已损坏，无法读取")
 	// FIB 的三个可变长度数组分别以字数、双字数和 FC/LCB 对数计长。
 	offset := 32
 	words := int(binary.LittleEndian.Uint16(word[offset:]))

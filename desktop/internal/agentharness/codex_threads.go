@@ -76,7 +76,7 @@ func maintainCodexThread(rpc *stdioRPC, threadID, action, cwd string) (string, e
 				return nil
 			}
 			if p.Turn.Status != "completed" {
-				return errors.New("Codex 压缩未完成")
+				return errors.New("Codex 对话压缩未完成，请稍后重试")
 			}
 			complete = true
 		case "error":

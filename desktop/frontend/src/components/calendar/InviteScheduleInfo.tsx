@@ -50,8 +50,8 @@ function untilDate(iso: string, startAtMs: number | undefined, lang: string) {
   const year = date.getUTCFullYear();
   const showYear = !startAtMs || new Date(startAtMs).getUTCFullYear() !== year;
   if (lang === "zh-CN") {
-    const prefix = showYear ? `${year} 年 ` : "";
-    return `${prefix}${date.getUTCMonth() + 1} 月 ${date.getUTCDate()} 日`;
+    const prefix = showYear ? `${year}年` : "";
+    return `${prefix}${date.getUTCMonth() + 1}月${date.getUTCDate()}日`;
   }
   return new Intl.DateTimeFormat(lang, {
     timeZone: "UTC",

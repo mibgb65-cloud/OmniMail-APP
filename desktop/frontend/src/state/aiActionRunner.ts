@@ -70,6 +70,7 @@ export function runMailAiTransport({
             ...base,
             targetLanguage: action.targetLanguage,
             tone: action.tone,
+            direction: action.direction,
           });
     run.cancel = () => void request.cancel().catch(() => undefined);
     void request

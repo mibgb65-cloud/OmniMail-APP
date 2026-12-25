@@ -100,6 +100,7 @@ func applyAgentSettingsPatch(out *AppSettings, p AppSettingsPatch) {
 	if p.AgentActiveEngine != nil && IsValidAgentEngine(*p.AgentActiveEngine) {
 		eng := strings.TrimSpace(*p.AgentActiveEngine)
 		out.AgentActiveEngine = eng
+		out.AgentEngineChosen = true
 		if IsValidCliAgentEngine(eng) && p.AgentDefaultCliEngine == nil {
 			out.AgentDefaultCliEngine = eng
 		}

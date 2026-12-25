@@ -1,5 +1,6 @@
 import type { AgentCredentialMode, AgentEngineId } from "./settings";
 
+export type { AgentEngineId };
 export type LocalCliEngineId = Exclude<AgentEngineId, "omni">;
 
 export interface AgentModelOption {
@@ -11,7 +12,11 @@ export interface AgentModelOption {
 }
 
 export interface AgentEngineStatus {
-  id: LocalCliEngineId;
+  id: AgentEngineId;
+  builtin?: boolean;
+  ready?: boolean;
+  preferred?: boolean;
+  toolMode?: string;
   name: string;
   protocolLabel: string;
   installed: boolean;
@@ -27,31 +32,12 @@ export interface AgentEngineStatus {
   models?: AgentModelOption[];
 }
 
-export interface AgentSkillMeta {
-  disabled?: boolean;
-  id: string;
-  slash: string;
-  title: string;
-  description: string;
-  prompt: string;
-  custom?: boolean;
-}
-
-export interface AgentKnowledgeScan {
-  dir: string;
-  name: string;
-  docCount: number;
-  mdCount: number;
-  pdfCount: number;
-  txtCount: number;
-  csvCount: number;
-  skills: AgentSkillMeta[];
-}
+export type { AgentSkillMeta, AgentKnowledgeScan } from "./agentSkills";
 
 export interface AgentSession {
   archived?: boolean;
   id: string;
-  engine: LocalCliEngineId;
+  engine: AgentEngineId;
   title: string;
   remoteSessionId: string;
   kbDir: string;
@@ -60,6 +46,7 @@ export interface AgentSession {
 }
 
 export interface AgentToolTraceItem {
+  callId?: string;
   toolName: string;
   summary: string;
   status: string;
@@ -76,6 +63,9 @@ export interface AgentQuestion {
   options?: { label: string; description: string }[];
 }
 export interface CodexProgress {
+  omni?:
+    | import("../../bindings/omnimail/internal/agentharness/models").OmniProgress
+    | null;
   connectionStage?: string;
   questions?: AgentQuestion[];
   requestId?: string;
@@ -93,6 +83,7 @@ export interface CodexProgress {
   canSteer: boolean;
 }
 export interface AgentTurn {
+  hasEarlier?: boolean;
   progress?: CodexProgress;
   id: string;
   sessionId: string;
@@ -101,7 +92,14 @@ export interface AgentTurn {
   content: string;
   reasoningText?: string;
   toolTraces: AgentToolTraceItem[];
-  status: "running" | "completed" | "interrupted" | "failed";
+  status:
+    | "running"
+    | "completed"
+    | "interrupted"
+    | "failed"
+    | "waiting_input"
+    | "waiting_permission"
+    | "cancelled";
   createdAt: number;
   durationMs?: number;
   errorMessage?: string;
@@ -112,6 +110,8 @@ export interface SendAgentTurnResult {
   userTurn: AgentTurn;
   assistantTurn: AgentTurn;
 }
+
+export type OmniApprovalMode = "manual" | "auto";
 
 export interface AgentWorkspaceSnapshot {
   profileId?: string;
@@ -128,7 +128,7 @@ export interface AgentTurnDeltaEvent {
   sessionId: string;
   turnId: string;
   engine: string;
-  status: "running" | "completed" | "interrupted" | "failed";
+  status: AgentTurn["status"];
   contentDelta?: string;
   contentSnapshot?: string;
   progress?: CodexProgress;
@@ -139,6 +139,7 @@ export interface AgentTurnDeltaEvent {
 }
 
 export interface AgentToolTraceEvent {
+  callId?: string;
   profileId: string;
   sessionId?: string;
   turnId?: string;

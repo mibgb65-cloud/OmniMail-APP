@@ -47,7 +47,7 @@ func (s *jmapSync) align(mailboxState string) error {
 			return err
 		}
 		if (state != "" && state != page.QueryState) || (len(page.IDs) > 0 && page.Position != pos) {
-			return errors.New("JMAP 邮箱在分页期间变化，正在等待重新对齐")
+			return errors.New("邮箱内容正在变化，等待重新同步")
 		}
 		state = page.QueryState
 		if len(page.IDs) == 0 {

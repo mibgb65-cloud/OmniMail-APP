@@ -1,6 +1,7 @@
 import { Button } from "../ui/button";
 import { useMemo, useState } from "react";
 import { useI18n } from "../../i18n";
+import { useOptionalChatView } from "../../state/ChatViewContext";
 import { useApp } from "../../state/AppContext";
 import type { MailLabel } from "../../types/mail";
 import { Icon } from "../common/Icon";
@@ -17,6 +18,7 @@ export function SidebarLabelSection({
 }: {
   onNavigate?: () => void;
 }) {
+  const chatView = useOptionalChatView();
   const { workspace, mailStore } = useApp();
   const { t, localizeText } = useI18n();
   const { labels, activeLabelId, mails, labelCounts } = mailStore;
@@ -53,7 +55,11 @@ export function SidebarLabelSection({
       </div>
 
       {labels.map((lbl) => {
-        const active = workspace.screen === "mail" && activeLabelId === lbl.id;
+        const active =
+          workspace.screen === "mail" &&
+          chatView?.viewMode !== "chat" &&
+          !mailStore.searchQuery &&
+          activeLabelId === lbl.id;
         const isEditingRow =
           editing?.mode === "edit" && editing.label.id === lbl.id;
         const dispName = localizeText(lbl.name);
@@ -62,6 +68,7 @@ export function SidebarLabelSection({
         return (
           <div
             key={lbl.id}
+            data-nav-current={active}
             className={`sidebar-label-row${active ? " active" : ""}${isEditingRow ? " is-editing" : ""}`}
             onContextMenu={(e) => {
               e.preventDefault();
@@ -77,7 +84,9 @@ export function SidebarLabelSection({
               variant="plain"
               className="sidebar-label-main-btn"
               aria-pressed={active}
+              aria-current={active ? "page" : undefined}
               onClick={() => {
+                chatView?.setViewMode("list");
                 workspace.setScreen("mail");
                 mailStore.selectLabel(lbl.id);
                 onNavigate?.();

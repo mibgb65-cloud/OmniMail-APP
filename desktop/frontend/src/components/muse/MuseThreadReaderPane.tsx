@@ -52,7 +52,7 @@ export function MuseThreadReaderPane({
 
   return (
     <section
-      className="panel-card mail-reader-pane muse-reader-pane"
+      className="panel-card sheet-pane mail-reader-pane muse-reader-pane"
       aria-label={t("muse.providerName")}
     >
       <div className="reader-toolbar wb-reader-toolbar">

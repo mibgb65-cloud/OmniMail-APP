@@ -4,7 +4,8 @@
   flex-direction: column;
   gap: 8px;
 }
-.agent-copilot-pane .agent-turn-group {
+.agent-copilot-pane
+  .agent-turn-group:has(> .agent-turn-group, > .agent-user-bubble) {
   gap: 18px;
 }
 .agent-copilot-pane .agent-user-bubble {
@@ -15,7 +16,7 @@
   padding: 10px 14px;
   background: var(--bg-subtle);
   color: var(--text-ink);
-  border-radius: 19px;
+  border-radius: var(--radius-popover);
   max-width: 88%;
   line-height: 1.55;
   font-size: var(--ui-text-lg);
@@ -39,6 +40,20 @@
 .agent-copilot-pane .ai-markdown li + li {
   margin-top: 0.35em;
 }
+.ai-chat-bubble[data-streaming="true"]
+  > :is(p, h1, h2, h3, h4, h5, h6):last-child::after,
+.ai-chat-bubble[data-streaming="true"]
+  > :is(ul, ol):last-child
+  > li:last-child::after {
+  content: "";
+  display: inline-block;
+  width: 0.45em;
+  height: 0.9em;
+  margin-inline-start: 0.22em;
+  vertical-align: -0.05em;
+  border-radius: 2px;
+  background: var(--brand-accent);
+}
 .agent-trace-card {
   min-width: 0;
 }
@@ -46,16 +61,10 @@
   max-width: 100%;
   text-align: start;
 }
-.agent-trace-card + .agent-reasoning-box {
-  margin-top: -12px;
-}
-.agent-trace-card + .ai-chat-bubble.assistant {
-  margin-top: -8px;
-}
 .agent-trace-list {
   margin: 4px 5px 8px;
   padding-inline-start: 13px;
-  border-inline-start: 2px solid var(--border-default);
+  border-inline-start: 1px solid var(--border-hairline);
 }
 .agent-trace-row {
   display: grid;
@@ -97,7 +106,7 @@
   background: var(--control-hover);
 }
 .agent-step-action:focus-visible {
-  outline: 2px solid var(--brand-accent);
+  outline: 2px solid var(--focus-stroke);
 }
 
 .agent-inbox-focus-banner {
@@ -109,12 +118,14 @@
   padding: 7px 10px;
   border-radius: var(--corner-9);
   background: var(--agent-ui-focus-bg);
-  border: 1.5px solid var(--agent-ui-focus-border);
+  box-shadow: inset 0 0 0 1px var(--agent-ui-focus-border);
   color: var(--agent-engine-active-fg);
   font-size: var(--ui-text-sm);
   font-weight: 600;
 }
-.mail-card.agent-highlighted {
+.mail-card.agent-highlighted:not(.selected) {
   background: var(--agent-ui-focus-bg);
-  border: 1.5px solid var(--agent-ui-focus-border);
+}
+.mail-card.agent-highlighted {
+  box-shadow: inset 0 0 0 1px var(--agent-ui-focus-border);
 }

@@ -1,16 +1,17 @@
 import { useEffect, useState, type Dispatch, type SetStateAction } from "react";
+import { loadAgentHistory, mergeAgentHistory } from "./mergeAgentHistory";
 import { agentApi } from "../services/backendClient";
-import type { AgentSession, AgentTurn, LocalCliEngineId } from "../types/agent";
+import type { AgentSession, AgentTurn, AgentEngineId } from "../types/agent";
 
 export function useAgentSessionBootstrap(params: {
-  activeEngine: LocalCliEngineId;
+  activeEngine: AgentEngineId;
   enabled: boolean;
   activeProfileId: string;
   setSessionsByEngine: Dispatch<
-    SetStateAction<Record<LocalCliEngineId, AgentSession[]>>
+    SetStateAction<Record<AgentEngineId, AgentSession[]>>
   >;
   setActiveSessionByEngine: Dispatch<
-    SetStateAction<Record<LocalCliEngineId, string>>
+    SetStateAction<Record<AgentEngineId, string>>
   >;
   setTurnsBySession: Dispatch<SetStateAction<Record<string, AgentTurn[]>>>;
 }) {
@@ -37,7 +38,9 @@ export function useAgentSessionBootstrap(params: {
       .then(async (list) => {
         if (cancelled) return;
         const firstId = list.find((item) => !item.archived)?.id ?? "";
-        const turns = firstId ? await agentApi.getSessionTurns(firstId) : [];
+        const turns = firstId
+          ? await loadAgentHistory(activeProfileId, firstId, activeEngine)
+          : [];
         if (cancelled) return;
         // 会话和消息一起就绪后再切入，避免在还原空档里误建新对话。
         setSessionsByEngine((prev) => ({ ...prev, [activeEngine]: list }));
@@ -45,9 +48,10 @@ export function useAgentSessionBootstrap(params: {
           setActiveSessionByEngine((prev) =>
             prev[activeEngine] ? prev : { ...prev, [activeEngine]: firstId },
           );
-          setTurnsBySession((prev) =>
-            prev[firstId] ? prev : { ...prev, [firstId]: turns },
-          );
+          setTurnsBySession((prev) => ({
+            ...prev,
+            [firstId]: mergeAgentHistory(turns, prev[firstId] ?? []),
+          }));
         }
         setLoaded({ key, failed: false });
       })
@@ -59,6 +63,7 @@ export function useAgentSessionBootstrap(params: {
     };
   }, [
     activeEngine,
+    activeProfileId,
     enabled,
     key,
     setActiveSessionByEngine,

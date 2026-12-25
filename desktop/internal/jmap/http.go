@@ -41,12 +41,12 @@ func parseEndpoint(raw string) (*url.URL, error) {
 		if p := u.Port(); p != "" {
 			port, err := strconv.Atoi(p)
 			if err != nil || port < 1 || port > 65535 {
-				return nil, apperr.New(apperr.CodeInvalidInput, "JMAP 端点端口无效")
+				return nil, apperr.New(apperr.CodeInvalidInput, "JMAP 服务地址端口无效")
 			}
 		}
 		return u, nil
 	}
-	return nil, apperr.New(apperr.CodeInvalidInput, "JMAP 端点必须使用 HTTPS，且不能在 URL 中填写凭据")
+	return nil, apperr.New(apperr.CodeInvalidInput, "JMAP 服务地址必须使用 HTTPS，且不能包含账号密码")
 }
 
 func isLoopbackName(host string) bool {
@@ -88,7 +88,7 @@ func request(ctx context.Context, client *http.Client, method, endpoint, content
 	}
 	req, err := http.NewRequestWithContext(ctx, method, endpoint, body)
 	if err != nil {
-		return nil, apperr.New(apperr.CodeInvalidInput, "JMAP 请求端点无效")
+		return nil, apperr.New(apperr.CodeInvalidInput, "JMAP 服务地址无效")
 	}
 	if cfg != nil {
 		setAuth(req, *cfg)
@@ -114,7 +114,7 @@ func request(ctx context.Context, client *http.Client, method, endpoint, content
 	if mailproto.IsCertVerifyError(err) {
 		return nil, apperr.New(apperr.CodeCertUntrusted, "JMAP 服务器的 TLS 证书校验失败")
 	}
-	return nil, apperr.New(apperr.CodeConnFailed, "无法连接 JMAP 服务器，请检查网络、代理或端点设置")
+	return nil, apperr.New(apperr.CodeConnFailed, "无法连接 JMAP 服务器，请检查网络、代理或服务地址设置")
 }
 
 func statusError(status int) error {
@@ -122,7 +122,7 @@ func statusError(status int) error {
 		return nil
 	}
 	if status == 401 || status == 403 {
-		return apperr.New(apperr.CodeAuthExpired, "JMAP 鉴权失败，请核对令牌或密码及访问权限")
+		return apperr.New(apperr.CodeAuthExpired, "JMAP 身份验证失败，请核对令牌、密码及访问权限")
 	}
 	return apperr.New(apperr.CodeConnFailed, security.RedactSensitive("JMAP 服务器拒绝请求（HTTP "+strconv.Itoa(status)+"）"))
 }

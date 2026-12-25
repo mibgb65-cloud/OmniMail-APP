@@ -16,7 +16,7 @@ var validPresets = map[string]bool{
 func normalizeKeyRequest(db *sql.DB, req *CreateClientKeyRequest, retainDirect bool) error {
 	req.Name = strings.TrimSpace(req.Name)
 	if !validInputText(req.Name, 256) || req.Name == "" || utf8.RuneCountInString(req.Name) > 64 {
-		return apperr.New(apperr.CodeInvalidInput, "请输入 1~64 字符的客户端名称")
+		return apperr.New(apperr.CodeInvalidInput, "请输入 1 至 64 个字符的客户端名称")
 	}
 	if req.Transport != TransportMCP && req.Transport != TransportAPI {
 		return apperr.New(apperr.CodeInvalidInput, "请选择 MCP 或 HTTP API 接入方式")
@@ -43,15 +43,15 @@ func normalizeKeyRequest(db *sql.DB, req *CreateClientKeyRequest, retainDirect b
 	}
 	if !seen[ScopeSendMail] {
 		if req.SendPolicy != "" && req.SendPolicy != SendPolicyDisabled {
-			return apperr.New(apperr.CodeInvalidInput, "必须显式授予发信权限才能设置发信策略")
+			return apperr.New(apperr.CodeInvalidInput, "必须先授予发件权限才能设置发件策略")
 		}
 		req.SendPolicy = SendPolicyDisabled
 	} else if req.SendPolicy != SendPolicyApproval &&
 		!(retainDirect && req.SendPolicy == SendPolicyDirectControlled) {
-		return apperr.New(apperr.CodeInvalidInput, "发信必须使用桌面审批")
+		return apperr.New(apperr.CodeInvalidInput, "发件必须使用桌面审批")
 	}
 	if req.AllowOTPPlaintext && (req.Transport == TransportAPI || !seen[ScopeReadBody]) {
-		return apperr.New(apperr.CodeInvalidInput, "仅授予正文权限的 MCP 密钥可选择返回验证码明文")
+		return apperr.New(apperr.CodeInvalidInput, "仅具备邮件正文读取权限的 MCP 密钥可开启返回验证码明文")
 	}
 	if req.HourlySendLimit <= 0 {
 		req.HourlySendLimit = 10
@@ -64,9 +64,9 @@ func allowedKeyScope(req *CreateClientKeyRequest, scope string) bool {
 	switch scope {
 	case ScopeReadMeta, ScopeReadBody:
 		return true
-	case ScopeReadContacts, ScopeReadKnowledge, ScopeReadBusiness:
+	case ScopeReadContacts, ScopeReadKnowledge, ScopeReadBusiness, ScopeManageSettings:
 		return req.Transport == TransportMCP && req.AllAccounts
-	case ScopeReadAttachments, ScopeWriteDraft, ScopeSendMail, ScopeReadFolders, ScopeUIControl, ScopeReadCalendar, ScopeWriteCalendar, ScopeProposeAutomation:
+	case ScopeReadAttachments, ScopeWriteDraft, ScopeSendMail, ScopeReadFolders, ScopeUIControl, ScopeReadCalendar, ScopeWriteCalendar, ScopeProposeAutomation, ScopeRunAutomation, ScopeManageMail:
 		return req.Transport == TransportMCP
 	default:
 		return false
@@ -80,13 +80,13 @@ func validateKeyAccounts(db *sql.DB, all bool, ids []string) error {
 	seen := make(map[string]bool, len(ids))
 	for _, id := range ids {
 		if id == "" || id != strings.TrimSpace(id) || !validInputText(id, 128) || seen[id] {
-			return apperr.New(apperr.CodeInvalidInput, "存在无效或重复的邮箱账号")
+			return apperr.New(apperr.CodeInvalidInput, "存在无效或重复的邮箱账户")
 		}
 		seen[id] = true
 		var email, provider string
 		err := db.QueryRow(`SELECT email, provider FROM accounts WHERE id=?`, id).Scan(&email, &provider)
 		if err == sql.ErrNoRows || (err == nil && !isRegularMailAccount(provider, email)) {
-			return apperr.New(apperr.CodeInvalidInput, "存在不属于当前空间或不支持外部访问的邮箱账号")
+			return apperr.New(apperr.CodeInvalidInput, "存在不属于当前工作空间或不支持外部访问的邮箱账户")
 		}
 		if err != nil {
 			return err

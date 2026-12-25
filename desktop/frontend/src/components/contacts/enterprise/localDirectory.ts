@@ -1,5 +1,6 @@
 import type { Member } from "../../../services/enterpriseDirectory";
 import type { BlacklistEntry, ContactItem } from "../../../types/workspace";
+import { groupKey } from "../contactViews";
 import { alreadyIncluded, type Recipient } from "./recipients";
 
 export type LocalMember = Member & { groups: string[] };
@@ -55,29 +56,32 @@ export function groupSuggestions(
   used: Set<string>,
   localize: (group: string) => string,
 ) {
-  const matches = new Map<string, Recipient[]>();
-  if (!query) return [];
+  const matches = new Map<string, GroupSuggestion>();
+  const search = groupKey(query);
+  if (!search) return [];
   const included = new Set(used);
   for (const member of contacts) {
     if (member.blocked || alreadyIncluded(member, included)) continue;
-    for (const group of new Set(member.groups)) {
-      if (
-        !group.toLowerCase().includes(query) &&
-        !localize(group).toLowerCase().includes(query)
-      )
+    const seen = new Set<string>();
+    for (const raw of member.groups) {
+      const key = groupKey(raw);
+      if (!key || seen.has(key)) continue;
+      seen.add(key);
+      const group = raw.trim();
+      if (!key.includes(search) && !groupKey(localize(group)).includes(search))
         continue;
-      const members = matches.get(group) ?? [];
-      members.push(member);
-      matches.set(group, members);
+      const suggestion = matches.get(key) ?? { group, members: [] };
+      suggestion.members.push(member);
+      matches.set(key, suggestion);
     }
     included.add(member.email);
     for (const alias of member.aliases ?? []) included.add(alias.toLowerCase());
   }
-  return Array.from(matches, ([group, members]) => ({ group, members }))
+  return Array.from(matches.values())
     .sort(
       (a, b) =>
-        Number(localize(b.group).toLowerCase() === query) -
-        Number(localize(a.group).toLowerCase() === query),
+        Number(groupKey(localize(b.group)) === search) -
+        Number(groupKey(localize(a.group)) === search),
     )
     .slice(0, 3);
 }

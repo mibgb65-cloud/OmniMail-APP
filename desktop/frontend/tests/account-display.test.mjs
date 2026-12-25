@@ -157,6 +157,6 @@ test("resolveAccountName 与快捷命名推荐标签符合 24 字符上限且不
     "zh-CN",
   );
   assert.ok(chips.includes("腾讯企业邮"));
-  assert.ok(chips.includes("公司工作邮"));
+  assert.ok(chips.includes("工作邮箱"));
   assert.ok(chips.length >= 3 && chips.length <= 4);
 });

@@ -1,0 +1,78 @@
+.omni-card,
+.omni-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  line-height: 1.55;
+}
+.omni-card {
+  padding: 13px;
+  background: var(--bg-surface);
+  border: 0;
+  border-radius: var(--radius-control);
+  align-items: stretch;
+}
+.omni-card .textarea {
+  width: 100%;
+  resize: vertical;
+}
+.omni-evidence {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.omni-progress:empty {
+  display: none;
+}
+.omni-progress summary {
+  cursor: pointer;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+.omni-progress .omni-source {
+  display: block;
+  text-align: left;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.omni-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.omni-progress blockquote {
+  margin: 6px 0;
+  border-inline-start: 1px solid var(--border-strong);
+  padding-left: 10px;
+  white-space: pre-wrap;
+}
+.omni-sharing {
+  padding-bottom: 4px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid var(--border-hairline);
+}
+.omni-sharing > button,
+.omni-sharing .checkbox-row {
+  display: flex;
+  width: 100%;
+  min-height: 34px;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  color: var(--text-body);
+  font-size: var(--ui-text-md);
+  cursor: pointer;
+}
+.omni-sharing > button:hover,
+.omni-sharing .checkbox-row:hover {
+  background: var(--bg-popover-hover);
+}
+.omni-sharing > button:focus-visible {
+  outline-offset: -2px;
+}

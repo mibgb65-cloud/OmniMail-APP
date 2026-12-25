@@ -86,12 +86,12 @@ func isExplicitNotBoundMsg(msg string) bool {
 }
 
 func formatConnectorStatusError(status, code int, msg string) string {
-	clean := sanitizeServerMessage(msg)
+	clean := safeChineseServerMessage(msg)
 	if clean != "" {
 		return fmt.Sprintf("查询智能体邮箱状态失败：%s", clean)
 	}
 	if code != 0 {
-		return fmt.Sprintf("查询智能体邮箱状态失败（code=%d）", code)
+		return "查询智能体邮箱状态失败，请稍后重试"
 	}
 	return fmt.Sprintf("查询智能体邮箱状态失败（HTTP %d）", status)
 }

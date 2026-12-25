@@ -48,7 +48,7 @@ it("触底且后台正在同步当前文件夹时复用 is-remote 样式展示�
   ).not.toBeNull();
   expect(document.querySelector(".mail-list-end-line")).toBeNull();
   expect(document.body.textContent).toContain(
-    "本地已显示 120 封 · 后台正在同步更早历史邮件…",
+    "本地已显示 120 封 · 后台正在同步更早的邮件…",
   );
 
   // 切换英文校验双语文案

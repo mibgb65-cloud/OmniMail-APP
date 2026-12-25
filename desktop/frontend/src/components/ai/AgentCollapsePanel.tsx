@@ -68,6 +68,7 @@ export function normalizeDisplayTraces(
     const prev = out.at(-1);
     if (
       prev &&
+      (!item.callId || item.callId === prev.callId) &&
       prev.toolName === item.toolName &&
       prev.summary === item.summary &&
       prev.status === item.status &&

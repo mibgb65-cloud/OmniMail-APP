@@ -29,10 +29,22 @@ vi.mock("../src/state/AppContext", () => ({ useApp: () => useContext(ctx) }));
 
 let root: Root;
 let store: ReturnType<typeof useAgentStore>;
-function Pane({ profile, open }: { profile: string; open: boolean }) {
+function Pane({
+  profile,
+  open,
+  engine = "codex",
+}: {
+  profile: string;
+  open: boolean;
+  engine?: "codex" | "omni";
+}) {
   const workspace = {
     activeProfileId: profile,
-    settings: { ...INITIAL_SETTINGS, agentActiveEngine: "codex" as const },
+    settings: {
+      ...INITIAL_SETTINGS,
+      agentActiveEngine: engine,
+      agentEngineChosen: true,
+    },
     applySettingsFromBackend: vi.fn(),
     pushToast: vi.fn(),
   };
@@ -97,7 +109,7 @@ it("首次展开时探测并恢复对话，收起再展开复用现有会话", a
   expect(status()).toContain("正在连接 Codex");
   expect(document.querySelector(".ai-card-tinted")).toBeNull();
   await act(async () => resolveProbe(MOCK_AGENT_ENGINES));
-  expect(status()).toContain("正在载入会话记录");
+  expect(status()).toContain("正在加载会话记录");
   expect(input()).toBeNull();
   await act(async () => resolveTurns([MOCK_RUNNING_TURN_RESULT.userTurn]));
   expect(status()).toContain("已恢复上次对话");
@@ -132,6 +144,32 @@ it("故障可分别重试，真实未登录才显示登录引导", async () => {
   await act(async () => store.refreshProbe());
   expect(document.querySelector(".ai-card-tinted")).not.toBeNull();
   expect(status()).toBeUndefined();
+});
+
+it("同一工作空间切换引擎时，各自保留输入和技能", async () => {
+  const omni = (profile = "work") =>
+    act(async () => root.render(<Pane profile={profile} open engine="omni" />));
+  await omni();
+  await act(async () => setNativeInputValue(input(), "/triage"));
+  await act(async () =>
+    document.querySelector<HTMLButtonElement>(".agent-slash-item")!.click(),
+  );
+  const skill = () =>
+    document.querySelector(".agent-active-skill-chip")?.textContent;
+  expect(skill()).toContain("/triage");
+  await act(async () => setNativeInputValue(input(), "Omni 待发送"));
+  await render();
+  expect(input().value).toBe("");
+  expect(skill()).toBeUndefined();
+  await act(async () => setNativeInputValue(input(), "另一份输入"));
+  await omni();
+  expect(input().value).toBe("Omni 待发送");
+  expect(skill()).toContain("/triage");
+  await render();
+  expect(input().value).toBe("另一份输入");
+  await omni("other");
+  expect(input().value).toBe("");
+  expect(skill()).toBeUndefined();
 });
 
 it("切换工作空间后丢弃之前返回的引擎状态和历史记录", async () => {

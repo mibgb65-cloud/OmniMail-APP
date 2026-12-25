@@ -1,4 +1,4 @@
-import { t as translate } from "../i18n";
+import { getCurrentLanguage, t as translate } from "../i18n";
 import type {
   ChatBubble,
   ChatConversationDetail,
@@ -164,6 +164,9 @@ export function appendQuestionAnswerStub(
   idx: number,
 ): string {
   if (current.includes(questionText)) return current;
-  const line = `${idx + 1}. 针对「${questionText}」：`;
+  const line =
+    getCurrentLanguage() === "en-US"
+      ? `${idx + 1}. Re: "${questionText}": `
+      : `${idx + 1}. 关于“${questionText}”：`;
   return current.trim() ? `${current.trimEnd()}\n${line}` : line;
 }

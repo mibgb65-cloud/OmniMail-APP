@@ -109,7 +109,7 @@ it("普通邮箱能从抄送栏选择分组，跳过主地址、别名、拦截�
   expect(button("本机甲 a@example.test").disabled).toBe(true);
   expect(button("乙 d@sub.spam.test").disabled).toBe(true);
   await click("全选");
-  await click("确定");
+  await click("添加");
   const update = composeStore.setDraft.mock.calls[0][0];
   expect(update(composeStore.draft)).toMatchObject({
     cc: ["乙 <b@example.test>"],
@@ -138,11 +138,11 @@ it("切换来源保留选择，企业成员别名出现于本机列表时跳过�
   );
   await click("企业通讯录");
   await click("同事 work@example.test");
-  await click("本机通讯录");
+  await click("本地通讯录");
   expect(button("乙 b@example.test").disabled).toBe(true);
   await click("抄送");
   await click("本机甲 a@example.test");
-  await click("确定");
+  await click("添加");
   expect(
     composeStore.setDraft.mock.calls[0][0](composeStore.draft),
   ).toMatchObject({
@@ -164,7 +164,7 @@ it("普通邮箱的输入框支持打开选人窗口，组名联想提示可添�
       />,
     ),
   );
-  await click("从通讯录选收件人");
+  await click("从通讯录选择收件人");
   expect(workspace.setOverlay).toHaveBeenCalledWith({
     type: "enterprise-directory",
     draftId: "draft",

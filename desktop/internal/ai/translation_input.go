@@ -62,7 +62,7 @@ func prepareMailTranslation(ctx context.Context, db *sql.DB, key translationCach
 		}
 	}
 	if len(in.all) == 0 {
-		return in, apperr.New(apperr.CodeInvalidInput, "此邮件没有可翻译的正文文字")
+		return in, apperr.New(apperr.CodeInvalidInput, "该邮件没有可翻译的正文内容")
 	}
 	in.batches, err = batchTranslationSegmentsForProvider(in.all, key.provider)
 	return in, err

@@ -16,7 +16,7 @@ func (m *Manager) toolUIOpenComposePrefill(gctx *GuardContext, raw json.RawMessa
 		return toolOutcome{Summary: "缺少草稿写入权限"}, apperr.New(apperr.CodeMcpForbidden, "ui_open_compose_prefill 需要同时具备 write_draft 与 ui_control 权限")
 	}
 	if err := rejectAnyAttachmentArgument(raw); err != nil {
-		return toolOutcome{Summary: "拒绝挂载任意本地路径附件"}, err
+		return toolOutcome{Summary: "拒绝添加本机路径附件"}, err
 	}
 	var in struct {
 		DraftID, Mode, AccountID, ReplyToMailID, Subject, Body string
@@ -42,7 +42,7 @@ func (m *Manager) toolUIOpenComposePrefill(gctx *GuardContext, raw json.RawMessa
 			return toolOutcome{}, err
 		}
 		if _, ok := allowedMap[draft.AccountID]; !ok {
-			return toolOutcome{Summary: "越权修改未授权账号草稿"}, apperr.New(apperr.CodeMcpForbidden, "草稿所属账号不在允许范围内")
+			return toolOutcome{Summary: "修改了未授权账号的草稿"}, apperr.New(apperr.CodeMcpForbidden, "草稿所属账号不在允许范围内")
 		}
 	} else {
 		mode := strings.ToLower(strings.TrimSpace(in.Mode))
@@ -56,7 +56,7 @@ func (m *Manager) toolUIOpenComposePrefill(gctx *GuardContext, raw json.RawMessa
 		accID := strings.TrimSpace(in.AccountID)
 		if accID != "" {
 			if _, ok := allowedMap[accID]; !ok {
-				return toolOutcome{Summary: "越权使用未授权发件账号"}, apperr.New(apperr.CodeMcpForbidden, "指定的发件账号不在允许范围内")
+				return toolOutcome{Summary: "使用了未授权发件账号"}, apperr.New(apperr.CodeMcpForbidden, "指定的发件账号不在允许范围内")
 			}
 		} else if mode == "new" {
 			accID = allowedList[0].ID
@@ -71,7 +71,7 @@ func (m *Manager) toolUIOpenComposePrefill(gctx *GuardContext, raw json.RawMessa
 			return toolOutcome{}, apperr.New(apperr.CodeInvalidInput, "无效的草稿类型")
 		}
 		settings := config.LoadProfileSettings(gctx.Session.ProfileDir)
-		draft, err = outbox.CreateDraft(gctx.Session.DB, settings, outbox.CreateDraftRequest{
+		draft, err = outbox.PrepareDraft(gctx.Session.DB, settings, outbox.CreateDraftRequest{
 			Mode: mode, AccountID: accID, ReplyToMailID: strings.TrimSpace(in.ReplyToMailID),
 			PrefillTo: in.To, Subject: in.Subject, Body: in.Body,
 		})
@@ -79,8 +79,7 @@ func (m *Manager) toolUIOpenComposePrefill(gctx *GuardContext, raw json.RawMessa
 			return toolOutcome{}, err
 		}
 		if _, ok := allowedMap[draft.AccountID]; !ok {
-			_ = outbox.DeleteDraft(gctx.Session.DB, draft.ID)
-			return toolOutcome{Summary: "原邮件账号不在密钥白名单内"}, apperr.New(apperr.CodeMcpForbidden, "原邮件所属账号不在允许范围内")
+			return toolOutcome{Summary: "原邮件账号不在密钥授权范围内"}, apperr.New(apperr.CodeMcpForbidden, "原邮件所属账号不在允许范围内")
 		}
 	}
 
@@ -113,8 +112,8 @@ func (m *Manager) toolUIOpenComposePrefill(gctx *GuardContext, raw json.RawMessa
 		draft.CalendarInvite = &inv
 	}
 	draft.Minimized = false
-	draft.BodyHTML = plainTextToSafeHTML(draft.Body)
-	saved, err := outbox.SaveDraft(gctx.Session.DB, draft)
+	draft.BodyHTML = outbox.AgentBodyHTML(draft.Body)
+	saved, err := saveCheckedDraft(gctx, draft)
 	if err != nil {
 		return toolOutcome{DraftID: draft.ID}, err
 	}
@@ -125,7 +124,7 @@ func (m *Manager) toolUIOpenComposePrefill(gctx *GuardContext, raw json.RawMessa
 	}
 	return toolOutcome{
 		Data:    map[string]any{"opened": true, "draftId": saved.ID, "draft": saved},
-		Summary: "预填并展开写信窗 · " + firstNonEmpty(truncatePreviewRunes(saved.Subject, 48), saved.ID),
+		Summary: "预填并展开写信窗口 · " + firstNonEmpty(truncatePreviewRunes(saved.Subject, 48), saved.ID),
 		DraftID: saved.ID,
 	}, nil
 }

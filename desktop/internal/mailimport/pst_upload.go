@@ -2,8 +2,10 @@ package mailimport
 
 import (
 	"context"
+	"strings"
 	"time"
 
+	"omnimail/internal/apperr"
 	"omnimail/internal/syncer"
 )
 
@@ -35,9 +37,10 @@ func uploadPST(ctx context.Context, snap *JobSnapshot, deps RunDeps) {
 	if err != nil && ctx.Err() == nil {
 		snap.UploadFailed++
 		snap.Status = StatusFailed
-		snap.ErrorMessage = err.Error() + "。邮件已保存在本机。"
+		reason := strings.TrimRight(apperr.MessageOf(err, "上传到邮箱服务器失败，请检查网络后重试"), "。.")
+		snap.ErrorMessage = reason + "。邮件已保存在本机。"
 		if len(snap.Failures) < MaxFailureRecords {
-			snap.Failures = append(snap.Failures, FailedItem{Source: "IMAP", Reason: err.Error()})
+			snap.Failures = append(snap.Failures, FailedItem{Source: "IMAP", Reason: reason})
 		}
 	}
 }

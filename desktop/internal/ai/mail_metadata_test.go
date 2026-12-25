@@ -33,17 +33,17 @@ X-Other: 不相关标记
 		key  *bool
 		want string
 	}{
-		{&s.AiIncludeSenderAndAttachments, "邮件主题: Note"},
-		{&s.AiIncludeSenderName, "发件人姓名: 通讯录姓名"},
-		{&s.AiIncludeRecipientNames, "收件人姓名: 收件姓名"},
-		{&s.AiIncludeCcNames, "抄送人姓名: 抄送姓名"},
-		{&s.AiIncludeSentAt, "发送时间: " + time.UnixMilli(1735819200000).Format(time.RFC3339)},
-		{&s.AiIncludePriority, "邮件优先级: 高"},
+		{&s.AiIncludeSenderAndAttachments, "邮件主题：Note"},
+		{&s.AiIncludeSenderName, "发件人姓名：通讯录姓名"},
+		{&s.AiIncludeRecipientNames, "收件人姓名：收件姓名"},
+		{&s.AiIncludeCcNames, "抄送人姓名：抄送姓名"},
+		{&s.AiIncludeSentAt, "发送时间：" + time.UnixMilli(1735819200000).Format(time.RFC3339)},
+		{&s.AiIncludePriority, "邮件优先级：高"},
 	}
 	for _, check := range checks {
 		*check.key = true
 		got, err := PrepareMailContext(t.Context(), sess.DB, s, "mail-a", true, false)
-		if err != nil || got != check.want+"\n正文内容:\n正文" {
+		if err != nil || got != check.want+"\n正文内容：\n正文" {
 			t.Fatalf("所选字段未单独生效，字段 %s，错误 %v", check.want, err)
 		}
 		*check.key = false

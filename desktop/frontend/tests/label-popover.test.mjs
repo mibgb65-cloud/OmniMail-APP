@@ -158,7 +158,7 @@ test("三大入口闭环：侧边栏原地管理、右键贴标签级联、阅�
   assert.match(toolbarSrc, /READER_LABEL_SHORTCUT_EVENT/);
   assert.match(toolbarSrc, /LabelPickerPopover/);
 
-  assert.equal(zhCN.labels.ctxApplyLabel, "贴标签");
+  assert.equal(zhCN.labels.ctxApplyLabel, "添加标签");
   assert.equal(zhCN.labels.editLabelTitle, "编辑标签");
   assert.equal(enUS.labels.ctxApplyLabel, "Apply label");
   assert.equal(enUS.labels.editLabelTitle, "Edit Label");

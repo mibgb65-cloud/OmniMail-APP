@@ -41,7 +41,7 @@ func (m *Manager) ListThreads(sess *profilemgr.Session, cursorToken string) (Thr
 		if !ok || entry.profileID != st.profileID || entry.connID != st.connID || entry.refreshEpoch != st.refreshEpoch {
 			m.mu.Unlock()
 			cancel()
-			return ThreadListDTO{}, apperr.New(apperr.CodeInvalidInput, "分页游标已失效，请重新刷新列表")
+			return ThreadListDTO{}, apperr.New(apperr.CodeInvalidInput, "列表已过期，请刷新列表")
 		}
 		upstreamCursor = entry.upstreamCursor
 	}
@@ -60,7 +60,7 @@ func (m *Manager) ListThreads(sess *profilemgr.Session, cursorToken string) (Thr
 		valid := m.activeState == st && st.connID == connID && st.refreshEpoch == epochSnap
 		m.mu.Unlock()
 		if !valid {
-			return ThreadListDTO{}, apperr.New(apperr.CodeInvalidInput, "连接已重建，请手动刷新会话列表")
+			return ThreadListDTO{}, apperr.New(apperr.CodeInvalidInput, "连接已重建，请手动刷新对话列表")
 		}
 	}
 
@@ -123,7 +123,7 @@ func (m *Manager) GetThread(sess *profilemgr.Session, threadRef string) (ThreadD
 	}
 	tid := strings.TrimSpace(threadRef)
 	if tid == "" || len(tid) > maxThreadIDLen {
-		return ThreadDetailDTO{}, apperr.New(apperr.CodeInvalidInput, "无效的 Muse 会话引用")
+		return ThreadDetailDTO{}, apperr.New(apperr.CodeInvalidInput, "无效的 Muse 对话")
 	}
 
 	m.mu.Lock()
@@ -134,7 +134,7 @@ func (m *Manager) GetThread(sess *profilemgr.Session, threadRef string) (ThreadD
 	}
 	if _, loaded := st.loadedThreads[tid]; !loaded {
 		m.mu.Unlock()
-		return ThreadDetailDTO{}, apperr.New(apperr.CodeNotFound, "该会话不在当前已加载列表中，请刷新后重试")
+		return ThreadDetailDTO{}, apperr.New(apperr.CodeNotFound, "该对话不在当前已加载列表中，请刷新后重试")
 	}
 	if st.cancelThread != nil {
 		st.cancelThread()

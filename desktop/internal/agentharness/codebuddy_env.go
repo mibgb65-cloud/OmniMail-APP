@@ -41,9 +41,9 @@ func codeBuddyModeLabel(authMode string) string {
 	case config.CodebuddyAuthIOA:
 		return "腾讯办公网 iOA"
 	case config.CodebuddyAuthExternal:
-		return "海外国际版"
+		return "国际版"
 	default:
-		return "国内微信/企微与腾讯云版"
+		return "国内版（微信/企业微信与腾讯云）"
 	}
 }
 

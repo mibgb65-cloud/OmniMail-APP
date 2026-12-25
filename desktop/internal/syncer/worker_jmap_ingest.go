@@ -12,7 +12,7 @@ import (
 
 func (s *jmapSync) ingest(email jmap.Email, source IngestSource) error {
 	if email.ID == "" {
-		return apperr.New(apperr.CodeConnFailed, "JMAP 邮件缺少远端标识")
+		return apperr.New(apperr.CodeConnFailed, "邮件缺少服务器标识")
 	}
 	var skip bool
 	if err := s.db().QueryRowContext(s.ctx, `SELECT EXISTS(SELECT 1 FROM imap_op_queue

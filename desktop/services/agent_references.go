@@ -7,6 +7,7 @@ import (
 	"unicode/utf8"
 
 	"omnimail/internal/apperr"
+	"omnimail/internal/config"
 	"omnimail/internal/mcpserver"
 )
 
@@ -38,7 +39,11 @@ func (s *AgentService) SearchReferences(ctx context.Context, profileID, query st
 	if err != nil {
 		return nil, err
 	}
-	return results, session.Ctx.Err()
+	dir := config.LoadProfileSettings(session.ProfileDir).AgentKnowledgeDir
+	if dir != "" {
+		results = append(results, knowledgeReferences(ctx, dir, strings.TrimSpace(query))...)
+	}
+	return results, ctx.Err()
 }
 
 func searchReferences(ctx context.Context, db *sql.DB, query string) ([]AgentReferenceOption, error) {
@@ -80,7 +85,7 @@ func searchReferences(ctx context.Context, db *sql.DB, query string) ([]AgentRef
 
 func (s *AgentService) SteerWithReferences(ctx context.Context, turnID, text string, snapshot mcpserver.WorkspaceContextDTO) error {
 	if strings.TrimSpace(text) == "" || !utf8.ValidString(text) || utf8.RuneCountInString(text) > 16000 {
-		return apperr.New(apperr.CodeInvalidInput, "请输入 1~16000 字符的补充指令")
+		return apperr.New(apperr.CodeInvalidInput, "请输入 1 至 16000 个字符的补充指令")
 	}
 	if err := snapshot.Validate(); err != nil {
 		return err

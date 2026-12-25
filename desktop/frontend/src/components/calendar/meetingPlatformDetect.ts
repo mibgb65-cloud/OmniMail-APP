@@ -8,7 +8,7 @@ export function detectMeetingPlatform(
   if (!url) return null;
   const isEn = lang === "en-US";
   if (url.includes("feishu.cn") || url.includes("larksuite.com")) {
-    return isEn ? "Feishu" : "飞书识别";
+    return isEn ? "Feishu" : "飞书会议";
   }
   if (url.includes("meeting.tencent.com") || url.includes("voovmeeting.com")) {
     return isEn ? "Tencent" : "腾讯会议";

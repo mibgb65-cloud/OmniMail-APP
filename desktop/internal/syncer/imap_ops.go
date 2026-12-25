@@ -50,26 +50,28 @@ func MarkReadLocalAndQueue(db *sql.DB, mailIDs []string, isRead bool) ([]string,
 	if err != nil {
 		return nil, err
 	}
+	defer tx.Rollback()
+	accs, err := MarkReadTx(tx, mailIDs, isRead)
+	if err != nil {
+		return nil, err
+	}
+	return accs, tx.Commit()
+}
+
+func MarkReadTx(tx *sql.Tx, mailIDs []string, isRead bool) ([]string, error) {
 	unreadVal := 1
 	op := "mark_unread"
 	if isRead {
 		unreadVal = 0
 		op = "mark_read"
 	}
-	defer tx.Rollback()
 	raw, _ := json.Marshal(mailIDs)
 	rows, err := tx.Query(`SELECT id,account_id,thread_id FROM messages WHERE id IN(SELECT value FROM json_each(?))`, string(raw))
 	if err != nil {
 		return nil, err
 	}
 	_, accs, err := applyReadRows(tx, rows, unreadVal, op)
-	if err != nil {
-		return nil, err
-	}
-	if err := tx.Commit(); err != nil {
-		return nil, err
-	}
-	return accs, nil
+	return accs, err
 }
 
 func ToggleStarLocalAndQueue(db *sql.DB, mailIDs []string, isStarred bool) ([]string, error) {
@@ -77,6 +79,15 @@ func ToggleStarLocalAndQueue(db *sql.DB, mailIDs []string, isStarred bool) ([]st
 	if err != nil {
 		return nil, err
 	}
+	defer tx.Rollback()
+	accs, err := SetStarTx(tx, mailIDs, isStarred)
+	if err != nil {
+		return nil, err
+	}
+	return accs, tx.Commit()
+}
+
+func SetStarTx(tx *sql.Tx, mailIDs []string, isStarred bool) ([]string, error) {
 	val := boolToInt(isStarred)
 	op := "unstar"
 	if isStarred {
@@ -84,20 +95,18 @@ func ToggleStarLocalAndQueue(db *sql.DB, mailIDs []string, isStarred bool) ([]st
 	}
 	accSet := make(map[string]bool)
 	for _, id := range mailIDs {
-		_, _ = tx.Exec(`UPDATE messages SET is_starred=? WHERE id=?`, val, id)
+		if _, err := tx.Exec(`UPDATE messages SET is_starred=? WHERE id=?`, val, id); err != nil {
+			return nil, err
+		}
 		var aid string
 		if tx.QueryRow(`SELECT account_id FROM messages WHERE id=?`, id).Scan(&aid) == nil && aid != "" {
 			accSet[aid] = true
 		}
 	}
 	if err := enqueueMessageOps(tx, mailIDs, op, ""); err != nil {
-		tx.Rollback()
 		return nil, err
 	}
 	refreshThreadsByMailIDs(tx, mailIDs)
-	if err := tx.Commit(); err != nil {
-		return nil, err
-	}
 	return mapKeys(accSet), nil
 }
 

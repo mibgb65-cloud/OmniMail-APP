@@ -28,6 +28,7 @@ export function useMarkAllRead(w: Workspace, m: MailStore, toasts: ToastStore) {
     labelId: m.activeLabelId ?? undefined,
   };
   const filtered = Boolean(
+    m.senderGroups?.focus ||
     m.searchQuery.trim() ||
     m.filterTab === "attachments" ||
     m.filterTab === "starred" ||
@@ -92,6 +93,7 @@ export function useMarkAllRead(w: Workspace, m: MailStore, toasts: ToastStore) {
       });
       if (!res.updatedCount || guard.current !== profile) return;
       if (isWailsDesktop() && m.filterTab === "unread") m.refreshUnreadView();
+      else if (m.senderGroups?.enabled.length) void m.refreshHistoryWindow();
       void w.refreshProfilesAndAccounts().catch(() => undefined);
       toasts.pushToast(
         {
@@ -109,6 +111,8 @@ export function useMarkAllRead(w: Workspace, m: MailStore, toasts: ToastStore) {
             void w.refreshProfilesAndAccounts().catch(() => undefined);
             if (isWailsDesktop() && m.filterTab === "unread")
               m.refreshUnreadView();
+            else if (m.senderGroups?.enabled.length)
+              void m.refreshHistoryWindow();
             toasts.pushToast({
               tone: "info",
               title: t("toasts.restoredUnreadCount", {
@@ -151,11 +155,15 @@ export function useMarkAllRead(w: Workspace, m: MailStore, toasts: ToastStore) {
     }
   };
   const scopeUnreadCount = supported && count.key === key ? count.value : 0;
-  const label = m.searchQuery.trim()
-    ? t("mailList.searchTitle", { query: m.searchQuery.trim() })
-    : (m.labels.find((l) => l.id === m.activeLabelId)?.name ??
-      w.folders?.find((f) => f.id === m.activeFolder)?.path ??
-      t(folderTitleKey(m.activeFolder)));
+  const label = m.senderGroups?.focus
+    ? [m.senderGroups.focus.name, m.senderGroups.focus.email]
+        .filter(Boolean)
+        .join(" ")
+    : m.searchQuery.trim()
+      ? t("mailList.searchTitle", { query: m.searchQuery.trim() })
+      : (m.labels.find((l) => l.id === m.activeLabelId)?.name ??
+        w.folders?.find((f) => f.id === m.activeFolder)?.path ??
+        t(folderTitleKey(m.activeFolder)));
   const requestCurrentMarkAllRead = () => {
     if (!supported || w.leftNavOpen) return;
     return requestMarkAllRead(scope, scopeUnreadCount, label);

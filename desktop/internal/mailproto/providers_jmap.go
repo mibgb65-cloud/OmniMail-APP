@@ -17,7 +17,7 @@ func jmapProviderPresets() []ProviderPreset {
 			ID: "jmap", Name: "自定义 JMAP 服务器", Protocol: "jmap", AuthMode: "token", AutoAppendsSent: true,
 			Subtitle: "用于 Stalwart、Cyrus 或其他 JMAP 邮件服务器", BadgeText: "JMAP 协议", BadgeTone: "neutral",
 			GuideTitle: "连接自定义 JMAP 服务器", GuideSummary: "填写服务端提供的访问凭据。留空 Session URL 时，OmniMail 会尝试通过邮箱域名自动发现。",
-			Steps: []string{"确认服务器已启用 JMAP Mail。", "选择令牌或用户名和密码鉴权。", "若自动发现失败，填写服务器提供的 HTTPS Session URL。"},
+			Steps: []string{"确认服务器已启用 JMAP Mail。", "选择令牌或用户名和密码登录验证。", "若自动发现失败，填写服务器提供的 HTTPS Session URL。"},
 		},
 	}
 }

@@ -50,7 +50,7 @@ func TestALPNStrictHTTP11AndSpecStripsH2ALPS(t *testing.T) {
 		t.Fatalf("未显式回传 ALPN 应兼容 HTTP/1.1: %v", err)
 	}
 	mismatchErr := verifyNegotiatedALPN("h2", []string{"http/1.1"})
-	if apperr.CodeOf(mismatchErr) != apperr.CodeMuseGatewayFailed || !strings.Contains(mismatchErr.Error(), "ALPN") {
+	if apperr.CodeOf(mismatchErr) != apperr.CodeMuseGatewayFailed || !strings.Contains(mismatchErr.Error(), "加密连接协议不匹配") {
 		t.Fatalf("非预期 h2 协商必须返回 ERR_MUSE_GATEWAY_FAILED 诊断错误: %v", mismatchErr)
 	}
 

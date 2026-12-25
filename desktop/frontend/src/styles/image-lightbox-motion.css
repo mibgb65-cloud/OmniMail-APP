@@ -156,13 +156,12 @@
     animation: lightbox-backdrop-out 120ms linear both !important;
   }
 
-  .lightbox-media-carrier,
-  .lightbox-surface-btn,
+  .lightbox-canvas-img,
+  .lightbox-retry-btn,
   .lightbox-close-btn,
   .lightbox-nav-btn,
   .lightbox-ctrl-btn,
-  .lightbox-ctrl-text-btn,
-  .lightbox-thumb-item {
+  .lightbox-ctrl-text-btn {
     transition: none !important;
   }
 }

@@ -111,21 +111,22 @@ it("支持首选智能体、/ 技能菜单、推理折叠、MCP 轨迹实时更�
   expect(document.querySelector(".agent-copilot-header")?.textContent).toBe(
     "Codex",
   );
-  expect(document.body.textContent).toContain("知识库：报价库 (只读)");
+  expect(document.body.textContent).toContain("资料库：报价库（只读）");
+  expect(document.body.textContent).toContain("参考资料库起草回复");
 
   const input = document.querySelector<HTMLTextAreaElement>(
     ".agent-composer-textarea",
   )!;
-  await act(async () => setNativeInputValue(input, "/rep"));
+  await act(async () => setNativeInputValue(input, "/reply-with-kb"));
   expect(document.querySelector(".agent-slash-menu")?.textContent).toContain(
-    "/reply-with-kb",
+    "/reply-with-library",
   );
   await act(async () =>
     document.querySelector<HTMLButtonElement>(".agent-slash-item")!.click(),
   );
   expect(
     document.querySelector(".agent-active-skill-chip")?.textContent,
-  ).toContain("/reply-with-kb");
+  ).toContain("/reply-with-library");
 
   mocks.sendTurn.mockResolvedValueOnce(MOCK_RUNNING_TURN_RESULT);
   await act(async () => setNativeInputValue(input, "回复陈总"));
@@ -134,6 +135,9 @@ it("支持首选智能体、/ 技能菜单、推理折叠、MCP 轨迹实时更�
       .querySelector<HTMLButtonElement>(".ai-composer .btn-primary")!
       .click(),
   );
+  const userTurn = document.querySelector(".agent-user-bubble")!;
+  expect(userTurn.textContent).toContain("/reply-with-library");
+  expect(userTurn.textContent).not.toContain("/reply-with-kb");
   expect(document.body.textContent).toContain("思考中");
   const rToggle = document.querySelector<HTMLButtonElement>(
     ".agent-reasoning-toggle",
@@ -183,5 +187,5 @@ it("支持首选智能体、/ 技能菜单、推理折叠、MCP 轨迹实时更�
     document.querySelector<HTMLButtonElement>(".agent-interrupt-btn")!.click(),
   );
   expect(mocks.cancelTurn).toHaveBeenCalledWith("a1");
-  expect(document.body.textContent).toContain("已中断本轮执行");
+  expect(document.body.textContent).toContain("已停止执行");
 });

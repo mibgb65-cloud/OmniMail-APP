@@ -6,7 +6,7 @@ import { useApp } from "../../state/AppContext";
 import { usesNativeWindowFrame } from "../../utils/platform";
 
 const INTERACTIVE_SELECTOR =
-  "button, input, textarea, a, label, .topbar-search-wrap, .theme-segmented, .win-controls";
+  "button, input, textarea, a, label, .topbar-search-wrap, .win-controls";
 
 export function handleDragRegionDoubleClick(e: MouseEvent<HTMLElement>) {
   const target = e.target as HTMLElement | null;

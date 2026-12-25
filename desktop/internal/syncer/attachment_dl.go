@@ -7,12 +7,8 @@ import (
 	"fmt"
 	"net/url"
 	"os"
-	"strings"
 	"time"
 
-	"github.com/emersion/go-imap/v2"
-
-	"omnimail/internal/accounts"
 	"omnimail/internal/apperr"
 	"omnimail/internal/events"
 	"omnimail/internal/mailproto"
@@ -32,20 +28,20 @@ func DownloadAttachment(
 	attachmentID string,
 	cacheLimitBytes int64,
 ) (search.AttachmentDTO, error) {
-	var msgID, fn, ext, kind, status, blobSHA, prevTxt, accID, mbID, rawBlobSHA string
+	var msgID, fn, ext, kind, status, blobSHA, prevTxt, accID, rawBlobSHA string
 	var remoteBlobID, mimeType, protocol, partID, contentID string
 	var sizeBytes int64
 	var remoteUID uint32
 
 	err := db.QueryRowContext(ctx, `
 		SELECT a.message_id, a.filename, a.ext, a.size_bytes, a.kind, a.status, a.blob_sha256, a.preview_text,
-		       m.account_id, m.remote_mailbox_id, m.remote_uid, m.raw_blob_sha256,
+		       m.account_id, m.remote_uid, m.raw_blob_sha256,
 		       a.remote_blob_id, a.mime_type, acc.protocol,a.part_id,a.content_id
 		FROM attachments a
 		JOIN messages m ON m.id = a.message_id
 		JOIN accounts acc ON acc.id = m.account_id
 		WHERE a.id = ?
-	`, attachmentID).Scan(&msgID, &fn, &ext, &sizeBytes, &kind, &status, &blobSHA, &prevTxt, &accID, &mbID, &remoteUID, &rawBlobSHA,
+	`, attachmentID).Scan(&msgID, &fn, &ext, &sizeBytes, &kind, &status, &blobSHA, &prevTxt, &accID, &remoteUID, &rawBlobSHA,
 		&remoteBlobID, &mimeType, &protocol, &partID, &contentID)
 	if err != nil {
 		return search.AttachmentDTO{}, apperr.New(apperr.CodeNotFound, "未找到指定附件记录")
@@ -75,69 +71,49 @@ func DownloadAttachment(
 	if rawBlobSHA != "" {
 		rawEML, _ = blobs.GetRawEML(rawBlobSHA)
 	}
+	var part *storedIMAPAttachment
 	if len(rawEML) == 0 && remoteUID > 0 {
-		epCfg, _, cfgErr := accounts.ResolveEndpointConfig(ctx, db, vault, tm, accID)
-		if cfgErr != nil {
-			return search.AttachmentDTO{}, cfgErr
-		}
-		cli, dialErr := mailproto.ConnectIMAP(ctx, epCfg, nil)
-		if dialErr != nil {
+		emitAttProgress(bus, attachmentID, "downloading", 45, 0, sizeBytes)
+		rawEML, part, err = downloadIMAPData(ctx, db, vault, blobs, tm, msgID, remoteBlobID, fn)
+		if err != nil {
 			emitAttProgress(bus, attachmentID, "failed", 0, 0, sizeBytes)
-			return search.AttachmentDTO{}, dialErr
-		}
-		defer func() {
-			_ = cli.Logout().Wait()
-			_ = cli.Close()
-		}()
-		remoteName := mbID
-		if idx := strings.IndexByte(mbID, ':'); idx >= 0 && idx < len(mbID)-1 {
-			remoteName = mbID[idx+1:]
-		}
-		if _, selErr := cli.Select(remoteName, &imap.SelectOptions{ReadOnly: true}).Wait(); selErr != nil {
-			return search.AttachmentDTO{}, selErr
-		}
-		emitAttProgress(bus, attachmentID, "downloading", 45, sizeBytes/3, sizeBytes)
-		var uidSet imap.UIDSet
-		uidSet.AddNum(imap.UID(remoteUID))
-		bodySec := &imap.FetchItemBodySection{Peek: true}
-		fetched, fetchErr := cli.Fetch(uidSet, &imap.FetchOptions{UID: true, BodySection: []*imap.FetchItemBodySection{bodySec}}).Collect()
-		if fetchErr != nil || len(fetched) == 0 {
-			emitAttProgress(bus, attachmentID, "failed", 0, 0, sizeBytes)
-			return search.AttachmentDTO{}, apperr.New(apperr.CodeConnFailed, "从远端邮局拉取附件数据失败")
-		}
-		rawEML = fetched[0].FindBodySection(bodySec)
-		if len(rawEML) > 0 && rawBlobSHA == "" {
-			if newSHA, putErr := blobs.PutRawEML(rawEML); putErr == nil {
-				_, _ = db.Exec(`UPDATE messages SET raw_blob_sha256=? WHERE id=?`, newSHA, msgID)
-			}
+			return search.AttachmentDTO{}, err
 		}
 	}
-
-	parsed, parseErr := mailproto.ParseRawMessage(rawEML)
-	if parseErr != nil {
-		emitAttProgress(bus, attachmentID, "failed", 0, 0, sizeBytes)
-		return search.AttachmentDTO{}, parseErr
-	}
-	target, matchErr := matchMessageAttachment(parsed.Attachments, partID, contentID, fn)
-	if matchErr != nil {
-		emitAttProgress(bus, attachmentID, "failed", 0, 0, sizeBytes)
-		return search.AttachmentDTO{}, matchErr
+	if part == nil {
+		parsed, parseErr := mailproto.ParseRawMessage(rawEML)
+		if parseErr != nil {
+			emitAttProgress(bus, attachmentID, "failed", 0, 0, sizeBytes)
+			return search.AttachmentDTO{}, parseErr
+		}
+		target, matchErr := matchMessageAttachment(parsed.Attachments, partID, contentID, fn)
+		if matchErr != nil {
+			emitAttProgress(bus, attachmentID, "failed", 0, 0, sizeBytes)
+			return search.AttachmentDTO{}, matchErr
+		}
+		if err := ctx.Err(); err != nil {
+			return search.AttachmentDTO{}, err
+		}
+		sha, written, dstPath, err := blobs.PutAttachment(bytes.NewReader(target.Data))
+		if err != nil {
+			emitAttProgress(bus, attachmentID, "failed", 0, 0, sizeBytes)
+			return search.AttachmentDTO{}, err
+		}
+		part = &storedIMAPAttachment{sha: sha, path: dstPath, size: written, preview: target.PreviewText}
 	}
 	if err := ctx.Err(); err != nil {
 		return search.AttachmentDTO{}, err
 	}
-	targetData := target.Data
 	if prevTxt == "" {
-		prevTxt = target.PreviewText
+		prevTxt = part.preview
 	}
 
-	sha, written, dstPath, err := blobs.PutAttachment(bytes.NewReader(targetData))
-	if err != nil {
-		emitAttProgress(bus, attachmentID, "failed", 0, 0, sizeBytes)
-		return search.AttachmentDTO{}, err
-	}
-	result, err := db.ExecContext(ctx, `UPDATE attachments SET status='ready', blob_sha256=?, size_bytes=?, local_path=?, preview_text=?, last_access_at=? WHERE id=? AND message_id=?`,
-		sha, written, dstPath, prevTxt, nowMs, attachmentID, msgID)
+	result, err := db.ExecContext(ctx, `UPDATE attachments SET status='ready', blob_sha256=?, size_bytes=?, local_path=?, preview_text=?, last_access_at=?
+		WHERE id=? AND message_id=? AND remote_blob_id=? AND (?='' OR EXISTS (
+			SELECT 1 FROM messages m JOIN remote_mailboxes b ON b.id=m.remote_mailbox_id
+			WHERE m.id=attachments.message_id AND m.remote_mailbox_id=? AND m.remote_uid=? AND b.uid_validity=?
+		))`, part.sha, part.size, part.path, prevTxt, nowMs, attachmentID, msgID, remoteBlobID,
+		part.mailbox, part.mailbox, part.uid, part.uidValidity)
 	if err != nil {
 		emitAttProgress(bus, attachmentID, "failed", 0, 0, sizeBytes)
 		return search.AttachmentDTO{}, err
@@ -147,8 +123,8 @@ func DownloadAttachment(
 		return search.AttachmentDTO{}, apperr.New(apperr.CodeNotFound, "附件记录已变化，请重试")
 	}
 	_, _ = blobs.EnforceAttachmentLimit(db, cacheLimitBytes)
-	emitAttProgress(bus, attachmentID, "ready", 100, written, written)
-	return buildAttDTO(attachmentID, fn, ext, kind, "ready", prevTxt, written), nil
+	emitAttProgress(bus, attachmentID, "ready", 100, part.size, part.size)
+	return buildAttDTO(attachmentID, fn, ext, kind, "ready", prevTxt, part.size), nil
 }
 
 func emitAttProgress(bus *events.Bus, id, status string, pct int, dl, total int64) {

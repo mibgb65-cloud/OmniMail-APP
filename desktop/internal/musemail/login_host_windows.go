@@ -5,7 +5,6 @@ package musemail
 import (
 	"context"
 	"errors"
-	"fmt"
 	"os"
 	"runtime"
 	"sync"
@@ -51,7 +50,7 @@ func newDefaultLoginWindow() (LoginWindow, error) {
 	sweepStaleMuseWebViewDirs()
 	tempDir, err := os.MkdirTemp("", "omnimail-muse-wv2-*")
 	if err != nil {
-		return nil, errUnsupported("无法创建独立登录会话隔离目录")
+		return nil, errUnsupported("无法创建登录窗口临时文件夹")
 	}
 	_ = os.Chmod(tempDir, 0o700)
 
@@ -157,7 +156,7 @@ func (h *isolatedLoginHost) runSTAThread(readyCh chan<- error) {
 	coErr := windows.CoInitializeEx(0, windows.COINIT_APARTMENTTHREADED)
 	if !isCoInitSucceeded(coErr) {
 		removeTempDirWithRetry(h.tempDir, 0)
-		readyCh <- errUnsupported(fmt.Sprintf("无法初始化 Windows 独立登录宿主环境（HRESULT %s）", formatLoaderErrCode(coErr)))
+		readyCh <- errUnsupported("无法初始化 Windows 登录窗口环境")
 		return
 	}
 	defer func() {
@@ -179,11 +178,7 @@ func (h *isolatedLoginHost) runSTAThread(readyCh chan<- error) {
 	)
 	if err != nil {
 		_, _, _ = procDestroyWindow.Call(uintptr(hwnd))
-		msgTxt := "当前系统未检测到可用的 Microsoft Edge WebView2 运行时"
-		if code := formatLoaderErrCode(err); code != "" {
-			msgTxt = fmt.Sprintf("无法启动 Microsoft Edge WebView2 运行时（HRESULT %s）", code)
-		}
-		readyCh <- errUnsupported(msgTxt)
+		readyCh <- errUnsupported("当前系统缺少内置登录组件，或无法启动登录窗口")
 		return
 	}
 

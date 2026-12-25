@@ -48,10 +48,13 @@ func (m *Manager) ApproveSendRequest(sess *profilemgr.Session, approvalID string
 		return SendApprovalDTO{}, err
 	}
 	if apr.State == ApprovalExpired {
-		return apr, apperr.New(apperr.CodeMcpApprovalExpired, "该发信审批请求已超过 10 分钟有效期")
+		return apr, apperr.New(apperr.CodeMcpApprovalExpired, "该发件审批请求已超过 10 分钟有效期")
 	}
 	if apr.State != ApprovalPending {
-		return apr, apperr.New(apperr.CodeInvalidInput, "该审批请求已处理（当前状态: "+apr.State+"）")
+		return apr, apperr.New(apperr.CodeInvalidInput, "该审批请求已处理（当前状态："+approvalStateLabel(apr.State)+"）")
+	}
+	if apr.ClientID == internalClientPrefix+"omni" {
+		return m.approveOmni(sess, apr)
 	}
 	d, err := outbox.GetDraft(sess.DB, apr.DraftID)
 	if err != nil {
@@ -72,7 +75,7 @@ func (m *Manager) ApproveSendRequest(sess *profilemgr.Session, approvalID string
 	}
 	if n, _ := res.RowsAffected(); n == 0 {
 		_, _ = ExpireOverdueApprovals(sess.DB, now)
-		return SendApprovalDTO{}, apperr.New(apperr.CodeMcpApprovalExpired, "发信审批单已过期或已被处理")
+		return SendApprovalDTO{}, apperr.New(apperr.CodeMcpApprovalExpired, "审批请求已过期或已被处理")
 	}
 	job, err := m.scheduler.SendDraft(sess, outbox.SendDraftRequest{
 		DraftID: d.ID, BypassUndoWindow: false, MinUndoSeconds: 10,
@@ -94,7 +97,7 @@ func (m *Manager) OpenApprovalInCompose(sess *profilemgr.Session, approvalID str
 		return "", err
 	}
 	if apr.State == ApprovalExpired {
-		return "", apperr.New(apperr.CodeMcpApprovalExpired, "该发信审批请求已超过 10 分钟有效期")
+		return "", apperr.New(apperr.CodeMcpApprovalExpired, "该发件审批请求已超过 10 分钟有效期")
 	}
 	if apr.State != ApprovalPending {
 		return "", apperr.New(apperr.CodeInvalidInput, "该审批请求已处理")
@@ -111,7 +114,7 @@ func (m *Manager) OpenApprovalInCompose(sess *profilemgr.Session, approvalID str
 	if n, _ := res.RowsAffected(); n == 0 {
 		return "", apperr.New(apperr.CodeMcpApprovalExpired, "审批请求状态已变更")
 	}
-	m.recordDesktopDecisionAudit(sess, apr, AuditAllowed, "转入桌面写信窗人工微调 · "+truncatePreviewRunes(apr.Subject, 56))
+	m.recordDesktopDecisionAudit(sess, apr, AuditAllowed, "转入写信窗口人工微调 · "+truncatePreviewRunes(apr.Subject, 56))
 	m.emitApprovalUpdated(apr.ID, apr.DraftID, ApprovalOpenedInCompose, "")
 	m.emitStatusChanged()
 	return apr.DraftID, nil
@@ -123,11 +126,14 @@ func (m *Manager) RejectSendRequest(sess *profilemgr.Session, approvalID string)
 		return err
 	}
 	now := time.Now().UnixMilli()
-	if _, err = sess.DB.Exec(`UPDATE mcp_send_approvals SET state=?, resolved_at=? WHERE id=? AND state=?`,
-		ApprovalRejected, now, apr.ID, ApprovalPending); err != nil {
+	res, err := sess.DB.Exec(`UPDATE mcp_send_approvals SET state=?, resolved_at=? WHERE id=? AND state=? AND expires_at>?`, ApprovalRejected, now, apr.ID, ApprovalPending, now)
+	if err != nil {
 		return err
 	}
-	m.recordDesktopDecisionAudit(sess, apr, AuditDenied, "桌面拒绝发送并退回草稿 · "+truncatePreviewRunes(apr.Subject, 56))
+	if n, _ := res.RowsAffected(); n != 1 {
+		return apperr.New(apperr.CodeMcpApprovalExpired, "审批请求状态已变更")
+	}
+	m.recordDesktopDecisionAudit(sess, apr, AuditDenied, "拒绝发送并保留草稿 · "+truncatePreviewRunes(apr.Subject, 56))
 	m.emitApprovalUpdated(apr.ID, apr.DraftID, ApprovalRejected, "")
 	m.emitStatusChanged()
 	return nil
@@ -136,6 +142,9 @@ func (m *Manager) RejectSendRequest(sess *profilemgr.Session, approvalID string)
 func (m *Manager) recordAudit(gctx *GuardContext, toolName, summary, status, errCode, draftID, approvalID string) {
 	if gctx == nil || gctx.Session == nil || gctx.Session.DB == nil {
 		return
+	}
+	if lease := gctx.InternalLease; lease != nil && lease.EngineName == "omni" {
+		summary = toolName
 	}
 	if logged, err := AppendAuditLog(gctx.Session.DB, AuditLogDTO{
 		ClientID: gctx.Client.ID, ClientName: firstNonEmpty(gctx.EffectiveClientName, gctx.Client.Name), ToolName: toolName,
@@ -169,31 +178,4 @@ func (m *Manager) emitStatusChanged() {
 		Enabled: st.Enabled, Paused: st.Paused, Running: st.Running, Port: st.Port,
 		EndpointURL: st.EndpointURL, LastError: st.LastError, ErrorCode: st.ErrorCode, PendingCount: st.PendingApprovalCnt,
 	})
-}
-
-func (m *Manager) emitApprovalUpdated(approvalID, draftID, state, jobID string) {
-	if m.bus != nil {
-		m.bus.Emit(events.McpApprovalUpdated, events.McpApprovalUpdatedPayload{
-			ApprovalID: approvalID, DraftID: draftID, State: state, OutboxJob: jobID,
-		})
-	}
-}
-
-func (m *Manager) wakeDesktopWindow() {
-	m.mu.Lock()
-	fn := m.wakeWindowFn
-	m.mu.Unlock()
-	if fn != nil {
-		fn()
-	}
-}
-
-func (m *Manager) notifyApprovalRequest(clientName string) {
-	m.mu.Lock()
-	fn := m.notifyFn
-	m.mu.Unlock()
-	if fn != nil {
-		name := firstNonEmpty(clientName, "外部 Agent")
-		fn("OmniMail · 发信审批请求", fmt.Sprintf("来源 %s 请求发送邮件，请在桌面端核对并确认", name))
-	}
 }

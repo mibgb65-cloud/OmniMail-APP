@@ -5,6 +5,7 @@ import (
 	"strings"
 	"time"
 
+	"omnimail/internal/apperr"
 	"omnimail/internal/mailproto"
 	"omnimail/internal/mailsignal"
 	"omnimail/internal/storage"
@@ -44,7 +45,7 @@ func commitPreparedBatch(
 
 	for _, item := range batch {
 		if item.err != nil {
-			out.failures = append(out.failures, FailedItem{Source: item.sourceLabel, Reason: item.err.Error()})
+			out.failures = append(out.failures, FailedItem{Source: item.sourceLabel, Reason: apperr.MessageOf(item.err, "解析或保存邮件失败")})
 			continue
 		}
 		target, unread := folder, unreadInt
@@ -71,11 +72,11 @@ func commitPreparedBatch(
 		}
 		tid, err := resolveImportedThread(tx, accountID, item)
 		if err != nil {
-			out.failures = append(out.failures, FailedItem{Source: item.sourceLabel, Reason: "归并会话失败: " + err.Error()})
+			out.failures = append(out.failures, FailedItem{Source: item.sourceLabel, Reason: "整理邮件对话失败"})
 			continue
 		}
 		if err := insertImportedRow(tx, accountID, tid, target, unread, item); err != nil {
-			out.failures = append(out.failures, FailedItem{Source: item.sourceLabel, Reason: "写入邮件失败: " + err.Error()})
+			out.failures = append(out.failures, FailedItem{Source: item.sourceLabel, Reason: "保存邮件失败"})
 			continue
 		}
 		if p := item.pst; p != nil {

@@ -105,7 +105,11 @@ export function AgentMcpTools({
               }}
               onSettings={() => {
                 close();
-                workspace.setOverlay({ type: "settings", tab: "mcp" });
+                workspace.setOverlay({
+                  type: "settings",
+                  tab: "mcp",
+                  mcpSection: "internal",
+                });
               }}
             />
           </div>,

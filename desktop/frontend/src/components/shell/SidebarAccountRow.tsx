@@ -10,6 +10,7 @@ import {
 } from "../../state/accountSyncState";
 import { useApp } from "../../state/AppContext";
 import { isLocalArchiveAccount, type EmailAccount } from "../../types/account";
+import { Icon } from "../common/Icon";
 import { ProviderIcon } from "../common/ProviderIcon";
 import { Tooltip } from "../common/Tooltip";
 
@@ -65,7 +66,7 @@ export function SidebarAccountRow({
   ]
     .filter(Boolean)
     .join(" · ");
-  const icon = <ProviderIcon provider={acc.provider} size={16} bare />;
+  const icon = <ProviderIcon provider={acc.provider} size={18} />;
   const toggleLabel = t(
     expanded
       ? "sidebar.collapseAccountFolders"
@@ -132,7 +133,9 @@ export function SidebarAccountRow({
             )}
             <span className="account-row-name truncate">{displayTitle}</span>
             {active && (
-              <span className="account-selected-dot" aria-hidden="true" />
+              <span className="account-selected-dot" aria-hidden="true">
+                <Icon name="x" size={12} />
+              </span>
             )}
           </Button>
         </Tooltip>

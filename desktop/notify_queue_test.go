@@ -63,7 +63,7 @@ func TestToastBurstAndClear(t *testing.T) {
 		add(i, i%4)
 		add(i, i%4)
 	}
-	expect("收到 15 封新邮件", "工作、QQ 个人、企业 等 4 个邮箱 · 最新：测试者 - 主题14", 14, 2)
+	expect("收到 15 封新邮件", "工作、QQ 个人、企业 等 4 个邮箱 · 最新：测试者 · 主题14", 14, 2)
 
 	// 3. 持续间隔到达不无限顺延窗口（防饥饿）：留足虚拟化时钟裕度并确定性校验 deadline 恒定
 	qBurst := newSystemToastQueue(500*time.Millisecond, send)
@@ -80,7 +80,7 @@ func TestToastBurstAndClear(t *testing.T) {
 	if firstDeadline.IsZero() || !secondDeadline.Equal(firstDeadline) {
 		t.Fatalf("后续邮件入队不应顺延聚合窗口: first=%v second=%v", firstDeadline, secondDeadline)
 	}
-	expect("收到 2 封新邮件", "工作、QQ 个人 · 最新：测试者 - 主题101", 101, 1)
+	expect("收到 2 封新邮件", "工作、QQ 个人 · 最新：测试者 · 主题101", 101, 1)
 
 	// 4. ClearPending 按单账户与全量精准清理
 	add(200, 0)

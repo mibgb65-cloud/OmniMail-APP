@@ -58,13 +58,13 @@ func (m *Manager) toolUpsertCalendarEvent(gctx *GuardContext, raw json.RawMessag
 		return toolOutcome{}, err
 	}
 	if len(allowedList) == 0 {
-		return toolOutcome{Summary: "无可用授权邮箱写入日程"}, apperr.New(apperr.CodeMcpForbidden, "当前空间没有可用的常规邮箱账户以挂载日程")
+		return toolOutcome{Summary: "无可用授权邮箱写入日程"}, apperr.New(apperr.CodeMcpForbidden, "当前工作空间没有可用于关联日程的邮箱账号")
 	}
 	accID := strings.TrimSpace(in.AccountID)
 	if accID == "" {
 		accID = allowedList[0].ID
 	} else if _, ok := allowedMap[accID]; !ok {
-		return toolOutcome{Summary: "越权向未授权邮箱写入日程"}, apperr.New(apperr.CodeMcpForbidden, "指定邮箱不在允许范围内")
+		return toolOutcome{Summary: "向未授权邮箱写入日程"}, apperr.New(apperr.CodeMcpForbidden, "指定邮箱不在允许范围内")
 	}
 	uid := calInput.UID
 	if uid == "" {
@@ -73,7 +73,7 @@ func (m *Manager) toolUpsertCalendarEvent(gctx *GuardContext, raw json.RawMessag
 		uid = fmt.Sprintf("agent-%d-%s@omnimail.local", time.Now().UnixMilli(), hex.EncodeToString(b))
 	}
 	nowMs := time.Now().UnixMilli()
-	_, err = gctx.Session.DB.Exec(`
+	_, err = gctx.execCalendarChange(`
 		INSERT INTO calendar_events (
 			uid, account_id, message_id, title, start_at, end_at, is_all_day, timezone,
 			location, meeting_link, description, rsvp_status, method, source, updated_at

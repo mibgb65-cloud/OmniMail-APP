@@ -96,7 +96,7 @@ func listCalendarEvents(ctx context.Context, db *sql.DB, startAtMs, endAtMs int6
 func (s *MailService) SaveCalendarNote(ctx context.Context, accountID, sourceMailID string, input mailproto.ComposeCalendarInput) error {
 	accountID, sourceMailID = strings.TrimSpace(accountID), strings.TrimSpace(sourceMailID)
 	if len(accountID) > 512 || len(sourceMailID) > 512 {
-		return apperr.New(apperr.CodeInvalidInput, "无效的邮箱或邮件标识")
+		return apperr.New(apperr.CodeInvalidInput, "邮箱或邮件标识无效")
 	}
 	if err := validateCalendarNote(input); err != nil {
 		return err
@@ -114,7 +114,7 @@ func (s *MailService) SaveCalendarNote(ctx context.Context, accountID, sourceMai
 	if sourceMailID != "" {
 		if err := tx.QueryRowContext(ctx, `SELECT account_id FROM messages WHERE id=? AND meeting_invite_json=''
 			AND folder NOT IN ('spam','trash','drafts')`, sourceMailID).Scan(&accountID); err != nil {
-			return apperr.New(apperr.CodeNotFound, "找不到可关联的非邀请邮件")
+			return apperr.New(apperr.CodeNotFound, "找不到可关联的邮件")
 		}
 		source, uid = "ai_extracted", "extracted-"+sourceMailID
 	}
@@ -123,7 +123,7 @@ func (s *MailService) SaveCalendarNote(ctx context.Context, accountID, sourceMai
 		return err
 	}
 	if !exists {
-		return apperr.New(apperr.CodeInvalidInput, "请选择当前空间中的邮箱")
+		return apperr.New(apperr.CodeInvalidInput, "请选择当前工作空间中的邮箱")
 	}
 	_, err = tx.ExecContext(ctx, `INSERT INTO calendar_events
 		(uid,account_id,message_id,title,start_at,end_at,is_all_day,timezone,location,meeting_link,description,

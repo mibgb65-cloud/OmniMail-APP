@@ -1,4 +1,3 @@
-import { SaveThemePreference } from "../../bindings/omnimail/desktopservice";
 import { INITIAL_SETTINGS } from "../data/settingsDefaults";
 import { persistLocalLanguage, readStoredLanguage } from "../i18n";
 import { profileApi } from "../services/backendClient";
@@ -10,11 +9,12 @@ import type {
   ThemePreference,
 } from "../types/settings";
 import { syncDesktopPreferences } from "./desktopActions";
+import { canEditSettings, queueSettings } from "./pendingSettings";
+export { setActiveSettingsProfile } from "./pendingSettings";
 import {
   DARK_HTML_MODE_STORAGE_KEY,
   THEME_PREF_STORAGE_KEY,
   THEME_STORAGE_KEY,
-  isWailsDesktop,
   readStoredDarkHtmlMode,
   resolveThemeFromPref,
 } from "./storageHelpers";
@@ -65,17 +65,6 @@ export function persistLocalTheme(pref: ThemePreference, resolved: ThemeMode) {
   } catch {
     // 忽略受限存储环境异常
   }
-  if (isWailsDesktop()) void SaveThemePreference(pref).catch(() => undefined);
-}
-
-let persistDebounceTimer = 0;
-let pendingPatch: Partial<AppSettings> = {};
-let pendingProfileId = "";
-let activeSettingsProfileId = "";
-
-// 由工作区状态同步当前活动空间，用于拦截切换后延迟到达的本地外观写入。
-export function setActiveSettingsProfile(profileId: string) {
-  activeSettingsProfileId = profileId;
 }
 
 export function scheduleSettingsPersist(
@@ -83,33 +72,20 @@ export function scheduleSettingsPersist(
   merged: AppSettings,
   persistPatch: Partial<AppSettings>,
 ) {
-  if (!profileId) return;
-  if (activeSettingsProfileId && profileId !== activeSettingsProfileId) return;
+  if (!canEditSettings(profileId)) return;
   persistLocalLanguage(merged.language);
   persistLocalDarkHtmlMode(merged.darkHtmlMode ?? "adaptive");
-  if (pendingProfileId && pendingProfileId !== profileId) pendingPatch = {};
-  pendingProfileId = profileId;
-  pendingPatch = { ...pendingPatch, ...persistPatch };
-  window.clearTimeout(persistDebounceTimer);
-  persistDebounceTimer = window.setTimeout(() => {
-    const targetProfileId = pendingProfileId;
-    const changes = pendingPatch;
-    pendingPatch = {};
-    pendingProfileId = "";
-    if (!targetProfileId) return;
-    const stale =
-      activeSettingsProfileId !== "" &&
-      targetProfileId !== activeSettingsProfileId;
-    if (!stale) {
-      persistLocalTheme(merged.themePreference, merged.theme);
-      persistLocalLanguage(merged.language);
-      persistLocalDarkHtmlMode(merged.darkHtmlMode ?? "adaptive");
-      void syncDesktopPreferences(merged);
+  queueSettings(persistPatch, async (changes) => {
+    if (canEditSettings(profileId)) {
+      const next = { ...merged, ...changes };
+      persistLocalTheme(next.themePreference, next.theme);
+      persistLocalLanguage(next.language);
+      persistLocalDarkHtmlMode(next.darkHtmlMode ?? "adaptive");
+      // 桌面偏好是单独的本机副本，不能阻塞工作空间设置写入或锁定。
+      void syncDesktopPreferences(next);
     }
-    void profileApi
-      .updateAppSettings(targetProfileId, changes)
-      .catch(() => undefined);
-  }, 220);
+    await profileApi.updateAppSettings(profileId, changes);
+  });
 }
 
 let lastPointer = { x: 0, y: 0, ts: 0 };
@@ -133,9 +109,7 @@ export function resolveThemeOrigin(): { x: number; y: number } {
   if (Date.now() - lastPointer.ts < 900) {
     return { x: lastPointer.x, y: lastPointer.y };
   }
-  const seg =
-    document.querySelector(".settings-theme-options") ??
-    document.querySelector(".topbar-settings-btn");
+  const seg = document.querySelector(".settings-theme-options");
   if (seg) {
     const r = seg.getBoundingClientRect();
     return { x: r.left + r.width / 2, y: r.top + r.height / 2 };

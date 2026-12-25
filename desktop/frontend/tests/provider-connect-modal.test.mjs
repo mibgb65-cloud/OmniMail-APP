@@ -109,11 +109,11 @@ test("专用凭据标签按个人与企业服务商精准分流，账户名称�
   );
   assert.equal(
     zhCN.onboarding[resolveSecretLabelKey("aliyun_exmail").split(".")[1]],
-    "三方客户端安全密码",
+    "第三方客户端安全密码",
   );
   assert.equal(
     zhCN.onboarding[resolveSecretLabelKey("mail263").split(".")[1]],
-    "三方客户端安全密码",
+    "第三方客户端安全密码",
   );
   assert.equal(
     zhCN.onboarding[resolveSecretLabelKey("zoho_exmail").split(".")[1]],
@@ -148,10 +148,10 @@ test("接入弹窗双栏布局与亮暗双色关键设计令牌与窄屏断点�
   assert.match(modalCss, /min\(980px,\s*calc\(100vw\s*-\s*40px\)\)/);
   assert.match(modalCss, /grid-template-columns:\s*336px\s+minmax\(0,\s*1fr\)/);
   assert.match(modalCss, /@media\s*\(max-width:\s*819px\)/);
-  assert.match(modalCss, /#131822/);
-  assert.match(modalCss, /#333e52/i);
-  assert.match(modalCss, /#edf4ff/i);
-  assert.match(modalCss, /#1b2842/i);
+  assert.match(modalCss, /--pcm-card-bg:\s*var\(--bg-sheet\)/);
+  assert.match(modalCss, /--pcm-card-bd:\s*var\(--border-default\)/);
+  assert.match(modalCss, /--pcm-info-bg:\s*var\(--nav-selected\)/);
+  assert.match(modalCss, /--pcm-info-fg:\s*var\(--nav-ink\)/);
   assert.match(extrasCss, /min-height:\s*64px/);
 });
 

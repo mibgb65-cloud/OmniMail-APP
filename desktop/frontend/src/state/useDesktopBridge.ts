@@ -19,6 +19,7 @@ import {
   upsertLiveSyncProgress,
   type LiveSyncProgress,
 } from "./syncProgress";
+import { switchTrayProfile } from "./trayProfile";
 import { useDesktopBootstrap } from "./useDesktopBootstrap";
 import { useDesktopStorageOps } from "./useDesktopStorageOps";
 import { useMailtoIntentQueue } from "./useMailtoIntentQueue";
@@ -120,6 +121,7 @@ export function useDesktopBridge(deps: DesktopBridgeDeps) {
     onOpenExternalFile,
     onOpenNotification: deps.onOpenNotification,
     onProfileSwitched: () => {
+      deps.dismissSendWindow?.();
       mailDelta.reset();
       setSyncProgressByAccount(new Map());
       setProfileHydrating(true);
@@ -171,7 +173,9 @@ export function useDesktopBridge(deps: DesktopBridgeDeps) {
     onFullSyncProgress: deps.onFullSyncProgress,
     onMailImportProgress: deps.onMailImportProgress,
     onMailDelta: mailDelta.push,
-    onOutboxUpdated: (p: { state: string; lastError?: string }) => {
+    onOutboxUpdated: (p) => {
+      const pending = p.state === "undo_pending" && p.notBeforeAt > Date.now();
+      if (p.jobId && !pending) deps.dismissSendWindow?.(p.jobId);
       mailDelta.push();
       if (p.state === "sent")
         deps.pushToast({ tone: "success", title: t("toasts.mailDelivered") });
@@ -182,12 +186,7 @@ export function useDesktopBridge(deps: DesktopBridgeDeps) {
           detail: p.lastError,
         });
     },
-    onTrayUnlockProfile: (profileId: string) =>
-      deps.setOverlay({
-        type: "profile-manage",
-        mode: "unlock",
-        targetProfileId: profileId,
-      }),
+    onTraySwitchProfile: (profileId) => void switchTrayProfile(profileId, deps),
   });
 
   return {

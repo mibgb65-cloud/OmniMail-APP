@@ -94,7 +94,7 @@ afterEach(async () => {
 it("按日期分组、搜索标题并直接打开匹配会话", async () => {
   expect(popup().querySelector('[aria-label="今天"]')).not.toBeNull();
   expect(popup().querySelector('[aria-label="昨天"]')).not.toBeNull();
-  expect(popup().textContent).not.toContain("新对话");
+  expect(popup().textContent).not.toContain("新会话");
   const search = popup().querySelector<HTMLInputElement>(
     ".agent-session-search",
   )!;
@@ -153,7 +153,7 @@ it("删除前展示对应标题并允许取消，确认后删除指定记录", a
 
 it("从非当前会话打开对应的原始记录", async () => {
   await more("报价回复");
-  await act(async () => button("原始对话").click());
+  await act(async () => button("原始会话记录").click());
   expect(api.history).toHaveBeenCalledWith("two", "");
   expect(popup().textContent).toContain("原始记录");
   await act(async () => button("返回").click());

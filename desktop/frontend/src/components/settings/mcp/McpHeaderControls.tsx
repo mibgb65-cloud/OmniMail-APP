@@ -9,7 +9,10 @@ export function McpHeaderStatusBadge() {
 
   let tone: "running" | "paused" | "conflict" | "disabled" = "disabled";
   let label = t("mcp.badgeDisabled");
-  if (st.errorCode === "ERR_MCP_PORT_IN_USE") {
+  if (st.profileLocked) {
+    tone = "paused";
+    label = t("mcp.badgeLocked");
+  } else if (st.errorCode === "ERR_MCP_PORT_IN_USE") {
     tone = "conflict";
     label = t("mcp.badgePortConflict");
   } else if (st.enabled && st.paused) {
@@ -18,6 +21,9 @@ export function McpHeaderStatusBadge() {
   } else if (st.running) {
     tone = "running";
     label = t("mcp.badgeRunning");
+  } else if (st.enabled) {
+    tone = "conflict";
+    label = t("mcp.badgeUnavailable");
   }
 
   const pending = mcpStore.approvals?.[0];
@@ -25,7 +31,7 @@ export function McpHeaderStatusBadge() {
     <>
       <span className="mcp-status-badge" data-tone={tone}>
         <span className="mcp-status-dot" aria-hidden="true" />
-        <span>{label}</span>
+        <span>{t("access.externalStatus", { status: label })}</span>
       </span>
       {pending && (
         <Button

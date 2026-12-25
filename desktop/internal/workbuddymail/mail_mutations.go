@@ -155,10 +155,10 @@ func streamDecodeBase64Capped(encoded string, maxBytes int64) ([]byte, error) {
 	dec := base64.NewDecoder(enc, strings.NewReader(clean))
 	data, err := io.ReadAll(io.LimitReader(dec, maxBytes+1))
 	if err != nil {
-		return nil, apperr.New(apperr.CodeWBGatewayFailed, "附件 Base64 内容校验失败")
+		return nil, apperr.New(apperr.CodeWBGatewayFailed, "附件内容校验失败")
 	}
 	if int64(len(data)) > maxBytes {
-		return nil, apperr.New(apperr.CodeWBAttachmentTooLarge, "附件体积超过 25MB 安全上限")
+		return nil, apperr.New(apperr.CodeWBAttachmentTooLarge, "附件大小超过 25 MB 上限")
 	}
 	return data, nil
 }

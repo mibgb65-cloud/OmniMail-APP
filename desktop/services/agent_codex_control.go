@@ -16,6 +16,7 @@ type turnControl struct {
 	done                 chan struct{}
 	wait                 *codexQuestionWait
 	profileID, sessionID string
+	preview              omniPreview
 	steer                func(context.Context, string) error
 }
 
@@ -42,7 +43,7 @@ func (s *AgentService) SteerTurn(ctx context.Context, turnID, text string) error
 	control := s.controls[turnID]
 	s.mu.Unlock()
 	if control.profileID != sess.Meta.ID || control.wait != nil || control.steer == nil {
-		return apperr.New(apperr.CodeInvalidInput, "本轮尚未就绪或已结束")
+		return apperr.New(apperr.CodeInvalidInput, "当前回复尚未就绪或已结束")
 	}
 	return control.steer(ctx, strings.TrimSpace(text))
 }

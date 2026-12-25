@@ -2,9 +2,11 @@ package ai
 
 import (
 	"context"
+	"crypto/sha256"
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"strings"
 	"time"
 
@@ -34,10 +36,22 @@ type translationCacheKey struct {
 }
 
 func translationEngineKey(s config.AppSettings) string {
-	if s.TranslationProvider == config.TranslationProviderAI {
-		return strings.TrimSpace(s.AiProvider) + ":" + strings.TrimSpace(s.AiModel)
+	switch s.TranslationProvider {
+	case config.TranslationProviderAI:
+		provider, base, _ := config.ResolveAiEndpoint(s.AiProvider, s.AiBaseURL)
+		model := strings.TrimSpace(s.AiModel)
+		if config.AiPresetBaseURL(provider) != "" {
+			return provider + ":" + model
+		}
+		// 同名模型可能来自不同的自定义服务，旧键无法判定来源。
+		return fmt.Sprintf("ai:%s:%x:%s", provider, sha256.Sum256([]byte(base)), model)
+	case config.TranslationProviderFree:
+		return "free:" + strings.TrimSpace(s.TranslationEndpoint)
+	case config.TranslationProviderLibre:
+		return fmt.Sprintf("libre:%x", sha256.Sum256([]byte(s.TranslationLibreEndpoint)))
+	default:
+		return s.TranslationProvider
 	}
-	return "free:" + strings.TrimSpace(s.TranslationEndpoint)
 }
 
 func (g *Gateway) GetCachedMailTranslation(ctx context.Context, sess *profilemgr.Session, req GetCachedMailTranslationRequest) (CachedMailTranslation, error) {

@@ -13,7 +13,6 @@ import (
 
 	"omnimail/internal/apperr"
 	"omnimail/internal/mailproto"
-	"omnimail/internal/security"
 )
 
 var transientConnectBackoffs = []time.Duration{
@@ -65,12 +64,50 @@ func classifyConnectStatus(err error) string {
 	return "error"
 }
 
+var syncCodeReasons = map[string]string{
+	apperr.CodeProxyUnreachable: "代理无法连接",
+	apperr.CodeDiskFull:         "磁盘空间不足",
+	apperr.CodeAuthExpired:      "授权已过期，请重新登录",
+	apperr.CodeCertUntrusted:    "服务器证书不受信任",
+	apperr.CodeNetworkOffline:   "当前网络不可用",
+}
+
+// FriendlySyncReason 将同步错误转为面向用户的中文摘要，避免透传底层协议或网络原文。
+func FriendlySyncReason(err error) string {
+	return friendlySyncReason(err)
+}
+
+func friendlySyncReason(err error) string {
+	if err == nil {
+		return ""
+	}
+	if msg := syncCodeReasons[apperr.CodeOf(err)]; msg != "" {
+		return msg
+	}
+	low := strings.ToLower(err.Error())
+	switch {
+	case strings.Contains(low, "no space left"), strings.Contains(low, "disk full"), strings.Contains(low, "磁盘空间不足"):
+		return "磁盘空间不足"
+	case strings.Contains(low, "timeout"), strings.Contains(low, "timed out"), strings.Contains(low, "deadline exceeded"), strings.Contains(low, "超时"):
+		return "连接超时"
+	case strings.Contains(low, "eof"), strings.Contains(low, "connection reset"), strings.Contains(low, "broken pipe"), strings.Contains(low, "连接中断"):
+		return "连接中断"
+	case strings.Contains(low, "authenticationfailed"), strings.Contains(low, "授权已过期"):
+		return "授权已过期，请重新登录"
+	case strings.Contains(low, "invalid credentials"), strings.Contains(low, "bad credentials"), strings.Contains(low, "authenticate failed"):
+		return "邮箱认证失败，请检查账号或授权码"
+	case strings.Contains(low, "connection refused"), strings.Contains(low, "no such host"), strings.Contains(low, "无法连接"):
+		return "无法连接服务器，请检查网络或代理"
+	default:
+		return "连接失败，请稍后重试"
+	}
+}
+
 func formatStageLastError(stage string, err error) string {
 	if err == nil {
 		return ""
 	}
-	detail := strings.TrimSpace(security.RedactSensitive(err.Error()))
-	detail = strings.Join(strings.Fields(detail), " ")
+	detail := friendlySyncReason(err)
 	if utf8.RuneCountInString(detail) > 180 {
 		runes := []rune(detail)
 		detail = string(runes[:180]) + "…"

@@ -42,10 +42,10 @@ func (s *OtpService) SaveOtpConfig(req SaveOtpConfigRequest) (config.AppSettings
 	key := settings.OtpTokenKey()
 	if req.APIToken != "" {
 		if key == "" || settings.OtpEngine != config.OtpEngineClairic {
-			return config.AppSettings{}, apperr.New(apperr.CodeOtpNotConfigured, "请先填写 Clairic 网关或 Cloudflare Account ID")
+			return config.AppSettings{}, apperr.New(apperr.CodeOtpNotConfigured, "请先填写 Clairic 服务地址或 Cloudflare 账号 ID")
 		}
 		if sess.Vault == nil || sess.Vault.SetProtected(key, req.APIToken) != nil {
-			return config.AppSettings{}, apperr.New(apperr.CodeInternal, "无法写入当前空间的加密凭据盒")
+			return config.AppSettings{}, apperr.New(apperr.CodeInternal, "无法保存当前工作空间的验证码服务令牌")
 		}
 	}
 	return s.mail.mgr.UpdateSessionSettings(sess, config.AppSettingsPatch{OtpSettingsPatch: req.OtpSettingsPatch})
@@ -59,7 +59,7 @@ func (s *OtpService) ClearOtpToken() (config.AppSettings, error) {
 		return config.AppSettings{}, err
 	}
 	if sess.Vault != nil && sess.Vault.DeletePrefix(config.OtpVaultTokenKey) != nil {
-		return config.AppSettings{}, apperr.New(apperr.CodeInternal, "无法清除当前空间的验证码服务令牌")
+		return config.AppSettings{}, apperr.New(apperr.CodeInternal, "无法清除当前工作空间的验证码服务令牌")
 	}
 	return s.mail.mgr.UpdateSessionSettings(sess, config.AppSettingsPatch{})
 }
@@ -85,7 +85,7 @@ func (s *OtpService) resolveConfig(req SaveOtpConfigRequest) (*profilemgr.Sessio
 		return nil, config.OtpSettings{}, err
 	}
 	if req.APIToken != "" && !otpTokenPattern.MatchString(req.APIToken) {
-		return nil, config.OtpSettings{}, apperr.New(apperr.CodeInvalidInput, "Workers AI 令牌格式无效")
+		return nil, config.OtpSettings{}, apperr.New(apperr.CodeInvalidInput, "API 令牌格式无效")
 	}
 	sess, err := s.mail.mgr.ActiveSession()
 	if err != nil {

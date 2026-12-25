@@ -3,13 +3,11 @@ package rules
 import (
 	"fmt"
 	"strings"
+
+	"omnimail/internal/conditions"
 )
 
-type RuleCondition struct {
-	Field    string `json:"field"`
-	Operator string `json:"operator"`
-	Value    string `json:"value"`
-}
+type RuleCondition = conditions.Condition
 
 type RuleAction struct {
 	Type   string `json:"type"`
@@ -82,10 +80,86 @@ func NormalizeRuleDTO(r *InboxRuleDTO) {
 		r.ActionTarget = r.Actions[0].Target
 	}
 	if strings.TrimSpace(r.ConditionSummary) == "" {
-		r.ConditionSummary = fmt.Sprintf("当 [%s] %s 「%s」", r.ConditionField, r.ConditionOperator, r.ConditionValue)
+		if strings.EqualFold(strings.TrimSpace(r.ConditionField), "has_attachment") {
+			if strings.EqualFold(strings.TrimSpace(r.ConditionValue), "false") || strings.TrimSpace(r.ConditionValue) == "0" {
+				r.ConditionSummary = "当不含附件时"
+			} else {
+				r.ConditionSummary = "当包含附件时"
+			}
+		} else {
+			r.ConditionSummary = fmt.Sprintf("当%s%s“%s”", ruleFieldLabel(r.ConditionField), ruleOperatorLabel(r.ConditionOperator), r.ConditionValue)
+		}
 	}
 	if strings.TrimSpace(r.ActionSummary) == "" {
-		r.ActionSummary = fmt.Sprintf("执行 [%s] %s", r.ActionType, r.ActionTarget)
+		label := ruleActionLabel(r.ActionType)
+		if target := strings.TrimSpace(r.ActionTarget); target != "" {
+			r.ActionSummary = fmt.Sprintf("%s“%s”", label, target)
+		} else {
+			r.ActionSummary = label
+		}
+	}
+}
+
+func ruleFieldLabel(field string) string {
+	switch strings.ToLower(strings.TrimSpace(field)) {
+	case "sender_email":
+		return "发件人邮箱"
+	case "sender_domain":
+		return "发件人域名"
+	case "sender", "from":
+		return "发件人"
+	case "subject":
+		return "主题"
+	case "recipient", "to":
+		return "收件人"
+	case "body":
+		return "正文"
+	case "has_attachment":
+		return "附件"
+	case "attachment_ext":
+		return "附件扩展名"
+	default:
+		return "邮件内容"
+	}
+}
+
+func ruleOperatorLabel(op string) string {
+	switch strings.ToLower(strings.TrimSpace(op)) {
+	case "equals":
+		return "等于"
+	case "not_contains":
+		return "不包含"
+	case "starts_with":
+		return "开头为"
+	case "ends_with":
+		return "结尾为"
+	case "regex":
+		return "匹配"
+	default:
+		return "包含"
+	}
+}
+
+func ruleActionLabel(action string) string {
+	switch strings.ToLower(strings.TrimSpace(action)) {
+	case "record":
+		return "仅记录命中"
+	case "move":
+		return "移动到"
+	case "archive":
+		return "归档"
+	case "delete", "trash":
+		return "移至回收站"
+	case "mark_spam", "spam":
+		return "标为垃圾邮件"
+	case "mark_read", "read":
+		return "标为已读"
+	case "star":
+		return "标记星标"
+	case "add_label", "label":
+		return "添加标签"
+	default:
+		return "处理邮件"
 	}
 }
 

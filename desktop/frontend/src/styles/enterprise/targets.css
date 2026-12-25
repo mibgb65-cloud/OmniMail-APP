@@ -1,26 +1,25 @@
 .ed-targets {
   display: grid;
   grid-template-rows: repeat(3, minmax(0, 1fr));
-  gap: 10px;
+  gap: 0;
   min-width: 0;
-  padding: 14px;
-  background: var(--bg-surface);
-  border-inline-start: 1px solid var(--border-default);
+  padding: 4px 10px;
+  border-inline-start: 1px solid var(--border-hairline);
 }
 .ed-target {
   display: flex;
   flex-direction: column;
   min-width: 0;
-  background: var(--bg-card);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-sm);
+  min-height: 0;
+  padding: 6px 0;
   overflow: hidden;
 }
-.ed-target[data-active="true"] {
-  border-color: var(--border-selected);
-  box-shadow: 0 0 0 2px var(--bg-selected);
+.ed-target + .ed-target {
+  border-block-start: 1px solid var(--border-hairline);
 }
 .ed-target-label {
+  border-radius: var(--radius-control);
+  outline-offset: -2px;
   display: flex;
   gap: 8px;
   align-items: center;
@@ -40,8 +39,8 @@
   margin-inline-start: auto;
 }
 .ed-target[data-active="true"] .ed-target-label {
-  background: var(--bg-selected);
-  color: var(--brand-accent);
+  background: var(--list-selected-bg);
+  color: var(--nav-ink);
 }
 .ed-chips {
   display: flex;
@@ -52,6 +51,7 @@
   flex: 1;
   min-height: 0;
   overflow: auto;
+  overscroll-behavior: contain;
   padding: 8px;
 }
 .ed-target-empty {
@@ -75,10 +75,10 @@
   font-size: 12px;
   line-height: 16px;
   border-radius: var(--corner-6);
-  color: var(--brand-accent);
-  background: var(--bg-selected);
+  color: var(--nav-ink);
+  background: var(--nav-selected);
 }
-.ed-chip:hover {
+.ed-chip:not(.ed-prior):hover {
   box-shadow: inset 0 0 0 1px var(--border-selected);
 }
 .ed-prior {

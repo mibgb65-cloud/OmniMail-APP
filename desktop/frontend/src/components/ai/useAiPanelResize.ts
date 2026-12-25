@@ -1,5 +1,11 @@
-import { useEffect, useState, type RefObject } from "react";
-import { aiWidthRange, clampAiWidth, DEFAULT_AI_WIDTH } from "./aiPanelWidth";
+import { useEffect, useState } from "react";
+import {
+  aiWidthRange,
+  clampAiWidth,
+  DEFAULT_AI_WIDTH,
+  MAX_AI_WIDTH,
+  MIN_AI_WIDTH,
+} from "./aiPanelWidth";
 
 const widthKey = "omnimail.ai-panel-width";
 
@@ -8,45 +14,16 @@ function readWidth() {
     const saved = window.localStorage.getItem(widthKey);
     return saved === null
       ? DEFAULT_AI_WIDTH
-      : clampAiWidth(Number(saved), 280, 640);
+      : clampAiWidth(Number(saved), MIN_AI_WIDTH, MAX_AI_WIDTH);
   } catch {
     return DEFAULT_AI_WIDTH;
   }
 }
 
-export function useAiPanelResize(
-  stageRef: RefObject<HTMLDivElement | null>,
-  docked: boolean,
-  visible: boolean,
-  sidebarWidth?: number,
-) {
+export function useAiPanelResize(availableWidth: number) {
   const [preferred, setPreferred] = useState(readWidth);
-  const [range, setRange] = useState(() => aiWidthRange(640));
+  const range = aiWidthRange(availableWidth);
   const [isResizing, setIsResizing] = useState(false);
-
-  useEffect(() => {
-    const stage = stageRef.current;
-    if (!stage || !visible) return;
-    const recalc = () => {
-      const style = getComputedStyle(stage);
-      const px = (name: string) =>
-        Number.parseFloat(style.getPropertyValue(name));
-      const reserved = docked
-        ? (sidebarWidth ?? px("--mail-sidebar-width")) +
-          px("--mail-list-width") +
-          px("--ai-min-reader-width") +
-          3 * px("--workspace-column-gap")
-        : 16;
-      const next = aiWidthRange(stage.clientWidth - reserved);
-      setRange((prev) =>
-        prev.min === next.min && prev.max === next.max ? prev : next,
-      );
-    };
-    recalc();
-    const observer = new ResizeObserver(recalc);
-    observer.observe(stage);
-    return () => observer.disconnect();
-  }, [stageRef, docked, visible, sidebarWidth]);
 
   useEffect(() => {
     if (isResizing) return;

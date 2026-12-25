@@ -24,6 +24,13 @@ export function QueuedTurns({
       </div>
       {items.queue.map((item) => (
         <div className="row" key={item.id}>
+          {item.approvalMode && (
+            <span className="omni-queue-mode" data-mode={item.approvalMode}>
+              {t(
+                item.approvalMode === "auto" ? "omni.automatic" : "omni.manual",
+              )}
+            </span>
+          )}
           <span className="truncate" title={item.text}>
             {item.text}
           </span>

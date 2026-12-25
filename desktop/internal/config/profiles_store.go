@@ -97,7 +97,9 @@ func LoadProfileSettings(profileDir string) AppSettings {
 	path := filepath.Join(profileDir, "settings.json")
 	raw, err := os.ReadFile(path)
 	if err != nil {
-		_ = SaveProfileSettings(profileDir, def)
+		if os.IsNotExist(err) {
+			_ = SaveProfileSettings(profileDir, def)
+		}
 		return def
 	}
 	// 旧工作空间缺失的键继承默认值；JSON 中显式保存的 false 不会被覆盖。
@@ -106,6 +108,7 @@ func LoadProfileSettings(profileDir string) AppSettings {
 		return def
 	}
 	loaded.AiApiKeyMasked = ""
+	loaded.AiPersonalMemory, _ = normalizeAiMemory(loaded.AiPersonalMemory)
 	normalizeStoredOtpSettings(&loaded)
 	normalizeStoredTranslationSettings(&loaded)
 	normalizeStoredMcpSettings(&loaded)
@@ -128,6 +131,11 @@ func LoadProfileSettings(profileDir string) AppSettings {
 }
 
 func SaveProfileSettings(profileDir string, s AppSettings) error {
+	memory, err := normalizeAiMemory(s.AiPersonalMemory)
+	if err != nil {
+		return err
+	}
+	s.AiPersonalMemory = memory
 	s.AiApiKeyMasked = ""
 	s.OtpCloudflareTokenMasked = ""
 	if err := os.MkdirAll(profileDir, 0o700); err != nil {

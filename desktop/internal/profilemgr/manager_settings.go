@@ -79,7 +79,7 @@ func (m *Manager) UpdateSessionSettings(sess *Session, patch config.AppSettingsP
 	m.mu.Lock()
 	if m.active != sess || sess == nil {
 		m.mu.Unlock()
-		return config.AppSettings{}, apperr.New(apperr.CodeInvalidInput, "活动空间已切换，请重新打开设置")
+		return config.AppSettings{}, apperr.New(apperr.CodeInvalidInput, "当前工作空间已切换，请重新打开设置")
 	}
 	cur := config.LoadProfileSettings(sess.ProfileDir)
 	next := config.ApplySettingsPatch(cur, patch)

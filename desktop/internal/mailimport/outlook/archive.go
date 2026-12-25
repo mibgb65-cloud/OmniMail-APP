@@ -118,7 +118,7 @@ func (a *archive) walk(folder pst.Folder, path string, depth int) error {
 		return nil
 	}
 	if a.seen[folder.Identifier] || depth > 64 || len(path) > 4096 {
-		return a.visit(Item{Path: path, Err: errors.New("PST 目录循环或路径过长")})
+		return a.visit(Item{Path: path, Err: errors.New("PST 文件夹层级异常或路径过长")})
 	}
 	a.seen[folder.Identifier] = true
 	if err := a.visit(Item{Path: path, Folder: true}); err != nil {
@@ -131,7 +131,7 @@ func (a *archive) walk(folder pst.Folder, path string, depth int) error {
 	}
 	children, err := subfolders(folder)
 	if err != nil {
-		return a.visit(Item{Path: path, Err: errors.New("无法读取 PST 子目录")})
+		return a.visit(Item{Path: path, Err: errors.New("无法读取 PST 子文件夹")})
 	}
 	names := map[string]bool{}
 	for _, child := range children {
@@ -165,7 +165,7 @@ func segment(name string, id pst.Identifier) string {
 		return r
 	}, strings.TrimSpace(name))
 	if name == "" || name == "." || name == ".." {
-		return fmt.Sprintf("文件夹 %x", id)
+		return fmt.Sprintf("未命名文件夹 %x", id)
 	}
 	if runes := []rune(name); len(runes) > 100 {
 		return string(runes[:86]) + fmt.Sprintf(" (%x)", id)

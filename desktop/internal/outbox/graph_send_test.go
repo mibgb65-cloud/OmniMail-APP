@@ -54,7 +54,7 @@ func TestGraphAmbiguousDeliveryIsNotAutoRetried(t *testing.T) {
 	if apperr.CodeOf(err) != apperr.CodeDeliveryUnconfirmed || !isPermanentSendError(err) {
 		t.Fatal("Graph 受理状态未知时不能自动重投")
 	}
-	if _, err := graphBccHeader(make([]byte, maxGraphRequestBytes), nil); apperr.CodeOf(err) != apperr.CodeInvalidInput {
+	if _, err := graphBccHeader(maxGraphRequestBytes, nil); apperr.CodeOf(err) != apperr.CodeInvalidInput {
 		t.Fatal("编码后超过上限的邮件应拒绝")
 	}
 }

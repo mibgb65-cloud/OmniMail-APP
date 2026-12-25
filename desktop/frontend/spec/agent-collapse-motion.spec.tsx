@@ -100,7 +100,7 @@ it("思考摘要默认折叠，操作记录支持独立展开且合并重复轨�
   )!;
   expect(traceHead.getAttribute("aria-expanded")).toBe("false");
   expect(traceHead.getAttribute("aria-controls")).toBe(traceShell.id);
-  expect(traceShell.textContent).toContain("读取邮件会话");
+  expect(traceShell.textContent).toContain("读取邮件对话");
   await act(async () => traceHead.click());
   expect(traceShell.getAttribute("data-open")).toBe("true");
   expect(traceChevron.getAttribute("data-open")).toBe("true");

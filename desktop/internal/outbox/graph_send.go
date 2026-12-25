@@ -29,14 +29,14 @@ func ProbeGraphAPI(ctx context.Context, token string) error {
 	req.Header.Set("Authorization", "Bearer "+token)
 	resp, err := client.Do(req)
 	if apperr.CodeOf(err) == apperr.CodeProxyUnreachable {
-		return apperr.New(apperr.CodeProxyUnreachable, "代理无法连接 Microsoft Graph")
+		return apperr.New(apperr.CodeProxyUnreachable, "代理无法连接微软发件服务")
 	}
 	if err != nil {
-		return apperr.New(apperr.CodeConnFailed, "无法连接 Microsoft Graph")
+		return apperr.New(apperr.CodeConnFailed, "无法连接微软发件服务")
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
-		return apperr.New(apperr.CodeConnFailed, "Microsoft Graph 未通过连通性校验")
+		return apperr.New(apperr.CodeConnFailed, "微软发件服务未通过连通性校验")
 	}
 	return nil
 }
@@ -62,13 +62,13 @@ func (s *Scheduler) deliverGraph(ctx context.Context, sess *profilemgr.Session, 
 }
 
 // Graph 没有 SMTP 信封。只在 HTTPS 投递时加 Bcc，不改本地归档或 SMTP 使用的 MIME。
-func graphBccHeader(raw []byte, bcc []mailproto.EmailAddress) (string, error) {
+func graphBccHeader(size int64, bcc []mailproto.EmailAddress) (string, error) {
 	header, err := httpsBccHeader(bcc)
 	if err != nil {
 		return "", err
 	}
-	if base64.StdEncoding.EncodedLen(len(header)+len(raw)) > maxGraphRequestBytes {
-		return "", apperr.New(apperr.CodeInvalidInput, "邮件超过 Outlook Graph 发送大小上限，请减少附件或改用下载链接")
+	if size > maxGraphRequestBytes || base64.StdEncoding.EncodedLen(len(header)+int(size)) > maxGraphRequestBytes {
+		return "", apperr.New(apperr.CodeInvalidInput, "邮件超过微软发件大小上限，请减少附件或改用下载链接")
 	}
 	return header, nil
 }
@@ -95,7 +95,7 @@ func httpsBccHeader(bcc []mailproto.EmailAddress) (string, error) {
 }
 
 func submitGraphMail(ctx context.Context, client *http.Client, endpoint, token string, raw []byte, bcc []mailproto.EmailAddress) error {
-	header, err := graphBccHeader(raw, bcc)
+	header, err := graphBccHeader(int64(len(raw)), bcc)
 	if err != nil {
 		return err
 	}
@@ -112,9 +112,9 @@ func submitGraphMail(ctx context.Context, client *http.Client, endpoint, token s
 	if err != nil {
 		if !payload.started.Load() {
 			if apperr.CodeOf(err) == apperr.CodeProxyUnreachable {
-				return apperr.New(apperr.CodeProxyUnreachable, "代理无法连接 Microsoft Graph")
+				return apperr.New(apperr.CodeProxyUnreachable, "代理无法连接微软发件服务")
 			}
-			return apperr.New(apperr.CodeConnFailed, "无法连接 Microsoft Graph，将按发件箱策略重试")
+			return apperr.New(apperr.CodeConnFailed, "无法连接微软发件服务，系统将自动重试")
 		}
 		return graphDeliveryUnconfirmed()
 	}
@@ -123,11 +123,11 @@ func submitGraphMail(ctx context.Context, client *http.Client, endpoint, token s
 	case http.StatusAccepted:
 		return nil
 	case http.StatusUnauthorized, http.StatusForbidden:
-		return apperr.New(apperr.CodeAuthExpired, "Outlook Graph 未授予发件权限，请重新授权并允许应用代你发送邮件")
+		return apperr.New(apperr.CodeAuthExpired, "Outlook 未授予发件权限，请重新授权并允许发送邮件")
 	case http.StatusTooManyRequests:
-		return apperr.New(apperr.CodeConnFailed, "Outlook 发件暂时限流，将稍后重试")
+		return apperr.New(apperr.CodeConnFailed, "Outlook 发件暂时受限，将稍后重试")
 	case http.StatusBadRequest, http.StatusRequestEntityTooLarge:
-		return apperr.New(apperr.CodeInvalidInput, "Outlook Graph 拒绝了邮件格式或大小，请检查收件人和附件")
+		return apperr.New(apperr.CodeInvalidInput, "微软发件服务拒绝了此邮件，请检查收件人地址、邮件格式或附件大小")
 	default:
 		return graphDeliveryUnconfirmed()
 	}
@@ -135,5 +135,5 @@ func submitGraphMail(ctx context.Context, client *http.Client, endpoint, token s
 
 func graphDeliveryUnconfirmed() error {
 	// 请求超时或网关异常不等于未发送；不自动重试或换 SMTP，避免重复投递。
-	return apperr.New(apperr.CodeDeliveryUnconfirmed, "无法确认 Outlook 是否已受理邮件。请先查看 Outlook「已发送」，再决定是否重试。")
+	return apperr.New(apperr.CodeDeliveryUnconfirmed, "无法确认 Outlook 是否已接收邮件，请先查看 Outlook“已发送”，再决定是否重试")
 }

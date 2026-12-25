@@ -11,7 +11,6 @@ import (
 	"golang.org/x/oauth2"
 
 	"omnimail/internal/apperr"
-	"omnimail/internal/security"
 	"omnimail/internal/sysproxy"
 )
 
@@ -113,20 +112,20 @@ func (m *Manager) StartFlowWithOptions(
 			return
 		}
 		if !handled.CompareAndSwap(false, true) {
-			writeCallbackPage(w, http.StatusOK, true, "该授权回调正在处理中，请直接回到 OmniMail 客户端查看结果。")
+			writeCallbackPage(w, http.StatusOK, true, "正在处理授权结果，请直接返回 OmniMail 查看。")
 			return
 		}
 		defer m.scheduleGracefulStop(flowID)
 
 		q := r.URL.Query()
 		if !constantTimeStateMatch(q.Get("state"), state) {
-			writeCallbackPage(w, http.StatusBadRequest, false, "安全校验参数 state 不匹配，已中止本次授权。")
-			go onComplete(CompletedOAuth{FlowID: flowID, Provider: provider}, apperr.New(apperr.CodeAuthExpired, "OAuth state 校验不匹配"))
+			writeCallbackPage(w, http.StatusBadRequest, false, "安全校验未通过，已中止本次授权。")
+			go onComplete(CompletedOAuth{FlowID: flowID, Provider: provider}, apperr.New(apperr.CodeAuthExpired, "安全校验未通过"))
 			return
 		}
 		if errParam := q.Get("error"); errParam != "" {
-			writeCallbackPage(w, http.StatusOK, false, "您已取消或未完成浏览器授权，请返回 OmniMail 重试。")
-			go onComplete(CompletedOAuth{FlowID: flowID, Provider: provider}, apperr.New(apperr.CodeAuthExpired, "浏览器授权未完成: "+errParam))
+			writeCallbackPage(w, http.StatusOK, false, "你已取消或未完成浏览器授权，请返回 OmniMail 重试。")
+			go onComplete(CompletedOAuth{FlowID: flowID, Provider: provider}, apperr.New(apperr.CodeAuthExpired, "浏览器授权未完成"))
 			return
 		}
 		if provider == "gmail" {
@@ -140,8 +139,8 @@ func (m *Manager) StartFlowWithOptions(
 
 		code := strings.TrimSpace(q.Get("code"))
 		if code == "" {
-			writeCallbackPage(w, http.StatusBadRequest, false, "回调缺少授权码（code），请返回 OmniMail 重新发起登录。")
-			go onComplete(CompletedOAuth{FlowID: flowID, Provider: provider}, apperr.New(apperr.CodeAuthExpired, "授权回调缺少 code 参数"))
+			writeCallbackPage(w, http.StatusBadRequest, false, "未收到授权凭据，请返回 OmniMail 重新发起登录。")
+			go onComplete(CompletedOAuth{FlowID: flowID, Provider: provider}, apperr.New(apperr.CodeAuthExpired, "未收到授权凭据"))
 			return
 		}
 		if onProgress != nil {
@@ -161,7 +160,7 @@ func (m *Manager) StartFlowWithOptions(
 			if apperr.CodeOf(exErr) == apperr.CodeProxyUnreachable {
 				code = apperr.CodeProxyUnreachable
 			}
-			go onComplete(CompletedOAuth{FlowID: flowID, Provider: provider}, apperr.New(code, "换取访问令牌失败: "+security.RedactSensitive(exErr.Error())))
+			go onComplete(CompletedOAuth{FlowID: flowID, Provider: provider}, apperr.New(code, "换取访问令牌失败，请检查网络连接或系统代理后重试"))
 			return
 		}
 		if scopeErr := validateExchangedToken(provider, tok, q.Get("scope")); scopeErr != "" {
@@ -180,7 +179,7 @@ func (m *Manager) StartFlowWithOptions(
 			}
 		}
 		grantedScope, _ := tok.Extra("scope").(string)
-		writeCallbackPage(w, http.StatusOK, true, "授权凭证已接收，正在连接邮箱服务器验证，您可以关闭此页面并回到 OmniMail。")
+		writeCallbackPage(w, http.StatusOK, true, "授权凭据已接收，正在验证邮箱连接，你可以关闭此页面并返回 OmniMail。")
 		go onComplete(CompletedOAuth{
 			FlowID: flowID, Provider: provider, Email: email, DisplayName: disp, TenantID: tenantID,
 			Token: StoredToken{

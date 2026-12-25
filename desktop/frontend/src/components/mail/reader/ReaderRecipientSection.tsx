@@ -57,6 +57,7 @@ export function ReaderRecipientSummaryRow({
   return (
     <div className="reader-recipient-summary-row">
       <span
+        title={summaryLine}
         className={`truncate reader-recipient-summary-text${canExpand && showToggle ? " is-interactive" : ""}`}
         onClick={canExpand && showToggle ? handleToggle : undefined}
       >

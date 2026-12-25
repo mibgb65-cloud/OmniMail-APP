@@ -5,8 +5,16 @@ html[data-window="agent-companion"] :is(body, #root) {
   min-height: 0;
 }
 .companion-desktop {
+  /* 宿主只留 8px 透明外缘，限制投影扩散范围。 */
+  --companion-shadow:
+    0 2px 5px color-mix(in srgb, var(--text-ink) 16%, transparent),
+    inset 0 0 0 1px var(--border-popover);
   width: 64px;
   padding: 8px;
+}
+[data-theme="dark"] .companion-desktop {
+  --companion-shadow:
+    0 2px 5px var(--backdrop-scrim), inset 0 0 0 1px var(--border-popover);
 }
 .companion-desktop[data-expanded="true"] {
   width: 396px;
@@ -18,9 +26,9 @@ html[data-window="agent-companion"] :is(body, #root) {
   width: 48px;
   height: 48px;
   border-radius: 50%;
-  border: 1px solid var(--border-popover);
+  border: 0;
   background: var(--bg-popover);
-  box-shadow: 0 2px 7px rgb(0 0 0 / 14%);
+  box-shadow: var(--companion-shadow);
   cursor: grab;
   touch-action: none;
 }
@@ -31,7 +39,7 @@ html[data-window="agent-companion"] :is(body, #root) {
   background: var(--bg-popover-hover);
 }
 .companion-icon:focus-visible {
-  outline: 2px solid var(--brand-accent);
+  outline: 2px solid var(--focus-stroke);
   outline-offset: 1px;
 }
 .companion-indicator {
@@ -42,26 +50,14 @@ html[data-window="agent-companion"] :is(body, #root) {
   height: 12px;
   border-radius: 50%;
   border: 2px solid var(--bg-popover);
-  background: var(--brand-accent);
-}
-.companion-icon[data-state="completed"] .companion-indicator {
-  background: var(--status-success);
-}
-.companion-icon[data-state="failed"] .companion-indicator {
-  background: var(--status-danger);
-}
-.companion-icon[data-state="waiting"] .companion-indicator {
-  background: var(--status-warning);
-}
-.companion-icon[data-state="interrupted"] .companion-indicator {
-  background: var(--text-muted);
+  background: var(--companion-status);
 }
 .companion-desktop .agent-companion[data-expanded="true"] {
   position: relative;
   inset: auto;
   width: 100%;
   max-height: 504px;
-  box-shadow: 0 2px 8px rgb(0 0 0 / 14%);
+  box-shadow: var(--companion-shadow);
   animation: none;
 }
 .companion-desktop .companion-head,

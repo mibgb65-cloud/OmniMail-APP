@@ -26,15 +26,19 @@ type WorkerSnapshot struct {
 }
 
 type workerStateTracker struct {
-	mu      sync.Mutex
-	pending triggerMode
-	source  string
-	snap    WorkerSnapshot
+	mu          sync.Mutex
+	pending     triggerMode
+	source      string
+	inboxSource string
+	snap        WorkerSnapshot
 }
 
 func (t *workerStateTracker) requestTrigger(mode triggerMode, source string) bool {
 	t.mu.Lock()
 	defer t.mu.Unlock()
+	if mode == triggerModeInboxOnly {
+		t.inboxSource = source
+	}
 	if mode > t.pending {
 		t.pending = mode
 		t.source = source
@@ -52,11 +56,25 @@ func (t *workerStateTracker) consumeTrigger() (triggerMode, string) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	mode, src := t.pending, t.source
-	if mode == triggerModeNone {
-		mode, src = triggerModeFull, "poll"
-	}
-	t.pending, t.source = triggerModeNone, ""
+	t.pending, t.source, t.inboxSource = triggerModeNone, "", ""
 	return mode, src
+}
+
+func (t *workerStateTracker) hasInboxTrigger() bool {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	return t.inboxSource != ""
+}
+
+func (t *workerStateTracker) consumeInboxTrigger() (string, bool) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	source := t.inboxSource
+	t.inboxSource = ""
+	if t.pending == triggerModeInboxOnly {
+		t.pending, t.source = triggerModeNone, ""
+	}
+	return source, t.pending != triggerModeNone
 }
 
 func (t *workerStateTracker) beginCycle(accountID, source string, now time.Time) int64 {

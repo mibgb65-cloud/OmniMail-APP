@@ -96,7 +96,7 @@ func TestWindowsToastSettingsProvideActionableFeedback(t *testing.T) {
 	if windowsToastSettingError(0) != nil {
 		t.Fatal("允许通知的设置不能产生错误")
 	}
-	cases := map[int32]string{1: "设置 → 系统 → 通知", 2: "设置 → 系统 → 通知", 3: "设备管理策略", 4: "注册清单", -1: "未接受"}
+	cases := map[int32]string{1: "设置 → 系统 → 通知", 2: "设置 → 系统 → 通知", 3: "设备管理策略", 4: "应用通知配置异常", -1: "未能显示该通知"}
 	for code, want := range cases {
 		if got := windowsToastSettingError(code); !strings.Contains(got.Error(), want) {
 			t.Errorf("退出码 %d 未返回预期提示：%v", code, got)

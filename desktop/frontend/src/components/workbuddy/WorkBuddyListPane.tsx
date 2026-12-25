@@ -14,6 +14,7 @@ import {
 import { Icon } from "../common/Icon";
 import { FadeScroll } from "../common/scroll-fade/FadeScroll";
 import { MailListSkeleton } from "../mail/MailListSkeleton";
+import { MailListResizeHandle } from "../mail/MailListResizeHandle";
 import { WorkBuddyListHeader } from "./WorkBuddyListHeader";
 import { WorkBuddyMailCard } from "./WorkBuddyMailCard";
 
@@ -79,7 +80,7 @@ export function WorkBuddyListPane(props: WorkBuddyListPaneProps) {
 
   return (
     <section
-      className="panel-card mail-list-pane wb-list-pane"
+      className="panel-card sheet-pane sheet-divider-end mail-list-pane wb-list-pane"
       aria-label={title}
     >
       <WorkBuddyListHeader
@@ -166,6 +167,7 @@ export function WorkBuddyListPane(props: WorkBuddyListPaneProps) {
           </>
         )}
       </FadeScroll>
+      <MailListResizeHandle />
     </section>
   );
 }

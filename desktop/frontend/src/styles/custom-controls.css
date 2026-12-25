@@ -5,10 +5,10 @@
   justify-content: space-between;
   gap: 8px;
   min-width: 128px;
-  height: 36px;
-  padding: 0 11px;
-  border-radius: var(--corner-10);
-  border: 1px solid var(--border-strong);
+  height: var(--ui-control-md);
+  padding: 0 10px;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--border-control);
   background: var(--bg-card);
   color: var(--text-ink);
   font-size: var(--ui-text-md);
@@ -32,13 +32,9 @@
 }
 
 .custom-select-trigger.mono,
-.custom-select-option.mono .select-opt-label {
+.custom-select-option.mono .select-opt-label,
+.custom-select-option.mono .select-opt-sub {
   font-family: var(--font-mono);
-}
-
-.custom-select-trigger:disabled {
-  opacity: 0.72;
-  background: var(--bg-surface);
 }
 
 .custom-select-trigger-label,
@@ -68,16 +64,6 @@
   font-family: var(--font-mono);
 }
 
-.custom-select-trigger:hover:not(:disabled),
-.custom-select-trigger:focus-visible {
-  border-color: var(--brand-accent);
-}
-
-.custom-select-trigger[data-open="true"] {
-  border-color: var(--brand-accent);
-  box-shadow: 0 0 0 3px var(--focus-ring);
-}
-
 .select-chevron {
   color: var(--text-muted);
   flex-shrink: 0;
@@ -85,69 +71,110 @@
 }
 
 .custom-select-trigger[data-open="true"] .select-chevron {
-  color: var(--brand-accent);
+  color: var(--text-secondary);
   transform: rotate(180deg);
 }
 
 .custom-select-menu {
   position: fixed;
   z-index: 120;
-  --scroll-padding: 5px;
-  --scroll-gap: 3px;
-  border-radius: var(--corner-11);
-  background: var(--bg-popover);
-  border: 1px solid var(--border-popover);
-  box-shadow: var(--shadow-popover);
-  max-height: 260px;
+  --scroll-padding: 6px;
+  --scroll-gap: 2px;
+  border-color: var(--border-hairline);
+}
+
+.custom-select-menu::after {
+  height: 8px;
+}
+
+.custom-select-menu .fade-scroll-track {
+  right: 0;
+}
+
+.custom-select-menu:has(.custom-select-search) .fade-scroll-track {
+  top: calc(var(--scroll-padding) + 32px + var(--scroll-gap));
+}
+
+.custom-select-menu .fade-scroll-thumb {
+  width: 4px;
+  max-width: 5px;
+}
+
+.custom-select-options {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  gap: var(--scroll-gap);
 }
 
 .custom-select-option {
   width: 100%;
+  min-width: 0;
+  overflow: hidden;
   min-height: 34px;
-  padding: 5px 10px;
+  padding: 7px 10px;
   border-radius: var(--corner-8);
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  font-size: 12.5px;
+  font-size: var(--ui-text-md);
+  line-height: 1.4;
   color: var(--text-ink);
   text-align: left;
+  transition: background-color var(--dur-fast) var(--ease-standard);
 }
 
-.custom-select-options {
-  display: grid;
-  gap: 3px;
-}
-
-.custom-select-option:hover,
-.custom-select-option.focused {
-  background: var(--bg-popover-hover);
+.custom-select-option:is(:hover, .focused, :focus-visible) {
+  outline: none;
+  background-color: var(--bg-popover-hover);
 }
 
 .custom-select-option.selected {
-  background: var(--bg-selected);
-  color: var(--brand-accent);
-  font-weight: 600;
+  background-color: color-mix(
+    in srgb,
+    var(--list-selected-bg) 52%,
+    transparent
+  );
+}
+
+.custom-select-option.selected:is(:hover, .focused, :focus-visible) {
+  background-color: color-mix(in srgb, var(--bg-selected) 80%, transparent);
+}
+
+.custom-select-option.selected .select-opt-label {
+  font-weight: 550;
+}
+
+.select-opt-copy,
+.select-opt-label,
+.select-opt-sub {
+  display: block;
+  min-width: 0;
 }
 
 .select-opt-sub,
 .select-opt-hint {
-  font-size: 10.5px;
   color: var(--text-muted);
 }
 
 .select-opt-sub {
-  display: block;
-  font-family: var(--font-mono);
+  margin-top: 2px;
+  font-family: var(--font-sans);
+  font-size: 11.5px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.select-opt-meta {
+  gap: 6px;
+  flex-shrink: 0;
+  max-width: 45%;
+  color: var(--brand-accent);
 }
 
 .select-opt-hint {
-  flex-shrink: 0;
-}
-
-.custom-select-option.selected .select-opt-hint {
-  color: var(--brand-accent);
+  font-size: var(--ui-text-xs);
 }
 
 .custom-select-menu .fade-scroll-viewport {
@@ -167,5 +194,5 @@
   cursor: not-allowed;
 }
 .checkbox-row[data-disabled="true"] > span {
-  opacity: 0.56;
+  color: var(--text-muted);
 }

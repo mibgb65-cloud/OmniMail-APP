@@ -1,34 +1,44 @@
 import { useId, useState, type ReactNode } from "react";
 import { Button } from "../ui/button";
-import { Icon, type IconName } from "../common/Icon";
+import { Icon } from "../common/Icon";
+
+export function SettingsSection({
+  title,
+  children,
+}: {
+  title: string;
+  children: ReactNode;
+}) {
+  const id = useId();
+  return (
+    <section className="settings-card" aria-labelledby={id}>
+      <h3 id={id} className="settings-section-title">
+        {title}
+      </h3>
+      {children}
+    </section>
+  );
+}
 
 interface SettingsGroupProps {
   title: string;
-  icon?: IconName;
   summary?: ReactNode;
   children: ReactNode;
   defaultOpen?: boolean;
-  open?: boolean;
-  onOpenChange?: (value: boolean) => void;
 }
 
 export function SettingsGroup({
   title,
-  icon,
   summary,
   children,
   defaultOpen = false,
-  open: controlled,
-  onOpenChange,
 }: SettingsGroupProps) {
   const bodyId = useId();
-  const [expanded, setExpanded] = useState(defaultOpen);
-  const open = controlled ?? expanded;
+  const [open, setOpen] = useState(defaultOpen);
   const [visited, setVisited] = useState(open);
   const toggle = () => {
     setVisited(true);
-    if (controlled === undefined) setExpanded(!open);
-    onOpenChange?.(!open);
+    setOpen(!open);
   };
   return (
     <section className="settings-group">
@@ -40,7 +50,6 @@ export function SettingsGroup({
         aria-label={title}
         onClick={toggle}
       >
-        {icon && <Icon name={icon} size={16} />}
         <span className="settings-group-title">{title}</span>
         {!open && summary && (
           <span className="settings-group-summary truncate">{summary}</span>

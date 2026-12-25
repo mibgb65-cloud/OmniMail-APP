@@ -8,24 +8,26 @@ import (
 	"net"
 	"strings"
 	"time"
-	"unicode/utf8"
 
 	"github.com/emersion/go-imap/v2"
 	"github.com/emersion/go-imap/v2/imapclient"
 
 	"omnimail/internal/accounts"
 	"omnimail/internal/mailproto"
-	"omnimail/internal/security"
 )
 
 type imapReconnectFunc func() (*imapclient.Client, error)
 
 type syncMailboxOptions struct {
+	download            *imapDownload
+	batch               *downloadBatch
 	Ctx                 context.Context
 	ProfileDir          string
 	Reconnect           imapReconnectFunc
 	Changes             *syncMessageChanges
 	ExpectedUIDValidity *uint32
+	mailboxID           string
+	sizes               map[imap.UID]int64
 	OnMissingUID        func(imap.UID)
 	OnIsolatedBody      func(imap.UID)
 	singleBodyTimeout   time.Duration
@@ -46,16 +48,8 @@ func isConnectionLevelError(err error) bool {
 	}
 	low := strings.ToLower(err.Error())
 	for _, needle := range []string{
-		"imapclient: connection closed",
-		"connection closed",
-		"use of closed network connection",
-		"broken pipe",
-		"connection reset",
-		"wsarecv",
-		"wsasend",
-		"unexpected eof",
-		"i/o timeout",
-		"client is closed",
+		"imapclient: connection closed", "connection closed", "use of closed network connection",
+		"broken pipe", "connection reset", "wsarecv", "wsasend", "unexpected eof", "i/o timeout", "client is closed",
 	} {
 		if strings.Contains(low, needle) {
 			return true
@@ -76,15 +70,10 @@ func closeIMAPQuietly(cli *imapclient.Client, broken bool) {
 	_ = cli.Close()
 }
 
-func reconnectAndSelectMailbox(
-	ctx context.Context,
-	cur *imapclient.Client,
-	reconnect imapReconnectFunc,
-	remoteName string,
-) (*imapclient.Client, *imap.SelectData, error) {
+func reconnectAndSelectMailbox(ctx context.Context, cur *imapclient.Client, reconnect imapReconnectFunc, remoteName string) (*imapclient.Client, *imap.SelectData, error) {
 	closeIMAPQuietly(cur, true)
 	if reconnect == nil {
-		return nil, nil, errors.New("未配置 IMAP 重连回调")
+		return nil, nil, errors.New("未配置自动重连")
 	}
 	nextCli, err := dialIMAPIfActive(ctx, reconnect)
 	if err != nil {
@@ -104,16 +93,11 @@ func formatSanitizedFolderError(remoteName string, err error) string {
 	if err == nil {
 		return ""
 	}
-	detail := strings.TrimSpace(security.RedactSensitive(err.Error()))
-	detail = strings.Join(strings.Fields(detail), " ")
-	if utf8.RuneCountInString(detail) > 160 {
-		runes := []rune(detail)
-		detail = string(runes[:160]) + "…"
-	}
+	detail := friendlySyncReason(err)
 	if remoteName == "" {
 		return detail
 	}
-	return fmt.Sprintf("%s 同步失败: %s", remoteName, detail)
+	return fmt.Sprintf("%s 同步失败：%s", remoteName, detail)
 }
 
 func summarizeFolderErrors(errs []string) string {
@@ -123,17 +107,10 @@ func summarizeFolderErrors(errs []string) string {
 	if len(errs) == 1 {
 		return errs[0]
 	}
-	return fmt.Sprintf("%s（共 %d 个文件夹受阻）", errs[0], len(errs))
+	return fmt.Sprintf("%s（共 %d 个文件夹同步失败）", errs[0], len(errs))
 }
 
-func (w *SyncWorker) syncBoxesWithReconnect(
-	cycleCtx context.Context,
-	workConn *imapclient.Client,
-	accDTO accounts.EmailAccountDTO,
-	boxes []mailproto.DiscoveredMailbox,
-	reconnect imapReconnectFunc,
-	changes *syncMessageChanges,
-) ([]string, bool, bool, []string, *imapclient.Client) {
+func (w *SyncWorker) syncBoxesWithReconnect(cycleCtx context.Context, workConn *imapclient.Client, accDTO accounts.EmailAccountDTO, boxes []mailproto.DiscoveredMailbox, reconnect imapReconnectFunc, changes *syncMessageChanges) ([]string, bool, bool, []string, *imapclient.Client) {
 	var allAdded, folderErrors []string
 	var syncedBox, failedBox, syncingOtherFolders bool
 	opts := syncMailboxOptions{Ctx: cycleCtx, ProfileDir: w.sess.ProfileDir, Reconnect: reconnect, Changes: changes, singleBodyTimeout: w.singleBodyTimeout}

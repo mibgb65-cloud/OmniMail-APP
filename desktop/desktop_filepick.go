@@ -21,7 +21,7 @@ func (s *DesktopService) PickLocalImages(title string, multi bool) ([]PickedFile
 		SetTitle(title).
 		CanChooseFiles(true).
 		CanChooseDirectories(false).
-		AddFilter("图片文件 (*.png;*.jpg;*.jpeg;*.gif;*.webp)", "*.png;*.jpg;*.jpeg;*.gif;*.webp;*.bmp")
+		AddFilter("图片文件（*.png;*.jpg;*.jpeg;*.gif;*.webp;*.bmp）", "*.png;*.jpg;*.jpeg;*.gif;*.webp;*.bmp")
 	if win != nil {
 		dlg.AttachToWindow(win)
 	}

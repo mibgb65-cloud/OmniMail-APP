@@ -1,0 +1,64 @@
+.ai-memory-editor .textarea {
+  padding: 12px 14px;
+  line-height: 1.7;
+}
+.ai-memory-actions {
+  flex-wrap: wrap;
+}
+.ai-memory-actions .settings-actions {
+  margin-inline-start: auto;
+}
+.ai-sharing-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  padding-block: 4px;
+}
+.ai-sharing-fields .settings-field-title {
+  margin-bottom: 6px;
+}
+.ai-sharing-fields .checkbox-row {
+  display: flex;
+  width: fit-content;
+  min-height: 32px;
+  font-size: var(--ui-text-md);
+  gap: 10px;
+}
+.ai-settings .agent-cred-radio-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.ai-settings :is(.agent-cred-radio-card, .agent-engine-setting-row) {
+  min-width: 0;
+  background: var(--bg-surface);
+  border: 0;
+}
+.ai-settings .agent-engine-setting-row[data-active="true"],
+.ai-settings .agent-cred-radio-card[aria-checked="true"] {
+  background: var(--list-selected-bg);
+}
+.ai-settings .agent-active-pill {
+  background: var(--bg-card);
+  color: var(--brand-accent);
+}
+.ai-settings .agent-engine-setting-row:not([data-active="true"]) {
+  background: transparent;
+}
+.ai-settings .agent-engine-setting-row + .agent-engine-setting-row {
+  border-top: 1px solid var(--border-hairline);
+}
+.ai-settings .agent-kb-settings-box .row-between {
+  flex-wrap: wrap;
+}
+.ai-settings .otp-engine-block .otp-engine-note {
+  line-height: 1.65;
+}
+@container settings (max-width: 580px) {
+  .ai-settings .agent-cred-radio-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@container settings (max-width: 390px) {
+  .ai-sharing-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

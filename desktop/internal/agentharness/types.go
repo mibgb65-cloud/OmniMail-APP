@@ -21,6 +21,10 @@ type EngineModelOptionDTO struct {
 }
 
 type EngineStatusDTO struct {
+	Builtin         bool                   `json:"builtin,omitempty"`
+	Ready           bool                   `json:"ready,omitempty"`
+	ToolMode        string                 `json:"toolMode,omitempty"`
+	Preferred       bool                   `json:"preferred,omitempty"`
 	ID              string                 `json:"id"`            // "codex" | "codebuddy" | "claude" | "agy"
 	Name            string                 `json:"name"`          // "OpenAI Codex CLI" | ...
 	ProtocolLabel   string                 `json:"protocolLabel"` // "codex app-server" | "stream-json" | "agy acp"
@@ -44,6 +48,7 @@ type LoginHandle interface {
 }
 
 type ToolTraceItem struct {
+	CallID     string `json:"callId,omitempty"`
 	ToolName   string `json:"toolName"`
 	Summary    string `json:"summary"`
 	Status     string `json:"status"`

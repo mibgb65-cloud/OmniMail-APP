@@ -39,7 +39,7 @@ func (m *Manager) toolSearchMessages(gctx *GuardContext, raw json.RawMessage) (t
 	var accIDs []string
 	if accID := firstNonEmpty(in.AccountID, in.AccountIDSnake); accID != "" {
 		if _, ok := allowedMap[accID]; !ok {
-			return toolOutcome{Summary: "越权检索未授权邮箱"}, apperr.New(apperr.CodeMcpForbidden, "该邮箱不在密钥允许范围内")
+			return toolOutcome{Summary: "检索了未授权的邮箱"}, apperr.New(apperr.CodeMcpForbidden, "该邮箱不在密钥允许范围内")
 		}
 		accIDs = []string{accID}
 	} else {
@@ -54,13 +54,19 @@ func (m *Manager) toolSearchMessages(gctx *GuardContext, raw json.RawMessage) (t
 	folder := strings.ToLower(strings.TrimSpace(in.Folder))
 	kw := firstNonEmpty(in.Query, in.Keyword)
 	parsedFolder := search.ParseKeywordOperators(kw).Folder
-	if !internalAgentRead(gctx) && (folder == "spam" || folder == "trash" || parsedFolder == "spam" || parsedFolder == "trash") {
-		return toolOutcome{Summary: "尝试检索垃圾箱/回收站被拦截"}, apperr.New(apperr.CodeMcpSensitiveBlocked, "禁止检索垃圾邮件箱与回收站")
+	if !allowAllMailFolders(gctx) && (folder == "spam" || folder == "trash" || parsedFolder == "spam" || parsedFolder == "trash") {
+		return toolOutcome{Summary: "尝试检索垃圾邮件箱或回收站被拦截"}, apperr.New(apperr.CodeMcpSensitiveBlocked, "禁止检索垃圾邮件箱与回收站")
 	}
 	canReadBody := clientHasScope(gctx.Client, ScopeReadBody)
-	page, err := search.ListMessages(gctx.Session.DB, search.MailSearchQuery{
-		Keyword: kw, AccountIDs: accIDs, Folder: folder, Cursor: in.Cursor, Limit: limit, MetadataOnly: !canReadBody, IncludeAllFolders: internalAgentRead(gctx),
-	}, true)
+	q := search.MailSearchQuery{
+		Keyword: kw, AccountIDs: accIDs, Folder: folder, Cursor: in.Cursor, Limit: limit, MetadataOnly: !canReadBody, IncludeAllFolders: allowAllMailFolders(gctx),
+	}
+	var page search.MessageListPage
+	if internalAgentRead(gctx) && gctx.InternalLease.EngineName == "omni" {
+		page, err = search.ListLocalMailbox(gctx.context(), gctx.Session.DB, q)
+	} else {
+		page, err = search.ListMessages(gctx.Session.DB, q, true)
+	}
 	if err != nil {
 		return toolOutcome{}, err
 	}
@@ -95,7 +101,7 @@ func (m *Manager) toolSearchMessages(gctx *GuardContext, raw json.RawMessage) (t
 	}
 	summary := fmt.Sprintf("检索邮件 · 返回 %d 封", len(items))
 	if redactedCnt > 0 {
-		summary += fmt.Sprintf("（%d 封摘要已脱敏）", redactedCnt)
+		summary += fmt.Sprintf("（%d 封摘要已隐藏验证码）", redactedCnt)
 	}
 	total := len(items)
 	if internalAgentRead(gctx) {

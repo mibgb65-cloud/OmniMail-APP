@@ -64,12 +64,23 @@ export function AgentSkillBar({
     };
   }, [open, promptInput]);
   const localizedMeta = (skill: AgentSkillMeta) => {
+    if (agentStore?.activeEngine === "omni") {
+      const key =
+        skill.id === "reply-with-library"
+          ? "library"
+          : skill.id === "batch-draft"
+            ? "batch"
+            : skill.id === "triage"
+              ? "triage"
+              : "schedule";
+      return { title: t(`omni.${key}`), desc: t(`omni.${key}Prompt`) };
+    }
     if (skill.id === "triage")
       return {
         title: t("agentCopilot.skillTriageTitle"),
         desc: t("agentCopilot.skillTriageDesc"),
       };
-    if (skill.id === "reply-with-kb")
+    if (skill.id === "reply-with-library")
       return {
         title: t("agentCopilot.skillReplyKbTitle"),
         desc: t("agentCopilot.skillReplyKbDesc"),
@@ -87,7 +98,9 @@ export function AgentSkillBar({
     return { title: skill.title, desc: skill.description };
   };
 
-  const filter = (manual ? query : trimmed.slice(1)).toLowerCase();
+  const filter = (manual ? query : trimmed.slice(1))
+    .toLowerCase()
+    .replace(/^\/?reply-with-kb$/, "reply-with-library");
   const native = agentStore.activeEngine === "codex" && isWailsDesktop();
   const list = (skills.length ? skills : DEFAULT_AGENT_SKILLS).filter((skill) =>
     [skill.slash, localizedMeta(skill).title].some((q) =>

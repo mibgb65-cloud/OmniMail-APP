@@ -35,7 +35,7 @@ func showSystemToast(ctx context.Context, msg toastMessage) error {
 		return err
 	}
 	if err := registerToastOnce(); err != nil {
-		return errors.New("无法在 Windows 注册 OmniMail 通知或点击协议，请检查当前用户的系统权限")
+		return errors.New("无法在 Windows 注册 OmniMail 通知，请检查当前用户的系统权限")
 	}
 	iconPath := currentWindowsToastIconPath()
 	payload, err := windowsToastXML(msg, iconPath)
@@ -114,13 +114,13 @@ func windowsToastSettingError(setting int32) error {
 	case 0:
 		return nil
 	case 1, 2:
-		return errors.New("Windows 通知已禁用，请在「设置 → 系统 → 通知」中开启通知及 OmniMail 的通知权限")
+		return errors.New("Windows 通知已禁用，请在“设置 → 系统 → 通知”中开启通知及 OmniMail 的通知权限")
 	case 3:
 		return errors.New("Windows 通知被设备管理策略禁用，请联系管理员")
 	case 4:
-		return errors.New("Windows 通知被应用注册清单禁用，请重新安装 OmniMail 后重试")
+		return errors.New("Windows 应用通知配置异常，已被系统禁用，请重新安装 OmniMail 后重试")
 	default:
-		return errors.New("Windows 未接受这条通知，请检查「设置 → 系统 → 通知」后重试")
+		return errors.New("Windows 未能显示该通知，请检查“设置 → 系统 → 通知”后重试")
 	}
 }
 

@@ -11,20 +11,25 @@ import (
 
 // Task 保存在单个工作空间内。日历日期和时刻按本机时区解释。
 type Task struct {
-	ProposedBy string `json:"proposedBy"`
-	ID         string `json:"id"`
-	Revision   int    `json:"revision"`
-	Name       string `json:"name"`
-	Prompt     string `json:"prompt"`
-	Enabled    bool   `json:"enabled"`
-	Cadence    string `json:"cadence"`
-	LocalTime  string `json:"localTime"`
-	LocalDate  string `json:"localDate"`
-	Weekday    int    `json:"weekday"`
-	AccountID  string `json:"accountId"`
-	Sender     string `json:"sender"`
-	Subject    string `json:"subject"`
-	NextAt     int64  `json:"nextAt"`
+	Edit         *EditTarget `json:"edit,omitempty"`
+	Workflow     *Workflow   `json:"workflow,omitempty"`
+	Engine       string      `json:"engine,omitempty"`
+	ModelTarget  string      `json:"-"`
+	ScopeVersion uint64      `json:"-"`
+	ProposedBy   string      `json:"proposedBy"`
+	ID           string      `json:"id"`
+	Revision     int         `json:"revision"`
+	Name         string      `json:"name"`
+	Prompt       string      `json:"prompt"`
+	Enabled      bool        `json:"enabled"`
+	Cadence      string      `json:"cadence"`
+	LocalTime    string      `json:"localTime"`
+	LocalDate    string      `json:"localDate"`
+	Weekday      int         `json:"weekday"`
+	AccountID    string      `json:"accountId"`
+	Sender       string      `json:"sender"`
+	Subject      string      `json:"subject"`
+	NextAt       int64       `json:"nextAt"`
 }
 
 func invalid(msg string) error { return apperr.New(apperr.CodeInvalidInput, msg) }
@@ -33,15 +38,31 @@ func valid(s string, max int) bool {
 	return utf8.ValidString(s) && !strings.ContainsRune(s, 0) && utf8.RuneCountInString(s) <= max
 }
 
+func (t Task) UsesAgent() bool { return t.Workflow == nil || t.Workflow.has("agent") }
+
 func (t *Task) normalize(now time.Time) error {
+	if t.Engine != "" && t.Engine != "codex" && t.Engine != "omni" {
+		return invalid("请选择可用的智能体")
+	}
+	if t.Engine == "omni" && t.Enabled && t.UsesAgent() && t.ModelTarget == "" {
+		return invalid("请先设置 Omni AI 模型")
+	}
 	t.Name = strings.TrimSpace(t.Name)
 	t.Prompt = strings.TrimSpace(t.Prompt)
 	t.NextAt = 0
-	if !valid(t.Name, 80) || t.Name == "" || strings.ContainsAny(t.Name, "\n\r") || !valid(t.Prompt, 12000) || t.Prompt == "" {
+	if !valid(t.Name, 80) || t.Name == "" || strings.ContainsAny(t.Name, "\n\r") || !valid(t.Prompt, 12000) || (t.Prompt == "" && t.Workflow == nil) {
 		return invalid("请填写任务名称（最多 80 字）和指令（最多 12000 字）")
 	}
 	if !valid(t.ID, 128) || t.Revision < 0 || (t.ID == "") != (t.Revision == 0) {
 		return invalid("任务版本无效")
+	}
+	if t.Workflow != nil {
+		if err := t.validateWorkflow(); err != nil {
+			return err
+		}
+		if t.Cadence == "event" {
+			return nil
+		}
 	}
 	if t.Cadence == "mail" {
 		t.LocalDate, t.LocalTime, t.Weekday = "", "", 0
@@ -78,9 +99,18 @@ func (t *Task) normalize(now time.Time) error {
 
 func (t Task) next(after time.Time) (time.Time, error) {
 	var zero time.Time
+	if t.Workflow != nil && t.Cadence == "interval" {
+		if t.Workflow.Interval < 1 || t.Workflow.Interval > 525600 {
+			return zero, invalid("请填写有效的间隔分钟数")
+		}
+		return after.Add(time.Duration(t.Workflow.Interval) * time.Minute), nil
+	}
 	clock, err := time.Parse("15:04", t.LocalTime)
 	if err != nil || clock.Format("15:04") != t.LocalTime {
 		return zero, invalid("请输入有效时间 HH:mm")
+	}
+	if t.Workflow != nil && t.Cadence == "monthly" {
+		return nextMonth(after, clock, t.Workflow.MonthDay)
 	}
 	if t.Cadence == "once" {
 		value := t.LocalDate + " " + t.LocalTime

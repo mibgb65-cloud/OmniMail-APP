@@ -105,7 +105,7 @@ export function formatAccountSendLabel(account?: EmailAccount): string {
   if (!account) return "IMAP";
   const tag = account.shortTag || account.name;
   const provider = account.providerLabel || account.provider.toUpperCase();
-  return tag && tag.toLowerCase() !== provider.toLowerCase()
+  return tag && !tag.toLowerCase().includes(provider.toLowerCase())
     ? `${tag} · ${provider}`
     : tag || provider;
 }

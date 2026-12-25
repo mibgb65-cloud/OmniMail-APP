@@ -71,6 +71,18 @@ func (s *ComposeService) DeleteDraft(draftID string) error {
 	return err
 }
 
+func (s *ComposeService) CheckDraft(profileID string, draft outbox.ComposeDraftState) (outbox.CheckedDraft, error) {
+	sess, err := s.mgr.ActiveSession()
+	if err != nil {
+		return outbox.CheckedDraft{}, err
+	}
+	prepared, err := outbox.SaveAndCheck(sess, profileID, draft)
+	if err == nil {
+		s.emitDraftCounts(sess, prepared.Saved.AccountID)
+	}
+	return prepared, err
+}
+
 func (s *ComposeService) SendDraft(req outbox.SendDraftRequest) (outbox.OutboxJobDTO, error) {
 	sess, err := s.mgr.ActiveSession()
 	if err != nil {

@@ -1,3 +1,4 @@
+import { chatMemory } from "./chatMemory.ts";
 import type {
   ai as zhAi,
   translation as zhTranslation,
@@ -106,8 +107,8 @@ export const ai = {
   scrollLabel: "Chat about this email",
   retryCurrentAction: "Retry action",
   freeQuestionLabel: "Ask question",
-  askForeignPlaceholder: "Ask about this email in English",
-  askPlaceholder: "Ask about this email",
+  askForeignPlaceholder: "Ask in English, e.g. How should I reply?",
+  askPlaceholder: "Ask about this email, e.g. What do I need to do?",
   sendBtn: "Send",
   scopeNotShared:
     "Raw headers, contact email addresses, Bcc, attachments and filenames",
@@ -125,6 +126,11 @@ export const ai = {
   insertLangDraft: "Insert {lang} draft",
   changeTone: "Change tone",
   generateReplyDraft: "Generate reply draft",
+  regenerateDraft: "Regenerate",
+  replyDirection: "Reply guidance (optional)",
+  ...chatMemory,
+  replyDirectionHint:
+    "E.g. decline politely and ask about next week. Leave blank to draft from the email.",
   quickReleaseNotesLabel: "Release notes",
   quickReleaseNotesPrompt:
     "Extract version, key changes, and risks from the email, or state if unrelated to a release.",

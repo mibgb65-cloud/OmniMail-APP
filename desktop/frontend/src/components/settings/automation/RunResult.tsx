@@ -21,6 +21,7 @@ export function RunResult({
   const { agentStore, aiStore, workspace } = useApp();
   const [content, setContent] = useState<string>();
   const [error, setError] = useState("");
+  const [engine, setEngine] = useState<"codex" | "omni">("codex");
   const [opening, setOpening] = useState(false);
   const alive = useRef(false);
   useEffect(() => {
@@ -31,6 +32,7 @@ export function RunResult({
       .then((turns) => {
         if (stale) return;
         const turn = turns.find((item) => item.id === run.turnId);
+        setEngine(turn?.progress?.omni ? "omni" : "codex");
         setContent(
           turn?.content ||
             turn?.errorMessage ||
@@ -51,7 +53,14 @@ export function RunResult({
       return;
     }
     setOpening(true);
-    const selected = await agentStore.selectSession(run.sessionId);
+    if (
+      agentStore.activeEngine !== engine &&
+      !(await agentStore.setDefaultCliEngine(engine))
+    ) {
+      setOpening(false);
+      return;
+    }
+    const selected = await agentStore.selectSession(run.sessionId, engine);
     if (!alive.current) return;
     setOpening(false);
     if (!selected) return;
@@ -66,8 +75,9 @@ export function RunResult({
       busy={opening}
     >
       <section className="settings-card">
-        <div className="settings-row">
+        <div className="settings-row settings-section-head">
           <SettingDescription
+            section
             heading={name || run.subject || t("automation.unknownTask")}
             desc={[
               name && run.subject,
@@ -77,7 +87,7 @@ export function RunResult({
               .filter(Boolean)
               .join(" · ")}
           />
-          {agentStore.activeEngine === "codex" && content && (
+          {content && (
             <Button
               variant="secondary"
               size="sm"

@@ -110,11 +110,10 @@ it("hides WindowControls and renders ⌘K on darwin while keeping WindowControls
   expect(
     document.getElementById("global-agent-toggle")?.textContent?.trim(),
   ).toBe("Codex");
-  expect(document.querySelector(".topbar-lang-btn")?.textContent?.trim()).toBe(
-    "",
-  );
-  expect(document.querySelector(".theme-segmented")).not.toBeNull();
-  expect(document.querySelector(".topbar-settings-btn")).not.toBeNull();
+  expect(
+    document.querySelector(".topbar-lang-btn, .theme-segmented"),
+  ).toBeNull();
+  expect(document.querySelector(".topbar-settings-btn")).toBeNull();
   const nav = document.querySelector<HTMLButtonElement>(
     ".topbar-left .topbar-nav-toggle",
   )!;

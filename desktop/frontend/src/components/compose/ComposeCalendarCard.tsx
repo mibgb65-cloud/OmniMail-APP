@@ -1,3 +1,4 @@
+import { Icon } from "../common/Icon";
 import { Button } from "../ui/button";
 import { useI18n } from "../../i18n";
 import { useApp } from "../../state/AppContext";
@@ -8,6 +9,7 @@ import { useCalendarConflictCheck } from "../calendar/useCalendarConflictCheck";
 import "../calendar/calendar.css";
 import "../calendar/calendar-cards.css";
 import "../calendar/calendar-form.css";
+import "./compose-invite.css";
 
 export function composeRecipientOrCalendarIssue(draft: ComposeDraftState) {
   const toVal = validateRecipientTokens(draft.to);
@@ -48,47 +50,58 @@ export function ComposeCalendarCard() {
   const event = draft?.calendarInvite;
   const conflict = useCalendarConflictCheck(event, Boolean(event?.enabled));
   if (!event?.enabled || !draft) return null;
-  const issue =
-    composeRecipientOrCalendarIssue(draft) ??
-    (conflict !== undefined
-      ? conflict
-        ? "calendar.conflict"
-        : "calendar.free"
-      : undefined);
+  const issue = composeRecipientOrCalendarIssue(draft);
   return (
-    <section className="cal-compose-card">
-      <header className="cal-row cal-compose-head">
-        <strong>{t("calendar.composeHeading")}</strong>
-        <Button
-          variant="plain"
-          className="cal-compose-remove"
-          onClick={() =>
-            composeStore.updateDraft({ calendarInvite: undefined })
-          }
-        >
-          {t("calendar.remove")} ×
-        </Button>
-      </header>
+    <section
+      className="cal-compose-card"
+      aria-label={t("calendar.composeHeading")}
+    >
       <CalendarEventFields
         event={event}
         showTitle={false}
+        scheduleHeader={{
+          warning: issue && t(issue),
+          title: (
+            <div className="cal-compose-heading">
+              <strong title={t("calendar.composeHeading")}>
+                <Icon name="calendar" size={16} />
+                {t("calendar.invite")}
+              </strong>
+              {!issue && conflict !== undefined && (
+                <span
+                  className="cal-compose-status"
+                  data-conflict={conflict}
+                  role="status"
+                >
+                  <Icon
+                    name={conflict ? "alertCircle" : "checkCircle"}
+                    size={14}
+                  />
+                  {t(conflict ? "calendar.conflict" : "calendar.free")}
+                </span>
+              )}
+            </div>
+          ),
+          action: (
+            <Button
+              variant="ghost"
+              size="sm"
+              className="cal-compose-remove"
+              aria-label={t("calendar.removeInvite")}
+              title={t("calendar.removeInvite")}
+              onClick={() =>
+                composeStore.updateDraft({ calendarInvite: undefined })
+              }
+            >
+              <Icon name="x" size={14} />
+              <span>{t("calendar.remove")}</span>
+            </Button>
+          ),
+        }}
         onChange={(calendarInvite) =>
           composeStore.updateDraft({ calendarInvite })
         }
       />
-      {issue && (
-        <div
-          className="cal-compose-status"
-          data-status={issue === "calendar.free" ? "accepted" : "conflict"}
-          role="status"
-        >
-          <span>
-            {issue === "calendar.free" ? "● " : "⚠ "}
-            {t(issue)}
-          </span>
-          <code>RSVP=TRUE</code>
-        </div>
-      )}
     </section>
   );
 }

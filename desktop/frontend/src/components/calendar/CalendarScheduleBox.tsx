@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Button } from "../ui/button";
 import { useI18n, type TranslationKey } from "../../i18n";
 import type { ComposeCalendarInput } from "../../../bindings/omnimail/internal/mailproto/models";
@@ -19,10 +20,18 @@ const DURATION_PRESETS: Array<readonly [number, TranslationKey]> = [
   [120, "calendar.duration2h"],
 ];
 
+export type ScheduleHeader = {
+  title: ReactNode;
+  action: ReactNode;
+  warning?: string;
+};
+
 export function CalendarScheduleBox({
   event,
   onChange,
+  header,
 }: {
+  header?: ScheduleHeader;
   event: ComposeCalendarInput;
   onChange: (next: ComposeCalendarInput) => void;
 }) {
@@ -41,10 +50,12 @@ export function CalendarScheduleBox({
   return (
     <div className="cal-field-wide cal-schedule-box">
       <div className="cal-schedule-head">
-        <span className="cal-schedule-heading">
-          <Icon name="clock" size={13} />
-          <span>{t("calendar.scheduleSection")}</span>
-        </span>
+        {header?.title ?? (
+          <span className="cal-schedule-heading">
+            <Icon name="clock" size={13} />
+            <span>{t("calendar.scheduleSection")}</span>
+          </span>
+        )}
         <div className="cal-schedule-meta">
           <span className="cal-zone-pill" title={t("calendar.zone")}>
             <Icon name="globe" size={12} />
@@ -62,8 +73,15 @@ export function CalendarScheduleBox({
           >
             {t("calendar.allDay")}
           </Checkbox>
+          {header?.action}
         </div>
       </div>
+      {header?.warning && (
+        <div className="cal-schedule-warning" role="status">
+          <Icon name="alertCircle" size={15} />
+          {header.warning}
+        </div>
+      )}
 
       <div className="cal-schedule-pickers">
         {(["startAtMs", "endAtMs"] as const).map((key) => {
@@ -96,7 +114,7 @@ export function CalendarScheduleBox({
           <span className="cal-duration-caption">
             {t("calendar.durationLabel")}
           </span>
-          <div className="cal-duration-chips">
+          <div className="cal-duration-chips segmented">
             {DURATION_PRESETS.map(([mins, key]) => (
               <Button
                 variant="plain"
@@ -114,7 +132,7 @@ export function CalendarScheduleBox({
               </Button>
             ))}
           </div>
-          {invalidRange && (
+          {invalidRange && !header?.warning && (
             <span className="cal-field-inline-error" role="alert">
               {t("calendar.invalidTime")}
             </span>

@@ -29,7 +29,7 @@ func (d *CodexDriver) Probe(ctx context.Context, credMode string, profileDir str
 	}
 	bin, err := ResolveTrustedBinary(d.BinaryOverride, "codex")
 	if err != nil {
-		st.StatusSummary = "未检测到 codex 可执行文件"
+		st.StatusSummary = "未检测到 Codex CLI"
 		return st, nil
 	}
 	st.Installed = true
@@ -53,7 +53,7 @@ func (d *CodexDriver) Probe(ctx context.Context, credMode string, profileDir str
 		st.ErrorMessage = pErr.Error()
 	}
 	if authed {
-		st.StatusSummary = strings.TrimSpace(st.Version + " · JSON-RPC stdio · 已登录")
+		st.StatusSummary = strings.TrimSpace(st.Version + " · 已登录")
 	} else {
 		st.StatusSummary = strings.TrimSpace(st.Version + " · 待登录授权")
 	}

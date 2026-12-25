@@ -102,7 +102,6 @@ func TestSendDraftRejectsInvalidRecipientsBeforeEnqueue(t *testing.T) {
 	workAcc := accs[0]
 	settings := config.LoadProfileSettings(sess.ProfileDir)
 	sched := NewScheduler(oauth.NewTokenManager(), events.NewBus())
-	t.Cleanup(func() { sched.asyncWG.Wait() })
 
 	// 1. 传入内联无效收件人草稿：应同步失败，且不写入 drafts 与 outbox_jobs
 	inlineDraft := ComposeDraftState{

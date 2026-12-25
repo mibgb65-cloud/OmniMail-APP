@@ -106,6 +106,8 @@ export function useMailLoadMore({
         return;
       }
 
+      // 整批邮件收进已有行时，触底标记可能一直可见，后续交给“加载更早邮件”。
+      if (!manual && mailsRef.current.some((mail) => mail.senderGroup)) return;
       if (!hasRemoteMore || !canBackfillRemoteFolder(backfillCtx, manual)) {
         if (manual && loadMoreError && onRetryLocalRefresh) {
           await onRetryLocalRefresh();
@@ -121,6 +123,12 @@ export function useMailLoadMore({
           MAIL_LIST_PAGE_SIZE,
         );
         if (seq !== listSeqRef.current) return;
+        // 历史邮件可能归入已有联系人，刷新当前列表以重算分组和游标。
+        if (buildQuery().groupBySender && onRetryLocalRefresh) {
+          patchScopeState({ loadingRemoteOlder: false });
+          await onRetryLocalRefresh();
+          return;
+        }
         const tailCursor = buildTailMailCursor(mailsRef.current);
         const [page] = await Promise.all([
           mailApi.listMessages(buildQuery(tailCursor)),
