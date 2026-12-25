@@ -128,7 +128,7 @@ export const onboarding = {
   legalGotItBtn: "Got it",
   legalCloseBtn: "Close",
   legalAgreeBtn: "Agree & check",
-  legalTermsPledge: "MIT license · No OmniMail account needed",
+  legalTermsPledge: "AGPL-3.0-only license · No OmniMail account needed",
   legalPrivacyPledge:
     "Sign-in details are encrypted on this device. AI and translation use email content according to your settings.",
 } satisfies typeof zhOnboarding;

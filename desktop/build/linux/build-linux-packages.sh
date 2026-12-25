@@ -42,7 +42,7 @@ description: |
   OmniMail is an open-source, zero-cloud, local-first multi-account desktop
   email client built with pure Go and Wails v3.
 homepage: "https://github.com/${RELEASE_REPO}"
-license: "MIT"
+license: "AGPL-3.0-only"
 disable_globbing: true
 depends:
   - "libgtk-3-0"
@@ -89,7 +89,7 @@ version_schema: "none"
 maintainer: "OmniMail Maintainers <https://github.com/${RELEASE_REPO}>"
 description: "Local-first multi-account desktop email workspace"
 homepage: "https://github.com/${RELEASE_REPO}"
-license: "MIT"
+license: "AGPL-3.0-only"
 disable_globbing: true
 depends:
   - "gtk3"

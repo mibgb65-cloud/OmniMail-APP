@@ -2,6 +2,7 @@
   "name": "omnimail-desktop",
   "version": "0.1.0",
   "private": true,
+  "license": "AGPL-3.0-only",
   "description": "OmniMail 本地优先多源统一邮件桌面客户端 (Wails v3 + Go + React)",
   "scripts": {
     "dev": "task dev",
