@@ -22,7 +22,7 @@ jobs:
           CLA_URL: "https://github.com/mibgb65-cloud/OmniMail-APP/blob/prod/CLA.md"
           SIGNATURES_BRANCH: "cla-signatures"
           SIGNATURES_PATH: "signatures/cla-v1.json"
-          ALLOWLIST: "mibgb65-cloud,github-actions[bot],dependabot[bot],renovate[bot]"
+          ALLOWLIST: "mibgb65-cloud,mimanchi412,github-actions[bot],dependabot[bot],renovate[bot]"
         with:
           script: |
             const { owner, repo } = context.repo;

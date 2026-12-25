@@ -24,7 +24,7 @@ jobs:
           CLA_URL: "https://github.com/mibgb65-cloud/OmniMail-APP/blob/prod/CLA.md"
           SIGNATURES_BRANCH: "cla-signatures"
           SIGNATURES_PATH: "signatures/cla-v1.json"
-          ALLOWLIST: "mibgb65-cloud,github-actions[bot],dependabot[bot],renovate[bot]"
+          ALLOWLIST: "mibgb65-cloud,mimanchi412,github-actions[bot],dependabot[bot],renovate[bot]"
         with:
           script: |
             const { owner, repo } = context.repo;
@@ -156,13 +156,17 @@ jobs:
 
             if (unsigned.length === 0) {
               core.info("All contributors have signed the CLA (or are allowlisted).");
-              if (context.eventName === "issue_comment") {
+              const all = await github.paginate(github.rest.issues.listComments, { owner, repo, issue_number: prNumber, per_page: 100 });
+              const existing = all.find((c) => (c.body || "").includes(MARKER));
+              if (existing || context.eventName === "issue_comment") {
                 await upsertComment([
                   MARKER,
-                  `Thank you! All contributors on this pull request have signed the [OmniMail CLA](${claUrl}).`,
+                  `Thank you! All contributors on this pull request have signed the [OmniMail CLA](${claUrl}) (or are exempt).`,
                   "",
-                  `感谢！本 PR 的所有贡献者均已签署 [OmniMail CLA](${claUrl})。`
+                  `感谢！本 PR 的所有贡献者均已签署 [OmniMail CLA](${claUrl})（或属于维护者豁免名单）。`
                 ].join("\n"));
+              }
+              if (context.eventName === "issue_comment") {
                 try {
                   const { data: runs } = await github.rest.actions.listWorkflowRunsForRepo({
                     owner, repo, head_sha: pr.head.sha, event: "pull_request", per_page: 20
