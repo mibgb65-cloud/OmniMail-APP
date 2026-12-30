@@ -12,7 +12,10 @@ import (
 
 func (m *Manager) toolSearchMessages(gctx *GuardContext, raw json.RawMessage) (toolOutcome, error) {
 	var in struct {
+		search.MailboxFilter
+		View                                      string `json:"view"`
 		Query, Keyword, AccountID, Folder, Cursor string
+		Order                                     string `json:"order"`
 		AccountIDSnake                            string `json:"account_id"`
 		PageSize                                  int    `json:"pageSize"`
 		PageSizeSnake                             int    `json:"page_size"`
@@ -20,6 +23,12 @@ func (m *Manager) toolSearchMessages(gctx *GuardContext, raw json.RawMessage) (t
 	}
 	if len(raw) > 0 && json.Unmarshal(raw, &in) != nil {
 		return toolOutcome{}, apperr.New(apperr.CodeInvalidInput, "无效的邮件检索参数")
+	}
+	if in.Order != "" && in.Order != "asc" && in.Order != "desc" {
+		return toolOutcome{}, apperr.New(apperr.CodeInvalidInput, "检索排序请使用 asc 或 desc")
+	}
+	if in.Cursor != "" && (in.Order == "asc") != strings.HasPrefix(in.Cursor, "asc:") {
+		return toolOutcome{}, apperr.New(apperr.CodeInvalidInput, "翻页时请保持原检索排序")
 	}
 	for _, field := range []struct {
 		text string
@@ -59,10 +68,18 @@ func (m *Manager) toolSearchMessages(gctx *GuardContext, raw json.RawMessage) (t
 	}
 	canReadBody := clientHasScope(gctx.Client, ScopeReadBody)
 	q := search.MailSearchQuery{
-		Keyword: kw, AccountIDs: accIDs, Folder: folder, Cursor: in.Cursor, Limit: limit, MetadataOnly: !canReadBody, IncludeAllFolders: allowAllMailFolders(gctx),
+		Ascending: in.Order == "asc",
+		Keyword:   kw, AccountIDs: accIDs, Folder: folder, Cursor: in.Cursor, Limit: limit, MetadataOnly: !canReadBody, IncludeAllFolders: allowAllMailFolders(gctx),
 	}
 	var page search.MessageListPage
 	if internalAgentRead(gctx) && gctx.InternalLease.EngineName == "omni" {
+		q.MailboxFilter = &in.MailboxFilter
+		if in.View == "subjects" {
+			if in.PageSize == 0 {
+				q.Limit = omniSubjectPageSize
+			}
+			return omniSubjectSearch(gctx, q)
+		}
 		page, err = search.ListLocalMailbox(gctx.context(), gctx.Session.DB, q)
 	} else {
 		page, err = search.ListMessages(gctx.Session.DB, q, true)

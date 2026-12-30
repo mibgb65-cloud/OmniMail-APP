@@ -1,7 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { useI18n } from "../../../i18n";
 import { useApp } from "../../../state/AppContext";
-import { openOriginalMailFromChat } from "../../../state/openOriginalMailFromChat";
 import { useCompanion } from "./useCompanion";
 import { companionFrame } from "./companionFrame";
 import { useNativeCompanion } from "./useNativeCompanion";
@@ -9,18 +8,9 @@ import { InlineCompanion } from "./CompanionPanel";
 
 export function AgentCompanion() {
   const state = useCompanion();
-  const {
-    agentStore,
-    aiStore,
-    workspace,
-    viewport,
-    mailStore,
-    setMailViewMode,
-  } = useApp();
+  const { agentStore, aiStore, workspace, agentBridge } = useApp();
   const { lang } = useI18n();
   const profile = workspace.activeProfileId;
-  const lookup = useRef<AbortController | null>(null);
-  useEffect(() => () => lookup.current?.abort(), [profile]);
   const [stopping, setStopping] = useState("");
   const { turn, run, step, close, setExpanded, setHover, setPinned } = state;
   const view = companionFrame(
@@ -34,19 +24,8 @@ export function AgentCompanion() {
 
   function locate() {
     if (!step?.mailId) return;
-    const controller = new AbortController();
-    lookup.current?.abort();
-    lookup.current = controller;
-    void openOriginalMailFromChat({
-      target: { id: step.mailId },
-      mailStore,
-      setViewMode: setMailViewMode,
-      setScreen: workspace.setScreen,
-      setCompactView: workspace.setCompactView,
-      signal: controller.signal,
-    });
+    agentBridge.openMail(step.mailId);
     setHover(false);
-    if (viewport !== "wide") aiStore.setAiOpen(false);
     setExpanded(false);
   }
 

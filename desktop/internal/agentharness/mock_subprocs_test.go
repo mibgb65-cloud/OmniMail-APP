@@ -8,63 +8,6 @@ import (
 	"runtime"
 )
 
-func runMockCodexProcess() {
-	for _, a := range os.Args {
-		if a == "--version" {
-			_, _ = io.WriteString(os.Stdout, "codex-cli 0.173.0\n")
-			return
-		}
-	}
-	sc := bufio.NewScanner(os.Stdin)
-	enc := json.NewEncoder(os.Stdout)
-	slow := os.Getenv("MOCK_CODEX_SLOW") == "1"
-	for sc.Scan() {
-		var req rpcEnvelope
-		if json.Unmarshal(sc.Bytes(), &req) != nil || req.Method == "" {
-			continue
-		}
-		switch req.Method {
-		case "initialize":
-			_ = enc.Encode(map[string]any{"id": req.ID, "result": map[string]any{"userAgent": "codex"}})
-		case "mcpServerStatus/list":
-			_ = enc.Encode(map[string]any{"id": req.ID, "result": map[string]any{"data": []any{}}})
-		case "account/read":
-			_ = enc.Encode(map[string]any{"id": req.ID, "result": map[string]any{"account": map[string]string{"type": "chatgpt"}}})
-		case "model/list":
-			_ = enc.Encode(map[string]any{"id": req.ID, "result": map[string]any{"data": []map[string]any{
-				{"id": "gpt-5.4", "displayName": "GPT-5.4", "isDefault": true},
-				{"id": "o3-pro", "displayName": "o3 Pro", "isDefault": false},
-				{"id": "internal-hidden", "displayName": "Hidden", "hidden": true},
-			}}})
-		case "thread/start":
-			_ = enc.Encode(map[string]any{"id": req.ID, "result": map[string]any{"thread": map[string]string{"id": "thr-codex-1"}}})
-		case "turn/start":
-			var p struct {
-				Model string `json:"model"`
-			}
-			_ = json.Unmarshal(req.Params, &p)
-			_ = enc.Encode(map[string]any{"id": req.ID, "result": map[string]any{"turn": map[string]string{"id": "turn-1", "status": "inProgress"}}})
-			_ = enc.Encode(map[string]any{"method": "item/reasoning/summaryTextDelta", "params": map[string]string{"delta": "核对阶梯报价与周二日程"}})
-			_ = enc.Encode(map[string]any{"method": "item/mcpToolCall/completed", "params": map[string]any{"toolName": "search_messages", "summary": "命中 3 封", "status": "allowed", "durationMs": 28}})
-			if slow {
-				continue
-			}
-			suffix := "请确认发送。"
-			if p.Model != "" {
-				suffix += "[" + p.Model + "]"
-			}
-			_ = enc.Encode(map[string]any{"method": "item/agentMessage/delta", "params": map[string]string{"delta": "已为你生成报价草稿，"}})
-			_ = enc.Encode(map[string]any{"method": "item/agentMessage/delta", "params": map[string]string{"delta": suffix}})
-			_ = enc.Encode(map[string]any{"method": "turn/completed", "params": map[string]any{"turn": map[string]string{"id": "turn-1", "status": "completed"}}})
-			return
-		case "turn/interrupt":
-			_ = enc.Encode(map[string]any{"id": req.ID, "result": map[string]any{}})
-			_ = enc.Encode(map[string]any{"method": "turn/completed", "params": map[string]any{"turn": map[string]string{"id": "turn-1", "status": "interrupted"}}})
-			return
-		}
-	}
-}
-
 func runMockAgyProcess() {
 	for _, a := range os.Args {
 		switch a {

@@ -25,6 +25,7 @@ type LocalLookup struct {
 	AccountID   string
 	ThreadOf    string
 	Query       string
+	AnyTerms    [][]string
 	From, Until int64
 }
 
@@ -51,7 +52,7 @@ func (q LocalLookup) Recent(ctx context.Context, db *sql.DB, before *LocalMatch,
 		args = append(args, q.ThreadOf, q.AccountID, q.ThreadOf)
 	} else {
 		terms := strings.Fields(q.Query)
-		if len(terms) == 0 {
+		if len(terms) == 0 && len(q.AnyTerms) == 0 {
 			return nil, nil
 		}
 		query += ` AND m.received_at>=? AND m.received_at<?`
@@ -60,6 +61,15 @@ func (q LocalLookup) Recent(ctx context.Context, db *sql.DB, before *LocalMatch,
 			predicate, values := literalTerm(term, true)
 			query += " AND " + predicate
 			args = append(args, values...)
+		}
+		for _, group := range q.AnyTerms {
+			var alternatives []string
+			for _, term := range group {
+				predicate, values := literalTerm(term, true)
+				alternatives = append(alternatives, predicate)
+				args = append(args, values...)
+			}
+			query += " AND (" + strings.Join(alternatives, " OR ") + ")"
 		}
 	}
 	if before != nil {

@@ -30,7 +30,6 @@ var aiEndpoints = map[string]struct{ name, officialURL string }{
 	"lmstudio":    {"LM Studio", ""},
 	"magpie":      {"Magpie", ""},
 	"ccswitch":    {"CC Switch", ""},
-	"kettu":       {"Kettu", ""},
 	"custom":      {"自定义模型服务", ""},
 }
 

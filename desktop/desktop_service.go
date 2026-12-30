@@ -4,6 +4,7 @@ import (
 	"errors"
 	"os"
 	"os/exec"
+	"strconv"
 )
 
 // CheckConnection 只检查桌面桥接，不访问网络或邮箱。
@@ -131,10 +132,11 @@ func (s *DesktopService) RestartApplication() error {
 	if err != nil {
 		return err
 	}
-	cmd := exec.Command(exe)
+	cmd := exec.Command(exe, restartWaitFlag+strconv.Itoa(os.Getpid()))
 	if err := cmd.Start(); err != nil {
 		return err
 	}
+	_ = cmd.Process.Release()
 	s.requestQuit()
 	app, _ := s.runtimeHandles()
 	if app != nil {

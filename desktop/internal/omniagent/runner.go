@@ -55,6 +55,13 @@ func (rt Runtime) Execute(parent context.Context, r *Run) error {
 		return rt.Interrupt(r)
 	case parent.Err() != nil:
 		return rt.save(r, "cancelled", r.withReceipts("任务已停止。"))
+	case !r.Background && (ctx.Err() != nil || errors.Is(err, context.DeadlineExceeded)):
+		if r.PendingWrite != "" || errors.Is(err, ErrWriteUncertain) {
+			r.Progress.Partial = true
+			return rt.save(r, "failed", r.withReceipts("写入结果需要核实，后续步骤已停止。"))
+		}
+		r.Progress.PausedBy = "timeout"
+		return rt.save(r, "interrupted", r.withReceipts("本次执行超时，已保存进度。"))
 	case ctx.Err() != nil:
 		return rt.save(r, "failed", r.withReceipts("运行时间已到，请缩小任务范围。"))
 	}
@@ -143,6 +150,28 @@ func (rt Runtime) reserve(r *Run) error {
 	return rt.save(r, "running", "")
 }
 
+// 工具按顺序执行，快照只公开已经校验的工具名。等待用户的时间不计入本轮用时。
+func (r *Run) updateActivity(status string, now int64) {
+	r.Progress.ActiveTool = ""
+	if status != "running" {
+		r.Progress.StartedAt = 0
+		return
+	}
+	if r.Progress.StartedAt == 0 || r.Status != "running" {
+		r.Progress.StartedAt = now - r.Elapsed.Milliseconds()
+	}
+	if len(r.Rounds) > 0 {
+		for _, call := range r.Rounds[len(r.Rounds)-1].Calls {
+			if call.Result == "" {
+				if call.Rejection == "" {
+					r.Progress.ActiveTool = call.Name
+				}
+				return
+			}
+		}
+	}
+}
+
 func (rt Runtime) ask(ctx context.Context, cfg ai.ProviderConfig, in ai.AgentRequest, mode string) (ai.AgentResponse, error) {
 	ctx, cancel := context.WithTimeout(ctx, 45*time.Second)
 	defer cancel()
@@ -150,5 +179,9 @@ func (rt Runtime) ask(ctx context.Context, cfg ai.ProviderConfig, in ai.AgentReq
 		in.Tools = nil
 		in.Rounds = nil
 	}
-	return ai.AgentStep(ctx, cfg, in)
+	result, err := ai.AgentStep(ctx, cfg, in)
+	if err != nil && ctx.Err() == context.DeadlineExceeded {
+		return result, ctx.Err()
+	}
+	return result, err
 }

@@ -15,10 +15,15 @@ func (rt Runtime) permission(ctx context.Context, name string, a arguments, src 
 	case "request_input":
 		return a.Question, nil
 	case "read_selected_mail":
-		if src.Kind == "contact" || src.Kind == "knowledge" || src.Kind == "attachment" || src.Kind == "draft" {
+		if src.Kind == "upload" && strings.HasPrefix(src.Mime, "image/") {
+			return "读取并发送所选图片 " + rt.title(src) + " 给模型", nil
+		}
+		if src.Kind == "contact" || src.Kind == "knowledge" || src.Kind == "attachment" || src.Kind == "draft" || src.Kind == "upload" {
 			return "读取并发送所选资料 " + rt.title(src) + " 的文字片段给模型", nil
 		}
 		return "", nil
+	case "run_command":
+		return commandPermission(a)
 	case "read_automations":
 		return rt.automationReadPermission(ctx, a)
 	case "reply_preview", "calendar_preview", "automation_preview", "configure_automation":
@@ -46,7 +51,17 @@ func (rt Runtime) permission(ctx context.Context, name string, a arguments, src 
 		}
 		return period + fmt.Sprintf(" · 核对 %s 起的 %d 分钟并查找空闲时段，仅向模型提供忙闲时间。", a.Requested, a.Minutes), nil
 	case "search_messages":
-		return period + " · 在本机按发件人、主题和正文搜索“" + a.Query + "”，按共享设置将最新的最多 5 封匹配邮件的节选发送给模型。", nil
+		if a.History {
+			period = account + " · 全部已同步历史至 " + a.End
+		}
+		if a.Cursor != "" {
+			period += " · 下一页"
+		}
+		query, groups := searchTerms(a.Query, a.Alternatives)
+		for _, terms := range groups {
+			query = strings.TrimSpace(query + " （" + strings.Join(terms, " 或 ") + "）")
+		}
+		return period + " · 在本机按发件人、主题和正文搜索“" + query + "”，按共享设置将本页最多 5 封匹配邮件的节选发送给模型。", nil
 	}
 	return "", ErrScope
 }
@@ -63,6 +78,7 @@ type invocation struct {
 }
 
 func (i invocation) input(context.Context) (string, error) {
+	i.run.applyMailChoice(i.answer)
 	if i.run.workspaceTools != nil && len(ai.AgentAddresses(i.answer)) > 0 {
 		i.run.Private = true
 		return i.addressText(i.run, i.answer), nil
@@ -113,7 +129,7 @@ func (i invocation) reply(context.Context) (string, error) {
 	if !r.skillEvidence(src.Account) {
 		return "请先核对技能需要的日程或资料库文件。", ErrScope
 	}
-	if !r.readRef(a.Ref) || !r.validReferences(a.Body) || !r.validTimes(a.Body, src.Account, false) {
+	if !r.readRef(a.Ref) || r.subjectsOnly(a.Ref) || !r.validReferences(a.Body) || !r.validTimes(a.Body, src.Account, false) {
 		return "请先阅读原文并核对建议时间。", ErrScope
 	}
 	reply := agentharness.OmniReply{Ref: a.Ref, Body: a.Body, MailID: src.ID}

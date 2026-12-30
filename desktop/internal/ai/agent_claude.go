@@ -3,7 +3,18 @@ package ai
 import "encoding/json"
 
 func claudeAgentBody(model string, in AgentRequest) agentObject {
-	msgs := []agentObject{{"role": "user", "content": in.User}}
+	var content any = in.User
+	if len(in.Images) > 0 {
+		parts := []agentObject{{"type": "text", "text": in.User}}
+		for _, image := range in.Images {
+			parts = append(parts, agentObject{
+				"type":   "image",
+				"source": agentObject{"type": "base64", "media_type": image.MimeType, "data": image.Data},
+			})
+		}
+		content = parts
+	}
+	msgs := []agentObject{{"role": "user", "content": content}}
 	for _, r := range in.Rounds {
 		var parts, results []agentObject
 		if r.Text != "" {

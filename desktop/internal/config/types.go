@@ -1,5 +1,7 @@
 package config
 
+const CurrentSettingsVersion = 1
+
 type ProfileMeta struct {
 	ID              string `json:"id"`
 	Name            string `json:"name"`
@@ -34,6 +36,7 @@ type AutoReplyConfig struct {
 
 type AppSettings struct {
 	OtpSettings
+	SettingsVersion            int    `json:"settingsVersion,omitempty"`
 	ProxyMode                  string `json:"proxyMode"`
 	ProxyProtocol              string `json:"proxyProtocol"`
 	ProxyAddress               string `json:"proxyAddress"`
@@ -72,6 +75,7 @@ type AppSettings struct {
 	AiRequireConfirmEachTime   bool   `json:"aiRequireConfirmEachTime"`
 	OmniRevision               uint64 `json:"omniRevision,omitempty"`
 	OmniMemory                 bool   `json:"omniMemory"`
+	OmniAdvancedPermissions    bool   `json:"omniAdvancedPermissions"`
 	AgentEngineChosen          bool   `json:"agentEngineChosen"`
 	AiPersonalMemory           string `json:"aiPersonalMemory"`
 	AiProvider                 string `json:"aiProvider"`
@@ -147,6 +151,7 @@ type AppSettingsPatch struct {
 	AiAutoSummarizeOnOpen         *bool            `json:"aiAutoSummarizeOnOpen,omitempty"`
 	AiRequireConfirmEachTime      *bool            `json:"aiRequireConfirmEachTime,omitempty"`
 	OmniMemory                    *bool            `json:"omniMemory,omitempty"`
+	OmniAdvancedPermissions       *bool            `json:"omniAdvancedPermissions,omitempty"`
 	AiPersonalMemory              *string          `json:"aiPersonalMemory,omitempty"`
 	AiProvider                    *string          `json:"aiProvider,omitempty"`
 	AiModel                       *string          `json:"aiModel,omitempty"`

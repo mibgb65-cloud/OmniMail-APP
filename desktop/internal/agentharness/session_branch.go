@@ -17,8 +17,8 @@ func ForkSession(db *sql.DB, parent AgentSessionDTO, remote, kb string) (AgentSe
 		child.ID, child.Engine, child.Title, remote, kb, now, now); err != nil {
 		return AgentSessionDTO{}, err
 	}
-	if _, err = tx.Exec(`INSERT INTO agent_turns(id,session_id,role,skill_id,content,reasoning_text,tool_traces_json,status,created_at,progress_json)
- SELECT 'agturn-'||lower(hex(randomblob(16))),?,role,skill_id,content,reasoning_text,tool_traces_json,status,created_at,progress_json
+	if _, err = tx.Exec(`INSERT INTO agent_turns(id,session_id,role,skill_id,content,reasoning_text,tool_traces_json,attachments_json,status,created_at,progress_json)
+ SELECT 'agturn-'||lower(hex(randomblob(16))),?,role,skill_id,content,reasoning_text,tool_traces_json,attachments_json,status,created_at,progress_json
  FROM agent_turns WHERE session_id=? ORDER BY created_at,rowid`, child.ID, parent.ID); err != nil {
 		return AgentSessionDTO{}, err
 	}

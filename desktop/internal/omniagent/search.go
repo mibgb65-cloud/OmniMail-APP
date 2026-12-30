@@ -14,6 +14,8 @@ import (
 
 func (rt Runtime) search(ctx context.Context, r *Run, s config.AppSettings, name string, a arguments, src Source) (string, error) {
 	lookup := search.LocalLookup{AccountID: src.Account, Query: a.Query, AllAccounts: src.Account == "" && r.workspaceTools != nil}
+	var before *search.LocalMatch
+	var pageInfo *searchPage
 	if name == "get_thread" {
 		lookup.ThreadOf = src.ID
 	} else {
@@ -27,23 +29,37 @@ func (rt Runtime) search(ctx context.Context, r *Run, s config.AppSettings, name
 			return "", err
 		}
 		lookup.From, lookup.Until = searchMillis(from), searchMillis(to)
+		pageInfo, before = r.preparePage(a, &lookup)
+		if cached, ok := r.priorPage(pageInfo); ok {
+			result, err := rt.searchParts(ctx, r, s, src, a.Query, cached)
+			if err == nil {
+				r.lastRead, r.LastSearch = cached, pageInfo
+			}
+			return result, err
+		}
 	}
 
 	// 先排除不可共享的邮件，再取最新五封。查询出错时整批丢弃，不留下没有依据的引用。
 	const limit = 5
-	var before *search.LocalMatch
 	var matches []Source
 	var refs []string
 	locations := make(map[string]search.LocalMatch)
-	for len(refs) < limit {
-		page, err := lookup.Recent(ctx, rt.Session.DB, before, limit)
+scan:
+	for {
+		page, err := lookup.Recent(ctx, rt.Session.DB, before, limit+1)
 		if err != nil {
 			return "", err
 		}
 		for _, row := range page {
-			mail, err := pinSource(ctx, rt.Session.DB, s, Source{ID: row.ID, Account: src.Account, Kind: "mail", MatchTime: row.ReceivedAt, MatchFolder: row.Folder}, false)
+			mail, err := pinSource(ctx, rt.Session.DB, rt.Session.ProfileDir, s, Source{ID: row.ID, Account: src.Account, Kind: "mail", MatchTime: row.ReceivedAt, MatchFolder: row.Folder}, false)
 			if err != nil || mail.Sensitive {
 				continue
+			}
+			if len(refs) == limit {
+				last := locations[refs[limit-1]]
+				pageInfo.Last = &last
+				pageInfo.Next = pageInfo.cursor()
+				break scan
 			}
 			ref := r.mailRef(mail)
 			if ref == "" {
@@ -52,11 +68,11 @@ func (rt Runtime) search(ctx context.Context, r *Run, s config.AppSettings, name
 			}
 			locations[ref] = row
 			refs = append(refs, ref)
-			if len(refs) == limit {
-				break
+			if len(refs) == limit && pageInfo == nil {
+				break scan
 			}
 		}
-		if len(page) < limit {
+		if len(page) < limit+1 {
 			break
 		}
 		before = &page[len(page)-1]
@@ -64,7 +80,10 @@ func (rt Runtime) search(ctx context.Context, r *Run, s config.AppSettings, name
 	if err := ctx.Err(); err != nil {
 		return "", err
 	}
-	info := readRecord{Refs: refs, Repeated: r.sameSearch(name, a, refs)}
+	info := readRecord{Refs: refs, Repeated: r.sameSearch(name, a, refs), Page: pageInfo}
+	if pageInfo != nil {
+		pageInfo.Count = len(refs)
+	}
 	// 先在局部副本上生成全部结果，某封邮件复核失败时不把其余来源写入任务。
 	candidate := *r
 	candidate.Extra = append(r.Extra, matches...)
@@ -82,6 +101,9 @@ func (rt Runtime) search(ctx context.Context, r *Run, s config.AppSettings, name
 		r.rememberMatch(ref, row.ReceivedAt, row.Folder)
 	}
 	r.lastRead = info
+	if pageInfo != nil {
+		r.LastSearch = pageInfo
+	}
 	return result, nil
 }
 

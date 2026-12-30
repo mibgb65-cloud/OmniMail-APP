@@ -116,6 +116,8 @@ type MailItemDTO struct {
 }
 
 type MailSearchQuery struct {
+	MailboxFilter     *MailboxFilter  `json:"-"`
+	Ascending         bool            `json:"-"`
 	GroupBySender     bool            `json:"groupBySender,omitempty"`
 	ExactSender       *SenderIdentity `json:"exactSender,omitempty"`
 	Keyword           string          `json:"keyword"`

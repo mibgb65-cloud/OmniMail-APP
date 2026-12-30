@@ -68,6 +68,21 @@ func (r *Run) sameSearch(name string, a arguments, refs []string) bool {
 
 func (rt Runtime) searchParts(ctx context.Context, r *Run, s config.AppSettings, src Source, query string, info readRecord) (string, error) {
 	var parts []string
+	var expansions []termExpansion
+	if info.Page != nil {
+		expansions = info.Page.Alternatives
+	}
+	required, alternatives := searchTerms(query, expansions)
+	excerpt := required
+	for _, group := range alternatives {
+		excerpt = strings.TrimSpace(excerpt + " " + strings.Join(group, " "))
+	}
+	if info.Page != nil && info.Page.Next != "" {
+		parts = append(parts, "下一页 nextCursor="+info.Page.Next)
+	}
+	if info.Repeated && len(info.Refs) == 0 {
+		return "与先前结果相同，没有可共享的匹配结果。请调整范围或汇总。", nil
+	}
 	for _, ref := range info.Refs {
 		mail, ok := r.mailByRef(ref)
 		if !ok || src.Account != "" && mail.Account != src.Account {
@@ -77,16 +92,12 @@ func (rt Runtime) searchParts(ctx context.Context, r *Run, s config.AppSettings,
 			parts = append(parts, ref+" · 与先前结果相同，请沿用已核实的节选。")
 			continue
 		}
-		text, err := rt.mailPart(ctx, s, mail.ID, query)
+		text, err := rt.mailPart(ctx, s, mail.ID, excerpt)
 		if err != nil {
 			return "", err
 		}
-		visible := strings.ToLower(text)
-		for _, term := range strings.Fields(strings.ToLower(query)) {
-			if !strings.Contains(visible, term) {
-				text += "\n部分关键词仅在未共享字段或节选外命中，请打开原信核对。"
-				break
-			}
+		if !visibleTerms(text, required, alternatives) {
+			text += "\n部分关键词仅在未共享字段或节选外命中，请打开原信核对。"
 		}
 		parts = append(parts, fmt.Sprintf("%s · %s", ref, text))
 	}

@@ -2,7 +2,6 @@ package agentharness
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"io"
 	"strings"
@@ -142,57 +141,4 @@ func (d *AntigravityDriver) StartLogin(ctx context.Context, credMode string, pro
 		}
 		return cmd.Wait()
 	}), nil
-}
-
-func resolveAgyPermissionOption(ctx context.Context, sink EventSink, params json.RawMessage, profileDir, workDir string) (string, bool, string, string) {
-	var req struct {
-		ToolCall struct {
-			Title    string          `json:"title"`
-			Name     string          `json:"name"`
-			RawInput json.RawMessage `json:"rawInput"`
-			Meta     map[string]any  `json:"_meta"`
-		} `json:"toolCall"`
-		ToolName string `json:"toolName"`
-		Options  []struct {
-			OptionID string `json:"optionId"`
-			Kind     string `json:"kind"`
-		} `json:"options"`
-	}
-	if json.Unmarshal(params, &req) != nil {
-		return "reject", false, "permission_guard", "权限请求内容无效"
-	}
-	rawTool := firstNonEmpty(req.ToolName, req.ToolCall.Name)
-	if rawTool == "" {
-		if mName, ok := req.ToolCall.Meta["codebuddy.ai/toolName"].(string); ok {
-			rawTool = mName
-		}
-	}
-	if rawTool == "" {
-		rawTool = firstNonEmpty(req.ToolCall.Title, "external_tool")
-	}
-	targetLower := strings.ToLower(strings.TrimSpace(rawTool + " " + req.ToolCall.Title))
-	if strings.Contains(targetLower, "omnimail") && !isForbiddenOmniMailSecretTarget(string(req.ToolCall.RawInput), profileDir) {
-		return pickAgyOptionID(req.Options, true), true, rawTool, ""
-	}
-	allowed, effTool, denyMsg := ResolveSinkPermission(ctx, sink, rawTool, req.ToolCall.RawInput, profileDir, workDir)
-	return pickAgyOptionID(req.Options, allowed), allowed, effTool, denyMsg
-}
-
-func pickAgyOptionID(opts []struct {
-	OptionID string `json:"optionId"`
-	Kind     string `json:"kind"`
-}, allow bool) string {
-	for _, opt := range opts {
-		k, id := strings.ToLower(opt.Kind), strings.ToLower(opt.OptionID)
-		if allow && (strings.Contains(k, "allow") || strings.Contains(id, "allow")) {
-			return opt.OptionID
-		}
-		if !allow && (strings.Contains(k, "reject") || strings.Contains(id, "reject") || strings.Contains(id, "deny")) {
-			return opt.OptionID
-		}
-	}
-	if allow {
-		return "allow"
-	}
-	return "reject"
 }

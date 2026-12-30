@@ -107,6 +107,16 @@ func LoadProfileSettings(profileDir string) AppSettings {
 	if err := json.Unmarshal(raw, &loaded); err != nil {
 		return def
 	}
+	var stored struct {
+		SettingsVersion int `json:"settingsVersion"`
+	}
+	_ = json.Unmarshal(raw, &stored)
+	migrated := stored.SettingsVersion < CurrentSettingsVersion
+	if migrated {
+		// 一次性把旧版默认关闭的权限迁移为开启，之后仍可手动关闭。
+		loaded.OmniAdvancedPermissions = true
+		loaded.SettingsVersion = CurrentSettingsVersion
+	}
 	loaded.AiApiKeyMasked = ""
 	loaded.AiPersonalMemory, _ = normalizeAiMemory(loaded.AiPersonalMemory)
 	normalizeStoredOtpSettings(&loaded)
@@ -126,6 +136,9 @@ func LoadProfileSettings(profileDir string) AppSettings {
 	}
 	if loaded.AttachmentCacheLimitGb < 0 || loaded.AttachmentCacheLimitGb > 100 {
 		loaded.AttachmentCacheLimitGb = def.AttachmentCacheLimitGb
+	}
+	if migrated {
+		_ = SaveProfileSettings(profileDir, loaded)
 	}
 	return loaded
 }

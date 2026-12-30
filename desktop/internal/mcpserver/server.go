@@ -32,6 +32,7 @@ type Manager struct {
 	clientPeers   sync.Map
 	ephemeralKeys sync.Map
 	workspaceCtx  sync.Map
+	mailNav       sync.Map // requestID → *pendingMailNavigation
 	srv           *http.Server
 	listener      net.Listener
 	boundPort     int

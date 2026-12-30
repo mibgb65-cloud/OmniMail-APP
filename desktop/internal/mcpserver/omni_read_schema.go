@@ -5,11 +5,12 @@ import (
 	"maps"
 
 	"omnimail/internal/omniagent"
+	"omnimail/internal/search"
 )
 
-const omniTextPage = 2500
-const omniMailPage = 5
-const omniThreadPage = 8
+const omniTextPage = omniagent.TextPageSize
+const omniMailPage = omniagent.MailSnippetPageSize
+const omniThreadPage = omniagent.ThreadPageSize
 
 func omniPaged(name string) bool {
 	switch name {
@@ -22,17 +23,26 @@ func omniPaged(name string) bool {
 // 当前模型通道只传文字，外部 MCP 客户端可继续按原来的声明读取图片与文件。
 func omniReadSchema(name string, schema map[string]any) map[string]any {
 	if name == "get_thread" {
-		return objSchema(map[string]any{"id": strProp("邮件 ID 或 threadId"), "cursor": strProp("续读同一往来时传上页的 nextCursor"), "pageSize": intRangeProp(1, omniThreadPage, "单页最多 8 封")}, "id")
+		return objSchema(map[string]any{"id": strProp("邮件 ID 或 threadId；Omni 智能体也可传本次资料编号 S1、M1"), "cursor": strProp("续读同一往来时传上页的 nextCursor"), "pageSize": intRangeProp(1, omniThreadPage, "单页最多 8 封")}, "id")
 	}
 	if omniPaged(name) || name == "get_conversation" {
 		out := maps.Clone(schema)
 		props := maps.Clone(schema["properties"].(map[string]any))
 		if name == "search_messages" {
+			props["keywords"] = strArrBoundsProp(1, search.MaxMailboxKeywords, "一次提交多个词、完整短语或名称，每项按字面匹配，合并去重。操作符请写在 query。")
+			props["field"] = enumProp([]string{"any", "sender", "subject", "recipient"}, "keywords 的搜索字段，默认 any 匹配发件人、主题、正文或摘要。")
+			props["match"] = enumProp([]string{"any", "all"}, "keywords 默认任一命中，all 要求全部命中。与其他筛选条件取交集。")
+			props["sender"] = strProp("限定发件人姓名、联系人姓名或地址，支持含空格的姓名。多种名字用 keywords 和 field=sender。")
+			props["subject"] = strProp("限定主题包含的完整短语。")
+			props["view"] = enumProp([]string{"snippets", "subjects"}, "列出主题用 subjects，一次批量返回可共享主题，省略 pageSize。默认 snippets 返回节选。")
 			props["folder"] = enumProp([]string{"inbox", "sent", "archive", "starred", "drafts", "all"}, "可选，限定在指定文件夹内。默认检索所有可共享文件夹。")
 		}
-		if name == "get_conversation" {
+		switch name {
+		case "get_conversation":
 			props["limit"] = intRangeProp(1, omniMailPage, "可选，默认每页 5 条")
-		} else {
+		case "search_messages":
+			props["pageSize"] = intRangeProp(1, omniMailPage, "只取少数邮件时指定。省略时节选最多 5 封，主题清单自动批量取数。")
+		default:
 			props["pageSize"] = intRangeProp(1, omniMailPage, "可选，默认每页 5 条。带上 nextCursor 继续查询。")
 		}
 		out["properties"] = props
@@ -74,7 +84,7 @@ func omniReadArgs(call omniagent.WorkspaceCall) (json.RawMessage, error) {
 		if call.Name == "get_conversation" {
 			field = "limit"
 		}
-		if args[field] == nil {
+		if args[field] == nil && !(call.Name == "search_messages" && args["view"] == "subjects") {
 			args[field] = omniMailPage
 		}
 		return json.Marshal(args)

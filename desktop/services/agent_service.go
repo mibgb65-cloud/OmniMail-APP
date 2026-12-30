@@ -161,26 +161,14 @@ func (s *AgentService) abortAllActive() {
 	}
 }
 
-func (s *AgentService) ProbeEngines(ctx context.Context) ([]agentharness.EngineStatusDTO, error) {
-	sess, err := s.mgr.ActiveSession()
-	if err != nil {
-		return nil, err
+func (s *AgentService) ConfirmMailNavigation(requestID string, target events.OpenMailIntent, opened bool) {
+	if s.mcpMgr == nil || !target.Valid() || len(requestID) > 128 {
+		return
 	}
-	settings := config.LoadProfileSettings(sess.ProfileDir)
-	order := []string{"codex", "codebuddy", "claude", "agy"}
-	out := make([]agentharness.EngineStatusDTO, len(order))
-	var wg sync.WaitGroup
-	for idx, id := range order {
-		drv := s.drivers[id]
-		wg.Add(1)
-		go func(i int, d agentharness.Driver) {
-			defer wg.Done()
-			st, _ := d.Probe(ctx, settings.AgentCredentialMode, sess.ProfileDir)
-			out[i] = st
-		}(idx, drv)
+	sess, profileID, locked := s.mgr.InspectActiveState()
+	if !locked && sess != nil && profileID == target.ProfileID {
+		s.mcpMgr.ConfirmMailNavigation(requestID, target, opened)
 	}
-	wg.Wait()
-	return append([]agentharness.EngineStatusDTO{omniagent.Probe(sess, settings)}, out...), nil
 }
 
 func (s *AgentService) SyncWorkspaceContext(ctxSnapshot mcpserver.WorkspaceContextDTO) error {

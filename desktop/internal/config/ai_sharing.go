@@ -33,6 +33,9 @@ func applyAiSharingPatch(out *AppSettings, p AppSettingsPatch) {
 	if p.OmniMemory != nil {
 		out.OmniMemory = *p.OmniMemory
 	}
+	if p.OmniAdvancedPermissions != nil {
+		out.OmniAdvancedPermissions = *p.OmniAdvancedPermissions
+	}
 	if p.AiPersonalMemory != nil {
 		out.AiPersonalMemory = *p.AiPersonalMemory
 	}
@@ -62,6 +65,7 @@ func applyAiSharingPatch(out *AppSettings, p AppSettingsPatch) {
 // 关闭再打开历史、切换服务后切回原服务，都需要新的授权范围。
 func omniScopeChanged(a, b AppSettings) bool {
 	return a.AiEnabled != b.AiEnabled || a.OmniMemory != b.OmniMemory ||
+		a.OmniAdvancedPermissions != b.OmniAdvancedPermissions ||
 		a.AiPersonalMemory != b.AiPersonalMemory || a.AiIncludeChatHistory != b.AiIncludeChatHistory ||
 		a.AiIncludeSenderAndAttachments != b.AiIncludeSenderAndAttachments || a.AiIncludeSenderName != b.AiIncludeSenderName ||
 		a.AiIncludeRecipientNames != b.AiIncludeRecipientNames || a.AiIncludeCcNames != b.AiIncludeCcNames ||

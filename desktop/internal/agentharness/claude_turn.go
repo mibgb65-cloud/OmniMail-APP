@@ -48,7 +48,7 @@ func (d *ClaudeDriver) RunTurn(ctx context.Context, req TurnRequest, sink EventS
 	}
 	defer removeCfg()
 
-	sysPrompt := BuildSystemPrompt(req.KnowledgeDir, req.SkillID, req.SkillPrompt)
+	sysPrompt := BuildSystemPrompt(req.KnowledgeDir, req.SkillID, req.SkillPrompt, req.AdvancedPermissions)
 	args := buildClaudeTurnArgs(mcpCfgPath, sysPrompt, req.RemoteSessionID, req.Model)
 
 	procCtx, stopProc := context.WithCancel(ctx)
@@ -81,7 +81,7 @@ func (d *ClaudeDriver) RunTurn(ctx context.Context, req TurnRequest, sink EventS
 
 	outcome := TurnOutcome{RemoteSessionID: strings.TrimSpace(req.RemoteSessionID), ToolTraces: []ToolTraceItem{}}
 	content, reasoning, _, sendErr := consumeStreamJsonTurn(
-		ctx, in, out, req.Prompt, req.ProfileDir, cwd, &outcome, sink,
+		ctx, in, out, req.Prompt, req.Images, req.ProfileDir, cwd, req.AdvancedPermissions, &outcome, sink,
 	)
 	if sendErr != nil {
 		return TurnOutcome{}, sendErr

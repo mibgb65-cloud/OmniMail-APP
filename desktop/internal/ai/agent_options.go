@@ -12,6 +12,7 @@ type agentOptionError struct {
 }
 
 var (
+	effortOption   = regexp.MustCompile(`(?i)\b(reasoning_effort|output_config(\.effort)?|thinking_?level|thinking_?config|effort)\b`)
 	streamRejected = optionRejection(`(?:\bstream(?:ing|generatecontent)?\b|流式(?:请求|输出|回复)?)`)
 	toolsRejected  = optionRejection(`(?:\btools?(?: calling| use)?\b|\bfunction calling\b|工具(?:调用)?)`)
 	streamOnly     = regexp.MustCompile(`(?i)\b(?:in|with|while) streaming\b|流式模式|流式输出时`)
@@ -34,17 +35,20 @@ func rejectedAgentOption(data []byte, input AgentRequest) error {
 		Error agentOptionError
 	}
 	message := string(data)
-	param := ""
+	var param, code string
 	if json.Unmarshal(data, &response) == nil {
 		detail := response.agentOptionError
 		if response.Error != (agentOptionError{}) {
 			detail = response.Error
 		}
 		message = detail.Message
-		param = detail.Param
-		if param != "" && detail.Code != "unsupported_parameter" && detail.Code != "unknown_parameter" && !rejectedParam.MatchString(message) {
-			return nil
-		}
+		param, code = detail.Param, detail.Code
+	}
+	if input.Effort != "" && effortOption.MatchString(param+" "+message) {
+		return &ProviderError{RunStatus: "invalid-request", Message: "模型未接受所选思考强度，请切换为“默认”后重试。"}
+	}
+	if param != "" && code != "unsupported_parameter" && code != "unknown_parameter" && !rejectedParam.MatchString(message) {
+		return nil
 	}
 	tools := len(input.Tools) > 0 && (param == "tools" || param == "" && toolsRejected.MatchString(message))
 	stream := param == "stream" || param == "" && streamRejected.MatchString(message)

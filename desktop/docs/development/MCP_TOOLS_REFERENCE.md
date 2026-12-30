@@ -48,6 +48,8 @@
 
 ## 3. 全量工具参数与使用说明（44 个工具）
 
+> Omni AI 内置智能体会话使用同源工具并另有投影：`search_mailbox`（对应 `search_messages`，支持 `keywords`、`view=subjects` 等）、`read_thread`（对应 `get_thread`，可传本次资料编号 S/M）与 `ui_navigate` 等。Omni 会话在 `mailId`、`mailIds`、`replyToMailId` 与 `read_thread` 的 `id` 中也接受本次资料编号 S1、M1（含小写纠错）。下文为外部 MCP 客户端口径，Omni 会话的页大小与参数限制以工具声明为准。
+
 ### 3.1 邮箱、邮件与附件读取
 
 - **`list_accounts`**（`read_meta`，只读）：无参数。返回 `accounts[]`（`id`、`email`、`displayName`、`provider`、`sendMode`、`canSend`）。
@@ -117,7 +119,8 @@
 ### 3.7 界面协同与自动化
 
 - **`get_workspace_context`**（`ui_control`，只读）：无参数，返回当前页面、选中邮件/对话/日期；命中敏感保护时返回 `sensitiveBlocked=true`。
-- **`ui_navigate`**（`ui_control`，后台禁调）：必填 `route`（`mail | chat | calendar | contacts`）；按视图可选 `folder`、`mailId`、`peerEmail`、`calendarDate`（`YYYY-MM-DD`）、`calendarView`（`month | week | agenda`）、`searchQuery`。
+- **`ui_navigate`**（`ui_control`，后台禁调）需要 `route`（`mail | chat | calendar | contacts`）。按视图可选 `folder`、`mailId`、`peerEmail`、`calendarDate`（`YYYY-MM-DD`）、`calendarView`（`month | week | agenda`）、`searchQuery`。
+  - 打开具体邮件时使用 `route=mail` 和 `mailId`。目标邮件的实际邮箱、目录优先于 `folder` 和 `searchQuery`。阅读区确认选中后返回 `navigated=true`。邮件已删除、超出授权范围或缺少界面确认时返回错误。
 - **`ui_open_compose_prefill`**（`ui_control` + `write_draft`，后台禁调）：创建或更新草稿（可选 `calendarInvite`）并立即打开桌面写信窗口。
 - **`ui_highlight_messages`**（`ui_control`，后台禁调）：必填 `mailIds`（1–50）与 `reason`（1–256 字符）。
 - **`propose_automation`**（`propose_automation`，后台禁调）：必填 `name`（≤80）、`prompt`（≤12000）、`cadence`（`once | daily | weekdays | weekly | mail`）；按 `cadence` 条件必填 `localTime`/`localDate`/`weekday`/`sender`/`accountId`。

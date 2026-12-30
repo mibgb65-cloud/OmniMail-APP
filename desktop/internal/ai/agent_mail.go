@@ -20,6 +20,7 @@ type MailReader interface {
 
 // 授权绑定整封原文、回复目标、敏感级别及附带的问答。模型只接收经筛选的片段。
 type AgentMail struct {
+	SharedSubject            string `json:"-"`
 	Account, Version, Folder string
 	ReceivedAt               int64
 	Sensitive                bool
@@ -32,6 +33,9 @@ func InspectAgentMail(ctx context.Context, db MailReader, s config.AppSettings, 
 		return result, err
 	}
 	result.Sensitive = mail.forceRedactOTP
+	if s.AiIncludeSenderAndAttachments && !result.Sensitive {
+		result.SharedSubject = truncateRunes(mail.subject, 1000)
+	}
 	headers, err := mail.sharedHeaders(ctx, db, s)
 	if err != nil {
 		return result, err

@@ -9,6 +9,22 @@ import (
 	"omnimail/internal/config"
 )
 
+func (rt Runtime) textSource(ctx context.Context, r *Run, s config.AppSettings, ref string, src Source) (string, error) {
+	if src.Kind == "upload" {
+		text, err := rt.uploadText(ctx, src)
+		if err != nil {
+			return "", err
+		}
+		r.markRead(ref)
+		return text, nil
+	}
+	text, err := rt.read(ctx, r, s, arguments{Ref: ref}, src)
+	if err == nil {
+		r.markRead(ref)
+	}
+	return text, err
+}
+
 func (rt Runtime) read(ctx context.Context, r *Run, s config.AppSettings, a arguments, src Source) (string, error) {
 	db := rt.Session.DB
 	var text string
@@ -35,6 +51,8 @@ func (rt Runtime) read(ctx context.Context, r *Run, s config.AppSettings, a argu
 		text = time.UnixMilli(start).Format(time.RFC3339) + " — " + time.UnixMilli(end).Format(time.RFC3339)
 	case "attachment", "knowledge":
 		text, err = rt.material(ctx, r, a.Ref, src)
+	case "upload":
+		text, err = rt.uploadText(ctx, src)
 	default:
 		return "", ErrScope
 	}

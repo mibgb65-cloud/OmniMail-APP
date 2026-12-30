@@ -112,10 +112,17 @@ func (m *Manager) toolUINavigate(gctx *GuardContext, raw json.RawMessage) (toolO
 		CalendarView: calView,
 		SearchQuery:  strings.TrimSpace(in.SearchQuery),
 	}
-	m.wakeDesktopWindow()
-	if m.bus != nil {
-		m.bus.Emit(events.AgentUINavigate, payload)
+	if m.bus == nil {
+		return toolOutcome{}, apperr.New(apperr.CodeInternal, "桌面窗口不可用")
 	}
+	if in.MailID != "" {
+		if route != "mail" || payload.MailID == "" {
+			return toolOutcome{}, apperr.New(apperr.CodeInvalidInput, "打开指定邮件需使用 mail 视图和有效的 mailId")
+		}
+		return m.navigateMail(gctx, payload)
+	}
+	m.wakeDesktopWindow()
+	m.bus.Emit(events.AgentUINavigate, payload)
 	return toolOutcome{
 		Data:    map[string]any{"navigated": true, "route": route, "calendarDate": payload.CalendarDate, "mailId": payload.MailID},
 		Summary: "切换主界面视图 · " + route,

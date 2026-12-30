@@ -5,7 +5,7 @@ export const DESKTOP_FILES_DROPPED_EVENT = "omnimail:desktop:files-dropped";
 export const NATIVE_DRAG_STATE_EVENT = "omnimail:native-drag-state";
 export const WAILS_DROP_ACTIVE_CLASS = "file-drop-target-active";
 
-export type FileDropTargetKind = "compose" | "chat-capsule";
+export type FileDropTargetKind = "compose" | "chat-capsule" | "agent-composer";
 
 export interface DesktopDroppedFileDTO {
   path: string;

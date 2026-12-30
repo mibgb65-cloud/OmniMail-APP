@@ -44,6 +44,9 @@ type AgentToolTracePayload struct {
 }
 
 type AgentUINavigatePayload struct {
+	RequestID    string `json:"requestId,omitempty"`
+	AccountID    string `json:"accountId,omitempty"`
+	ExpiresAt    int64  `json:"expiresAt,omitempty"`
 	ProfileID    string `json:"profileId"`
 	Engine       string `json:"engine"`
 	Route        string `json:"route"` // "mail" | "chat" | "calendar" | "contacts"
@@ -69,16 +72,17 @@ type AgentLoginURLPayload struct {
 }
 
 type AgentPermissionRequestPayload struct {
-	RequestID string `json:"requestId"`
-	ProfileID string `json:"profileId"`
-	SessionID string `json:"sessionId"`
-	TurnID    string `json:"turnId"`
-	Engine    string `json:"engine"`
-	ToolName  string `json:"toolName"`
-	Summary   string `json:"summary"`
-	Detail    string `json:"detail,omitempty"`
-	RiskLevel string `json:"riskLevel"` // "normal" | "elevated"
-	CreatedAt int64  `json:"createdAt"`
+	RequestID  string `json:"requestId"`
+	ProfileID  string `json:"profileId"`
+	SessionID  string `json:"sessionId"`
+	TurnID     string `json:"turnId"`
+	Engine     string `json:"engine"`
+	ToolName   string `json:"toolName"`
+	Summary    string `json:"summary"`
+	Detail     string `json:"detail,omitempty"`
+	RiskLevel  string `json:"riskLevel"` // "normal" | "elevated"
+	PerCommand bool   `json:"perCommand,omitempty"`
+	CreatedAt  int64  `json:"createdAt"`
 }
 
 type AgentPermissionResolvedPayload struct {

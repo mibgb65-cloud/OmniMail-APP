@@ -6,29 +6,33 @@ import (
 	"errors"
 	"strings"
 	"time"
-	"unicode"
-	"unicode/utf8"
 
 	"omnimail/internal/ai"
 	"omnimail/internal/config"
 )
 
 type arguments struct {
-	Section   string `json:"section"`
-	TaskID    string `json:"taskId"`
-	Revision  int    `json:"revision"`
-	Changes   string `json:"changes"`
-	Title     string `json:"title"`
-	Ref       string `json:"ref"`
-	Query     string `json:"query"`
-	Days      *int   `json:"days,omitempty"`
-	Start     string `json:"start"`
-	End       string `json:"end"`
-	Requested string `json:"requested"`
-	Minutes   int    `json:"minutes"`
-	Offset    int    `json:"offset"`
-	Body      string `json:"body"`
-	Question  string `json:"question"`
+	Section        string          `json:"section"`
+	TaskID         string          `json:"taskId"`
+	Revision       int             `json:"revision"`
+	Changes        string          `json:"changes"`
+	Title          string          `json:"title"`
+	Ref            string          `json:"ref"`
+	Query          string          `json:"query"`
+	Cursor         string          `json:"cursor"`
+	Alternatives   []termExpansion `json:"alternatives"`
+	History        bool            `json:"history"`
+	Days           *int            `json:"days,omitempty"`
+	Start          string          `json:"start"`
+	End            string          `json:"end"`
+	Requested      string          `json:"requested"`
+	Minutes        int             `json:"minutes"`
+	Offset         int             `json:"offset"`
+	Body           string          `json:"body"`
+	Question       string          `json:"question"`
+	Command        string          `json:"command"`
+	Cwd            string          `json:"cwd"`
+	TimeoutSeconds int             `json:"timeoutSeconds"`
 }
 
 var (
@@ -49,13 +53,21 @@ func (r *Run) parse(c ai.AgentCall) (arguments, Source, error) {
 	if err != nil {
 		return a, src, err
 	}
-	if json.Unmarshal(c.Args, &a) != nil {
+	if json.Unmarshal(c.Args, &a, json.RejectUnknownMembers(true)) != nil {
 		return a, src, errArguments
 	}
-	if !config.ValidAiText(a.Body, 8000) || !config.ValidAiText(a.Question, 500) || a.Offset < 0 || a.Offset > 64000 && c.Name != "read_automations" {
+	if !config.ValidAiText(a.Body, 8000) || !config.ValidAiText(a.Question, 500) || !config.ValidAiText(a.Command, 4000) || !config.ValidAiText(a.Cwd, 1024) || a.TimeoutSeconds < 0 || a.TimeoutSeconds > 120 || a.Offset < 0 || a.Offset > 64000 && c.Name != "read_automations" {
 		return a, src, errArguments
 	}
 	switch c.Name {
+	case "run_command":
+		if strings.TrimSpace(a.Command) == "" {
+			return a, src, errArguments
+		}
+		if a.TimeoutSeconds == 0 {
+			a.TimeoutSeconds = 30
+		}
+		return a, src, nil
 	case "read_automations":
 		return a, src, a.inquiry().Validate()
 	case "configure_automation":
@@ -76,9 +88,18 @@ func (r *Run) parse(c ai.AgentCall) (arguments, Source, error) {
 			return a, mail, nil
 		}
 	case "search_messages":
+		if values["cursor"] != nil {
+			return r.pageArguments(a, values)
+		}
 		if err := r.searchDefaults(&a, values); err != nil || a.Ref == "" {
+			if err == nil && r.Followup != nil {
+				src.Account = r.Followup.Account
+			}
 			return a, src, err
 		}
+	}
+	if c.Name == "read_selected_mail" && r.workspaceTools != nil {
+		a.Ref = strings.ToUpper(strings.TrimSpace(a.Ref))
 	}
 	for i, s := range r.Sources {
 		if i < len(r.Progress.Sources) && r.Progress.Sources[i].Ref == a.Ref {
@@ -88,6 +109,12 @@ func (r *Run) parse(c ai.AgentCall) (arguments, Source, error) {
 			return a, s, nil
 		}
 	}
+	if c.Name == "read_selected_mail" && r.workspaceTools != nil {
+		if exactMailRef.MatchString(a.Ref) && strings.HasPrefix(a.Ref, "M") {
+			return a, src, errReference
+		}
+		return a, src, errors.New("read_selected_mail 只能读取本次所选资料的 M 编号；检索结果 S 编号或真实邮件 ID 请改用 get_message。")
+	}
 	return a, src, errReference
 }
 
@@ -96,7 +123,10 @@ func (r *Run) searchDefaults(a *arguments, fields map[string]jsontext.Value) err
 	if a.Query == "" || !config.ValidAiText(a.Query, 100) {
 		return errSearchQuery
 	}
-	if fields["ref"] == nil {
+	if err := a.validateExpansions(); err != nil {
+		return err
+	}
+	if fields["ref"] == nil && !(r.AutoMail && r.Followup != nil) {
 		var account string
 		for i, src := range r.Sources {
 			if src.Account == "" {
@@ -112,6 +142,14 @@ func (r *Run) searchDefaults(a *arguments, fields map[string]jsontext.Value) err
 	}
 	if a.Ref == "" && (fields["ref"] != nil || r.workspaceTools == nil) {
 		return errSearchAccount
+	}
+	if a.History {
+		if a.Days != nil || fields["start"] != nil || fields["end"] != nil || r.SearchAsOf == 0 {
+			return errSearchRange
+		}
+		a.Start = time.UnixMilli(0).UTC().Format(time.RFC3339)
+		a.End = time.UnixMilli(r.SearchAsOf).Format(time.RFC3339Nano)
+		return nil
 	}
 	if fields["start"] != nil || fields["end"] != nil {
 		if from, to, err := a.window(); err != nil || searchMillis(from) >= searchMillis(to) || a.Days != nil {
@@ -135,45 +173,4 @@ func (r *Run) searchDefaults(a *arguments, fields map[string]jsontext.Value) err
 // 收件时间的精度是毫秒。半开区间的两端都向上取整，保留区间内的每个整数毫秒。
 func searchMillis(t time.Time) int64 {
 	return t.Add(time.Millisecond - time.Nanosecond).UnixMilli()
-}
-
-// 英文姓名与中文主题常连写。先把实际拆分的关键词展示在授权卡上，再按同一组词检索。
-func searchKeywords(raw string) string {
-	if !config.ValidAiText(raw, 100) {
-		return ""
-	}
-	raw = strings.Join(strings.Fields(strings.ReplaceAll(raw, `"`, "")), " ")
-	return splitSearchKeywords(raw, 100)
-}
-
-func splitSearchKeywords(raw string, limit int) string {
-	var query strings.Builder
-	var prev rune
-	for _, ch := range raw {
-		if unicode.Is(unicode.Latin, prev) && unicode.Is(unicode.Han, ch) ||
-			unicode.Is(unicode.Han, prev) && unicode.Is(unicode.Latin, ch) {
-			query.WriteByte(' ')
-		}
-		query.WriteRune(ch)
-		prev = ch
-	}
-	if utf8.RuneCountInString(query.String()) > limit {
-		return raw
-	}
-	return query.String()
-}
-
-// 操作符的值是完整的地址、标签或目录。只拆分自由关键词中的中英文边界。
-func mailboxKeywords(query string) (string, error) {
-	terms := strings.Fields(query)
-	for i, term := range terms {
-		if !strings.ContainsAny(term, ":@") {
-			terms[i] = splitSearchKeywords(strings.ReplaceAll(term, `"`, ""), 1024)
-		}
-	}
-	normalized := strings.TrimSpace(strings.Join(terms, " "))
-	if normalized == "" && len(terms) != 0 {
-		return "", errArguments
-	}
-	return normalized, nil
 }

@@ -83,7 +83,7 @@ func (d *AntigravityDriver) RunTurn(ctx context.Context, req TurnRequest, sink E
 	}()
 
 	onEvent := func(msg rpcEnvelope) error {
-		return handleAgyEnvelope(ctx, rpc, msg, req.ProfileDir, cwd, &contentBuf, &reasonBuf, &outcome, sink)
+		return handleAgyEnvelope(ctx, rpc, msg, req, cwd, &contentBuf, &reasonBuf, &outcome, sink)
 	}
 
 	var promptRes struct {
@@ -94,9 +94,14 @@ func (d *AntigravityDriver) RunTurn(ctx context.Context, req TurnRequest, sink E
 	if req.SkillPrompt != "" {
 		promptInput = "[" + req.SkillID + "] " + req.SkillPrompt + "\n\n" + req.Prompt
 	}
+	promptBlocks, blockErr := agyPromptBlocks(promptInput, req.Images)
+	if blockErr != nil {
+		reapChild()
+		return TurnOutcome{}, blockErr
+	}
 	pErr := rpc.call("session/prompt", map[string]any{
 		"sessionId": sessionID,
-		"prompt":    []map[string]string{{"type": "text", "text": promptInput}},
+		"prompt":    promptBlocks,
 	}, true, &promptRes, onEvent)
 
 	if contentBuf.Len() == 0 && promptRes.Text != "" {

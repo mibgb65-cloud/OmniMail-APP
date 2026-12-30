@@ -15,7 +15,7 @@ func buildBusinessToolCatalog(client ClientKeyDTO) []mcpToolSchema {
 			Name:        "get_message",
 			Description: "读取单封邮件的完整详情（正文、原始邮件头、收发/抄送/密送、标签、会议邀请、安全检测及全部附件/内嵌图 attachmentId）。内置会话专用；正文过长时按 nextOffset 续读。",
 			InputSchema: objSchema(map[string]any{
-				"mailId": strProp("必填，真实邮件 ID（由 search_messages 或 get_workspace_context 返回）"),
+				"mailId": strProp("必填，邮件 ID；Omni 智能体也可直接传本次资料编号 S1、M1。由 search_messages、search_mailbox 或 get_workspace_context 返回"),
 				"format": enumProp([]string{"text", "html"}, "可选，text 返回纯文本（默认），html 返回安全过滤后的 HTML"),
 				"offset": intRangeProp(0, 10000000, "可选，正文起始字符位置，默认 0"),
 				"limit":  intRangeProp(1, 32000, "可选，本次读取字符数，默认 16000，上限 32000"),

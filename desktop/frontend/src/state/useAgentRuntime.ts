@@ -1,6 +1,8 @@
 import { useWindowSource } from "../components/ai/references/useWindowSource";
 import { referenceSnapshot } from "../components/ai/references/targets";
 import { useAgentReferences } from "./useAgentReferences";
+import { useAgentMailNavigation } from "./useAgentMailNavigation";
+import type { ViewportMode } from "./useViewportMode";
 import type { ChatViewMode } from "../types/chat";
 import type { useAiStore } from "./useAiStore";
 import { useAgentStore } from "./useAgentStore";
@@ -11,7 +13,8 @@ import { useMcpStore } from "./useMcpStore";
 import type { useToasts } from "./useToasts";
 import type { useWorkspaceStore } from "./useWorkspaceStore";
 
-export function useAgentRuntime(params: {
+export interface AgentRuntimeParams {
+  viewport: ViewportMode;
   workspace: ReturnType<typeof useWorkspaceStore>;
   mailStore: ReturnType<typeof useMailStore>;
   composeStore: ReturnType<typeof useComposeStore>;
@@ -19,7 +22,9 @@ export function useAgentRuntime(params: {
   toastStore: ReturnType<typeof useToasts>;
   mailViewMode: ChatViewMode;
   setMailViewMode: (mode: ChatViewMode) => void;
-}) {
+}
+
+export function useAgentRuntime(params: AgentRuntimeParams) {
   const { workspace, mailStore, composeStore, toastStore, aiStore } = params;
   const locked = Boolean(workspace.activeProfile?.locked);
   const mcpStore = useMcpStore({
@@ -28,6 +33,7 @@ export function useAgentRuntime(params: {
     openSavedDraft: composeStore.openSavedDraft,
     pushToast: toastStore.pushToast,
   });
+  const navigation = useAgentMailNavigation(params);
   const agentBridge = useAgentUiBridge({
     activeProfileId: workspace.activeProfileId,
     screen: workspace.screen,
@@ -38,7 +44,7 @@ export function useAgentRuntime(params: {
     selectedMailId: mailStore.selectedMail?.id,
     selectFolder: mailStore.selectFolder,
     setSearchQuery: mailStore.setSearchQuery,
-    openMail: mailStore.openMail,
+    ...navigation,
     openSavedDraft: composeStore.openSavedDraft,
   });
   const screen =
@@ -88,6 +94,6 @@ export function useAgentRuntime(params: {
   return {
     mcpStore,
     agentStore: { ...agentStore, references, windowSource },
-    agentBridge,
+    agentBridge: { ...agentBridge, openMail: navigation.openMail },
   };
 }

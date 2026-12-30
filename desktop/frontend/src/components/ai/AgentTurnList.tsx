@@ -1,4 +1,5 @@
 import { OmniTurn } from "./omni/OmniTurn";
+import { OmniThinking } from "./omni/OmniThinking";
 import { CodexQuestions } from "./codex/CodexQuestions";
 import { TurnProgress, TurnUsage } from "./codex/TurnProgress";
 import { TurnConnection } from "./AgentConnection";
@@ -13,6 +14,7 @@ import type {
 import { AgentEmptyWelcome } from "./AgentEmptyWelcome";
 import { AgentPermissionCard } from "./AgentPermissionCard";
 import { AgentToolTraceCard } from "./AgentToolTraceCard";
+import { AgentTurnAttachments } from "./AgentTurnAttachments";
 
 function skillLabel(id: string) {
   if (id === "reply-with-kb") return "/reply-with-library";
@@ -72,7 +74,15 @@ export function AgentTurnList({
           return (
             <div
               key={turn.id}
-              className="ai-chat-bubble user agent-user-bubble"
+              className="ai-chat-bubble user agent-user-bubble selectable"
+              onContextMenu={(event) => {
+                const selection = window.getSelection();
+                if (
+                  selection?.type === "Range" &&
+                  selection.getRangeAt(0).intersectsNode(event.currentTarget)
+                )
+                  event.stopPropagation();
+              }}
             >
               {turn.skillId && (
                 <span className="agent-user-skill-tag">
@@ -80,11 +90,16 @@ export function AgentTurnList({
                 </span>
               )}
               <span>{cleanBody}</span>
+              {!!turn.attachments?.length && (
+                <AgentTurnAttachments attachments={turn.attachments} />
+              )}
             </div>
           );
         }
 
         const isRunning = turn.id === latestRunningId;
+        const omni = turn.progress?.omni;
+        const active = isRunning && !turn.content && !omni?.waiting && omni;
         const statusMessage =
           turn.progress?.omni && !isRunning && turn.status !== "completed";
         const turnPerms = pendingPermissions.filter(
@@ -117,7 +132,9 @@ export function AgentTurnList({
                 turnId={turn.id}
               />
             )}
+            {active && <OmniThinking progress={active} />}
             <AgentToolTraceCard
+              live={!!active}
               traces={turn.toolTraces}
               onOpenDraft={onOpenDraft}
               onFocusApproval={onFocusApproval}
@@ -130,11 +147,12 @@ export function AgentTurnList({
                   onResolve={onResolvePermission}
                 />
               ))}
-            {stage ? (
-              <TurnConnection stage={stage} />
-            ) : (
-              <ReasoningBlock text={turn.reasoningText} running={thinking} />
-            )}
+            {!omni &&
+              (stage ? (
+                <TurnConnection stage={stage} />
+              ) : (
+                <ReasoningBlock text={turn.reasoningText} running={thinking} />
+              ))}
             {turn.content &&
               !(turn.progress?.omni && turn.status === "interrupted") && (
                 <AiMarkdown

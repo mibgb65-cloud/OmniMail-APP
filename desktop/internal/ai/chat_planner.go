@@ -3,6 +3,7 @@ package ai
 import (
 	"encoding/json"
 	"fmt"
+	"slices"
 	"unicode/utf8"
 )
 
@@ -27,12 +28,16 @@ type plannerInput struct {
 
 // 按 JSON 编码后的实际字符数分配空间，保留原问题和最近上下文，保证更新区间连续。
 func (m ChatMemory) semanticInput(question string) (string, map[int]bool, int) {
+	notes := slices.Clone(m.Notes)
+	for i := range notes {
+		notes[i].Quote = redactHistoryPrompt(notes[i].Quote)
+	}
 	input := plannerInput{
-		Question: chatBookends(RedactOutgoingPrompt(question), 1500), Summary: m.Summary, Notes: m.Notes,
+		Question: chatBookends(RedactOutgoingPrompt(question), 1500), Summary: redactHistoryPrompt(m.Summary), Notes: notes,
 		Clipped: m.clipped, Update: []string{}, Candidates: []string{}, Index: []string{},
 	}
 	for _, turn := range m.Recent[max(0, len(m.Recent)-4):] {
-		input.Recent = append(input.Recent, turn.Role+" · "+chatBookends(RedactOutgoingPrompt(turn.Content), 220))
+		input.Recent = append(input.Recent, turn.Role+" · "+chatBookends(redactHistoryPrompt(turn.Content), 220))
 	}
 	size := len(m.catalog)
 	allowed := make(map[int]bool)

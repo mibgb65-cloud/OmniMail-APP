@@ -104,6 +104,12 @@ func TestWindowGeometryAndLaunchFlags(t *testing.T) {
 	if !isQuitExistingRequest([]string{"--quit-existing"}) {
 		t.Fatal("安装器温和退出参数识别失败")
 	}
+	if shouldWakeOnSecondInstance([]string{"OmniMail.exe", "--autostart", "--silent-tray"}) {
+		t.Fatal("静默自启的重复实例不应唤醒主窗口")
+	}
+	if !shouldWakeOnSecondInstance([]string{"OmniMail.exe", "mailto:hello@example.test"}) {
+		t.Fatal("普通启动应唤醒主窗口")
+	}
 }
 
 func TestDualTrackVersionComparisonAndBuildInfo(t *testing.T) {

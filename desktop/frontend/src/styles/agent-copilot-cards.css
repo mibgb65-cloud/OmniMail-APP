@@ -70,13 +70,26 @@
   display: grid;
   grid-template-columns: 15px minmax(0, 1fr) auto;
   align-items: center;
-  gap: 9px;
+  column-gap: 9px;
   min-height: 32px;
   color: var(--text-secondary);
   font-size: var(--ui-text-md);
 }
 .agent-step-title {
+  display: block;
   color: var(--text-body);
+  padding-block: 5px;
+}
+.agent-step-reason {
+  display: block;
+  grid-column: 2 / -1;
+  padding-block-end: 6px;
+  color: var(--text-muted);
+  font-size: var(--ui-text-sm);
+  overflow-wrap: anywhere;
+}
+.agent-trace-row[data-status="invalid"] .agent-step-status {
+  color: var(--status-warning);
 }
 .agent-step-time,
 .agent-step-status {

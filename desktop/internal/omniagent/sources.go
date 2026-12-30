@@ -3,13 +3,11 @@ package omniagent
 import (
 	"context"
 	"crypto/rand"
-	"database/sql"
-	"encoding/json"
 	"errors"
 	"fmt"
-	"path/filepath"
 
 	"omnimail/internal/agentharness"
+	"omnimail/internal/agentupload"
 	"omnimail/internal/ai"
 	"omnimail/internal/config"
 	"omnimail/internal/outbox"
@@ -17,21 +15,12 @@ import (
 
 type Source struct {
 	Kind, ID, Account, Version string
+	Name, Mime                 string `json:",omitempty"`
 	Sensitive                  bool
 	BlobHash                   string `json:",omitempty"`
 	// 新检索来源同时固定收件时间，旧版已选资料的指纹保持兼容。
 	MatchTime   int64  `json:",omitempty"`
 	MatchFolder string `json:",omitempty"`
-}
-
-type Request struct {
-	ApprovalMode                     string
-	WorkspaceSnapshot                json.RawMessage
-	Automatic                        *Automatic
-	Submission, Prompt, Skill, Model string
-	Sources                          []Source
-	IncludeChat                      bool
-	Session                          agentharness.AgentSessionDTO
 }
 
 func (rt Runtime) Begin(ctx context.Context, in Request) (*Submission, error) {
@@ -40,6 +29,9 @@ func (rt Runtime) Begin(ctx context.Context, in Request) (*Submission, error) {
 		return nil, ErrScope
 	}
 	fingerprint := digest([]any{in.Session.ID, in.Prompt, in.Skill, in.Model, in.Sources, in.IncludeChat})
+	if in.Effort != "" {
+		fingerprint = digest([]any{fingerprint, in.Effort})
+	}
 	if in.ApprovalMode != "" && in.ApprovalMode != "manual" && in.ApprovalMode != "auto" {
 		return nil, ErrScope
 	}
@@ -56,7 +48,7 @@ func (rt Runtime) Begin(ctx context.Context, in Request) (*Submission, error) {
 	if previous, err := Existing(db, in.Submission, fingerprint); previous != nil || err != nil {
 		return previous, err
 	}
-	if in.Session.ID != "" && (in.Session.Engine != "omni" || in.Session.Archived || Busy(db, in.Session.ID)) {
+	if in.Session.ID != "" && (in.Session.Engine != "omni" || in.Session.Archived) {
 		return nil, ErrBusy
 	}
 	s := config.LoadProfileSettings(rt.Session.ProfileDir)
@@ -67,7 +59,7 @@ func (rt Runtime) Begin(ctx context.Context, in Request) (*Submission, error) {
 	if in.Model != "" && in.Model != cfg.Model {
 		return nil, ErrScope
 	}
-	r := &Run{Prompt: in.Prompt, Skill: in.Skill, Target: target(cfg)}
+	r := &Run{Prompt: in.Prompt, Skill: in.Skill, Target: target(cfg), Session: in.Session.ID}
 	if in.Automatic != nil {
 		job := in.Automatic
 		if job.Target != r.Target || job.Revision != s.OmniRevision || job.Session != in.Session.ID || job.Turn == "" || job.User == "" {
@@ -76,14 +68,21 @@ func (rt Runtime) Begin(ctx context.Context, in Request) (*Submission, error) {
 		r.ID, r.UserID, r.Background = job.Turn, job.User, true
 		r.Semantic = job.Semantic
 	}
-	if in.Session.ID != "" {
-		var old string
-		err = db.QueryRow(`SELECT target FROM omni_runs WHERE session_id=? LIMIT 1`, in.Session.ID).Scan(&old)
-		if err != nil && !errors.Is(err, sql.ErrNoRows) {
-			return nil, err
+	if in.Session.ID != "" && in.Automatic == nil && in.Skill == "" && isContinue(in.Prompt) {
+		if resumed, err := rt.continueTurn(ctx, in, fingerprint); resumed != nil || err != nil {
+			return resumed, err
 		}
-		if old != "" && old != r.Target {
-			return nil, errors.New("模型或服务已切换，请新建会话")
+	}
+	if err := ai.ValidateAgentEffort(rt.Session, cfg, in.Effort); err != nil {
+		return nil, err
+	}
+	r.Progress.Effort = in.Effort
+	if in.Session.ID != "" {
+		if Busy(db, in.Session.ID) {
+			return nil, ErrBusy
+		}
+		if err = rt.previousTask(ctx, &in, r, s); err != nil {
+			return nil, err
 		}
 	}
 	r.Progress.Mode = toolMode(db, r.Target)
@@ -94,10 +93,11 @@ func (rt Runtime) Begin(ctx context.Context, in Request) (*Submission, error) {
 	r.WorkspaceSnapshot = in.WorkspaceSnapshot
 	r.Fingerprint = fingerprint
 	r.Remember = s.OmniMemory
+	r.AdvancedPermissions = s.OmniAdvancedPermissions
 	r.History = in.IncludeChat && s.AiIncludeChatHistory
 	r.Denied = map[string]bool{}
 	for _, ref := range in.Sources {
-		src, err := pinSource(ctx, rt.Session.DB, s, ref, r.History)
+		src, err := pinSource(ctx, rt.Session.DB, rt.Session.ProfileDir, s, ref, r.History)
 		if err != nil {
 			return nil, err
 		}
@@ -108,30 +108,24 @@ func (rt Runtime) Begin(ctx context.Context, in Request) (*Submission, error) {
 		r.Sources = append(r.Sources, src)
 		r.Progress.Sources = append(r.Progress.Sources, agentharness.OmniSource{Ref: fmt.Sprintf("M%d", len(r.Sources)), Kind: src.Kind, ID: src.ID, AccountID: src.Account, Label: rt.title(src)})
 	}
+	if err := validateUploadLimits(r.Sources); err != nil {
+		return nil, err
+	}
+	knowledge, err := rt.sessionKnowledge(ctx, s, in.Session.ID, r.Sources)
+	if err != nil {
+		return nil, err
+	}
+	r.MemoryScope = memoryScope(s, cfg, knowledge)
 	r.Scope = scope(s, cfg, r)
+	if r.RecallID != "" && r.Followup == nil {
+		if err := rt.attachFollowup(ctx, r, s); err != nil && (isContinue(in.Prompt) || !errors.Is(err, ErrScope)) {
+			return nil, err
+		}
+	}
 	return insert(db, in.Session, in.Submission, r)
 }
 
-func (rt Runtime) title(src Source) string {
-	var label string
-	switch src.Kind {
-	case "mail":
-		_ = rt.Session.DB.QueryRow(`SELECT subject FROM messages WHERE id=?`, src.ID).Scan(&label)
-	case "attachment":
-		_ = rt.Session.DB.QueryRow(`SELECT filename FROM attachments WHERE id=?`, src.ID).Scan(&label)
-	case "knowledge":
-		label = filepath.Base(src.ID)
-	case "calendar":
-		label = "日程"
-	case "contact":
-		label = "联系人姓名、公司及分组"
-	case "draft":
-		label = "草稿"
-	}
-	return clip(ai.RedactOutgoingPrompt(label), 90)
-}
-
-func pinSource(ctx context.Context, db sourceDB, s config.AppSettings, ref Source, history bool) (Source, error) {
+func pinSource(ctx context.Context, db sourceDB, profileDir string, s config.AppSettings, ref Source, history bool) (Source, error) {
 	var account, version string
 	var err error
 	switch ref.Kind {
@@ -173,8 +167,20 @@ func pinSource(ctx context.Context, db sourceDB, s config.AppSettings, ref Sourc
 		account, version = d.AccountID, outbox.DraftVersion(d)
 	case "knowledge":
 		version, err = knowledgeVersion(ctx, s.AgentKnowledgeDir, ref.ID)
+	case "upload":
+		var size int64
+		var mime string
+		err = db.QueryRowContext(ctx, `SELECT name,size,mime,sha256 FROM omni_uploads WHERE id=?`, ref.ID).Scan(&ref.Name, &size, &mime, &ref.Version)
+		if err == nil {
+			var actual string
+			actual, err = agentupload.Version(ctx, profileDir, ref.ID, size)
+			if err == nil && actual != ref.Version {
+				err = ErrScope
+			}
+			ref.Mime = mime
+		}
 	default:
-		return ref, errors.New("请选择邮件、草稿、日程、附件或资料库文件")
+		return ref, errors.New("请选择邮件、草稿、日程、附件、上传文件或资料库文件")
 	}
 	if err != nil || ref.Account != "" && account != ref.Account {
 		return ref, ErrScope

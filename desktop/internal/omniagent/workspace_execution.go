@@ -54,7 +54,7 @@ func (t mailTool) invokeWorkspace(ctx context.Context, c *ai.AgentCall, d worksp
 	r := t.run
 	started := time.Now()
 	trace := agentharness.ToolTraceItem{CallID: fmt.Sprintf("%s.%d.%d", r.ID, len(r.Rounds), r.Progress.Tools+1), ToolName: t.Name, Status: "allowed", Summary: "已完成"}
-	key := callKey(*c)
+	key := t.callKey(r, *c)
 	finish := func(status, summary, result string) (string, error) {
 		if status == "error" || summary == "已跳过" {
 			r.noteDraftFailure(c, r.Progress.Tools+1)
@@ -68,15 +68,22 @@ func (t mailTool) invokeWorkspace(ctx context.Context, c *ai.AgentCall, d worksp
 		trace.Status, trace.Summary = status, summary
 		return t.finish(c, trace, result, started, len(r.Extra))
 	}
-	var search struct{ AccountID string }
+	var search struct{ AccountID, View string }
 	if d.name == "search_messages" {
 		_ = json.Unmarshal(c.Args, &search)
 	}
 	if r.skipOperation(c.Name, key, search.AccountID) {
 		return finish("denied", "已跳过", "用户跳过了这项操作，请尊重这一决定。")
 	}
+	lookupKey := t.lookupKey(r, *c)
+	if prior, value := t.cachedLookup(r, lookupKey); value != "" {
+		r.lastRead = prior
+		result := reuseLookup(value, prior.Refs)
+		t.WorkspaceReads.put(t.Session, r.ID, result)
+		return finish("allowed", "已复用本次结果", result)
+	}
 	if !d.readOnly && singleWrite(c) {
-		if result, success := r.previousWrite(key); result != "" {
+		if result, success := t.previousWrite(r, key); result != "" {
 			if !success {
 				return finish("denied", "已阻止重复执行", "相同操作上次未完成，请先核对结果。")
 			}
@@ -112,6 +119,9 @@ func (t mailTool) invokeWorkspace(ctx context.Context, c *ai.AgentCall, d worksp
 	child, cancel := context.WithTimeout(ctx, 20*time.Second)
 	defer cancel()
 	out, err := op.Execute(child)
+	if err != nil && d.readOnly && ctx.Err() != nil {
+		return "", ctx.Err()
+	}
 	if err != nil && !d.readOnly && (child.Err() != nil || errors.Is(err, ErrWriteUncertain)) {
 		return "", ErrWriteUncertain
 	}
@@ -140,9 +150,14 @@ func (t mailTool) invokeWorkspace(ctx context.Context, c *ai.AgentCall, d worksp
 	r.noteDrafts(c, out)
 	result := out.Text
 	if d.readOnly {
+		r.lastRead.LookupKey = lookupKey
+		if c.Name == "search_mailbox" {
+			r.lastRead.SubjectsOnly = search.View == "subjects"
+			result, trace.Summary = mailboxResult(result, r.lastRead.Refs)
+		}
 		t.WorkspaceReads.put(t.Session, r.ID, result)
 	} else {
-		trace.Summary = workspaceReceipt(d.name, result)
+		trace.Summary = r.workspaceReceipt(d.name, result)
 		t.afterWorkspaceWrite(ctx, d.name, out)
 	}
 	value, err := t.finish(c, trace, result, started, len(r.Extra))
@@ -152,11 +167,11 @@ func (t mailTool) invokeWorkspace(ctx context.Context, c *ai.AgentCall, d worksp
 	return value, err
 }
 
-func (r *Run) previousWrite(key string) (string, bool) {
+func (rt Runtime) previousWrite(r *Run, key string) (string, bool) {
 	i := 0
 	for _, round := range r.Rounds {
 		for _, call := range round.Calls {
-			if i < len(r.Traces) && r.Traces[i].Status != "denied" && key == callKey(call) {
+			if i < len(r.Traces) && r.Traces[i].Status != "denied" && key == rt.callKey(r, call) {
 				return call.Result, r.Traces[i].Status == "allowed"
 			}
 			i++

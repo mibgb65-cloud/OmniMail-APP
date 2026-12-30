@@ -16,22 +16,27 @@ func codexProbeArgs() []string {
 	}
 }
 
-func codexTurnArgs(endpointURL string) []string {
+func codexTurnArgs(endpointURL string, advancedPermissions bool) []string {
 	mcpInline := fmt.Sprintf(
 		"mcp_servers={omnimail={url=%q,bearer_token_env_var=%q,default_tools_approval_mode=\"auto\"}}",
 		endpointURL, bearerEnvVarName,
 	)
-	return []string{
+	args := []string{
 		"app-server", "--listen", "stdio://",
 		"-c", `web_search="disabled"`,
 		"-c", mcpInline,
-		"--disable", "shell_tool", "--disable", "apps", "--disable", "plugins",
-		"--disable", "browser_use", "--disable", "computer_use", "--disable", "hooks",
 	}
+	if !advancedPermissions {
+		args = append(args, "--disable", "shell_tool")
+	}
+	return append(args,
+		"--disable", "apps", "--disable", "plugins",
+		"--disable", "browser_use", "--disable", "computer_use", "--disable", "hooks",
+	)
 }
 
 func codexEnsureThread(rpc *stdioRPC, req TurnRequest, cwd string, onStartup func(rpcEnvelope) error) (string, error) {
-	devInstr := BuildSystemPrompt(req.KnowledgeDir, req.SkillID, req.SkillPrompt)
+	devInstr := BuildSystemPrompt(req.KnowledgeDir, req.SkillID, req.SkillPrompt, req.AdvancedPermissions)
 	threadCfg := map[string]any{
 		"mcp_servers": map[string]any{
 			"omnimail": map[string]any{
@@ -41,6 +46,7 @@ func codexEnsureThread(rpc *stdioRPC, req TurnRequest, cwd string, onStartup fun
 			},
 		},
 	}
+	sandbox, approvalPolicy := codexPolicy(req)
 	model := strings.TrimSpace(req.Model)
 	threadID := strings.TrimSpace(req.RemoteSessionID)
 	if threadID != "" {
@@ -50,8 +56,11 @@ func codexEnsureThread(rpc *stdioRPC, req TurnRequest, cwd string, onStartup fun
 			} `json:"thread"`
 		}
 		resumeParams := map[string]any{
-			"excludeTurns": true, "threadId": threadID, "sandbox": "read-only", "approvalPolicy": "never",
+			"excludeTurns": true, "threadId": threadID, "sandbox": sandbox, "approvalPolicy": approvalPolicy,
 			"developerInstructions": devInstr, "config": threadCfg, "cwd": cwd,
+		}
+		if req.AdvancedPermissions {
+			resumeParams["approvalsReviewer"] = "user"
 		}
 		if model != "" {
 			resumeParams["model"] = model
@@ -70,8 +79,11 @@ func codexEnsureThread(rpc *stdioRPC, req TurnRequest, cwd string, onStartup fun
 		} `json:"thread"`
 	}
 	startParams := map[string]any{
-		"sandbox": "read-only", "approvalPolicy": "never", "cwd": cwd,
+		"sandbox": sandbox, "approvalPolicy": approvalPolicy, "cwd": cwd,
 		"developerInstructions": devInstr, "config": threadCfg,
+	}
+	if req.AdvancedPermissions {
+		startParams["approvalsReviewer"] = "user"
 	}
 	if model != "" {
 		startParams["model"] = model
@@ -145,4 +157,11 @@ func firstNonEmpty(a, b string) string {
 		return s
 	}
 	return strings.TrimSpace(b)
+}
+
+func codexPolicy(req TurnRequest) (sandbox, approvalPolicy string) {
+	if req.AdvancedPermissions {
+		return "danger-full-access", "untrusted"
+	}
+	return "read-only", "never"
 }

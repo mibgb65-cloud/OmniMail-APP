@@ -18,7 +18,7 @@ func buildExtendedToolCatalog(client ClientKeyDTO) []mcpToolSchema {
 			InputSchema: objSchema(map[string]any{
 				"route":        enumProp([]string{"mail", "chat", "calendar", "contacts"}, "必填，目标主视图：mail（邮件）、chat（对话）、calendar（日历）、contacts（通讯录）"),
 				"folder":       enumProp(navFolders, "可选，仅 route=mail 时生效的目标文件夹"),
-				"mailId":       strProp("可选，仅 route=mail 时在阅读器打开的真实邮件 ID"),
+				"mailId":       strProp("打开具体邮件时必填。仅用于 route=mail，可传真实邮件 ID 或本次资料编号 S1、M1，优先于 folder 和 searchQuery"),
 				"peerEmail":    strProp("可选，仅 route=chat 时定位的联系人邮箱地址"),
 				"calendarDate": strProp("可选，仅 route=calendar 时跳转的日期，格式 YYYY-MM-DD"),
 				"calendarView": enumProp([]string{"month", "week", "agenda"}, "可选，仅 route=calendar 时的视图模式"),
@@ -33,7 +33,7 @@ func buildExtendedToolCatalog(client ClientKeyDTO) []mcpToolSchema {
 				"draftId":       strProp("可选，传入已有草稿 ID 时改为更新该草稿并打开"),
 				"mode":          enumProp([]string{"new", "reply", "reply-all", "forward"}, "新建草稿类型，默认有 replyToMailId 时为 reply，否则为 new"),
 				"accountId":     strProp("可选，发件邮箱 ID（由 list_accounts 返回）"),
-				"replyToMailId": strProp("mode 为 reply/reply-all/forward 时必填，原邮件 ID"),
+				"replyToMailId": strProp("mode 为 reply/reply-all/forward 时必填，原邮件 ID；Omni 智能体也可传本次资料编号 S1、M1"),
 				"to":            strArrProp("收件人邮箱地址数组"),
 				"cc":            strArrProp("可选抄送邮箱地址数组"),
 				"bcc":           strArrProp("可选密送邮箱地址数组"),
@@ -55,9 +55,9 @@ func buildExtendedToolCatalog(client ClientKeyDTO) []mcpToolSchema {
 		},
 		{
 			Name:        "ui_highlight_messages",
-			Description: "在收件箱列表中高亮聚焦 1 至 50 封真实邮件，并在顶部展示原因横幅。mailIds 必须来自 search_messages 等查询结果；后台自动化不可调用。",
+			Description: "在收件箱列表中高亮聚焦 1 至 50 封邮件，并在顶部展示原因横幅。mailIds 必须来自查询结果或本次资料编号；后台自动化不可调用。",
 			InputSchema: objSchema(map[string]any{
-				"mailIds": strArrBoundsProp(1, 50, "必填，1 至 50 封待高亮的真实邮件 ID 列表"),
+				"mailIds": strArrBoundsProp(1, 50, "必填，1 至 50 封待高亮的邮件 ID 列表（由 search_messages、search_mailbox 或 get_workspace_context 返回；Omni 智能体也可传本次资料编号 S1、M1）"),
 				"reason":  map[string]any{"type": "string", "minLength": 1, "maxLength": 256, "description": "必填，展示在收件箱顶部横幅的聚焦原因说明（1 至 256 字符）"},
 			}, "mailIds", "reason"),
 			Annotations: localActionToolAnnotations(true),

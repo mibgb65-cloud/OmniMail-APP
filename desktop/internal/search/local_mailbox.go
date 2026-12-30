@@ -16,8 +16,8 @@ func ListLocalMailbox(ctx context.Context, db *sql.DB, q MailSearchQuery) (Messa
 		return MessageListPage{}, nil
 	}
 	if q.Cursor != "" {
-		stamp, id, _ := strings.Cut(q.Cursor, ":")
-		if _, err := strconv.ParseInt(stamp, 10, 64); err != nil || id == "" {
+		stamp, id, _ := strings.Cut(strings.TrimPrefix(q.Cursor, "asc:"), ":")
+		if _, err := strconv.ParseInt(stamp, 10, 64); err != nil || id == "" || q.Ascending != strings.HasPrefix(q.Cursor, "asc:") {
 			return MessageListPage{}, apperr.New(apperr.CodeInvalidInput, "翻页位置无效，请从第一页开始检索")
 		}
 	}
@@ -27,6 +27,14 @@ func ListLocalMailbox(ctx context.Context, db *sql.DB, q MailSearchQuery) (Messa
 	q.IncludeAllFolders = true
 	where, args := buildMessageWhere(q)
 	where += " AND m.ai_blocked=0 AND m.folder NOT IN ('trash','spam')"
+	if q.MailboxFilter != nil {
+		filter, values, err := q.MailboxFilter.predicate(!q.MetadataOnly)
+		if err != nil {
+			return MessageListPage{}, err
+		}
+		where += filter
+		args = append(args, values...)
+	}
 	for _, token := range terms {
 		parsed := ParseKeywordOperators(token)
 		if parsed.HasAttachment != nil {
@@ -52,9 +60,9 @@ func ListLocalMailbox(ctx context.Context, db *sql.DB, q MailSearchQuery) (Messa
 			args = append(args, parsed.LabelName)
 		}
 		if parsed.From != "" {
-			like := "%" + escapeLike.Replace(parsed.From) + "%"
-			where += ` AND (m.sender_email LIKE ? ESCAPE '\' OR m.sender_name LIKE ? ESCAPE '\')`
-			args = append(args, like, like)
+			predicate, values := mailboxSender(parsed.From)
+			where += " AND " + predicate
+			args = append(args, values...)
 		}
 		if parsed.To != "" {
 			like := "%" + escapeLike.Replace(parsed.To) + "%"

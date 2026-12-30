@@ -164,7 +164,7 @@ func (b *limitedDiagBuf) Write(p []byte) (int, error) {
 	return len(p), nil
 }
 
-func wrapSubprocessError(err error, stderr *limitedDiagBuf, redactSecret string) error {
+func wrapSubprocessError(err error, stderr *limitedDiagBuf, redactSecrets ...string) error {
 	if err == nil {
 		return nil
 	}
@@ -172,8 +172,10 @@ func wrapSubprocessError(err error, stderr *limitedDiagBuf, redactSecret string)
 		stderr.mu.Lock()
 		raw := strings.TrimSpace(string(stderr.buf))
 		stderr.mu.Unlock()
-		if redactSecret != "" {
-			raw = strings.ReplaceAll(raw, redactSecret, "[REDACTED]")
+		for _, secret := range redactSecrets {
+			if secret != "" {
+				raw = strings.ReplaceAll(raw, secret, "[REDACTED]")
+			}
 		}
 		for _, ln := range strings.Split(raw, "\n") {
 			s := strings.TrimSpace(ln)

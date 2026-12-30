@@ -28,7 +28,7 @@ func (e *execution) Stream(ctx context.Context, input []*schema.Message, opts ..
 	return schema.StreamReaderFromArray([]*schema.Message{m}), nil
 }
 
-func (e *execution) Generate(ctx context.Context, messages []*schema.Message, opts ...model.Option) (*schema.Message, error) {
+func (e *execution) generateOnce(ctx context.Context, messages []*schema.Message, opts ...model.Option) (*schema.Message, error) {
 	r := e.run
 	r.Elapsed = time.Since(e.started)
 	s, cfg, err := e.settings(ctx, r)
@@ -51,6 +51,12 @@ func (e *execution) Generate(ctx context.Context, messages []*schema.Message, op
 			return nil, err
 		}
 		return toolMessage(e.pending), nil
+	}
+	if r.AskingMail {
+		return schema.AssistantMessage("已跳过邮件选择。", nil), nil
+	}
+	if r.needsMailChoice() {
+		return e.askMailChoice()
 	}
 	confirmModel := s.AiRequireConfirmEachTime && !r.automatic()
 	if confirmModel {
@@ -82,7 +88,9 @@ func (e *execution) Generate(ctx context.Context, messages []*schema.Message, op
 	if err != nil {
 		return nil, err
 	}
-	if r.Progress.Mode != "text" {
+	if r.ReviewAnswer {
+		input.System += reviewInstruction
+	} else if r.Progress.Mode != "text" {
 		input.Tools, err = providerTools(model.GetCommonOptions(nil, opts...).Tools)
 		if err != nil {
 			return nil, err
@@ -95,6 +103,9 @@ func (e *execution) Generate(ctx context.Context, messages []*schema.Message, op
 		return nil, err
 	}
 	result, err := e.askForReply(ctx, r, cfg, input)
+	if r.ReviewAnswer && errors.Is(err, ai.ErrAgentProtocol) {
+		return schema.AssistantMessage(r.unverifiedAnswer(), nil), nil
+	}
 	if errors.Is(err, ai.ErrUnsupportedStream) && !r.NoStream {
 		r.NoStream = true
 		return nil, errRetryMode
@@ -119,28 +130,33 @@ func (e *execution) Generate(ctx context.Context, messages []*schema.Message, op
 			r.Progress.Mode = "text"
 			return nil, errRetryMode
 		}
+		if r.claimsWrite(result.Text) && r.canReviewRead() {
+			return nil, errReviewAnswer
+		}
 		return schema.AssistantMessage(result.Text, nil), nil
 	}
+	if r.ReviewAnswer {
+		return schema.AssistantMessage(r.unverifiedAnswer(), nil), nil
+	}
 	r.sanitizeCalls(&result)
-	if repeated(r, result) {
+	if e.conflictingMailTarget(r, result.Calls) {
+		return e.askMailChoice()
+	}
+	if e.stalledLookup(result) && r.canReviewRead() {
+		return nil, errReviewAnswer
+	}
+	if r.stalledSearch(result) {
 		r.Progress.Partial = true
-		return schema.AssistantMessage("相同操作反复执行，任务已停止。请查看已完成的步骤。", nil), nil
+		return schema.AssistantMessage(r.searchSummary(), nil), nil
 	}
-	result.Text = ""
-	r.Rounds = append(r.Rounds, result)
-	if err = e.save(r, "running", ""); err != nil {
-		return nil, err
+	if e.repeated(r, result) {
+		r.Progress.Partial = true
+		if invalidCalls(result.Calls) && r.canReviewRead() {
+			return nil, errReviewAnswer
+		}
+		return schema.AssistantMessage(stalledCalls(result), nil), nil
 	}
-	e.pending = result.Calls
-	return toolMessage(e.pending), nil
-}
-
-func toolMessage(calls []ai.AgentCall) *schema.Message {
-	out := make([]schema.ToolCall, len(calls))
-	for i, c := range calls {
-		out[i] = schema.ToolCall{ID: c.ID, Type: "function", Function: schema.FunctionCall{Name: c.Name, Arguments: string(c.Args)}}
-	}
-	return schema.AssistantMessage("", out)
+	return e.queueTools(result)
 }
 
 // 每轮只消费 ADK 本批回填的消息。恢复后的首批可能只包含上次暂停时尚未执行的调用。

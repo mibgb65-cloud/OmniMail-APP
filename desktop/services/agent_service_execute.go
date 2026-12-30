@@ -15,6 +15,7 @@ import (
 func (s *AgentService) executeTurnAsync(turnCtx context.Context, cancel context.CancelFunc,
 	sess *profilemgr.Session, drv agentharness.Driver, agSess agentharness.AgentSessionDTO,
 	turnID, modelID, effort, prompt, skillID, skillPrompt string, settings config.AppSettings, workspace *mcpserver.WorkspaceContextDTO,
+	images []agentharness.ImageAttachment, advancedPermissions bool,
 ) (string, error) {
 	started := time.Now()
 	finish := func() {
@@ -37,7 +38,7 @@ func (s *AgentService) executeTurnAsync(turnCtx context.Context, cancel context.
 		return "failed", lErr
 	}
 
-	sink := &serviceTurnSink{svc: s, profileID: sess.Meta.ID, sessionID: agSess.ID, turnID: turnID, engine: drv.ID()}
+	sink := &serviceTurnSink{svc: s, db: sess.DB, profileID: sess.Meta.ID, sessionID: agSess.ID, turnID: turnID, engine: drv.ID()}
 	sink.background = workspace != nil && workspace.Automated
 	s.emitTurnDelta(sess.Meta.ID, agSess.ID, turnID, drv.ID(), "running", "", "", "", "", 0)
 
@@ -63,6 +64,7 @@ func (s *AgentService) executeTurnAsync(turnCtx context.Context, cancel context.
 			}
 		},
 		Prompt: prompt, SkillID: skillID, SkillPrompt: skillPrompt,
+		Images: images, AdvancedPermissions: advancedPermissions,
 		CredentialMode: settings.AgentCredentialMode, ProfileDir: sess.ProfileDir,
 		KnowledgeDir: settings.AgentKnowledgeDir, McpEndpointURL: endpointURL, McpBearerToken: bearerToken,
 	}, sink)

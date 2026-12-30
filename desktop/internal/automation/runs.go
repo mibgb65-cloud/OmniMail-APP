@@ -137,7 +137,7 @@ func claimAt(ctx context.Context, db *sql.DB, kb string, now time.Time) (*Job, e
 	if err != nil {
 		return nil, err
 	}
-	user, assistant, err := agentharness.BeginTurnTx(tx, job.Session.ID, "", job.Prompt)
+	user, assistant, err := agentharness.BeginTurnTx(tx, job.Session.ID, "", job.Prompt, nil)
 	if err != nil {
 		return nil, err
 	}
@@ -164,6 +164,8 @@ func Finish(ctx context.Context, db *sql.DB, id int64, status string, cause erro
 
 // 在智能体恢复中断回合之后调用，涵盖已保存结果但尚未更新队列就退出的情况。
 func Recover(ctx context.Context, db *sql.DB) error {
-	_, err := db.ExecContext(ctx, `UPDATE agent_automation_runs SET status= CASE WHEN EXISTS (SELECT 1 FROM agent_turns t WHERE t.id=agent_automation_runs.turn_id AND t.status='completed') THEN `+successStatus+` ELSE coalesce((SELECT t.status FROM agent_turns t WHERE t.id=agent_automation_runs.turn_id AND t.status IN ('completed','failed')),'interrupted') END WHERE agent_automation_runs.status='running' AND NOT EXISTS (SELECT 1 FROM omni_runs o WHERE o.id=agent_automation_runs.turn_id AND o.status='running')`)
+	_, err := db.ExecContext(ctx, `UPDATE agent_automation_runs SET status= CASE WHEN EXISTS (SELECT 1 FROM agent_turns t WHERE t.id=agent_automation_runs.turn_id AND t.status='completed') THEN `+successStatus+` ELSE coalesce((SELECT t.status FROM agent_turns t WHERE t.id=agent_automation_runs.turn_id AND t.status IN ('completed','failed')),'interrupted') END
+ WHERE (status='running' OR (status='waiting_permission' AND NOT EXISTS (SELECT 1 FROM omni_runs o WHERE o.id=agent_automation_runs.turn_id)))
+ AND NOT EXISTS (SELECT 1 FROM omni_runs o WHERE o.id=agent_automation_runs.turn_id AND o.status='running')`)
 	return err
 }

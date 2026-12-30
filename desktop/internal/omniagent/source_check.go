@@ -46,13 +46,13 @@ func (rt Runtime) checkSources(ctx context.Context, db sourceDB, r *Run, updated
 			ref.BlobHash = r.Materials[selected.Ref]
 		}
 		r.applyMatch(&ref, selected.Ref)
-		current, e := pinSource(ctx, db, s, ref, r.History)
+		current, e := pinSource(ctx, db, rt.Session.ProfileDir, s, ref, r.History)
 		if e != nil || current != ref {
 			return s, cfg, ErrScope
 		}
 	}
 	for _, ref := range r.Extra {
-		current, e := pinSource(ctx, db, s, ref, false)
+		current, e := pinSource(ctx, db, rt.Session.ProfileDir, s, ref, false)
 		if e != nil || current != ref {
 			return s, cfg, ErrScope
 		}

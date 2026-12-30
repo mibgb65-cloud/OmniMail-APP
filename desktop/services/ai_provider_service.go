@@ -76,7 +76,11 @@ func (s *AiService) FetchAiModels(ctx context.Context, req ai.ModelsRequest) ([]
 	}
 	ctx, cancel := aiSessionContext(ctx, sess)
 	defer cancel()
-	return ai.FetchProviderModels(ctx, cfg)
+	catalog, err := ai.SessionModels(ctx, sess, cfg, true)
+	if err != nil {
+		return nil, err
+	}
+	return catalog.IDs(), nil
 }
 
 func (s *AiService) TestAiConnection(ctx context.Context, req ai.SaveConfigRequest) (ai.TestResult, error) {

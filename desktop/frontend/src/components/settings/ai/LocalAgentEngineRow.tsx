@@ -56,7 +56,12 @@ export function LocalAgentEngineRow({
     : engine.authenticated
       ? "agentCopilot.settingsReadyBadge"
       : "agentCopilot.settingsLoginRequiredBadge";
-  const detailLine = [t(badgeKey), engine.version].filter(Boolean).join(" · ");
+  const readyKey =
+    engine.id === "codex" &&
+    (engine.authMode === "api_key" || engine.authMode === "api_gateway")
+      ? "agentCopilot.settingsApiKeyReadyBadge"
+      : badgeKey;
+  const detailLine = [t(readyKey), engine.version].filter(Boolean).join(" · ");
 
   const canLoginBtn =
     (engine.installed && (!engine.authenticated || isWorkBuddy)) ||

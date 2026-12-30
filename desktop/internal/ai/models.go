@@ -7,10 +7,10 @@ import (
 	"net/http"
 	"net/url"
 	"slices"
-	"sort"
 	"strings"
 	"time"
 
+	"omnimail/internal/ai/modelinfo"
 	"omnimail/internal/apperr"
 )
 
@@ -20,17 +20,14 @@ const (
 	maxModelJSON  = 2 << 20
 )
 
+type modelRow map[string]json.RawMessage
+
 type modelsPage struct {
-	Data []struct {
-		ID string `json:"id"`
-	} `json:"data"`
-	Models []struct {
-		Name    string   `json:"name"`
-		Methods []string `json:"supportedGenerationMethods"`
-	} `json:"models"`
-	HasMore  bool   `json:"has_more"`
-	LastID   string `json:"last_id"`
-	NextPage string `json:"nextPageToken"`
+	Data     []modelRow `json:"data"`
+	Models   []modelRow `json:"models"`
+	HasMore  bool       `json:"has_more"`
+	LastID   string     `json:"last_id"`
+	NextPage string     `json:"nextPageToken"`
 }
 
 func FetchProviderModels(ctx context.Context, cfg ProviderConfig) ([]string, error) {
@@ -40,6 +37,14 @@ func FetchProviderModels(ctx context.Context, cfg ProviderConfig) ([]string, err
 }
 
 func fetchProviderModels(ctx context.Context, client *http.Client, cfg ProviderConfig) ([]string, error) {
+	catalog, err := discoverProviderModels(ctx, client, cfg)
+	if err != nil {
+		return nil, err
+	}
+	return catalog.IDs(), nil
+}
+
+func discoverProviderModels(ctx context.Context, client *http.Client, cfg ProviderConfig) (modelinfo.Catalog, error) {
 	cfg, err := NormalizeProviderConfig(cfg, false)
 	if err != nil {
 		return nil, err
@@ -47,7 +52,7 @@ func fetchProviderModels(ctx context.Context, client *http.Client, cfg ProviderC
 	if err := requireProviderKey(cfg); err != nil {
 		return nil, err
 	}
-	ids := make(map[string]struct{})
+	catalog := make(modelinfo.Catalog)
 	cursors := make(map[string]bool)
 	var cursor string
 	for range maxModelPages {
@@ -60,8 +65,12 @@ func fetchProviderModels(ctx context.Context, client *http.Client, cfg ProviderC
 		case "gemini":
 			// Gemini 可能省略空的 repeated 字段。
 			for _, model := range page.Models {
-				if id, ok := strings.CutPrefix(model.Name, "models/"); ok && slices.Contains(model.Methods, "generateContent") {
-					addModelID(ids, id, cfg.APIKey)
+				var name string
+				var methods []string
+				_ = json.Unmarshal(model["name"], &name)
+				_ = json.Unmarshal(model["supportedGenerationMethods"], &methods)
+				if id, ok := strings.CutPrefix(name, "models/"); ok && slices.Contains(methods, "generateContent") {
+					addModel(catalog, id, cfg.APIKey, model)
 				}
 			}
 			cursor, more = page.NextPage, page.NextPage != ""
@@ -70,20 +79,18 @@ func fetchProviderModels(ctx context.Context, client *http.Client, cfg ProviderC
 				return nil, apperr.New(apperr.CodeConnFailed, "服务地址未返回有效的模型列表，请检查服务地址或手动填写模型")
 			}
 			for _, model := range page.Data {
-				addModelID(ids, model.ID, cfg.APIKey)
+				var id string
+				if json.Unmarshal(model["id"], &id) == nil {
+					addModel(catalog, id, cfg.APIKey, model)
+				}
 			}
 			cursor, more = page.LastID, cfg.Provider == "claude" && page.HasMore
 		}
-		if len(ids) > maxModelCount {
+		if len(catalog) > maxModelCount {
 			return nil, apperr.New(apperr.CodeConnFailed, "模型列表超出大小上限")
 		}
 		if !more {
-			models := make([]string, 0, len(ids))
-			for id := range ids {
-				models = append(models, id)
-			}
-			sort.Strings(models)
-			return models, nil
+			return catalog, nil
 		}
 		if cursor == "" || len(cursor) > 1024 || cursors[cursor] {
 			return nil, apperr.New(apperr.CodeConnFailed, "模型服务返回了无效的分页信息")
@@ -93,10 +100,12 @@ func fetchProviderModels(ctx context.Context, client *http.Client, cfg ProviderC
 	return nil, apperr.New(apperr.CodeConnFailed, "模型列表页数超出上限")
 }
 
-func addModelID(ids map[string]struct{}, id, key string) {
+func addModel(catalog modelinfo.Catalog, id, key string, row modelRow) {
 	// 不信任可配置网关或 HTTP 响应中的任意字符串。
 	if validModelID(id) && (key == "" || !strings.Contains(id, key)) {
-		ids[id] = struct{}{}
+		if previous, ok := catalog[id]; !ok || len(previous.Levels) == 0 {
+			catalog[id] = modelinfo.Parse(row, key)
+		}
 	}
 }
 

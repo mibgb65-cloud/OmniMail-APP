@@ -10,13 +10,15 @@ import { Icon } from "../common/Icon";
 import { FadeTextarea } from "../common/scroll-fade/FadeTextarea";
 import { AgentModelPicker } from "./AgentModelPicker";
 import { OmniApprovalPicker } from "./omni/OmniApprovalPicker";
+import { AgentUploadButtons } from "./AgentUploadButtons";
+import { useOmniUploads } from "./omni/useOmniUploads";
+import { useAgentComposerDrop } from "./useAgentComposerDrop";
 import { AgentContextBar } from "./AgentContextBar";
+import { AgentComposerDropOverlay } from "./AgentComposerDropOverlay";
 
-import { CustomSelect } from "../common/CustomSelect";
+import { EffortPicker } from "./codex/EffortPicker";
 import type { useComposer } from "./codex/useComposer";
 import { useApp } from "../../state/AppContext";
-
-import { localizedEffort } from "./codex/effort";
 
 export function AgentComposerBox({
   skills,
@@ -47,6 +49,9 @@ export function AgentComposerBox({
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
 
   const picker = useReferencePicker(textareaRef, promptInput, onChangePrompt);
+  const uploads = useOmniUploads();
+  const uploadDisabled = composer.sending || agentStore.maintaining;
+  const drop = useAgentComposerDrop(uploads, uploadDisabled);
   useLayoutEffect(() => {
     const el = textareaRef.current;
     if (!el) return;
@@ -73,7 +78,8 @@ export function AgentComposerBox({
         isRunning={isRunning}
         textareaRef={textareaRef}
       />
-      <div className="ai-composer agent-composer-box">
+      <div {...drop.dropZoneProps}>
+        <AgentComposerDropOverlay visible={drop.dragging} />
         <ReferencePicker picker={picker} composer={composer} />
         <SelectedSkill
           selectedSkillId={selectedSkillId}
@@ -116,6 +122,7 @@ export function AgentComposerBox({
 
         <div className="agent-composer-bar" data-running={isRunning}>
           <div className="agent-composer-left">
+            <AgentUploadButtons disabled={uploadDisabled} />
             {agentStore?.activeEngine === "omni" ? (
               <OmniApprovalPicker
                 key={agentStore.activeSessionId}
@@ -132,20 +139,14 @@ export function AgentComposerBox({
                 onChange={onChangeModel}
               />
             )}
-            {composer.efforts.length > 0 && !isRunning && (
-              <CustomSelect
-                compact
-                value={composer.effort}
-                minMenuWidth={128}
-                ariaLabel={t("codexUi.effort")}
-                options={[
-                  { value: "", label: t("codexUi.auto") },
-                  ...composer.efforts.map((id) => ({
-                    value: id,
-                    label: localizedEffort(id, t),
-                  })),
-                ]}
-                onChange={composer.setChoice}
+            {!isRunning && (
+              <EffortPicker
+                omni={agentStore.activeEngine === "omni"}
+                effort={composer.effort}
+                efforts={composer.efforts}
+                defaultEffort={composer.defaultEffort}
+                setChoice={composer.setChoice}
+                disabled={composer.sending}
               />
             )}
           </div>

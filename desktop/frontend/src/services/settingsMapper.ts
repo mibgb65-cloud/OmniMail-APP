@@ -73,6 +73,7 @@ export function mapBackendSettings(raw: Partial<AppSettings>): AppSettings {
           : "codex",
     agentCredentialMode:
       raw.agentCredentialMode === "isolated" ? "isolated" : "reuse_local",
+    omniAdvancedPermissions: raw.omniAdvancedPermissions ?? true,
     agentKnowledgeDir: raw.agentKnowledgeDir ?? "",
     agentCodebuddyAuthMode:
       raw.agentCodebuddyAuthMode === "selfhosted" ||

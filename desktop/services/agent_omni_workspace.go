@@ -34,6 +34,7 @@ func bindOmniWorkspace(in *omniagent.Request, req SendAgentTurnRequest, profile 
 		in.Sources = append(in.Sources, omniagent.Source{Kind: kind, ID: ref.ID, Account: ref.AccountID})
 	}
 	if len(w.References) == 0 && w.SelectedMailID != "" {
+		in.AutoSelected = true
 		in.Sources = append(in.Sources, omniagent.Source{Kind: "mail", ID: w.SelectedMailID})
 	}
 	var err error

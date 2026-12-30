@@ -33,8 +33,11 @@ func codexSkills(rpc *stdioRPC, cwd string, refresh bool) ([]codexSkill, error) 
 	return list, nil
 }
 
-func codexTurnInput(rpc *stdioRPC, req TurnRequest, cwd string) ([]map[string]string, error) {
-	input := []map[string]string{{"type": "text", "text": req.Prompt}}
+func codexTurnInput(rpc *stdioRPC, req TurnRequest, cwd string, imagePaths []string) ([]map[string]any, error) {
+	input := []map[string]any{{"type": "text", "text": req.Prompt}}
+	for _, path := range imagePaths {
+		input = append(input, map[string]any{"type": "localImage", "path": path})
+	}
 	if !strings.HasPrefix(req.SkillID, "codex:") {
 		return input, nil
 	}
@@ -44,7 +47,7 @@ func codexTurnInput(rpc *stdioRPC, req TurnRequest, cwd string) ([]map[string]st
 	}
 	for _, sk := range skills {
 		if sk.Enabled && req.SkillID == "codex:"+sk.Name {
-			return append(input, map[string]string{"type": "skill", "name": sk.Name, "path": sk.Path}), nil
+			return append(input, map[string]any{"type": "skill", "name": sk.Name, "path": sk.Path}), nil
 		}
 	}
 	return nil, errors.New("所选 Codex 技能已不可用，请刷新技能列表")
@@ -96,7 +99,7 @@ func (d *CodexDriver) withWorkspace(ctx context.Context, mode, profileDir, kb st
 	if err != nil {
 		return err
 	}
-	env, _, err := buildEngineEnv(mode, profileDir, "codex")
+	env, err := buildCodexEnv(mode, profileDir)
 	if err != nil {
 		return err
 	}

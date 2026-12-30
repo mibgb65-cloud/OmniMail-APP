@@ -116,7 +116,7 @@ func TestOmniInvalidToolsAndBudget(t *testing.T) {
 		t.Fatal(result)
 	}
 	for _, trace := range result.ToolTraces[:3] {
-		if trace.Status != "denied" {
+		if trace.Status != "invalid" {
 			t.Fatal(trace)
 		}
 	}

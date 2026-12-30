@@ -57,6 +57,7 @@ func forgetRun(tx *sql.Tx, r *Run) error {
 	r.Seq++
 	p := r.Progress
 	p.Seq = r.Seq
+	p.StartedAt, p.ActiveTool = 0, ""
 	p.Waiting, p.Replies, p.Proposals = nil, nil, nil
 	p.Notes, p.Recall, p.Summary, p.MemoryCount = nil, nil, "", 0
 	r.Traces = p.Trace

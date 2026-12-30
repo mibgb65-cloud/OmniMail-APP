@@ -133,7 +133,10 @@ func save(ctx context.Context, db *sql.DB, t Task, now time.Time, clientID strin
 		return Task{}, err
 	}
 	if t.Engine == "omni" {
-		_, err = tx.Exec(`INSERT OR REPLACE INTO omni_automation_settings(task_id,target,revision) VALUES(?,?,?)`, t.ID, t.ModelTarget, t.ScopeVersion)
+		// 暂停或局部修改时前端不回传模型绑定，保留已保存的目标与共享版本。
+		_, err = tx.Exec(`INSERT INTO omni_automation_settings(task_id,target,revision) VALUES(?,?,?)
+ ON CONFLICT(task_id) DO UPDATE SET target=CASE WHEN excluded.target<>'' THEN excluded.target ELSE target END,
+ revision=CASE WHEN excluded.target<>'' THEN excluded.revision ELSE revision END`, t.ID, t.ModelTarget, t.ScopeVersion)
 	} else {
 		_, err = tx.Exec(`DELETE FROM omni_automation_settings WHERE task_id=?`, t.ID)
 	}

@@ -37,7 +37,7 @@ func (t mailTool) afterWorkspaceWrite(ctx context.Context, name string, out Work
 		if src.Kind != "draft" || strings.TrimPrefix(src.ID, "draftmsg-") != receipt.DraftID {
 			continue
 		}
-		current, err := pinSource(ctx, t.Session.DB, s, Source{Kind: "draft", ID: src.ID, Account: receipt.AccountID}, false)
+		current, err := pinSource(ctx, t.Session.DB, t.Session.ProfileDir, s, Source{Kind: "draft", ID: src.ID, Account: receipt.AccountID}, false)
 		if err != nil || current.Version != out.DraftVersions[receipt.DraftID] {
 			return
 		}

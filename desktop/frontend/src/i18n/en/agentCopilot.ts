@@ -35,6 +35,9 @@ export const agentCopilot = {
   guideLoginRequiredTitle: "Sign in to {name}",
   guideLoginRequiredDesc:
     "Choose an account type and sign in using your browser, or use an account signed in on this device.",
+  guideCodexLoginRequiredDesc:
+    "Check the active model, gateway such as Magpie, and API credentials in Codex CLI, then probe again.",
+  guideCodexConfigTitle: "Check Codex model configuration",
   guideLoginBtn: "Sign in and authorize",
   guideReloginBtn: "Switch Account",
   guideLoggingInBtn: "Waiting for browser sign-in…",
@@ -115,6 +118,7 @@ export const agentCopilot = {
   settingsConnectorPendingBadge: "Enable Connector",
   settingsLoginRequiredBadge: "Sign-in required",
   settingsReadyBadge: "Signed in",
+  settingsApiKeyReadyBadge: "API configured",
   wbAuthModeAria: "Select WorkBuddy account edition and sign-in environment",
   wbAuthModeLabel: "Edition",
   wbAuthInternal: "CN Standard / WeCom & Tencent Cloud Enterprise",

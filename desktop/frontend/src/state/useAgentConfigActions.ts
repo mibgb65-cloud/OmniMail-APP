@@ -100,6 +100,12 @@ export function useAgentConfigActions(deps: AgentStoreDeps) {
     [persistPatch],
   );
 
+  const setOmniAdvancedPermissions = useCallback(
+    (omniAdvancedPermissions: boolean) =>
+      persistPatch({ omniAdvancedPermissions }),
+    [persistPatch],
+  );
+
   const setCodebuddyAuthConfig = useCallback(
     (mode: CodebuddyAuthMode, endpoint?: string) => {
       const patch: Partial<AppSettings> = { agentCodebuddyAuthMode: mode };
@@ -149,6 +155,7 @@ export function useAgentConfigActions(deps: AgentStoreDeps) {
     loginAuthUrl: login.loginAuthUrl,
     setDefaultCliEngine,
     setCredentialMode,
+    setOmniAdvancedPermissions,
     setCodebuddyAuthConfig,
     setEngineModel,
     pickKnowledgeDir,

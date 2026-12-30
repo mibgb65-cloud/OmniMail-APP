@@ -2,13 +2,11 @@ package omniagent
 
 import (
 	"context"
-	"crypto/sha256"
-	"fmt"
-	"io"
 	"os"
 	"path/filepath"
 	"strings"
 
+	"omnimail/internal/agentupload"
 	"omnimail/internal/config"
 )
 
@@ -32,26 +30,14 @@ func knowledgeVersion(ctx context.Context, rootPath, id string) (string, error) 
 }
 
 func fileVersion(ctx context.Context, f *os.File) (string, error) {
-	info, e := f.Stat()
-	if e != nil || !info.Mode().IsRegular() || info.Size() > 32<<20 {
-		return "", ErrScope
-	}
-	hash := sha256.New()
-	for amount := info.Size(); amount > 0; {
+	version, err := agentupload.FileVersion(ctx, f)
+	if err != nil {
 		if ctx.Err() != nil {
 			return "", ctx.Err()
 		}
-		n, err := io.CopyN(hash, f, min(amount, 256<<10))
-		if err != nil {
-			return "", ErrScope
-		}
-		amount -= n
-	}
-	after, err := f.Stat()
-	if err != nil || after.Size() != info.Size() || !after.ModTime().Equal(info.ModTime()) {
 		return "", ErrScope
 	}
-	return fmt.Sprintf("%x", hash.Sum(nil)), nil
+	return version, nil
 }
 
 func (rt Runtime) material(ctx context.Context, r *Run, ref string, src Source) (string, error) {

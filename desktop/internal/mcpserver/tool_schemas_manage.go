@@ -21,7 +21,7 @@ func buildManageToolCatalog() []mcpToolSchema {
 			Name:        "update_messages",
 			Description: "批量整理 1 至 50 封授权邮件：标已读/未读、标星/取消标星、归档或移动文件夹、贴标/去标、设置或取消推迟提醒（至少指定一项操作）。严禁永久删除邮件；移动到自定义 IMAP 目录前请先调 read_business_data(resource=\"imap_folders\") 获取真实 folderId（imap:...）。",
 			InputSchema: objSchema(map[string]any{
-				"mailIds":        strArrBoundsProp(1, 50, "必填，1 至 50 封真实邮件 ID（由 search_messages 返回）"),
+				"mailIds":        strArrBoundsProp(1, 50, "必填，1 至 50 封邮件 ID（由 search_messages、search_mailbox 或 get_workspace_context 返回；Omni 智能体也可传本次资料编号 S1、M1）"),
 				"read":           boolProp("可选，true 标为已读，false 标为未读"),
 				"starred":        boolProp("可选，true 标星，false 取消标星"),
 				"moveToFolder":   strProp("可选，目标文件夹：标准目录 inbox/archive/trash/spam，或同邮箱真实 imap:... 目录标识"),
@@ -35,7 +35,7 @@ func buildManageToolCatalog() []mcpToolSchema {
 			Name:        "set_reply_reminder",
 			Description: "为单封已收原信设置 1 至 365 天后的未回复跟进提醒，或传 days=0 取消提醒。已回复、草稿、已发或垃圾/回收站邮件不可设置。自动按 mailId 校验邮箱归属。",
 			InputSchema: objSchema(map[string]any{
-				"mailId": strProp("必填，真实原邮件 ID（由 search_messages 或 get_workspace_context 返回）"),
+				"mailId": strProp("必填，原邮件 ID（由 search_messages、search_mailbox 或 get_workspace_context 返回；Omni 智能体也可传本次资料编号 S1、M1）"),
 				"days":   intRangeProp(0, 365, "必填，提醒天数：1 至 365 表示若干天后提醒，0 表示取消已有提醒"),
 			}, "mailId", "days"),
 			Annotations: localActionToolAnnotations(true),

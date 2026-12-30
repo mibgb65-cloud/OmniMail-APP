@@ -62,6 +62,7 @@ export const INITIAL_SETTINGS: AppSettings = {
   aiIncludePriority: false,
   aiIncludeChatHistory: true,
   omniMemory: true,
+  omniAdvancedPermissions: true,
   blockRemoteImages: true,
   phishingCheckEnabled: true,
   localEncryptionEnabled: true,

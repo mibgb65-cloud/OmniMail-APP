@@ -15,6 +15,9 @@ import (
 
 // 本机业务工具可向桌面返回完整对象。给外部模型的只是一页文本、定位标识或操作回执。
 func omniToolResult(g *GuardContext, s config.AppSettings, call omniagent.WorkspaceCall, data any) (omniagent.WorkspaceResult, error) {
+	if page, ok := data.(omniSubjectPage); ok {
+		return page.project(g, s, call)
+	}
 	result := omniagent.WorkspaceResult{DraftVersions: g.omniDraftVersions}
 	if material, ok := data.(materialResult); ok {
 		if material.Data["kind"] != "text" {

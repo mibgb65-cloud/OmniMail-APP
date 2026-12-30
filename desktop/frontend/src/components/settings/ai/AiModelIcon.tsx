@@ -4,7 +4,6 @@ import deepseek from "../../../assets/ai-models/deepseek-color.png";
 import doubao from "../../../assets/ai-models/doubao-color.png";
 import gemini from "../../../assets/ai-models/gemini-color.png";
 import xai from "../../../assets/ai-models/grok.png";
-import kettu from "../../../assets/ai-models/kettu.png";
 import kimi from "../../../assets/ai-models/kimi-color.png";
 import lmstudio from "../../../assets/ai-models/lmstudio.png";
 import magpie from "../../../assets/ai-models/magpie.png";
@@ -24,7 +23,6 @@ const logos: Record<string, string> = {
   doubao,
   gemini,
   xai,
-  kettu,
   kimi,
   lmstudio,
   magpie,

@@ -84,3 +84,22 @@ func (rt Runtime) workspaceRef(turn, kind, value string) string {
 	rt.WorkspaceReads.putKey(rt.Session, turn, key, value)
 	return key
 }
+
+func (rt Runtime) threadAlias(r *Run, id string) string {
+	if r == nil || !strings.HasPrefix(id, "omni-threadId-") || rt.WorkspaceReads == nil || rt.Session == nil {
+		return ""
+	}
+	return rt.WorkspaceReads.load(rt.Session, r.ID, id)
+}
+
+// 往来代号指向原信，即使其值形如 M1 也不能再次解析成资料编号。
+func (rt Runtime) canonicalMailID(r *Run, id string) string {
+	trimmed := strings.TrimSpace(id)
+	if value := rt.threadAlias(r, trimmed); value != "" {
+		return value
+	}
+	if resolved, ok := r.resolveMailRef(trimmed); ok {
+		return resolved
+	}
+	return trimmed
+}

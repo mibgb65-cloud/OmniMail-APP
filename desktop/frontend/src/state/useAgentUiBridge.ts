@@ -1,4 +1,11 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import {
   focusCalendarEvent,
   setCalendarSearch,
@@ -39,12 +46,7 @@ function parseIsoDay(value?: string): Date {
   return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
 }
 
-export interface AgentHighlightState {
-  profileId: string;
-  engine: string;
-  mailIds: string[];
-  reason: string;
-}
+export type AgentHighlightState = AgentUIHighlightEvent;
 
 export function useAgentUiBridge(deps: {
   activeProfileId: string;
@@ -56,7 +58,8 @@ export function useAgentUiBridge(deps: {
   selectedMailId?: string;
   selectFolder: (folder: FolderId) => void;
   setSearchQuery: (query: string) => void;
-  openMail: (mailId: string) => void;
+  openMail: (id: string, event: AgentUINavigateEvent) => void;
+  cancelMailNavigation: () => void;
   openSavedDraft: (draftId: string) => void;
 }) {
   const [highlight, setHighlight] = useState<AgentHighlightState | null>(null);
@@ -64,7 +67,7 @@ export function useAgentUiBridge(deps: {
   const selectedPeerEmail = useSelectedChatPeerEmail(deps.activeProfileId);
 
   const depsRef = useRef(deps);
-  useEffect(() => {
+  useLayoutEffect(() => {
     depsRef.current = deps;
   }, [deps]);
 
@@ -110,13 +113,15 @@ export function useAgentUiBridge(deps: {
       (ev) => {
         const cur = depsRef.current;
         if (ev.profileId && ev.profileId !== cur.activeProfileId) return;
+        if (ev.route === "mail" && ev.mailId)
+          return cur.openMail(ev.mailId, ev);
+        cur.cancelMailNavigation();
         if (ev.route === "mail") {
           cur.setMailViewMode("list");
           cur.setScreen("mail");
           if (ev.folder && VALID_FOLDERS.has(ev.folder as FolderId))
             cur.selectFolder(ev.folder as FolderId);
           if (ev.searchQuery !== undefined) cur.setSearchQuery(ev.searchQuery);
-          if (ev.mailId) cur.openMail(ev.mailId);
           return;
         }
         if (ev.route === "chat") {

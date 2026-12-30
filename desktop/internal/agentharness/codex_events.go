@@ -8,25 +8,26 @@ import (
 )
 
 type codexTurnAccumulator struct {
-	activeID           string
-	messages           map[string]string
-	messageIDs         []string
-	progress           CodexProgress
-	notify             func(CodexProgress)
-	ctx                context.Context
-	profileDir         string
-	workDir            string
-	rpc                *stdioRPC
-	sink               EventSink
-	outcome            TurnOutcome
-	contentBuf         strings.Builder
-	reasonBuf          strings.Builder
-	sawSummaryDelta    bool
-	reasoningItem      string
-	reasoningPart      int
-	pendingReasonBreak bool
-	turnErr            string
-	done               bool
+	activeID            string
+	messages            map[string]string
+	messageIDs          []string
+	progress            CodexProgress
+	notify              func(CodexProgress)
+	ctx                 context.Context
+	profileDir          string
+	workDir             string
+	advancedPermissions bool
+	rpc                 *stdioRPC
+	sink                EventSink
+	outcome             TurnOutcome
+	contentBuf          strings.Builder
+	reasonBuf           strings.Builder
+	sawSummaryDelta     bool
+	reasoningItem       string
+	reasoningPart       int
+	pendingReasonBreak  bool
+	turnErr             string
+	done                bool
 }
 
 func (a *codexTurnAccumulator) handleMessage(msg rpcEnvelope) error {

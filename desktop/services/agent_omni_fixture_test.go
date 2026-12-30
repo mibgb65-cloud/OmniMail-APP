@@ -7,6 +7,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -40,6 +41,48 @@ func textReply(text string) string {
 	return fmt.Sprintf(`{"choices":[{"finish_reason":"stop","message":{"content":%s}}],"usage":{"total_tokens":10} }`, data)
 }
 
+func omniPayload(t *testing.T, input string) map[string]any {
+	t.Helper()
+	var req struct {
+		Messages []struct{ Role, Content string }
+	}
+	if err := json.Unmarshal([]byte(input), &req); err != nil {
+		t.Fatal(err)
+	}
+	for _, msg := range req.Messages {
+		if msg.Role != "user" || !strings.HasPrefix(strings.TrimSpace(msg.Content), "{") {
+			continue
+		}
+		var data map[string]any
+		if json.Unmarshal([]byte(msg.Content), &data) == nil && data["用户要求"] != nil {
+			return data
+		}
+	}
+	t.Fatal("缺少智能体请求数据")
+	return nil
+}
+
+func omniPrior(t *testing.T, input string) map[string]any {
+	t.Helper()
+	prior, _ := omniPayload(t, input)["上次任务"].(map[string]any)
+	if prior == nil {
+		t.Fatal("缺少自动承接的上次任务")
+	}
+	return prior
+}
+
+func omniFocus(t *testing.T, input string) []string {
+	t.Helper()
+	items, _ := omniPrior(t, input)["优先核对的本次编号"].([]any)
+	var refs []string
+	for _, item := range items {
+		if ref, ok := item.(string); ok {
+			refs = append(refs, ref)
+		}
+	}
+	return refs
+}
+
 func newOmniFixture(t *testing.T, confirm bool, reply func(int, string) string) *omniFixture {
 	t.Helper()
 	return newOmniHTTPFixture(t, confirm, func(w http.ResponseWriter, n int, input string) {
@@ -53,6 +96,10 @@ func newOmniHTTPFixture(t *testing.T, confirm bool, handle func(http.ResponseWri
 	svc, sess, _ := testAutomations(t)
 	f := &omniFixture{t: t, svc: svc, sess: sess}
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodGet && r.URL.Path == "/models" {
+			handle(w, 0, "")
+			return
+		}
 		data, err := io.ReadAll(r.Body)
 		if err != nil {
 			t.Error(err)

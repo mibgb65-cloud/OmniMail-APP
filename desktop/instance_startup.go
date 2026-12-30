@@ -33,6 +33,9 @@ func newPrimaryDesktopApp(webviewDir string, svc *DesktopService, mgr *profilemg
 					}
 					return
 				}
+				if !shouldWakeOnSecondInstance(data.Args) {
+					return
+				}
 				svc.wakeForActivation()
 				svc.forwardLaunchIntent(app, extractLaunchIntent(data.Args))
 			},
@@ -48,6 +51,11 @@ func newPrimaryDesktopApp(webviewDir string, svc *DesktopService, mgr *profilemg
 			ProgramName:                   desktopInstanceID,
 		},
 	})
+}
+
+// 静默自启触发的重复实例只退出，不弹出现有主窗口。
+func shouldWakeOnSecondInstance(args []string) bool {
+	return !isSilentAutostart(args)
 }
 
 func (s *DesktopService) wakeForActivation() {

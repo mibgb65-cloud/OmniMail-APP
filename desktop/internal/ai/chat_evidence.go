@@ -34,7 +34,7 @@ func searchPhrases(phrases []string) map[string]bool {
 
 func locateChatText(content string, terms, phrases map[string]bool, redact bool) (string, int) {
 	if redact {
-		content = RedactOutgoingPrompt(content)
+		content = redactHistoryPrompt(content)
 	}
 	if score, offset := matchChat(content, phrases); score > 0 {
 		return content, offset

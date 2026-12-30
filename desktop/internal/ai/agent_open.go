@@ -5,7 +5,18 @@ import "encoding/json"
 type agentObject = map[string]any
 
 func openAgentBody(model string, input AgentRequest) agentObject {
-	msgs := []agentObject{{"role": "system", "content": input.System}, {"role": "user", "content": input.User}}
+	user := agentObject{"role": "user", "content": input.User}
+	if len(input.Images) > 0 {
+		parts := []agentObject{{"type": "text", "text": input.User}}
+		for _, image := range input.Images {
+			parts = append(parts, agentObject{
+				"type":      "image_url",
+				"image_url": agentObject{"url": "data:" + image.MimeType + ";base64," + image.Data},
+			})
+		}
+		user["content"] = parts
+	}
+	msgs := []agentObject{{"role": "system", "content": input.System}, user}
 	for _, r := range input.Rounds {
 		var calls []agentObject
 		for _, c := range r.Calls {

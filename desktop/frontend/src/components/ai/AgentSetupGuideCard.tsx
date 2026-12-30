@@ -52,6 +52,7 @@ export function AgentSetupGuideCard({
   }
 
   const name = status?.name || "CLI";
+  const isCodex = status?.id === "codex";
   const isWorkBuddy = status?.id === "codebuddy";
   const installed = Boolean(status?.installed);
   const canAutoInstall = !installed && Boolean(status?.canAutoInstall);
@@ -59,13 +60,17 @@ export function AgentSetupGuideCard({
   const canActionLogin = installed || canAutoInstall;
 
   const titleText = installed
-    ? t("agentCopilot.guideLoginRequiredTitle", { name })
+    ? isCodex
+      ? t("agentCopilot.guideCodexConfigTitle")
+      : t("agentCopilot.guideLoginRequiredTitle", { name })
     : desktopDetected
       ? t("agentCopilot.guideDesktopDetectedTitle")
       : t("agentCopilot.guideNotInstalledTitle", { name });
 
   const descKey = installed
-    ? "agentCopilot.guideLoginRequiredDesc"
+    ? isCodex
+      ? "agentCopilot.guideCodexLoginRequiredDesc"
+      : "agentCopilot.guideLoginRequiredDesc"
     : canAutoInstall
       ? "agentCopilot.guideAutoInstallDesc"
       : "agentCopilot.guideNotInstalledDesc";
@@ -118,7 +123,7 @@ export function AgentSetupGuideCard({
         <div className="text-xs text-muted">{status.errorMessage}</div>
       )}
       <div className="row" style={{ gap: 6, flexWrap: "wrap", marginTop: 4 }}>
-        {canActionLogin && (
+        {canActionLogin && !isCodex && (
           <Button
             size="sm"
             disabled={loggingIn}

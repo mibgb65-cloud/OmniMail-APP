@@ -23,7 +23,7 @@ func validateReferences(refs []WorkspaceReference) error {
 			return apperr.New(apperr.CodeInvalidInput, "引用标识无效")
 		}
 		switch ref.Kind {
-		case "mail", "attachment", "contact", "conversation", "calendar", "todo", "draft", "knowledge", "peer", "date", "muse", "workbuddy":
+		case "mail", "attachment", "contact", "conversation", "calendar", "todo", "draft", "knowledge", "upload", "peer", "date", "muse", "workbuddy":
 		case "window":
 			switch ref.ID {
 			case "mail", "chat", "contacts", "calendar", "todo", "muse", "workbuddy", "drafts", "knowledge":

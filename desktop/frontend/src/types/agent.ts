@@ -25,6 +25,7 @@ export interface AgentEngineStatus {
   executablePath?: string;
   version?: string;
   authenticated: boolean;
+  authMode?: string;
   credentialMode: AgentCredentialMode;
   statusSummary: string;
   errorMessage?: string;
@@ -82,9 +83,17 @@ export interface CodexProgress {
   mcpStatus?: string;
   canSteer: boolean;
 }
+export interface AgentTurnAttachment {
+  id: string;
+  name: string;
+  mimeType: string;
+  isImage: boolean;
+}
+
 export interface AgentTurn {
   hasEarlier?: boolean;
   progress?: CodexProgress;
+  attachments?: AgentTurnAttachment[];
   id: string;
   sessionId: string;
   role: "user" | "assistant";
@@ -113,6 +122,15 @@ export interface SendAgentTurnResult {
 
 export type OmniApprovalMode = "manual" | "auto";
 
+export interface AgentOmniUpload {
+  id: string;
+  name: string;
+  sizeBytes: number;
+  sizeText: string;
+  mimeType: string;
+  isImage: boolean;
+}
+
 export interface AgentWorkspaceSnapshot {
   profileId?: string;
   references?: { kind: string; id: string; accountId?: string }[];
@@ -138,23 +156,19 @@ export interface AgentTurnDeltaEvent {
   durationMs?: number;
 }
 
-export interface AgentToolTraceEvent {
-  callId?: string;
+export interface AgentToolTraceEvent extends AgentToolTraceItem {
   profileId: string;
   sessionId?: string;
   turnId?: string;
   engine: string;
-  toolName: string;
-  summary: string;
-  status: string;
-  durationMs: number;
-  draftId?: string;
-  approvalId?: string;
   errorCode?: string;
   createdAt: number;
 }
 
 export interface AgentUINavigateEvent {
+  requestId?: string;
+  accountId?: string;
+  expiresAt?: number;
   profileId: string;
   engine: string;
   route: "mail" | "chat" | "calendar" | "contacts";
@@ -185,6 +199,7 @@ export interface AgentToolPermissionRequest {
   summary: string;
   detail?: string;
   riskLevel: "normal" | "elevated" | string;
+  perCommand?: boolean;
   createdAt: number;
 }
 

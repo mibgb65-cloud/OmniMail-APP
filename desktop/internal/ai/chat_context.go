@@ -47,5 +47,5 @@ func (m ChatMemory) background() string {
 	for i := len(m.Highlights) - 1; i >= 0; i-- {
 		add(m.Highlights[i] + "\n")
 	}
-	return out.String()
+	return redactHistoryTokens(out.String())
 }

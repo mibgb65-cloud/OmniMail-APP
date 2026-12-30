@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"omnimail/internal/accounts"
+	"omnimail/internal/ai/modelinfo"
 	"omnimail/internal/apperr"
 	"omnimail/internal/config"
 	"omnimail/internal/events"
@@ -100,7 +101,8 @@ func (m *Manager) openSessionUnlocked(rootDir string, meta config.ProfileMeta) e
 	ctx, cancel := context.WithCancel(context.Background())
 	accounts.RegisterProxyRoutes(db, vault)
 	sess := &Session{
-		Meta: meta, ProfileDir: profDir, DB: db, Vault: vault,
+		ModelCatalog: &modelinfo.Cache{},
+		Meta:         meta, ProfileDir: profDir, DB: db, Vault: vault,
 		Blobs: blobs, Ctx: ctx, Cancel: cancel,
 	}
 	m.active = sess

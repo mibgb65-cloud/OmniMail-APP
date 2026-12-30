@@ -2,9 +2,6 @@
   object-fit: contain;
   flex-shrink: 0;
 }
-.ai-model-icon[data-brand="kettu"] {
-  border-radius: var(--corner-4);
-}
 [data-theme="dark"]
   .ai-model-icon:is(
     [data-brand="openai"],

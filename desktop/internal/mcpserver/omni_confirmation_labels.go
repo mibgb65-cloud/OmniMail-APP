@@ -43,6 +43,8 @@ var omniActions = map[string]string{
 
 // 逐项列出原请求，新增字段同样展示。恢复审批时使用相同顺序重新生成并核对。
 var omniFields = []struct{ key, label string }{
+	{"order", "收信时间排序"},
+	{"keywords", "批量关键词"}, {"field", "检索字段"}, {"match", "关键词关系"}, {"view", "结果内容"},
 	{"id", "编号"}, {"name", "名称"}, {"resource", "资料类型"}, {"query", "关键词"}, {"folder", "文件夹"}, {"pageSize", "每页条数"}, {"cursor", "翻页位置"},
 	{"beforeCursor", "往来翻页位置"}, {"peerKey", "对话"}, {"direction", "收发方向"}, {"aliasId", "别名编号"},
 	{"messageId", "邮件编号"}, {"threadId", "往来编号"}, {"attachmentId", "附件编号"},

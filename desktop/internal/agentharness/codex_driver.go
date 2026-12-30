@@ -3,9 +3,7 @@ package agentharness
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"io"
-	"strings"
 	"time"
 )
 
@@ -18,76 +16,6 @@ type CodexDriver struct {
 func NewCodexDriver() *CodexDriver { return &CodexDriver{} }
 
 func (d *CodexDriver) ID() string { return "codex" }
-
-func (d *CodexDriver) Probe(ctx context.Context, credMode string, profileDir string) (EngineStatusDTO, error) {
-	st := EngineStatusDTO{
-		ID:             "codex",
-		Name:           "OpenAI Codex CLI",
-		ProtocolLabel:  "codex app-server",
-		CredentialMode: credMode,
-		Models:         []EngineModelOptionDTO{},
-	}
-	bin, err := ResolveTrustedBinary(d.BinaryOverride, "codex")
-	if err != nil {
-		st.StatusSummary = "未检测到 Codex CLI"
-		return st, nil
-	}
-	st.Installed = true
-	st.ExecutablePath = DisplayBinaryPath(bin)
-	env, _, err := buildEngineEnv(credMode, profileDir, "codex")
-	if err != nil {
-		st.ErrorMessage = err.Error()
-		return st, nil
-	}
-	st.Version = ProbeVersionLine(ctx, bin, env, "--version")
-
-	pCtx, cancel := context.WithTimeout(ctx, 6*time.Second)
-	defer cancel()
-	authed, defModel, models, pErr := d.probeAuthAndModels(pCtx, bin, env, profileDir)
-	st.Authenticated = authed
-	st.DefaultModel = defModel
-	if len(models) > 0 {
-		st.Models = models
-	}
-	if pErr != nil && !errors.Is(pErr, ErrLoginRequired) {
-		st.ErrorMessage = pErr.Error()
-	}
-	if authed {
-		st.StatusSummary = strings.TrimSpace(st.Version + " · 已登录")
-	} else {
-		st.StatusSummary = strings.TrimSpace(st.Version + " · 待登录授权")
-	}
-	return st, nil
-}
-
-func (d *CodexDriver) probeAuthAndModels(ctx context.Context, bin string, env []string, profileDir string) (bool, string, []EngineModelOptionDTO, error) {
-	cwd, err := ResolveWorkingDir(profileDir, "")
-	if err != nil {
-		return false, "", nil, err
-	}
-	var defModel string
-	var models []EngineModelOptionDTO
-	err = d.withAppServer(ctx, bin, cwd, env, codexProbeArgs(), func(rpc *stdioRPC) error {
-		if err := codexInit(rpc); err != nil {
-			return err
-		}
-		var auth struct {
-			Account *struct{ Type string } `json:"account"`
-		}
-		if err := rpc.call("account/read", map[string]bool{"refreshToken": false}, false, &auth, nil); err != nil {
-			return err
-		}
-		if auth.Account == nil || auth.Account.Type == "" {
-			return ErrLoginRequired
-		}
-		defModel, models = codexReadModels(rpc)
-		return nil
-	})
-	if errors.Is(err, ErrLoginRequired) {
-		return false, "", nil, ErrLoginRequired
-	}
-	return err == nil, defModel, models, err
-}
 
 func (d *CodexDriver) StartLogin(ctx context.Context, credMode string, profileDir string, openURL func(string) error) (LoginHandle, error) {
 	bin, err := ResolveTrustedBinary(d.BinaryOverride, "codex")
