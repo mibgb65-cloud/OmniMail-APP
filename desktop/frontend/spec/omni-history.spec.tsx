@@ -145,6 +145,31 @@ it("翻页途中正文继续更新，失败可重试，最后一页显示后移�
   }
 });
 
+it("等待用户选择邮件时，收起资料清单并显示澄清问题", async () => {
+  installResizeObserverStub();
+  const detail = "你指的是哪封邮件？";
+  const omni = {
+    ...reply.progress!.omni!,
+    waiting: { kind: "request_input", detail, expiresAt: Date.now() + 30000 },
+    sources: [{ ref: "S2", kind: "mail", id: "m2", label: "邮件" }],
+  };
+  getSessionTurns.mockResolvedValueOnce([
+    prompt,
+    { ...reply, status: "waiting_input", progress: { omni } },
+  ]);
+  document.body.innerHTML = "<main></main>";
+  const root = createRoot(document.querySelector("main")!);
+  try {
+    await act(async () => root.render(<Harness />));
+    expect(document.querySelector(".omni-card")?.textContent).toContain(detail);
+    expect(document.querySelector(".omni-card textarea")).not.toBeNull();
+    const sources = document.querySelector(".omni-progress details");
+    expect(sources?.hasAttribute("open")).toBe(false);
+  } finally {
+    await act(async () => root.unmount());
+  }
+});
+
 it("重新加载最新页时保留已展开的旧问答，同毫秒写入的旧记录不会排到最新回复之后", () => {
   const page = [prompt, reply];
   const live = {

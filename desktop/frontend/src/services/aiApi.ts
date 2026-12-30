@@ -12,6 +12,10 @@ import type {
 } from "../../bindings/omnimail/internal/ai/models";
 import * as AiService from "../../bindings/omnimail/services/aiservice";
 import { t } from "../i18n";
+import {
+  AGENT_EVENT_MODELS_UPDATED,
+  emitAgentEvent,
+} from "../state/agentEventDispatch";
 import { isWailsDesktop } from "../state/storageHelpers";
 import type { AppSettings } from "../types/settings";
 import type { AiChatTurn, AiMailInsight } from "../types/workspace";
@@ -54,6 +58,7 @@ export const aiApi = {
   async saveProviderConfig(req: SaveConfigRequest): Promise<AppSettings> {
     requireDesktop();
     const saved = await AiService.SaveAiProviderConfig(req);
+    emitAgentEvent(AGENT_EVENT_MODELS_UPDATED, undefined);
     return mapBackendSettings(saved as unknown as Partial<AppSettings>);
   },
 
@@ -64,12 +69,15 @@ export const aiApi = {
   async clearApiKey(provider: string, baseUrl: string): Promise<AppSettings> {
     requireDesktop();
     const saved = await AiService.ClearAiApiKey(provider, baseUrl);
+    emitAgentEvent(AGENT_EVENT_MODELS_UPDATED, undefined);
     return mapBackendSettings(saved as unknown as Partial<AppSettings>);
   },
 
   async fetchModels(req: ModelsRequest): Promise<string[]> {
     requireDesktop();
-    return (await AiService.FetchAiModels(req)) ?? [];
+    const models = await AiService.FetchAiModels(req);
+    emitAgentEvent(AGENT_EVENT_MODELS_UPDATED, undefined);
+    return models ?? [];
   },
 
   async testConnection(req: SaveConfigRequest): Promise<TestResult> {

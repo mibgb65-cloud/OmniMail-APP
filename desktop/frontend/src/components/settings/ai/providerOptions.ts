@@ -63,7 +63,6 @@ export function getAiProviders(
     local("lmstudio", "LM Studio", 1234),
     local("magpie", "Magpie", 3425),
     local("ccswitch", "CC Switch", 15721),
-    local("kettu", "Kettu"),
     local("custom", translate("settings.aiProviderCustomLabel")),
   ];
 }
@@ -77,7 +76,6 @@ export function resolveAiProvider(
 }
 
 export function providerHint(provider: AiProviderOption): TranslationKey {
-  if (provider.value === "kettu") return "onboarding.kettuHint";
   if (provider.value === "lmstudio") return "onboarding.lmStudioHint";
   if (provider.mode === "ollama") return "settings.aiFooterOllamaHint";
   if (provider.mode === "custom") return "settings.aiFooterCustomHint";

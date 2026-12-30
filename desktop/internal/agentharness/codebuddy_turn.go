@@ -66,7 +66,7 @@ func (d *CodeBuddyDriver) RunTurn(ctx context.Context, req TurnRequest, sink Eve
 	}
 	defer removeSettings()
 
-	sysPrompt := BuildSystemPrompt(req.KnowledgeDir, req.SkillID, req.SkillPrompt)
+	sysPrompt := BuildSystemPrompt(req.KnowledgeDir, req.SkillID, req.SkillPrompt, req.AdvancedPermissions)
 	args := buildCodeBuddyTurnArgs(mcpCfgPath, settingsPath, sysPrompt, req.RemoteSessionID, req.Model)
 
 	procCtx, stopProc := context.WithCancel(ctx)
@@ -100,7 +100,7 @@ func (d *CodeBuddyDriver) RunTurn(ctx context.Context, req TurnRequest, sink Eve
 	outcome := TurnOutcome{RemoteSessionID: strings.TrimSpace(req.RemoteSessionID), ToolTraces: []ToolTraceItem{}}
 	filterSink := &codeBuddyAuthFilterSink{inner: sink}
 	content, reasoning, isErrResult, sendErr := consumeStreamJsonTurn(
-		ctx, in, out, req.Prompt, req.ProfileDir, cwd, &outcome, filterSink,
+		ctx, in, out, req.Prompt, req.Images, req.ProfileDir, cwd, req.AdvancedPermissions, &outcome, filterSink,
 	)
 	if sendErr != nil {
 		return TurnOutcome{}, sendErr

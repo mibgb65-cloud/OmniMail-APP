@@ -45,6 +45,24 @@
   gap: 8px;
   align-items: center;
 }
+.agent-upload-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--text-secondary);
+}
+.agent-upload-btn:hover:not(:disabled) {
+  background: var(--bg-subtle);
+  color: var(--text-ink);
+}
+.agent-upload-btn:disabled {
+  opacity: 0.5;
+}
 .omni-progress blockquote {
   margin: 6px 0;
   border-inline-start: 1px solid var(--border-strong);

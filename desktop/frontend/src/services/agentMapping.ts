@@ -26,6 +26,7 @@ export const mapEngine = (raw: EngineStatusDTO): AgentEngineStatus => ({
   executablePath: raw.executablePath,
   version: raw.version,
   authenticated: Boolean(raw.authenticated),
+  authMode: raw.authMode,
   credentialMode:
     raw.credentialMode === "isolated" ? "isolated" : "reuse_local",
   statusSummary: raw.statusSummary,
@@ -52,6 +53,7 @@ export const mapTurn = (raw: AgentTurnDTO): AgentTurn => ({
   role: raw.role === "user" ? "user" : "assistant",
   skillId: raw.skillId,
   content: raw.content,
+  attachments: raw.attachments ?? [],
   progress: raw.progress
     ? {
         ...raw.progress,

@@ -61,6 +61,10 @@ func TestOmniSearchArgumentBounds(t *testing.T) {
 	for _, args := range []string{
 		`{}`, `{"query":" \" "}`, `{"query":"x","days":0}`, `{"query":"x","days":32}`,
 		`{"query":"x","days":null}`, `{"query":null}`, `{"query":{"ref":"M1"}}`, `{"query":"x","days":2.5}`, `{"query":"x","days":"2"}`,
+		`{"query":"x","history":true,"days":1}`, `{"query":"x","history":true,"start":"2026-01-01T00:00:00Z"}`,
+		`{"query":"x","cursor":""}`, `{"query":"x","cursor":"bogus"}`, `{"query":"x","alternatives":"true"}`,
+		`{"query":"x","alternatives":[{"term":"z","variants":["y"]}]}`, `{"query":"x","alternatives":[{"term":"x","variants":[""]}]}`,
+		`{"query":"x","alternatives":[{"term":"x","variants":["y"],"extra":"z"}]}`,
 		`{"query":"x","ref":""}`, `{"query":"x","ref":"S1"}`, `{"query":"x","ref":"M2"}`,
 		`{"query":"x","query":"y"}`, `{"query":"x","qu\u0065ry":"y"}`, `{"query":"\ud800"}`, `{"query":"x","account":"b"}`, `{"query":"x","Ref":"M1"}`,
 		`{"query":"x","start":"2026-01-01T00:00:00Z"}`, `{"query":"x","end":""}`,

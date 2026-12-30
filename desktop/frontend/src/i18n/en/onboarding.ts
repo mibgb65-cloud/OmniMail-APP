@@ -30,8 +30,6 @@ export const onboarding = {
   aiSending:
     "When you use AI, relevant content is sent to the selected service.",
   lmStudioHint: "Load a model in LM Studio and start its local server.",
-  kettuHint:
-    "Enter the OpenAI-compatible gateway URL and model name used by Kettu.",
   cloudModelHint:
     "Enter your API key, then load models or enter the model ID from your provider.",
   qwen: "Qwen",

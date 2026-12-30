@@ -9,7 +9,6 @@ import (
 	"omnimail/internal/agentharness"
 	"omnimail/internal/apperr"
 	"omnimail/internal/config"
-	"omnimail/internal/mcpserver"
 	"omnimail/internal/omniagent"
 )
 
@@ -103,9 +102,6 @@ func (s *AgentService) SendTurn(ctx context.Context, req SendAgentTurnRequest) (
 	s.submitMu.Lock()
 	defer s.submitMu.Unlock()
 	s.recoverLocked(sess)
-	if !agentharness.ValidEffort(req.Effort) || (req.Effort != "" && req.Engine != "codex") {
-		return SendAgentTurnResponse{}, apperr.New(apperr.CodeInvalidInput, "推理强度无效")
-	}
 	req.SessionID = strings.TrimSpace(req.SessionID)
 	if (req.Engine != "omni" && s.sessionBusy(req.SessionID)) || s.maintenance[req.SessionID] {
 		return SendAgentTurnResponse{}, apperr.New(apperr.CodeInvalidInput, "当前会话已有正在运行的任务")
@@ -117,6 +113,9 @@ func (s *AgentService) SendTurn(ctx context.Context, req SendAgentTurnRequest) (
 	eng := strings.ToLower(strings.TrimSpace(req.Engine))
 	if eng == "omni" {
 		return s.sendOmni(ctx, sess, req, prompt)
+	}
+	if !agentharness.ValidEffort(req.Effort) || (req.Effort != "" && eng != "codex") {
+		return SendAgentTurnResponse{}, apperr.New(apperr.CodeInvalidInput, "推理强度无效")
 	}
 	if req.ApprovalMode != "" {
 		return SendAgentTurnResponse{}, apperr.New(apperr.CodeInvalidInput, "执行模式只适用于 Omni AI")
@@ -158,16 +157,18 @@ func (s *AgentService) SendTurn(ctx context.Context, req SendAgentTurnRequest) (
 		skillID, skillPrompt = req.SkillID, ""
 		prompt = strings.TrimSpace("$" + name + " " + strings.TrimPrefix(prompt, "/"+req.SkillID))
 	}
-	userTurn, asstTurn, err := agentharness.BeginTurn(sess.DB, agSess.ID, skillID, prompt)
+	execPrompt, execWorkspace, uploads, err := buildCLIUploadTurn(ctx, sess, prompt, req.WorkspaceContext)
 	if err != nil {
 		return SendAgentTurnResponse{}, err
 	}
-	if req.WorkspaceContext != nil {
-		prompt = mcpserver.PromptWithReferences(prompt, req.WorkspaceContext.References)
+	userTurn, asstTurn, err := agentharness.BeginTurn(sess.DB, agSess.ID, skillID, prompt, uploads.attachments)
+	if err != nil {
+		return SendAgentTurnResponse{}, err
 	}
 	turnCtx, cancel := context.WithCancel(sess.Ctx)
 	s.trackTurn(sess.Meta.ID, agSess.ID, asstTurn.ID, cancel)
-	go s.executeTurnAsync(turnCtx, cancel, sess, drv, agSess, asstTurn.ID, modelID, req.Effort, prompt, skillID, skillPrompt, settings, req.WorkspaceContext)
+	go s.executeTurnAsync(turnCtx, cancel, sess, drv, agSess, asstTurn.ID, modelID, req.Effort,
+		execPrompt, skillID, skillPrompt, settings, execWorkspace, uploads.images, settings.OmniAdvancedPermissions)
 	return SendAgentTurnResponse{Session: agSess, UserTurn: userTurn, AssistantTurn: asstTurn}, nil
 }
 

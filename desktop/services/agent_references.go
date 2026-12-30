@@ -97,5 +97,10 @@ func (s *AgentService) SteerWithReferences(ctx context.Context, turnID, text str
 	if snapshot.ProfileID != session.Meta.ID {
 		return apperr.New(apperr.CodeMcpProfileInactive, "工作空间已切换")
 	}
+	for _, ref := range snapshot.References {
+		if ref.Kind == "upload" {
+			return apperr.New(apperr.CodeInvalidInput, "运行中的补充指令不支持上传文件，请在下一轮发送")
+		}
+	}
 	return s.SteerTurn(ctx, turnID, mcpserver.PromptWithReferences(text, snapshot.References))
 }

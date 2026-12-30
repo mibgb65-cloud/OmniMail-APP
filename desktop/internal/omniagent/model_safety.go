@@ -6,7 +6,6 @@ import (
 	jsonv2 "encoding/json/v2"
 	"regexp"
 	"slices"
-	"strings"
 	"time"
 
 	"omnimail/internal/agentharness"
@@ -66,7 +65,7 @@ func (r *Run) validateCall(c *ai.AgentCall) error {
 	a, _, err := r.parse(*c)
 	if err == nil && c.Name == "search_messages" {
 		// 等待前固定目标和半开时间区间，用户决定后原样使用。
-		c.Args, err = json.Marshal(searchInput{Query: a.Query, Ref: a.Ref, Start: a.Start, End: a.End})
+		c.Args, err = json.Marshal(a.fixedSearch())
 	}
 	return err
 }
@@ -84,8 +83,9 @@ func (r *Run) sanitizeCalls(result *ai.AgentResponse) {
 			switch {
 			case err == ErrScope:
 				c.Rejection = "本次任务未开放该工具，请使用当前工具列表和已选资料。"
-			case c.Name == "search_messages" && err == errArguments:
-				c.Rejection = "检索参数有误。请提供 query，可选 ref 和 days。指定起止时间时用 start 和 end 替代 days。"
+			}
+			if info := r.callInfo(c.Name); info != nil {
+				c.RejectedTool = info.Name
 			}
 			c.Name = "invalid_call"
 			c.Args = json.RawMessage("{}")
@@ -95,40 +95,4 @@ func (r *Run) sanitizeCalls(result *ai.AgentResponse) {
 			r.FreshProtocol = true
 		}
 	}
-}
-
-// 只拦截连续重复、结果也相同的工具轮次。任务推进后可重新读取相同资料。
-func repeated(r *Run, res ai.AgentResponse) bool {
-	n := len(r.Rounds)
-	if n < 2 {
-		return false
-	}
-	a, b := r.Rounds[n-2].Calls, r.Rounds[n-1].Calls
-	if len(res.Calls) != len(a) || len(a) != len(b) {
-		return false
-	}
-	for i, call := range res.Calls {
-		if call.Name == "request_input" || a[i].Result != b[i].Result || callKey(a[i]) != callKey(b[i]) || callKey(b[i]) != callKey(call) {
-			return false
-		}
-	}
-	return true
-}
-
-func callKey(call ai.AgentCall) string {
-	if call.Name == "invalid_call" {
-		key, _, _ := strings.Cut(call.ID, ".")
-		return key
-	}
-	var args map[string]any
-	_ = json.Unmarshal(call.Args, &args)
-	if id, ok := args["draftId"].(string); ok {
-		args["draftId"] = canonicalDraftID(id)
-	}
-	if call.Name == "upsert_calendar_event" {
-		if uid, _ := args["uid"].(string); strings.TrimSpace(uid) == "" {
-			delete(args, "uid")
-		}
-	}
-	return call.Name + digest(args)
 }

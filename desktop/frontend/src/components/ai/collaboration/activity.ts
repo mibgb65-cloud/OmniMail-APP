@@ -27,6 +27,7 @@ export function activityLabel(step: Pick<CompanionStep, "tool">) {
       "reply_preview",
       "calendar_preview",
       "automation_preview",
+      "run_command",
       "invalid_call",
     ] as const
   ).find((tool) => tool === name);
@@ -39,6 +40,8 @@ export function activityIcon(
 ): IconName {
   if (step.image) return "image";
   const name = workspaceToolName(step.tool);
+  if (name === "read_selected_mail") return "mail";
+  if (name === "run_command") return "command";
   if (!isMailTool(name)) return "plug";
   if (name === "search_messages") return "search";
   if (name === "search_contacts") return "users";
@@ -69,6 +72,8 @@ export function mergeActivity(steps: Activity[], event: Activity) {
   return next;
 }
 export function stepStatus(step: CompanionStep) {
+  if (step.status === "invalid" || step.tool === "invalid_call")
+    return t("omni.invalidArguments");
   if (step.status === "running") return t("collab.running");
   if (step.status === "interrupted") return t("collab.interrupted");
   if (step.status === "denied" || step.status === "blocked_sensitive")
@@ -85,6 +90,8 @@ export function taskStatus(turn: AgentTurn, waiting: boolean, step?: Activity) {
   if (turn.status === "cancelled") return t("collab.interrupted");
   if (turn.status !== "running") return t(`collab.${turn.status}`);
   if (waiting || turn.progress?.requestId) return t("collab.waiting");
+  if (turn.progress?.omni?.activeTool)
+    return activityLabel({ tool: turn.progress.omni.activeTool });
   if (step?.status === "running") return activityLabel(step);
   const plan = turn.progress?.plan?.find(
     (x) => x.status === "inProgress" || x.status === "in_progress",

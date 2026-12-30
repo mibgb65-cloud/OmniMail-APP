@@ -17,6 +17,8 @@ type Actions = {
 
 function traceStatus(status: string) {
   switch (status) {
+    case "invalid":
+      return "omni.invalidArguments";
     case "running":
       return "agentCopilot.toolTraceRunning";
     case "pending_approval":
@@ -36,7 +38,10 @@ function traceStatus(status: string) {
   }
 }
 function needsReview({ status }: AgentToolTraceItem) {
-  return ["error", "denied", "blocked_sensitive"].includes(status);
+  return ["error", "denied", "invalid", "blocked_sensitive"].includes(status);
+}
+function traceState(item: AgentToolTraceItem) {
+  return item.toolName === "invalid_call" ? "invalid" : item.status;
 }
 
 function TraceStep({
@@ -45,14 +50,8 @@ function TraceStep({
   onOpenDraft,
 }: Actions & { item: AgentToolTraceItem }) {
   const { t } = useI18n();
-  const {
-    toolName: tool,
-    status,
-    summary,
-    durationMs,
-    draftId,
-    approvalId,
-  } = item;
+  const { toolName: tool, summary, durationMs, draftId, approvalId } = item;
+  const status = traceState(item);
   const name = activityLabel({ tool });
   const statusText = t(traceStatus(status));
   const detail = [tool, summary, statusText].filter(Boolean).join(" · ");
@@ -100,14 +99,18 @@ function TraceStep({
           )}
         </span>
       )}
+      {status === "invalid" && summary && (
+        <span className="agent-step-reason">{summary}</span>
+      )}
     </div>
   );
 }
 
 export function AgentToolTraceCard({
   traces,
+  live,
   ...actions
-}: Actions & { traces: AgentToolTraceItem[] }) {
+}: Actions & { traces: AgentToolTraceItem[]; live?: boolean }) {
   const { t, isEn } = useI18n();
   const id = useId();
   const [open, setOpen] = useState<boolean>();
@@ -119,7 +122,10 @@ export function AgentToolTraceCard({
   const current = [...steps]
     .reverse()
     .find((item) => item.status === "running");
-  const failed = steps.some(needsReview);
+  const failed = steps.some(
+    (item) => traceState(item) !== "invalid" && needsReview(item),
+  );
+  const invalid = steps.some((item) => traceState(item) === "invalid");
   const expanded = open ?? !!pending;
   let summary = t("agentCopilot.toolTraceHeader", { count: steps.length });
   if (pending) summary = t("agentCopilot.toolTracePendingApproval");
@@ -132,15 +138,30 @@ export function AgentToolTraceCard({
         : activityLabel({ tool: current.toolName });
     summary = title + " · " + t("agentCopilot.toolTraceRunning");
   } else if (failed) summary += " · " + t("agentCopilot.toolTraceIssue");
+  else if (invalid) summary += " · " + t("omni.argumentCorrections");
+  const last =
+    live && !expanded && !pending && !current ? steps.at(-1) : undefined;
+  if (last) {
+    summary = t("omni.lastStep", {
+      count: steps.length,
+      tool: activityLabel({ tool: last.toolName }),
+    });
+    if (last.status !== "allowed")
+      summary += " · " + t(traceStatus(traceState(last)));
+  }
   return (
     <div className="agent-trace-card" data-open={expanded}>
       <Button
         variant="plain"
         className="agent-trace-head"
+        title={last ? summary : undefined}
         aria-expanded={expanded}
         aria-controls={id}
         onClick={() => setOpen(!expanded)}
       >
+        {last && (
+          <Icon name={needsReview(last) ? "alertCircle" : "check"} size={14} />
+        )}
         <span className="truncate">{summary}</span>
         <AgentCollapseChevron open={expanded} />
       </Button>

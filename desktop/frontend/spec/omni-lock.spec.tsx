@@ -15,9 +15,15 @@ import {
   MOCK_AGENT_ENGINES,
   MOCK_KB_SCAN,
   MOCK_RUNNING_TURN_RESULT as pair,
+  setNativeInputValue,
 } from "../src/components/ai/agentCopilotTestFixture";
 
 const history = vi.hoisted(() => vi.fn());
+const resolve = vi.hoisted(() => vi.fn());
+vi.mock("../bindings/omnimail/services/agentservice", () => ({
+  ResolveRunDecision: resolve,
+  CancelTurn: vi.fn(),
+}));
 vi.mock("../src/services/backendClient", () => ({
   agentApi: {
     probeEngines: async () => MOCK_AGENT_ENGINES,
@@ -72,6 +78,48 @@ function Workspace({ locked }: { locked: boolean }) {
     </ctx.Provider>
   );
 }
+
+it("超时后输入继续只恢复原任务，其他文字仍需先处理暂停卡", async () => {
+  installResizeObserverStub();
+  setCurrentLanguage("zh-CN");
+  history.mockResolvedValueOnce([
+    pair.userTurn,
+    {
+      ...pair.assistantTurn,
+      status: "interrupted",
+      progress: {
+        omni: {
+          seq: 11,
+          pausedBy: "timeout",
+          mode: "tools",
+          calls: 2,
+          tools: 1,
+        },
+      },
+    },
+  ]);
+  document.body.innerHTML = "<main></main>";
+  const root = createRoot(document.querySelector("main")!);
+  try {
+    await act(async () => root.render(<Workspace locked={false} />));
+    expect(document.querySelector(".omni-card")?.textContent).toContain(
+      "已保存进度",
+    );
+    const input = document.querySelector<HTMLTextAreaElement>(
+      ".agent-composer-textarea",
+    )!;
+    const send = document.querySelector<HTMLButtonElement>(".agent-send-btn")!;
+    await act(async () => setNativeInputValue(input, "继续写另一封邮件"));
+    expect(send.disabled).toBe(true);
+    await act(async () => setNativeInputValue(input, "继续"));
+    await act(async () => send.click());
+    expect(resolve).toHaveBeenCalledWith("a1", 11, "resume", "");
+    expect(input.value).toBe("");
+  } finally {
+    history.mockClear();
+    await act(async () => root.unmount());
+  }
+});
 
 it("流式回复中锁定后清除临时正文，解锁相同空间时只恢复已保存的进度", async () => {
   installResizeObserverStub();

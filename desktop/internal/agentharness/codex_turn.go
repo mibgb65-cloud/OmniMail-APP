@@ -19,7 +19,7 @@ func (d *CodexDriver) RunTurn(ctx context.Context, req TurnRequest, sink EventSi
 	if err != nil {
 		return TurnOutcome{}, err
 	}
-	env, _, err := buildEngineEnv(req.CredentialMode, req.ProfileDir, "codex")
+	env, err := buildCodexEnv(req.CredentialMode, req.ProfileDir)
 	if err != nil {
 		return TurnOutcome{}, err
 	}
@@ -28,13 +28,18 @@ func (d *CodexDriver) RunTurn(ctx context.Context, req TurnRequest, sink EventSi
 	if err != nil {
 		return TurnOutcome{}, err
 	}
+	imagePaths, cleanupImages, err := writeTurnImageFiles(req.ProfileDir, req.Images)
+	if err != nil {
+		return TurnOutcome{}, err
+	}
+	defer cleanupImages()
 
 	procCtx, stopProc := context.WithCancel(context.Background())
 	stopStartup := context.AfterFunc(ctx, stopProc)
 	defer stopStartup()
 	defer stopProc()
 	stderrBuf := &limitedDiagBuf{}
-	cmd := BuildCommand(procCtx, bin, codexTurnArgs(req.McpEndpointURL)...)
+	cmd := BuildCommand(procCtx, bin, codexTurnArgs(req.McpEndpointURL, req.AdvancedPermissions)...)
 	cmd.Dir, cmd.Env, cmd.Stderr, cmd.WaitDelay = cwd, env, stderrBuf, 2*time.Second
 	configureChildProcess(cmd)
 
@@ -65,23 +70,24 @@ func (d *CodexDriver) RunTurn(ctx context.Context, req TurnRequest, sink EventSi
 
 	rpc := newStdioRPC(in, out)
 	acc := &codexTurnAccumulator{
-		notify:     req.OnProgress,
-		ctx:        ctx,
-		profileDir: req.ProfileDir,
-		workDir:    cwd,
-		rpc:        rpc,
-		sink:       sink,
-		outcome:    TurnOutcome{RemoteSessionID: req.RemoteSessionID, ToolTraces: []ToolTraceItem{}},
+		notify:              req.OnProgress,
+		advancedPermissions: req.AdvancedPermissions,
+		ctx:                 ctx,
+		profileDir:          req.ProfileDir,
+		workDir:             cwd,
+		rpc:                 rpc,
+		sink:                sink,
+		outcome:             TurnOutcome{RemoteSessionID: req.RemoteSessionID, ToolTraces: []ToolTraceItem{}},
 	}
 	acc.connecting("connect")
 	if err := codexInit(rpc); err != nil {
 		reapChild()
-		return TurnOutcome{}, wrapSubprocessError(err, stderrBuf, req.McpBearerToken)
+		return TurnOutcome{}, wrapSubprocessError(err, stderrBuf, req.McpBearerToken, codexOpenAIKey(env))
 	}
 	if req.SkillID != "" {
 		acc.connecting("skill")
 	}
-	input, err := codexTurnInput(rpc, req, cwd)
+	input, err := codexTurnInput(rpc, req, cwd, imagePaths)
 	if err != nil {
 		return TurnOutcome{}, err
 	}
@@ -93,7 +99,7 @@ func (d *CodexDriver) RunTurn(ctx context.Context, req TurnRequest, sink EventSi
 	threadID, err := codexEnsureThread(rpc, req, cwd, acc.handleStartup)
 	if err != nil {
 		reapChild()
-		return TurnOutcome{}, wrapSubprocessError(err, stderrBuf, req.McpBearerToken)
+		return TurnOutcome{}, wrapSubprocessError(err, stderrBuf, req.McpBearerToken, codexOpenAIKey(env))
 	}
 	acc.outcome.RemoteSessionID = threadID
 	acc.connecting("tools")
@@ -117,7 +123,7 @@ func (d *CodexDriver) RunTurn(ctx context.Context, req TurnRequest, sink EventSi
 	}
 	if err := rpc.call("turn/start", turnParams, false, &turnStart, acc.handleMessage); err != nil {
 		reapChild()
-		return acc.outcome, wrapSubprocessError(err, stderrBuf, req.McpBearerToken)
+		return acc.outcome, wrapSubprocessError(err, stderrBuf, req.McpBearerToken, codexOpenAIKey(env))
 	}
 	activeTurnID := turnStart.Turn.ID
 	if activeTurnID == "" || acc.activeID != "" && acc.activeID != activeTurnID {
@@ -164,7 +170,7 @@ func (d *CodexDriver) RunTurn(ctx context.Context, req TurnRequest, sink EventSi
 			}
 
 			reapChild()
-			return acc.outcome, wrapSubprocessError(rErr, stderrBuf, req.McpBearerToken)
+			return acc.outcome, wrapSubprocessError(rErr, stderrBuf, req.McpBearerToken, codexOpenAIKey(env))
 		}
 		if msg.Method == "" {
 			control.resolve(msg)
@@ -172,7 +178,7 @@ func (d *CodexDriver) RunTurn(ctx context.Context, req TurnRequest, sink EventSi
 		}
 		if err := acc.handleMessage(msg); err != nil {
 			reapChild()
-			return acc.outcome, wrapSubprocessError(err, stderrBuf, req.McpBearerToken)
+			return acc.outcome, wrapSubprocessError(err, stderrBuf, req.McpBearerToken, codexOpenAIKey(env))
 		}
 	}
 

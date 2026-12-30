@@ -12,6 +12,7 @@ import { Textarea } from "../../ui/textarea";
 import { Button } from "../../ui/button";
 import { OmniProposalCard } from "./OmniProposalCard";
 import { OmniReplyCard } from "./OmniReplyCard";
+import { localizedEffort } from "../codex/effort";
 
 export function OmniTurn({
   turn,
@@ -21,7 +22,7 @@ export function OmniTurn({
   progress: OmniProgress;
 }) {
   const { t } = useI18n();
-  const { mailStore, toastStore, workspace } = useApp();
+  const { agentBridge, toastStore } = useApp();
   const [answer, setAnswer] = useState("");
   const [busy, setBusy] = useState(false);
   const pending = p.waiting;
@@ -54,6 +55,9 @@ export function OmniTurn({
         <span className="omni-queue-mode" data-mode={p.approvalMode}>
           {t("omni.approvalCurrent")} ·{" "}
           {t(p.approvalMode === "auto" ? "omni.automatic" : "omni.manual")}
+          {p.effort &&
+            " · " +
+              t("omni.currentEffort", { level: localizedEffort(p.effort, t) })}
         </span>
       )}
       {!!p.memoryCount && p.localOnly && (
@@ -64,7 +68,8 @@ export function OmniTurn({
       {!!p.sources?.length && (
         <details
           open={
-            !!pending || !!p.sources?.some((src) => src.kind === "availability")
+            !input &&
+            (!!pending || p.sources.some((src) => src.kind === "availability"))
           }
         >
           <summary>
@@ -77,10 +82,9 @@ export function OmniTurn({
                 size="sm"
                 variant="ghost"
                 className="omni-source"
-                onClick={() => {
-                  workspace.setScreen("mail");
-                  void mailStore.openMail(src.id);
-                }}
+                onClick={() =>
+                  agentBridge.openMail(src.id, { accountId: src.accountId })
+                }
               >
                 {src.ref} · {src.label || t("common.noSubject")}{" "}
                 {!src.read && t("omni.unread")}
@@ -109,7 +113,13 @@ export function OmniTurn({
         <section className="omni-card" aria-live="polite">
           <strong>
             {t(
-              resume ? "omni.resume" : input ? "omni.input" : "omni.permission",
+              resume && p.pausedBy === "timeout"
+                ? "omni.timeout"
+                : resume
+                  ? "omni.resume"
+                  : input
+                    ? "omni.input"
+                    : "omni.permission",
             )}
           </strong>
           {pending && <div className="omni-evidence">{pending.detail}</div>}

@@ -158,8 +158,12 @@ func TestOmniManualDenyAndInvalidOperations(t *testing.T) {
 	}
 	f.decide(turn, "deny", "")
 	p := f.wait(out, "completed").Progress.Omni
-	for _, tr := range p.Trace {
-		if tr.Status != "denied" {
+	for i, tr := range p.Trace {
+		want := "invalid"
+		if i == 2 {
+			want = "denied"
+		}
+		if tr.Status != want {
 			t.Fatal(tr)
 		}
 	}

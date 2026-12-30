@@ -73,6 +73,62 @@ func TestOmniLateCorrectionAndMemoryReset(t *testing.T) {
 	}
 }
 
+func TestOmniConversationMemoryAcrossScopes(t *testing.T) {
+	f := newOmniFixture(t, false, func(n int, in string) string {
+		switch n {
+		case 1:
+			return toolReply(readFirst)
+		case 2:
+			return textReply("第一轮答复 [M1]。")
+		case 3:
+			if !strings.Contains(in, "第一问") || !strings.Contains(in, "第一轮答复 [M1]。") || strings.Contains(in, "改到北京时间15:00") {
+				t.Error("切换选择或确认模式后丢失会话记忆")
+			}
+			return textReply("收到。")
+		}
+		t.Error("多余请求")
+		return textReply("收到。")
+	})
+	req := f.request("one")
+	req.Prompt, req.ApprovalMode = "第一问", "auto"
+	first := f.send(req)
+	f.wait(first, "completed")
+	req = f.request("two")
+	req.SessionID, req.Prompt, req.ApprovalMode = first.Session.ID, "第二问", "manual"
+	second := f.wait(f.send(req), "completed")
+	if second.Progress.Omni.MemoryCount != 1 || second.Content != "收到。" {
+		t.Fatal("会话记忆未跨选择与确认模式延续", second.Progress.Omni)
+	}
+}
+
+func TestOmniTemporaryRunExcludedFromMemory(t *testing.T) {
+	f := newOmniFixture(t, false, func(n int, in string) string {
+		switch n {
+		case 1:
+			return toolReply(toolRequest{"search_mailbox", `{"accountId":"a","order":"asc"}`})
+		case 2:
+			return textReply("临时检索答复 [S1]。")
+		case 3:
+			if strings.Contains(in, "临时检索答复") {
+				t.Error("临时授权结果进入会话记忆")
+			}
+			return textReply("收到。")
+		}
+		t.Error("多余请求")
+		return textReply("收到。")
+	})
+	req := f.request()
+	req.Prompt, req.ApprovalMode = "搜索邮件", "auto"
+	first := f.send(req)
+	f.wait(first, "completed")
+	req = f.request("two")
+	req.SessionID, req.Prompt, req.ApprovalMode = first.Session.ID, "新问题", "manual"
+	second := f.wait(f.send(req), "completed")
+	if second.Progress.Omni.MemoryCount != 0 || second.Content != "收到。" {
+		t.Fatal("临时授权结果未排除在会话记忆之外", second.Progress.Omni)
+	}
+}
+
 func TestOmniAutomationSuspendsAndResumes(t *testing.T) {
 	f := newOmniFixture(t, true, func(_ int, in string) string { return textReply("任务完成") })
 	task, err := f.svc.SaveAutomation("personal", automation.Task{Engine: "omni", Enabled: true, Name: "检查", Prompt: "测试", Cadence: "daily", LocalTime: "06:10"})

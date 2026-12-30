@@ -29,6 +29,9 @@ func omniActionDetail(g *GuardContext, call omniagent.WorkspaceCall, title strin
 		title = "检索当前工作空间全部邮箱？"
 		delete(args, "accountId")
 	}
+	if call.Name == "search_messages" && args["view"] == "subjects" && args["pageSize"] == nil {
+		title += fmt.Sprintf("每批最多 %d 封，仅提供主题和邮件标识。", omniSubjectPageSize)
+	}
 	if call.Name == "get_thread" {
 		args["mailId"] = args["id"]
 		delete(args, "id")
@@ -114,6 +117,14 @@ func omniFieldValue(g *GuardContext, key string, value any) string {
 			return "（空）"
 		}
 		switch key {
+		case "order":
+			return firstNonEmpty(map[string]string{"asc": "最早优先", "desc": "最新优先"}[v], v)
+		case "view":
+			return firstNonEmpty(map[string]string{"subjects": "批量主题清单", "snippets": "邮件节选"}[v], v)
+		case "field":
+			return firstNonEmpty(map[string]string{"sender": "发件人", "recipient": "收件人", "subject": "主题", "any": "发件人、主题和正文"}[v], v)
+		case "match":
+			return firstNonEmpty(map[string]string{"any": "任一命中", "all": "全部命中"}[v], v)
 		case "format", "mode":
 			return firstNonEmpty(map[string]string{"text": "纯文本", "new": "新邮件", "reply": "回复", "reply-all": "回复全部", "forward": "转发"}[v], v)
 		case "moveToFolder", "folder":

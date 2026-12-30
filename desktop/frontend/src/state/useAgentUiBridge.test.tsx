@@ -48,6 +48,7 @@ function BridgeProbe({ profileId }: { profileId: string }) {
     selectFolder: navCalls.selectFolder,
     setSearchQuery: navCalls.setSearchQuery,
     openMail: navCalls.openMail,
+    cancelMailNavigation: vi.fn(),
     openSavedDraft: navCalls.openSavedDraft,
   });
   const calTarget = useCalendarTarget(profileId);
@@ -117,8 +118,20 @@ it("处理 ui_navigate 跨屏跳转、ui_highlight 聚焦横幅清除以及切�
       mailId: "mail-42",
     });
   });
+  expect(navCalls.selectFolder).not.toHaveBeenCalled();
+  expect(navCalls.openMail).toHaveBeenCalledWith(
+    "mail-42",
+    expect.objectContaining({ folder: "starred" }),
+  );
+  await act(async () => {
+    emitAgentEvent(AGENT_EVENT_UI_NAVIGATE, {
+      route: "mail",
+      folder: "starred",
+      searchQuery: "subject",
+    });
+  });
   expect(navCalls.selectFolder).toHaveBeenCalledWith("starred");
-  expect(navCalls.openMail).toHaveBeenCalledWith("mail-42");
+  expect(navCalls.setSearchQuery).toHaveBeenCalledWith("subject");
 
   await act(async () => {
     emitAgentEvent(AGENT_EVENT_UI_HIGHLIGHT, {

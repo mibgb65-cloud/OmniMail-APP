@@ -1,4 +1,4 @@
-/* 最小化写信已在外壳底部占位。阅读器页脚的问答入口在其上方。 */
+/* 最小化写信浮在右下角，其他浮卡叠在它上方。阅读器页脚的问答入口在浮卡上方。 */
 .app-boot-stage {
   --dock-right: var(--dock-edge);
   --dock-base: max(var(--dock-floor), var(--workspace-dock-inset));

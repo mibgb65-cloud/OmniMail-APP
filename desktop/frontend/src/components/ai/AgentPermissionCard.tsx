@@ -50,13 +50,15 @@ export function AgentPermissionCard({
         >
           {t("agentCopilot.permAllowOnceBtn")}
         </Button>
-        <Button
-          variant="secondary"
-          size="sm"
-          onClick={() => onResolve(request.requestId, "allow_session")}
-        >
-          {t("agentCopilot.permAllowSessionBtn")}
-        </Button>
+        {!request.perCommand && (
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => onResolve(request.requestId, "allow_session")}
+          >
+            {t("agentCopilot.permAllowSessionBtn")}
+          </Button>
+        )}
         <Button
           variant="ghost"
           size="sm"

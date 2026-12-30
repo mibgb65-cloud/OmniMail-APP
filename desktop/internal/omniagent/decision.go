@@ -23,7 +23,7 @@ func (r *Run) automatic() bool {
 }
 
 func (r *Run) confirm(ctx context.Context, kind, detail string) error {
-	if kind != "request_input" && r.automatic() {
+	if kind != "request_input" && kind != "run_command" && r.automatic() {
 		return nil
 	}
 	d := r.resolved
@@ -48,6 +48,10 @@ func (rt Runtime) Resume(ctx context.Context, id string, seq int, action, value 
 	if err != nil || seq != r.Seq {
 		return nil, ErrStale
 	}
+	return rt.resolve(ctx, r, action, value, "")
+}
+
+func (rt Runtime) resolve(ctx context.Context, r *Run, action, value, resumeID string) (*Run, error) {
 	kind := "resume"
 	if r.Status != "interrupted" || action != "resume" {
 		pending := r.Progress.Waiting
@@ -58,7 +62,7 @@ func (rt Runtime) Resume(ctx context.Context, id string, seq int, action, value 
 		if time.Now().UnixMilli() >= pending.ExpiresAt {
 			r.Progress.Waiting = nil
 			r.record("decision", kind, "expired")
-			if err = rt.save(r, "cancelled", r.withReceipts("确认已过期，请重新提交任务。")); err != nil {
+			if err := rt.save(r, "cancelled", r.withReceipts("确认已过期，请重新提交任务。")); err != nil {
 				return nil, err
 			}
 			return nil, errors.New("这次确认已过期，请重新提交任务")
@@ -94,15 +98,24 @@ func (rt Runtime) Resume(ctx context.Context, id string, seq int, action, value 
 		}
 		r.ApprovalVersion = ""
 	}
-	if _, _, err = rt.settings(ctx, r); err != nil {
+	if _, _, err := rt.settings(ctx, r); err != nil {
 		if ctx.Err() == nil {
-			_ = rt.Cancel(id)
+			_ = rt.Cancel(r.ID)
 		}
 		return nil, err
 	}
 	r.record("decision", kind, action)
+	if kind == "resume" {
+		if resumeID != "" {
+			r.step.CallID = resumeID
+		}
+		if r.Progress.PausedBy == "timeout" || r.Elapsed >= MaxActive {
+			r.Elapsed = 0
+		}
+		r.Progress.PausedBy = ""
+	}
 	r.Progress.Waiting = nil
-	if err = rt.save(r, "running", ""); err != nil {
+	if err := rt.save(r, "running", ""); err != nil {
 		return nil, err
 	}
 	return r, nil

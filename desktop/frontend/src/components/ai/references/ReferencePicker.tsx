@@ -3,7 +3,13 @@ import { OmniSharing } from "../omni/OmniSharing";
 import { useI18n } from "../../../i18n";
 import { Button } from "../../ui/button";
 import { Icon } from "../../common/Icon";
-import { kindLabel, referenceIcon, referenceKey } from "./targets";
+import {
+  isUploadImage,
+  kindLabel,
+  referenceIcon,
+  referenceKey,
+} from "./targets";
+import { AgentUploadImageThumbs } from "../AgentUploadImageThumbs";
 import type { useReferencePicker } from "./useReferencePicker";
 
 export function ReferencePicker({
@@ -17,6 +23,8 @@ export function ReferencePicker({
   if (!p.references) return null;
   const { items, source, pending, failed } = p.options;
   const selected = p.references.selected;
+  const uploadImages = selected.filter(isUploadImage);
+  const chips = selected.filter((item) => !isUploadImage(item));
   const noSource = source.kind === "none";
   const mode =
     p.omni && source.kind === "mail" ? t("omni.currentMail") : t("collab.auto");
@@ -54,7 +62,7 @@ export function ReferencePicker({
         </Button>
         {selected.length > 0 && (
           <div className="agent-reference-chips">
-            {selected.map((item) => (
+            {chips.map((item) => (
               <Button
                 variant="plain"
                 key={referenceKey(item)}
@@ -83,6 +91,10 @@ export function ReferencePicker({
           </Button>
         )}
       </div>
+      <AgentUploadImageThumbs
+        items={uploadImages}
+        onRemove={p.references.remove}
+      />
       {p.open && (
         <div className="agent-reference-menu" onKeyDown={p.onMenuKeyDown}>
           {p.showSharing && (

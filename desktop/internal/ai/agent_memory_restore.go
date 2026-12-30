@@ -44,8 +44,8 @@ func RestoreAgentContext(ctx context.Context, db *sql.DB, session, scope, questi
 				if !ok {
 					return
 				}
-				q.Content = RedactOutgoingPrompt(q.Content)
-				a.Content = RedactOutgoingPrompt(a.Content)
+				q.Content = redactHistoryPrompt(q.Content)
+				a.Content = redactHistoryPrompt(a.Content)
 				if i <= len(m.catalog) {
 					related = append(related, source.excerpts(q, a.AiChatTurn))
 					return

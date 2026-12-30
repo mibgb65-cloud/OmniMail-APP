@@ -21,6 +21,14 @@ func TestHelperProcess(t *testing.T) {
 	switch mode {
 	case "codex":
 		runMockCodexProcess()
+	case "codex_api_only":
+		runMockCodexProcess()
+	case "codex_magpie":
+		runMockCodexProcess()
+	case "codex_signed_out":
+		runMockCodexProcess()
+	case "codex_unselected_magpie":
+		runMockCodexProcess()
 	case "agy":
 		runMockAgyProcess()
 	case "codex_crash":
@@ -60,7 +68,7 @@ func TestCodexAntigravityAndClaudeDriversWithMockSubprocesses(t *testing.T) {
 	t.Setenv("OMNIMAIL_AGENT_BIN_PREFIX_ARGS", "-test.run=TestHelperProcess --")
 
 	// 1. CodexDriver: 单条内联 TOML 表原子覆盖 mcp_servers（防止外部 MCP enabled=false 缺失 transport 报错退出）+ stderr 脱敏诊断透传
-	args := strings.Join(codexTurnArgs("http://127.0.0.1:42891/mcp"), " ")
+	args := strings.Join(codexTurnArgs("http://127.0.0.1:42891/mcp", false), " ")
 	if !strings.Contains(args, `mcp_servers={omnimail={url="http://127.0.0.1:42891/mcp",bearer_token_env_var="OMNIMAIL_EPHEMERAL_MCP_TOKEN",default_tools_approval_mode="auto"}}`) ||
 		strings.Contains(args, ".enabled=false") {
 		t.Fatalf("codexTurnArgs 内联 TOML 表参数异常: %s", args)
@@ -77,7 +85,7 @@ func TestCodexAntigravityAndClaudeDriversWithMockSubprocesses(t *testing.T) {
 		t.Fatalf("BuildSanitizedEnv 必须确保 127.0.0.1 回环绕过代理: %s", envJoined)
 	}
 	for _, tool := range []string{"get_thread", "get_message", "read_attachment", "read_knowledge_file", "list_business_resources"} {
-		if !strings.Contains(BuildSystemPrompt("", "", ""), tool) {
+		if !strings.Contains(BuildSystemPrompt("", "", "", false), tool) {
 			t.Fatalf("系统指令缺少资料读取工具 %s", tool)
 		}
 	}

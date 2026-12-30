@@ -85,7 +85,9 @@ function Harness() {
         mcpStore: { setFocusedApprovalId: mocks.focusApproval },
       }}
     >
-      <AgentCopilotPane onClose={vi.fn()} resize={RESIZE_STUB} />
+      <div onContextMenu={(event) => event.preventDefault()}>
+        <AgentCopilotPane onClose={vi.fn()} resize={RESIZE_STUB} />
+      </div>
     </TestCtx.Provider>
   );
 }
@@ -136,6 +138,13 @@ it("支持首选智能体、/ 技能菜单、推理折叠、MCP 轨迹实时更�
       .click(),
   );
   const userTurn = document.querySelector(".agent-user-bubble")!;
+  expect(userTurn.classList.contains("selectable")).toBe(true);
+  const menu = () =>
+    new MouseEvent("contextmenu", { bubbles: true, cancelable: true });
+  window.getSelection()!.selectAllChildren(userTurn);
+  expect(userTurn.dispatchEvent(menu())).toBe(true);
+  window.getSelection()!.removeAllRanges();
+  expect(userTurn.dispatchEvent(menu())).toBe(false);
   expect(userTurn.textContent).toContain("/reply-with-library");
   expect(userTurn.textContent).not.toContain("/reply-with-kb");
   expect(document.body.textContent).toContain("思考中");

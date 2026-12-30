@@ -7,7 +7,11 @@ import (
 
 func geminiAgentBody(in AgentRequest) agentObject {
 	text := func(s string) []agentObject { return []agentObject{{"text": s}} }
-	contents := []agentObject{{"role": "user", "parts": text(in.User)}}
+	initial := text(in.User)
+	for _, image := range in.Images {
+		initial = append(initial, agentObject{"inlineData": agentObject{"mimeType": image.MimeType, "data": image.Data}})
+	}
+	contents := []agentObject{{"role": "user", "parts": initial}}
 	for _, r := range in.Rounds {
 		var parts, results []agentObject
 		if r.Text != "" {

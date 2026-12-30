@@ -4,6 +4,7 @@ import "time"
 
 func DefaultAppSettings() AppSettings {
 	return AppSettings{
+		SettingsVersion:               CurrentSettingsVersion,
 		ProxyMode:                     ProxyModeSystem,
 		ProxyProtocol:                 ProxyProtoHTTP,
 		OtpSettings:                   OtpSettings{OtpEngine: OtpEngineClairic, OtpShowCodeInSystemToast: true, OtpMarkReadOnCopy: true},
@@ -44,6 +45,7 @@ func DefaultAppSettings() AppSettings {
 		AiBaseURL:                     "https://api.openai.com/v1",
 		AiIncludeSenderAndAttachments: false,
 		OmniMemory:                    true,
+		OmniAdvancedPermissions:       true,
 		AiIncludeChatHistory:          true,
 		BlockRemoteImages:             true,
 		PhishingCheckEnabled:          true,

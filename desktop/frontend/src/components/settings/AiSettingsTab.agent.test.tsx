@@ -161,3 +161,20 @@ it("切换凭据模式、展示三引擎探测状态、设置默认引擎并支�
   });
   expect(document.body.textContent).toContain("尚未选择文件夹");
 });
+
+it("默认开启 Omni 命令行与高级权限并可关闭持久化", async () => {
+  await act(async () => root.render(<SettingsHarness />));
+  const toggle = [...document.querySelectorAll('[role="switch"]')].find(
+    (el) => el.getAttribute("aria-label") === "命令行与高级权限",
+  ) as HTMLButtonElement;
+  expect(toggle.getAttribute("aria-checked")).toBe("true");
+  await act(async () => toggle.click());
+  expect(mocks.updateSettings).toHaveBeenCalledWith("work", {
+    omniAdvancedPermissions: false,
+  });
+  expect(
+    document
+      .querySelector('[aria-label="命令行与高级权限"]')
+      ?.getAttribute("aria-checked"),
+  ).toBe("false");
+});

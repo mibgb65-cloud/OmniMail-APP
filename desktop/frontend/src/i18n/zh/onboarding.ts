@@ -26,7 +26,6 @@ export const onboarding = {
   aiEnable: "保存并启用 AI",
   aiSending: "使用 AI 时，相关内容会发送给所选服务。",
   lmStudioHint: "先在 LM Studio 中加载模型并启动本地服务器。",
-  kettuHint: "填写 Kettu 使用的兼容 OpenAI 的网关地址和模型名。",
   cloudModelHint: "填写 API 密钥，再获取模型或输入服务商提供的模型 ID。",
   qwen: "通义千问",
   zhipu: "智谱 GLM",

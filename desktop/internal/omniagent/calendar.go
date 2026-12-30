@@ -115,7 +115,7 @@ func (a arguments) appointment() (time.Time, time.Time, time.Time, error) {
 func (a arguments) window() (time.Time, time.Time, error) {
 	from, e1 := time.Parse(time.RFC3339, a.Start)
 	to, e2 := time.Parse(time.RFC3339, a.End)
-	if e1 != nil || e2 != nil || from.Year() < 1970 || !to.After(from) || to.Sub(from) > 31*24*time.Hour {
+	if e1 != nil || e2 != nil || from.Year() < 1970 || !to.After(from) || !a.History && to.Sub(from) > 31*24*time.Hour {
 		return from, to, ErrScope
 	}
 	return from, to, nil

@@ -26,6 +26,10 @@ func wrapAssetHandler(base http.Handler, mgr *profilemgr.Manager) http.Handler {
 			serveControlledAttachment(w, r, mgr)
 			return
 		}
+		if strings.HasPrefix(p, uploadImagePath) {
+			serveUploadImage(w, r, mgr)
+			return
+		}
 		if strings.HasPrefix(p, security.RemoteImageProxyPrefix) {
 			serveControlledRemoteImage(w, r, mgr)
 			return

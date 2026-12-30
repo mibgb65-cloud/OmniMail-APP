@@ -9,8 +9,16 @@ export function useOmniInput(
   const { activeEngine, activeSessionId, references: refs } = agentStore;
   const omni = activeEngine === "omni";
   const last = agentStore.activeTurns.at(-1);
+  const resume =
+    omni &&
+    last?.status === "interrupted" &&
+    last.progress?.omni &&
+    /^(?:请?继续|continue|resume)[。.!！]*$/i.test(promptInput.trim())
+      ? { id: last.id, seq: last.progress.omni.seq }
+      : undefined;
   const paused =
     omni &&
+    !resume &&
     !!last?.progress?.omni &&
     (last.status.startsWith("waiting_") || last.status === "interrupted");
   const handoff = refs?.handoff;
@@ -67,5 +75,5 @@ export function useOmniInput(
     };
   };
 
-  return { target, paused, showHistory, includeChat, setIncludeChat };
+  return { target, paused, resume, showHistory, includeChat, setIncludeChat };
 }

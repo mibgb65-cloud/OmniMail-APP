@@ -1,6 +1,8 @@
 import { useOmniInput } from "../omni/useOmniInput";
+import { useEffort } from "./useEffort";
 import { useState } from "react";
 import {
+  ResolveRunDecision,
   SteerTurn,
   SteerWithReferences,
 } from "../../../../bindings/omnimail/services/agentservice";
@@ -13,12 +15,7 @@ import type { AgentSkillMeta } from "../../../types/agent";
 export function useComposer() {
   const { agentStore, workspace, toastStore } = useApp();
   const { t } = useI18n();
-  const {
-    activeEngine,
-    activeEngineStatus: engine,
-    runningTurn,
-    activeSessionId,
-  } = agentStore;
+  const { activeEngine, runningTurn, activeSessionId } = agentStore;
   const [drafts, setDrafts] = useState<
     Record<string, { text?: string; skill?: string }>
   >({});
@@ -35,18 +32,14 @@ export function useComposer() {
       ...prev,
       [draftId]: { ...prev[draftId], skill },
     }));
-  const [choice, setChoice] = useState("");
   const [sending, setSending] = useState(false);
   const items = agentStore.items;
   const refs = agentStore.references;
-  const { target, paused, showHistory, includeChat, setIncludeChat } =
+  const { target, paused, resume, showHistory, includeChat, setIncludeChat } =
     useOmniInput(promptInput, setPromptInput);
   const model = getSelectedEngineModel(workspace.settings, activeEngine);
-  const current = engine?.models?.find(
-    (m) => m.id === (model || engine.defaultModel),
-  );
-  const efforts = activeEngine === "codex" ? (current?.efforts ?? []) : [];
-  const effort = efforts.includes(choice) ? choice : "";
+  const selection = useEffort(model);
+  const { effort } = selection;
   const running = agentStore.activeTurns.find(
     (x) => x.id === runningTurn?.turnId,
   );
@@ -88,6 +81,19 @@ export function useComposer() {
 
   const sendWithReferences = async (text: string, skill?: string) => {
     if (paused) return false;
+    if (resume) {
+      if (skill || text.trim() !== promptInput.trim()) return false;
+      try {
+        await ResolveRunDecision(resume.id, resume.seq, "resume", "");
+        return true;
+      } catch (err) {
+        toastStore.pushToast({
+          tone: "warning",
+          title: parseBackendError(err).message,
+        });
+        return false;
+      }
+    }
     const workspace = target();
     const ok = workspace
       ? await agentStore.sendTurn(text, skill, effort, {
@@ -169,9 +175,7 @@ export function useComposer() {
     handleSend,
     sendWithReferences,
     model,
-    effort,
-    efforts,
-    setChoice,
+    ...selection,
     canSteer,
     sending,
   };

@@ -30,6 +30,7 @@ func main() {
 		}
 		return
 	}
+	args = waitForRestartParent(args)
 	if transferForegroundPermission(args) {
 		return
 	}

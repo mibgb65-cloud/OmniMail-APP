@@ -108,8 +108,8 @@ func collectMemory(question string, redact bool, history historyReader) (ChatMem
 		}
 		if memory.Total <= recentPairs && remaining >= 512 {
 			if redact {
-				q.Content = RedactOutgoingPrompt(q.Content)
-				a.Content = RedactOutgoingPrompt(a.Content)
+				q.Content = redactHistoryPrompt(q.Content)
+				a.Content = redactHistoryPrompt(a.Content)
 			}
 			qLimit := min(1800, remaining/2)
 			clipped := utf8.RuneCountInString(q.Content) > qLimit
@@ -167,7 +167,7 @@ func collectMemory(question string, redact bool, history historyReader) (ChatMem
 			memory.matchExcerpts = make(map[int]string)
 		}
 		number := memory.Total - item.position + 1
-		memory.matchExcerpts[number] = RedactOutgoingPrompt(item.question.Content + " → " + item.answer.Content)
+		memory.matchExcerpts[number] = redactHistoryPrompt(item.question.Content + " → " + item.answer.Content)
 	}
 	memory.filterCorrections()
 	memory.NeedsLookup = memory.needsRecall()

@@ -25,6 +25,17 @@ var (
 	ErrBusy  = errors.New("请先完成或停止当前任务")
 )
 
+type Request struct {
+	AutoSelected                     bool
+	ApprovalMode, Effort             string
+	WorkspaceSnapshot                json.RawMessage
+	Automatic                        *Automatic
+	Submission, Prompt, Skill, Model string
+	Sources                          []Source
+	IncludeChat                      bool
+	Session                          agentharness.AgentSessionDTO
+}
+
 type Run struct {
 	ID, Session, UserID, Prompt, Skill, Target, Scope, Status string
 	Seq                                                       int
@@ -38,41 +49,51 @@ type Run struct {
 
 // 检查点只在等待、恢复及执行时保存。完成后只留下界面快照和可复核的来源。
 type State struct {
-	WorkspaceFiles    []WorkspaceFile            `json:",omitempty"`
-	Drafts            map[string]draftState      `json:",omitempty"`
-	AddressHashes     []string                   `json:",omitempty"`
-	ApprovalVersion   string                     `json:",omitempty"`
-	PendingWrite      string                     `json:",omitempty"`
-	MatchedFolders    map[string]string          `json:",omitempty"`
-	MatchedAt         map[string]int64           `json:",omitempty"`
-	WorkspaceSnapshot json.RawMessage            `json:",omitempty"`
-	Plans             map[string]automation.Task `json:",omitempty"`
-	Semantic          string                     `json:",omitempty"`
-	Excluded          bool                       `json:",omitempty"`
-	Background        bool
-	NoStream          bool  `json:",omitempty"`
-	SearchAsOf        int64 `json:",omitempty"`
-	Remember          bool
-	Progress          agentharness.OmniProgress
-	Sources           []Source
-	Extra             []Source
-	Calendars         []calendarCheck
-	Materials         map[string]string
-	History           bool
-	Rounds            []ai.AgentResponse
-	Reads             map[int]readRecord
-	FreshProtocol     bool
-	Prepared          bool
-	Context           string
-	Trace             string
-	Denied            map[string]bool
-	Elapsed           time.Duration
-	Sensitive         bool
-	SensitiveApproved bool
-	Private           bool
-	FingerprintScope  string
-	Fingerprint       string
-	Traces            []agentharness.ToolTraceItem
+	AskingMail          bool                       `json:",omitempty"`
+	OpenedRef           string                     `json:",omitempty"`
+	ReviewAnswer        bool                       `json:",omitempty"`
+	RecallID            string                     `json:",omitempty"`
+	AutoMail            bool                       `json:",omitempty"`
+	Followup            *mailFollowup              `json:",omitempty"`
+	WorkspaceFiles      []WorkspaceFile            `json:",omitempty"`
+	Drafts              map[string]draftState      `json:",omitempty"`
+	AddressHashes       []string                   `json:",omitempty"`
+	ApprovalVersion     string                     `json:",omitempty"`
+	PendingWrite        string                     `json:",omitempty"`
+	MatchedFolders      map[string]string          `json:",omitempty"`
+	MatchedAt           map[string]int64           `json:",omitempty"`
+	WorkspaceSnapshot   json.RawMessage            `json:",omitempty"`
+	Plans               map[string]automation.Task `json:",omitempty"`
+	Semantic            string                     `json:",omitempty"`
+	Excluded            bool                       `json:",omitempty"`
+	Background          bool
+	NoStream            bool        `json:",omitempty"`
+	SearchAsOf          int64       `json:",omitempty"`
+	LastSearch          *searchPage `json:",omitempty"`
+	PageHash            string      `json:",omitempty"`
+	Remember            bool
+	AdvancedPermissions bool
+	Progress            agentharness.OmniProgress
+	Sources             []Source
+	Extra               []Source
+	Calendars           []calendarCheck
+	Materials           map[string]string
+	History             bool
+	Rounds              []ai.AgentResponse
+	Reads               map[int]readRecord
+	FreshProtocol       bool
+	Prepared            bool
+	Context             string
+	Trace               string
+	Denied              map[string]bool
+	Elapsed             time.Duration
+	Sensitive           bool
+	SensitiveApproved   bool
+	Private             bool
+	FingerprintScope    string
+	MemoryScope         string `json:",omitempty"`
+	Fingerprint         string
+	Traces              []agentharness.ToolTraceItem
 }
 
 type Runtime struct {
@@ -93,7 +114,7 @@ func target(cfg ai.ProviderConfig) string {
 }
 
 func scope(settings config.AppSettings, cfg ai.ProviderConfig, r *Run) string {
-	return digest([]any{target(cfg), ai.AgentSharing(settings), settings.OmniRevision, settings.OmniMemory, settings.AiRequireConfirmEachTime, settings.AgentKnowledgeDir, r.History, r.Sources})
+	return digest([]any{target(cfg), ai.AgentSharing(settings), settings.OmniRevision, settings.OmniMemory, settings.OmniAdvancedPermissions, settings.AiRequireConfirmEachTime, settings.AgentKnowledgeDir, r.History, r.Sources})
 }
 
 func Probe(sess *profilemgr.Session, s config.AppSettings) agentharness.EngineStatusDTO {
@@ -103,6 +124,7 @@ func Probe(sess *profilemgr.Session, s config.AppSettings) agentharness.EngineSt
 		st.StatusSummary = err.Error()
 		return st
 	}
+	st.Models = []agentharness.EngineModelOptionDTO{ModelOption(sess, cfg)}
 	st.ToolMode = toolMode(sess.DB, target(cfg))
 	st.StatusSummary = cfg.Model
 	var usedCLI bool
@@ -110,6 +132,11 @@ func Probe(sess *profilemgr.Session, s config.AppSettings) agentharness.EngineSt
 		st.Preferred = !s.AgentEngineChosen && !usedCLI && s.AgentActiveEngine == "omni"
 	}
 	return st
+}
+
+func ModelOption(sess *profilemgr.Session, cfg ai.ProviderConfig) agentharness.EngineModelOptionDTO {
+	efforts := ai.ModelEfforts(sess, cfg)
+	return agentharness.EngineModelOptionDTO{ID: cfg.Model, Label: cfg.Model, Efforts: efforts.Levels, DefaultEffort: efforts.Default}
 }
 
 func toolMode(db *sql.DB, key string) string {
@@ -139,12 +166,12 @@ func Recover(db *sql.DB) {
 	defer tx.Rollback()
 	// 恢复时使同一步迟到的所有预览失效。历史、检查点和决定校验共用新序号。
 	if _, err = tx.Exec(`UPDATE agent_turns SET status='interrupted',
-        progress_json=json_set(progress_json,'$.omni.seq',r.seq+1)
+        progress_json=json_set(json_remove(progress_json,'$.omni.startedAt','$.omni.activeTool'),'$.omni.seq',r.seq+1)
         FROM omni_runs r WHERE agent_turns.id=r.id AND r.status='running'`); err != nil {
 		return
 	}
 	if _, err = tx.Exec(`UPDATE omni_runs SET status='interrupted',seq=seq+1,
-        checkpoint=json_set(checkpoint,'$.Progress.seq',seq+1) WHERE status='running'`); err == nil {
+        checkpoint=json_set(json_remove(checkpoint,'$.Progress.startedAt','$.Progress.activeTool'),'$.Progress.seq',seq+1) WHERE status='running'`); err == nil {
 		_ = tx.Commit()
 	}
 }

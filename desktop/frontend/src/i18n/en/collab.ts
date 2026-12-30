@@ -22,6 +22,7 @@ export const collab = {
   draft: "Draft",
   drafts: "Drafts",
   knowledge: "Reference Library",
+  upload: "Uploaded file",
   muse: "Muse Mail",
   workbuddy: "WorkBuddy Mail",
   attachment: "Attachment",

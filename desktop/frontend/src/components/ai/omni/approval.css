@@ -1,3 +1,7 @@
+.agent-composer-left > .truncate:has(+ .omni-approval-trigger) {
+  min-width: 0;
+  color: var(--text-secondary);
+}
 .omni-approval-trigger {
   display: inline-flex;
   flex: none;
@@ -73,6 +77,16 @@
   background: var(--status-warning-bg);
 }
 @container agent-pane (max-width: 365px) {
+  .agent-composer-left:has(.omni-approval-trigger)
+    .custom-select-trigger.compact {
+    padding-inline: 4px;
+    font-size: var(--ui-text-sm);
+    gap: 3px;
+  }
+  .omni-approval-trigger {
+    padding-inline: 4px;
+    gap: 3px;
+  }
   .agent-composer-bar[data-running="true"]
     .agent-composer-left:has(.omni-approval-trigger)
     > .truncate {

@@ -13,6 +13,7 @@ import (
 
 type serviceTurnSink struct {
 	background bool
+	db         *sql.DB
 	svc        *AgentService
 	profileID  string
 	sessionID  string

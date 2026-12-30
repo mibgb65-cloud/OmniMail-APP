@@ -25,8 +25,8 @@ func (m ChatMemory) replaySources(ctx context.Context, db *sql.DB, mailID string
 		if source, ok := selected[n]; ok {
 			a := saved.AiChatTurn
 			if redact {
-				q.Content = RedactOutgoingPrompt(q.Content)
-				a.Content = RedactOutgoingPrompt(a.Content)
+				q.Content = redactHistoryPrompt(q.Content)
+				a.Content = redactHistoryPrompt(a.Content)
 			}
 			pair := source.excerpts(q, a)
 			turns = append(turns, pair[1], pair[0])

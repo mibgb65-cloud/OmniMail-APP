@@ -57,6 +57,7 @@ function useAppController() {
   );
   const pane = useComposePane(workspace, mailStore, mailViewMode, composeStore);
   const { mcpStore, agentStore, agentBridge } = useAgentRuntime({
+    viewport,
     workspace,
     mailStore,
     composeStore,

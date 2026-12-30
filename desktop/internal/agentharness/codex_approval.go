@@ -35,11 +35,23 @@ func (a *codexTurnAccumulator) handleCodexApprovalRequest(msg rpcEnvelope) {
 		_ = a.rpc.respondError(msg.ID, -32601, "unsupported method in OmniMail")
 		return
 	}
+	if strings.Contains(lower, "permissions") {
+		_ = a.rpc.respondError(msg.ID, -32601, "permission escalation denied in OmniMail")
+		return
+	}
 	ctx := a.ctx
 	if ctx == nil {
 		ctx = context.Background()
 	}
-	allowed, effTool, denyMsg := ResolveSinkPermission(ctx, a.sink, msg.Method, msg.Params, a.profileDir, a.workDir)
+	tool := msg.Method
+	if strings.Contains(lower, "filechange") || strings.Contains(lower, "applypatch") {
+		tool = "Write"
+	}
+	policy := PermissionPolicy{
+		ProfileDir: a.profileDir, WorkDir: a.workDir,
+		AdvancedPermissions: a.advancedPermissions,
+	}
+	allowed, effTool, denyMsg := ResolveSinkPermissionWithPolicy(ctx, a.sink, tool, msg.Params, policy)
 	if allowed {
 		_ = a.rpc.respondResult(msg.ID, map[string]string{"decision": "accept"})
 		return

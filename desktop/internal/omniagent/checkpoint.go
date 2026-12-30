@@ -12,12 +12,29 @@ import (
 
 // 保存已完成的读取位置和片段摘要。继续任务时只从原来已核定的来源重新投影。
 type readRecord struct {
-	Refs       []string `json:",omitempty"`
-	Repeated   bool     `json:",omitempty"`
-	Workspace  bool     `json:",omitempty"`
-	Hash       string
-	First, End int
-	Matched    bool `json:",omitempty"`
+	SubjectsOnly bool        `json:",omitempty"`
+	LookupKey    string      `json:",omitempty"`
+	Page         *searchPage `json:",omitempty"`
+	Refs         []string    `json:",omitempty"`
+	Repeated     bool        `json:",omitempty"`
+	Workspace    bool        `json:",omitempty"`
+	Hash         string
+	First, End   int
+	Matched      bool `json:",omitempty"`
+}
+
+// 主题清单可以直接引用。拟回复前仍要有原信节选或正文作为依据。
+func (r *Run) subjectsOnly(ref string) bool {
+	seen := false
+	for _, record := range r.Reads {
+		if slices.Contains(record.Refs, ref) {
+			if !record.SubjectsOnly {
+				return false
+			}
+			seen = true
+		}
+	}
+	return seen
 }
 
 func (r *Run) rememberRead(call *ai.AgentCall, first int) {
@@ -128,7 +145,7 @@ func (rt Runtime) projectRead(ctx context.Context, r *Run, s config.AppSettings,
 	if !info.Matched {
 		a.Query = ""
 	}
-	if len(info.Refs) != 0 {
+	if len(info.Refs) != 0 || info.Page != nil && info.Matched {
 		return rt.searchParts(ctx, r, s, src, a.Query, info)
 	}
 	var parts []string

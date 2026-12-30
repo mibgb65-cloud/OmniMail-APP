@@ -20,7 +20,7 @@ func (rt Runtime) askForReply(ctx context.Context, r *Run, cfg ai.ProviderConfig
 	mailRefs := r.streamMailRefs()
 	// 首轮尚未读取所选资料时，纯文本结果会被下一轮带资料的请求替代。
 	awaitingSource := len(r.Rounds) == 0 && r.Progress.Mode == "unknown" && r.hasTextSources()
-	receiptOnly := r.requiresWriteReceipt()
+	receiptOnly := r.ReviewAnswer || r.requiresWriteReceipt()
 	var mu sync.Mutex
 	var timer *time.Timer
 	var pending string
@@ -30,7 +30,7 @@ func (rt Runtime) askForReply(ctx context.Context, r *Run, cfg ai.ProviderConfig
 		if ctx.Err() != nil || rt.Session.Ctx.Err() != nil || !config.ValidAiText(text, 32000) {
 			return
 		}
-		if claimedWrite.MatchString(text) || !r.validReferences(text) || !r.validTimes(text, "", true) {
+		if r.claimsWrite(text) || !r.validReferences(text) || !r.validTimes(text, "", true) {
 			return
 		}
 		if !rt.canStream(ctx, r, mailRefs) {

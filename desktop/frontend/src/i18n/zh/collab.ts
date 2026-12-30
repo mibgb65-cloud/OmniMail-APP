@@ -22,6 +22,7 @@ export const collab = {
   draft: "草稿",
   drafts: "草稿箱",
   knowledge: "资料库",
+  upload: "上传文件",
   muse: "Muse 邮箱",
   workbuddy: "WorkBuddy 邮箱",
   attachment: "附件",

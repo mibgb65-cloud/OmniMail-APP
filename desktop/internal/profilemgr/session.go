@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 
+	"omnimail/internal/ai/modelinfo"
 	"omnimail/internal/config"
 	"omnimail/internal/security"
 	"omnimail/internal/storage"
@@ -22,13 +23,14 @@ type BootstrapAdapter interface {
 }
 
 type Session struct {
-	Meta       config.ProfileMeta
-	ProfileDir string
-	DB         *sql.DB
-	Vault      *security.Vault
-	Blobs      *storage.BlobStore
-	Ctx        context.Context
-	Cancel     context.CancelFunc
+	ModelCatalog *modelinfo.Cache
+	Meta         config.ProfileMeta
+	ProfileDir   string
+	DB           *sql.DB
+	Vault        *security.Vault
+	Blobs        *storage.BlobStore
+	Ctx          context.Context
+	Cancel       context.CancelFunc
 }
 
 type SessionHook interface {

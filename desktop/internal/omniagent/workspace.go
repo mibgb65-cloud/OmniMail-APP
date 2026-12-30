@@ -11,7 +11,13 @@ import (
 	"github.com/google/jsonschema-go/jsonschema"
 
 	"omnimail/internal/profilemgr"
+	"omnimail/internal/search"
 )
+
+// 工作空间的分页默认值与查询复用键共用同一份定义。
+const MailSnippetPageSize = 5
+const TextPageSize = 2500
+const ThreadPageSize = 8
 
 // Workspace 由桌面工作空间提供。执行前重新核对活动会话、具体工具和审批对应的对象版本。
 type Workspace interface {
@@ -50,16 +56,27 @@ type WorkspaceResult struct {
 }
 
 type workspaceTool struct {
-	name     string
-	info     *schema.ToolInfo
-	input    *jsonschema.Resolved
-	readOnly bool
+	name        string
+	info        *schema.ToolInfo
+	input       *jsonschema.Resolved
+	declaration *jsonschema.Schema
+	readOnly    bool
 }
 
 func (d workspaceTool) validate(raw json.RawMessage) error {
 	var args map[string]any
-	if jsonv2.Unmarshal(raw, &args) != nil || args == nil || d.input.Validate(args) != nil {
+	if jsonv2.Unmarshal(raw, &args) != nil || args == nil {
 		return errArguments
+	}
+	if d.input.Validate(args) != nil {
+		return schemaArgumentError(d.declaration, args)
+	}
+	if d.name == "search_messages" {
+		var filter search.MailboxFilter
+		if json.Unmarshal(raw, &filter) != nil {
+			return errArguments
+		}
+		return filter.Normalize()
 	}
 	return nil
 }
@@ -73,6 +90,9 @@ func (e *execution) registerWorkspace() error {
 	}
 	r.workspaceTools = map[string]workspaceTool{}
 	for _, spec := range e.Workspace.OmniTools() {
+		if r.followupReadOnly() && !spec.ReadOnly {
+			continue
+		}
 		name := spec.Name
 		switch name {
 		case "read_automations", "configure_automation":
@@ -96,7 +116,7 @@ func (e *execution) registerWorkspace() error {
 			return err
 		}
 		info := &schema.ToolInfo{Name: name, Desc: spec.Description, ParamsOneOf: schema.NewParamsOneOfByJSONSchema(&params)}
-		r.workspaceTools[name] = workspaceTool{name: spec.Name, info: info, input: input, readOnly: spec.ReadOnly}
+		r.workspaceTools[name] = workspaceTool{name: spec.Name, info: info, input: input, declaration: &check, readOnly: spec.ReadOnly}
 	}
 	return nil
 }

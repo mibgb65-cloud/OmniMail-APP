@@ -26,7 +26,7 @@ func TestResolveAiEndpoint(t *testing.T) {
 			t.Fatalf("%s 端点不符：%q, %v", tc.provider, endpoint, err)
 		}
 	}
-	for _, provider := range []string{"ollama", "lmstudio", "magpie", "ccswitch", "kettu", "custom"} {
+	for _, provider := range []string{"ollama", "lmstudio", "magpie", "ccswitch", "custom"} {
 		if got, _, err := ResolveAiEndpoint(provider, "http://127.0.0.1:11434/v1"); err != nil || got != provider {
 			t.Fatalf("%s 本地网关端点未注册：%s, %v", provider, got, err)
 		}

@@ -21,6 +21,10 @@ type OmniProposal struct {
 }
 
 type OmniProgress struct {
+	Effort       string          `json:"effort,omitempty"`
+	ActiveTool   string          `json:"activeTool,omitempty"`
+	StartedAt    int64           `json:"startedAt,omitempty"`
+	PausedBy     string          `json:"pausedBy,omitempty"`
 	Proposals    []OmniProposal  `json:"proposals,omitempty"`
 	Seq          int             `json:"seq"`
 	StreamSeq    int             `json:"streamSeq,omitempty"`

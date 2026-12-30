@@ -24,17 +24,18 @@ type AgentSessionDTO struct {
 }
 
 type AgentTurnDTO struct {
-	HasEarlier    bool            `json:"hasEarlier,omitempty"`
-	Progress      *CodexProgress  `json:"progress,omitempty"`
-	ID            string          `json:"id"`
-	SessionID     string          `json:"sessionId"`
-	Role          string          `json:"role"`
-	SkillID       string          `json:"skillId,omitempty"`
-	Content       string          `json:"content"`
-	ReasoningText string          `json:"reasoningText,omitempty"`
-	ToolTraces    []ToolTraceItem `json:"toolTraces"`
-	Status        string          `json:"status"`
-	CreatedAt     int64           `json:"createdAt"`
+	HasEarlier    bool                    `json:"hasEarlier,omitempty"`
+	Progress      *CodexProgress          `json:"progress,omitempty"`
+	Attachments   []AgentUploadAttachment `json:"attachments,omitempty"`
+	ID            string                  `json:"id"`
+	SessionID     string                  `json:"sessionId"`
+	Role          string                  `json:"role"`
+	SkillID       string                  `json:"skillId,omitempty"`
+	Content       string                  `json:"content"`
+	ReasoningText string                  `json:"reasoningText,omitempty"`
+	ToolTraces    []ToolTraceItem         `json:"toolTraces"`
+	Status        string                  `json:"status"`
+	CreatedAt     int64                   `json:"createdAt"`
 }
 
 func newPrefixedID(prefix string) string {
@@ -124,10 +125,15 @@ func insertTurn(db turnWriter, in AgentTurnDTO) (AgentTurnDTO, error) {
 	if in.ToolTraces == nil {
 		in.ToolTraces = []ToolTraceItem{}
 	}
+	attachments := in.Attachments
+	if attachments == nil {
+		attachments = []AgentUploadAttachment{}
+	}
 	tracesJSON, _ := json.Marshal(in.ToolTraces)
-	_, err := db.Exec(`INSERT INTO agent_turns(id, session_id, role, skill_id, content, reasoning_text, tool_traces_json, status, created_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		in.ID, in.SessionID, in.Role, in.SkillID, in.Content, in.ReasoningText, string(tracesJSON), in.Status, in.CreatedAt)
+	attachmentsJSON, _ := json.Marshal(attachments)
+	_, err := db.Exec(`INSERT INTO agent_turns(id, session_id, role, skill_id, content, reasoning_text, tool_traces_json, attachments_json, status, created_at)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		in.ID, in.SessionID, in.Role, in.SkillID, in.Content, in.ReasoningText, string(tracesJSON), string(attachmentsJSON), in.Status, in.CreatedAt)
 	if err == nil {
 		_, _ = db.Exec(`UPDATE agent_sessions SET updated_at=? WHERE id=?`, in.CreatedAt, in.SessionID)
 	}
@@ -144,7 +150,7 @@ func UpdateTurnOutcome(db *sql.DB, turnID, content, reasoning string, traces []T
 	return err
 }
 
-const selectTurns = `SELECT id, session_id, role, skill_id, content, reasoning_text, tool_traces_json, status, created_at,progress_json
+const selectTurns = `SELECT id, session_id, role, skill_id, content, reasoning_text, tool_traces_json, status, created_at, progress_json, attachments_json
 	FROM agent_turns WHERE session_id = ?`
 
 func GetSessionTurns(db *sql.DB, sessionID string) ([]AgentTurnDTO, error) {
@@ -160,8 +166,8 @@ func queryTurns(db *sql.DB, query string, args ...any) ([]AgentTurnDTO, error) {
 	out := make([]AgentTurnDTO, 0)
 	for rows.Next() {
 		var t AgentTurnDTO
-		var rawTraces, rawProgress string
-		if err := rows.Scan(&t.ID, &t.SessionID, &t.Role, &t.SkillID, &t.Content, &t.ReasoningText, &rawTraces, &t.Status, &t.CreatedAt, &rawProgress); err != nil {
+		var rawTraces, rawProgress, rawAttachments string
+		if err := rows.Scan(&t.ID, &t.SessionID, &t.Role, &t.SkillID, &t.Content, &t.ReasoningText, &rawTraces, &t.Status, &t.CreatedAt, &rawProgress, &rawAttachments); err != nil {
 			return nil, err
 		}
 		if json.Unmarshal([]byte(rawTraces), &t.ToolTraces) != nil || t.ToolTraces == nil {
@@ -169,6 +175,9 @@ func queryTurns(db *sql.DB, query string, args ...any) ([]AgentTurnDTO, error) {
 		}
 		if rawProgress != "" {
 			_ = json.Unmarshal([]byte(rawProgress), &t.Progress)
+		}
+		if rawAttachments != "" {
+			_ = json.Unmarshal([]byte(rawAttachments), &t.Attachments)
 		}
 		out = append(out, t)
 	}

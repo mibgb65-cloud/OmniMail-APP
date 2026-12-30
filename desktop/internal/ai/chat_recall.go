@@ -69,7 +69,7 @@ func matchChat(text string, terms map[string]bool) (score, first int) {
 
 func sourceExcerpt(text string, terms map[string]bool, limit int, redact bool) string {
 	if redact {
-		text = RedactOutgoingPrompt(text)
+		text = redactHistoryPrompt(text)
 	}
 	score, pos := matchChat(text, terms)
 	if score == 0 {
@@ -121,7 +121,7 @@ type chatPoint struct {
 // 每轮完成时只生成一次脱敏要点。旧数据缺少要点时仍可按需提取。
 func chatHighlight(question, answer string) *chatPoint {
 	compact := func(text string, limit int) (string, int) {
-		text = strings.Join(strings.Fields(RedactOutgoingPrompt(text)), " ")
+		text = strings.Join(strings.Fields(redactHistoryPrompt(text)), " ")
 		if pos := chatCorrection.FindStringIndex(text); pos != nil {
 			return chatExcerpt(text, utf8.RuneCountInString(text[:pos[0]]), limit), 1
 		}

@@ -71,7 +71,7 @@ func (m *ChatMemory) applyRecall(read historyReader, question string, redact boo
 					trace.Topics = nil
 					break
 				}
-				trace.Topics = append(trace.Topics, truncateRunes(RedactOutgoingPrompt(strings.TrimSpace(topic)), 24))
+				trace.Topics = append(trace.Topics, truncateRunes(redactHistoryPrompt(strings.TrimSpace(topic)), 24))
 			}
 		}
 		trace.Notes = m.mergeNotes(plan.Notes, through)
@@ -82,7 +82,7 @@ func (m *ChatMemory) applyRecall(read historyReader, question string, redact boo
 		}
 		m.filterCorrections()
 		m.Notes = trace.Notes
-		trace.Summary, trace.Through = truncateRunes(RedactOutgoingPrompt(summary), 900), through
+		trace.Summary, trace.Through = truncateRunes(redactHistoryPrompt(summary), 900), through
 		m.Summary, m.Through = trace.Summary, through
 	}
 	var matches []int

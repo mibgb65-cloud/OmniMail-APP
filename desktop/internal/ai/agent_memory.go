@@ -35,7 +35,13 @@ func agentHistory(ctx context.Context, db *sql.DB, session, scope string) histor
 	return func(visit func(AiChatTurn, storedChatTurn)) error {
 		rows, err := db.QueryContext(ctx, `SELECT q.id,q.content,a.id,a.content,r.memory FROM omni_runs r
    JOIN agent_turns q ON q.id=r.user_id JOIN agent_turns a ON a.id=r.id
-   WHERE r.session_id=? AND r.scope=? AND r.status='completed' AND a.content<>'' ORDER BY r.rowid DESC`, session, scope)
+   WHERE r.session_id=? AND coalesce(json_extract(r.checkpoint,'$.MemoryScope'),r.scope)=?
+     AND r.status='completed' AND a.content<>'' AND r.scope NOT LIKE 'cleared-%'
+     AND coalesce(json_extract(r.checkpoint,'$.Private'),0)=0
+     AND coalesce(json_extract(r.checkpoint,'$.Sensitive'),0)=0
+     AND coalesce(json_extract(r.checkpoint,'$.Excluded'),0)=0
+     AND coalesce(json_extract(r.checkpoint,'$.Progress.partial'),0)=0
+   ORDER BY r.rowid DESC`, session, scope)
 		if err != nil {
 			return err
 		}

@@ -2,8 +2,6 @@ package services
 
 import (
 	"context"
-	"crypto/rand"
-	"encoding/hex"
 	"strings"
 	"time"
 
@@ -24,7 +22,7 @@ type pendingPermWaiter struct {
 }
 
 func (k *serviceTurnSink) RequestToolPermission(ctx context.Context, req agentharness.ToolPermissionRequest) agentharness.PermissionDecision {
-	if k.background {
+	if k.background && !req.PerCommand {
 		return agentharness.PermissionDeny
 	}
 	if ctx == nil {
@@ -34,23 +32,24 @@ func (k *serviceTurnSink) RequestToolPermission(ctx context.Context, req agentha
 		return agentharness.PermissionDeny
 	}
 	toolKey := strings.TrimSpace(req.ToolName)
-	if k.svc.hasSessionGrant(k.profileID, k.sessionID, toolKey) {
+	if !req.PerCommand && k.svc.hasSessionGrant(k.profileID, k.sessionID, toolKey) {
 		k.emitDecisionTrace(toolKey, "本会话已授权运行 · "+req.Summary, "allowed")
 		return agentharness.PermissionAllowSession
 	}
 
 	reqID := newPermRequestID()
 	payload := events.AgentPermissionRequestPayload{
-		RequestID: reqID,
-		ProfileID: k.profileID,
-		SessionID: k.sessionID,
-		TurnID:    k.turnID,
-		Engine:    k.engine,
-		ToolName:  toolKey,
-		Summary:   req.Summary,
-		Detail:    req.Detail,
-		RiskLevel: req.RiskLevel,
-		CreatedAt: time.Now().UnixMilli(),
+		RequestID:  reqID,
+		ProfileID:  k.profileID,
+		SessionID:  k.sessionID,
+		TurnID:     k.turnID,
+		Engine:     k.engine,
+		ToolName:   toolKey,
+		Summary:    req.Summary,
+		Detail:     req.Detail,
+		RiskLevel:  req.RiskLevel,
+		PerCommand: req.PerCommand,
+		CreatedAt:  time.Now().UnixMilli(),
 	}
 	ch := make(chan agentharness.PermissionDecision, 1)
 	expiresAt := time.Now().Add(agentPermWaitTimeout)
@@ -59,6 +58,10 @@ func (k *serviceTurnSink) RequestToolPermission(ctx context.Context, req agentha
 	k.svc.mu.Lock()
 	k.svc.permWaiters[reqID] = waiter
 	k.svc.mu.Unlock()
+	if k.background {
+		k.setAutomationWaiting(true)
+		defer k.setAutomationWaiting(false)
+	}
 
 	if k.svc.bus != nil {
 		k.svc.bus.Emit(events.AgentPermissionRequest, payload)
@@ -144,7 +147,10 @@ func (s *AgentService) ResolveToolPermission(requestID string, decision string) 
 			waiter.decision = agentharness.PermissionDeny
 		} else {
 			waiter.decision = agentharness.PermissionDecision(dec)
-			if dec == string(agentharness.PermissionAllowSession) {
+			if dec == string(agentharness.PermissionAllowSession) && waiter.payload.PerCommand {
+				waiter.decision = agentharness.PermissionAllowOnce
+			}
+			if waiter.decision == agentharness.PermissionAllowSession {
 				s.sessionGrants[sessionGrantKey(waiter.payload.ProfileID, waiter.payload.SessionID, waiter.payload.ToolName)] = true
 			}
 		}
@@ -170,31 +176,4 @@ func (s *AgentService) ListPendingToolPermissions() []events.AgentPermissionRequ
 		}
 	}
 	return out
-}
-
-func (s *AgentService) hasSessionGrant(profileID, sessionID, toolName string) bool {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	return s.sessionGrants[sessionGrantKey(profileID, sessionID, toolName)]
-}
-
-func (s *AgentService) clearSessionGrants(profileID, sessionID string) {
-	prefix := profileID + "\x00" + sessionID + "\x00"
-	s.mu.Lock()
-	for k := range s.sessionGrants {
-		if strings.HasPrefix(k, prefix) {
-			delete(s.sessionGrants, k)
-		}
-	}
-	s.mu.Unlock()
-}
-
-func sessionGrantKey(profileID, sessionID, toolName string) string {
-	return profileID + "\x00" + sessionID + "\x00" + strings.ToLower(strings.TrimSpace(toolName))
-}
-
-func newPermRequestID() string {
-	var b [8]byte
-	_, _ = rand.Read(b[:])
-	return "aperm-" + hex.EncodeToString(b[:])
 }

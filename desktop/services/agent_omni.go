@@ -61,7 +61,7 @@ func (s *AgentService) sendOmni(ctx context.Context, sess *profilemgr.Session, r
 			return out, err
 		}
 	}
-	in := omniagent.Request{Session: ag, Submission: req.SubmissionID, Model: req.Model, Prompt: prompt, IncludeChat: req.IncludeChat}
+	in := omniagent.Request{Session: ag, Submission: req.SubmissionID, Model: req.Model, Effort: req.Effort, Prompt: prompt, IncludeChat: req.IncludeChat}
 	skill := strings.TrimPrefix(req.SkillID, "/")
 	switch skill {
 	case "", "schedule", "triage", "batch-draft", "reply-with-library":

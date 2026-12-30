@@ -42,7 +42,7 @@ func TestOmniSearchAmbiguousMailbox(t *testing.T) {
 	out := f.send(req)
 	turn := f.wait(out, "waiting_permission")
 	p := turn.Progress.Omni
-	if f.calls.Load() != 2 || p.Tools != 1 || p.Trace[0].Status != "denied" || !strings.Contains(p.Waiting.Detail, "b@example.test") {
+	if f.calls.Load() != 2 || p.Tools != 1 || p.Trace[0].Status != "invalid" || !strings.Contains(p.Waiting.Detail, "b@example.test") {
 		t.Fatal("多邮箱搜索自动选择了账户", p)
 	}
 	f.decide(turn, "allow", "")

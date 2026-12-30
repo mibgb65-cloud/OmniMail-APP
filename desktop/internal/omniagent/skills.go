@@ -13,6 +13,12 @@ func (r *Run) allows(name string) bool {
 	if name == "read_selected_mail" || name == "request_input" {
 		return true
 	}
+	if r.followupReadOnly() {
+		return name == "search_messages" || name == "get_thread"
+	}
+	if name == "run_command" {
+		return r.AdvancedPermissions && r.Skill == ""
+	}
 	if r.Background {
 		return name == "reply_preview"
 	}
@@ -77,6 +83,12 @@ func (r *Run) outboundDetail(s config.AppSettings, cfg ai.ProviderConfig) string
 		return modelLabel(cfg) + "\n将提供语义筛选条件和按共享设置提取的邮件节选。"
 	}
 	fields := []string{"本次要求"}
+	if r.ReviewAnswer {
+		fields = append(fields, "已核对的资料，用于复核读信答复")
+	}
+	if r.Followup != nil {
+		fields = append(fields, "最近讨论同一邮件的用户要求和编号，原信内容按需重新读取")
+	}
 	if len(r.Sources) > 0 {
 		fields = append(fields, "所选资料的编号和类型")
 	}
@@ -89,7 +101,14 @@ func (r *Run) outboundDetail(s config.AppSettings, cfg ai.ProviderConfig) string
 	mail := false
 	seen := map[string]bool{}
 	for _, source := range r.Progress.Sources {
-		if seen[source.Kind] || (!source.Read && !(r.Progress.Mode == "text" && (source.Kind == "mail" || source.Kind == "calendar"))) {
+		if source.Kind == "mail" && source.Read && r.subjectsOnly(source.Ref) {
+			if !seen["subjects"] {
+				fields = append(fields, "邮件主题清单及编号")
+				seen["subjects"] = true
+			}
+			continue
+		}
+		if seen[source.Kind] || (!source.Read && !(r.Progress.Mode == "text" && (source.Kind == "mail" || source.Kind == "calendar" || source.Kind == "upload"))) {
 			continue
 		}
 		seen[source.Kind] = true
@@ -101,6 +120,8 @@ func (r *Run) outboundDetail(s config.AppSettings, cfg ai.ProviderConfig) string
 			fields = append(fields, "日程时段")
 		case "attachment", "knowledge":
 			fields = append(fields, "文件文字节选")
+		case "upload":
+			fields = append(fields, "上传文件的文字或图片")
 		case "contact":
 			fields = append(fields, "联系人姓名、公司及分组")
 		case "draft":

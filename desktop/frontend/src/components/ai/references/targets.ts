@@ -8,6 +8,7 @@ export interface ReferenceOption {
   label: string;
   detail?: string;
   accountId?: string;
+  mimeType?: string;
 }
 export function referenceKey(item: ReferenceOption) {
   return JSON.stringify([
@@ -15,6 +16,12 @@ export function referenceKey(item: ReferenceOption) {
     item.id,
     ["calendar", "todo", "workbuddy"].includes(item.kind) ? item.accountId : "",
   ]);
+}
+export function isUploadImage(item: ReferenceOption) {
+  return item.kind === "upload" && Boolean(item.mimeType?.startsWith("image/"));
+}
+export function uploadImageSrc(id: string) {
+  return `/omnimail-upload/${encodeURIComponent(id)}`;
 }
 export const windows = [
   "mail",
@@ -43,6 +50,7 @@ export function kindLabel(item: ReferenceOption) {
     "calendar",
     "todo",
     "knowledge",
+    "upload",
     "workbuddy",
     "muse",
     "window",
@@ -66,9 +74,12 @@ const icons: Record<string, IconName> = {
   draft: "pen",
   drafts: "pen",
   knowledge: "folder",
+  upload: "upload",
 };
 export const referenceIcon = (item: ReferenceOption) =>
-  icons[item.kind === "window" ? item.id : item.kind] ?? "workspace";
+  isUploadImage(item)
+    ? "image"
+    : (icons[item.kind === "window" ? item.id : item.kind] ?? "workspace");
 export function referenceSnapshot(
   current: AgentWorkspaceSnapshot,
   items: ReferenceOption[],
@@ -86,6 +97,7 @@ export function referenceSnapshot(
             peer: "chat",
             date: "calendar",
             draft: "drafts",
+            upload: "mail",
           } as Record<string, string>
         )[first.kind] ?? first.kind);
   return {

@@ -28,7 +28,12 @@ export function AgentCopilotPane({
   const isReady = Boolean(
     activeEngine === "omni"
       ? engineStatus?.ready
-      : engineStatus?.installed && engineStatus?.authenticated,
+      : engineStatus?.installed &&
+          (engineStatus?.authenticated ||
+            (activeEngine === "codex" &&
+              ["api_key", "api_gateway"].includes(
+                engineStatus.authMode ?? "",
+              ))),
   );
   const isRunning = Boolean(agentStore.runningTurn);
   const { probing, sessionLoad, loggingInEngine } = agentStore;
@@ -49,7 +54,6 @@ export function AgentCopilotPane({
       probeFailed ||
       (isReady && (sessionLoad?.loading || sessionLoad?.failed)));
   const sessions = agentStore.sessionsByEngine[activeEngine] ?? [];
-
   return (
     <aside
       id="mail-ai-pane"
@@ -73,7 +77,6 @@ export function AgentCopilotPane({
         }
         onClose={onClose}
       />
-
       {(pending || isReady) && (
         <AgentConnection
           key={"connection:" + workspace.activeProfileId + ":" + activeEngine}
@@ -118,13 +121,11 @@ export function AgentCopilotPane({
     </aside>
   );
 }
-
 // 同一工作空间内切换引擎或重新探测时，保留各会话的输入。
 function ChatDraft({ visible }: { visible: boolean }) {
   const composer = useComposer();
   return visible ? <ActiveChat composer={composer} /> : null;
 }
-
 function ActiveChat({
   composer,
 }: {

@@ -152,6 +152,9 @@ func projectOmniMail(g *GuardContext, s config.AppSettings, call omniagent.Works
 	if (call.Name == "list_conversations" || call.Name == "search_messages" || call.Name == "get_thread") && call.Reference != nil {
 		out["nextCursor"] = call.Reference("cursor", strField(obj, "nextCursor"))
 	}
+	if call.Name == "search_messages" {
+		mailboxCoverage(out, len(items), s.AiIncludeSenderAndAttachments)
+	}
 	return out, ctx.Err()
 }
 

@@ -15,7 +15,8 @@ func TestActivityAndArchiveSurviveRestart(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, turn, err := BeginTurn(db, thread.ID, "", "任务")
+	upload := AgentUploadAttachment{ID: "u1", Name: "图片.png", MimeType: "image/png", IsImage: true}
+	_, turn, err := BeginTurn(db, thread.ID, "", "任务", []AgentUploadAttachment{upload})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -52,6 +53,9 @@ func TestActivityAndArchiveSurviveRestart(t *testing.T) {
 		p := turns[1].Progress
 		if p == nil || p.Usage.Total != 12 || len(p.Plan) != 1 || p.CanSteer || p.RequestID != "" {
 			t.Fatal("归档进度不完整或保留了过期操作")
+		}
+		if len(turns[0].Attachments) != 1 || turns[0].Attachments[0] != upload {
+			t.Fatal("用户消息附件未持久化或分支未保留", turns[0].Attachments)
 		}
 	}
 	if err = SetSessionArchived(db, thread.ID, false); err != nil {

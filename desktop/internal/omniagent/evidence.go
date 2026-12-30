@@ -146,14 +146,17 @@ func (r *Run) conclusion(text string) string {
 	if r.PendingWrite != "" {
 		return text
 	}
-	if r.requiresWriteReceipt() || claimedWrite.MatchString(text) {
+	if r.requiresWriteReceipt() || r.claimsWrite(text) {
 		if receipts := r.writeSummary(); receipts != "" {
 			return receipts
 		}
-		r.Progress.Partial = true
-		return "本次任务只生成建议。请在下方确认需要的操作，发送进度可在发件箱查看。"
+		return r.unverifiedAnswer()
 	}
 	if !r.validReferences(text) || !r.validTimes(text, "", true) {
+		// 已确认定位的操作可据回执报告，正文引用仍需本轮实际读取。
+		if r.OpenedRef != "" && !r.readRef(r.OpenedRef) {
+			return r.writeSummary()
+		}
 		r.Progress.Partial = true
 		return r.withReceipts("部分引用或时间无法核实，请展开资料查看本次已核对的内容。")
 	}

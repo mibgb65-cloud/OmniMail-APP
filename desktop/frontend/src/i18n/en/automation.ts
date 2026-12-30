@@ -54,7 +54,7 @@ export const automation = {
   timeHint: "Uses local time. Missed runs count as one when OmniMail resumes.",
   mailHint: "Runs once per matching new email in your inbox.",
   context:
-    "Keep OmniMail open and this workspace unlocked for local Codex tasks. Sending requires approval.",
+    "Keep OmniMail open and this workspace unlocked for local Codex tasks. Sending and local commands require approval.",
   template: "Task templates",
   useTemplate: "Use template",
   brief: "Unread mail brief",

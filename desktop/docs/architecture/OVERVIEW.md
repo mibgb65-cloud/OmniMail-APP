@@ -120,19 +120,30 @@ React 19 工作台 (src/services/backendClient.ts)
 
 ### Omni AI 内置智能体
 
-- `AgentService` 将前台和后台的内置任务交给 `internal/omniagent`。Eino ADK 的 `ChatModelAgent` 和 `Runner` 负责模型与工具循环、结果回填、挂起和受限重试。`internal/ai` 负责模型协议和流式校验。应用在每一步核验资料与权限，恢复时将检查点中未完成的调用交回 ADK。读信快捷操作由 AI 服务直接处理。[ADR-010](../decisions/ADR-010-omni-eino-adk.md)
+- `AgentService` 将前台和后台的内置任务交给 `internal/omniagent`。Eino ADK 的 `ChatModelAgent` 和 `Runner` 负责模型与工具循环、结果回填、挂起和受限重试。`internal/ai` 负责模型协议和流式校验。应用在每一步核验资料与权限，恢复时将检查点中未完成的调用交回 ADK。前台任务超时保留检查点，点击或输入「继续」复用同一运行记录。邮件追问按会话和服务核验原任务与共享版本，按邮箱和原信身份转换跨轮编号。最近讨论的邮件关联同一对象的用户要求，独立保存检索游标。单封操作有歧义时通过 `request_input` 挂起，处理用户补充后重新核对目标。关键词检索按邮箱、时间和收信位置翻页。读信快捷操作由 AI 服务直接处理。[ADR-010](../decisions/ADR-010-omni-eino-adk.md)
+- 设置获取模型列表时解析每个模型明确声明的思考档位及默认值。`GetOmniModelOptions` 在侧栏异步复用当前工作空间的模型列表，首次缺失时按需获取。会话缓存按渠道、端点与密钥摘要隔离，设置重新获取后整体替换。`Probe` 只读缓存。侧栏按完整模型 ID 展示有序选项，缺少具体档位时跟随模型默认值。手动选择按工作空间、服务商和模型记忆，提交时后端比对当前模型声明。显式选择参与去重，随 `OmniProgress` 进入检查点，续接沿用原值。默认省略强度字段。兼容网关按聊天补全协议请求，实际支持取决于模型。渠道拒绝该字段时提示选择默认。协议字段参考 [OpenAI](https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create)、[DeepSeek](https://api-docs.deepseek.com/api/create-chat-completion/)、[Claude](https://platform.claude.com/docs/en/build-with-claude/effort) 和 [Gemini](https://ai.google.dev/api/generate-content)。
+- 运行快照从已校验的串行工具批次取首个待执行工具名。侧栏结合已读标记和步骤记录显示进度，按本轮有效起点计算秒数，排除人工等待。正文开始、审批、暂停与终态收起动效。模型内部推理和参数保留在协议边界内。
 - 侧栏将执行模式和视图随任务一起提交。外部发信审批卡按展开的智能体面板宽度留出操作空间。普通前台会话通过 `internal/mcpserver` 的内置会话目录向 ADK 注册业务工具，直接在 Go 进程内调用业务路由。手动确认和全自动共用工具声明、参数校验、资料投影、业务检查与写入回执。执行时校验当前工作空间、资料版本和共享设置。[ADR-011](../decisions/ADR-011-omni-approval-modes.md)
-- 关键词检索在授权前固定邮箱范围、时间区间与关键词。`internal/search` 按收信时间分页，匹配发件人、主题、正文或摘要。在允许共享的邮件中取最新五封，已选或已查到的同一封邮件复用来源编号。工作空间分页检索使用 `search_mailbox`。
+- 关键词检索在授权前固定邮箱范围、时间区间与关键词。`internal/search` 按收信时间分页，匹配发件人、主题、正文或摘要，每页最多五封可共享邮件。同一封邮件复用来源编号。工作空间 `search_mailbox` 可省略关键词，`order` 支持 `asc` 或默认 `desc`，以收信时间和邮件 ID 稳定排序。升序游标含方向标记，续页核对原方向。
+- `search_mailbox` 支持 `keywords` 数组，`field` 选择匹配字段，`match` 控制组内任一或全部命中。与 `sender`、`subject`、各操作符和邮箱范围取交集。主题清单 `view=subjects` 每批至多 100 封，按序列化体积提前换页。返回可共享的主题、定位标识、引用、数量和 `complete`。会话内相同任务的重复读信与检索复用已授权结果，查询条件、页码和正文偏移参与核对。
+- `ui_navigate` 指定邮件时按工作空间和邮箱授权复核原信及实际目录。前端与资料按钮、协作窗共用 `useAgentMailNavigation`，复用通知的详情定位和已读逻辑。阅读区选中状态提交后，用请求编号、工作空间、邮箱及邮件标识确认。新导航、锁定或切换空间会使旧请求失效。后端在请求截止时间内最多等待 8 秒，缺少确认时返回失败。
+- 工具参数纠错复用注册目录中的 JSON Schema，向模型返回具体原因、字段约束和已注册工具名。无效原参数和任意工具名在保存前清除。侧栏用 `invalid` 展示参数需修正及原因，兼容旧版 `invalid_call`。连续三轮全部参数无效时停止自动尝试，有正常调用进展时重新计数。
 - SQLite v43 保存运行、步骤、来源版本、记忆和写入映射。v39 补齐提案确认记录和自动化引擎设置。前台回复按流式协议接收，界面按消息编号、步骤序号和正文更新序号合并进度。完整答复复核后写入历史。用户决定由本机复核。去重、超时和回退路径见 [ADR-009](../decisions/ADR-009-omni-agent.md)。
 - 侧栏调用 `GetOmniHistory` 分页读取会话。首屏显示最近的问答，向前翻页时保留阅读位置。运行中的预览通过权限复核后合入当前页。记忆检索在工作空间数据库中独立执行，覆盖共享范围内的历史记录。
 
 ### 桌面智能体资料与协作窗
 
 - 命令行智能体在当前工作空间的临时 MCP 会话按需读取已授权业务类别。工具目录与实际查询复用权限判断。`read_business_data` 使用固定字段和参数化条件，支持按资源、邮箱、ID 和游标读取。外部连接另行签发权限。
-- `SearchReferences` 提供本地候选，发给驱动的引用只携带类型、ID 和必要的邮箱标识。普通发起和排队提交均使用本轮快照，手动选择优先于当前视图。`SteerWithReferences` 可向运行中的 Codex 补充新目标。
+- `SearchReferences` 提供本地候选，发给驱动的引用只携带类型、ID 和必要的邮箱标识。普通发起和排队提交均使用本轮快照，手动选择优先于当前视图。`SteerWithReferences` 可向运行中的 Codex 补充新目标；上传附件随本轮直接发送，补充指令不支持追加附件。
+- 命令行智能体与 Omni AI 共用 `internal/agentupload` 解析上传引用，核对数据库记录与版本哈希，提取文字并限制单轮数量与总量。图片按各协议发送：Codex 使用本轮临时 `localImage` 文件并在结束后清理，Claude / CodeBuddy 使用 stream-json 图片块，Antigravity 使用 ACP `image` 块。命令工具按工作空间「命令行与高级权限」开关判定（默认开启，旧配置按设置版本迁移）：关闭时硬拦截，开启时逐次确认且不写会话授权缓存；前台会话与后台自动化均可用，后台仅放行命令逐条确认，等待期间将运行记录置为等待确认并通知，快捷技能与只读续接除外。[ADR-004](../decisions/ADR-004-multi-agent-copilot-mcp.md)
+- 智能体输入框的上传图片通过只读 `/omnimail-upload/<id>` 加载缩略图与全屏灯箱：仅接受当前活跃工作空间、`omni_uploads` 中的图片记录和 32 位十六进制 ID，核对文件大小与 SHA-256 版本哈希后流式返回；TIFF 转为浏览器可显示的 PNG/JPEG 并设置 `nosniff`、CSP、私有缓存与 ETag。拖入本地文件经 `agent-composer` 拖放目标与 Wails 落盘桥接暂存，和文件选择共用单轮数量及图片上限。发送后的用户消息在 `agent_turns.attachments_json`（v51）保存上传元数据，气泡内显示图片缩略图、灯箱与文件标签，历史、重启与分支会话保留。
 - 邮件附件按记录 ID 解析归属，复用附件缓存、原始邮件及 IMAP/JMAP 下载通道。`internal/documentread` 在本地提取文字，支持按字符续读和文件摘要校验。图片可按原始坐标裁剪，其他文件可按字节续读。本地资料库通过 `agentKnowledgeDir` 关联当前工作空间的文件夹。`list_knowledge_files` 和 `read_knowledge_file` 使用 `os.Root` 约束相对路径，外部客户端以 `read_knowledge` 获取只读权限。外部知识库由智能体已接入的独立服务提供。
 - `omnimail:agent:activity` 按空间、会话、回合和调用 ID 在内存中传递开始、结束与有限预览。独立的 `AgentToolTrace` 记录审计状态。结束回合、锁定或切换工作空间时取消关联读取。
 - Wails 业务事件总线向主窗口定向分发事件。`/?window=agent-companion` 单独挂载轻量视图，主窗口按递增序号下发状态，展开后传递当前选中项预览和步骤列表。Go 端按调用窗口、空间生命周期和回合校验操作。窗口先隐藏，收到首帧尺寸后按显示器工作区定位并置顶。锁定或切换空间时销毁窗口，仅将拖动坐标写入 `agent-companion.json`。
+
+### Codex API provider 接入
+
+Codex 连接沿用 Codex CLI 自己生效的模型、provider 和凭据，不读取 Omni AI 的模型服务设置。探测结合 account/read 的 requiresOpenaiAuth 与 config/read 中当前 provider 的 Responses 配置，识别 API Key 和使用 Bearer 凭据的自定义中转。无 OpenAI 账号的 API provider 仍从 Codex 的模型目录取选项，侧栏不显示登录拦截或订阅额度。复用本机凭据时允许传递 OPENAI_API_KEY，隔离凭据模式不继承该环境变量。
 
 ### Codex 会话与外部插件
 

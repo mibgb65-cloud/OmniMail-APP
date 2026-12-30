@@ -1,12 +1,58 @@
-/* 只在草稿最小化期间预留胶囊高度和底边间距。 */
+/* 草稿胶囊浮在右下角，不占外壳布局；底部工具条为它让出空间。 */
 .app-boot-stage:has(> .compose-dock) {
   --draft-height: 56px;
+  --draft-width: min(320px, calc(100vw - 2 * var(--dock-edge)));
+  /* 其他右下角浮卡仍叠在草稿胶囊上方。 */
   --workspace-dock-inset: calc(
     var(--dock-floor) + var(--draft-height) + var(--dock-gap)
   );
 }
-.app-boot-stage:has(> .compose-dock) > .app-shell {
-  padding-block-end: var(--workspace-dock-inset);
+.app-boot-stage:has(> .compose-dock) :is(.wb-reader-pane, .muse-reader-pane) {
+  container-type: inline-size;
+}
+/* 阅读区够宽时底栏内容横向让到胶囊左侧，过窄时改为在胶囊上方留出高度。 */
+@container (width >= 560px) {
+  .app-boot-stage:has(> .compose-dock)
+    :is(.reader-zoom, .wb-reader-footer, .quick-reply-wrap) {
+    padding-right: calc(
+      var(--dock-edge) + var(--draft-width) + var(--dock-gap) -
+        var(--shell-inset, 12px)
+    );
+  }
+}
+@container (width < 560px) {
+  .app-boot-stage:has(> .compose-dock)
+    :is(.wb-reader-footer, .quick-reply-wrap) {
+    padding-bottom: calc(
+      var(--dock-floor) + var(--draft-height) + var(--dock-gap) -
+        var(--shell-inset, 12px)
+    );
+  }
+  .app-boot-stage:has(> .compose-dock)
+    .mail-reading-sheet:not(:has(.quick-reply-wrap))
+    .reader-zoom {
+    padding-bottom: calc(
+      var(--dock-floor) + var(--draft-height) + var(--dock-gap) -
+        var(--shell-inset, 12px)
+    );
+  }
+}
+/* 对话区同宽时回复框在胶囊左侧，过窄时同样改为纵向让位。 */
+@container (width >= 760px) {
+  .app-boot-stage:has(> .compose-dock) .chat-composer-shell {
+    padding-right: calc(
+      var(--dock-edge) + var(--draft-width) + var(--dock-gap) -
+        var(--shell-inset, 12px)
+    );
+  }
+}
+@container (width < 760px) {
+  .app-boot-stage:has(> .compose-dock) .chat-composer-shell {
+    padding-bottom: calc(
+      var(--dock-floor) + var(--draft-height) + var(--dock-gap) -
+        var(--shell-inset, 12px)
+    );
+  }
 }
 .compose-dock {
   position: fixed;
@@ -14,7 +60,7 @@
   bottom: var(--dock-floor);
   height: var(--draft-height, 56px);
   z-index: 48;
-  width: min(320px, calc(100vw - 2 * var(--dock-edge)));
+  width: var(--draft-width, min(320px, calc(100vw - 2 * var(--dock-edge))));
   display: flex;
   align-items: center;
   gap: 10px;

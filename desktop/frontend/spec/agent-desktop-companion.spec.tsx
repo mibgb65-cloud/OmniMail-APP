@@ -21,9 +21,6 @@ vi.mock("../bindings/omnimail/desktopservice", () => ({
 vi.mock("../src/state/storageHelpers", () => ({ isWailsDesktop: () => true }));
 vi.mock("@wailsio/runtime", () => ({ Events: { On: () => () => {} } }));
 vi.mock("../src/state/AppContext", () => ({ useApp: () => app }));
-vi.mock("../src/state/openOriginalMailFromChat", () => ({
-  openOriginalMailFromChat: vi.fn(),
-}));
 
 let root: Root;
 const turn: AgentTurn = {
@@ -41,6 +38,7 @@ const identity = {
   turnId: turn.id,
 };
 const app = {
+  agentBridge: { openMail: vi.fn() },
   workspace: { activeProfileId: "profile", settings: { theme: "light" } },
   agentStore: {
     runningTurn: { ...identity, engine: "codex" },
@@ -163,6 +161,9 @@ it("处理完成优先展示回复，可回看资料再返回结果，下一轮�
   });
   await action("pin", "one");
   expect(current()?.currentId).toBe("one");
+  await action("locate", "one");
+  expect(app.agentBridge.openMail).toHaveBeenCalledWith("private-mail-id");
+  await action("expand");
   await action("pin");
   expect(current()?.message).toBe("汇总结果");
   await action("chat");

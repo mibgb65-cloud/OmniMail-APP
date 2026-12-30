@@ -31,6 +31,9 @@ export const agentCopilot = {
   guideLoginRequiredTitle: "请登录 {name}",
   guideLoginRequiredDesc:
     "选好账号类型后在浏览器登录，也可直接使用本地已登录账号。",
+  guideCodexLoginRequiredDesc:
+    "请检查 Codex CLI 当前模型、中转服务（如 Magpie）和 API 凭据，然后重新检测。",
+  guideCodexConfigTitle: "检查 Codex 模型配置",
   guideLoginBtn: "登录并授权",
   guideReloginBtn: "切换账号",
   guideLoggingInBtn: "等待浏览器完成登录…",
@@ -106,6 +109,7 @@ export const agentCopilot = {
   settingsConnectorPendingBadge: "待添加组件",
   settingsLoginRequiredBadge: "待登录",
   settingsReadyBadge: "已登录",
+  settingsApiKeyReadyBadge: "API 接入已配置",
   wbAuthModeAria: "选择 WorkBuddy 账号版本与登录环境",
   wbAuthModeLabel: "账号环境",
   wbAuthInternal: "国内标准版 / 企业微信与腾讯云企业版",

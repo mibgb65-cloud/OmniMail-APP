@@ -121,6 +121,7 @@ export interface AppSettings extends ProxySettings, OtpSettings {
   agentActiveEngine: AgentEngineId;
   agentEngineChosen?: boolean;
   omniMemory?: boolean;
+  omniAdvancedPermissions?: boolean;
   agentDefaultCliEngine?: Exclude<AgentEngineId, "omni">;
   agentCredentialMode: AgentCredentialMode;
   agentKnowledgeDir: string;

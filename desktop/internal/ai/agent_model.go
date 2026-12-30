@@ -3,6 +3,7 @@ package ai
 import (
 	"bytes"
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"io"
@@ -25,13 +26,14 @@ type AgentTool struct {
 }
 
 type AgentCall struct {
-	ID        string
-	NativeID  string `json:",omitempty"`
-	Name      string
-	Args      json.RawMessage
-	Signature string `json:",omitempty"`
-	Result    string `json:",omitempty"`
-	Rejection string `json:",omitempty"`
+	ID           string
+	NativeID     string `json:",omitempty"`
+	Name         string
+	Args         json.RawMessage
+	Signature    string `json:",omitempty"`
+	Result       string `json:",omitempty"`
+	Rejection    string `json:",omitempty"`
+	RejectedTool string `json:",omitempty"`
 }
 
 type AgentResponse struct {
@@ -42,8 +44,15 @@ type AgentResponse struct {
 	ReasoningContent *string `json:"-"`
 }
 
+type AgentImage struct {
+	MimeType string
+	Data     string
+}
+
 type AgentRequest struct {
 	System, User string
+	Images       []AgentImage
+	Effort       string
 	Rounds       []AgentResponse
 	Tools        []AgentTool
 	OnText       func(string) error
@@ -52,6 +61,26 @@ type AgentRequest struct {
 var ErrAgentProtocol = errors.New("模型返回的内容不完整或格式有误，请重试")
 var ErrUnsupportedTools = errors.New("当前服务未接受工具请求")
 var ErrUnsupportedStream = errors.New("当前服务不支持流式回复")
+
+func validateAgentImages(images []AgentImage) error {
+	if len(images) > 4 {
+		return ErrAgentProtocol
+	}
+	for _, image := range images {
+		switch image.MimeType {
+		case "image/png", "image/jpeg", "image/gif", "image/webp":
+		default:
+			return ErrAgentProtocol
+		}
+		if len(image.Data) == 0 || len(image.Data) > 8<<20 {
+			return ErrAgentProtocol
+		}
+		if _, err := base64.StdEncoding.DecodeString(image.Data); err != nil {
+			return ErrAgentProtocol
+		}
+	}
+	return nil
+}
 
 func AgentProvider(sess *profilemgr.Session, s config.AppSettings) (ProviderConfig, error) {
 	if !s.AiEnabled {
@@ -72,6 +101,9 @@ func AgentStep(ctx context.Context, cfg ProviderConfig, input AgentRequest) (Age
 	if err = requireProviderKey(cfg); err != nil {
 		return AgentResponse{}, err
 	}
+	if err = validateAgentImages(input.Images); err != nil {
+		return AgentResponse{}, err
+	}
 	var endpoint string
 	var payload agentObject
 	var parse func([]byte) (AgentResponse, error)
@@ -84,6 +116,9 @@ func AgentStep(ctx context.Context, cfg ProviderConfig, input AgentRequest) (Age
 	default:
 		endpoint, payload, parse = cfg.BaseURL+"/chat/completions", openAgentBody(cfg.Model, input), parseOpenAgent
 	}
+	if err = setAgentEffort(cfg.Provider, input.Effort, payload); err != nil {
+		return AgentResponse{}, err
+	}
 	if input.OnText != nil {
 		if cfg.Provider == "gemini" {
 			endpoint = strings.TrimSuffix(endpoint, ":generateContent") + ":streamGenerateContent?alt=sse"
@@ -92,7 +127,11 @@ func AgentStep(ctx context.Context, cfg ProviderConfig, input AgentRequest) (Age
 		}
 	}
 	raw, err := json.Marshal(payload)
-	if err != nil || len(raw) > 1024*1024 {
+	limit := 1 << 20
+	if len(input.Images) > 0 {
+		limit = 24 << 20
+	}
+	if err != nil || len(raw) > limit {
 		return AgentResponse{}, ErrAgentProtocol
 	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint, bytes.NewReader(raw))

@@ -2,6 +2,7 @@ package agentharness
 
 import (
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"strings"
 )
@@ -39,16 +40,16 @@ func agyEnsureSession(rpc *stdioRPC, req TurnRequest, cwd string) (string, error
 	if err := rpc.call("session/new", map[string]any{
 		"cwd":          cwd,
 		"mcpServers":   mcpList,
-		"systemPrompt": BuildSystemPrompt(req.KnowledgeDir, req.SkillID, req.SkillPrompt),
+		"systemPrompt": BuildSystemPrompt(req.KnowledgeDir, req.SkillID, req.SkillPrompt, req.AdvancedPermissions),
 	}, true, &newRes, nil); err != nil || newRes.SessionID == "" {
 		return "", ErrProtocolFailed
 	}
 	return applyModel(newRes.SessionID), nil
 }
 
-func handleAgyEnvelope(ctx context.Context, rpc *stdioRPC, msg rpcEnvelope, profileDir, workDir string, contentBuf, reasonBuf *strings.Builder, outcome *TurnOutcome, sink EventSink) error {
+func handleAgyEnvelope(ctx context.Context, rpc *stdioRPC, msg rpcEnvelope, req TurnRequest, workDir string, contentBuf, reasonBuf *strings.Builder, outcome *TurnOutcome, sink EventSink) error {
 	if msg.Method == "session/request_permission" && len(msg.ID) > 0 {
-		optID, allowed, toolName, denyMsg := resolveAgyPermissionOption(ctx, sink, msg.Params, profileDir, workDir)
+		optID, allowed, toolName, denyMsg := resolveAgyPermissionOption(ctx, sink, msg.Params, req.ProfileDir, workDir, req.AdvancedPermissions)
 		_ = rpc.respondResult(msg.ID, map[string]any{
 			"outcome": map[string]string{"outcome": "selected", "optionId": optID},
 		})
@@ -146,4 +147,23 @@ func normalizeAgyToolName(toolName, title string) string {
 		}
 	}
 	return raw
+}
+
+func agyPromptBlocks(prompt string, images []ImageAttachment) ([]map[string]string, error) {
+	blocks := []map[string]string{{"type": "text", "text": prompt}}
+	for _, image := range images {
+		switch image.MimeType {
+		case "image/png", "image/jpeg", "image/gif", "image/webp":
+		default:
+			return nil, ErrProtocolFailed
+		}
+		if len(image.Data) == 0 || len(image.Data) > 8<<20 {
+			return nil, ErrProtocolFailed
+		}
+		blocks = append(blocks, map[string]string{
+			"type": "image", "mimeType": image.MimeType,
+			"data": base64.StdEncoding.EncodeToString(image.Data),
+		})
+	}
+	return blocks, nil
 }

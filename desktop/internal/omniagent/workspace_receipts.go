@@ -13,9 +13,16 @@ var ErrWriteUncertain = errors.New("写入结果需要在工作空间核实")
 
 const restoreFailed = "已撤销发送，草稿恢复失败，请重试撤销以恢复草稿"
 
-func workspaceReceipt(name, data string) string {
-	var flags struct{ DryRun, PreviewOnly bool }
+func (r *Run) workspaceReceipt(name, data string) string {
+	var flags struct {
+		DryRun, PreviewOnly, Navigated bool
+		MailID                         string
+	}
 	_ = json.Unmarshal([]byte(data), &flags)
+	if name == "ui_navigate" && flags.Navigated && flags.MailID != "" {
+		r.recordOpenedMail(flags.MailID)
+		return "已打开指定邮件"
+	}
 	if flags.DryRun || flags.PreviewOnly {
 		return "已生成操作预览"
 	}
@@ -61,6 +68,8 @@ func (r *Run) writeSummary() string {
 			done = append(done, trace.Summary)
 		case trace.ToolName == "send_draft" && trace.Status == "denied" && trace.Summary == "已跳过":
 			done = append(done, "已跳过发送")
+		case trace.ToolName == "ui_navigate" && trace.Status == "error":
+			done = append(done, "未能确认跳转，请核对目标是否仍可访问")
 		case trace.Status == "error":
 			done = append(done, "未能"+strings.TrimPrefix(receipt, "已"))
 		case trace.Status == "denied" && trace.Summary == "已跳过":

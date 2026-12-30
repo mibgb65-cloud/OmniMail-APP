@@ -34,6 +34,7 @@ type EngineStatusDTO struct {
 	ExecutablePath  string                 `json:"executablePath,omitempty"`
 	Version         string                 `json:"version,omitempty"`
 	Authenticated   bool                   `json:"authenticated"`
+	AuthMode        string                 `json:"authMode,omitempty"`
 	CredentialMode  string                 `json:"credentialMode"` // "reuse_local" | "isolated"
 	StatusSummary   string                 `json:"statusSummary"`
 	ErrorMessage    string                 `json:"errorMessage,omitempty"`
@@ -72,10 +73,17 @@ const (
 )
 
 type ToolPermissionRequest struct {
-	ToolName  string
-	Summary   string
-	Detail    string
-	RiskLevel string // "normal" | "elevated"
+	ToolName   string
+	Summary    string
+	Detail     string
+	RiskLevel  string // "normal" | "elevated"
+	PerCommand bool
+}
+
+type ImageAttachment struct {
+	Name     string
+	MimeType string
+	Data     []byte
 }
 
 type PermissionPrompter interface {
@@ -83,22 +91,24 @@ type PermissionPrompter interface {
 }
 
 type TurnRequest struct {
-	Effort          string
-	OnProgress      func(CodexProgress)
-	OnCatalogReady  func(func(context.Context) ([]McpServerInfo, error))
-	OnSteerReady    func(func(context.Context, string) error)
-	SessionID       string
-	TurnID          string
-	RemoteSessionID string
-	Model           string
-	Prompt          string
-	SkillID         string
-	SkillPrompt     string
-	CredentialMode  string
-	ProfileDir      string
-	KnowledgeDir    string
-	McpEndpointURL  string
-	McpBearerToken  string
+	Effort              string
+	OnProgress          func(CodexProgress)
+	OnCatalogReady      func(func(context.Context) ([]McpServerInfo, error))
+	OnSteerReady        func(func(context.Context, string) error)
+	SessionID           string
+	TurnID              string
+	RemoteSessionID     string
+	Model               string
+	Prompt              string
+	Images              []ImageAttachment
+	SkillID             string
+	SkillPrompt         string
+	CredentialMode      string
+	ProfileDir          string
+	KnowledgeDir        string
+	McpEndpointURL      string
+	McpBearerToken      string
+	AdvancedPermissions bool
 }
 
 type TurnOutcome struct {

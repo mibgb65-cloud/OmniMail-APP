@@ -76,12 +76,13 @@ func insert(db *sql.DB, session agentharness.AgentSessionDTO, submission string,
 			return nil, ErrStale
 		}
 	} else {
-		user, assistant, err = agentharness.BeginTurnTx(tx, session.ID, r.Skill, r.Prompt)
+		user, assistant, err = agentharness.BeginTurnTx(tx, session.ID, r.Skill, r.Prompt, uploadAttachments(r.Sources))
 		if err != nil {
 			return nil, err
 		}
 	}
 	r.ID, r.UserID, r.Session, r.Status = assistant.ID, user.ID, session.ID, "running"
+	r.Progress.StartedAt = time.Now().UnixMilli()
 	initial := r.Progress
 	// 工具可能在提交响应序列化前标记资料已读。初始快照和运行器各自持有一份。
 	initial.Sources = slices.Clone(r.Progress.Sources)
@@ -117,11 +118,21 @@ func (rt Runtime) save(r *Run, status, text string) error {
 	now := time.Now().UnixMilli()
 	r.Progress.Seq = r.Seq + 1
 	r.Progress.Trace = r.Traces
+	r.updateActivity(status, now)
 	checkpoint := r.checkpoint()
 	memory := ""
 	if status == "completed" || status == "failed" || status == "cancelled" {
-		checkpoint = State{Background: r.Background, FingerprintScope: r.Scope, Progress: r.Progress, Fingerprint: r.Fingerprint, Sources: r.Sources, Extra: r.Extra, Calendars: r.Calendars, Materials: r.Materials, History: r.History, Private: r.Private}
+		checkpoint = State{Background: r.Background, FingerprintScope: r.Scope, MemoryScope: r.MemoryScope, Progress: r.Progress, Fingerprint: r.Fingerprint, Sources: r.Sources, Extra: r.Extra, Calendars: r.Calendars, Materials: r.Materials, History: r.History, Private: r.Private, Sensitive: r.Sensitive, Excluded: r.Excluded}
 		if status == "completed" {
+			if r.Remember {
+				checkpoint.OpenedRef = r.OpenedRef
+				checkpoint.PageHash = rt.keepPage(r)
+				if r.Followup != nil {
+					f := *r.Followup
+					f.Page = nil
+					checkpoint.Followup = &f
+				}
+			}
 			checkpoint.Plans = r.Plans
 			checkpoint.MatchedAt = r.MatchedAt
 			checkpoint.MatchedFolders = r.MatchedFolders

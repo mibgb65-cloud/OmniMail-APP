@@ -33,6 +33,7 @@ func buildToolCatalogForClient(client ClientKeyDTO) []mcpToolSchema {
 				"accountId": strProp("可选，由 list_accounts 返回的邮箱 ID，切勿传邮箱地址"),
 				"folder":    enumProp(searchFolders, searchFolderDesc),
 				"cursor":    strProp("可选，上一页返回的 nextCursor；翻页时须保持其余筛选条件不变"),
+				"order":     enumProp([]string{"desc", "asc"}, "按收信时间排序，desc 最新优先（默认），asc 最早优先。续页须保持排序不变"),
 				"pageSize":  intRangeProp(1, 50, "每页数量（1 至 50，默认 50）"),
 			}),
 			Annotations: readOnlyToolAnnotations(),
@@ -40,7 +41,7 @@ func buildToolCatalogForClient(client ClientKeyDTO) []mcpToolSchema {
 		{
 			Name:        "get_thread",
 			Description: "按邮件 ID 或会话 threadId 读取整组往来邮件的净化纯文本正文、收发件人及附件元信息（含 attachmentId）。如需读取附件文件内容，请继续调用 read_attachment，切勿要求用户上传。",
-			InputSchema: objSchema(map[string]any{"id": strProp("必填，由 search_messages 或 get_workspace_context 返回的邮件 id 或 threadId")}, "id"),
+			InputSchema: objSchema(map[string]any{"id": strProp("必填，由 search_messages、search_mailbox、get_workspace_context 返回的邮件 id 或 threadId；Omni 智能体也可传本次资料编号 S1、M1")}, "id"),
 			Annotations: readOnlyToolAnnotations(),
 		},
 		{
@@ -59,7 +60,7 @@ func buildToolCatalogForClient(client ClientKeyDTO) []mcpToolSchema {
 			InputSchema: objSchema(map[string]any{
 				"mode":          enumProp([]string{"new", "reply", "reply-all", "forward"}, "草稿类型，默认 new；为 reply/reply-all/forward 时必须提供 replyToMailId"),
 				"accountId":     strProp("可选发件邮箱 ID（由 list_accounts 返回）；mode=new 留空时默认取首个授权邮箱"),
-				"replyToMailId": strProp("mode 为 reply/reply-all/forward 时必填，原邮件 ID（由 search_messages 返回）"),
+				"replyToMailId": strProp("mode 为 reply/reply-all/forward 时必填，原邮件 ID（由 search_messages 或 search_mailbox 返回；Omni 智能体也可传本次资料编号 S1、M1）"),
 				"to":            strArrProp("收件人邮箱地址数组，如 [\"alice@example.com\"]"),
 				"cc":            strArrProp("可选抄送邮箱地址数组"),
 				"bcc":           strArrProp("可选密送邮箱地址数组"),
