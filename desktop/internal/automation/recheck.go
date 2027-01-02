@@ -117,7 +117,7 @@ func (j *Job) available(tx *sql.Tx, ref Reference, now time.Time) (bool, error) 
 		if !w.match(m.Values) {
 			return false, nil
 		}
-		return currentMail(tx, m, w, e)
+		return j.checkMail(tx, m)
 	case "attachment":
 		var ok bool
 		err := tx.QueryRow(`SELECT EXISTS(SELECT 1 FROM attachments WHERE id=? AND message_id=? AND status='ready')`, ref.ID, j.MailID).Scan(&ok)

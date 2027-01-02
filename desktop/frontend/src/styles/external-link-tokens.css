@@ -1,7 +1,6 @@
 /* 可信地址、协议警示和风险提示跟随工作空间主题。 */
 .ext-link-modal-card {
   --el-bg: var(--bg-sheet);
-  --el-bd: var(--border-default);
   --el-div: var(--border-hairline);
   --el-surf: var(--bg-surface);
   --el-badge-bg: var(--bg-selected);
@@ -23,7 +22,6 @@
   );
   --el-err-ink: var(--status-danger);
   --el-err-fg: var(--status-danger);
-  --el-err-x: var(--bg-sheet);
 }
 .ext-link-modal-card .dialog-stage {
   overflow-y: auto;
@@ -88,21 +86,5 @@
 }
 
 .ext-link-modal-card.is-danger .ext-link-sub {
-  color: var(--el-err-fg);
-}
-
-.ext-link-close {
-  width: 28px;
-  height: 28px;
-  border-radius: var(--corner-7);
-  flex-shrink: 0;
-  background: var(--el-surf);
-  border: 1px solid var(--el-bd);
-  color: var(--text-secondary);
-}
-
-.ext-link-modal-card.is-danger .ext-link-close {
-  background: var(--el-err-x);
-  border-color: var(--el-err-div);
   color: var(--el-err-fg);
 }

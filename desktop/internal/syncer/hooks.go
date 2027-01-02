@@ -30,10 +30,15 @@ type PreIngestDecision struct {
 	SuppressNotify bool
 }
 
+// Original 是同步来源，Workflow 是收件规则处理后的位置，Final 还包含智能归类结果。
+type IngestFolders struct {
+	Original, Workflow, Final string
+}
+
 // PipelineHooks 解耦同步入库管线与通讯录提取、黑名单、规则引擎、钓鱼评分、ICS 解析和休假回复。
 type PipelineHooks interface {
 	BeforeMessageInsert(tx *sql.Tx, accountID, accountEmail string, parsed *mailproto.ParsedEmail, defaultFolder string, source IngestSource) PreIngestDecision
-	AfterMessageCommit(db *sql.DB, accountID, accountEmail, msgID, finalFolder string, parsed *mailproto.ParsedEmail, isNew, finalUnread bool, source IngestSource, suppressNotify bool)
+	AfterMessageCommit(db *sql.DB, accountID, accountEmail, msgID string, folders IngestFolders, parsed *mailproto.ParsedEmail, isNew, finalUnread bool, source IngestSource, suppressNotify bool)
 }
 
 // 只在增量邮件入库时排队，提交成功后才唤醒自动化。

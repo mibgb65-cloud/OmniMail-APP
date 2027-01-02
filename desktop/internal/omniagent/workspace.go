@@ -10,6 +10,7 @@ import (
 	einoschema "github.com/eino-contrib/jsonschema"
 	"github.com/google/jsonschema-go/jsonschema"
 
+	"omnimail/internal/config"
 	"omnimail/internal/profilemgr"
 	"omnimail/internal/search"
 )
@@ -32,12 +33,13 @@ type WorkspaceTool struct {
 }
 
 type WorkspaceCall struct {
-	CheckSend      func(context.Context, *sql.Tx) error
-	Reference      func(kind, value string) string
-	ShareText      func(string) string
-	ReadOnly       bool
-	Name           string
-	Args, Snapshot json.RawMessage
+	TaskAccess, TurnID string
+	CheckSend          func(context.Context, *sql.Tx) error
+	Reference          func(kind, value string) string
+	ShareText          func(string) string
+	ReadOnly           bool
+	Name               string
+	Args, Snapshot     json.RawMessage
 }
 
 type WorkspaceOperation struct {
@@ -85,11 +87,14 @@ func (d workspaceTool) validate(raw json.RawMessage) error {
 func (e *execution) registerWorkspace() error {
 	r := e.run
 	r.workspaceTools = nil
-	if e.Workspace == nil || r.Background || r.Skill != "" {
+	if e.Workspace == nil || r.Background && r.Access == "" || r.Skill != "" {
 		return nil
 	}
 	r.workspaceTools = map[string]workspaceTool{}
 	for _, spec := range e.Workspace.OmniTools() {
+		if r.Background && !config.TaskToolAllowed(r.Access, spec.Name) {
+			continue
+		}
 		if r.followupReadOnly() && !spec.ReadOnly {
 			continue
 		}

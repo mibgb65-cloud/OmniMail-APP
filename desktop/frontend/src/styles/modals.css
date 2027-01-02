@@ -38,6 +38,7 @@
   outline: 1px solid var(--border-hairline);
   outline-offset: -1px;
 }
+
 .modal-header {
   display: flex;
   align-items: center;

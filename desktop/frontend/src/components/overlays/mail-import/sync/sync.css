@@ -1,0 +1,132 @@
+.import-sync {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  min-width: 0;
+  margin-top: 14px;
+  padding: 14px;
+  border: 1px solid var(--border-hairline);
+  background: color-mix(in srgb, var(--brand-accent) 3%, var(--bg-sheet));
+  border-radius: var(--corner-12);
+  color: var(--text-ink);
+  font-size: 13px;
+  line-height: 1.5;
+  container: sync-import / inline-size;
+  overflow-wrap: anywhere;
+}
+.import-sync h3,
+.import-sync strong {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+.import-sync h3:focus {
+  outline: none;
+}
+.import-sync p {
+  font-size: 12px;
+  margin: 0;
+  color: var(--text-secondary);
+}
+.import-sync ul {
+  padding: 0;
+  margin: 0;
+  max-height: 146px;
+  overflow: auto;
+  list-style: none;
+}
+.import-sync li,
+.import-sync-account,
+.import-sync-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.import-sync li {
+  padding-block: 4px;
+}
+.import-sync li svg {
+  color: var(--text-secondary);
+  flex: none;
+}
+.import-sync-account span.truncate {
+  flex: 1;
+  min-width: 0;
+}
+.import-sync-actions {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.import-sync-actions > :first-child {
+  margin-right: auto;
+}
+@container sync-import (max-width:340px) {
+  .import-sync-account {
+    flex-wrap: wrap;
+  }
+  .import-sync-account span.truncate {
+    flex-basis: 75%;
+  }
+  .import-sync-account button {
+    margin-inline-start: 25px;
+  }
+}
+
+.import-sync-dialog {
+  position: fixed;
+  inset: 0;
+  width: min(480px, calc(100vw - 40px));
+  max-height: calc(100dvh - 40px);
+  margin: auto;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-modal);
+  background: var(--bg-sheet);
+  box-shadow: var(--shadow-modal);
+  color: var(--text-ink);
+  overscroll-behavior: contain;
+}
+.import-sync-dialog::backdrop {
+  background: var(--backdrop-scrim);
+}
+.import-sync-review {
+  margin: 0;
+  border: none;
+  padding: 0;
+  background: var(--bg-sheet);
+}
+.import-sync-dialog .import-sync-review {
+  padding: 22px;
+  gap: 12px;
+}
+.import-sync-review header {
+  display: grid;
+  gap: 4px;
+  margin-bottom: 4px;
+}
+.import-sync-review h3 {
+  font-size: 16px;
+  line-height: 1.5;
+}
+.import-sync-review ul {
+  padding: 7px 12px;
+  background: var(--bg-subtle);
+  border-radius: var(--corner-8);
+}
+.import-sync-review li {
+  gap: 10px;
+}
+.import-sync-review .import-sync-actions {
+  margin-top: 6px;
+  border-top: 1px solid var(--border-hairline);
+  padding-top: 14px;
+}
+@container sync-import (max-width:340px) {
+  .import-sync-review .import-sync-actions {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+  .import-sync-review .import-sync-actions button {
+    width: 100%;
+  }
+}

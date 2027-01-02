@@ -79,8 +79,19 @@ export function useAgentTurnStreamEvents(params: {
       AGENT_EVENT_TURN_DELTA,
       (ev) => {
         const isBackground = ev.turnId === background;
-        if (isBackground && !ev.progress?.omni) return;
         if (ev.profileId && ev.profileId !== activeProfileId) return;
+        if (isBackground && !ev.progress?.omni) {
+          // 只续写用户已打开的执行，后台事件不能抢占前台的输入和运行状态。
+          setTurnsBySession((sessions) => {
+            const turns = sessions[ev.sessionId];
+            if (!turns?.some((item) => item.id === ev.turnId)) return sessions;
+            return {
+              ...sessions,
+              [ev.sessionId]: applyTurnDeltaToTurns(turns, ev),
+            };
+          });
+          return;
+        }
         if (ev.progress?.omni) {
           const { seq, streamSeq } = ev.progress.omni;
           if (compareOmniOrder(latest.get(ev.turnId), ev.progress.omni) >= 0)

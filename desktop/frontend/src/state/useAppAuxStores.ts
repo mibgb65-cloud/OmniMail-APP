@@ -26,6 +26,7 @@ export function useAppAuxStores(
       onMailDeltaTick();
     },
     toastStore.pushToast,
+    () => workspace.setOverlay({ type: "mail-import" }),
   );
   const museStore = useMuseMailStore(
     workspace.activeProfileId,

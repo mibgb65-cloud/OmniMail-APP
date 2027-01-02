@@ -19,6 +19,15 @@ func shouldSkipIncrementalDiscovery(prevLastUID uint32, uidNext imap.UID) bool {
 	return prevLastUID > 0 && uidNext > 0 && uint32(uidNext) <= prevLastUID+1
 }
 
+// 每封邮件占用不同的正整数 UID。部分服务端移动后会把最大 UID 当作 UIDNEXT，
+// 此时不能跳过发现，也不能用该值限定 FETCH 的范围，改走 UID SEARCH。
+func discoveryUIDNext(prevLastUID, prevTotal uint32, sel *imap.SelectData) imap.UID {
+	if uint32(sel.UIDNext) <= sel.NumMessages || sel.NumMessages > prevTotal && shouldSkipIncrementalDiscovery(prevLastUID, sel.UIDNext) {
+		return 0
+	}
+	return sel.UIDNext
+}
+
 // 小范围增量一次查询 UID 和大小。UIDNEXT 只给出上界，缺号时必须通过 SEARCH 确认实际集合。
 func discoverIncrementalUIDs(
 	cli *imapclient.Client,

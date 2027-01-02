@@ -28,6 +28,9 @@ func SnoozeLocal(db *sql.DB, mailIDs []string, wakeUpUnixMs int64) error {
 }
 
 func SnoozeTx(tx *sql.Tx, mailIDs []string, wakeUpUnixMs int64) error {
+	if err := checkImportPending(tx, mailIDs); err != nil {
+		return err
+	}
 	for _, id := range mailIDs {
 		var err error
 		if wakeUpUnixMs == 0 {

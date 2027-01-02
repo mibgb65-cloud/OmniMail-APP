@@ -4,22 +4,21 @@ import { parseBackendError } from "../../services/errorParser";
 import { useApp } from "../../state/AppContext";
 import {
   canUseFolders,
+  canManageFolders,
   folderPath,
   type CloudFolder,
 } from "../../state/cloudFolders";
-import { resolveSidebarAccountTitle } from "../../utils/accountDisplay";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import { Label } from "../ui/label";
-import { CustomSelect } from "../common/CustomSelect";
-import { Icon } from "../common/Icon";
+import { Checkbox } from "../common/Checkbox";
+import { FolderLocation } from "./FolderLocation";
 import { ModalShell } from "../common/ModalShell";
-import { ProviderIcon } from "../common/ProviderIcon";
-import { RuleFieldRow } from "../overlays/RuleEditorFooter";
 
 interface CreateProps {
   accountId?: string;
   parentId?: string;
+  onlineOnly?: boolean;
   onCancel?: () => void;
   onCreated?: (f: CloudFolder) => void;
 }
@@ -27,12 +26,15 @@ interface CreateProps {
 export function CreateFolderModal({
   accountId,
   parentId,
+  onlineOnly = false,
   onCancel,
   onCreated,
 }: CreateProps) {
   const { workspace, toastStore } = useApp();
-  const { t, lang } = useI18n();
-  const accounts = workspace.accounts.filter(canUseFolders);
+  const { t } = useI18n();
+  const accounts = workspace.accounts.filter((a) =>
+    onlineOnly ? canUseFolders(a) : canManageFolders(a, workspace.folders),
+  );
   const [account, setAccount] = useState(
     accountId ??
       accounts.find((acc) => acc.isDefault)?.id ??
@@ -40,14 +42,26 @@ export function CreateFolderModal({
       "",
   );
   const [parent, setParent] = useState(parentId ?? "");
+  const [preferLocal, setPreferLocal] = useState(false);
+  const [localParent, setLocalParent] = useState(() =>
+    Boolean(workspace.folders?.find((f) => f.id === parentId)?.localOnly),
+  );
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const close = onCancel ?? (() => workspace.setOverlay({ type: "none" }));
   const folders = (workspace.folders ?? []).filter(
-    (f) => f.accountId === account && f.present,
+    (f) =>
+      f.accountId === account && (f.present || (!onlineOnly && f.localOnly)),
   );
   const base = folders.find((f) => f.id === parent);
+  const selectedAccount = accounts.find((a) => a.id === account);
+  const online = selectedAccount && canUseFolders(selectedAccount);
+  const localOnly =
+    !onlineOnly && (parent ? localParent : preferLocal || !online);
+  const stale = Boolean(
+    parent && (!base?.canCreate || Boolean(base.localOnly) !== localParent),
+  );
   const trimmed = name.trim();
   const path = base ? base.path + base.delimiter + trimmed : trimmed;
   const invalid =
@@ -56,24 +70,26 @@ export function CreateFolderModal({
   const duplicate = folders.some(
     (f) => f.path.toLowerCase() === path.toLowerCase(),
   );
-  const warning = invalid
-    ? t("folders.badName")
-    : duplicate
-      ? t("folders.duplicate")
-      : error;
-  const ready = Boolean(
-    trimmed &&
-    account &&
-    !busy &&
-    !invalid &&
-    !duplicate &&
-    (!parent || base?.canCreate),
-  );
+  const warning = stale
+    ? t("folders.unavailable")
+    : invalid
+      ? t("folders.badName")
+      : duplicate
+        ? t("folders.duplicate")
+        : error;
+  const ready =
+    trimmed && selectedAccount && !busy && !invalid && !duplicate && !stale;
   async function save() {
     if (!ready) return;
     setBusy(true);
+    setError("");
     try {
-      const folder = await workspace.createFolder(account, parent, trimmed);
+      const folder = await workspace.createFolder(
+        account,
+        parent,
+        trimmed,
+        localOnly,
+      );
       if (!folder) return;
       toastStore.pushToast({
         tone: "success",
@@ -91,7 +107,7 @@ export function CreateFolderModal({
     <ModalShell
       maxWidth={436}
       heading={t(parent ? "folders.sub" : "folders.new")}
-      subtitle={t("folders.createHint")}
+      subtitle={t(localOnly ? "folders.localHint" : "folders.createHint")}
       onClose={() => {
         if (!busy) close();
       }}
@@ -114,52 +130,27 @@ export function CreateFolderModal({
           void save();
         }}
       >
-        <RuleFieldRow label={t("folders.account")}>
-          <CustomSelect
-            ariaLabel={t("folders.account")}
-            value={account}
-            fullWidth
-            showSublabelInTrigger
-            disabled={busy || Boolean(onCreated && accountId)}
-            options={accounts.map((acc) => ({
-              value: acc.id,
-              label: resolveSidebarAccountTitle(acc, lang),
-              sublabel: acc.email,
-              icon: <ProviderIcon provider={acc.provider} size={17} />,
-            }))}
-            onChange={(id) => {
-              setAccount(id);
-              setParent("");
-              setError("");
-            }}
-          />
-        </RuleFieldRow>
-        <RuleFieldRow label={t("folders.parent")}>
-          <CustomSelect
-            fullWidth
-            value={parent}
-            disabled={busy}
-            ariaLabel={t("folders.parent")}
-            options={[
-              {
-                value: "",
-                label: t("folders.root"),
-                icon: <Icon name="inbox" size={15} />,
-              },
-              ...folders
-                .filter((f) => f.canCreate)
-                .map((f) => ({
-                  value: f.id,
-                  label: folderPath(f),
-                  icon: <Icon name="folder" size={15} />,
-                })),
-            ]}
-            onChange={(id) => {
-              setParent(id);
-              setError("");
-            }}
-          />
-        </RuleFieldRow>
+        <FolderLocation
+          accounts={accounts}
+          folders={folders}
+          account={account}
+          parent={parent}
+          busy={busy}
+          locked={Boolean(onCreated && accountId)}
+          onAccount={(id) => {
+            setAccount(id);
+            setParent("");
+            setLocalParent(false);
+            setError("");
+          }}
+          onParent={(id) => {
+            setParent(id);
+            setLocalParent(
+              Boolean(folders.find((f) => f.id === id)?.localOnly),
+            );
+            setError("");
+          }}
+        />
         <div className="folder-name">
           <Label className="text-xs text-muted" htmlFor="folder-name">
             {t("folders.name")}
@@ -183,6 +174,19 @@ export function CreateFolderModal({
             </div>
           )}
         </div>
+        {!onlineOnly && online && !parent && (
+          <Checkbox
+            checked={preferLocal}
+            disabled={busy}
+            ariaLabel={t("folders.localOnly")}
+            onChange={(value) => {
+              setPreferLocal(value);
+              setError("");
+            }}
+          >
+            {t("folders.localOnly")}
+          </Checkbox>
+        )}
       </form>
     </ModalShell>
   );

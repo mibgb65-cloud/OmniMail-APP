@@ -140,6 +140,7 @@ export function useAiProviderForm(
           applySettings(
             {
               aiProvider,
+              agentOmniModel: next.agentOmniModel ?? "",
               aiModel,
               aiBaseUrl,
               aiApiKeyMasked,

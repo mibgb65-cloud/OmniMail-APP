@@ -1,0 +1,116 @@
+.client-report {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  container: client-results / inline-size;
+}
+.client-summary {
+  --tone: var(--brand-accent);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+  padding: 14px;
+  border-radius: var(--corner-12);
+  background: color-mix(in srgb, var(--tone) 6%, var(--bg-sheet));
+  font-variant-numeric: tabular-nums;
+  color: var(--text-ink);
+}
+.client-summary[data-tone="warning"] {
+  --tone: var(--status-warning);
+}
+.client-summary[data-tone="success"] {
+  --tone: var(--status-success);
+}
+.client-summary[data-tone="danger"] {
+  --tone: var(--status-danger);
+}
+.client-summary strong {
+  font-size: 16px;
+  line-height: 1.45;
+  font-weight: 650;
+}
+.client-summary p,
+.client-issues {
+  font-size: 12px;
+  margin: 3px 0 0;
+  line-height: 1.55;
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+.client-summary-icon {
+  color: var(--tone);
+  background: var(--bg-sheet);
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  height: 36px;
+  width: 36px;
+}
+.client-summary .mail-import-progress-track {
+  grid-column: 1/-1;
+}
+.client-results .client-result {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  gap: 5px 11px;
+  align-items: center;
+}
+.client-results .client-result:first-child {
+  border-top: 0;
+  padding-top: 5px;
+}
+.client-results .client-result:last-of-type {
+  border-bottom: 1px solid var(--border-hairline);
+}
+.client-result .client-counts {
+  align-items: flex-end;
+  gap: 3px;
+}
+.client-result .client-info {
+  gap: 2px;
+}
+.client-issues,
+.client-restored {
+  grid-column: 2 / -1;
+  margin: 0;
+}
+.client-restored {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--status-success);
+  font-size: 12px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.client-result[data-status="warning"] > svg {
+  color: var(--status-warning);
+}
+.client-report .client-export {
+  justify-self: end;
+}
+@container client-results (max-width: 380px) {
+  .client-results .client-result {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 5px 8px;
+  }
+  .client-result > svg {
+    grid-column: 3;
+    grid-row: 1;
+  }
+  .client-result .client-counts {
+    grid-column: 2/-1;
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 3px 8px;
+    align-items: center;
+  }
+  .client-summary {
+    padding: 12px;
+    gap: 8px;
+  }
+  .client-summary strong {
+    font-size: 15px;
+  }
+}

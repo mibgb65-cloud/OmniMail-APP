@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Button } from "../../ui/button";
 import { useI18n } from "../../../i18n";
 import { composeApi, parseBackendError } from "../../../services/backendClient";
@@ -9,6 +10,30 @@ import { Icon } from "../../common/Icon";
 export function ReaderOutboxBanners({ mail }: { mail: MailItem }) {
   const { t, lang, formatTime } = useI18n();
   const { workspace, mailStore, composeStore, toastStore } = useApp();
+  const [copying, setCopying] = useState(false);
+  const copyDraft =
+    mail.folder === "drafts" && !mail.id.startsWith("draftmsg-");
+  async function editDraft() {
+    if (!copyDraft) return composeStore.openSavedDraft(mail.id);
+    if (copying) return;
+    setCopying(true);
+    try {
+      const result = await composeStore.openPrefilledCompose({
+        copyDraftMailId: mail.id,
+        accountId: mail.accountId,
+        subject: mail.subject,
+        body: mail.snippet,
+      });
+      if (result.status !== "opened") {
+        toastStore.pushToast({
+          tone: "danger",
+          title: t("reader.draftCopyError"),
+        });
+      }
+    } finally {
+      setCopying(false);
+    }
+  }
   const outboxProxyErr = Boolean(
     mail.outboxError?.includes("ERR_PROXY_UNREACHABLE"),
   );
@@ -19,13 +44,12 @@ export function ReaderOutboxBanners({ mail }: { mail: MailItem }) {
         <div className="security-banner warning" role="status">
           <div className="row" style={{ gap: 8 }}>
             <Icon name="edit" size={16} />
-            <span>{t("reader.draftBannerText")}</span>
+            <span>
+              {t(copyDraft ? "reader.draftCopyHint" : "reader.draftBannerText")}
+            </span>
           </div>
-          <Button
-            size="sm"
-            onClick={() => composeStore.openSavedDraft(mail.id)}
-          >
-            {t("reader.continueEditDraft")}
+          <Button size="sm" disabled={copying} onClick={() => void editDraft()}>
+            {t(copyDraft ? "reader.editDraftCopy" : "reader.continueEditDraft")}
           </Button>
         </div>
       )}

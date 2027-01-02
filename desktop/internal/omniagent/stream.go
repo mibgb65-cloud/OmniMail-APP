@@ -13,7 +13,11 @@ import (
 // 每个请求都有自己的临时序号。流式文本只发到界面，完整答复经复核后由 save 写入。
 func (rt Runtime) askForReply(ctx context.Context, r *Run, cfg ai.ProviderConfig, input ai.AgentRequest) (ai.AgentResponse, error) {
 	if r.Background || r.NoStream || rt.Notify == nil {
-		return rt.ask(ctx, cfg, input, r.Progress.Mode)
+		result, err := rt.ask(ctx, cfg, input, r.Progress.Mode)
+		if err != nil && rt.finishSentOnTimeout(ctx, r, err) {
+			return ai.AgentResponse{Text: r.writeSummary()}, nil
+		}
+		return result, err
 	}
 	ctx, cancel := context.WithCancelCause(ctx)
 	defer cancel(nil)

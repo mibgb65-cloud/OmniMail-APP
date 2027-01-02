@@ -11,6 +11,11 @@ import (
 
 // Task 保存在单个工作空间内。日历日期和时刻按本机时区解释。
 type Task struct {
+	Options      *Options    `json:"options,omitempty"`
+	Archived     bool        `json:"archived,omitempty"`
+	OriginTurn   string      `json:"originTurn,omitempty"`
+	Operation    string      `json:"operation,omitempty"`
+	RunID        int64       `json:"runId,omitempty"`
 	Edit         *EditTarget `json:"edit,omitempty"`
 	Workflow     *Workflow   `json:"workflow,omitempty"`
 	Engine       string      `json:"engine,omitempty"`
@@ -41,8 +46,8 @@ func valid(s string, max int) bool {
 func (t Task) UsesAgent() bool { return t.Workflow == nil || t.Workflow.has("agent") }
 
 func (t *Task) normalize(now time.Time) error {
-	if t.Engine != "" && t.Engine != "codex" && t.Engine != "omni" {
-		return invalid("请选择可用的智能体")
+	if err := t.validateExecution(); err != nil {
+		return err
 	}
 	if t.Engine == "omni" && t.Enabled && t.UsesAgent() && t.ModelTarget == "" {
 		return invalid("请先设置 Omni AI 模型")

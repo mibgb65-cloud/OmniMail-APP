@@ -22,6 +22,9 @@ func (s *AgentService) publishActions(sess *profilemgr.Session, j *automation.Jo
 	if j.Status != "completed" {
 		return
 	}
+	if len(j.FiledMailIDs) > 0 && s.filedMail != nil {
+		s.filedMail(sess, j.AccountID, j.FilingTarget, j.FiledMailIDs)
+	}
 	if j.Notification != "" && s.automationToast != nil {
 		s.automationToast(sess, j.AccountID, j.MailID, j.Notification)
 	}

@@ -61,7 +61,7 @@ func storeHistoryBodies(sess *profilemgr.Session, hooks PipelineHooks, acc accou
 		}
 		// 只提交降序的连续已确认前缀；连接故障时后半段可能根本没有发出请求。
 		id, _, err := IngestMessage(sess.DB, sess.Blobs, hooks, IngestInput{
-			Source: IngestSourceBackfill, AccountID: acc.ID, AccountEmail: acc.Email,
+			Source: IngestSourceBackfill, AccountID: acc.ID, AccountEmail: acc.Email, profileDir: sess.ProfileDir,
 			RemoteMailboxID: mb.ID, RemoteUID: uint32(uid), Folder: mb.LocalFolder,
 			IsUnread: !slices.Contains(msg.Flags, imap.FlagSeen), IsStarred: slices.Contains(msg.Flags, imap.FlagFlagged),
 			ReceivedAt: msg.InternalDate, RawBytes: msg.raw, Parsed: msg.parsed, SizeBytes: msg.RFC822Size,

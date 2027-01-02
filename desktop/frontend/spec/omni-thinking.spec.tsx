@@ -23,7 +23,7 @@ const mock = vi.hoisted(() => ({
   model: vi.fn(),
 }));
 vi.mock("../bindings/omnimail/services/agentservice", () => ({
-  GetOmniModelOptions: mock.model,
+  AutomationModels: mock.model,
 }));
 vi.mock("../src/services/backendClient", () => ({
   agentApi: {
@@ -101,9 +101,9 @@ it("重新获取模型时按返回顺序列出自定义档位与默认值，撤�
     efforts: ["focused-v2", "none", "max"],
     defaultEffort: "max",
   };
-  mock.model.mockResolvedValue(model);
+  mock.model.mockResolvedValue([model]);
   await act(async () => root.render(<Harness />));
-  expect(mock.model).toHaveBeenCalledWith("work");
+  expect(mock.model).toHaveBeenCalledWith("work", "");
   const options = await openMenu();
   expect(
     options.map((el) => el.querySelector(".select-opt-label")?.textContent),
@@ -113,10 +113,10 @@ it("重新获取模型时按返回顺序列出自定义档位与默认值，撤�
   expect(picker()?.textContent).toContain("focused-v2");
   const refresh = () =>
     act(async () => emitAgentEvent(AGENT_EVENT_MODELS_UPDATED, undefined));
-  mock.model.mockResolvedValue({ id: "fixture", efforts: ["low"] });
+  mock.model.mockResolvedValue([{ id: "fixture", efforts: ["low"] }]);
   await refresh();
   expect(picker()?.textContent).toContain("默认");
-  mock.model.mockResolvedValue({ id: "fixture" });
+  mock.model.mockResolvedValue([{ id: "fixture" }]);
   await refresh();
   expect(picker()).toBeNull();
   await act(async () => setNativeInputValue(prompt(), "核对"));

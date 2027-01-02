@@ -14,6 +14,7 @@ import {
 } from "./setup/SetupLayout";
 import { useStepTransition } from "./setup/useStepTransition";
 import { MailStep } from "./setup/MailStep";
+import { ImportStep } from "./setup/ImportStep";
 import { AiStep } from "./setup/AiStep";
 import { useManualImapController } from "./useManualImapController";
 import { Button } from "../ui/button";
@@ -25,13 +26,8 @@ export function OnboardingScreen() {
   const { t } = useI18n();
   const { step, direction, maxReached, goToStep, phaseFor } =
     useStepTransition(1);
-  const [visitedAi, setVisitedAi] = useState(false);
   const manual = useManualImapController();
   const finish = () => workspace.setScreen("mail");
-  const showAi = () => {
-    setVisitedAi(true);
-    goToStep(3);
-  };
   const [agreedLegal, setAgreedLegal] = useState(false);
   const [legalError, setLegalError] = useState(false);
   const [legalShaking, setLegalShaking] = useState(false);
@@ -95,18 +91,16 @@ export function OnboardingScreen() {
 
   const handleProgressSelect = (target: Step) => {
     if (target === step) return;
-    const jump = () => {
-      if (target === 3) setVisitedAi(true);
-      goToStep(target);
-    };
+    const jump = () => goToStep(target);
     if (step === 1 && target > 1) void requireLegalAndCommit(jump);
     else jump();
   };
 
-  const [step1Phase, step2Phase, step3Phase] = [
+  const [step1Phase, step2Phase, step3Phase, step4Phase] = [
     phaseFor(1),
     phaseFor(2),
     phaseFor(3),
+    phaseFor(4),
   ];
 
   return (
@@ -175,16 +169,26 @@ export function OnboardingScreen() {
               manual={manual}
               exiting={step2Phase === "exiting"}
               onBack={() => goToStep(1)}
-              onNext={showAi}
+              onNext={() => goToStep(3)}
             />
           </SetupStepLayer>
         )}
-        {visitedAi && (
+        {maxReached >= 3 && (
           <Activity mode={step3Phase ? "visible" : "hidden"}>
             <SetupStepLayer phase={step3Phase ?? "idle"} direction={direction}>
+              <ImportStep
+                onBack={() => goToStep(2)}
+                onNext={() => goToStep(4)}
+              />
+            </SetupStepLayer>
+          </Activity>
+        )}
+        {maxReached >= 4 && (
+          <Activity mode={step4Phase ? "visible" : "hidden"}>
+            <SetupStepLayer phase={step4Phase ?? "idle"} direction={direction}>
               <AiStep
                 key={workspace.activeProfileId}
-                onBack={() => goToStep(2)}
+                onBack={() => goToStep(3)}
                 onFinish={finish}
               />
             </SetupStepLayer>

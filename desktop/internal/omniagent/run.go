@@ -37,6 +37,7 @@ type Request struct {
 }
 
 type Run struct {
+	RunProvider, RunModel                                     string
 	ID, Session, UserID, Prompt, Skill, Target, Scope, Status string
 	Seq                                                       int
 	HadEnded                                                  bool
@@ -49,6 +50,10 @@ type Run struct {
 
 // 检查点只在等待、恢复及执行时保存。完成后只留下界面快照和可复核的来源。
 type State struct {
+	ChatModel           string                     `json:",omitempty"`
+	Binding             *BoundModel                `json:",omitempty"`
+	Access              string                     `json:",omitempty"`
+	Trial               bool                       `json:",omitempty"`
 	AskingMail          bool                       `json:",omitempty"`
 	OpenedRef           string                     `json:",omitempty"`
 	ReviewAnswer        bool                       `json:",omitempty"`
@@ -66,6 +71,7 @@ type State struct {
 	Plans               map[string]automation.Task `json:",omitempty"`
 	Semantic            string                     `json:",omitempty"`
 	Excluded            bool                       `json:",omitempty"`
+	DiscussRun          bool                       `json:",omitempty"`
 	Background          bool
 	NoStream            bool        `json:",omitempty"`
 	SearchAsOf          int64       `json:",omitempty"`
@@ -97,6 +103,7 @@ type State struct {
 }
 
 type Runtime struct {
+	Catalog        automation.Catalog
 	WorkspaceReads *WorkspaceReads
 	Workspace      Workspace
 	Session        *profilemgr.Session

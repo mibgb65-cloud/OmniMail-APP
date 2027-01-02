@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"time"
 
+	"omnimail/internal/apperr"
 	"omnimail/internal/mailproto"
 )
 
@@ -130,8 +131,11 @@ func DeletePermanentlyLocalAndQueue(db *sql.DB, mailIDs []string) ([]string, err
 	}
 	accSet := make(map[string]bool)
 	tids := make(map[string]bool)
+	defer tx.Rollback()
+	if err = checkImportPending(tx, mailIDs); err != nil {
+		return nil, err
+	}
 	if err := enqueueMessageOps(tx, mailIDs, "delete_perm", ""); err != nil {
-		tx.Rollback()
 		return nil, err
 	}
 	for _, id := range mailIDs {
@@ -143,8 +147,12 @@ func DeletePermanentlyLocalAndQueue(db *sql.DB, mailIDs []string) ([]string, err
 		if tid != "" {
 			tids[tid] = true
 		}
-		_, _ = tx.Exec(`DELETE FROM messages_fts WHERE message_id=?`, id)
-		_, _ = tx.Exec(`DELETE FROM messages WHERE id=?`, id)
+		if _, err := tx.Exec(`DELETE FROM messages_fts WHERE message_id=?`, id); err != nil {
+			return nil, err
+		}
+		if _, err := tx.Exec(`DELETE FROM messages WHERE id=?`, id); err != nil {
+			return nil, err
+		}
 		deleteLocalDraftRecord(tx, id)
 	}
 	for tid := range tids {
@@ -154,4 +162,19 @@ func DeletePermanentlyLocalAndQueue(db *sql.DB, mailIDs []string) ([]string, err
 		return nil, err
 	}
 	return mapKeys(accSet), nil
+}
+
+func checkImportPending(tx *sql.Tx, mailIDs []string) error {
+	raw, err := json.Marshal(mailIDs)
+	if err != nil {
+		return err
+	}
+	var pending bool
+	if err = tx.QueryRow(`SELECT EXISTS(SELECT 1 FROM pst_messages WHERE pending_box<>'' AND message_id IN (SELECT value FROM json_each(?)))`, string(raw)).Scan(&pending); err != nil {
+		return err
+	}
+	if pending {
+		return apperr.New(apperr.CodeInvalidInput, "请等邮件同步完成后再操作")
+	}
+	return nil
 }

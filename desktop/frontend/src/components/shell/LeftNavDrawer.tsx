@@ -8,6 +8,7 @@ import { useApp } from "../../state/AppContext";
 import { useOptionalChatView } from "../../state/ChatViewContext";
 import { Icon } from "../common/Icon";
 import { Tooltip } from "../common/Tooltip";
+import { ArchiveUnreadDot } from "../folders/FolderUnreadDot";
 import { FadeScroll } from "../common/scroll-fade/FadeScroll";
 import { ProfileSwitcherCard } from "./ProfileSwitcherCard";
 import { SidebarAccountsAndLabels } from "./SidebarAccountsAndLabels";
@@ -108,6 +109,7 @@ export function LeftNavDrawer({
                     <span className="nav-item-main">
                       <Icon name={item.icon} size={13} />
                       <span className="nav-item-label">{item.label}</span>
+                      {item.id === "archive" && <ArchiveUnreadDot />}
                     </span>
                     {count > 0 && <span className="nav-count">{count}</span>}
                   </Button>

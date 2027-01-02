@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"omnimail/internal/apperr"
+	"omnimail/internal/automation"
 	"omnimail/internal/config"
 	"omnimail/internal/events"
 	"omnimail/internal/musemail"
@@ -20,30 +21,31 @@ import (
 )
 
 type Manager struct {
-	mu            sync.Mutex
-	mailTokens    *oauth.TokenManager
-	museMail      *musemail.Manager
-	workBuddyMail *workbuddymail.Manager
-	bgWG          sync.WaitGroup
-	profMgr       *profilemgr.Manager
-	scheduler     *outbox.Scheduler
-	bus           *events.Bus
-	sessions      sync.Map
-	clientPeers   sync.Map
-	ephemeralKeys sync.Map
-	workspaceCtx  sync.Map
-	mailNav       sync.Map // requestID → *pendingMailNavigation
-	srv           *http.Server
-	listener      net.Listener
-	boundPort     int
-	internalOnly  bool
-	running       bool
-	lastErr       string
-	lastErrCode   string
-	expiryCancel  context.CancelFunc
-	wakeWindowFn  func()
-	notifyFn      func(title, subtitle string)
-	syncTriggerFn func(accountID string)
+	AutomationCatalog automation.Catalog
+	mu                sync.Mutex
+	mailTokens        *oauth.TokenManager
+	museMail          *musemail.Manager
+	workBuddyMail     *workbuddymail.Manager
+	bgWG              sync.WaitGroup
+	profMgr           *profilemgr.Manager
+	scheduler         *outbox.Scheduler
+	bus               *events.Bus
+	sessions          sync.Map
+	clientPeers       sync.Map
+	ephemeralKeys     sync.Map
+	workspaceCtx      sync.Map
+	mailNav           sync.Map // requestID → *pendingMailNavigation
+	srv               *http.Server
+	listener          net.Listener
+	boundPort         int
+	internalOnly      bool
+	running           bool
+	lastErr           string
+	lastErrCode       string
+	expiryCancel      context.CancelFunc
+	wakeWindowFn      func()
+	notifyFn          func(title, subtitle string)
+	syncTriggerFn     func(accountID string)
 }
 
 func NewManager(profMgr *profilemgr.Manager, scheduler *outbox.Scheduler, bus *events.Bus) *Manager {

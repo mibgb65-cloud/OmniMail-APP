@@ -67,7 +67,7 @@ func ValidateAgentSettingsPatch(p AppSettingsPatch) error {
 			return err
 		}
 	}
-	for _, m := range []*string{p.AgentCodexModel, p.AgentClaudeModel, p.AgentAgyModel, p.AgentCodebuddyModel} {
+	for _, m := range []*string{p.AgentOmniModel, p.AgentCodexModel, p.AgentClaudeModel, p.AgentAgyModel, p.AgentCodebuddyModel} {
 		if m != nil {
 			if _, err := ValidateAgentModelID(*m); err != nil {
 				return err
@@ -113,6 +113,10 @@ func applyAgentSettingsPatch(out *AppSettings, p AppSettingsPatch) {
 			out.AgentKnowledgeDir = validDir
 		}
 	}
+	if p.OmniAutoApprove != nil {
+		out.OmniAutoApprove = *p.OmniAutoApprove
+	}
+	applyAgentModelPatch(&out.AgentOmniModel, p.AgentOmniModel)
 	applyAgentModelPatch(&out.AgentCodexModel, p.AgentCodexModel)
 	applyAgentModelPatch(&out.AgentClaudeModel, p.AgentClaudeModel)
 	applyAgentModelPatch(&out.AgentAgyModel, p.AgentAgyModel)
@@ -146,6 +150,7 @@ func normalizeStoredAgentSettings(s *AppSettings) {
 		s.AgentCredentialMode = AgentCredentialReuseLocal
 	}
 	s.AgentKnowledgeDir, _ = ValidateAgentKnowledgeDir(s.AgentKnowledgeDir)
+	s.AgentOmniModel, _ = ValidateAgentModelID(s.AgentOmniModel)
 	s.AgentCodexModel, _ = ValidateAgentModelID(s.AgentCodexModel)
 	s.AgentClaudeModel, _ = ValidateAgentModelID(s.AgentClaudeModel)
 	s.AgentAgyModel, _ = ValidateAgentModelID(s.AgentAgyModel)

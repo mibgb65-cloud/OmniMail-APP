@@ -1,4 +1,5 @@
 import { Tooltip } from "../common/Tooltip";
+import { ArchiveUnreadDot } from "../folders/FolderUnreadDot";
 import { ContactsNavEntry, type ContactsEntryProps } from "./ContactsNavEntry";
 import { CalendarRailEntry } from "./CalendarRailEntry";
 import { SpamTrashFolders } from "./SpamTrashFolders";
@@ -93,6 +94,7 @@ export function Sidebar({
                   <span className="nav-item-main">
                     <Icon name={item.icon} size={14} />
                     <span className="nav-item-label">{item.label}</span>
+                    {item.id === "archive" && <ArchiveUnreadDot />}
                   </span>
                   {count > 0 && <span className="nav-count">{count}</span>}
                 </Button>

@@ -6,11 +6,12 @@ import {
   folderPath,
   type FolderNode,
 } from "../../state/cloudFolders";
-import { ActionMenu } from "../common/ActionMenu";
+import { FolderMenu } from "./FolderMenu";
 import { Button } from "../ui/button";
 import { Icon } from "../common/Icon";
 import { Tooltip } from "../common/Tooltip";
 import { countForFolder } from "../shell/sidebarFolders";
+import { FolderTreeDot } from "./FolderUnreadDot";
 import { messageType } from "./messageDrag";
 import { useFiling } from "./useFiling";
 
@@ -21,7 +22,7 @@ interface BranchProps {
 }
 export function FolderBranch({ node, depth, onNavigate }: BranchProps) {
   const { folder: f, children } = node;
-  const { workspace, mailStore, requestMarkAllRead } = useApp();
+  const { workspace, mailStore } = useApp();
   const { t } = useI18n();
   const { openFolder, move } = useFiling();
   const [expanded, setExpanded] = useState(true);
@@ -31,14 +32,12 @@ export function FolderBranch({ node, depth, onNavigate }: BranchProps) {
   const path = folderPath(f);
   const offline =
     !f.present && (!f.localOnly || depth === 0)
-      ? t(f.localOnly ? "mailImport.localArchiveBadge" : "folders.offline")
+      ? t(f.localOnly ? "folders.onDevice" : "folders.offline")
       : "";
   const hint = offline ? `${path} · ${offline}` : path;
   const hasChildren = children.length > 0;
   const toggle = t(expanded ? "folders.collapse" : "folders.expand", { name });
   const disconnected = !f.present && !f.localOnly;
-  const manage = (remove: boolean) =>
-    workspace.setOverlay({ type: "manage-folder", folderId: f.id, remove });
   const active =
     workspace.screen === "mail" &&
     mailStore.activeFolder === f.id &&
@@ -65,7 +64,7 @@ export function FolderBranch({ node, depth, onNavigate }: BranchProps) {
           paddingInlineStart: `calc(${Math.min(5, depth)} * var(--folder-step, 12px))`,
         }}
         onContextMenu={(e) => {
-          if (f.localOnly) return;
+          if (f.localOnly && !f.selectable) return;
           e.preventDefault();
           setAnchor({ x: e.clientX, y: e.clientY });
         }}
@@ -115,11 +114,12 @@ export function FolderBranch({ node, depth, onNavigate }: BranchProps) {
               </span>
             )}
             <span className="truncate">{depth ? name : path}</span>
+            <FolderTreeDot nodes={expanded ? [] : children} unread={unread} />
             {offline && <span className="folder-offline">{offline}</span>}
             {unread > 0 && <span className="nav-count">{unread}</span>}
           </Button>
         </Tooltip>
-        {!f.localOnly && (
+        {(!f.localOnly || f.selectable) && (
           <Button
             variant="plain"
             className="folder-more"
@@ -135,61 +135,20 @@ export function FolderBranch({ node, depth, onNavigate }: BranchProps) {
         )}
       </div>
       {anchor && (
-        <ActionMenu
-          {...anchor}
+        <FolderMenu
+          folder={f}
+          anchor={anchor}
+          hasChildren={hasChildren}
+          unread={unread}
           onClose={() => setAnchor(null)}
-          items={[
-            {
-              icon: "plus",
-              label: t("folders.sub"),
-              disabled: !f.canCreate,
-              onSelect: () =>
-                workspace.setOverlay({
-                  type: "create-folder",
-                  accountId: f.accountId,
-                  parentId: f.id,
-                }),
-            },
-            {
-              icon: "rule",
-              label: t("folders.newRule"),
-              disabled: !f.selectable,
-              onSelect: () =>
-                workspace.setOverlay({
-                  type: "rule-editor",
-                  seed: { accountId: f.accountId, folderId: f.id },
-                }),
-            },
-            {
-              icon: "checkCheck",
-              label: t("sidebar.markFolderReadMenu"),
-              disabled: !unread,
-              onSelect: () =>
-                void requestMarkAllRead({ folder: f.id }, unread, path),
-            },
-            { type: "divider" },
-            {
-              icon: "pencil",
-              label: t("folders.rename"),
-              disabled: !f.selectable,
-              onSelect: () => manage(false),
-            },
-            {
-              icon: "trash",
-              label: t("folders.remove"),
-              danger: true,
-              disabled: !f.selectable || hasChildren,
-              onSelect: () => manage(true),
-            },
-          ]}
         />
       )}
       {expanded &&
         children.map((child) => (
           <FolderBranch
+            key={child.folder.id}
             node={child}
             depth={depth + 1}
-            key={child.folder.id}
             onNavigate={onNavigate}
           />
         ))}

@@ -8,10 +8,12 @@ import (
 	"strings"
 	"time"
 
+	"omnimail/internal/mailimport/content"
 	"omnimail/internal/mailproto"
 	"omnimail/internal/mailsignal"
 	"omnimail/internal/security"
 	"omnimail/internal/storage"
+	"omnimail/internal/syncer"
 )
 
 type preparedAttachment struct {
@@ -21,34 +23,41 @@ type preparedAttachment struct {
 }
 
 type preparedMessage struct {
-	pst          *pstSource
-	sourceLabel  string
-	msgID        string
-	rfcClean     string
-	inReplyTo    string
-	refsJSON     string
-	toJSON       string
-	ccJSON       string
-	bccJSON      string
-	parsed       *mailproto.ParsedEmail
-	snippet      string
-	sanitized    string
-	rawSHA       string
-	sentMs       int64
-	recvMs       int64
-	sizeBytes    int64
-	hasRemoteImg bool
-	securityJSON string
-	meetingJSON  string
-	digest       mailsignal.Digest
-	attachments  []preparedAttachment
-	attNames     []string
-	labelNames   []string
-	isDuplicate  bool
-	err          error
+	original              *syncer.ImportOriginal
+	restoreID, restoreSHA string
+	path                  string
+	flags                 localFlags
+	pst                   *pstSource
+	sourceLabel           string
+	msgID                 string
+	rfcClean              string
+	inReplyTo             string
+	refsJSON              string
+	toJSON                string
+	ccJSON                string
+	bccJSON               string
+	parsed                *mailproto.ParsedEmail
+	snippet               string
+	sanitized             string
+	rawSHA                string
+	sentMs                int64
+	recvMs                int64
+	sizeBytes             int64
+	hasRemoteImg          bool
+	securityJSON          string
+	meetingJSON           string
+	digest                mailsignal.Digest
+	attachments           []preparedAttachment
+	attNames              []string
+	labelNames            []string
+	isDuplicate           bool
+	err                   error
 }
 
 type prepareOptions struct {
+	parsed           *mailproto.ParsedEmail
+	completeCopy     bool
+	keepFolders      bool
 	accountID        string
 	accountEmail     string
 	phishingEnabled  bool
@@ -79,12 +88,23 @@ func prepareRawMessage(
 	sum := sha256.Sum256(raw)
 	rawSHA := hex.EncodeToString(sum[:])
 	if dedup.HasSHA(rawSHA) {
+		// 即使原件相同，复导的 Foxmail 文字副本也可能从其他客户端补回目录名。
+		if opts.keepFolders && (!opts.completeCopy || len(dedup.legacy) > 0) {
+			header := mailproto.ExtractRawHeaderBlock(raw[:min(len(raw), 65536)])
+			if ids := mailproto.ExtractRawHeaderValues(header, "Message-ID"); len(ids) == 1 {
+				res.rfcClean = mailproto.ArchiveMessageID(ids[0])
+			}
+		}
 		res.rawSHA = rawSHA
 		res.isDuplicate = true
 		return res
 	}
 
-	parsed, err := mailproto.ParseRawMessage(raw)
+	parsed := opts.parsed
+	var err error
+	if parsed == nil {
+		parsed, err = mailproto.ParseRawMessage(raw)
+	}
 	if err != nil || parsed == nil {
 		if err == nil {
 			err = fmt.Errorf("无法解析邮件结构")
@@ -94,8 +114,13 @@ func prepareRawMessage(
 	}
 
 	rfcClean := strings.Trim(strings.TrimSpace(parsed.RFCMessageID), "<>")
-	if dedup.HasRFC(rfcClean) {
+	if dedup.HasRFC(rfcClean) && !dedup.needsContent(opts, rfcClean, len(parsed.Attachments)) {
 		res.rfcClean = rfcClean
+		if opts.keepFolders {
+			parsed.Attachments = nil
+			parsed.BodyHTML = ""
+			res.parsed = parsed
+		}
 		res.rawSHA = rawSHA
 		res.isDuplicate = true
 		return res
@@ -113,7 +138,11 @@ func prepareRawMessage(
 	}
 
 	msgID := deriveImportMsgID(opts.accountID, rfcClean, rawSHA)
-	attRows, attNames, cidMap := prepareImportAttachments(blobs, msgID, parsed.BodyHTML, parsed.Attachments)
+	attRows, attNames, cidMap, err := prepareImportAttachments(blobs, msgID, parsed.BodyHTML, parsed.Attachments)
+	if err != nil {
+		res.err = err
+		return res
+	}
 	sanitizedHTML, hasRemoteImg := security.SanitizeMailHTML(parsed.BodyHTML, cidMap)
 	if sanitizedHTML == "" && parsed.BodyText != "" {
 		sanitizedHTML = security.PlainTextToHTML(parsed.BodyText)
@@ -124,9 +153,9 @@ func prepareRawMessage(
 
 	secJSON := ""
 	if opts.phishingEnabled && opts.targetFolder != "sent" && opts.targetFolder != "drafts" {
-		secJSON = evaluateImportSecurity(parsed)
+		secJSON = content.SecurityJSON(parsed)
 	}
-	meetingJSON := parseImportMeetingJSON(parsed, opts.accountEmail)
+	meetingJSON := content.MeetingJSON(parsed, opts.accountEmail)
 	// 原件和附件已归档，后续批量写库只需要正文、净化后的 HTML 和附件元数据。
 	parsed.Attachments = nil
 	parsed.BodyHTML = ""

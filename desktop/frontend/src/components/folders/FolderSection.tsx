@@ -1,6 +1,6 @@
 import { useI18n } from "../../i18n";
 import { useApp } from "../../state/AppContext";
-import { canUseFolders } from "../../state/cloudFolders";
+import { canManageFolders, folderAccountName } from "../../state/cloudFolders";
 import { Button } from "../ui/button";
 import { Icon } from "../common/Icon";
 import { Tooltip } from "../common/Tooltip";
@@ -58,12 +58,12 @@ export function FoldersModal() {
   const { t } = useI18n();
   const groups = useAccountFolders(workspace.folders);
   const accounts = workspace.accounts.filter(
-    (a) => canUseFolders(a) || groups.has(a.id),
+    (a) => canManageFolders(a) || groups.has(a.id),
   );
   const current = accounts.find((a) => a.id === mailStore.activeAccountId);
   const canCreate = current
-    ? canUseFolders(current)
-    : accounts.some(canUseFolders);
+    ? canManageFolders(current, workspace.folders)
+    : accounts.some((a) => canManageFolders(a, workspace.folders));
   const visible = (current ? [current] : accounts).filter((a) =>
     groups.has(a.id),
   );
@@ -74,7 +74,9 @@ export function FoldersModal() {
     <ModalShell heading={t("folders.title")} maxWidth={420} onClose={close}>
       <section className="cloud-folders" aria-label={t("folders.title")}>
         <div className="folder-heading">
-          <FolderRulesButton showLabel />
+          {accounts.some((a) => a.protocol === "imap") && (
+            <FolderRulesButton showLabel />
+          )}
           {canCreate && (
             <Button variant="plain" onClick={create} className="folder-tool">
               <Icon name="plus" size={15} />
@@ -95,8 +97,11 @@ export function FoldersModal() {
         {visible.map((account) => (
           <div key={account.id}>
             {accounts.length > 1 && (
-              <div className="folder-account truncate" title={account.email}>
-                {account.email}
+              <div
+                className="folder-account truncate"
+                title={folderAccountName(account)}
+              >
+                {folderAccountName(account)}
               </div>
             )}
             {groups.get(account.id)?.map((node) => (

@@ -5,7 +5,7 @@ import { useApp } from "../../state/AppContext";
 import type { EmailAccount } from "../../types/account";
 import { resolveSidebarAccountTitles } from "../../utils/accountDisplay";
 import { Icon } from "../common/Icon";
-import { canUseFolders } from "../../state/cloudFolders";
+import { canManageFolders, canUseFolders } from "../../state/cloudFolders";
 import { FolderLoadStatus } from "../folders/FolderSection";
 import { useAccountFolders } from "../folders/useAccountFolders";
 import { AccountRenamePopover } from "./AccountRenamePopover";
@@ -137,7 +137,9 @@ export function SidebarAccountSection({
               folders={folderGroups.get(acc.id)}
               expanded={!tree.collapsed.has(acc.id)}
               onCreateFolder={
-                canUseFolders(acc) ? () => createFolder(acc.id) : undefined
+                canManageFolders(acc, workspace.folders)
+                  ? () => createFolder(acc.id)
+                  : undefined
               }
               onExpand={(expanded) => tree.setExpanded(acc.id, expanded)}
               active={workspace.screen === "mail" && activeAccountId === acc.id}

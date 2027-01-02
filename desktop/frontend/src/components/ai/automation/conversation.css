@@ -1,0 +1,84 @@
+.task-history-mode {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.task-history-mode [aria-pressed="true"] {
+  background: var(--nav-selected);
+  color: var(--brand-accent);
+}
+.task-chat-editor {
+  --settings-gap: 10px;
+  --settings-control-width: min(100%, 240px);
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--border-hairline);
+  border-radius: 12px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.task-chat-editor .settings-row,
+.task-run-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+.task-chat-editor .settings-row > *,
+.task-chat-editor .agent-model-trigger {
+  max-width: 100%;
+  min-width: 0;
+}
+.task-chat-editor .settings-actions {
+  flex-wrap: wrap;
+}
+.task-chat-editor .automation-editor {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.task-chat-editor .automation-diff {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.task-conversations {
+  padding: 6px 10px 10px;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.task-conversations .omni-card {
+  margin-block: 8px;
+  overflow-wrap: anywhere;
+}
+.task-conversations .task-heading {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 8px;
+  text-align: start;
+  justify-content: flex-start;
+}
+.task-conversations .task-heading > small {
+  margin-left: auto;
+  flex-shrink: 0;
+}
+.task-conversations .task-heading > span {
+  min-width: 0;
+}
+.task-conversations .task-heading[aria-expanded="true"] {
+  color: var(--brand-accent);
+}
+.task-chat-editor .settings-form-error,
+.task-conversations [role="alert"] {
+  color: var(--status-danger);
+}
+.task-run-meta {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+  line-height: 1.55;
+}

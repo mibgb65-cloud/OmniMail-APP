@@ -51,7 +51,10 @@ func (rt Runtime) Begin(ctx context.Context, in Request) (*Submission, error) {
 	if in.Session.ID != "" && (in.Session.Engine != "omni" || in.Session.Archived) {
 		return nil, ErrBusy
 	}
-	s := config.LoadProfileSettings(rt.Session.ProfileDir)
+	binding, s, err := rt.conversationModel(ctx, &in)
+	if err != nil {
+		return nil, err
+	}
 	cfg, err := ai.AgentProvider(rt.Session, s)
 	if err != nil {
 		return nil, err
@@ -60,20 +63,16 @@ func (rt Runtime) Begin(ctx context.Context, in Request) (*Submission, error) {
 		return nil, ErrScope
 	}
 	r := &Run{Prompt: in.Prompt, Skill: in.Skill, Target: target(cfg), Session: in.Session.ID}
-	if in.Automatic != nil {
-		job := in.Automatic
-		if job.Target != r.Target || job.Revision != s.OmniRevision || job.Session != in.Session.ID || job.Turn == "" || job.User == "" {
-			return nil, ErrScope
-		}
-		r.ID, r.UserID, r.Background = job.Turn, job.User, true
-		r.Semantic = job.Semantic
+	r.Binding = binding
+	if err = r.bindConversation(in, cfg, s); err != nil {
+		return nil, err
 	}
 	if in.Session.ID != "" && in.Automatic == nil && in.Skill == "" && isContinue(in.Prompt) {
 		if resumed, err := rt.continueTurn(ctx, in, fingerprint); resumed != nil || err != nil {
 			return resumed, err
 		}
 	}
-	if err := ai.ValidateAgentEffort(rt.Session, cfg, in.Effort); err != nil {
+	if err := ai.ValidateAgentEffort(rt.Session, cfg, in.Effort); binding == nil && err != nil {
 		return nil, err
 	}
 	r.Progress.Effort = in.Effort
@@ -93,7 +92,7 @@ func (rt Runtime) Begin(ctx context.Context, in Request) (*Submission, error) {
 	r.WorkspaceSnapshot = in.WorkspaceSnapshot
 	r.Fingerprint = fingerprint
 	r.Remember = s.OmniMemory
-	r.AdvancedPermissions = s.OmniAdvancedPermissions
+	r.AdvancedPermissions = s.OmniAdvancedPermissions && !r.Trial && r.Access != "read"
 	r.History = in.IncludeChat && s.AiIncludeChatHistory
 	r.Denied = map[string]bool{}
 	for _, ref := range in.Sources {

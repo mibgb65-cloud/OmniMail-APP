@@ -4,7 +4,6 @@ package outlook
 import (
 	"context"
 	"encoding/binary"
-	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -13,19 +12,22 @@ import (
 	"time"
 	"unicode"
 
-	pst "github.com/mooijtech/go-pst/v6/pkg"
+	pst "github.com/msilvoso/go-pst/v6/pkg"
+
+	"omnimail/internal/apperr"
 )
 
 type Item struct {
-	Path     string
-	Index    int
-	Folder   bool
-	Skip     bool
-	Raw      []byte
-	Key      string
-	Read     bool
-	Received time.Time
-	Err      error
+	Path       string
+	Index      int
+	Folder     bool
+	Skip       bool
+	Raw        []byte
+	Key        string
+	Read       bool
+	Incomplete bool
+	Received   time.Time
+	Err        error
 }
 
 type archive struct {
@@ -35,7 +37,7 @@ type archive struct {
 	maxBytes int64
 }
 
-var errDamaged = errors.New("PST 数据损坏或格式不受支持，请用 Outlook 重新导出")
+var errDamaged = apperr.New(apperr.CodeInvalidInput, "Outlook 数据损坏或格式不受支持")
 
 type source struct {
 	ctx context.Context
@@ -50,17 +52,21 @@ func (s source) ReadAt(p []byte, offset int64) (int, error) {
 }
 
 func Walk(ctx context.Context, filename string, maxBytes int64, visit func(Item) error) (err error) {
+	f, err := os.Open(filename)
+	if err != nil {
+		return apperr.New(apperr.CodeInvalidInput, "Outlook 数据文件不可读取或正被占用")
+	}
+	defer f.Close()
+	return WalkFile(ctx, f, maxBytes, visit)
+}
+
+func WalkFile(ctx context.Context, f *os.File, maxBytes int64, visit func(Item) error) (err error) {
 	// 解析器遇到损坏的 B 树、块偏移或属性可能 panic，隔离到当前文件。
 	defer func() {
 		if recover() != nil {
 			err = errDamaged
 		}
 	}()
-	f, err := os.Open(filename)
-	if err != nil {
-		return errors.New("无法读取 PST，请关闭占用该文件的 Outlook 后重试")
-	}
-	defer f.Close()
 	info, err := f.Stat()
 	if err != nil || !info.Mode().IsRegular() || info.Size() < 512 {
 		return errDamaged
@@ -71,7 +77,7 @@ func Walk(ctx context.Context, filename string, maxBytes int64, visit func(Item)
 	}
 	defer file.Cleanup()
 	kind, err := file.GetContentType()
-	if err != nil || kind != pst.ContentTypePST {
+	if err != nil || (kind != pst.ContentTypePST && kind != pst.ContentTypeOST) {
 		return errDamaged
 	}
 	root, err := file.GetRootFolder()
@@ -90,7 +96,7 @@ func Walk(ctx context.Context, filename string, maxBytes int64, visit func(Item)
 			break
 		}
 	}
-	name := strings.TrimSuffix(filepath.Base(filename), filepath.Ext(filename))
+	name := strings.TrimSuffix(filepath.Base(f.Name()), filepath.Ext(f.Name()))
 	a := archive{ctx, visit, make(map[pst.Identifier]bool), maxBytes}
 	return a.walk(root, segment("Outlook - "+name, root.Identifier), 0)
 }
@@ -118,7 +124,7 @@ func (a *archive) walk(folder pst.Folder, path string, depth int) error {
 		return nil
 	}
 	if a.seen[folder.Identifier] || depth > 64 || len(path) > 4096 {
-		return a.visit(Item{Path: path, Err: errors.New("PST 文件夹层级异常或路径过长")})
+		return a.visit(Item{Path: path, Err: apperr.New(apperr.CodeInvalidInput, "Outlook 文件夹层级异常或路径过长")})
 	}
 	a.seen[folder.Identifier] = true
 	if err := a.visit(Item{Path: path, Folder: true}); err != nil {
@@ -131,7 +137,7 @@ func (a *archive) walk(folder pst.Folder, path string, depth int) error {
 	}
 	children, err := subfolders(folder)
 	if err != nil {
-		return a.visit(Item{Path: path, Err: errors.New("无法读取 PST 子文件夹")})
+		return a.visit(Item{Path: path, Err: apperr.New(apperr.CodeInvalidInput, "无法读取 Outlook 子文件夹")})
 	}
 	names := map[string]bool{}
 	for _, child := range children {

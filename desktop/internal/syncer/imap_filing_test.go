@@ -21,7 +21,7 @@ func (r fileFirstDelivery) BeforeMessageInsert(_ *sql.Tx, _, _ string, _ *mailpr
 	return PreIngestDecision{}
 }
 
-func (fileFirstDelivery) AfterMessageCommit(*sql.DB, string, string, string, string, *mailproto.ParsedEmail, bool, bool, IngestSource, bool) {
+func (fileFirstDelivery) AfterMessageCommit(*sql.DB, string, string, string, IngestFolders, *mailproto.ParsedEmail, bool, bool, IngestSource, bool) {
 }
 
 func TestCloudFolderFirstDelivery(t *testing.T) {

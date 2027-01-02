@@ -106,7 +106,7 @@ func (rt Runtime) priorMail(ctx context.Context, r *Run, id string) (*Run, error
 	if err != nil {
 		return nil, err
 	}
-	s := config.LoadProfileSettings(rt.Session.ProfileDir)
+	s := rt.runSettings(r)
 	cfg, err := ai.AgentProvider(rt.Session, s)
 	if err != nil {
 		return nil, err

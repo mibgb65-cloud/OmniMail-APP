@@ -79,7 +79,7 @@ export const omni = {
   included: "含问答",
   removeHistory: "移除本次附带的邮件问答",
   scope: "可在侧栏选择手动确认或全自动。",
-  approvalTitle: "如何批准 Omni AI 的操作？",
+  approvalTitle: "当前对话和新对话的执行模式",
   nextApproval: "下一条任务的执行模式",
   manual: "手动确认",
   automatic: "全自动",

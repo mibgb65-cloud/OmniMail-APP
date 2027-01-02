@@ -45,6 +45,10 @@ func runTailMigrations(db *sql.DB) error {
 		{senderGroupsVersion, migrateSenderGroups},
 		{omniUploadsVersion, migrateOmniUploads},
 		{agentTurnAttachmentsVersion, migrateAgentTurnAttachments},
+		{automationExecutionVersion, migrateAutomationExecution},
+		{automationRevisionVersion, migrateAutomationRevision},
+		{approvalVersion, migrateApprovalVersion},
+		{importFoldersVersion, migrateImportFolders},
 	}
 	for _, m := range tailMigrations {
 		if !hasMigrationVersion(db, m.ver) {

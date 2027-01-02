@@ -37,7 +37,7 @@
   max-width: 330px;
   min-width: 0;
   background: var(--bg-surface);
-  border: 1px solid var(--border-control);
+  border: 1px solid var(--border-hairline);
   border-radius: var(--radius-sm);
   padding: 0 5px 0 10px;
   gap: 4px;
@@ -84,7 +84,7 @@
   background: var(--bg-subtle);
 }
 .doc-page-number {
-  border: 1px solid var(--border-control);
+  border: 1px solid var(--border-hairline);
   width: 42px;
   padding: 0;
   margin-right: 4px;

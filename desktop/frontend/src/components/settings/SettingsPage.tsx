@@ -47,7 +47,7 @@ export function SettingsPage({
           aria-label={t("settings.closeSettingsAria")}
           onClick={() => workspace.setOverlay({ type: "none" })}
         >
-          <Icon name="x" size={14} />
+          <Icon name="x" size={15} />
         </Button>
       </DialogHeader>
       <FadeScroll className="modal-body" label={title}>

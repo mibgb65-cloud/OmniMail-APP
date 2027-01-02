@@ -4,13 +4,13 @@ import (
 	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
-	"encoding/json"
 	"fmt"
 	stdmail "net/mail"
 	"strings"
 	"sync/atomic"
 	"time"
 
+	"omnimail/internal/apperr"
 	"omnimail/internal/mailproto"
 	"omnimail/internal/security"
 	"omnimail/internal/storage"
@@ -22,7 +22,7 @@ func prepareImportAttachments(
 	blobs *storage.BlobStore,
 	msgID, bodyHTML string,
 	items []mailproto.ParsedAttachment,
-) ([]preparedAttachment, []string, map[string]string) {
+) ([]preparedAttachment, []string, map[string]string, error) {
 	cidMap := make(map[string]string)
 	referencedCIDs := security.ExtractHTMLReferencedCIDs(bodyHTML)
 	rows := make([]preparedAttachment, 0, len(items))
@@ -35,9 +35,11 @@ func prepareImportAttachments(
 		if sz > 50*1024*1024 {
 			st = "oversized"
 		} else if blobs != nil && len(a.Data) > 0 {
-			if s, n, p, putErr := blobs.PutAttachment(bytes.NewReader(a.Data)); putErr == nil {
-				st, sha, sz, dstPath = "ready", s, n, p
+			s, n, p, err := blobs.PutAttachment(bytes.NewReader(a.Data))
+			if err != nil {
+				return nil, nil, nil, apperr.New(apperr.CodeInternal, "保存本地附件失败")
 			}
+			st, sha, sz, dstPath = "ready", s, n, p
 		}
 		normCID := security.NormalizeContentID(a.ContentID)
 		if normCID != "" {
@@ -56,50 +58,7 @@ func prepareImportAttachments(
 			prev: a.PreviewText, inlineInt: inl, size: sz,
 		})
 	}
-	return rows, attNames, cidMap
-}
-
-func evaluateImportSecurity(parsed *mailproto.ParsedEmail) string {
-	var rtEmails, attExts, attNames []string
-	for _, rt := range parsed.ReplyTo {
-		rtEmails = append(rtEmails, rt.Email)
-	}
-	for _, a := range parsed.Attachments {
-		attExts = append(attExts, a.Ext)
-		attNames = append(attNames, a.Filename)
-	}
-	warn := security.EvaluatePhishing(security.PhishingCheckInput{
-		SenderName:      parsed.Sender.Name,
-		SenderEmail:     parsed.Sender.Email,
-		ReplyToEmails:   rtEmails,
-		RawHeaders:      parsed.RawHeaders,
-		BodyHTML:        parsed.BodyHTML,
-		AttachmentExts:  attExts,
-		AttachmentNames: attNames,
-	})
-	if warn == nil {
-		return ""
-	}
-	b, err := json.Marshal(warn)
-	if err != nil {
-		return ""
-	}
-	return string(b)
-}
-
-func parseImportMeetingJSON(parsed *mailproto.ParsedEmail, accountEmail string) string {
-	if parsed == nil || parsed.RawICS == "" {
-		return ""
-	}
-	inv, err := mailproto.ParseICSInvite(parsed.RawICS, parsed.ICSFilename, accountEmail, parsed.BodyText)
-	if err != nil || inv == nil {
-		return ""
-	}
-	b, err := json.Marshal(inv)
-	if err != nil {
-		return ""
-	}
-	return string(b)
+	return rows, attNames, cidMap, nil
 }
 
 func resolveImportTimestamps(parsed *mailproto.ParsedEmail, fallbackModTime time.Time) (int64, int64) {

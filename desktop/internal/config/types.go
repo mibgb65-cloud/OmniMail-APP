@@ -73,6 +73,7 @@ type AppSettings struct {
 	TranslationTimeoutSec      int    `json:"translationTimeoutSec"`
 	AiAutoSummarizeOnOpen      bool   `json:"aiAutoSummarizeOnOpen"`
 	AiRequireConfirmEachTime   bool   `json:"aiRequireConfirmEachTime"`
+	AutomationRevision         uint64 `json:"automationRevision,omitempty"`
 	OmniRevision               uint64 `json:"omniRevision,omitempty"`
 	OmniMemory                 bool   `json:"omniMemory"`
 	OmniAdvancedPermissions    bool   `json:"omniAdvancedPermissions"`
@@ -102,6 +103,8 @@ type AppSettings struct {
 	AgentDefaultCliEngine         string          `json:"agentDefaultCliEngine"`
 	AgentCredentialMode           string          `json:"agentCredentialMode"`
 	AgentKnowledgeDir             string          `json:"agentKnowledgeDir"`
+	OmniAutoApprove               bool            `json:"omniAutoApprove"`
+	AgentOmniModel                string          `json:"agentOmniModel"`
 	AgentCodexModel               string          `json:"agentCodexModel"`
 	AgentClaudeModel              string          `json:"agentClaudeModel"`
 	AgentAgyModel                 string          `json:"agentAgyModel"`
@@ -175,6 +178,8 @@ type AppSettingsPatch struct {
 	AgentDefaultCliEngine         *string          `json:"agentDefaultCliEngine,omitempty"`
 	AgentCredentialMode           *string          `json:"agentCredentialMode,omitempty"`
 	AgentKnowledgeDir             *string          `json:"agentKnowledgeDir,omitempty"`
+	OmniAutoApprove               *bool            `json:"omniAutoApprove,omitempty"`
+	AgentOmniModel                *string          `json:"agentOmniModel,omitempty"`
 	AgentCodexModel               *string          `json:"agentCodexModel,omitempty"`
 	AgentClaudeModel              *string          `json:"agentClaudeModel,omitempty"`
 	AgentAgyModel                 *string          `json:"agentAgyModel,omitempty"`

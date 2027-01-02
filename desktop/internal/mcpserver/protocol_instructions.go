@@ -21,7 +21,7 @@ func buildServerInstructions(client ClientKeyDTO, visible []mcpToolSchema) strin
 		lines = append(lines, "6. 整理邮件与业务设置：批量整理请使用 update_messages（支持已读/标星/移动/贴标/推迟，上限 50 封）；新建或修改收件规则前建议先传 dryRun=true 预览命中结果；智能归类可先传 previewOnly=true；仅在用户明确要求时修改业务偏好、休假自动回复或收件规则。")
 	}
 	if has["configure_automation"] {
-		lines = append(lines, "仅在用户要求创建或编辑自动化时使用 read_automations 查询语法和关联对象。编辑前先读取 task 的最新配置和版本，仅用 configure_automation 提交用户要求修改的字段。提醒用户到设置中的自动化页面核对并确认。")
+		lines = append(lines, "仅在用户要求创建或编辑自动化时使用 read_automations 查询语法和关联对象。编辑前先读取 task 的最新配置和版本，仅用 configure_automation 提交用户要求修改的字段。提醒用户在对话卡片中核对并确认。")
 	}
 	if !client.internalAgent {
 		lines = append(lines, "7. 外部客户端限制：不支持访问垃圾邮件箱（spam）、回收站（trash）及 Muse Mail；list_calendar_events 单次查询窗口最长 62 天。")

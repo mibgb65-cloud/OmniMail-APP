@@ -65,7 +65,7 @@ func enterpriseAndFallbackPresets() []ProviderPreset {
 			},
 			DefaultImapHost: "imap.263.net", DefaultImapPort: 993, DefaultImapSecurity: "SSL/TLS",
 			DefaultSmtpHost: "smtp.263.net", DefaultSmtpPort: 465, DefaultSmtpSecurity: "SSL/TLS",
-			AutoAppendsSent: false,
+			AutoAppendsSent: true,
 		},
 		{
 			ID: "zoho_exmail", Name: "Zoho Workplace", Subtitle: "Zoho 企业邮箱（中国 / 国际区）",

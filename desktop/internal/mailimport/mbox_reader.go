@@ -7,9 +7,11 @@ import (
 	"errors"
 	"io"
 	"strings"
+
+	"omnimail/internal/apperr"
 )
 
-var errMBOXMessageTooLarge = errors.New("单封邮件超过最大体积限制")
+var errMBOXMessageTooLarge = apperr.New(apperr.CodeInvalidInput, "单封邮件超过最大体积限制")
 
 // StreamMBOX 按 RFC 4155 / mboxo / mboxrd 规则流式切分 .mbox 归档中的每封邮件。
 // onMessage 返回非 nil error 时提前中止读取。
@@ -22,6 +24,7 @@ func StreamMBOX(ctx context.Context, r io.Reader, maxMsgBytes int64, onMessage f
 	inMsg := false
 	oversized := false
 	msgIdx := 0
+	continuation := false
 
 	flush := func() error {
 		if !inMsg {
@@ -48,36 +51,34 @@ func StreamMBOX(ctx context.Context, r io.Reader, maxMsgBytes int64, onMessage f
 		if ctx != nil && ctx.Err() != nil {
 			return ctx.Err()
 		}
-		line, err := br.ReadBytes('\n')
-		if len(line) > 0 {
-			if isMBOXSeparatorLine(line) {
-				if errFlush := flush(); errFlush != nil {
-					return errFlush
-				}
+		// ReadSlice 让超长的单行附件也受单封大小限制，每个分片均响应取消。
+		first := !continuation
+		line, err := br.ReadSlice('\n')
+		continuation = errors.Is(err, bufio.ErrBufferFull)
+		if first && !continuation && isMBOXSeparatorLine(line) {
+			if errFlush := flush(); errFlush != nil {
+				return errFlush
+			}
+			inMsg = true
+		} else {
+			// 允许导出的第一封邮件直接以邮件头开头。
+			if !inMsg && first && bytes.Contains(line, []byte(":")) {
 				inMsg = true
-				continue
 			}
-			if !inMsg {
-				// 某些简化导出的 .mbox 首行可能省略 From 分隔符，若直接遇到邮件头也宽容接管
-				trimmed := bytes.TrimSpace(line)
-				if len(trimmed) > 0 && bytes.Contains(trimmed, []byte(":")) {
-					inMsg = true
-				} else {
-					if errors.Is(err, io.EOF) {
-						break
-					}
-					continue
+			if inMsg && !oversized {
+				if first {
+					line = unescapeMBOXFromLine(line)
 				}
-			}
-			if !oversized {
-				unescaped := unescapeMBOXFromLine(line)
-				if int64(buf.Len()+len(unescaped)) > maxMsgBytes {
+				if int64(buf.Len()+len(line)) > maxMsgBytes {
 					oversized = true
 					buf.Reset()
 				} else {
-					buf.Write(unescaped)
+					buf.Write(line)
 				}
 			}
+		}
+		if continuation {
+			continue
 		}
 		if errors.Is(err, io.EOF) {
 			break

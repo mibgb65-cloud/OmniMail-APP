@@ -7,6 +7,9 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+
+	"omnimail/internal/mailfolders/importpath"
+	"omnimail/internal/mailimport/clients"
 )
 
 // ScanPaths 递归扫描选中的文件或目录，收集所有 .eml、.mbox 和 .pst 邮件源并输出汇总统计。
@@ -61,6 +64,8 @@ func walkDirRoot(
 	files *[]DiscoveredFile,
 	summary *ScanSummary,
 ) {
+	start := len(*files)
+	parents := map[string]string{}
 	_ = filepath.WalkDir(root, func(p string, d fs.DirEntry, walkErr error) error {
 		if ctx != nil && ctx.Err() != nil {
 			return ctx.Err()
@@ -72,6 +77,10 @@ func walkDirRoot(
 		if d.IsDir() {
 			if p != root && (strings.HasPrefix(name, ".") || name == "__MACOSX") {
 				return filepath.SkipDir
+			}
+			if ext := filepath.Ext(name); filepath.Dir(p) == root && strings.EqualFold(ext, ".sbd") {
+				parent := strings.TrimSuffix(name, ext)
+				parents[strings.ToLower(parent)] = parent
 			}
 			return nil
 		}
@@ -89,6 +98,20 @@ func walkDirRoot(
 		}
 		return nil
 	})
+	// 同一层的邮件箱和同名 .sbd 目录分别保存父文件夹内的邮件与子文件夹。
+	if len(parents) == 0 {
+		return
+	}
+	for i := start; i < len(*files); i++ {
+		file := &(*files)[i]
+		if file.Kind == SourceMBOX && file.SubdirName == "" {
+			name := strings.TrimSuffix(filepath.Base(file.Path), filepath.Ext(file.Path))
+			if parent := parents[strings.ToLower(name)]; parent != "" {
+				file.SubdirName = parent
+				seenSubdirs[parent] = struct{}{}
+			}
+		}
+	}
 }
 
 func addSingleFile(
@@ -99,7 +122,7 @@ func addSingleFile(
 	files *[]DiscoveredFile,
 	summary *ScanSummary,
 ) bool {
-	kind, ok := classifySourceFile(path)
+	kind, ok := clients.ByExtension(path)
 	if !ok || !info.Mode().IsRegular() {
 		summary.UnsupportedSkip++
 		return false
@@ -132,35 +155,38 @@ func addSingleFile(
 	return true
 }
 
-func classifySourceFile(path string) (SourceKind, bool) {
-	switch strings.ToLower(filepath.Ext(path)) {
-	case ".pst":
-		return SourcePST, true
-	case ".eml":
-		return SourceEML, true
-	case ".mbox", ".mbx":
-		return SourceMBOX, true
-	default:
-		return "", false
-	}
-}
-
+// 选择整个目录时，只保留能识别的邮件根目录。备份目录名不作为额外的父级。
 func resolveRelativeSubdir(root, filePath string) string {
 	rel, err := filepath.Rel(root, filepath.Dir(filePath))
-	if err != nil || rel == "." || rel == "" {
+	if err != nil || !filepath.IsLocal(rel) {
 		return ""
 	}
-	parts := strings.Split(filepath.ToSlash(rel), "/")
-	clean := make([]string, 0, len(parts))
-	for _, seg := range parts {
-		s := strings.TrimSpace(seg)
-		if s == "" || s == "." || s == ".." {
-			continue
+	var parts []string
+	base := filepath.Base(root)
+	if importpath.Role(base) != "" || strings.EqualFold(filepath.Ext(base), ".sbd") {
+		parts = append(parts, base)
+	}
+	if rel != "." {
+		parts = append(parts, strings.Split(filepath.ToSlash(rel), "/")...)
+	}
+	if len(parts) == 0 {
+		return ""
+	}
+	// Thunderbird 用同名的 .sbd 目录保存下级邮件箱。其内部的 Sent 等仍是子目录。
+	nested := strings.EqualFold(filepath.Ext(parts[len(parts)-1]), ".sbd")
+	for i, part := range parts {
+		if ext := filepath.Ext(part); strings.EqualFold(ext, ".sbd") || strings.EqualFold(ext, ".mbox") {
+			part = strings.TrimSuffix(part, ext)
 		}
-		clean = append(clean, s)
+		parts[i] = strings.TrimSpace(part)
 	}
-	if len(clean) == 0 {
-		return ""
+	if kind, _ := clients.ByExtension(filePath); kind == SourceMBOX {
+		name := strings.TrimSuffix(filepath.Base(filePath), filepath.Ext(filePath))
+		parent := parts[len(parts)-1]
+		role := importpath.Role(name)
+		if nested || importpath.POPContainer(parent) || (role != "" && role != importpath.Role(parent)) {
+			parts = append(parts, name)
+		}
 	}
-	return strings.Join(clean, "/")
+	return strings.Join(parts, "/")
 }

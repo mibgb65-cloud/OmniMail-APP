@@ -44,3 +44,19 @@ func (s *MailService) manageFolder(account, id, name string, remove bool) error 
 	}
 	return err
 }
+
+func (s *MailService) CreateLocalMailFolder(accountID, parentID, name string) (mailfolders.Folder, error) {
+	sess, err := s.mgr.ActiveSession()
+	if err != nil {
+		return mailfolders.Folder{}, err
+	}
+	return mailfolders.CreateLocal(sess.DB, accountID, parentID, name)
+}
+
+func (s *MailService) ManageLocalMailFolder(accountID, folderID, name string, remove bool) error {
+	sess, err := s.mgr.ActiveSession()
+	if err != nil {
+		return err
+	}
+	return mailfolders.ManageLocal(sess.DB, accountID, folderID, name, remove)
+}

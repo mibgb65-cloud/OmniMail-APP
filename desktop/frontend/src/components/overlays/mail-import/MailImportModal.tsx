@@ -1,155 +1,75 @@
-import { useState } from "react";
+import { useLayoutEffect, useState } from "react";
 import { useI18n } from "../../../i18n";
-import {
-  accountApi,
-  mailImportApi,
-  parseBackendError,
-} from "../../../services/backendClient";
 import { useApp } from "../../../state/AppContext";
-import {
-  isMailImportActive,
-  type MailImportScanSummary,
-} from "../../../types/mailImport";
+import { isCloudId } from "../../../state/cloudFolders";
 import { ModalShell } from "../../common/ModalShell";
+import { Icon } from "../../common/Icon";
+import { Button } from "../../ui/button";
+import { ClientSources } from "./clients/ClientSources";
+import { useClientImport } from "./clients/useClientImport";
 import { MailImportFooter } from "./MailImportFooter";
 import { MailImportProgressSection } from "./MailImportProgressSection";
-import { MailImportSourceSection } from "./MailImportSourceSection";
-import { MailImportTargetSection } from "./MailImportTargetSection";
+import { SyncImports } from "./sync/SyncImports";
+import { useFileImport } from "./useFileImport";
 
-export function MailImportModal({
-  initialAccountId,
-}: {
-  initialAccountId?: string;
-}) {
-  const { workspace, mailImportStore, toastStore } = useApp();
+export function MailImportModal(props: { initialAccountId?: string }) {
+  const { workspace } = useApp();
+  return <ImportDialog key={workspace.activeProfileId} {...props} />;
+}
+
+function ImportDialog({ initialAccountId }: { initialAccountId?: string }) {
+  const { workspace, mailImportStore } = useApp();
   const { t } = useI18n();
-  const [summary, setSummary] = useState<MailImportScanSummary | null>(null);
-  const [scanning, setScanning] = useState(false);
-  const [creatingArchive, setCreatingArchive] = useState(false);
-  const [accountId, setAccountId] = useState(
-    () => initialAccountId || workspace.accounts[0]?.id || "",
-  );
-  const [upload, setUpload] = useState(false);
-  const destination = workspace.accounts.find((a) => a.id === accountId);
-  const uploadPst = Boolean(
-    upload && summary?.pstCount && destination?.protocol === "imap",
-  );
-  const [folder, setFolder] = useState("archive");
-  const [markAsRead, setMarkAsRead] = useState(true);
-  const [skipDuplicates, setSkipDuplicates] = useState(true);
-  const [mapSubdirsToLabels, setMapSubdirsToLabels] = useState(true);
-  const [tagLabelName, setTagLabelName] = useState("");
-  const { job } = mailImportStore;
-  const active = isMailImportActive(job.status);
+  const [fromClient, setFromClient] = useState(true);
+  const { job, isActive, watchReport } = mailImportStore;
+  useLayoutEffect(() => watchReport?.(), [watchReport]);
   const showProgress = job.status !== "idle";
-  const closeModal = () => workspace.setOverlay({ type: "none" });
-  const pickSource = async (mode: "files" | "directory") => {
-    setScanning(true);
-    try {
-      const res =
-        mode === "directory"
-          ? await mailImportApi.pickDirectory()
-          : await mailImportApi.pickFiles();
-      if (res.rootPaths.length > 0) {
-        setSummary(res);
-        setUpload(false);
-        setMarkAsRead(!res.pstCount);
-      }
-    } catch (err) {
-      toastStore.pushToast({
-        tone: "danger",
-        title: parseBackendError(err).message,
-      });
-    } finally {
-      setScanning(false);
-    }
-  };
-  const handleCreateLocalArchive = async (name: string, email: string) => {
-    setCreatingArchive(true);
-    try {
-      const created = await accountApi.createLocalArchiveAccount({
-        name: name.trim(),
-        email: email.trim(),
-      });
-      await workspace.refreshAccountsOnly();
-      setUpload(false);
-      setAccountId(created.id);
-      toastStore.pushToast({
-        tone: "success",
-        title: t("mailImport.localArchiveCreatedToast", { name: created.name }),
-      });
-      return true;
-    } catch (err) {
-      toastStore.pushToast({
-        tone: "danger",
-        title: parseBackendError(err).message,
-      });
-      return false;
-    } finally {
-      setCreatingArchive(false);
-    }
-  };
-  const handleStart = async () => {
-    if (!summary || !canStart) return;
-    await mailImportStore.startImport({
-      accountId,
-      targetFolder: folder,
-      paths: summary.rootPaths,
-      markAsRead,
-      uploadPst,
-      skipDuplicates: uploadPst || skipDuplicates,
-      mapSubdirsToLabels,
-      tagLabelName: tagLabelName.trim(),
-    });
-  };
-  const handleExportFailures = async () => {
-    try {
-      const saved = await mailImportApi.exportFailures();
-      if (saved) {
-        toastStore.pushToast({
-          tone: "success",
-          title: t("mailImport.exportFailuresSuccess"),
-          detail: saved,
-        });
-      }
-    } catch (err) {
-      toastStore.pushToast({
-        tone: "danger",
-        title: parseBackendError(err).message,
-      });
-    }
-  };
-  const canStart = Boolean(
-    !scanning &&
-    summary &&
-    summary.totalFiles > 0 &&
-    destination &&
-    !creatingArchive,
-  );
-
+  const folderSync = job.syncOnly && isCloudId(job.targetFolder ?? "");
+  const plan = useClientImport(fromClient && !showProgress, initialAccountId);
+  const file = useFileImport(initialAccountId);
+  const targetCount = new Set(
+    plan.selected.map((row) => row.accountId).filter(Boolean),
+  ).size;
+  const close = () => workspace.setOverlay({ type: "none" });
+  const current = fromClient ? plan : file;
   return (
     <ModalShell
-      cardClassName="modal-flat-sections"
-      heading={t("mailImport.modalHeading")}
-      subtitle={t("mailImport.modalSubtitle")}
-      maxWidth={620}
-      onClose={closeModal}
+      cardClassName="modal-flat-sections client-modal"
+      heading={t(
+        !showProgress
+          ? "mailImport.modalHeading"
+          : job.syncOnly
+            ? isActive
+              ? "mailImport.syncProgress"
+              : "mailImport.syncResult"
+            : isActive
+              ? "mailImport.progressTitle"
+              : "mailImport.resultTitle",
+      )}
+      maxWidth={folderSync ? 510 : 700}
+      onClose={close}
       footer={
         <MailImportFooter
-          uploadPst={uploadPst}
+          uploadPst={!fromClient && file.uploadPst}
+          destinations={fromClient ? targetCount : undefined}
           showProgress={showProgress}
-          active={active}
-          canStart={canStart}
-          onStart={() => void handleStart()}
-          onBackground={closeModal}
+          active={isActive}
+          syncOnly={job.syncOnly}
+          canStart={current.canStart}
+          onStart={() => void current.start()}
+          onBackground={close}
           onStop={() => void mailImportStore.cancelImport()}
-          onNewImport={() => {
-            setSummary(null);
-            void mailImportStore.resetJob();
-          }}
+          onNewImport={
+            folderSync
+              ? undefined
+              : () => {
+                  file.clear();
+                  void mailImportStore.resetJob();
+                }
+          }
           onDone={() => {
             void mailImportStore.resetJob();
-            closeModal();
+            close();
           }}
         />
       }
@@ -157,40 +77,48 @@ export function MailImportModal({
       {showProgress ? (
         <MailImportProgressSection
           job={job}
-          onExportFailures={() => void handleExportFailures()}
+          onExportFailures={() => void plan.exportFailures()}
         />
       ) : (
         <>
-          <MailImportSourceSection
-            summary={summary}
-            scanning={scanning}
-            onPickFiles={() => void pickSource("files")}
-            onPickDirectory={() => void pickSource("directory")}
-            onClear={() => setSummary(null)}
-          />
-          <MailImportTargetSection
-            accounts={workspace.accounts}
-            accountId={accountId}
-            folder={folder}
-            markAsRead={markAsRead}
-            skipDuplicates={skipDuplicates}
-            mapSubdirsToLabels={mapSubdirsToLabels}
-            tagLabelName={tagLabelName}
-            creatingArchive={creatingArchive}
-            onAccountChange={(id) => {
-              setUpload(false);
-              setAccountId(id);
-            }}
-            summary={summary}
-            uploadPst={uploadPst}
-            onUpload={setUpload}
-            onFolderChange={setFolder}
-            onMarkAsReadChange={setMarkAsRead}
-            onSkipDuplicatesChange={setSkipDuplicates}
-            onMapSubdirsChange={setMapSubdirsToLabels}
-            onTagLabelChange={setTagLabelName}
-            onCreateLocalArchive={handleCreateLocalArchive}
-          />
+          <div
+            className="segmented client-tabs"
+            role="group"
+            aria-label={t("mailImport.sourceSectionTitle")}
+          >
+            <Button
+              variant="plain"
+              aria-pressed={fromClient}
+              disabled={file.busy}
+              onClick={() => setFromClient(true)}
+            >
+              <Icon name="mail" size={15} />
+              {t("mailImport.clientsTab")}
+            </Button>
+            <Button
+              variant="plain"
+              aria-pressed={!fromClient}
+              disabled={plan.starting || plan.creatingArchive}
+              onClick={() => setFromClient(false)}
+            >
+              <Icon name="file" size={15} />
+              {t("mailImport.filesTab")}
+            </Button>
+          </div>
+          {fromClient ? (
+            <>
+              <p className="client-description">{t("mailImport.intro")}</p>
+              <ClientSources plan={plan} />
+              <SyncImports initialAccountId={initialAccountId} />
+            </>
+          ) : (
+            <>
+              <p className="client-description">
+                {t("mailImport.modalSubtitle")}
+              </p>
+              {file.body}
+            </>
+          )}
         </>
       )}
     </ModalShell>

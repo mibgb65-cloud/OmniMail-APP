@@ -69,6 +69,9 @@ func insert(db *sql.DB, session agentharness.AgentSessionDTO, submission string,
 	}
 	var user, assistant agentharness.AgentTurnDTO
 	if r.Background {
+		if _, err = tx.Exec(`UPDATE automation_activity SET provider=?,model=?,effort=? WHERE run_id=(SELECT id FROM agent_automation_runs WHERE turn_id=?)`, r.RunProvider, r.RunModel, r.Progress.Effort, r.ID); err != nil {
+			return nil, err
+		}
 		user.ID, assistant.ID = r.UserID, r.ID
 		var active bool
 		err = tx.QueryRow(`SELECT EXISTS(SELECT 1 FROM agent_automation_runs WHERE session_id=? AND turn_id=? AND status='running')`, session.ID, r.ID).Scan(&active)
@@ -122,7 +125,7 @@ func (rt Runtime) save(r *Run, status, text string) error {
 	checkpoint := r.checkpoint()
 	memory := ""
 	if status == "completed" || status == "failed" || status == "cancelled" {
-		checkpoint = State{Background: r.Background, FingerprintScope: r.Scope, MemoryScope: r.MemoryScope, Progress: r.Progress, Fingerprint: r.Fingerprint, Sources: r.Sources, Extra: r.Extra, Calendars: r.Calendars, Materials: r.Materials, History: r.History, Private: r.Private, Sensitive: r.Sensitive, Excluded: r.Excluded}
+		checkpoint = State{ChatModel: r.ChatModel, Binding: r.Binding, Access: r.Access, Trial: r.Trial, Background: r.Background, FingerprintScope: r.Scope, MemoryScope: r.MemoryScope, Progress: r.Progress, Fingerprint: r.Fingerprint, Sources: r.Sources, Extra: r.Extra, Calendars: r.Calendars, Materials: r.Materials, History: r.History, Private: r.Private, Sensitive: r.Sensitive, Excluded: r.Excluded}
 		if status == "completed" {
 			if r.Remember {
 				checkpoint.OpenedRef = r.OpenedRef

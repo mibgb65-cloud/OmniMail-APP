@@ -7,11 +7,7 @@ import {
 import { emptyKnowledgeScan } from "../services/agentMockData";
 import { useAgentProbe } from "./useAgentProbe";
 import { useAgentLoginState } from "./useAgentLoginState";
-import type {
-  AgentWorkspaceSnapshot,
-  AgentEngineId,
-  LocalCliEngineId,
-} from "../types/agent";
+import type { AgentWorkspaceSnapshot, AgentEngineId } from "../types/agent";
 import type {
   AgentCredentialMode,
   AppSettings,
@@ -134,8 +130,9 @@ export function useAgentConfigActions(deps: AgentStoreDeps) {
   }, [persistPatch, setKbScan]);
 
   const setEngineModel = useCallback(
-    (engine: LocalCliEngineId, model: string) => {
+    (engine: AgentEngineId, model: string) => {
       const cleaned = model.trim();
+      if (engine === "omni") return persistPatch({ agentOmniModel: cleaned });
       const key =
         engine === "codex"
           ? "agentCodexModel"
@@ -154,8 +151,12 @@ export function useAgentConfigActions(deps: AgentStoreDeps) {
     loggingInEngine: login.loggingInEngine,
     loginAuthUrl: login.loginAuthUrl,
     setDefaultCliEngine,
+    activateSessionEngine: (agentActiveEngine: AgentEngineId) =>
+      persistPatch({ agentActiveEngine }),
     setCredentialMode,
     setOmniAdvancedPermissions,
+    saveAutoApprove: (omniAutoApprove: boolean) =>
+      persistPatch({ omniAutoApprove }),
     setCodebuddyAuthConfig,
     setEngineModel,
     pickKnowledgeDir,

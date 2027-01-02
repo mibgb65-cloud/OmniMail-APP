@@ -65,12 +65,16 @@ func TestPSTLocalThenRetry(t *testing.T) {
 	deps := RunDeps{DB: db, Blobs: storage.NewBlobStore(dir), BatchSize: 3}
 	s := RunImport(t.Context(), "local", req, deps)
 	t.Logf("folders=%d saved=%d skipped=%d failures=%d", s.PSTFolders, s.ImportedCount, s.SkippedDuplicate, s.FailedCount)
-	if s.Status != StatusCompleted || s.ImportedCount+s.SkippedDuplicate != 17 || s.FailedCount != 0 || s.PSTFolders != 19 {
+	if s.Status != StatusCompleted || s.ImportedCount+s.SkippedDuplicate != 17 || s.FailedCount != 0 || s.PSTFolders != 5 {
 		t.Fatal(s.ErrorMessage)
 	}
 	folders, err := mailfolders.List(db)
-	if err != nil || len(folders) != 19 || !folders[0].LocalOnly {
-		t.Fatal("本地目录不可见", err, len(folders))
+	if err != nil || len(folders) != 0 {
+		t.Fatal("系统目录重复显示", err, len(folders))
+	}
+	var sent, drafts int
+	if err := db.QueryRow(`SELECT SUM(folder='sent'),SUM(folder='drafts') FROM messages`).Scan(&sent, &drafts); err != nil || sent != 11 || drafts != 6 {
+		t.Fatal("未归入系统文件夹", sent, drafts, err)
 	}
 	req.UploadPST = true
 	called := false

@@ -1,11 +1,12 @@
 package outlook
 
 import (
+	"context"
 	"errors"
 	"strings"
 	"time"
 
-	pst "github.com/mooijtech/go-pst/v6/pkg"
+	pst "github.com/msilvoso/go-pst/v6/pkg"
 )
 
 // 属性表按行读取，避免损坏的一封邮件终止整箱迭代。ANSI 文件的目录名为 String8。
@@ -117,7 +118,13 @@ func (a *archive) decode(table *pst.TableContext, i int, item *Item) (err error)
 	if err != nil {
 		return errDamaged
 	}
-	props := fields{msg: msg, left: a.maxBytes}
+	remaining := 4096
+	props := fields{msg: msg, left: a.maxBytes, attachmentsLeft: &remaining}
+	return props.decodeMessage(a.ctx, item)
+}
+
+func (props *fields) decodeMessage(ctx context.Context, item *Item) error {
+	maxBytes := props.left
 	props.codepage = int(props.number(0x3ffd))
 	class := strings.ToLower(props.text(0x001a))
 	if class != "" && !strings.HasPrefix(class, "ipm.note") && !strings.HasPrefix(class, "report.ipm.note.") {
@@ -133,7 +140,7 @@ func (a *archive) decode(table *pst.TableContext, i int, item *Item) (err error)
 	if item.Received.IsZero() {
 		item.Received = props.date(0x3007)
 	}
-	return props.build(a.ctx, item, flags&0x10 != 0, a.maxBytes)
+	return props.build(ctx, item, flags&0x10 != 0, maxBytes)
 }
 
 func (p *fields) date(id uint16) time.Time {

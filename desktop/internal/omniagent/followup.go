@@ -30,8 +30,9 @@ func (r *Run) followupReadOnly() bool {
 
 func (rt Runtime) previousTask(ctx context.Context, in *Request, r *Run, s config.AppSettings) error {
 	var id, old, status string
-	err := rt.Session.DB.QueryRowContext(ctx, `SELECT id,target,status FROM omni_runs
- WHERE session_id=? ORDER BY rowid DESC LIMIT 1`, in.Session.ID).Scan(&id, &old, &status)
+	var background bool
+	err := rt.Session.DB.QueryRowContext(ctx, `SELECT id,target,status,coalesce(json_extract(checkpoint,'$.Background'),0) FROM omni_runs
+ WHERE session_id=? ORDER BY rowid DESC LIMIT 1`, in.Session.ID).Scan(&id, &old, &status, &background)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil
 	}
@@ -41,7 +42,7 @@ func (rt Runtime) previousTask(ctx context.Context, in *Request, r *Run, s confi
 	if old != "" && old != r.Target {
 		return errors.New("模型或服务已切换，请新建会话")
 	}
-	if !s.OmniMemory || in.Skill != "" || in.Automatic != nil || rt.Workspace == nil {
+	if background || !s.OmniMemory || in.Skill != "" || in.Automatic != nil || rt.Workspace == nil {
 		return nil
 	}
 	if !isContinue(in.Prompt) {

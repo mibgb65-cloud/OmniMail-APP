@@ -6,7 +6,7 @@ import (
 )
 
 // 智能体成功后再进入本地操作队列。此时不能修改规则或向下游报告已完成。
-const successStatus = `CASE WHEN EXISTS(SELECT 1 FROM automation_specs s WHERE s.task_id=agent_automation_runs.task_id AND json_array_length(s.spec,'$.actions')>1) THEN 'applying' ELSE 'completed' END`
+const successStatus = `CASE WHEN EXISTS(SELECT 1 FROM automation_activity WHERE run_id=agent_automation_runs.id AND trial=1) THEN 'completed' WHEN EXISTS(SELECT 1 FROM automation_specs s WHERE s.task_id=agent_automation_runs.task_id AND json_array_length(s.spec,'$.actions')>1) THEN 'applying' ELSE 'completed' END`
 const agentStatus = `CASE WHEN ?1='completed' THEN ` + successStatus + ` ELSE ?1 END`
 
 func AgentState(tx *sql.Tx, turn, status string, excluded bool) error {

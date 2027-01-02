@@ -37,6 +37,12 @@
 .agent-copilot-pane .ai-markdown :is(p, ul, ol):not(:last-child) {
   margin-bottom: 0.82em;
 }
+.agent-copilot-pane .ai-markdown :is(th, td) {
+  min-width: 7em;
+  max-width: 24em;
+  overflow-wrap: break-word;
+  word-break: normal;
+}
 .agent-copilot-pane .ai-markdown li + li {
   margin-top: 0.35em;
 }

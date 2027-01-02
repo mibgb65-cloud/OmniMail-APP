@@ -1,3 +1,5 @@
+import { useState } from "react";
+import { TaskHistory } from "./automation/TaskHistory";
 import { NativeHistory } from "./codex/NativeHistory";
 import type { SessionOperation } from "../../state/useSessionActions";
 import type { AgentSession } from "../../types/agent";
@@ -12,6 +14,7 @@ export type HistoryView = {
 };
 export type SessionActionState = { id: string; anchor: HTMLButtonElement };
 export interface SessionHistoryContentProps {
+  close: () => void;
   current?: AgentSession;
   selected?: AgentSession;
   view: HistoryView | null;
@@ -38,6 +41,7 @@ export interface SessionHistoryContentProps {
 }
 
 export function SessionHistoryPopoverContent({
+  close,
   current,
   selected,
   view,
@@ -58,8 +62,10 @@ export function SessionHistoryPopoverContent({
   onToggleAction,
   onOpenHistory,
 }: SessionHistoryContentProps) {
+  const [tasks, setTasks] = useState(false);
   const visible = sessions.filter(
     (item) =>
+      (!item.automationId || archived) &&
       Boolean(item.archived) === archived &&
       item.title.toLowerCase().includes(query.trim().toLowerCase()),
   );
@@ -82,21 +88,34 @@ export function SessionHistoryPopoverContent({
     <>
       <SessionHistoryPanel
         archived={archived}
+        tasks={tasks}
+        onSelectTasks={(showTasks) => {
+          setTasks(showTasks);
+          onQueryChange("");
+          onDismissAction();
+        }}
         hasArchive={sessions.some((item) => item.archived)}
         query={query}
         setQuery={onQueryChange}
-        onToggleArchive={onToggleArchived}
+        onToggleArchive={() => {
+          setTasks(false);
+          onToggleArchived();
+        }}
       >
-        <SessionHistoryRows
-          sessions={visible}
-          activeSessionId={activeSessionId}
-          locked={locked}
-          onChoose={onChoose}
-          onRestore={onRestore}
-          onToggleActions={onToggleAction}
-          selectedActionId={action?.id ?? ""}
-          showActions={!!manageSession}
-        />
+        {tasks ? (
+          <TaskHistory query={query} locked={locked} close={close} />
+        ) : (
+          <SessionHistoryRows
+            sessions={visible}
+            activeSessionId={activeSessionId}
+            locked={locked}
+            onChoose={onChoose}
+            onRestore={onRestore}
+            onToggleActions={onToggleAction}
+            selectedActionId={action?.id ?? ""}
+            showActions={!!manageSession}
+          />
+        )}
       </SessionHistoryPanel>
       {action && selected && manageSession && (
         <SessionActions

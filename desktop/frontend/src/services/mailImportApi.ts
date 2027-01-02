@@ -1,97 +1,71 @@
 import * as MailService from "../../bindings/omnimail/services/mailservice";
+import type { ImportSyncTarget } from "../../bindings/omnimail/internal/syncer/models";
 import { isWailsDesktop } from "../state/storageHelpers";
 import {
   IDLE_MAIL_IMPORT_STATE,
   type MailImportJobState,
   type MailImportRequest,
   type MailImportScanSummary,
-  type MailImportStatus,
 } from "../types/mailImport";
 
-function normalizeStatus(raw: string): MailImportStatus {
-  switch (raw) {
-    case "scanning":
-    case "running":
-    case "completed":
-    case "cancelled":
-    case "failed":
-      return raw;
-    default:
-      return "idle";
-  }
-}
-
-function mapSnapshot(raw: unknown): MailImportJobState {
-  if (!raw || typeof raw !== "object") return IDLE_MAIL_IMPORT_STATE;
-  const r = raw as Record<string, unknown>;
-  return {
-    jobId: String(r.jobId ?? ""),
-    status: normalizeStatus(String(r.status ?? "idle")),
-    accountId: String(r.accountId ?? ""),
-    targetFolder: String(r.targetFolder ?? "archive"),
-    totalFiles: Number(r.totalFiles ?? 0),
-    processedFiles: Number(r.processedFiles ?? 0),
-    discoveredMails: Number(r.discoveredMails ?? 0),
-    importedCount: Number(r.importedCount ?? 0),
-    skippedDuplicate: Number(r.skippedDuplicate ?? 0),
-    failedCount: Number(r.failedCount ?? 0),
-    uploading: r.uploading === true,
-    uploadRequested: r.uploadRequested === true,
-    pstFolders: Number(r.pstFolders ?? 0),
-    skippedNonMail: Number(r.skippedNonMail ?? 0),
-    uploadTotal: Number(r.uploadTotal ?? 0),
-    uploadedCount: Number(r.uploadedCount ?? 0),
-    alreadyRemote: Number(r.alreadyRemote ?? 0),
-    uploadFailed: Number(r.uploadFailed ?? 0),
-    cloudFolders: Number(r.cloudFolders ?? 0),
-    totalBytes: Number(r.totalBytes ?? 0),
-    processedBytes: Number(r.processedBytes ?? 0),
-    currentSource: r.currentSource ? String(r.currentSource) : undefined,
-    startedAtMs: Number(r.startedAtMs ?? 0),
-    finishedAtMs: r.finishedAtMs ? Number(r.finishedAtMs) : undefined,
-    errorMessage: r.errorMessage ? String(r.errorMessage) : undefined,
-    failures: Array.isArray(r.failures)
-      ? r.failures.map((item) => {
-          const f = item as Record<string, unknown>;
-          return {
-            source: String(f.source ?? ""),
-            reason: String(f.reason ?? ""),
-          };
-        })
-      : undefined,
-  };
-}
-
-function mapScanSummary(raw: unknown): MailImportScanSummary {
-  if (!raw || typeof raw !== "object") {
-    return {
-      rootPaths: [],
-      emlCount: 0,
-      mboxCount: 0,
-      pstCount: 0,
-      totalFiles: 0,
-      totalBytes: 0,
-      subdirCount: 0,
-      unsupportedSkip: 0,
-    };
-  }
-  const r = raw as Record<string, unknown>;
-  return {
-    rootPaths: Array.isArray(r.rootPaths) ? r.rootPaths.map(String) : [],
-    emlCount: Number(r.emlCount ?? 0),
-    mboxCount: Number(r.mboxCount ?? 0),
-    pstCount: Number(r.pstCount ?? 0),
-    totalFiles: Number(r.totalFiles ?? 0),
-    totalBytes: Number(r.totalBytes ?? 0),
-    subdirCount: Number(r.subdirCount ?? 0),
-    sampleSubdirs: Array.isArray(r.sampleSubdirs)
-      ? r.sampleSubdirs.map(String)
-      : undefined,
-    unsupportedSkip: Number(r.unsupportedSkip ?? 0),
-  };
-}
+import { mapSnapshot, mapScanSummary } from "./mailImportMapping";
+import type {
+  ClientImportRequest,
+  DiscoveryMode,
+  MailClientPreview,
+} from "../types/clientImport";
 
 export const mailImportApi = {
+  async pendingAccounts(jobId: string) {
+    if (!isWailsDesktop()) return [];
+    return (await MailService.PendingMailImportAccounts(jobId)) ?? [];
+  },
+  async previewSync(
+    accountId: string,
+    jobId: string,
+    signal: AbortSignal,
+    folderId?: string,
+  ) {
+    const request = folderId
+      ? MailService.PreviewMailFolderSync(accountId, folderId)
+      : MailService.PreviewMailImportSync(accountId, jobId);
+    const cancel = () => void request.cancel();
+    signal.addEventListener("abort", cancel, { once: true });
+    try {
+      return await request;
+    } finally {
+      signal.removeEventListener("abort", cancel);
+    }
+  },
+  async syncImported(previewId: string, choice: boolean | ImportSyncTarget) {
+    return mapSnapshot(
+      typeof choice === "boolean"
+        ? await MailService.StartMailImportSync(previewId, choice)
+        : await MailService.StartMailImportSyncTo(previewId, choice),
+    );
+  },
+  async discoverClients(
+    mode: DiscoveryMode,
+    previous: string,
+    signal: AbortSignal,
+  ): Promise<MailClientPreview | null> {
+    if (!isWailsDesktop()) return { id: "", sources: [], notices: ["desktop"] };
+    const request = MailService.DiscoverMailClients(mode, previous);
+    const stop = () => void request.cancel();
+    signal.addEventListener("abort", stop, { once: true });
+    try {
+      const preview = await request;
+      if (!preview.id) return null;
+      return {
+        id: preview.id,
+        sources: preview.sources ?? [],
+        notices: preview.notices ?? [],
+      };
+    } finally {
+      signal.removeEventListener("abort", stop);
+    }
+  },
+
   async pickFiles(): Promise<MailImportScanSummary> {
     if (!isWailsDesktop()) {
       return {
@@ -130,7 +104,11 @@ export const mailImportApi = {
     return mapScanSummary(await MailService.ScanMailImportSources(paths));
   },
 
-  async startImport(req: MailImportRequest): Promise<MailImportJobState> {
+  async startImport(
+    req: MailImportRequest | ClientImportRequest,
+  ): Promise<MailImportJobState> {
+    if ("previewId" in req)
+      return mapSnapshot(await MailService.StartClientMailImport(req));
     if (!isWailsDesktop()) {
       return {
         ...IDLE_MAIL_IMPORT_STATE,

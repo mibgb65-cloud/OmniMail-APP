@@ -47,6 +47,9 @@ func TestOmniHistoryPages(t *testing.T) {
 	req.SessionID = s.ID
 	req.SubmissionID = "same-request"
 	out := f.send(req)
+	if out.Session.Title != "0" {
+		t.Fatal("预建会话应以第一条用户消息命名")
+	}
 	first := nextReply(t, events)
 	page, err := f.svc.GetOmniHistory(s.ID, "")
 	if err != nil || len(page) != 40 || !page[0].HasEarlier || page[0].Role != "user" {

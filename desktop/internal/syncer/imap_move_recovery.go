@@ -155,7 +155,8 @@ func recoverSyncedCopy(tx *sql.Tx, account string, op queuedOp, removed *[]strin
 func pendingIMAPMessage(db *sql.DB, in IngestInput, rfc string) (string, error) {
 	rows, err := db.Query(`SELECT id,raw_blob_sha256,remote_mailbox_id FROM messages
  WHERE account_id=? AND rfc_message_id=? AND remote_uid=0 AND (remote_mailbox_id=?
- OR (folder='sent' AND ?='sent' AND remote_mailbox_id='' AND rfc_message_id<>''))`,
+ OR (folder='sent' AND ?='sent' AND remote_mailbox_id='' AND rfc_message_id<>''
+ AND NOT EXISTS(SELECT 1 FROM pst_messages WHERE message_id=messages.id)))`,
 		in.AccountID, rfc, in.RemoteMailboxID, in.Folder)
 	if err != nil {
 		return "", err

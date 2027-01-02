@@ -1,7 +1,9 @@
 package mcpserver
 
 import (
+	"database/sql"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -67,24 +69,25 @@ func (m *Manager) ApproveSendRequest(sess *profilemgr.Session, approvalID string
 	if mode == accounts.SendReceiveOnly {
 		return SendApprovalDTO{}, accounts.ReceiveOnlyError()
 	}
-	now := time.Now().UnixMilli()
-	res, err := sess.DB.Exec(`UPDATE mcp_send_approvals SET state=?, resolved_at=? WHERE id=? AND state=? AND expires_at>?`,
-		ApprovalApproved, now, apr.ID, ApprovalPending, now)
+	var version string
+	err = sess.DB.QueryRow(`SELECT version FROM mcp_approval_versions WHERE approval_id=?`, apr.ID).Scan(&version)
+	if err == sql.ErrNoRows {
+		// 旧客户端只留存正文预览。仅接受未再编辑且能从预览完整核对的纯文本草稿。
+		if d.UpdatedAtUnixMs <= apr.CreatedAt && d.AccountID == apr.AccountID && d.Subject == apr.Subject && d.Body == apr.BodyPreview &&
+			slices.Equal(d.To, apr.To) && slices.Equal(d.Cc, apr.Cc) && slices.Equal(d.Bcc, apr.Bcc) && len(d.Attachments) == 0 && d.CalendarInvite == nil &&
+			(d.BodyHTML == "" || d.BodyHTML == outbox.AgentBodyHTML(d.Body)) {
+			version = outbox.DraftVersion(d)
+		}
+	} else if err != nil {
+		return apr, err
+	}
+	if version != outbox.DraftVersion(d) {
+		return apr, apperr.New(apperr.CodeInvalidInput, "草稿已变化或审批内容不完整，请打开草稿重新核对")
+	}
+	job, err := m.scheduler.SendApprovedClient(sess, apr.ID, d.ID, apr.FromEmail, version)
 	if err != nil {
-		return SendApprovalDTO{}, err
+		return apr, err
 	}
-	if n, _ := res.RowsAffected(); n == 0 {
-		_, _ = ExpireOverdueApprovals(sess.DB, now)
-		return SendApprovalDTO{}, apperr.New(apperr.CodeMcpApprovalExpired, "审批请求已过期或已被处理")
-	}
-	job, err := m.scheduler.SendDraft(sess, outbox.SendDraftRequest{
-		DraftID: d.ID, BypassUndoWindow: false, MinUndoSeconds: 10,
-	})
-	if err != nil {
-		_, _ = sess.DB.Exec(`UPDATE mcp_send_approvals SET state=?, resolved_at=NULL WHERE id=?`, ApprovalPending, apr.ID)
-		return SendApprovalDTO{}, err
-	}
-	_, _ = sess.DB.Exec(`UPDATE mcp_send_approvals SET outbox_job_id=? WHERE id=?`, job.ID, apr.ID)
 	m.recordDesktopDecisionAudit(sess, apr, AuditAllowed, fmt.Sprintf("桌面批准发送 · %s → %s", truncatePreviewRunes(apr.Subject, 48), strings.Join(apr.To, ", ")))
 	m.emitApprovalUpdated(apr.ID, apr.DraftID, ApprovalApproved, job.ID)
 	m.emitStatusChanged()

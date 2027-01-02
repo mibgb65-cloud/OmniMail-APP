@@ -146,6 +146,7 @@ export type OverlayModal =
   | { type: "diagnostics"; accountId: string }
   | { type: "backup-migration" }
   | { type: "mail-import"; accountId?: string }
+  | { type: "sync-folder"; accountId: string; folderId: string }
   | { type: "data-dir-migrate" }
   | { type: "contact-edit"; contactId?: string; group?: string }
   | { type: "contact-groups"; group?: string }

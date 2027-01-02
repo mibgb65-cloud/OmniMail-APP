@@ -18,6 +18,7 @@ export function CalendarEventFields({
   scheduleHeader,
   autoFocusTitle = false,
   onSubmitTitle,
+  rowLayout = false,
 }: {
   event: ComposeCalendarInput;
   onChange: (next: ComposeCalendarInput) => void;
@@ -25,6 +26,7 @@ export function CalendarEventFields({
   scheduleHeader?: ScheduleHeader;
   autoFocusTitle?: boolean;
   onSubmitTitle?: () => void;
+  rowLayout?: boolean;
 }) {
   const { lang, t } = useI18n();
   const titleRef = useRef<HTMLInputElement | null>(null);
@@ -37,7 +39,7 @@ export function CalendarEventFields({
   }, [autoFocusTitle, showTitle]);
 
   return (
-    <div className="cal-fields">
+    <div className={rowLayout ? "cal-fields cal-fields-rows" : "cal-fields"}>
       {showTitle && (
         <Label className="cal-field-wide cal-title-field">
           <span className="cal-field-label">
@@ -74,7 +76,7 @@ export function CalendarEventFields({
         header={scheduleHeader}
       />
 
-      <Label>
+      <Label className="cal-field-row">
         <span className="cal-field-label">{t("calendar.location")}</span>
         <span className="cal-input-affix">
           <Icon name="mapPin" size={14} className="cal-input-icon" />
@@ -88,7 +90,7 @@ export function CalendarEventFields({
         </span>
       </Label>
 
-      <Label>
+      <Label className="cal-field-row">
         <span className="cal-row">
           <span className="cal-field-label">{t("calendar.link")}</span>
           {platformTag && (
@@ -110,7 +112,7 @@ export function CalendarEventFields({
         </span>
       </Label>
 
-      <Label className="cal-field-wide">
+      <Label className="cal-field-wide cal-field-row cal-field-row-top">
         <span className="cal-field-label">{t("calendar.description")}</span>
         <FadeTextarea
           rows={3}

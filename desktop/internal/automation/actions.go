@@ -7,13 +7,49 @@ import (
 	"strings"
 	"time"
 
+	"omnimail/internal/conditions"
 	"omnimail/internal/followup"
+	"omnimail/internal/mailfolders"
 	"omnimail/internal/search"
 	"omnimail/internal/syncer"
 )
 
+func (w *Workflow) filingTarget() string {
+	for i := len(w.Actions) - 1; i >= 0; i-- {
+		switch a := w.Actions[i]; a.Type {
+		case "archive":
+			return "archive"
+		case "move":
+			return a.Target
+		}
+	}
+	return ""
+}
+
+func (j *Job) checkMail(tx *sql.Tx, m conditions.Message) (bool, error) {
+	ok, err := currentMail(tx, m, j.Workflow, j.Event)
+	if ok && err == nil && j.filesIncoming(m) {
+		j.FiledMailIDs = append(j.FiledMailIDs, m.ID)
+	}
+	return ok, err
+}
+
+func (j *Job) filesIncoming(m conditions.Message) bool {
+	if j.Event.Name != "arrived" || j.Event.Previous != "inbox" || m.Folder == j.FilingTarget {
+		return false
+	}
+	// 连续来信任务会引用更早的邮件，只提醒这次触发任务的新信。
+	if oneOf(j.Workflow.Event, "thread_burst", "repeated_sender") && m.ID != j.Event.Object {
+		return false
+	}
+	return j.FilingTarget == "archive" || mailfolders.IsCustom(j.FilingTarget)
+}
+
 // 每组本地操作与远端同步队列一并提交。执行过程不会再次触发本地订阅。
 func (j *Job) apply(ctx context.Context, tx *sql.Tx, now time.Time) error {
+	if j.Trial {
+		return j.end(tx, "completed", "")
+	}
 	if _, err := tx.Exec("SAVEPOINT native_operations"); err != nil {
 		return err
 	}
@@ -37,6 +73,7 @@ func (j *Job) apply(ctx context.Context, tx *sql.Tx, now time.Time) error {
 				return err
 			}
 			j.MailIDs, j.Notification, j.Calendar, j.Reminder, j.ChangedMail = nil, "", false, false, false
+			j.FiledMailIDs = nil
 			return j.end(tx, "failed", "action")
 		}
 	}

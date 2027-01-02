@@ -1,11 +1,22 @@
 import { eventName, workflowFor } from "./events";
 import { validateWorkflow } from "./workflow";
-import { t } from "../../../i18n";
+import { t, type TranslationKey } from "../../../i18n";
 import type {
   Task,
   Run,
 } from "../../../../bindings/omnimail/internal/automation/models";
 export type { Task, Run };
+
+export const commandLabels: Record<string, TranslationKey> = {
+  pause: "automation.pauseTask",
+  resume: "automation.resumeTask",
+  archive: "automation.archiveTask",
+  restore: "automation.restoreTask",
+  run: "automation.runNow",
+  trial: "automation.trial",
+  retry: "automation.retryRun",
+  cancel: "workflow.stopPending",
+};
 
 export const schedules = [
   "daily",
@@ -28,6 +39,7 @@ export function newTask(
     id: "",
     revision: 0,
     proposedBy: "",
+    options: { access: "read" },
     enabled: true,
     nextAt: 0,
     name:
@@ -77,6 +89,14 @@ export function validateTask(task: Task) {
   )
     return t("automation.dateError");
   return "";
+}
+
+export function onceEnded(task: Task, loadedAt: number) {
+  return (
+    task.cadence === "once" &&
+    !task.enabled &&
+    Date.parse(task.localDate + "T" + task.localTime) <= loadedAt
+  );
 }
 
 export function taskSummary(task: Task) {
@@ -131,6 +151,8 @@ export function scheduleSummary(
 
 export function runState(run: Run) {
   switch (run.reason) {
+    case "delivery":
+      return t("automation.delivery");
     case "semantic":
       return t("workflow.excluded");
     case "action":

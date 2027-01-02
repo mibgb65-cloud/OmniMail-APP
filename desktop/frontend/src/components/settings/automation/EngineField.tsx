@@ -1,5 +1,7 @@
 import { useI18n } from "../../../i18n";
-import { Button } from "../../ui/button";
+import { CustomSelect } from "../../common/CustomSelect";
+import { engineDisplayLabel } from "../../../state/agentTurnMerge";
+import { ExecutionOptions } from "./ExecutionOptions";
 import type { Task } from "./tasks";
 
 export function EngineField({
@@ -11,25 +13,24 @@ export function EngineField({
 }) {
   const { t } = useI18n();
   return (
-    <div className="settings-row">
-      <span className="settings-field-title">{t("omni.engine")}</span>
-      <div
-        className="settings-choice"
-        role="group"
-        aria-label={t("omni.engine")}
-      >
-        {["codex", "omni"].map((engine) => (
-          <Button
-            key={engine}
-            className="settings-choice-item"
-            variant="plain"
-            aria-pressed={(task.engine || "codex") === engine}
-            onClick={() => patch({ engine })}
-          >
-            {engine === "omni" ? "Omni AI" : "Codex"}
-          </Button>
-        ))}
+    <>
+      <div className="settings-row">
+        <span className="settings-field-title">{t("omni.engine")}</span>
+        <CustomSelect
+          ariaLabel={t("omni.engine")}
+          value={task.engine || "codex"}
+          options={(
+            ["omni", "codex", "claude", "codebuddy", "agy"] as const
+          ).map((value) => ({ value, label: engineDisplayLabel(value) }))}
+          onChange={(engine) =>
+            patch({
+              engine,
+              options: { access: task.options?.access || "read" },
+            })
+          }
+        />
       </div>
-    </div>
+      <ExecutionOptions key={task.engine} task={task} patch={patch} />
+    </>
   );
 }

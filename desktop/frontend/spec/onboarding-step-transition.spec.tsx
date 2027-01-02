@@ -27,6 +27,15 @@ vi.mock("../src/components/shell/WindowControls", () => ({
   handleDragRegionDoubleClick: vi.fn(),
 }));
 
+vi.mock("../src/components/onboarding/setup/ImportStep", () => ({
+  ImportStep: (props: { onBack: () => void; onNext: () => void }) => (
+    <div className="import-step-stub">
+      <button onClick={props.onBack}>导入返回</button>
+      <button onClick={props.onNext}>跳过导入</button>
+    </div>
+  ),
+}));
+
 vi.mock("../src/state/AppContext", () => ({
   useApp: () => ({
     workspace: {
@@ -57,6 +66,11 @@ function clickBtn(label: string) {
   if (!btn) throw new Error(`Button not found: ${label}`);
   btn.click();
 }
+
+const advance = (ms: number) =>
+  act(async () => {
+    vi.advanceTimersByTime(ms);
+  });
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -111,27 +125,28 @@ it("keeps anchor shell mounted while animating fwd/back panes and preserving AiS
     document.querySelector('.ob-body-pane[data-phase="entering"]'),
   ).not.toBeNull();
 
-  await act(async () => {
-    vi.advanceTimersByTime(190);
-  });
+  await advance(190);
   expect(
     document.querySelector('.ob-body-pane[data-phase="exiting"]'),
   ).toBeNull();
-  await act(async () => {
-    vi.advanceTimersByTime(260);
-  });
+  await advance(260);
   expect(
     document.querySelector('.ob-body-pane[data-phase="idle"]'),
   ).not.toBeNull();
 
-  // 进入第 3 步并切换 AI 分组，回退再切回后验证 Activity 保活
+  // 第 3 步为本机导入，跳过进入第 4 步 AI 设置并切换 AI 分组
   await act(async () => clickBtn("稍后设置"));
-  await act(async () => {
-    vi.advanceTimersByTime(450);
-  });
+  await advance(450);
   expect(
     document.querySelector(".onboarding-page")?.getAttribute("data-step"),
   ).toBe("3");
+  expect(document.querySelector(".import-step-stub")).not.toBeNull();
+
+  await act(async () => clickBtn("跳过导入"));
+  await advance(450);
+  expect(
+    document.querySelector(".onboarding-page")?.getAttribute("data-step"),
+  ).toBe("4");
 
   await act(async () => clickBtn("国内服务"));
   const selectedTitle = document.querySelector(".ob-head-pane h2")?.textContent;
@@ -145,23 +160,17 @@ it("keeps anchor shell mounted while animating fwd/back panes and preserving AiS
   expect(
     document.querySelector('.ob-body-pane[data-phase="exiting"]'),
   ).not.toBeNull();
-  await act(async () => {
-    vi.advanceTimersByTime(450);
-  });
+  await advance(450);
 
-  await act(async () => clickBtn("点亮 AI"));
-  await act(async () => {
-    vi.advanceTimersByTime(450);
-  });
+  await act(async () => clickBtn("跳过导入"));
+  await advance(450);
   expect(document.querySelector(".ob-head-pane h2")?.textContent).toBe(
     selectedTitle,
   );
 
   // 点击顶部“欢迎”回第 1 步，取消勾选协议后点击“连接邮箱”仍被协议校验拦截
   await act(async () => clickBtn("欢迎"));
-  await act(async () => {
-    vi.advanceTimersByTime(450);
-  });
+  await advance(450);
   expect(
     document.querySelector(".onboarding-page")?.getAttribute("data-step"),
   ).toBe("1");

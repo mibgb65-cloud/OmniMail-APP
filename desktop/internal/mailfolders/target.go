@@ -43,7 +43,7 @@ func CheckInput(account, parent, name string) error {
 	if account == "" || len(account) > 512 || (parent != "" && !IsCustom(parent)) {
 		return invalid("邮箱或父文件夹无效")
 	}
-	if name == "" || !utf8.ValidString(name) || utf8.RuneCountInString(name) > 100 || strings.ContainsAny(name, "*%/\\") || strings.IndexFunc(name, unicode.IsControl) >= 0 || name == "." || name == ".." || strings.EqualFold(name, "INBOX") {
+	if name == "" || !utf8.ValidString(name) || utf8.RuneCountInString(name) > 100 || strings.ContainsAny(name, "*%/\\") || strings.IndexFunc(name, unicode.IsControl) >= 0 || name == "." || name == ".." || (parent == "" && strings.EqualFold(name, "INBOX")) {
 		return invalid("请填写有效的文件夹名称，最多 100 个字符，不能包含 *、%、/、\\")
 	}
 	return nil
@@ -73,6 +73,18 @@ func CreatePath(db Queryer, boxes []mailproto.DiscoveredMailbox, account, parent
 	}
 	if parent != "" && base == "" {
 		return "", invalid("父文件夹已失效，请刷新文件夹")
+	}
+	target, err := validatePath(boxes, base, delimiter, name)
+	if err == nil {
+		err = checkLocalCollision(db, account, target, delimiter)
+	}
+	return target, err
+}
+
+// ImportCreatePath 的父级来自刚读取的邮箱列表，可能还没保存到本机。
+func ImportCreatePath(boxes []mailproto.DiscoveredMailbox, account, parentID, base, delimiter, name string) (string, error) {
+	if err := CheckInput(account, parentID, name); err != nil {
+		return "", err
 	}
 	return validatePath(boxes, base, delimiter, name)
 }

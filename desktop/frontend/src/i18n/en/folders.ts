@@ -1,8 +1,16 @@
 export const folders = {
+  filedOne: "New email automatically filed",
+  filedMany: "{count} new emails automatically filed",
+  filedLatest: "Latest in “{path}”",
+  openLatest: "Open latest",
   address: "Email address *",
   domainValue: "Domain *",
   rename: "Rename folder",
   remove: "Delete empty folder",
+  onDevice: "Local only",
+  localOnly: "Save on this computer only",
+  localHint: "This folder will be saved on this computer.",
+  confirmRemoveLocal: "Delete the empty folder “{path}” from this computer?",
   confirmRemove:
     "Delete “{path}” from the mailbox? This also removes the folder on other devices after syncing.",
   removed: "Empty folder deleted",

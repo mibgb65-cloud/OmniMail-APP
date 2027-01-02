@@ -49,7 +49,7 @@ export function getSelectedEngineModel(
   s: AppSettings,
   engine: AgentEngineId,
 ): string {
-  if (engine === "omni") return s.aiModel;
+  if (engine === "omni") return s.agentOmniModel?.trim() || s.aiModel;
   if (engine === "codex") return (s.agentCodexModel ?? "").trim();
   if (engine === "codebuddy") return (s.agentCodebuddyModel ?? "").trim();
   if (engine === "claude") return (s.agentClaudeModel ?? "").trim();

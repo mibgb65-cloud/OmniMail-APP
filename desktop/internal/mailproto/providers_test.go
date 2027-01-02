@@ -6,6 +6,9 @@ import (
 )
 
 func TestProviderPresetsAndEmailResolution(t *testing.T) {
+	if !PresetByID("mail263").AutoAppendsSent {
+		t.Fatal("263 服务器已保存 SMTP 副本，客户端重复追加会产生两封已发送邮件")
+	}
 	presets := ListProviderPresets()
 	if len(presets) != 18 {
 		t.Fatalf("期望内置 18 项服务商预设，实际: %d", len(presets))

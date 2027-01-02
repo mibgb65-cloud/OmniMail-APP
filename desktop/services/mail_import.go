@@ -10,6 +10,7 @@ import (
 
 	"omnimail/internal/accounts"
 	"omnimail/internal/apperr"
+	"omnimail/internal/mailfolders"
 	"omnimail/internal/mailimport"
 	"omnimail/internal/profilemgr"
 	"omnimail/internal/syncer"
@@ -78,7 +79,7 @@ func (s *MailService) StartMailImport(req mailimport.ImportRequest) (mailimport.
 		return mailimport.JobSnapshot{}, err
 	}
 	if s.importer == nil {
-		s.importer = mailimport.NewManager(s.bus)
+		s.importer = mailimport.NewManagerWithTokens(s.bus, s.tokenMgr)
 	}
 	accID := strings.TrimSpace(req.AccountID)
 	if accID == "" {
@@ -90,6 +91,9 @@ func (s *MailService) StartMailImport(req mailimport.ImportRequest) (mailimport.
 	}
 	req.AccountID = acc.ID
 	req.TargetFolder = mailimport.AllowedTargetFolder(strings.TrimSpace(req.TargetFolder))
+	if err = mailfolders.CheckImportTarget(sess.DB, acc.ID, req.TargetFolder); err != nil {
+		return mailimport.JobSnapshot{}, err
+	}
 	req.TagLabelName = strings.TrimSpace(req.TagLabelName)
 	if len([]rune(req.TagLabelName)) > 30 {
 		return mailimport.JobSnapshot{}, apperr.New(apperr.CodeInvalidInput, "导入标签名称不能超过 30 个字符")

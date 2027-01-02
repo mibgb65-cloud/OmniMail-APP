@@ -1,0 +1,43 @@
+/* 弹窗内的输入控件只保留发丝下划线，聚焦时以蓝色下划线反馈。 */
+.modal-card:not(.pcm-modal-card, .cal-note-modal-card)
+  :is(
+    .input:not(.has-adornment, .settings-search),
+    .field-input,
+    .textarea,
+    .field-textarea,
+    .custom-select-trigger,
+    .dt-picker-trigger
+  ) {
+  border: 0;
+  border-bottom: 1px solid var(--border-hairline);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.modal-card:not(.pcm-modal-card, .cal-note-modal-card)
+  :is(
+    .input:not(.has-adornment, .settings-search),
+    .field-input,
+    .textarea,
+    .field-textarea,
+    .custom-select-trigger,
+    .dt-picker-trigger
+  ):enabled:hover {
+  border-color: transparent;
+  border-bottom-color: var(--border-default);
+  background: transparent;
+}
+.modal-card:not(.pcm-modal-card, .cal-note-modal-card)
+  :is(
+    .input:not(.has-adornment, .settings-search),
+    .field-input,
+    .textarea,
+    .field-textarea,
+    .custom-select-trigger,
+    .dt-picker-trigger
+  ):is(:focus, [data-open="true"]):enabled {
+  border-color: transparent;
+  border-bottom-color: var(--border-selected);
+  box-shadow: 0 1px 0 0 var(--border-selected);
+  background: transparent;
+}

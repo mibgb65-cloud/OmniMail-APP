@@ -86,6 +86,10 @@ func handle(tx *sql.Tx, t Task, e Event) error {
 		}
 		key = "approval:" + e.Object
 	case "task_state":
+		var trialRun bool
+		if err := tx.QueryRow(`SELECT EXISTS(SELECT 1 FROM automation_activity WHERE run_id=? AND trial=1)`, e.Object).Scan(&trialRun); err != nil || trialRun {
+			return err
+		}
 		status := e.Value
 		if strings.HasPrefix(status, "waiting_") {
 			status = "waiting"

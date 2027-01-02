@@ -33,6 +33,7 @@ type ThreadMatchInput struct {
 	SenderEmail  string
 	Participants []string
 	ReceivedAtMs int64
+	ThreadByRFC  map[string]string
 }
 
 // ResolveOrCreateThread 按 3 级优先级归并邮件会话并在事务中确保 threads 行已存在。
@@ -46,6 +47,12 @@ func ResolveOrCreateThread(tx *sql.Tx, in ThreadMatchInput, snippet string) (str
 	for i := len(chain) - 1; i >= 0; i-- {
 		refID := strings.Trim(strings.TrimSpace(chain[i]), "<>")
 		if refID == "" {
+			continue
+		}
+		if in.ThreadByRFC != nil {
+			if tid := in.ThreadByRFC[strings.ToLower(strings.TrimSpace(refID))]; tid != "" {
+				return tid, nil
+			}
 			continue
 		}
 		var tid string

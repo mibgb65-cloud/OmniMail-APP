@@ -94,6 +94,44 @@ func TestIMAPLargeMailFetchesBodyBeforeAttachment(t *testing.T) {
 	}
 }
 
+func TestRecoveryLazyAttachment(t *testing.T) {
+	const header = "From: sender@example.test\r\nTo: recipient@example.test\r\nSubject: Large\r\nDate: Wed, 1 Jan 2025 12:20:19 +0000\r\nMessage-ID: <large@example.test>\r\nMIME-Version: 1.0\r\n"
+	raw := header + "Content-Type: multipart/mixed; boundary=outer\r\n\r\n" +
+		"--outer\r\nContent-Type: text/plain; charset=utf-8\r\n\r\nplain text\r\n" +
+		"--outer\r\nContent-Type: application/pdf; name=report.pdf\r\nContent-Disposition: attachment; filename=report.pdf\r\n" +
+		"Content-Transfer-Encoding: base64\r\n\r\n" + strings.Repeat("YWJj", lazyMessageSize/4) + "\r\n--outer--\r\n"
+	sess, mb := newHistorySession(t, 2, 2)
+	sess.Blobs = storage.NewBlobStore(sess.ProfileDir)
+	local := []byte(header + "Content-Type: text/plain\r\n\r\nplain text")
+	id, _, err := IngestMessage(sess.DB, sess.Blobs, nil, IngestInput{AccountID: mb.AccountID, Folder: "inbox", RawBytes: local})
+	if err != nil {
+		t.Fatal(err)
+	}
+	mustHistoryExec(t, sess.DB, `INSERT INTO pst_messages(message_id,folder_id,fingerprint,job_id,kind,text_only,incomplete)
+ VALUES(?,'inbox','old','job','mail',1,1)`, id)
+	dial := newHistoryIMAP(t, 2, historyIMAPBehavior{profile: sess, raw: func(i int) string {
+		if i == 1 {
+			return raw
+		}
+		return "From: sender@example.test\r\nMessage-ID: <other@example.test>\r\n\r\nSmall"
+	}})
+	var step backfillStep
+	if err := runHistoryFixture(sess, mb, dialHistoryFixture(t, dial), dial, nil, step.merge); err != nil || step.created != 0 {
+		t.Fatal("大附件邮件重复入库", err, step.created)
+	}
+	var sha string
+	err = sess.DB.QueryRow(`SELECT m.raw_blob_sha256 FROM messages m JOIN attachments a ON a.message_id=m.id
+ JOIN pst_messages p ON p.message_id=m.id WHERE m.id=? AND m.remote_uid=1 AND a.status='ready' AND a.size_bytes=?
+ AND NOT p.incomplete AND NOT p.text_only`, id, lazyMessageSize*3/4).Scan(&sha)
+	if err != nil {
+		t.Fatal(err)
+	}
+	stored, err := sess.Blobs.GetRawEML(sha)
+	if err != nil || string(stored) != raw {
+		t.Fatal("未保存含大附件的原件", err)
+	}
+}
+
 func TestIMAPTransferSizeTimeoutAndPartialDiagnostics(t *testing.T) {
 	if downloadTimeout(0) != 45*time.Second || downloadTimeout(20<<20) <= downloadTimeout(5<<20) || downloadTimeout(1<<40) != maxFetchTimeout {
 		t.Fatal("大小与时限不匹配")

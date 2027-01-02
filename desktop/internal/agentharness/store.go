@@ -13,6 +13,7 @@ import (
 )
 
 type AgentSessionDTO struct {
+	AutomationID    string `json:"automationId,omitempty"`
 	Archived        bool   `json:"archived"`
 	ID              string `json:"id"`
 	Engine          string `json:"engine"`
@@ -46,7 +47,7 @@ func newPrefixedID(prefix string) string {
 
 func ListSessions(db *sql.DB, engine string) ([]AgentSessionDTO, error) {
 	eng := strings.TrimSpace(engine)
-	query := `SELECT id, engine, title, remote_session_id, kb_dir, created_at, updated_at,archived FROM agent_sessions`
+	query := sessionSelect
 	var args []any
 	if eng != "" {
 		query += ` WHERE engine = ?`
@@ -61,7 +62,7 @@ func ListSessions(db *sql.DB, engine string) ([]AgentSessionDTO, error) {
 	out := make([]AgentSessionDTO, 0)
 	for rows.Next() {
 		var s AgentSessionDTO
-		if err := rows.Scan(&s.ID, &s.Engine, &s.Title, &s.RemoteSessionID, &s.KbDir, &s.CreatedAt, &s.UpdatedAt, &s.Archived); err != nil {
+		if err := s.scan(rows); err != nil {
 			return nil, err
 		}
 		out = append(out, s)
@@ -86,8 +87,7 @@ func CreateSession(db turnWriter, engine, title, kbDir string) (AgentSessionDTO,
 
 func GetSession(db *sql.DB, sessionID string) (AgentSessionDTO, error) {
 	var s AgentSessionDTO
-	err := db.QueryRow(`SELECT id, engine, title, remote_session_id, kb_dir, created_at, updated_at,archived FROM agent_sessions WHERE id = ?`,
-		strings.TrimSpace(sessionID)).Scan(&s.ID, &s.Engine, &s.Title, &s.RemoteSessionID, &s.KbDir, &s.CreatedAt, &s.UpdatedAt, &s.Archived)
+	err := s.scan(db.QueryRow(sessionSelect+` WHERE id = ?`, strings.TrimSpace(sessionID)))
 	if err == sql.ErrNoRows {
 		return AgentSessionDTO{}, apperr.New(apperr.CodeNotFound, "未找到对应的智能体会话")
 	}

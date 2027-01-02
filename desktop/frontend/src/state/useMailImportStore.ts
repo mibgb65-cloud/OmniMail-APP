@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { t } from "../i18n";
+import { importNotice } from "./mailImportResult";
 import { mailImportApi, parseBackendError } from "../services/backendClient";
 import {
   IDLE_MAIL_IMPORT_STATE,
@@ -8,22 +8,37 @@ import {
   type MailImportRequest,
 } from "../types/mailImport";
 import type { ToastNotice } from "../types/ui";
+import type { ClientImportRequest } from "../types/clientImport";
 
 export function useMailImportStore(
   activeProfileId: string | undefined,
   onCompletedRefresh: () => void,
   pushToast: (notice: Omit<ToastNotice, "id">) => void,
+  showResults?: () => void,
 ) {
   const [job, setJob] = useState<MailImportJobState>(IDLE_MAIL_IMPORT_STATE);
-  const prevStatusRef = useRef(job.status);
+  const revision = useRef(0);
+  const visibleReports = useRef(0);
+  const watchReport = useCallback(() => {
+    visibleReports.current++;
+    return () => {
+      visibleReports.current--;
+    };
+  }, []);
+  const lastJob = useRef(job);
 
   useEffect(() => {
     let active = true;
+    const initial = revision.current;
     void mailImportApi
       .getState()
       .then((snap) => {
-        if (active) {
-          prevStatusRef.current = snap.status;
+        if (
+          active &&
+          initial === revision.current &&
+          (!snap.profileId || snap.profileId === activeProfileId)
+        ) {
+          lastJob.current = snap;
           setJob(snap);
         }
       })
@@ -35,60 +50,43 @@ export function useMailImportStore(
 
   const applyProgress = useCallback(
     (next: MailImportJobState) => {
-      const prevStatus = prevStatusRef.current;
-      prevStatusRef.current = next.status;
+      if (next.profileId && next.profileId !== activeProfileId) return;
+      const last = lastJob.current;
+      if (
+        last.jobId &&
+        (last.startedAtMs > next.startedAtMs ||
+          (last.jobId === next.jobId &&
+            (!isMailImportActive(last.status) ||
+              (last.status === "running" && next.status === "scanning"))))
+      )
+        return;
+      lastJob.current = next;
+      revision.current++;
       setJob(next);
 
-      if (isMailImportActive(prevStatus) && !isMailImportActive(next.status)) {
+      if (!isMailImportActive(next.status) && next.status !== "idle") {
         onCompletedRefresh();
-        if (next.status === "completed") {
-          pushToast({
-            tone: next.uploadFailed || next.failedCount ? "info" : "success",
-            title: t("mailImport.toastDoneTitle", {
-              imported: next.importedCount,
-            }),
-            detail: next.uploadRequested
-              ? t("mailImport.uploadResult", {
-                  uploaded: next.uploadedCount,
-                  existing: next.alreadyRemote,
-                  failed: next.uploadFailed,
-                })
-              : next.skippedDuplicate > 0 || next.failedCount > 0
-                ? t("mailImport.toastDoneDetail", {
-                    skipped: next.skippedDuplicate,
-                    failed: next.failedCount,
-                  })
-                : undefined,
+        if (visibleReports.current > 0) return;
+        const open =
+          showResults &&
+          (() => {
+            if (lastJob.current.jobId === next.jobId) showResults();
           });
-        } else if (next.status === "cancelled") {
-          pushToast({
-            tone: "info",
-            title: t("mailImport.toastCancelledTitle", {
-              imported: next.importedCount,
-            }),
-          });
-        } else if (next.status === "failed") {
-          pushToast({
-            tone: "danger",
-            title: t("mailImport.toastFailedTitle"),
-            detail: next.errorMessage,
-          });
-        }
+        pushToast(importNotice(next, open));
       }
     },
-    [onCompletedRefresh, pushToast],
+    [activeProfileId, onCompletedRefresh, pushToast, showResults],
   );
 
-  const startImport = useCallback(
-    async (req: MailImportRequest) => {
+  const startJob = useCallback(
+    async (start: () => Promise<MailImportJobState>) => {
+      const before = revision.current;
       try {
-        const snap = await mailImportApi.startImport(req);
-        if (
-          prevStatusRef.current === "idle" ||
-          !isMailImportActive(snap.status)
-        )
-          applyProgress(snap);
-        return snap;
+        const snap = await start();
+        if (revision.current === before) applyProgress(snap);
+        return snap.profileId && snap.profileId !== activeProfileId
+          ? null
+          : snap;
       } catch (err) {
         pushToast({
           tone: "danger",
@@ -97,13 +95,15 @@ export function useMailImportStore(
         return null;
       }
     },
-    [applyProgress, pushToast],
+    [activeProfileId, applyProgress, pushToast],
   );
 
   const cancelImport = useCallback(async () => {
+    const before = revision.current;
     try {
       const snap = await mailImportApi.cancelImport(job.jobId);
-      if (isMailImportActive(prevStatusRef.current)) applyProgress(snap);
+      if (revision.current === before && !isMailImportActive(snap.status))
+        applyProgress(snap);
     } catch (err) {
       pushToast({
         tone: "danger",
@@ -113,18 +113,22 @@ export function useMailImportStore(
   }, [job.jobId, pushToast, applyProgress]);
 
   const resetJob = useCallback(async () => {
+    const before = ++revision.current;
     try {
       const snap = await mailImportApi.resetState();
-      prevStatusRef.current = snap.status;
+      if (before !== revision.current) return;
+      // 关闭终态后仍保留已结束的任务标识，防止迟到事件重新打开进度。
+      if (snap.jobId) lastJob.current = snap;
       setJob(snap);
     } catch {
-      prevStatusRef.current = "idle";
+      if (before !== revision.current) return;
       setJob(IDLE_MAIL_IMPORT_STATE);
     }
   }, []);
 
   const resetForSwitch = useCallback(() => {
-    prevStatusRef.current = "idle";
+    revision.current++;
+    lastJob.current = IDLE_MAIL_IMPORT_STATE;
     setJob(IDLE_MAIL_IMPORT_STATE);
   }, []);
 
@@ -132,7 +136,11 @@ export function useMailImportStore(
     job,
     isActive: isMailImportActive(job.status),
     applyProgress,
-    startImport,
+    watchReport,
+    startImport: (req: MailImportRequest | ClientImportRequest) =>
+      startJob(() => mailImportApi.startImport(req)),
+    syncImported: (...args: Parameters<typeof mailImportApi.syncImported>) =>
+      startJob(() => mailImportApi.syncImported(...args)),
     cancelImport,
     resetJob,
     resetForSwitch,

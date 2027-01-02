@@ -82,6 +82,9 @@ func (s *AgentService) executeTurnAsync(turnCtx context.Context, cancel context.
 	if outcome.RemoteSessionID != "" && outcome.RemoteSessionID != agSess.RemoteSessionID {
 		_, _ = sess.DB.Exec(`UPDATE agent_sessions SET remote_session_id=?,kb_dir=? WHERE id=?`, outcome.RemoteSessionID, settings.AgentKnowledgeDir, agSess.ID)
 	}
+	if sink.background && status == "failed" && outcome.Content == "" {
+		outcome.Content = errMsg
+	}
 	if err := agentharness.UpdateTurnOutcome(sess.DB, turnID, outcome.Content, outcome.Reasoning, traces, status); err != nil {
 		status, errMsg = "failed", "无法保存本轮回复"
 	}

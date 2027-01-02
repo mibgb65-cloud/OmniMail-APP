@@ -60,6 +60,7 @@ func (d *ClaudeDriver) Probe(ctx context.Context, credMode string, profileDir st
 
 func (d *ClaudeDriver) probeAuth(ctx context.Context, bin string, env []string, credMode, isoHome string) bool {
 	cmd := BuildCommand(ctx, bin, "auth", "status", "--json")
+	cmd.WaitDelay = 2 * time.Second
 	cmd.Env = env
 	var out bytes.Buffer
 	cmd.Stdout = &out

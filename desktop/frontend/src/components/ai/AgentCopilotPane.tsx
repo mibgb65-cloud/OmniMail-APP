@@ -1,3 +1,4 @@
+import { TaskConversation } from "./automation/TaskConversation";
 import { OmniSetup } from "./omni/OmniSetup";
 import { useComposer } from "./codex/useComposer";
 import { useI18n } from "../../i18n";
@@ -40,11 +41,10 @@ export function AgentCopilotPane({
   const probeFailed =
     agentStore.probeFailed ||
     Boolean(
-      activeEngine === "codex" &&
       !probing &&
       !isReady &&
-      engineStatus?.installed &&
-      engineStatus.errorMessage,
+      engineStatus?.errorMessage &&
+      (activeEngine === "codex" || !engineStatus.installed),
     );
   const loginActive = loggingInEngine === activeEngine;
   const pending =
@@ -134,7 +134,6 @@ function ActiveChat({
   const { t } = useI18n();
   const { workspace, agentStore, composeStore, mcpStore } = useApp();
   const activeEngine = agentStore.activeEngine;
-  const engineStatus = agentStore.activeEngineStatus;
   const isRunning = Boolean(agentStore.runningTurn);
   const streamViewport = useAgentStreamScroll(
     agentStore.activeSessionId,
@@ -144,7 +143,7 @@ function ActiveChat({
   const first = agentStore.activeTurns[0];
   const loading = !!first && agentStore.loadingEarlier === first.id;
   return (
-    <>
+    <TaskConversation>
       <FadeScroll
         className="ai-scroll"
         surface="--agent-pane-surface"
@@ -186,15 +185,9 @@ function ActiveChat({
         }
         key={workspace.activeProfileId + activeEngine + agentStore.kbScan.dir}
         composer={composer}
-        defaultModel={engineStatus?.defaultModel}
-        models={engineStatus?.models}
         isRunning={isRunning}
-        onChangeModel={(m) => {
-          if (activeEngine !== "omni")
-            void agentStore.setEngineModel(activeEngine, m);
-        }}
         onInterrupt={() => void agentStore.cancelActiveTurn()}
       />
-    </>
+    </TaskConversation>
   );
 }

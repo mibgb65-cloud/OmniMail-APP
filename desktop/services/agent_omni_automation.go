@@ -13,6 +13,10 @@ import (
 func (s *AgentService) startOmniAutomation(sess *profilemgr.Session, job *automation.Job) error {
 	req := omniagent.Request{Session: job.Session, Submission: fmt.Sprintf("background-%d", job.ID), Prompt: job.Prompt,
 		Automatic: &omniagent.Automatic{Session: job.Session.ID, Turn: job.TurnID, User: job.UserID, Target: job.Target, Revision: job.Revision}}
+	req.Automatic.Options, req.Automatic.Trial = job.Options, job.Trial
+	if job.Options != nil {
+		req.Effort = job.Options.Effort
+	}
 	if job.Workflow != nil {
 		req.Automatic.Semantic = job.Workflow.Semantic
 	}
@@ -31,6 +35,13 @@ func (s *AgentService) startOmniAutomation(sess *profilemgr.Session, job *automa
 		s.launchOmni(rt, submitted.Run)
 	}
 	return nil
+}
+
+func (s *AgentService) failAutomation(sess *profilemgr.Session, job *automation.Job, reason string) error {
+	_ = agentharness.UpdateTurnOutcome(sess.DB, job.TurnID, reason, "", nil, "failed")
+	err := automation.Finish(sess.Ctx, sess.DB, job.ID, "failed", nil)
+	s.emitAutomation(sess, "failed", job)
+	return err
 }
 
 func (s *AgentService) waitAutomationClose(sess *profilemgr.Session) {

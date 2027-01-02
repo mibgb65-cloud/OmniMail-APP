@@ -7,14 +7,53 @@ import (
 	"encoding/json"
 	"fmt"
 	"time"
+
+	"omnimail/internal/apperr"
+	"omnimail/internal/outbox"
 )
 
-func InsertSendApproval(db *sql.DB, in SendApprovalDTO) (SendApprovalDTO, error) {
-	saved, err := writeApproval(db, in)
+// 将预览、完整版本及执行回执一并提交。同一客户端重试只返回原审批，保留原到期时间。
+func requestApproval(g *GuardContext, d outbox.ComposeDraftState, from string) (SendApprovalDTO, bool, error) {
+	in := SendApprovalDTO{ClientID: g.Client.ID, ClientName: firstNonEmpty(g.EffectiveClientName, g.Client.Name), DraftID: d.ID, AccountID: d.AccountID, FromEmail: from, To: d.To, Cc: d.Cc, Bcc: d.Bcc, Subject: d.Subject, BodyPreview: d.Body}
+	var empty SendApprovalDTO
+	db := g.Session.DB
+	tx, err := db.Begin()
 	if err != nil {
-		return SendApprovalDTO{}, err
+		return empty, false, err
 	}
-	return GetApprovalByID(db, saved.ID)
+	defer tx.Rollback()
+	version := outbox.DraftVersion(d)
+	if err = outbox.CheckWorkspaceDraft(tx, d.ID, version); err != nil {
+		return empty, false, err
+	}
+	var client, prior, id string
+	err = tx.QueryRow(`SELECT p.id,p.client_id,coalesce(v.version,'') FROM mcp_send_approvals p LEFT JOIN mcp_approval_versions v ON v.approval_id=p.id
+ WHERE p.draft_id=? AND p.state='pending_approval' AND p.expires_at>? ORDER BY p.created_at DESC LIMIT 1`, d.ID, time.Now().UnixMilli()).Scan(&id, &client, &prior)
+	created := err == sql.ErrNoRows
+	if created {
+		saved, err := writeApproval(tx, in)
+		if err != nil {
+			return empty, false, err
+		}
+		id = saved.ID
+		if _, err = tx.Exec(`INSERT INTO mcp_approval_versions(approval_id,version) VALUES(?,?)`, id, version); err != nil {
+			return empty, false, err
+		}
+	} else if err != nil {
+		return empty, false, err
+	} else if client != in.ClientID || prior != version {
+		return empty, false, apperr.New(apperr.CodeInvalidInput, "这封草稿已有待审批请求，请先处理原请求")
+	}
+	if g.Client.automated && g.InternalLease != nil {
+		if _, err = tx.Exec(`INSERT OR IGNORE INTO automation_receipts(run_id,draft,approval) SELECT id,?,? FROM agent_automation_runs WHERE turn_id=? AND turn_id<>''`, d.ID, id, g.InternalLease.AgentTurnID); err != nil {
+			return empty, false, err
+		}
+	}
+	if err = tx.Commit(); err != nil {
+		return empty, false, err
+	}
+	apr, err := GetApprovalByID(db, id)
+	return apr, created, err
 }
 
 func writeApproval(db interface {

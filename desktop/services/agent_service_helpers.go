@@ -92,7 +92,7 @@ func (s *AgentService) emitTurnDelta(profileID, sessionID, turnID, engine, statu
 }
 
 func ensureAgentSessionForTurn(sess *profilemgr.Session, sessionID, engine, prompt, kbDir string) (agentharness.AgentSessionDTO, error) {
-	title := deriveSessionTitle(prompt)
+	title := agentharness.DeriveSessionTitle(prompt)
 	if strings.TrimSpace(sessionID) != "" {
 		existing, err := agentharness.GetSession(sess.DB, sessionID)
 		if err != nil || existing.Engine != engine || existing.Archived {
@@ -133,23 +133,6 @@ func isPoisonedNoToolSession(db *sql.DB, sessionID string) bool {
 		}
 	}
 	return sawRefusal
-}
-
-func deriveSessionTitle(prompt string) string {
-	cleaned := strings.TrimSpace(prompt)
-	if strings.HasPrefix(cleaned, "/") {
-		if idx := strings.IndexAny(cleaned, " \n\t"); idx > 0 {
-			cleaned = strings.TrimSpace(cleaned[idx+1:])
-		}
-	}
-	runes := []rune(cleaned)
-	if len(runes) == 0 {
-		return "智能体协同会话"
-	}
-	if len(runes) > 28 {
-		return string(runes[:28]) + "…"
-	}
-	return string(runes)
 }
 
 func resolveSkillInstruction(kbDir, explicitSkillID, prompt string) (string, string) {

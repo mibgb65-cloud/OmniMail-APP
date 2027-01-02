@@ -62,6 +62,9 @@ func (rt Runtime) Execute(parent context.Context, r *Run) error {
 		}
 		r.Progress.PausedBy = "timeout"
 		return rt.save(r, "interrupted", r.withReceipts("本次执行超时，已保存进度。"))
+	case r.Background && errors.Is(err, context.DeadlineExceeded) && r.writeSummary() != "":
+		r.Progress.Partial = true
+		return rt.save(r, "failed", r.withReceipts("模型后续响应超时，请先核对执行回执。"))
 	case ctx.Err() != nil:
 		return rt.save(r, "failed", r.withReceipts("运行时间已到，请缩小任务范围。"))
 	}

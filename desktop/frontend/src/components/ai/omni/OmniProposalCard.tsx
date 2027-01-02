@@ -1,3 +1,4 @@
+import { useTaskConversation } from "../automation/useTaskConversation";
 import { useEffect, useState } from "react";
 import { OmniProposalAction } from "../../../../bindings/omnimail/services/agentservice";
 import type { OmniProposal } from "../../../../bindings/omnimail/internal/agentharness/models";
@@ -7,7 +8,10 @@ import { parseBackendError } from "../../../services/backendClient";
 import { Button } from "../../ui/button";
 import { actionLabel } from "../../settings/automation/workflow";
 import { eventName } from "../../settings/automation/events";
-import { scheduleSummary } from "../../settings/automation/tasks";
+import {
+  commandLabels,
+  scheduleSummary,
+} from "../../settings/automation/tasks";
 
 export function OmniProposalCard({
   item,
@@ -24,6 +28,8 @@ export function OmniProposalCard({
   const profile = workspace.activeProfileId;
   const calendar = item.kind === "calendar_preview";
   const workflow = item.kind === "configure_automation";
+  const operation = item.operation && commandLabels[item.operation];
+  const conversation = useTaskConversation();
   function review(id?: string) {
     workspace.setOverlay({
       type: "settings",
@@ -55,7 +61,10 @@ export function OmniProposalCard({
     try {
       const next = await OmniProposalAction(profile, turnId, item.id, true);
       setSaved(next.saved);
-      if (workflow && next.saved) review(next.saved);
+      if (!calendar && next.saved) {
+        if (conversation) await conversation.refresh();
+        else review(next.saved);
+      }
     } catch (e) {
       toastStore.pushToast({
         tone: "warning",
@@ -65,11 +74,25 @@ export function OmniProposalCard({
       setBusy(false);
     }
   }
+  if (!calendar && saved && saved !== "proposed" && conversation?.state) {
+    const pending = conversation.state.tasks.some(
+      (task) => task.id === saved && task.proposedBy,
+    );
+    return pending ? null : (
+      <span className="text-xs text-muted">
+        {t("automation.handled")} · {operation && t(operation) + " · "}
+        {item.title}
+      </span>
+    );
+  }
   return (
     <section className="omni-card">
       <span className="text-xs text-muted">
         {workflow
-          ? t(item.editing ? "automation.edit" : "automation.new")
+          ? t(
+              operation ||
+                (item.editing ? "automation.edit" : "automation.new"),
+            )
           : t(calendar ? "omni.event" : "omni.automation")}{" "}
         {item.ref}
       </span>

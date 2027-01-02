@@ -107,7 +107,7 @@ function AiSetupForm({
         </div>
       </SetupIntro>
       <SetupPanel
-        step={3}
+        step={4}
         title={
           <>
             <AiModelIcon provider={provider.value} size={24} />

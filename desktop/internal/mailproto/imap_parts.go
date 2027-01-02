@@ -34,7 +34,7 @@ func ParseIMAPParts(header []byte, parts []IMAPPart) (*ParsedEmail, error) {
 			return nil, errors.New("无法读取邮件分段")
 		}
 		before := len(parsed.Attachments)
-		consumePart(p, idx+1, parsed)
+		consumePart(p, idx+1, parsed, false)
 		if part.RemoteID != "" {
 			if len(parsed.Attachments) != before+1 {
 				return nil, errors.New("附件结构与邮件头不一致")

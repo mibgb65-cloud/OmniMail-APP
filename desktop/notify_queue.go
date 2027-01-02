@@ -11,10 +11,7 @@ import (
 )
 
 type toastAccount struct {
-	tag    string
-	count  int
-	latest services.NotifyMailEvent
-	seq    int
+	system, filed, systemFiled toastGroup
 }
 type toastAccountKey struct{ profile, account string }
 type toastKey struct {
@@ -30,7 +27,8 @@ type SystemToastQueue struct {
 	accounts map[toastAccountKey]*toastAccount
 	order    []toastAccountKey
 	recent   []toastKey
-	seen     map[toastKey]bool
+	pending  map[toastKey]services.NotifyMailEvent
+	bus      *events.Bus
 	seq      int
 	deadline time.Time
 	window   time.Duration
@@ -41,13 +39,15 @@ type SystemToastQueue struct {
 	send     func(context.Context, toastMessage) error
 }
 
-func startSystemToastQueue() *SystemToastQueue {
-	return newSystemToastQueue(1800*time.Millisecond, showSystemToast)
+func startSystemToastQueue(bus *events.Bus) *SystemToastQueue {
+	q := newSystemToastQueue(1800*time.Millisecond, showSystemToast)
+	q.bus = bus
+	return q
 }
 func newSystemToastQueue(window time.Duration, send func(context.Context, toastMessage) error) *SystemToastQueue {
 	ctx, cancel := context.WithCancel(context.Background())
 	q := &SystemToastQueue{
-		accounts: map[toastAccountKey]*toastAccount{}, seen: map[toastKey]bool{}, window: window,
+		accounts: map[toastAccountKey]*toastAccount{}, pending: map[toastKey]services.NotifyMailEvent{}, window: window,
 		wake: make(chan struct{}, 1), done: make(chan struct{}), ctx: ctx, cancel: cancel, send: send,
 	}
 	go q.run()
@@ -61,7 +61,7 @@ func (q *SystemToastQueue) signal() {
 }
 func (q *SystemToastQueue) resetLocked() {
 	clear(q.accounts)
-	clear(q.seen)
+	clear(q.pending)
 	q.order, q.recent, q.deadline, q.seq = nil, nil, time.Time{}, 0
 }
 func (q *SystemToastQueue) EnqueueMail(ev services.NotifyMailEvent) {
@@ -72,32 +72,28 @@ func (q *SystemToastQueue) EnqueueMail(ev services.NotifyMailEvent) {
 	defer q.mu.Unlock()
 	owner := toastAccountKey{ev.ProfileID, ev.AccountID}
 	key := toastKey{ev.MailID, owner}
-	if q.ctx.Err() != nil || q.seen[key] {
+	_, exists := q.pending[key]
+	if q.ctx.Err() != nil || exists && ev.FiledTo == "" {
 		return
 	}
 	wasEmpty := len(q.accounts) == 0
-	a := q.accounts[owner]
-	if a == nil {
-		a = &toastAccount{}
-		q.accounts[owner] = a
+	if q.accounts[owner] == nil {
+		q.accounts[owner] = &toastAccount{}
 		q.order = append(q.order, owner)
 	}
-	// 生产事件只在首次入库时产生；内存再按最近 500 个 ID 去重，溢出不丢计数和最新摘要。
-	if len(q.recent) == 500 {
-		delete(q.seen, q.recent[0])
-		q.recent = q.recent[1:]
+	// 归类可晚于普通来信，也可能先完成。合并窗口内同一封邮件只计一次，保留最终去向。
+	if !exists {
+		if len(q.recent) == 500 {
+			q.fold(q.recent[0])
+			delete(q.pending, q.recent[0])
+			q.recent = q.recent[1:]
+		}
+		q.recent = append(q.recent, key)
 	}
-	q.recent = append(q.recent, key)
-	q.seen[key] = true
-	a.count++
 	ev.Sender = limitToastText(ev.Sender, 120)
 	ev.Subject = limitToastText(ev.Subject, 240)
 	ev.AccountTag = limitToastText(ev.AccountTag, 64)
-	q.seq++
-	a.latest, a.seq = ev, q.seq
-	if ev.AccountTag != "" {
-		a.tag = ev.AccountTag
-	}
+	q.pending[key] = ev
 	if wasEmpty {
 		q.deadline = time.Now().Add(q.window)
 		q.signal()
@@ -121,7 +117,7 @@ func (q *SystemToastQueue) ClearPending(accountID string) {
 	})
 	q.recent = slices.DeleteFunc(q.recent, func(key toastKey) bool {
 		if key.owner.account == accountID {
-			delete(q.seen, key)
+			delete(q.pending, key)
 			return true
 		}
 		return false
@@ -145,12 +141,9 @@ func (q *SystemToastQueue) run() {
 				timer = time.NewTimer(wait)
 				tick = timer.C
 			} else {
-				msg := q.take()
+				batch := q.take()
 				q.mu.Unlock()
-				if q.ctx.Err() == nil {
-					msg.title, msg.body = limitToastText(msg.title, 120), limitToastText(msg.body, 240)
-					_ = q.send(q.ctx, msg)
-				}
+				q.deliver(batch)
 				continue
 			}
 		}
@@ -164,27 +157,4 @@ func (q *SystemToastQueue) run() {
 			timer.Stop()
 		}
 	}
-}
-
-func (q *SystemToastQueue) take() toastMessage {
-	var latest *toastAccount
-	var tags []string
-	seen := map[string]bool{}
-	count := 0
-	for _, id := range q.order {
-		a := q.accounts[id]
-		count += a.count
-		if latest == nil || latest.seq < a.seq {
-			latest = a
-		}
-		if a.tag != "" && !seen[a.tag] {
-			seen[a.tag] = true
-			tags = append(tags, a.tag)
-		}
-	}
-	ev := latest.latest
-	q.resetLocked()
-	target := events.OpenMailIntent{ProfileID: ev.ProfileID, AccountID: ev.AccountID, MailID: ev.MailID}
-	title, body := formatMailToast(ev, count, tags)
-	return toastMessage{title, body, target}
 }

@@ -21,6 +21,7 @@ import "./styles/groups/settings.css";
 import "./styles/groups/directory.css";
 import "./styles/groups/motion.css";
 import { t } from "./i18n";
+import { detectClientPlatform } from "./utils/platform";
 import "./styles/interaction.css";
 import "./styles/groups/platform.css";
 
@@ -35,6 +36,7 @@ if (
   "agent-companion"
 ) {
   document.documentElement.dataset.window = "agent-companion";
+  document.documentElement.dataset.platform = detectClientPlatform();
   void import("./components/ai/collaboration/NativeCompanion").then(
     ({ NativeCompanion }) => {
       surface.render(

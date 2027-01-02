@@ -1,3 +1,4 @@
+import { useOmniModels } from "../omni/useOmniModel";
 import { useOmniInput } from "../omni/useOmniInput";
 import { useEffort } from "./useEffort";
 import { useState } from "react";
@@ -32,13 +33,25 @@ export function useComposer() {
       ...prev,
       [draftId]: { ...prev[draftId], skill },
     }));
-  const [sending, setSending] = useState(false);
+  const [submitting, setSending] = useState(false);
+  const [changingModel, setChangingModel] = useState(false);
+  const sending =
+    submitting ||
+    changingModel ||
+    (activeEngine === "omni" && agentStore.approval.saving);
+  const changeModel = async (value: string) => {
+    if (sending) return;
+    setChangingModel(true);
+    await agentStore.setEngineModel(activeEngine, value);
+    setChangingModel(false);
+  };
   const items = agentStore.items;
   const refs = agentStore.references;
   const { target, paused, resume, showHistory, includeChat, setIncludeChat } =
     useOmniInput(promptInput, setPromptInput);
   const model = getSelectedEngineModel(workspace.settings, activeEngine);
-  const selection = useEffort(model);
+  const models = useOmniModels(agentStore.activeEngineStatus?.models);
+  const selection = useEffort(model, models);
   const { effort } = selection;
   const running = agentStore.activeTurns.find(
     (x) => x.id === runningTurn?.turnId,
@@ -80,7 +93,7 @@ export function useComposer() {
   };
 
   const sendWithReferences = async (text: string, skill?: string) => {
-    if (paused) return false;
+    if (paused || sending) return false;
     if (resume) {
       if (skill || text.trim() !== promptInput.trim()) return false;
       try {
@@ -175,6 +188,8 @@ export function useComposer() {
     handleSend,
     sendWithReferences,
     model,
+    models,
+    changeModel,
     ...selection,
     canSteer,
     sending,

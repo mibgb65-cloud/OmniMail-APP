@@ -10,33 +10,44 @@ import (
 	"omnimail/internal/apperr"
 	"omnimail/internal/config"
 	"omnimail/internal/events"
+	"omnimail/internal/oauth"
 	"omnimail/internal/profilemgr"
-	"omnimail/internal/search"
 )
 
 var importJobSeq atomic.Uint64
 
 // Manager 协调当前工作空间的批量邮件导入任务（单活跃任务、支持取消、工作空间切换自动中止）。
 type Manager struct {
-	mu      sync.Mutex
-	bus     *events.Bus
-	sess    *profilemgr.Session
-	cancel  context.CancelFunc
-	done    chan struct{}
-	current JobSnapshot
+	mu       sync.Mutex
+	bus      *events.Bus
+	tokens   *oauth.TokenManager
+	sess     *profilemgr.Session
+	cancel   context.CancelFunc
+	done     chan struct{}
+	current  JobSnapshot
+	preview  *clientPreview
+	scanSeq  uint64
+	syncPlan *importSync
 }
 
 func NewManager(bus *events.Bus) *Manager {
-	return &Manager{
-		bus:     bus,
-		current: JobSnapshot{Status: StatusIdle},
-	}
+	return NewManagerWithTokens(bus, nil)
+}
+
+func NewManagerWithTokens(bus *events.Bus, tokens *oauth.TokenManager) *Manager {
+	return &Manager{bus: bus, tokens: tokens, current: JobSnapshot{Status: StatusIdle}}
 }
 
 func (m *Manager) OnSessionOpened(sess *profilemgr.Session) {
 	m.mu.Lock()
+	if m.sess == sess || sess.Ctx.Err() != nil {
+		m.mu.Unlock()
+		return
+	}
 	m.stopRunningUnlocked()
 	m.sess = sess
+	m.preview = nil
+	m.syncPlan = nil
 	m.current = JobSnapshot{Status: StatusIdle}
 	m.mu.Unlock()
 }
@@ -44,14 +55,21 @@ func (m *Manager) OnSessionOpened(sess *profilemgr.Session) {
 func (m *Manager) OnSessionClosing(sess *profilemgr.Session) {
 	m.mu.Lock()
 	var wait chan struct{}
-	if m.sess != nil && sess != nil && m.sess.Meta.ID == sess.Meta.ID {
+	if sess != nil && m.sess == sess {
 		wait = m.stopRunningUnlocked()
 		m.sess = nil
+		m.preview = nil
+		m.syncPlan = nil
 	}
 	m.mu.Unlock()
 	if wait != nil {
 		<-wait
 	}
+	m.mu.Lock()
+	if m.sess == nil {
+		m.current = JobSnapshot{Status: StatusIdle}
+	}
+	m.mu.Unlock()
 }
 
 func (m *Manager) OnSettingsChanged(_ *profilemgr.Session, _ config.AppSettings) {}
@@ -70,10 +88,21 @@ func (m *Manager) Start(sess *profilemgr.Session, accountEmail string, req Impor
 		return JobSnapshot{}, apperr.New(apperr.CodeInternal, "当前工作空间尚未就绪")
 	}
 	if len(req.Paths) == 0 {
-		return JobSnapshot{}, apperr.New(apperr.CodeInvalidInput, "请先选择要导入的 .eml / .mbox / .pst 文件或文件夹")
+		return JobSnapshot{}, apperr.New(apperr.CodeInvalidInput, "请选择要导入的邮件文件或文件夹")
 	}
+	initial := JobSnapshot{AccountID: req.AccountID, TargetFolder: AllowedTargetFolder(req.TargetFolder)}
+	return m.startJob(sess, initial, "", func(ctx context.Context, job JobSnapshot, deps RunDeps) {
+		deps.AccountEmail, deps.UploadPST = accountEmail, upload
+		RunImport(ctx, job.JobID, req, deps)
+	})
+}
 
+func (m *Manager) startJob(sess *profilemgr.Session, initial JobSnapshot, previewID string, run func(context.Context, JobSnapshot, RunDeps)) (JobSnapshot, error) {
 	m.mu.Lock()
+	if sess.Ctx.Err() != nil || (m.sess != nil && m.sess != sess) || (previewID != "" && !m.hasPreview(sess, previewID)) {
+		m.mu.Unlock()
+		return JobSnapshot{}, stalePreview()
+	}
 	if m.current.Status == StatusScanning || m.current.Status == StatusRunning {
 		m.mu.Unlock()
 		return JobSnapshot{}, apperr.New(apperr.CodeInvalidInput, "当前已有正在进行的邮件导入任务，请等待完成或先停止")
@@ -83,36 +112,27 @@ func (m *Manager) Start(sess *profilemgr.Session, accountEmail string, req Impor
 	done := make(chan struct{})
 	m.cancel = cancel
 	m.done = done
-	m.current = JobSnapshot{
-		JobID:        jobID,
-		Status:       StatusScanning,
-		AccountID:    req.AccountID,
-		TargetFolder: AllowedTargetFolder(req.TargetFolder),
-		StartedAtMs:  time.Now().UnixMilli(),
+	m.sess = sess
+	m.syncPlan = nil
+	if previewID != "" {
+		m.preview.catalog = nil
 	}
-	initial := cloneSnapshot(m.current)
+	m.scanSeq++
+	initial.JobID, initial.Status, initial.StartedAtMs = jobID, StatusScanning, time.Now().UnixMilli()
+	initial.ProfileID = sess.Meta.ID
+	m.current = cloneSnapshot(initial)
 	m.mu.Unlock()
 
 	cfg := config.LoadProfileSettings(sess.ProfileDir)
 	deps := RunDeps{
-		UploadPST:       upload,
 		DB:              sess.DB,
 		Blobs:           sess.Blobs,
-		AccountEmail:    accountEmail,
 		PhishingEnabled: cfg.PhishingCheckEnabled,
 		OnProgress: func(snap JobSnapshot) {
+			snap.ProfileID = sess.Meta.ID
 			m.updateAndEmit(snap)
 		},
-		OnBatchImported: func(accountID string, addedIDs []string) {
-			if m.bus != nil && len(addedIDs) > 0 {
-				counts, _ := search.GetScopedCounts(sess.DB, "")
-				m.bus.Emit(events.MailDelta, events.MailDeltaPayload{
-					AccountID:    accountID,
-					AddedIDs:     addedIDs,
-					FolderCounts: counts.Counts,
-				})
-			}
-		},
+		OnBatchImported: m.importedDelta(sess),
 	}
 
 	go func() {
@@ -126,7 +146,7 @@ func (m *Manager) Start(sess *profilemgr.Session, accountEmail string, req Impor
 			}
 			m.mu.Unlock()
 		}()
-		RunImport(ctx, jobID, req, deps)
+		run(ctx, cloneSnapshot(initial), deps)
 	}()
 
 	return initial, nil
@@ -161,23 +181,19 @@ func (m *Manager) Reset() JobSnapshot {
 		return cloneSnapshot(m.current)
 	}
 	m.current = JobSnapshot{Status: StatusIdle}
+	m.syncPlan = nil
 	return cloneSnapshot(m.current)
 }
 
 func (m *Manager) updateAndEmit(snap JobSnapshot) {
 	m.mu.Lock()
+	if m.sess == nil || m.current.JobID != snap.JobID {
+		m.mu.Unlock()
+		return
+	}
 	m.current = cloneSnapshot(snap)
 	m.mu.Unlock()
 	if m.bus != nil {
 		m.bus.Emit(events.MailImportProgress, snap)
 	}
-}
-
-func cloneSnapshot(s JobSnapshot) JobSnapshot {
-	if len(s.Failures) > 0 {
-		copied := make([]FailedItem, len(s.Failures))
-		copy(copied, s.Failures)
-		s.Failures = copied
-	}
-	return s
 }

@@ -67,9 +67,7 @@ export function AgentFields({
           )}
         />
       </Label>
-      <span className="text-xs text-muted">
-        {t(omni ? "omni.autoScope" : "automation.context")}
-      </span>
+      <span className="text-xs text-muted">{t("automation.context")}</span>
     </div>
   );
 }

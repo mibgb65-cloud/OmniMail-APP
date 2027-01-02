@@ -49,7 +49,7 @@ func assertV23Upgraded(t *testing.T, db *sql.DB) {
 		t.Fatal("缺少 v24、v25、v36、v37 或 v38 迁移记录")
 	}
 	var maxVersion int
-	if err := db.QueryRow(`SELECT MAX(version) FROM schema_migrations`).Scan(&maxVersion); err != nil || maxVersion != agentTurnAttachmentsVersion {
+	if err := db.QueryRow(`SELECT MAX(version) FROM schema_migrations`).Scan(&maxVersion); err != nil || maxVersion != importFoldersVersion {
 		t.Fatalf("升级后最大版本错误：%d %v", maxVersion, err)
 	}
 	var completed int64

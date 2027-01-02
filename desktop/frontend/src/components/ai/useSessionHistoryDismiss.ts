@@ -19,7 +19,8 @@ export function useSessionHistoryDismiss({
     if (!open) return;
     const pointer = (event: PointerEvent) => {
       const target = event.target as HTMLElement | null;
-      if (target?.closest(".agent-session-context-menu")) return;
+      if (target?.closest(".agent-session-context-menu, .mcp-approval-dock"))
+        return;
       if (
         !panel.current?.contains(target) &&
         !trigger.current?.contains(target)
@@ -36,7 +37,7 @@ export function useSessionHistoryDismiss({
       const target = event.target as HTMLElement | null;
       if (
         target instanceof Element &&
-        target.closest(".agent-session-context-menu")
+        target.closest(".agent-session-context-menu, .mcp-approval-dock")
       )
         return;
       if (panel.current?.contains(target)) onScroll();

@@ -138,7 +138,7 @@ export const agentCopilot = {
   settingsKbSafetyNote:
     "Keep important files in the selected local folder so the agent can refer to them when working with your email. The agent has read-only access to this folder.",
   modelPickerAria: "Select or switch agent model",
-  modelFollowDefault: "Follow CLI default",
+  modelFollowDefault: "Follow default settings",
   modelAutoShort: "CLI Default",
   modelDefaultBadge: "Default",
   modelSearchPlaceholder: "Search models or enter an ID",

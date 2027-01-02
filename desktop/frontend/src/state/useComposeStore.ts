@@ -34,7 +34,6 @@ export function useComposeStore(
   const lastSavedFpRef = useRef("");
   const draftRef = useRef<ComposeDraftState | null>(null);
   const accountsRef = useRef(accounts);
-
   useLayoutEffect(() => {
     draftRef.current = draft;
     accountsRef.current = accounts;
@@ -59,7 +58,8 @@ export function useComposeStore(
       if (isWailsDesktop()) {
         try {
           const created = await composeApi.createDraft({
-            mode: "new",
+            mode: input?.copyDraftMailId ? "draft-copy" : "new",
+            replyToMailId: input?.copyDraftMailId,
             accountId: input?.accountId,
             prefillTo: input?.to,
             prefillCc: input?.cc,

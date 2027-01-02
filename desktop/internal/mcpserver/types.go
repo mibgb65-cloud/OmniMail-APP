@@ -59,6 +59,7 @@ type ServerStatusDTO struct {
 
 type ClientKeyDTO struct {
 	automated         bool
+	taskAccess        string
 	internalAgent     bool
 	LocalConnection   bool     `json:"localConnection,omitempty"`
 	ID                string   `json:"id"`
@@ -150,6 +151,7 @@ type AuditFilter struct {
 }
 
 type WorkspaceContextDTO struct {
+	TaskAccess           string               `json:"-"`
 	Automated            bool                 `json:"-"`
 	References           []WorkspaceReference `json:"references,omitempty"`
 	ProfileID            string               `json:"profileId,omitempty"`

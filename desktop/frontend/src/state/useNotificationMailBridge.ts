@@ -2,6 +2,8 @@ import { useLayoutEffect, useRef } from "react";
 import { mailApi } from "../services/backendClient";
 import type { ChatViewMode } from "../types/chat";
 import type { NotificationMailIntent } from "./notificationMailIntent";
+import { useFiledMailNotice } from "./useFiledMailNotice";
+import type { useToasts } from "./useToasts";
 import { useNotificationNavigation } from "./useNotificationNavigation";
 import type { useMailStore } from "./useMailStore";
 import type { useWorkspaceStore } from "./useWorkspaceStore";
@@ -33,6 +35,7 @@ export function useNotificationRead(
 export function useNotificationMailBridge(
   workspace: ReturnType<typeof useWorkspaceStore>,
   mail: ReturnType<typeof useMailStore>["notificationActions"],
+  toasts: ReturnType<typeof useToasts>,
   setMailViewMode?: (mode: ChatViewMode) => void,
 ) {
   const markRead = useNotificationRead(workspace, mail);
@@ -40,6 +43,15 @@ export function useNotificationMailBridge(
     { ...workspace, setMailViewMode },
     mail.show,
     markRead,
+  );
+  const locked =
+    workspace.activeProfile?.locked ||
+    (workspace.overlay.type === "profile-manage" &&
+      workspace.overlay.mode === "unlock");
+  useFiledMailNotice(
+    locked ? "" : workspace.activeProfileId,
+    toasts,
+    navigation.open,
   );
   return {
     onOpenNotification: navigation.open,

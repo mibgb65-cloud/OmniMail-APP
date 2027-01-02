@@ -176,7 +176,7 @@ func main() {
 	shell.AttachEvents(bus, syncMgr)
 	setupPlatformRuntime(app, desktopSvc, shell)
 
-	toastQueue := startSystemToastQueue()
+	toastQueue := startSystemToastQueue(bus)
 	defer toastQueue.Stop()
 	services.AttachToastCleaner(mailSvc, toastQueue.ClearPending)
 	bus.Subscribe(func(name string, _ any) {

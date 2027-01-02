@@ -36,10 +36,8 @@ export function useAgentStore(deps: AgentStoreDeps) {
   const [sessionsByEngine, setSessionsByEngine] = useState(EMPTY_SESSIONS);
   const [activeSessionByEngine, setActiveSessionByEngine] = useState(EMPTY_IDS);
   const [turnsBySession, setTurnsBySession] = useState<Turns>({});
-  const [runningTurn, setRunningTurn] = useRunningTurn(
-    turnsBySession,
-    activeSessionByEngine.omni,
-  );
+  const omniId = activeSessionByEngine.omni;
+  const [runningTurn, setRunningTurn] = useRunningTurn(turnsBySession, omniId);
   if (owner.profile !== deps.activeProfileId) {
     setOwner({ profile: deps.activeProfileId });
     setSessionsByEngine(EMPTY_SESSIONS);
@@ -50,7 +48,10 @@ export function useAgentStore(deps: AgentStoreDeps) {
   const runningRef = useRef(runningTurn);
   const depsRef = useRef(deps);
   const { submissionRef, active, handleDone, approval, bind } =
-    useAgentSubmission(owner, activeSessionByEngine.omni, clearTurnPermissions);
+    useAgentSubmission(owner, omniId, clearTurnPermissions, {
+      auto: deps.settings.omniAutoApprove,
+      save: config.saveAutoApprove,
+    });
   useLayoutEffect(() => {
     runningRef.current = runningTurn;
     depsRef.current = deps;
@@ -167,7 +168,6 @@ export function useAgentStore(deps: AgentStoreDeps) {
     clearTurnPermissions,
     deps.pushToast,
   );
-
   const activeSessionId = activeSessionByEngine[activeEngine];
   const activeTurns = turnsBySession[activeSessionId] ?? [];
   const items = useAgentQueue({

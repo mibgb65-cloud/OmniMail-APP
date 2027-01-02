@@ -59,6 +59,28 @@ func CreateLocalArchive(db *sql.DB, vault *security.Vault, req CreateLocalArchiv
 		return EmailAccountDTO{}, apperr.New(apperr.CodeInvalidInput, "该邮箱标识已存在于当前工作空间，请更换或留空自动生成")
 	}
 
+	if err := insertLocalArchive(db, id, name, email); err != nil {
+		return EmailAccountDTO{}, err
+	}
+	return GetByID(db, vault, id)
+}
+
+// EnsureImportArchive 在首次写入可用邮件的事务中创建归档。保留真实地址供日后连接邮箱。
+func EnsureImportArchive(tx *sql.Tx, id, name string) error {
+	var local bool
+	err := tx.QueryRow(`SELECT protocol='local' AND provider='local-archive' FROM accounts WHERE id=?`, id).Scan(&local)
+	if err == nil && local {
+		return nil
+	}
+	if err != sql.ErrNoRows || !strings.HasPrefix(id, "acc-import-") || name == "" {
+		return apperr.New(apperr.CodeInvalidInput, "归档目标已变化")
+	}
+	return insertLocalArchive(tx, id, truncateRunes(name, 24), id+"@omnimail.invalid")
+}
+
+func insertLocalArchive(db interface {
+	Exec(string, ...any) (sql.Result, error)
+}, id, name, email string) error {
 	shortTag := truncateRunes(name, 10)
 	nowMs := time.Now().UnixMilli()
 	_, err := db.Exec(`INSERT INTO accounts (
@@ -69,8 +91,5 @@ func CreateLocalArchive(db *sql.DB, vault *security.Vault, req CreateLocalArchiv
 	) VALUES (?, ?, ?, ?, '', ?, '本地归档', ?, 'connected', ?, ?, '', 0, 'NONE', '', 0, 'NONE', '', 0, 0, 0, ?, ?, ?)`,
 		id, name, shortTag, email, ProviderLocalArchive, AuthModeLocal,
 		nowMs, name, nowMs, SendReceiveOnly, ProtocolLocal)
-	if err != nil {
-		return EmailAccountDTO{}, err
-	}
-	return GetByID(db, vault, id)
+	return err
 }

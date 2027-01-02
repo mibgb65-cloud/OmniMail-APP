@@ -10,6 +10,7 @@ import {
 } from "../utils/replyTarget";
 
 export interface ComposePrefillInput {
+  copyDraftMailId?: string;
   accountId?: string;
   to?: string[];
   cc?: string[];

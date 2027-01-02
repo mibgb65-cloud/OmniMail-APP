@@ -81,6 +81,12 @@ func (m *Manager) runGuardedTool(
 	m.emitInternalToolTrace(gctx, callID, toolName, "正在执行", "running", "", "", "", started)
 	out, err := fn(gctx, rawArgs)
 	// Omni 任务取消与业务提交可能同时发生，成功的回执仍要交给本机任务落盘。
+	if err == nil && gctx.Client.automated && gctx.InternalLease != nil && out.DraftID != "" && (toolName == "update_draft" || toolName == "send_draft" && out.ApprovalID == "") {
+		_, err = gctx.Session.DB.Exec(`INSERT OR IGNORE INTO automation_receipts(run_id,draft,approval) SELECT id,?,? FROM agent_automation_runs WHERE turn_id=? AND turn_id<>''`, out.DraftID, out.ApprovalID, gctx.InternalLease.AgentTurnID)
+	}
+	if err == nil && gctx.Client.automated && gctx.InternalLease != nil && out.DraftID != "" && m.bus != nil {
+		m.bus.Emit(events.AgentAutomation, map[string]string{"profileId": gctx.Session.Meta.ID, "turnId": gctx.InternalLease.AgentTurnID, "status": "updated"})
+	}
 	if err == nil && (gctx.InternalLease == nil || gctx.InternalLease.EngineName != "omni") {
 		err = gctx.context().Err()
 	}

@@ -4,6 +4,10 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { SidebarAccountSection } from "../src/components/shell/SidebarAccountSection";
 import { INITIAL_ACCOUNTS } from "../src/data/accounts";
 import { setCurrentLanguage } from "../src/i18n";
+import {
+  ArchiveUnreadDot,
+  FolderListDot,
+} from "../src/components/folders/FolderUnreadDot";
 
 const workspace = {
   activeProfileId: "one",
@@ -28,6 +32,7 @@ const workspace = {
 };
 const mailStore = {
   mails: [],
+  folderCounts: {} as Record<string, number>,
   activeAccountId: "a",
   activeFolder: "imap:a",
   setAccountFilter: vi.fn(),
@@ -37,6 +42,7 @@ const mailStore = {
   resetAdvSearch: vi.fn(),
 };
 const closeDrawer = vi.fn();
+vi.mock("../src/state/storageHelpers", () => ({ isWailsDesktop: () => true }));
 vi.mock("../src/state/AppContext", () => ({
   useApp: () => ({ workspace, mailStore }),
 }));
@@ -51,6 +57,8 @@ beforeEach(() => {
   window.localStorage.clear();
   vi.clearAllMocks();
   workspace.activeProfileId = "one";
+  workspace.folders = workspace.folders.slice(0, 2);
+  mailStore.folderCounts = {};
   root = createRoot(document.body.appendChild(document.createElement("div")));
   render();
 });
@@ -73,6 +81,58 @@ it("当前目录与其他邮箱同名时可以直接切换，独立折叠不改�
   expect(mailStore.setAccountFilter).toHaveBeenCalledWith("b");
   expect(mailStore.selectFolder).toHaveBeenCalledWith("imap:b");
   expect(closeDrawer).toHaveBeenCalledTimes(1);
+});
+
+it("未读红点常显，逐层折叠时提示上级，读完后清除", () => {
+  workspace.folders = [
+    ...workspace.folders,
+    {
+      ...workspace.folders[0],
+      id: "imap:child",
+      path: "客户/欧洲",
+    },
+  ];
+  mailStore.folderCounts = { "imap:child": 1 };
+  render();
+  const dots = () => document.querySelectorAll(".folder-unread-dot");
+  expect(dots()).toHaveLength(1);
+  expect(dots()[0].closest(".folder-link")?.textContent).toBe("欧洲1");
+  act(() => buttons(".folder-expander")[0].click());
+  expect(dots()).toHaveLength(1);
+  expect(dots()[0].closest(".folder-link")?.textContent).toBe("客户");
+  act(() => buttons(".account-expander")[0].click());
+  expect(dots()[0].closest(".account-expander")).toBe(
+    buttons(".account-expander")[0],
+  );
+  act(() => buttons(".nav-section-toggle")[0].click());
+  expect(dots()[0].closest(".nav-section-toggle")).toBeTruthy();
+  mailStore.folderCounts = {};
+  render();
+  expect(dots()).toHaveLength(0);
+});
+
+it("图标栏按当前邮箱标出文件夹和归档未读，选中目录仍显示红点", () => {
+  mailStore.folderCounts = { "imap:a": 2, "imap:b": 5, archive: 1 };
+  render();
+  expect(
+    document.querySelector(
+      '.folder-link[aria-current="page"] .folder-unread-dot',
+    ),
+  ).toBeTruthy();
+  const rail = () =>
+    act(() =>
+      root.render(
+        <>
+          <ArchiveUnreadDot />
+          <FolderListDot />
+        </>,
+      ),
+    );
+  rail();
+  expect(document.querySelectorAll(".folder-unread-dot")).toHaveLength(2);
+  mailStore.folderCounts = { "imap:b": 5, drafts: 7 };
+  rail();
+  expect(document.querySelectorAll(".folder-unread-dot")).toHaveLength(0);
 });
 
 it("折叠记录按空间隔离，新建文件夹使用目标邮箱并展开其目录", () => {

@@ -13,11 +13,12 @@ import (
 	"omnimail/internal/agentharness"
 	"omnimail/internal/ai"
 	"omnimail/internal/apperr"
+	"omnimail/internal/config"
 )
 
 func (rt Runtime) prepareWorkspace(ctx context.Context, r *Run, c ai.AgentCall, d workspaceTool) (WorkspaceOperation, error) {
 	var op WorkspaceOperation
-	if r.Background || r.Skill != "" || rt.Workspace == nil || d.validate(c.Args) != nil {
+	if r.Background && !config.TaskToolAllowed(r.Access, d.name) || r.Skill != "" || rt.Workspace == nil || d.validate(c.Args) != nil {
 		return op, ErrScope
 	}
 	args, err := rt.workspaceArgs(r, c)
@@ -29,7 +30,7 @@ func (rt Runtime) prepareWorkspace(ctx context.Context, r *Run, c ai.AgentCall, 
 		shareText = func(text string) string { return rt.addressText(r, text) }
 	}
 	op, err = rt.Workspace.PrepareOmniTool(ctx, rt.Session, WorkspaceCall{
-		Name: d.name, ReadOnly: d.readOnly, Args: args, Snapshot: r.WorkspaceSnapshot,
+		TaskAccess: r.Access, TurnID: r.ID, Name: d.name, ReadOnly: d.readOnly, Args: args, Snapshot: r.WorkspaceSnapshot,
 		ShareText: shareText,
 		CheckSend: func(ctx context.Context, tx *sql.Tx) error { return rt.checkBeforeSend(ctx, tx, r) },
 		Reference: func(kind, value string) string { return rt.workspaceRef(r.ID, kind, value) },

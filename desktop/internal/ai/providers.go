@@ -160,6 +160,8 @@ func mapHTTPStatusError(code int, rawBody string) error {
 		return &ProviderError{RunStatus: "invalid-key", Message: fmt.Sprintf("API 密钥无效或权限不足（HTTP %d）", code)}
 	case code == 429 || strings.Contains(lower, "insufficient_quota") || strings.Contains(lower, "balance"):
 		return &ProviderError{RunStatus: "quota-exceeded", Message: "模型额度不足或触发限流（HTTP 429），请稍后重试或切换至本地 Ollama"}
+	case (code == 400 || code == 404) && (strings.Contains(lower, "invalid model") || strings.Contains(lower, "model_not_found") || strings.Contains(lower, "invalid_model")):
+		return &ProviderError{RunStatus: "error", Message: fmt.Sprintf("服务商拒绝了所选模型（HTTP %d），请核对模型名称或选择其他可用模型", code)}
 	case code >= 500:
 		return &ProviderError{RunStatus: "unavailable", Message: fmt.Sprintf("模型服务暂时不可用（HTTP %d）", code)}
 	default:

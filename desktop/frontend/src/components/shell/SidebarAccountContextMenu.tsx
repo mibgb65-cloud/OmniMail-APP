@@ -1,6 +1,6 @@
 import { useI18n } from "../../i18n";
 import { useApp } from "../../state/AppContext";
-import { canUseFolders } from "../../state/cloudFolders";
+import { canManageFolders } from "../../state/cloudFolders";
 import { isLocalArchiveAccount, type EmailAccount } from "../../types/account";
 import { resolveSidebarAccountTitle } from "../../utils/accountDisplay";
 import { ActionMenu } from "../common/ActionMenu";
@@ -46,7 +46,7 @@ export function SidebarAccountContextMenu({
               resolveSidebarAccountTitle(account, lang),
             ),
         },
-        ...(canUseFolders(account)
+        ...(canManageFolders(account, workspace.folders)
           ? [
               {
                 icon: "folder" as const,

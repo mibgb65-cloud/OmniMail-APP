@@ -5,7 +5,17 @@ export const onboarding = {
   welcome: "Welcome",
   mailStep: "Connect email",
   aiStep: "Enable AI",
-  stepCount: "Step {step} of 3",
+  stepCount: "Step {step} of 4",
+  importStep: "Import mail",
+  importTitle: "Import mail from other apps",
+  continueSync:
+    "Mail will keep syncing in the background if you go to the next step.",
+  syncLater:
+    "You can sync later in Settings → Storage & Migration → Import mail.",
+  importLater: "You can also import later in Settings → Storage & Migration.",
+  skipImport: "Skip import",
+  continueImport:
+    "Mail will keep importing in the background if you go to the next step.",
   nextStep: "Next",
   prevStep: "Back",
   later: "Set up later",

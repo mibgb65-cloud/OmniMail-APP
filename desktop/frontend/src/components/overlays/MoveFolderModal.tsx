@@ -1,5 +1,9 @@
 import { useState } from "react";
-import { folderPath, canUseFolders } from "../../state/cloudFolders";
+import {
+  folderPath,
+  canManageFolders,
+  folderAccountName,
+} from "../../state/cloudFolders";
 import { Input } from "../ui/input";
 import { useFiling } from "../folders/useFiling";
 import { CreateFolderModal } from "../folders/CreateFolderModal";
@@ -16,6 +20,7 @@ const TARGET_FOLDERS: Array<{
   icon: IconName;
 }> = [
   { id: "inbox", labelKey: "sidebar.unifiedInbox", icon: "inbox" },
+  { id: "sent", labelKey: "sidebar.sent", icon: "send" },
   { id: "archive", labelKey: "sidebar.archive", icon: "archive" },
   { id: "spam", labelKey: "sidebar.spam", icon: "spam" },
   { id: "trash", labelKey: "sidebar.trash", icon: "trash" },
@@ -40,11 +45,14 @@ export function MoveFolderModal({ mailIds }: { mailIds: string[] }) {
   const account =
     items.length === mailIds.length && scope.size === 1
       ? workspace.accounts.find(
-          (a) => a.id === items[0]?.accountId && canUseFolders(a),
+          (a) =>
+            a.id === items[0]?.accountId &&
+            canManageFolders(a, workspace.folders),
         )
       : undefined;
   const folders = (workspace.folders ?? []).filter(
-    (f) => f.accountId === account?.id && f.selectable && f.present,
+    (f) =>
+      f.accountId === account?.id && f.selectable && (f.present || f.localOnly),
   );
   const matches = (label: string) =>
     label.toLowerCase().includes(search.trim().toLowerCase());
@@ -114,8 +122,11 @@ export function MoveFolderModal({ mailIds }: { mailIds: string[] }) {
       <div className="filing-list">
         {account && (
           <div className="filing-head">
-            <span className="truncate filing-muted" title={account.email}>
-              {account.email}
+            <span
+              className="truncate filing-muted"
+              title={folderAccountName(account)}
+            >
+              {folderAccountName(account)}
             </span>
             <Button
               variant="plain"
@@ -131,7 +142,13 @@ export function MoveFolderModal({ mailIds }: { mailIds: string[] }) {
         {scope.size > 1 && (
           <div className="filing-muted">{t("folders.mixed")}</div>
         )}
-        {filtered.map((f) => choice(f.id, folderPath(f), "folder"))}
+        {filtered.map((f) =>
+          choice(
+            f.id,
+            folderPath(f) + (f.localOnly ? " · " + t("folders.onDevice") : ""),
+            "folder",
+          ),
+        )}
         {filtered.length > 0 && standard.length > 0 && (
           <div className="filing-separator" />
         )}

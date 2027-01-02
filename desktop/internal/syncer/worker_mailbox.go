@@ -98,7 +98,6 @@ func syncSingleMailboxWithOptions(
 	if sel.NumMessages == 0 {
 		return nil, cli, updateMailboxSyncCursors(db, mbID, prevLastUID, prevOldestUID, 0, 0, 0, 0, validity, false)
 	}
-
 	var targetUIDs []imap.UID
 	// 同步过的空邮箱还没有 UID，首次来信也要经过增量管线。
 	incremental := prevLastUID > 0 || (exists && !reset && historyExhausted && prevOldestUID == 0)
@@ -121,10 +120,11 @@ func syncSingleMailboxWithOptions(
 				cli, sel = nextCli, nextSel
 			}
 		}
-		if shouldSkipIncrementalDiscovery(prevLastUID, sel.UIDNext) {
+		uidNext := discoveryUIDNext(prevLastUID, prevTotal, sel)
+		if shouldSkipIncrementalDiscovery(prevLastUID, uidNext) {
 			return nil, cli, nil
 		}
-		targetUIDs, cli, err = discoverIncrementalUIDs(cli, mb.RemoteName, prevLastUID, sel.UIDNext, &opts)
+		targetUIDs, cli, err = discoverIncrementalUIDs(cli, mb.RemoteName, prevLastUID, uidNext, &opts)
 		if err != nil {
 			return nil, cli, err
 		}

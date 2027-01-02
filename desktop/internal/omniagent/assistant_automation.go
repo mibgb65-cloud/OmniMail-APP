@@ -5,12 +5,27 @@ import (
 	"database/sql"
 	"encoding/json/v2"
 	"fmt"
+	"slices"
 	"time"
 
 	"omnimail/internal/agentharness"
+	"omnimail/internal/ai"
 	"omnimail/internal/apperr"
 	"omnimail/internal/automation"
 )
+
+// 模型探测和运行状态属于本轮快照，等待用户期间不重复发起探测或重放变化中的目录。
+func dynamicInquiry(raw []byte) bool {
+	var q automation.Inquiry
+	if json.Unmarshal(raw, &q) != nil {
+		return false
+	}
+	switch q.Section {
+	case "capabilities", "models", "runs", "preview":
+		return true
+	}
+	return false
+}
 
 func (a arguments) inquiry() automation.Inquiry {
 	return automation.Inquiry{Section: a.Section, TaskID: a.TaskID, Query: a.Query, Offset: a.Offset}
@@ -23,12 +38,16 @@ func (rt Runtime) automationReadPermission(ctx context.Context, a arguments) (st
 	if a.Section == "schema" {
 		return "", nil
 	}
-	if a.Section == "task" {
+	if a.Section == "models" || a.Section == "capabilities" {
+		return "查询当前工作空间的执行引擎、模型与授权能力。", nil
+	}
+	if a.Section == "task" || a.Section == "preview" || a.Section == "runs" {
 		var name string
 		if err := rt.Session.DB.QueryRowContext(ctx, `SELECT name FROM agent_automations WHERE id=? AND proposed_by=''`, a.TaskID).Scan(&name); err != nil {
 			return "", ErrScope
 		}
-		return "读取自动化“" + name + "”的执行要求、条件和操作，脱敏后发给模型以准备修改。", nil
+		scope := map[string]string{"task": "任务配置和版本", "preview": "匹配预览", "runs": "执行记录和操作回执"}
+		return "读取自动化“" + name + "”的" + scope[a.Section] + "，提供给模型。", nil
 	}
 	label := map[string]string{"tasks": "自动化任务", "accounts": "邮箱", "rules": "收件规则", "folders": "文件夹", "labels": "标签", "groups": "联系人分组", "contacts": "联系人", "clients": "可运行自动化的客户端"}[a.Section]
 	if label == "" {
@@ -41,10 +60,19 @@ func (rt Runtime) automationReadPermission(ctx context.Context, a arguments) (st
 }
 
 func (i invocation) readAutomations(ctx context.Context) (string, error) {
-	return i.args.inquiry().Read(ctx, i.Session.DB)
+	return i.args.inquiry().Inspect(ctx, i.Session, i.Catalog)
+}
+
+// 只根据尚未失效的成功读取提示下一步，不把来自任务或邮件的文本拼入系统指令。
+func (r *Run) automationProgress() string {
+	if !r.readAutomation("") {
+		return ""
+	}
+	return "\n本轮已成功读取自动化任务详情和版本。若目标一致，直接按本次用户要求调用 configure_automation 或回答查询，无需再次读取。只改时间时 changes 示例为 {\"localTime\":\"09:30\"}，归档为 {\"operation\":\"archive\"}，两者均为 JSON 字符串。"
 }
 
 // 只认可本轮成功读取的任务详情。列表、其他任务和用户跳过的调用均不包含这份授权。
+// 空编号只用于判断能否提示进度，提交修改时须匹配具体任务。
 func (r *Run) readAutomation(id string) bool {
 	index := 0
 	for _, round := range r.Rounds {
@@ -55,12 +83,25 @@ func (r *Run) readAutomation(id string) bool {
 				continue
 			}
 			var query automation.Inquiry
-			if json.Unmarshal(call.Args, &query) == nil && query.Section == "task" && query.TaskID == id && query.Offset == 0 {
+			if json.Unmarshal(call.Args, &query) == nil && query.Section == "task" && query.Offset == 0 && (id == "" || query.TaskID == id) {
 				return true
 			}
 		}
 	}
 	return false
+}
+
+const existingPreview = "该配置已生成确认卡片，请直接提醒用户核对。"
+
+// 仅在整批调用都复用了当前回合的预览时结束，避免继续向模型请求相同操作。
+func (r *Run) reusedAutomationPreviews() bool {
+	if len(r.Plans) == 0 || len(r.Rounds) == 0 {
+		return false
+	}
+	calls := r.Rounds[len(r.Rounds)-1].Calls
+	return len(calls) > 0 && !slices.ContainsFunc(calls, func(c ai.AgentCall) bool {
+		return (c.Name != "configure_automation" && c.Name != "automation_preview") || c.Result != existingPreview
+	})
 }
 
 func (i invocation) configureAutomation(ctx context.Context) (string, error) {
@@ -75,12 +116,23 @@ func (i invocation) configureAutomation(ctx context.Context) (string, error) {
 		}
 		return "", err
 	}
+	return r.addAutomationPreview(t)
+}
+
+func (r *Run) addAutomationPreview(t automation.Task) (string, error) {
 	id := fmt.Sprintf("P%d", len(r.Progress.Proposals)+1)
 	if r.Plans == nil {
 		r.Plans = map[string]automation.Task{}
 	}
+	t.OriginTurn = r.ID
+	key := digest(t)
+	for _, plan := range r.Plans {
+		if digest(plan) == key {
+			return existingPreview, nil
+		}
+	}
 	r.Plans[id] = t
-	p := agentharness.OmniProposal{ID: id, Kind: i.name, Title: t.Name, Body: t.Prompt, Event: t.Workflow.Event, Editing: t.Edit != nil}
+	p := agentharness.OmniProposal{ID: id, Kind: "configure_automation", Operation: t.Operation, Title: t.Name, Body: t.Prompt, Event: t.Workflow.Event, Editing: t.Edit != nil}
 	if p.Event == "schedule" {
 		p.Start = t.LocalTime
 		p.End = t.LocalDate
@@ -93,7 +145,7 @@ func (i invocation) configureAutomation(ctx context.Context) (string, error) {
 		p.Operations = append(p.Operations, op.Type)
 	}
 	r.Progress.Proposals = append(r.Progress.Proposals, p)
-	return "已生成自动化配置预览。请用户点击查看并确认，在设置中核对配置后应用。", nil
+	return "已生成自动化确认卡片。相同配置只提交一次，请用户核对并确认。", nil
 }
 
 func (rt Runtime) submitAutomation(ctx context.Context, r *Run, p agentharness.OmniProposal) (agentharness.OmniProposal, error) {

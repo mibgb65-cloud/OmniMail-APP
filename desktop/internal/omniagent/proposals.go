@@ -44,6 +44,12 @@ func proposal(name string, a arguments, src Source) (agentharness.OmniProposal, 
 	return p, nil
 }
 
+func oneTimeTask(p agentharness.OmniProposal, start time.Time) automation.Task {
+	return automation.Task{Engine: "omni", Name: p.Title, Prompt: p.Body, Cadence: "once", LocalDate: start.Local().Format("2006-01-02"), LocalTime: start.Local().Format("15:04"),
+		Workflow: &automation.Workflow{Event: "schedule", Mode: "AND", Actions: []automation.Action{{Type: "agent"}}},
+		Options:  &automation.Options{Access: "read"}}
+}
+
 // 每次点击只处理一项预览。已确认的项目通过现有业务编号去重。
 func (rt Runtime) ApplyProposal(ctx context.Context, turn, ref string) (agentharness.OmniProposal, error) {
 	var empty agentharness.OmniProposal
@@ -80,9 +86,10 @@ func (rt Runtime) ApplyProposal(ctx context.Context, turn, ref string) (agenthar
 			if !start.After(time.Now()) {
 				return empty, errors.New("请选择将来的运行时间")
 			}
-			task := automation.Task{Engine: "omni", Name: p.Title, Prompt: p.Body, Cadence: "once", LocalDate: start.Local().Format("2006-01-02"), LocalTime: start.Local().Format("15:04")}
-			p.Saved = "proposed"
-			_, err = automation.ProposeWithUpdate(ctx, rt.Session.DB, task, time.Now(), ActionID(turn, p.ID), "Omni AI", func(tx *sql.Tx) error {
+			task := oneTimeTask(p, start)
+			task.OriginTurn = turn
+			_, err = automation.ProposeChange(ctx, rt.Session.DB, task, time.Now(), ActionID(turn, p.ID), "Omni AI", func(tx *sql.Tx, id string) error {
+				p.Saved = id
 				_, e := tx.ExecContext(ctx, `INSERT INTO omni_proposals(run_id,ref,result) VALUES(?,?,?)`, turn, p.ID, p.Saved)
 				return e
 			})

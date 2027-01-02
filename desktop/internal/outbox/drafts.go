@@ -19,6 +19,9 @@ func DraftMessageID(draftID string) string {
 
 // CreateDraft 初始化新建/回复/全部回复/转发草稿，自动应用发件身份锁定与签名注入。
 func CreateDraft(db *sql.DB, settings config.AppSettings, req CreateDraftRequest) (ComposeDraftState, error) {
+	if req.Mode == "draft-copy" {
+		return copyMailboxDraft(db, req.ReplyToMailID)
+	}
 	return CreateClientDraft(db, settings, req, false)
 }
 
@@ -175,8 +178,9 @@ func saveWithUpdate(db *sql.DB, draft ComposeDraftState, update func(*sql.Tx, Co
 	if err != nil {
 		return ComposeDraftState{}, err
 	}
-	if _, err = tx.Exec(`UPDATE mcp_send_approvals SET state='rejected',resolved_at=? WHERE state='pending_approval' AND id IN
- (SELECT approval_id FROM omni_actions WHERE draft_id=? AND version<>?)`, nowMs, draft.ID, DraftVersion(draft)); err != nil {
+	if _, err = tx.Exec(`UPDATE mcp_send_approvals SET state='rejected',resolved_at=? WHERE state='pending_approval' AND draft_id=? AND NOT EXISTS
+ (SELECT 1 FROM omni_actions WHERE approval_id=mcp_send_approvals.id AND version=?3) AND NOT EXISTS
+ (SELECT 1 FROM mcp_approval_versions WHERE approval_id=mcp_send_approvals.id AND version=?3)`, nowMs, draft.ID, DraftVersion(draft)); err != nil {
 		return ComposeDraftState{}, err
 	}
 	if err = upsertDraftPreviewMessage(tx, draft, nowMs); err != nil {

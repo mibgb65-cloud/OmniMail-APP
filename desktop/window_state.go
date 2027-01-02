@@ -106,6 +106,9 @@ func mainWindowOptionsForOS(goos string, geom WindowGeometryState, theme string,
 	} else if isLinux {
 		applyLinuxWindowChrome(&opts)
 	} else if goos == "windows" {
+		if !isProductionBuild {
+			opts.Title = "OmniMail · 开发版"
+		}
 		applyWindowsWindowChrome(&opts, theme, hasWindowsTouchscreen())
 	}
 
@@ -144,10 +147,8 @@ func attachWindowLifecycle(app *application.App, win *application.WebviewWindow,
 			return
 		}
 		mu.Lock()
-		cur.X = b.X
-		cur.Y = b.Y
-		cur.Width = b.Width
-		cur.Height = b.Height
+		cur.X, cur.Y = b.X, b.Y
+		cur.Width, cur.Height = b.Width, b.Height
 		cur.HasPos = true
 		cur.Maximised = false
 		svc.store.saveWindowGeometry(cur)

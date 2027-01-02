@@ -4,8 +4,10 @@ import {
   CancelPendingAutomation,
   DeleteAutomation,
   ListAutomations,
+  ManageAutomation,
   RunAutomationNow,
   SaveAutomation,
+  SaveAutomationTrial,
 } from "../../../../bindings/omnimail/services/agentservice";
 import { useI18n } from "../../../i18n";
 import { parseBackendError } from "../../../services/backendClient";
@@ -23,6 +25,7 @@ export function useAutomations(
   sender?: string,
   accountId?: string,
   seed?: Seed,
+  enabled = true,
 ) {
   const { workspace } = useApp();
   const profile = workspace.activeProfileId;
@@ -97,18 +100,28 @@ export function useAutomations(
   }, [profile, t]);
   useEffect(() => {
     alive.current = true;
-    void refresh();
+    if (enabled) void refresh();
     const off = onAgentEvent<{ profileId: string }>(
       AGENT_EVENT_AUTOMATION,
       (event) => {
-        if (event.profileId === profile) void refresh();
+        if (enabled && event.profileId === profile) void refresh();
       },
     );
+    const refreshReceipts = () => {
+      if (enabled) void refresh();
+    };
+    const offApproval = onAgentEvent(
+      "omnimail:mcp:approval-updated",
+      refreshReceipts,
+    );
+    const offOutbox = onAgentEvent("omnimail:outbox:updated", refreshReceipts);
     return () => {
+      offApproval();
+      offOutbox();
       alive.current = false;
       off();
     };
-  }, [profile, refresh]);
+  }, [profile, refresh, enabled]);
   const edit = (task?: Task) => {
     setSaved(false);
     setError("");
@@ -131,12 +144,23 @@ export function useAutomations(
       if (alive.current) setBusy(false);
     }
   }
-  const save = (task: Task) =>
-    void perform(
-      () => SaveAutomation(profile, task),
+  const manage = (task: Task, op: string, runId = 0) =>
+    perform(
+      () => ManageAutomation(profile, task.id, task.revision, op, runId),
       () => {
         edit();
-        setSaved(Boolean(editing));
+        setSaved(true);
+      },
+    );
+  const save = (task: Task, trial = false) =>
+    void perform(
+      () =>
+        trial
+          ? SaveAutomationTrial(profile, task)
+          : SaveAutomation(profile, task),
+      () => {
+        edit();
+        setSaved(true);
       },
     );
   const remove = (task: Task) =>
@@ -153,6 +177,7 @@ export function useAutomations(
     return () => window.clearTimeout(timer);
   }, [saved]);
   return {
+    manage,
     loadedAt: state?.loadedAt ?? 0,
     state,
     busy,

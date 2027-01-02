@@ -1,3 +1,21 @@
+.folder-unread-dot {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #f04444;
+  pointer-events: none;
+}
+:is(.icon-rail-btn, .account-expander):has(> .folder-unread-dot) {
+  position: relative;
+}
+:is(.icon-rail-btn, .account-expander) > .folder-unread-dot {
+  position: absolute;
+  inset: 4px 5px auto auto;
+}
+.account-expander > .folder-unread-dot {
+  inset: 1px 0 auto auto;
+}
 .cloud-folders {
   display: grid;
   min-width: 0;

@@ -1,6 +1,7 @@
 import { useId } from "react";
 import type { FolderNode } from "../../state/cloudFolders";
 import { FolderBranch } from "../folders/FolderBranch";
+import { FolderTreeDot } from "../folders/FolderUnreadDot";
 import { SidebarAccountActions } from "./SidebarAccountActions";
 import { Button } from "../ui/button";
 import { useI18n, type TranslationKey } from "../../i18n";
@@ -98,6 +99,7 @@ export function SidebarAccountRow({
               onClick={() => onExpand(!expanded)}
             >
               {icon}
+              {!expanded && <FolderTreeDot nodes={folders} />}
             </Button>
           </Tooltip>
         ) : null}

@@ -8,8 +8,27 @@ html[data-platform="darwin"] .app-shell .topbar {
   margin-inline: 0 calc(-1 * var(--shell-inset));
   padding-left: var(--topbar-mac-inset, 76px);
 }
+/* 普通窗口的红绿灯中心距顶边约 17px，左侧控件共用这条水平线。 */
+html[data-platform="darwin"]:not([data-fullscreen="true"])
+  .app-shell
+  .topbar-left {
+  align-self: start;
+  height: 34px;
+  gap: 4px;
+}
+html[data-platform="darwin"]:not([data-fullscreen="true"])
+  .app-shell
+  .topbar-brand-btn {
+  height: 28px;
+  padding-inline: 3px 9px;
+  gap: 0;
+}
 html[data-platform="darwin"][data-fullscreen="true"] .app-shell .topbar {
   padding-left: 14px;
+}
+html[data-platform="darwin"] .companion-icon {
+  border: 1px solid var(--border-popover);
+  box-shadow: none;
 }
 html[data-platform="darwin"] .onboarding-page .window-drag-region {
   padding-left: 68px;

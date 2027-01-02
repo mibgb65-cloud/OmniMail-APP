@@ -32,7 +32,7 @@ func fetchMailboxBodies(cli *imapclient.Client, db *sql.DB, acc accounts.EmailAc
 		if cancel := imapContextErr(opts.Ctx); cancel != nil {
 			return nil, cli, cancel
 		}
-		if msg.parsed != nil {
+		if msg.parsed != nil && !needsImportOriginal(db, acc.ID, mb.LocalFolder, msg.parsed, opts.sizes[ids[0]]) {
 			opts.batch.complete(ids[0])
 			AppendSyncLog(db, opts.ProfileDir, acc.ID, "IMAP", "info", "message-fetch", metrics.duration.Milliseconds(),
 				fmt.Sprintf("UID=%d 已下载正文，附件按需下载", ids[0]), metrics.String())

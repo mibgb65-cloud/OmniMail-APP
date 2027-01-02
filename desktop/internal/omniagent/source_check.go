@@ -19,8 +19,17 @@ func (rt Runtime) settings(ctx context.Context, r *Run) (config.AppSettings, ai.
 	return rt.checkSources(ctx, rt.Session.DB, r, "")
 }
 
-func (rt Runtime) currentScope(r *Run) (config.AppSettings, ai.ProviderConfig, error) {
+// 对话只固定模型 ID，恢复时仍按当前工作空间复查渠道、凭据及共享范围。
+func (rt Runtime) runSettings(r *Run) config.AppSettings {
 	s := config.LoadProfileSettings(rt.Session.ProfileDir)
+	if r.ChatModel != "" {
+		s.AiModel = r.ChatModel
+	}
+	return r.Binding.apply(s)
+}
+
+func (rt Runtime) currentScope(r *Run) (config.AppSettings, ai.ProviderConfig, error) {
+	s := rt.runSettings(r)
 	cfg, err := ai.AgentProvider(rt.Session, s)
 	if err != nil || r.Scope != scope(s, cfg, r) || rt.Session.Ctx.Err() != nil || len(r.Progress.Sources) < len(r.Sources) {
 		return s, cfg, ErrScope

@@ -13,12 +13,15 @@ import (
 const columns = `id,revision,name,prompt,enabled,cadence,local_time,local_date,weekday,account_id,sender,subject,next_at,proposed_by`
 
 const taskSelect = columns + `,CASE WHEN EXISTS(SELECT 1 FROM omni_automation_settings o WHERE o.task_id=agent_automations.id) THEN 'omni' ELSE 'codex' END,coalesce((SELECT spec FROM automation_specs s WHERE s.task_id=agent_automations.id),''),
- coalesce((SELECT json_object('id',task_id,'revision',base_revision,'enabled',json(CASE original.enabled WHEN 1 THEN 'true' ELSE 'false' END)) FROM automation_edits e JOIN agent_automations original ON e.task_id=original.id WHERE e.proposal_id=agent_automations.id),'')`
+ coalesce((SELECT json_object('id',task_id,'revision',base_revision,'enabled',json(CASE original.enabled WHEN 1 THEN 'true' ELSE 'false' END)) FROM automation_edits e JOIN agent_automations original ON e.task_id=original.id WHERE e.proposal_id=agent_automations.id),'')` + executionSelect
 
 func scanTask(row interface{ Scan(...any) error }) (Task, error) {
 	var t Task
-	var spec, edit string
-	err := row.Scan(&t.ID, &t.Revision, &t.Name, &t.Prompt, &t.Enabled, &t.Cadence, &t.LocalTime, &t.LocalDate, &t.Weekday, &t.AccountID, &t.Sender, &t.Subject, &t.NextAt, &t.ProposedBy, &t.Engine, &spec, &edit)
+	var spec, edit, execution string
+	err := row.Scan(&t.ID, &t.Revision, &t.Name, &t.Prompt, &t.Enabled, &t.Cadence, &t.LocalTime, &t.LocalDate, &t.Weekday, &t.AccountID, &t.Sender, &t.Subject, &t.NextAt, &t.ProposedBy, &t.Engine, &spec, &edit, &execution)
+	if err == nil && execution != "" {
+		err = json.Unmarshal([]byte(execution), &t)
+	}
 	if err == nil && edit != "" {
 		err = json.Unmarshal([]byte(edit), &t.Edit)
 	}
@@ -47,6 +50,7 @@ func List(ctx context.Context, db *sql.DB) ([]Task, error) {
 
 func Save(ctx context.Context, db *sql.DB, t Task, now time.Time) (Task, error) {
 	t.ProposedBy, t.Edit = "", nil
+	t.Operation, t.RunID, t.OriginTurn = "", 0, ""
 	return save(ctx, db, t, now, "", nil)
 }
 
@@ -57,7 +61,7 @@ func Propose(ctx context.Context, db *sql.DB, t Task, now time.Time, clientID, c
 
 // 交互式提案和来源记录同一事务写入，失败时一起回滚。
 func ProposeWithUpdate(ctx context.Context, db *sql.DB, t Task, now time.Time, clientID, clientName string, update func(*sql.Tx) error) (Task, error) {
-	if t.Workflow != nil || t.Edit != nil || clientName == "" || clientID == "" || t.ID != "" || t.Revision != 0 || t.Enabled || t.NextAt != 0 || t.ProposedBy != "" {
+	if t.Operation != "" || t.RunID != 0 || t.OriginTurn != "" || t.Archived || t.Options != nil || t.Workflow != nil || t.Edit != nil || clientName == "" || clientID == "" || t.ID != "" || t.Revision != 0 || t.Enabled || t.NextAt != 0 || t.ProposedBy != "" {
 		return Task{}, invalid("插件只能提交新任务供用户确认")
 	}
 	t.ProposedBy = clientName
@@ -79,6 +83,16 @@ func save(ctx context.Context, db *sql.DB, t Task, now time.Time, clientID strin
 	}
 	defer tx.Rollback()
 	if clientID == "" && t.ID != "" {
+		if update != nil {
+			var proposed bool
+			err = tx.QueryRow(`SELECT EXISTS(SELECT 1 FROM agent_automations a WHERE id=? AND proposed_by<>'' AND NOT EXISTS(SELECT 1 FROM automation_edits WHERE proposal_id=a.id))`, t.ID).Scan(&proposed)
+			if err != nil || !proposed {
+				return Task{}, staleEdit()
+			}
+		}
+		if err = checkReviewType(tx, t.ID); err != nil {
+			return Task{}, err
+		}
 		if err = t.applyReview(tx); err != nil {
 			return Task{}, err
 		}
@@ -127,6 +141,9 @@ func save(ctx context.Context, db *sql.DB, t Task, now time.Time, clientID strin
 		_, err = tx.Exec(`UPDATE agent_automation_runs SET status='interrupted',reason='changed' WHERE task_id=? AND status IN ('queued','delayed','review')`, t.ID)
 	}
 	if err != nil {
+		return Task{}, err
+	}
+	if err = storeExecution(tx, t, true); err != nil {
 		return Task{}, err
 	}
 	if err = storeSpec(tx, t, now.UnixMilli()); err != nil {

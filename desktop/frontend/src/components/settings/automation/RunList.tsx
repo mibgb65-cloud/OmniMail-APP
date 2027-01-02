@@ -26,6 +26,7 @@ export function RunList({
         <div className="settings-row" key={run.id}>
           <SettingDescription
             heading={
+              run.name ||
               names.get(run.taskId) ||
               run.subject ||
               t("automation.unknownTask")
@@ -37,6 +38,9 @@ export function RunList({
               run.count > 1 && t("workflow.items", { count: run.count }),
               run.manual && run.event !== "manual" && t("automation.manual"),
               runState(run),
+              run.engine,
+              run.model,
+              run.trial && t("automation.trial"),
             ]
               .filter(Boolean)
               .join(" · ")}

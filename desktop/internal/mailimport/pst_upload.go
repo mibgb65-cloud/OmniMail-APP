@@ -20,6 +20,7 @@ func uploadPST(ctx context.Context, snap *JobSnapshot, deps RunDeps) {
 		snap.UploadTotal = p.Total
 		snap.CurrentSource = p.Path
 		snap.UploadedCount = p.Uploaded
+		snap.UploadSkipped = p.Skipped
 		snap.AlreadyRemote = p.Existing
 		snap.CloudFolders = p.Folders
 		if p.Failure != "" {
@@ -34,6 +35,10 @@ func uploadPST(ctx context.Context, snap *JobSnapshot, deps RunDeps) {
 		}
 	})
 	snap.Uploading = false
+	if err == syncer.ErrNeedsFolders {
+		snap.AwaitingFolders = true
+		return
+	}
 	if err != nil && ctx.Err() == nil {
 		snap.UploadFailed++
 		snap.Status = StatusFailed

@@ -84,7 +84,7 @@ export const omni = {
   included: "With Q&A",
   removeHistory: "Remove email Q&A from this request",
   scope: "Choose manual or automatic approval in the sidebar.",
-  approvalTitle: "How should Omni AI act?",
+  approvalTitle: "Mode for this chat and new chats",
   nextApproval: "Approval mode for the next task",
   manual: "Ask first",
   automatic: "Automatic",

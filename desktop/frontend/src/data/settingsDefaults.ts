@@ -74,6 +74,8 @@ export const INITIAL_SETTINGS: AppSettings = {
   agentDefaultCliEngine: "codex",
   agentCredentialMode: "reuse_local",
   agentKnowledgeDir: "",
+  omniAutoApprove: false,
+  agentOmniModel: "",
   agentCodexModel: "",
   agentClaudeModel: "",
   agentAgyModel: "",

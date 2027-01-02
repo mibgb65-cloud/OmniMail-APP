@@ -7,7 +7,15 @@ export const isCloudId = (id: string): id is CloudFolder["id"] =>
   id.startsWith("imap:");
 export const canUseFolders = (a: EmailAccount) =>
   !isLocalArchiveAccount(a) && a.protocol !== "jmap";
-export function folderPath(f: CloudFolder) {
+export const canManageFolders = (a: EmailAccount, folders?: CloudFolder[]) =>
+  canUseFolders(a) ||
+  isLocalArchiveAccount(a) ||
+  Boolean(folders?.some((f) => f.localOnly && f.accountId === a.id));
+export function folderAccountName(account: EmailAccount) {
+  return isLocalArchiveAccount(account) ? account.name : account.email;
+}
+
+export function folderPath(f: Pick<CloudFolder, "path" | "delimiter">) {
   return f.delimiter ? f.path.split(f.delimiter).join(" / ") : f.path;
 }
 export function folderName(f: CloudFolder) {
@@ -19,9 +27,14 @@ export function folderTree(list: CloudFolder[]) {
   const nodes = new Map<string, FolderNode>();
   const roots: FolderNode[] = [];
   const key = (folder: CloudFolder, path: string) =>
-    JSON.stringify([folder.accountId, Boolean(folder.localOnly), path]);
+    JSON.stringify([
+      folder.accountId,
+      folder.delimiter ? path.split(folder.delimiter) : [path],
+    ]);
   for (const folder of list) {
-    nodes.set(key(folder, folder.path), { folder, children: [] });
+    const id = key(folder, folder.path);
+    if (!nodes.has(id) || !folder.localOnly)
+      nodes.set(id, { folder, children: [] });
   }
   for (const node of nodes.values()) {
     const { path, delimiter } = node.folder;

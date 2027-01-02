@@ -13,7 +13,7 @@
   container: compose / size;
   --modal-max-w: 920px;
   width: min(920px, calc(100vw - 48px));
-  border-radius: var(--radius-sheet);
+  border-radius: var(--radius-modal);
   box-shadow: var(--shadow-modal);
   max-width: min(920px, calc(100vw - 48px));
   height: min(680px, calc(100vh - 48px));

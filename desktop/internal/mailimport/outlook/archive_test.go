@@ -24,6 +24,36 @@ func TestBadArchiveAndSafeFolderNames(t *testing.T) {
 	}
 }
 
+// java-libpst 的公开 Outlook 2013 样本包含 4K 页和压缩块。
+func TestOSTSample(t *testing.T) {
+	path := os.Getenv("OMNIMAIL_OST_SAMPLE")
+	if path == "" {
+		t.Skip("未提供 OST 样例")
+	}
+	var folders, total, failed, skipped int
+	err := Walk(t.Context(), path, 100<<20, func(item Item) error {
+		switch {
+		case item.Err != nil:
+			failed++
+			t.Log(item.Err)
+		case item.Folder:
+			folders++
+		case item.Skip:
+			skipped++
+		default:
+			mail, err := mailproto.ParseRawMessage(item.Raw)
+			if err != nil || mail.RFCMessageID == "" || mail.BodyText == "" && mail.BodyHTML == "" {
+				t.Error("OST 邮件未还原")
+			}
+			total++
+		}
+		return nil
+	})
+	if err != nil || total != 3 || failed != 0 || folders < 2 {
+		t.Fatalf("OST 样例 folders=%d mails=%d failed=%d skipped=%d %v", folders, total, failed, skipped, err)
+	}
+}
+
 // 可选的真实归档集成测试，使用 go-pst 模块自带样本，仓库不保存任何邮件数据。
 func TestSampleArchives(t *testing.T) {
 	dir := os.Getenv("OMNIMAIL_PST_SAMPLES")

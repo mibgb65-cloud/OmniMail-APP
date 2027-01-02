@@ -2,7 +2,7 @@ package services
 
 import (
 	"context"
-	"sync"
+	"time"
 
 	"omnimail/internal/agentharness"
 	"omnimail/internal/config"
@@ -16,17 +16,31 @@ func (s *AgentService) ProbeEngines(ctx context.Context) ([]agentharness.EngineS
 	}
 	settings := config.LoadProfileSettings(sess.ProfileDir)
 	order := []string{"codex", "codebuddy", "claude", "agy"}
-	out := make([]agentharness.EngineStatusDTO, len(order))
-	var wg sync.WaitGroup
-	for idx, id := range order {
-		drv := s.drivers[id]
-		wg.Add(1)
-		go func(i int, d agentharness.Driver) {
-			defer wg.Done()
-			st, _ := d.Probe(ctx, settings.AgentCredentialMode, sess.ProfileDir)
-			out[i] = st
-		}(idx, drv)
+	// 本地引擎超时也要允许查看历史和使用其余引擎。迟到的结果只写入缓冲通道。
+	probe, cancel := context.WithTimeout(ctx, 15*time.Second)
+	defer cancel()
+	type result struct {
+		index  int
+		status agentharness.EngineStatusDTO
 	}
-	wg.Wait()
-	return append([]agentharness.EngineStatusDTO{omniagent.Probe(sess, settings)}, out...), nil
+	results := make(chan result, len(order))
+	out := make([]agentharness.EngineStatusDTO, len(order)+1)
+	for i, id := range order {
+		driver := s.drivers[id]
+		out[i+1] = agentharness.EngineStatusDTO{ID: id, Name: id, ErrorMessage: "引擎探测超时，请重试", StatusSummary: "引擎探测超时"}
+		go func() {
+			status, _ := driver.Probe(probe, settings.AgentCredentialMode, sess.ProfileDir)
+			results <- result{i + 1, status}
+		}()
+	}
+	out[0] = omniagent.Probe(sess, settings)
+	for range order {
+		select {
+		case r := <-results:
+			out[r.index] = r.status
+		case <-probe.Done():
+			return out, ctx.Err()
+		}
+	}
+	return out, nil
 }

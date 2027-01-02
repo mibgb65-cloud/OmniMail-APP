@@ -84,6 +84,7 @@ export function RuleEditorModal(props: EditorProps) {
   if (adding !== undefined)
     return (
       <CreateFolderModal
+        onlineOnly
         accountId={fields.accountScope}
         onCancel={() => setAdding(undefined)}
         onCreated={(folder) => {

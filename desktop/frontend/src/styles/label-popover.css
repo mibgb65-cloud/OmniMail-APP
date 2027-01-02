@@ -9,7 +9,7 @@
 .label-edit-popover {
   position: fixed;
   z-index: 125;
-  border-radius: var(--corner-12);
+  border-radius: var(--radius-popover);
   background: var(--bg-popover);
   border: 1px solid var(--border-popover);
   box-shadow: var(--shadow-popover);
@@ -30,10 +30,11 @@
 
 .lpp-search-wrap {
   height: 32px;
-  padding: 0 9px;
-  border-radius: var(--corner-8);
-  border: 1px solid var(--border-strong);
-  background: var(--bg-card);
+  padding: 0 2px;
+  border-radius: 0;
+  border: 0;
+  border-bottom: 1px solid var(--border-hairline);
+  background: transparent;
   color: var(--text-muted);
   display: flex;
   align-items: center;
@@ -41,8 +42,8 @@
 }
 
 .lpp-search-wrap:focus-within {
-  border-color: var(--border-selected);
-  box-shadow: 0 0 0 2px var(--focus-ring);
+  border-bottom-color: var(--border-selected);
+  box-shadow: 0 1px 0 0 var(--border-selected);
 }
 
 .lpp-search-input {
@@ -168,4 +169,23 @@
 
 .lpp-quick-new-btn:hover {
   opacity: 0.88;
+}
+
+.label-edit-popover .input {
+  border: 0;
+  border-bottom: 1px solid var(--border-hairline);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.label-edit-popover .input:enabled:hover {
+  border-bottom-color: var(--border-default);
+}
+
+.label-edit-popover .input:is(:focus):enabled {
+  border-color: transparent;
+  border-bottom-color: var(--border-selected);
+  box-shadow: 0 1px 0 0 var(--border-selected);
+  background: transparent;
 }

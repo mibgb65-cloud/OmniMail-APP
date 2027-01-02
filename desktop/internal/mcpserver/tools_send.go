@@ -175,24 +175,21 @@ func (m *Manager) toolSendDraft(gctx *GuardContext, raw json.RawMessage) (toolOu
 		}, nil
 	}
 
-	effName := firstNonEmpty(gctx.EffectiveClientName, gctx.Client.Name)
-	apr, err := InsertSendApproval(gctx.Session.DB, SendApprovalDTO{
-		ClientID: gctx.Client.ID, ClientName: effName, DraftID: d.ID,
-		AccountID: acc.ID, FromEmail: acc.Email, To: d.To, Cc: d.Cc, Bcc: d.Bcc,
-		Subject: d.Subject, BodyPreview: d.Body,
-	})
+	apr, created, err := requestApproval(gctx, d, acc.Email)
 	if err != nil {
 		return toolOutcome{DraftID: d.ID}, err
 	}
-	m.emitApprovalUpdated(apr.ID, d.ID, ApprovalPending, "")
-	m.notifyApprovalRequest(effName)
-	m.emitStatusChanged()
+	if created {
+		m.emitApprovalUpdated(apr.ID, d.ID, ApprovalPending, "")
+		m.notifyApprovalRequest(apr.ClientName)
+		m.emitStatusChanged()
+	}
 	return toolOutcome{
 		Data: map[string]any{
 			"status":     ApprovalPending,
 			"approvalId": apr.ID,
 			"expiresAt":  apr.ExpiresAt,
-			"message":    "已提交至 OmniMail 桌面端等待用户审批（10 分钟内有效）",
+			"message":    "已提交至 OmniMail 桌面端等待用户审批，请在截止时间前处理。",
 		},
 		Summary: targetDesc, DraftID: d.ID, ApprovalID: apr.ID, AuditState: AuditPendingApproval,
 	}, nil

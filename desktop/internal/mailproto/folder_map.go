@@ -6,6 +6,7 @@ import (
 
 	"github.com/emersion/go-imap/v2"
 	"github.com/emersion/go-imap/v2/imapclient"
+	"omnimail/internal/mailfolders/importpath"
 )
 
 type DiscoveredMailbox struct {
@@ -58,7 +59,7 @@ func DiscoverMailboxes(client *imapclient.Client) ([]DiscoveredMailbox, error) {
 
 	// 第二轮：对尚未匹配到 Special-Use 的标准文件夹使用多语言名称回退
 	for i := range out {
-		if out[i].NoSelect || out[i].LocalFolder != "custom" {
+		if out[i].NoSelect || out[i].LocalFolder != "custom" || matchByAttr(out[i].RemoteName, out[i].Attrs) != "custom" {
 			continue
 		}
 		// PST 中的 Sent、Trash 等目录是历史邮件，不能成为系统移动目标。
@@ -71,7 +72,7 @@ func DiscoverMailboxes(client *imapclient.Client) ([]DiscoveredMailbox, error) {
 			out[i].LocalFolder = fallback
 		}
 	}
-	// 部分邮箱使用“垃圾箱”和“已删除”。只用顶层别名补缺，不能覆盖明确的 Junk 或用户子目录。
+	// 按本地导入时识别的别名补缺，不能覆盖服务器明确指定的目录或用户子目录。
 	for i, box := range out {
 		if box.NoSelect || box.LocalFolder != "custom" || matchByAttr(box.RemoteName, box.Attrs) != "custom" {
 			continue
@@ -85,13 +86,12 @@ func DiscoverMailboxes(client *imapclient.Client) ([]DiscoveredMailbox, error) {
 }
 
 func IMAPRootAlias(name string) string {
-	switch strings.TrimSpace(name) {
-	case "垃圾箱":
-		return "spam"
-	case "回收站", "已删除邮件":
-		return "trash"
+	role := importpath.MailboxRole(systemFolderName(name))
+	// IMAP 收件箱固定为 INBOX，其他名称即使翻译为收件箱也属于用户目录。
+	if role == "inbox" {
+		return ""
 	}
-	return ""
+	return role
 }
 
 func matchByAttr(name string, attrs []imap.MailboxAttr) string {
@@ -130,25 +130,28 @@ func FolderForJMAPRole(role, name string) string {
 	return matchByNameFallback(name)
 }
 
-func matchByNameFallback(remoteName string) string {
+func systemFolderName(remoteName string) string {
 	norm := strings.ToLower(strings.TrimSpace(remoteName))
-	// 取最后一级路径名兼容 INBOX.Sent / [Gmail]/Sent Mail
-	leaf := norm
-	for _, sep := range []string{"/", "."} {
-		if idx := strings.LastIndex(leaf, sep); idx >= 0 && idx < len(leaf)-1 {
-			leaf = leaf[idx+1:]
+	// 只剥离常见的系统命名空间，避免把客户/Sent 等自定义子目录识别成系统文件夹。
+	for _, prefix := range []string{"inbox.", "inbox/", "[gmail]/", "[google mail]/"} {
+		if rest, ok := strings.CutPrefix(norm, prefix); ok {
+			return rest
 		}
 	}
-	switch leaf {
-	case "sent", "sent mail", "sent messages", "sent items", "已发送", "보낸편지함", "отправленные":
+	return norm
+}
+
+func matchByNameFallback(remoteName string) string {
+	switch systemFolderName(remoteName) {
+	case "sent", "sent mail", "sent messages", "sent items", "sent-mail", "已发送", "已发送邮件", "已发邮件", "已发送的邮件", "寄件備份", "보낸편지함", "отправленные":
 		return "sent"
 	case "drafts", "draft", "草稿箱", "草稿", "임시보관함", "черновики":
 		return "drafts"
-	case "archive", "all mail", "归档", "보관함", "архив":
+	case "archive", "archives", "all mail", "归档", "存档", "归档邮件", "所有邮件", "보관함", "архив":
 		return "archive"
-	case "spam", "junk", "junk e-mail", "bulk mail", "垃圾邮件", "스팸편지함", "спам":
+	case "spam", "junk", "junk e-mail", "junk email", "junk mail", "bulk mail", "垃圾邮件", "垃圾邮件箱", "垃圾郵件", "스팸편지함", "спам":
 		return "spam"
-	case "trash", "deleted", "deleted messages", "deleted items", "已删除", "휴지통", "удаленные":
+	case "trash", "deleted", "deleted messages", "deleted items", "已删除", "已删除的邮件", "已刪除郵件", "휴지통", "удаленные":
 		return "trash"
 	}
 	return "custom"

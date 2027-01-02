@@ -5,6 +5,7 @@ import { useI18n } from "../../../i18n";
 import { Button } from "../../ui/button";
 import { SettingDescription } from "../SettingDescription";
 import { SettingsPage } from "../SettingsPage";
+import { CommandReview } from "./CommandReview";
 import { TaskEditor } from "./TaskEditor";
 import { RunList } from "./RunList";
 import { TaskList } from "./TaskList";
@@ -61,19 +62,24 @@ export function AutomationTab({
         onBack={() => edit()}
         busy={busy}
       >
-        <TaskEditor
-          key={editing.id}
-          choices={(state?.tasks ?? []).filter(
-            (t) => t.id !== (editing.edit?.id ?? editing.id) && !t.proposedBy,
-          )}
-          original={state?.tasks.find((task) => task.id === editing.edit?.id)}
-          initial={editing}
-          busy={busy}
-          error={error}
-          cancel={() => edit()}
-          save={save}
-          remove={remove}
-        />
+        {editing.operation ? (
+          <CommandReview task={editing} controls={controls} />
+        ) : (
+          <TaskEditor
+            manage={controls.manage}
+            key={editing.id}
+            choices={(state?.tasks ?? []).filter(
+              (t) => t.id !== (editing.edit?.id ?? editing.id) && !t.proposedBy,
+            )}
+            original={state?.tasks.find((task) => task.id === editing.edit?.id)}
+            initial={editing}
+            busy={busy}
+            error={error}
+            cancel={() => edit()}
+            save={save}
+            remove={remove}
+          />
+        )}
       </SettingsPage>
     );
   }

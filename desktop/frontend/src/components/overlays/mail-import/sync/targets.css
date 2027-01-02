@@ -1,0 +1,139 @@
+.sync-target,
+.sync-field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  gap: 6px;
+  font-weight: 500;
+}
+.sync-target {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  gap: 12px;
+}
+.sync-modes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  background: var(--bg-subtle);
+  padding: 3px;
+  border-radius: var(--corner-8);
+  gap: 3px;
+}
+.sync-modes button,
+.sync-rows button {
+  font: inherit;
+  background: transparent;
+  border: 0;
+  width: 100%;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  border-radius: 6px;
+  color: var(--text-secondary);
+  padding: 6px;
+}
+.sync-modes button {
+  justify-content: center;
+  text-align: center;
+}
+.sync-modes button:hover {
+  color: var(--text-ink);
+}
+.sync-modes button[aria-checked="true"] {
+  color: var(--text-ink);
+  background: var(--bg-sheet);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 10%);
+  font-weight: 600;
+}
+.sync-target button:focus-visible {
+  outline: 2px solid var(--brand-accent);
+  outline-offset: -2px;
+}
+.sync-options {
+  border: 1px solid var(--border-default);
+  border-radius: var(--corner-8);
+  overflow: hidden;
+}
+.sync-rows {
+  position: relative;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 4px;
+  max-height: clamp(112px, 26vh, 188px);
+}
+.sync-rows button {
+  gap: 9px;
+  color: var(--text-ink);
+  padding: 7px 10px;
+  font-weight: 400;
+}
+.sync-rows button:hover {
+  background: var(--bg-subtle);
+}
+.sync-rows svg,
+.sync-find svg {
+  flex: none;
+  color: var(--text-secondary);
+}
+.sync-rows span {
+  flex: 1;
+  min-width: 0;
+}
+.sync-rows small {
+  color: var(--text-secondary);
+  margin-left: 8px;
+  font-size: 12px;
+}
+.sync-rows button[aria-checked="true"] {
+  background: color-mix(in srgb, var(--brand-accent) 10%, transparent);
+  font-weight: 600;
+}
+.sync-rows button[aria-checked="true"] svg {
+  color: var(--brand-accent);
+}
+.sync-rows p {
+  padding: 12px;
+  text-align: center;
+}
+.sync-find {
+  display: flex;
+  align-items: center;
+  padding: 0 12px;
+  gap: 8px;
+  border-bottom: 1px solid var(--border-hairline);
+}
+.sync-find input {
+  width: 100%;
+  padding-inline: 0;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+}
+.sync-find:focus-within {
+  border-color: var(--brand-accent);
+}
+.sync-field > input {
+  width: 100%;
+}
+.sync-field p[role="alert"] {
+  color: var(--status-danger);
+}
+@container sync-import (max-width: 340px) {
+  .sync-modes button {
+    font-size: 12px;
+    padding: 6px 2px;
+  }
+}
+
+@media (max-height: 740px) {
+  .sync-rows {
+    max-height: clamp(96px, 17vh, 126px);
+  }
+  .import-sync-dialog .import-sync-review:has(.sync-target) {
+    padding: 16px;
+    gap: 9px;
+  }
+}

@@ -33,6 +33,22 @@ export function isMail(w: Workflow) {
     ].includes(w.event)
   );
 }
+export function canTrial(w?: Workflow | null) {
+  return (
+    !w ||
+    w.event === "schedule" ||
+    (isMail(w) &&
+      ![
+        "external",
+        "scheduled",
+        "send_failed",
+        "downloaded",
+        "threshold",
+        "thread_burst",
+        "repeated_sender",
+      ].includes(w.event))
+  );
+}
 export const intervals = [
   "await_me",
   "await_reply",

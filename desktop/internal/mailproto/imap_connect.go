@@ -55,6 +55,8 @@ func ConnectIMAPWithRoute(ctx context.Context, cfg EndpointConfig, unilateral *i
 	if err != nil {
 		return nil, string(route), &imapCommandFailure{"TCP", route, err}
 	}
+	// 等待问候或登录响应期间也可取消。连接交给调用方后，由具体 IMAP 操作管理其生命周期。
+	defer context.AfterFunc(ctx, func() { _ = rawConn.Close() })()
 	tlsCfg := BuildTLSConfig(cfg.ImapHost, cfg.CertFingerprint)
 	opts := &imapclient.Options{
 		TLSConfig:             tlsCfg,

@@ -18,17 +18,14 @@ import (
 	"omnimail/internal/syncer"
 )
 
-func TestPSTSampleToIMAP(t *testing.T) {
-	samples := os.Getenv("OMNIMAIL_PST_SAMPLES")
-	if samples == "" {
-		t.Skip("未提供 go-pst 样例目录")
-	}
+func imapImportSession(t *testing.T) (*profilemgr.Session, *imapmemserver.User) {
+	t.Helper()
 	dir := t.TempDir()
 	db, err := storage.OpenProfileDB(dir)
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer db.Close()
+	t.Cleanup(func() { storage.CheckpointAndClose(db) })
 	vault, err := security.OpenVault("pst-sample", dir)
 	if err != nil {
 		t.Fatal(err)
@@ -49,36 +46,56 @@ func TestPSTSampleToIMAP(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer ln.Close()
+	t.Cleanup(func() { _ = ln.Close() })
 	go func() { _ = srv.Serve(ln) }()
-	defer srv.Close()
+	t.Cleanup(func() { _ = srv.Close() })
 	if _, err = db.Exec(`INSERT INTO accounts(id,name,short_tag,email,provider,provider_label,auth_mode,imap_host,imap_port,imap_security,smtp_host,smtp_port,smtp_security,created_at)
  VALUES ('a','Test','T','test@example.test','imap','IMAP','imap','127.0.0.1',?,'NONE','localhost',25,'NONE',1)`, ln.Addr().(*net.TCPAddr).Port); err != nil {
 		t.Fatal(err)
 	}
-	sess := &profilemgr.Session{DB: db, Blobs: storage.NewBlobStore(dir), Vault: vault, Ctx: t.Context()}
+	sess := &profilemgr.Session{DB: db, Blobs: storage.NewBlobStore(dir), Vault: vault, Ctx: t.Context(), ProfileDir: dir}
+	return sess, user
+}
+
+func TestPSTSampleToIMAP(t *testing.T) {
+	samples := os.Getenv("OMNIMAIL_PST_SAMPLES")
+	if samples == "" {
+		t.Skip("未提供 go-pst 样例目录")
+	}
+	sess, _ := imapImportSession(t)
+	db, dir := sess.DB, sess.ProfileDir
 	deps := RunDeps{DB: db, Blobs: sess.Blobs, UploadPST: func(ctx context.Context, acc, job string, report func(syncer.PSTProgress)) error {
 		return syncer.UploadPST(ctx, sess, nil, acc, job, report)
 	}}
 	eml := filepath.Join(dir, "private.eml")
-	if err = os.WriteFile(eml, makeTestEML("<local@example.test>", "sender@example.test", "test@example.test", "Local only", "", "Body"), 0600); err != nil {
+	if err := os.WriteFile(eml, makeTestEML("<local@example.test>", "sender@example.test", "test@example.test", "Local only", "", "Body"), 0600); err != nil {
 		t.Fatal(err)
 	}
 	req := ImportRequest{AccountID: "a", Paths: []string{filepath.Join(samples, "support.pst"), eml}, SkipDuplicates: true}
 	local := RunImport(t.Context(), "offline", req, deps)
-	if local.ImportedCount != 18 || local.PSTFolders != 19 {
+	if local.ImportedCount != 18 || local.PSTFolders != 5 {
 		t.Fatal("本地导入数错误", local.ImportedCount)
 	}
 	req.UploadPST = true
-	for _, job := range []string{"upload", "retry"} {
-		result := RunImport(t.Context(), job, req, deps)
-		t.Logf("%s folders=%d uploaded=%d skipped=%d failures=%d", job, result.CloudFolders, result.UploadedCount, result.SkippedDuplicate, result.UploadFailed)
-		if result.Status != StatusCompleted || result.UploadFailed != 0 || result.CloudFolders != 19 || result.SkippedDuplicate != 18 || job == "upload" && result.UploadedCount != 17 || job == "retry" && result.UploadedCount != 0 {
-			t.Fatal(result.ErrorMessage)
-		}
+	upload := RunImport(t.Context(), "upload", req, deps)
+	if !upload.AwaitingFolders || upload.UploadedCount != 0 || upload.SkippedDuplicate != 18 {
+		t.Fatal("上传前未等待确认", upload)
+	}
+	plan, err := syncer.PreviewImportSync(t.Context(), sess, nil, "a", "upload", "")
+	if err != nil || plan.Total != 17 || len(plan.Missing) != 2 {
+		t.Fatal("待创建目录", plan, err)
+	}
+	var progress syncer.PSTProgress
+	err = syncer.SyncImported(t.Context(), sess, nil, plan, true, func(p syncer.PSTProgress) { progress = p })
+	if err != nil || progress.Uploaded != 17 || progress.Folders != 2 {
+		t.Fatal("同步结果", progress, err)
+	}
+	retry := RunImport(t.Context(), "retry", req, deps)
+	if retry.Status != StatusCompleted || retry.UploadFailed != 0 || retry.UploadedCount != 0 || retry.SkippedDuplicate != 18 {
+		t.Fatal("重复上传", retry)
 	}
 	folders, err := mailfolders.List(db)
-	if err != nil || len(folders) != 19 {
+	if err != nil || len(folders) != 0 {
 		t.Fatal("目录重复", err, len(folders))
 	}
 	var localOnly int

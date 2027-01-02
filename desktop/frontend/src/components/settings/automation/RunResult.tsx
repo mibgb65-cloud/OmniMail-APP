@@ -1,3 +1,6 @@
+import { OpenAutomationRun } from "../../../../bindings/omnimail/services/agentservice";
+import { RunMeta } from "../../ai/automation/RunMeta";
+import type { AgentEngineId } from "../../../types/agent";
 import { useEffect, useRef, useState } from "react";
 import { useI18n } from "../../../i18n";
 import { agentApi, parseBackendError } from "../../../services/backendClient";
@@ -21,7 +24,7 @@ export function RunResult({
   const { agentStore, aiStore, workspace } = useApp();
   const [content, setContent] = useState<string>();
   const [error, setError] = useState("");
-  const [engine, setEngine] = useState<"codex" | "omni">("codex");
+
   const [opening, setOpening] = useState(false);
   const alive = useRef(false);
   useEffect(() => {
@@ -32,11 +35,11 @@ export function RunResult({
       .then((turns) => {
         if (stale) return;
         const turn = turns.find((item) => item.id === run.turnId);
-        setEngine(turn?.progress?.omni ? "omni" : "codex");
+
         setContent(
           turn?.content ||
             turn?.errorMessage ||
-            (turn ? runState(run) : t("automation.deleted")),
+            (turn || !run.turnId ? runState(run) : t("automation.deleted")),
         );
       })
       .catch((err) => {
@@ -53,14 +56,29 @@ export function RunResult({
       return;
     }
     setOpening(true);
+    let engine: AgentEngineId;
+    let sessionId: string;
+    try {
+      const session = await OpenAutomationRun(
+        workspace.activeProfileId,
+        run.id,
+        agentStore.activeEngine,
+      );
+      engine = session.engine as AgentEngineId;
+      sessionId = session.id;
+    } catch (err) {
+      setError(parseBackendError(err).message);
+      setOpening(false);
+      return;
+    }
     if (
       agentStore.activeEngine !== engine &&
-      !(await agentStore.setDefaultCliEngine(engine))
+      !(await agentStore.activateSessionEngine(engine))
     ) {
       setOpening(false);
       return;
     }
-    const selected = await agentStore.selectSession(run.sessionId, engine);
+    const selected = await agentStore.selectSession(sessionId, engine);
     if (!alive.current) return;
     setOpening(false);
     if (!selected) return;
@@ -98,6 +116,7 @@ export function RunResult({
             </Button>
           )}
         </div>
+        <RunMeta run={run} />
         {error && (
           <div className="settings-form-error" role="alert">
             {error}

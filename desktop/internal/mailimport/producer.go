@@ -3,51 +3,59 @@ package mailimport
 import (
 	"context"
 	"fmt"
-	"os"
 	"path/filepath"
 	"strings"
+
+	"omnimail/internal/apperr"
+	"omnimail/internal/mailfolders/importpath"
 )
 
-func produceSourceItems(ctx context.Context, files []DiscoveredFile, out chan<- rawWorkItem) {
-	for _, f := range files {
+func produceSourceItems(ctx context.Context, files []DiscoveredFile, out chan<- rawWorkItem, fox *foxReader, workers int) {
+	for i := 0; i < len(files); {
 		if ctx.Err() != nil {
 			return
 		}
+		f := files[i]
+		if prefetchableKind(f.Kind) {
+			end := i + 1
+			for end < len(files) && prefetchableKind(files[end].Kind) {
+				end++
+			}
+			produceEMLFiles(ctx, files[i:end], out, fox, workers)
+			i = end
+			continue
+		}
 		switch f.Kind {
-		case SourcePST:
+		case SourcePST, SourceOST:
 			producePSTFile(ctx, f, out)
-		case SourceEML:
-			produceEMLFile(ctx, f, out)
+		case SourceMasterDB:
+			produceMasterDB(ctx, f, out, fox.hints)
 		case SourceMBOX:
 			produceMBOXFile(ctx, f, out)
+		case SourceFOX, SourceBOX:
+			produceFoxmail(ctx, f, out)
 		}
+		i++
 	}
 }
 
-func produceEMLFile(ctx context.Context, f DiscoveredFile, out chan<- rawWorkItem) {
-	label := filepath.Base(f.Path)
+func produceEMLFile(ctx context.Context, f DiscoveredFile, out chan<- rawWorkItem, fox *foxReader) {
+	produceEMLItem(ctx, f, prefetchEMLFile(f), out, fox)
+}
+
+// 单独的归档文件名通常是备份名或邮箱地址。只有明确的系统名称能作为目录。
+func archiveFolder(f DiscoveredFile) string {
 	if f.SubdirName != "" {
-		label = f.SubdirName + "/" + label
+		return f.SubdirName
 	}
-	if f.SizeBytes > MaxSingleMessageBytes {
-		sendWork(ctx, out, rawWorkItem{
-			sourceLabel: label,
-			fileDone:    true,
-			fileBytes:   f.SizeBytes,
-			readErr:     errMBOXMessageTooLarge,
-		})
-		return
+	base := strings.TrimSuffix(filepath.Base(f.Path), filepath.Ext(f.Path))
+	if role := importpath.Role(base); role != "" {
+		return importpath.Name(role)
 	}
-	raw, err := os.ReadFile(f.Path)
-	sendWork(ctx, out, rawWorkItem{
-		sourceLabel: label,
-		raw:         raw,
-		modTime:     f.ModTime,
-		subdir:      f.SubdirName,
-		fileDone:    true,
-		fileBytes:   f.SizeBytes,
-		readErr:     err,
-	})
+	if f.Root != "" {
+		return "INBOX"
+	}
+	return ""
 }
 
 func produceMBOXFile(ctx context.Context, f DiscoveredFile, out chan<- rawWorkItem) {
@@ -55,11 +63,9 @@ func produceMBOXFile(ctx context.Context, f DiscoveredFile, out chan<- rawWorkIt
 	if f.SubdirName != "" {
 		base = f.SubdirName + "/" + base
 	}
-	subdir := f.SubdirName
-	if subdir == "" {
-		subdir = strings.TrimSuffix(filepath.Base(f.Path), filepath.Ext(f.Path))
-	}
-	fh, err := os.Open(f.Path)
+	subdir := archiveFolder(f)
+	labelName := strings.TrimSuffix(filepath.Base(f.Path), filepath.Ext(f.Path))
+	fh, err := f.Open()
 	if err != nil {
 		sendWork(ctx, out, rawWorkItem{
 			sourceLabel: base,
@@ -71,7 +77,9 @@ func produceMBOXFile(ctx context.Context, f DiscoveredFile, out chan<- rawWorkIt
 	}
 	defer fh.Close()
 
+	found := false
 	streamErr := StreamMBOX(ctx, fh, MaxSingleMessageBytes, func(idx int, raw []byte) error {
+		found = true
 		label := fmt.Sprintf("%s#%d", base, idx)
 		if raw == nil {
 			sendWork(ctx, out, rawWorkItem{
@@ -81,13 +89,18 @@ func produceMBOXFile(ctx context.Context, f DiscoveredFile, out chan<- rawWorkIt
 			return nil
 		}
 		sendWork(ctx, out, rawWorkItem{
-			sourceLabel: label,
-			raw:         raw,
-			modTime:     f.ModTime,
-			subdir:      subdir,
+			sourceLabel:  label,
+			raw:          raw,
+			flags:        readLocalFlags(f, raw),
+			modTime:      f.ModTime,
+			subdir:       subdir,
+			archiveLabel: labelName,
 		})
 		return nil
 	})
+	if !found && streamErr == nil && f.Root != "" {
+		streamErr = apperr.New(apperr.CodeInvalidInput, "MBOX 中未找到完整邮件")
+	}
 	if streamErr != nil && ctx.Err() == nil {
 		sendWork(ctx, out, rawWorkItem{
 			sourceLabel: base,

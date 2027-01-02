@@ -77,12 +77,16 @@ func SaveOmniReply(sess *profilemgr.Session, runID, action, mailID, draftID, ver
 type approvedDraft struct {
 	approval, version, draft, from string
 	workspaceLimit                 int
+	clientApproval                 bool
 	checkSources                   func(*sql.Tx) error
 }
 
 func (g approvedDraft) matches(d ComposeDraftState) bool {
 	if d.ID != g.draft || g.version != DraftVersion(d) || d.ScheduledAtUnixMs != 0 {
 		return false
+	}
+	if g.clientApproval {
+		return true // 桌面审批已绑定包含正文和附件信息的完整草稿版本。
 	}
 	if len(d.Attachments) != 0 || d.CalendarInvite != nil {
 		return false
@@ -136,6 +140,9 @@ func (g approvedDraft) bind(tx *sql.Tx, jobID string) error {
 	if n, _ := res.RowsAffected(); n != 1 {
 		return errApprovalChanged
 	}
+	if g.clientApproval {
+		return nil
+	}
 	res, err = tx.Exec(`UPDATE omni_actions SET job_id=? WHERE approval_id=? AND version=? AND job_id IS NULL`, jobID, g.approval, g.version)
 	if err != nil {
 		return err
@@ -144,6 +151,11 @@ func (g approvedDraft) bind(tx *sql.Tx, jobID string) error {
 		return errApprovalChanged
 	}
 	return nil
+}
+
+func (s *Scheduler) SendApprovedClient(sess *profilemgr.Session, approval, draft, from, version string) (OutboxJobDTO, error) {
+	guard := approvedDraft{approval: approval, draft: draft, from: from, version: version, clientApproval: true}
+	return s.sendDraft(sess, SendDraftRequest{DraftID: draft, MinUndoSeconds: omniUndoSeconds}, &guard)
 }
 
 func (s *Scheduler) SendApprovedOmni(sess *profilemgr.Session, approval, draft, from string, check func(*sql.Tx) error) (OutboxJobDTO, error) {

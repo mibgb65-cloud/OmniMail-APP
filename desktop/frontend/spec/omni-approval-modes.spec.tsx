@@ -87,6 +87,7 @@ it("菜单仅提供两档、支持键盘切换和 Esc，所选模式随提交发
   await key(options()[0], "ArrowDown");
   expect(document.activeElement).toBe(options()[1]);
   await act(async () => options()[1].click());
+  expect(mock.save).toHaveBeenCalledWith("work", { omniAutoApprove: true });
   expect(trigger().dataset.mode).toBe("auto");
   expect(document.activeElement).toBe(trigger());
   await act(async () => trigger().click());
@@ -102,8 +103,16 @@ it("菜单仅提供两档、支持键盘切换和 Esc，所选模式随提交发
   });
   await choose(0);
   expect(trigger().dataset.mode).toBe("manual");
+  expect(mock.save).toHaveBeenCalledWith("work", { omniAutoApprove: false });
   expect(mock.resolve).not.toHaveBeenCalled();
   expect(document.body.textContent).toContain("仅共享忙闲");
+});
+
+it("保存失败时保留手动确认", async () => {
+  await act(async () => root.render(<Harness />));
+  mock.save.mockRejectedValueOnce(new Error("save failed"));
+  await choose(1);
+  expect(trigger().dataset.mode).toBe("manual");
 });
 
 it("排队时固定每一项的选择，切到手动后仍按原模式出队", async () => {
@@ -127,6 +136,19 @@ it("排队时固定每一项的选择，切到手动后仍按原模式出队", a
   await choose(1);
   await act(async () => setNativeInputValue(prompt(), "稍后整理"));
   await click("排队执行");
+  await act(async () =>
+    document.querySelector<HTMLButtonElement>(".agent-model-trigger")!.click(),
+  );
+  const search = document.querySelector<HTMLInputElement>(
+    ".agent-model-search",
+  )!;
+  await act(async () => setNativeInputValue(search, "other-model"));
+  await act(async () =>
+    document.querySelector<HTMLButtonElement>(".agent-model-option")!.click(),
+  );
+  expect(mock.save).toHaveBeenCalledWith("work", {
+    agentOmniModel: "other-model",
+  });
   await choose(0);
   expect(
     document.querySelector('.omni-queue-mode[data-mode="auto"]')?.textContent,
@@ -147,6 +169,7 @@ it("排队时固定每一项的选择，切到手动后仍按原模式出队", a
   expect(mock.send.mock.calls[0][0]).toMatchObject({
     approvalMode: "auto",
     prompt: "稍后整理",
+    model: "fixture",
     pinWorkspace: true,
   });
   expect(trigger().dataset.mode).toBe("manual");

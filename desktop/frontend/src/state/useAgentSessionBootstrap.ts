@@ -37,7 +37,8 @@ export function useAgentSessionBootstrap(params: {
       .listSessions(activeEngine)
       .then(async (list) => {
         if (cancelled) return;
-        const firstId = list.find((item) => !item.archived)?.id ?? "";
+        const firstId =
+          list.find((item) => !item.archived && !item.automationId)?.id ?? "";
         const turns = firstId
           ? await loadAgentHistory(activeProfileId, firstId, activeEngine)
           : [];

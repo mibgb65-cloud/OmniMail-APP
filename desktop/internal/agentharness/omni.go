@@ -2,6 +2,7 @@ package agentharness
 
 // 公开快照只含界面需要的进度，模型协议内容和凭据留在后端。
 type OmniProposal struct {
+	Operation  string   `json:"operation,omitempty"`
 	Event      string   `json:"event,omitempty"`
 	Editing    bool     `json:"editing,omitempty"`
 	Operations []string `json:"operations,omitempty"`

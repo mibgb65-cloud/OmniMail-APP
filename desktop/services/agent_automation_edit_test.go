@@ -55,6 +55,26 @@ func TestOmniAutomationFromConversation(t *testing.T) {
 	}
 }
 
+func TestOmniAutomationRepeatedPreview(t *testing.T) {
+	change := func(when string) toolRequest {
+		raw, _ := json.Marshal(automation.Change{Changes: `{"name":"汇总","cadence":"daily","localTime":"` + when + `","workflow":{"event":"schedule","actions":[{"type":"notify"}]}}`})
+		return toolRequest{"configure_automation", string(raw)}
+	}
+	f := newOmniFixture(t, false, func(n int, _ string) string {
+		if n == 1 {
+			return toolReply(change("08:00"), change("08:00"), change("16:00"))
+		}
+		return toolReply(change("16:00"))
+	})
+	req := f.request()
+	req.Prompt = "为早晚分别生成两个自动化建议"
+	turn := f.wait(f.send(req), "completed")
+	progress := turn.Progress.Omni
+	if len(progress.Proposals) != 2 || progress.Proposals[1].Start != "16:00" || progress.Partial || f.calls.Load() != 2 || f.count("agent_automations") != 0 {
+		t.Fatalf("重复调用后预览或状态错误 %+v %s", progress, turn.Content)
+	}
+}
+
 func TestOmniAutomationEditFromConversation(t *testing.T) {
 	var original automation.Task
 	f := newOmniFixture(t, false, func(n int, in string) string {
@@ -63,7 +83,7 @@ func TestOmniAutomationEditFromConversation(t *testing.T) {
 			query, _ := json.Marshal(automation.Inquiry{Section: "task", TaskID: original.ID})
 			return toolReply(toolRequest{"read_automations", string(query)})
 		case 2:
-			if !strings.Contains(in, "每日汇总") || strings.Contains(in, "user@example.test") {
+			if !strings.Contains(in, "本轮已成功读取自动化任务详情") || !strings.Contains(in, "每日汇总") || strings.Contains(in, "user@example.test") {
 				t.Error("任务配置或脱敏有误")
 			}
 			args, _ := json.Marshal(automation.Change{TaskID: original.ID, Revision: original.Revision, Changes: `{"localTime":"16:30"}`})
@@ -81,7 +101,7 @@ func TestOmniAutomationEditFromConversation(t *testing.T) {
 	req.Prompt = "把每日汇总调整到下午四点半。"
 	out := f.send(req)
 	pending := f.wait(out, "waiting_permission")
-	if pending.Progress.Omni.Waiting.Kind != "read_automations" || !strings.Contains(pending.Progress.Omni.Waiting.Detail, "每日汇总") {
+	if pending.Progress.Omni.Waiting.Kind != "read_automations" || !strings.Contains(pending.Progress.Omni.Waiting.Detail, "每日汇总”的任务配置和版本") {
 		t.Fatal(pending.Progress.Omni.Waiting)
 	}
 	f.decide(pending, "allow", "")
@@ -108,7 +128,7 @@ func TestOmniAutomationEditFromConversation(t *testing.T) {
 func TestOmniAutomationDeniedEdit(t *testing.T) {
 	var original automation.Task
 	f := newOmniFixture(t, false, func(n int, in string) string {
-		if strings.Contains(in, "这段任务指令属于已跳过的配置") {
+		if strings.Contains(in, "本轮已成功读取自动化任务详情") || strings.Contains(in, "这段任务指令属于已跳过的配置") {
 			t.Error("跳过的任务内容进入了模型请求")
 		}
 		switch n {

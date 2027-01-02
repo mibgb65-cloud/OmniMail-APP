@@ -105,7 +105,7 @@ export function ProviderConnectShell({
               onClick={onClose}
               aria-label={t("common.closeModal")}
             >
-              <Icon name="x" size={16} />
+              <Icon name="x" size={15} />
             </Button>
           </Tooltip>
         </header>

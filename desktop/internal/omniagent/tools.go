@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"strings"
+	"time"
 
 	"omnimail/internal/agentharness"
 	"omnimail/internal/ai"
@@ -115,6 +116,13 @@ func (i invocation) preview(context.Context) (string, error) {
 	p, err := proposal(i.name, a, src)
 	if err != nil {
 		return "", err
+	}
+	if p.Kind == "automation_preview" && r.available("configure_automation") {
+		start, err := time.Parse(time.RFC3339, p.Start)
+		if err != nil || !start.After(time.Now()) {
+			return "请选择将来的运行时间。", ErrScope
+		}
+		return r.addAutomationPreview(oneTimeTask(p, start))
 	}
 	p.ID = fmt.Sprintf("P%d", len(r.Progress.Proposals)+1)
 	r.Progress.Proposals = append(r.Progress.Proposals, p)

@@ -176,6 +176,9 @@ func ApplySettingsPatch(cur AppSettings, p AppSettingsPatch) AppSettings {
 	if p.McpPaused != nil {
 		out.McpPaused = *p.McpPaused
 	}
+	if cur.AiProvider != out.AiProvider || cur.AiBaseURL != out.AiBaseURL {
+		out.AgentOmniModel = ""
+	}
 	applyAgentSettingsPatch(&out, p)
 	if p.OAuthGoogleClientID != nil {
 		out.OAuthGoogleClientID = *p.OAuthGoogleClientID
@@ -185,6 +188,12 @@ func ApplySettingsPatch(cur AppSettings, p AppSettingsPatch) AppSettings {
 	}
 	if omniScopeChanged(cur, out) {
 		out.OmniRevision++
+		// 已绑定服务商和模型的任务只随共享策略变化撤销授权。
+		prior := cur
+		prior.AiModel, prior.AiProvider, prior.AiBaseURL = out.AiModel, out.AiProvider, out.AiBaseURL
+		if omniScopeChanged(prior, out) {
+			out.AutomationRevision++
+		}
 	}
 	return out
 }

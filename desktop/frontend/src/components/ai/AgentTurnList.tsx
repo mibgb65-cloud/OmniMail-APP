@@ -1,3 +1,5 @@
+import { SessionActivity, TurnTasks } from "./automation/TaskConversation";
+import { useTaskConversation } from "./automation/useTaskConversation";
 import { OmniTurn } from "./omni/OmniTurn";
 import { OmniThinking } from "./omni/OmniThinking";
 import { CodexQuestions } from "./codex/CodexQuestions";
@@ -53,8 +55,9 @@ export function AgentTurnList({
   onQuickPrompt?: (prompt: string, skillId?: string) => void;
 }) {
   const { t, localizeText } = useI18n();
+  const conversation = useTaskConversation();
 
-  if (!turns.length) {
+  if (!turns.length && !conversation?.sessionRun) {
     return <AgentEmptyWelcome onQuickPrompt={onQuickPrompt} />;
   }
 
@@ -68,6 +71,7 @@ export function AgentTurnList({
 
   return (
     <div className="agent-turn-group">
+      <SessionActivity />
       {turns.map((turn) => {
         if (turn.role === "user") {
           const cleanBody = stripLeadingSkillSlash(turn.content, turn.skillId);
@@ -169,6 +173,7 @@ export function AgentTurnList({
             {turn.progress?.omni && (
               <OmniTurn turn={turn} progress={turn.progress.omni} />
             )}
+            {!isRunning && <TurnTasks turn={turn.id} />}
             {!turn.progress?.omni && turn.status === "interrupted" && (
               <div className="text-xs text-muted">
                 {t("agentCopilot.turnInterruptedTag")}

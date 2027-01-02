@@ -52,13 +52,16 @@ func (e *execution) generateOnce(ctx context.Context, messages []*schema.Message
 		}
 		return toolMessage(e.pending), nil
 	}
+	if r.reusedAutomationPreviews() {
+		return schema.AssistantMessage("自动化建议已生成，请在下方卡片中核对并确认。", nil), nil
+	}
 	if r.AskingMail {
 		return schema.AssistantMessage("已跳过邮件选择。", nil), nil
 	}
 	if r.needsMailChoice() {
 		return e.askMailChoice()
 	}
-	confirmModel := s.AiRequireConfirmEachTime && !r.automatic()
+	confirmModel := s.AiRequireConfirmEachTime && !r.automatic() && r.Access == ""
 	if confirmModel {
 		if err = r.confirm(ctx, "model", r.outboundDetail(s, cfg)); err != nil {
 			return nil, err
@@ -88,6 +91,7 @@ func (e *execution) generateOnce(ctx context.Context, messages []*schema.Message
 	if err != nil {
 		return nil, err
 	}
+	input.System += r.automationProgress()
 	if r.ReviewAnswer {
 		input.System += reviewInstruction
 	} else if r.Progress.Mode != "text" {

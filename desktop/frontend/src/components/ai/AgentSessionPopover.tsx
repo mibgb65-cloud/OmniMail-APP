@@ -148,6 +148,7 @@ export function AgentSessionPopover({
             }}
           >
             <SessionHistoryPopoverContent
+              close={close}
               current={current}
               selected={selected}
               view={view}

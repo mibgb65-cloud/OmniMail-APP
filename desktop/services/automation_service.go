@@ -1,8 +1,11 @@
 package services
 
 import (
+	"context"
+	"database/sql"
 	"time"
 
+	"omnimail/internal/agentharness"
 	"omnimail/internal/apperr"
 	"omnimail/internal/automation"
 	"omnimail/internal/omniagent"
@@ -35,20 +38,68 @@ func (s *AgentService) ListAutomations(profileID string) (AutomationsDTO, error)
 	return AutomationsDTO{Tasks: tasks, Runs: runs}, err
 }
 
+func (s *AgentService) AutomationHistory(profileID, taskID string, before int64) ([]automation.Run, error) {
+	sess, err := s.automationSession(profileID)
+	if err != nil {
+		return nil, err
+	}
+	return automation.HistoryPage(sess.Ctx, sess.DB, taskID, before)
+}
+
+func (s *AgentService) OpenAutomationRun(profileID string, id int64, engine string) (agentharness.AgentSessionDTO, error) {
+	sess, err := s.automationSession(profileID)
+	if err != nil {
+		return agentharness.AgentSessionDTO{}, err
+	}
+	if engine != "omni" && s.drivers[engine] == nil {
+		return agentharness.AgentSessionDTO{}, apperr.New(apperr.CodeInvalidInput, "请选择可用的智能体")
+	}
+	return automation.OpenRun(sess.Ctx, sess.DB, id, engine)
+}
+
+func (s *AgentService) AutomationSessionRun(profileID, session string) (*automation.Run, error) {
+	sess, err := s.automationSession(profileID)
+	if err != nil {
+		return nil, err
+	}
+	return automation.SessionRun(sess.Ctx, sess.DB, session)
+}
+
+func (s *AgentService) ManageAutomation(profileID, id string, revision int, operation string, runID int64) error {
+	sess, err := s.automationSession(profileID)
+	if err != nil {
+		return err
+	}
+	if err = automation.Manage(sess.Ctx, sess.DB, id, revision, operation, runID, time.Now()); err == nil {
+		s.wakeAutomations(sess.DB)
+		s.emitAutomation(sess, "updated", &automation.Job{})
+	}
+	return err
+}
+
 func (s *AgentService) SaveAutomation(profileID string, t automation.Task) (automation.Task, error) {
+	return s.saveAutomation(profileID, t, automation.Save)
+}
+
+func (s *AgentService) SaveAutomationTrial(profileID string, t automation.Task) (automation.Task, error) {
+	return s.saveAutomation(profileID, t, automation.SaveTrial)
+}
+
+func (s *AgentService) saveAutomation(profileID string, t automation.Task, save func(context.Context, *sql.DB, automation.Task, time.Time) (automation.Task, error)) (automation.Task, error) {
 	sess, err := s.automationSession(profileID)
 	if err != nil {
 		return automation.Task{}, err
 	}
-	if t.Engine == "omni" && t.Enabled && t.UsesAgent() {
-		t.ModelTarget, t.ScopeVersion, err = omniagent.AutomationTarget(sess)
+	if t.Engine == "omni" && t.UsesAgent() {
+		err = omniagent.BindAutomation(sess.Ctx, sess, &t)
 		if err != nil {
 			return automation.Task{}, err
 		}
 	}
-	saved, err := automation.Save(sess.Ctx, sess.DB, t, time.Now())
+	saved, err := save(sess.Ctx, sess.DB, t, time.Now())
 	if err == nil {
 		s.wakeAutomations(sess.DB)
+		s.emitAutomation(sess, "updated", &automation.Job{})
 	}
 	return saved, err
 }

@@ -5,6 +5,7 @@ import (
 	"slices"
 
 	"omnimail/internal/ai"
+	"omnimail/internal/automation"
 )
 
 // 按序列化体积分配上下文。保留最近几轮完整的原生请求和回填，
@@ -37,7 +38,15 @@ func toolContext(rounds []ai.AgentResponse, fresh bool) ([]ai.AgentResponse, []s
 		calls := rounds[i].Calls
 		for j := len(calls) - 1; j >= 0; j-- {
 			call := calls[j]
-			value := call.Name + " · " + call.Result
+			label := call.Name
+			// 暂停恢复后模型可能丢失原生调用参数。区分已读的任务详情、列表和运行记录。
+			if call.Name == "read_automations" {
+				var q automation.Inquiry
+				if json.Unmarshal(call.Args, &q) == nil && q.Validate() == nil {
+					label += "(section=" + q.Section + ")"
+				}
+			}
+			value := label + " · " + call.Result
 			budget := &recent
 			if call.Name == "request_input" {
 				budget = &answers

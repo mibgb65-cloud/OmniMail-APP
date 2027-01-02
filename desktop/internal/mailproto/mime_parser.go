@@ -4,8 +4,6 @@ import (
 	"bytes"
 	"errors"
 	"io"
-	"mime"
-	"strconv"
 	"strings"
 	"time"
 
@@ -19,6 +17,7 @@ type EmailAddress struct {
 }
 
 type ParsedAttachment struct {
+	Truncated    bool `json:"-"`
 	PartID       string
 	Filename     string
 	Ext          string
@@ -33,6 +32,7 @@ type ParsedAttachment struct {
 }
 
 type ParsedEmail struct {
+	MIMEIncomplete       bool `json:"-"`
 	RFCMessageID         string
 	InReplyTo            string
 	References           []string
@@ -50,6 +50,15 @@ type ParsedEmail struct {
 }
 
 func ParseRawMessage(raw []byte) (*ParsedEmail, error) {
+	return parseMessage(raw, false)
+}
+
+// ParseCompleteMessage 用于替换已有的邮件。遇到损坏的编码或截断的分段时保留原副本。
+func ParseCompleteMessage(raw []byte) (*ParsedEmail, error) {
+	return parseMessage(raw, true)
+}
+
+func parseMessage(raw []byte, strict bool) (*ParsedEmail, error) {
 	rawHdr := ExtractRawHeaderBlock(raw)
 	hint := DetectHeaderCharsetHint(rawHdr)
 	out := &ParsedEmail{
@@ -57,6 +66,10 @@ func ParseRawMessage(raw []byte) (*ParsedEmail, error) {
 		SentAt:     time.Now(),
 	}
 	mr, err := mail.CreateReader(bytes.NewReader(raw))
+	out.MIMEIncomplete = err != nil
+	if err != nil && strict {
+		return nil, err
+	}
 	if err != nil && !message.IsUnknownCharset(err) {
 		// 极端非标准邮件头降级为纯文本读取，仍尽可能从原始头块恢复主题与发/收件人
 		parseEnvelopeHeaders(nil, rawHdr, hint, out)
@@ -68,14 +81,41 @@ func ParseRawMessage(raw []byte) (*ParsedEmail, error) {
 	partIndex := 0
 	for {
 		p, partErr := mr.NextPart()
-		if errors.Is(partErr, io.EOF) || (partErr != nil && !message.IsUnknownCharset(partErr)) {
+		if errors.Is(partErr, io.EOF) {
+			break
+		}
+		if partErr != nil {
+			if strict {
+				return nil, partErr
+			}
+			out.MIMEIncomplete = true
+		}
+		if partErr != nil && !message.IsUnknownCharset(partErr) {
 			break
 		}
 		if p == nil {
 			continue
 		}
 		partIndex++
-		consumePart(p, partIndex, out)
+		if strict && partIndex > 8192 {
+			return nil, errors.New("邮件分段过多")
+		}
+		before := len(out.Attachments)
+		if err := consumePart(p, partIndex, out, strict); err != nil {
+			if strict {
+				return nil, err
+			}
+			out.MIMEIncomplete = true
+			if len(out.Attachments) > before {
+				out.Attachments[before].Truncated = true
+			}
+		}
+	}
+	// 只有一张图片的原件没有可承载图片的 HTML 正文，需在附件区展示。
+	if out.BodyHTML == "" && len(out.Attachments) > 0 && strings.TrimSpace(out.BodyText) == "" {
+		for i := range out.Attachments {
+			out.Attachments[i].IsInline = false
+		}
 	}
 	if out.BodyText == "" && out.BodyHTML != "" {
 		out.BodyText = StripHTMLToText(out.BodyHTML)
@@ -144,57 +184,4 @@ func readAddressList(h *mail.Header, key, hint string) []EmailAddress {
 		out = append(out, finalizeEmailAddress(cleanDisplayName(a.Name, hint), cleanEmailAddr(a.Address)))
 	}
 	return out
-}
-
-func consumePart(p *mail.Part, idx int, out *ParsedEmail) {
-	data, _ := io.ReadAll(io.LimitReader(p.Body, 64*1024*1024))
-	ct, ctParams, _ := mime.ParseMediaType(p.Header.Get("Content-Type"))
-	ctLower := strings.ToLower(strings.TrimSpace(ct))
-	cid := strings.Trim(strings.TrimSpace(p.Header.Get("Content-ID")), "<>")
-
-	switch hdr := p.Header.(type) {
-	case *mail.InlineHeader:
-		_, cdParams, _ := hdr.ContentDisposition()
-		inlineName := firstNonEmptyInlineName(cdParams["filename"], ctParams["name"])
-		switch {
-		case (ctLower == "text/plain" || (ctLower == "" && cid == "")) && (cid == "" || inlineName == ""):
-			if out.BodyText != "" {
-				out.BodyText += "\n"
-			}
-			out.BodyText += string(data)
-		case ctLower == "text/html" && (cid == "" || inlineName == ""):
-			out.BodyHTML += string(data)
-		case ctLower == "text/calendar":
-			if out.RawICS == "" {
-				out.RawICS = string(data)
-				out.ICSFilename = "invite.ics"
-			}
-		case cid != "" || strings.HasPrefix(ctLower, "image/"):
-			fn := SanitizeFilename(inlineName)
-			ext, kind := ClassifyAttachmentKind(fn, ctLower)
-			out.Attachments = append(out.Attachments, ParsedAttachment{
-				PartID: strconv.Itoa(idx), Filename: fn, Ext: ext,
-				MimeType: ctLower, ContentID: cid, IsInline: true, Kind: kind, Data: data,
-			})
-		}
-	case *mail.AttachmentHeader:
-		rawName, _ := hdr.Filename()
-		if rawName == "" {
-			rawName = "attachment"
-		}
-		fn := SanitizeFilename(rawName)
-		ext, kind := ClassifyAttachmentKind(fn, ctLower)
-		if kind == "ics" && out.RawICS == "" {
-			out.RawICS = string(data)
-			out.ICSFilename = fn
-		}
-		preview := ""
-		if strings.HasPrefix(ctLower, "text/") || ext == "txt" || ext == "csv" || ext == "md" || ext == "json" {
-			preview = string(data[:min(len(data), 2048)])
-		}
-		out.Attachments = append(out.Attachments, ParsedAttachment{
-			PartID: strconv.Itoa(idx), Filename: fn, Ext: ext, MimeType: ctLower,
-			ContentID: cid, IsInline: false, Kind: kind, PreviewText: preview, Data: data,
-		})
-	}
 }

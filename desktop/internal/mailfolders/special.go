@@ -44,6 +44,9 @@ func promoteSpecialFolder(tx *sql.Tx, account string, box mailproto.DiscoveredMa
 			return err
 		}
 	}
+	if _, err = tx.Exec(`UPDATE pst_messages SET folder_id=? WHERE folder_id=? AND message_id IN (SELECT id FROM messages WHERE account_id=?)`, box.LocalFolder, old, account); err != nil {
+		return err
+	}
 	_, err = tx.Exec(`UPDATE imap_op_queue SET target_folder=? WHERE account_id=? AND target_folder=? AND op_type='move'`, box.LocalFolder, account, old)
 	return err
 }

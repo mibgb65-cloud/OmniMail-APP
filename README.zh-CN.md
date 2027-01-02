@@ -126,7 +126,7 @@ cd OmniMail-APP
 
 task setup   # 安装锁定的 Go 模块与前端依赖
 task dev     # 启动原生桌面窗口与 Vite 热更新
-task build   # 构建开发版可执行文件（desktop/bin/omnimail）
+task build   # 构建开发版可执行文件（Windows 输出至 desktop/bin/omnimail-dev.exe）
 task verify  # 执行绑定生成、格式检查、Lint、类型检查、测试与构建
 ```
 

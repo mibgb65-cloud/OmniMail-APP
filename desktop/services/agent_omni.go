@@ -14,7 +14,7 @@ import (
 )
 
 func (s *AgentService) omni(sess *profilemgr.Session) omniagent.Runtime {
-	rt := omniagent.Runtime{Session: sess, WorkspaceReads: &s.omniReads}
+	rt := omniagent.Runtime{Catalog: s.automationCatalog, Session: sess, WorkspaceReads: &s.omniReads}
 	if s.mcpMgr != nil {
 		rt.Workspace = s.mcpMgr
 		rt.ReadFile = func(ctx context.Context, kind, id, account, version string) (string, string, error) {
@@ -53,12 +53,15 @@ func (s *AgentService) omni(sess *profilemgr.Session) omniagent.Runtime {
 
 func (s *AgentService) sendOmni(ctx context.Context, sess *profilemgr.Session, req SendAgentTurnRequest, prompt string) (SendAgentTurnResponse, error) {
 	var out SendAgentTurnResponse
-	ag := agentharness.AgentSessionDTO{Title: deriveSessionTitle(prompt)}
+	ag := agentharness.AgentSessionDTO{Title: agentharness.DeriveSessionTitle(prompt)}
 	var err error
 	if req.SessionID != "" {
 		ag, err = agentharness.GetSession(sess.DB, req.SessionID)
 		if err != nil {
 			return out, err
+		}
+		if ag.Title == "新建智能体会话" && ag.AutomationID == "" {
+			ag.Title = agentharness.DeriveSessionTitle(prompt)
 		}
 	}
 	in := omniagent.Request{Session: ag, Submission: req.SubmissionID, Model: req.Model, Effort: req.Effort, Prompt: prompt, IncludeChat: req.IncludeChat}

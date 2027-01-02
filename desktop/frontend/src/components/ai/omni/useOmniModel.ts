@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { GetOmniModelOptions } from "../../../../bindings/omnimail/services/agentservice";
+import { AutomationModels } from "../../../../bindings/omnimail/services/agentservice";
 import { useApp } from "../../../state/AppContext";
 import {
   AGENT_EVENT_MODELS_UPDATED,
@@ -9,7 +9,7 @@ import { isWailsDesktop } from "../../../state/storageHelpers";
 import type { AgentModelOption } from "../../../types/agent";
 
 // 发现模型能力可以慢于侧栏打开。切换配置和重新拉取模型时，忽略前一次的迟到结果。
-export function useOmniModel(current?: AgentModelOption) {
+export function useOmniModels(fallback?: AgentModelOption[]) {
   const { workspace, agentStore } = useApp();
   const { activeProfileId: profile, settings } = workspace;
   const enabled =
@@ -29,7 +29,7 @@ export function useOmniModel(current?: AgentModelOption) {
     : "";
   const [result, setResult] = useState<{
     scope: string;
-    model?: AgentModelOption;
+    models?: AgentModelOption[];
   }>();
   useEffect(() => {
     if (!scope) return;
@@ -37,8 +37,8 @@ export function useOmniModel(current?: AgentModelOption) {
     const load = async () => {
       const request = ++ticket;
       try {
-        const model = await GetOmniModelOptions(profile);
-        if (ticket === request) setResult({ scope, model });
+        const models = await AutomationModels(profile, "");
+        if (ticket === request) setResult({ scope, models: models ?? [] });
       } catch {
         if (ticket === request) setResult({ scope });
       }
@@ -50,9 +50,6 @@ export function useOmniModel(current?: AgentModelOption) {
       unsubscribe();
     };
   }, [profile, scope]);
-  if (!scope) return current;
-  if (result?.scope === scope) {
-    return result.model?.id === settings.aiModel ? result.model : undefined;
-  }
-  return undefined;
+  if (!scope) return fallback;
+  return result?.scope === scope ? result.models : undefined;
 }

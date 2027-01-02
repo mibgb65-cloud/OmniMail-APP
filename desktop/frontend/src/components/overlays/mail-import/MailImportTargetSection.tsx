@@ -1,3 +1,4 @@
+import { ImportFolderSelect } from "./ImportFolderSelect";
 import { NewArchiveFields } from "./NewArchiveFields";
 import type { MailImportScanSummary } from "../../../types/mailImport";
 import { PSTOptions } from "./PSTOptions";
@@ -105,6 +106,7 @@ export function MailImportTargetSection({
           </span>
           <CustomSelect
             fullWidth
+            showSublabelInTrigger
             value={accountId}
             disabled={accounts.length === 0}
             ariaLabel={t("mailImport.targetAccountAria")}
@@ -131,16 +133,10 @@ export function MailImportTargetSection({
                   : "mailImport.targetFolderLabel",
               )}
             </span>
-            <CustomSelect
-              fullWidth
+            <ImportFolderSelect
+              accountId={accountId}
               value={folder}
-              ariaLabel={t("mailImport.targetFolderAria")}
-              options={[
-                { value: "archive", label: t("mailImport.folderArchive") },
-                { value: "inbox", label: t("mailImport.folderInbox") },
-                { value: "sent", label: t("mailImport.folderSent") },
-              ]}
-              onChange={(val) => onFolderChange(String(val))}
+              onChange={onFolderChange}
             />
           </div>
         )}

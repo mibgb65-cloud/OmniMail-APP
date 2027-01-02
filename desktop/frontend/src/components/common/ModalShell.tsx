@@ -68,7 +68,7 @@ export function ModalShell({
               {headerRight}
               <Tooltip label={t("common.closeModal")} shortcut="Esc">
                 <Button
-                  variant="iconOutline"
+                  variant="icon"
                   onClick={onClose}
                   aria-label={t("common.closeModal")}
                 >

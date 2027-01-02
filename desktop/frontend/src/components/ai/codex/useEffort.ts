@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useApp } from "../../../state/AppContext";
-import { useOmniModel } from "../omni/useOmniModel";
+import type { AgentModelOption } from "../../../types/agent";
 
 function loadChoice(key: string) {
   try {
@@ -10,13 +10,12 @@ function loadChoice(key: string) {
   }
 }
 
-export function useEffort(model: string) {
+export function useEffort(model: string, models?: AgentModelOption[]) {
   const { workspace, agentStore } = useApp();
   const { activeEngine, activeEngineStatus: engine } = agentStore;
-  const option = engine?.models?.find(
-    (option) => option.id === (model || engine.defaultModel),
+  const current = models?.find(
+    (option) => option.id === (model || engine?.defaultModel),
   );
-  const current = useOmniModel(option);
   const omni = activeEngine === "omni";
   const isCodeBuddy = activeEngine === "codebuddy";
   const rawEfforts =

@@ -3,6 +3,7 @@ import { Skeleton } from "../ui/skeleton";
 import { useI18n } from "../../i18n";
 import { Icon } from "../common/Icon";
 import { FolderRulesButton } from "../folders/FolderSection";
+import { FolderListDot } from "../folders/FolderUnreadDot";
 
 export function SidebarAccountSkeleton() {
   return (
@@ -75,6 +76,7 @@ export function SidebarAccountSectionHeader({
           <span className="truncate">
             {t("sidebar.accounts")} ({accountCount})
           </span>
+          {effectiveCollapsed && <FolderListDot allAccounts />}
           {effectiveCollapsed && hasIssueAccount && (
             <span
               className="nav-section-issue-dot"

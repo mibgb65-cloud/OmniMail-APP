@@ -4,43 +4,34 @@ import (
 	"context"
 	"database/sql"
 	"errors"
-	"strings"
 
 	"github.com/emersion/go-imap/v2"
+	"github.com/emersion/go-imap/v2/imapclient"
+	"omnimail/internal/mailproto"
 )
 
+var errImportConflict = errors.New("无法确认这封邮件是否已同步，已保留本机副本")
+var errMissingImport = errors.New("无法读取本机邮件")
+
 type pstMessage struct {
-	id, rfc, sha    string
-	received        int64
-	unread, pending bool
+	id, rfc, sha, pending                 string
+	received                              int64
+	unread, starred, textOnly, incomplete bool
 }
 
-func (t *pstTransfer) batch(ctx context.Context, folder, after string) ([]pstMessage, error) {
-	rows, err := t.db.QueryContext(ctx, `SELECT m.id,m.rfc_message_id,m.raw_blob_sha256,m.received_at,m.is_unread,p.pending_box<>''
- FROM pst_messages p JOIN messages m ON m.id=p.message_id
- WHERE p.job_id=? AND p.folder_id=? AND m.folder=p.folder_id AND m.account_id=? AND m.remote_uid=0 AND p.message_id>?
- ORDER BY p.message_id LIMIT 100`, t.job, folder, t.account, after)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var batch []pstMessage
-	for rows.Next() {
-		var m pstMessage
-		if err = rows.Scan(&m.id, &m.rfc, &m.sha, &m.received, &m.unread, &m.pending); err != nil {
-			return nil, err
-		}
-		batch = append(batch, m)
-	}
-	return batch, rows.Err()
+func importedRFC(sha string) string { return "local." + sha + "@omnimail.invalid" }
+
+func (t *pstTransfer) clearPending(ctx context.Context, id string) error {
+	_, err := t.db.ExecContext(ctx, `UPDATE pst_messages SET pending_box='' WHERE message_id=? AND EXISTS(SELECT 1 FROM messages WHERE id=? AND account_id=?)`, id, id, t.account)
+	return err
 }
 
-func (t *pstTransfer) search(ctx context.Context, rfc string) (imap.UID, error) {
-	return runIMAPWithTimeout(ctx, t.cli, imapControlCmdTimeout, "UID SEARCH", func() (imap.UID, error) {
+func searchImportUID(ctx context.Context, cli *imapclient.Client, rfc string) (imap.UID, error) {
+	return runIMAPWithTimeout(ctx, cli, imapControlCmdTimeout, "UID SEARCH", func() (imap.UID, error) {
 		if rfc == "" {
 			return 0, errPSTStore
 		}
-		data, err := t.cli.UIDSearch(&imap.SearchCriteria{Header: []imap.SearchCriteriaHeaderField{{Key: "Message-ID", Value: "<" + rfc + ">"}}}, nil).Wait()
+		data, err := cli.UIDSearch(&imap.SearchCriteria{Header: []imap.SearchCriteriaHeaderField{{Key: "Message-ID", Value: "<" + rfc + ">"}}}, nil).Wait()
 		if err != nil {
 			return 0, err
 		}
@@ -49,7 +40,7 @@ func (t *pstTransfer) search(ctx context.Context, rfc string) (imap.UID, error) 
 		}
 		ids := boundedUIDs(data.All, 1)
 		if len(ids) != 1 {
-			return 0, errors.New("无法唯一定位远端邮件")
+			return 0, errImportConflict
 		}
 		return ids[0], nil
 	})
@@ -57,37 +48,63 @@ func (t *pstTransfer) search(ctx context.Context, rfc string) (imap.UID, error) 
 
 // APPEND 的结果可能因断线丢失，普通收信也可根据待确认的邮箱和 Message-ID 认领该条记录。
 func (t *pstTransfer) markPending(ctx context.Context, f pstFolder, m pstMessage) error {
-	res, err := t.db.ExecContext(ctx, `UPDATE pst_messages SET pending_box=? WHERE message_id=? AND folder_id=? AND job_id=?
- AND EXISTS(SELECT 1 FROM messages WHERE id=? AND account_id=? AND folder=? AND remote_uid=0 AND raw_blob_sha256=?)`,
-		t.account+":"+f.remote, m.id, f.id, t.job, m.id, t.account, f.id, m.sha)
-	if err != nil {
-		return errPSTStore
-	}
-	if n, _ := res.RowsAffected(); n != 1 {
-		return errors.New("待上传邮件已被移动或删除")
-	}
-	return nil
-}
-
-func (t *pstTransfer) bind(ctx context.Context, m pstMessage, f pstFolder, uid imap.UID, validity uint32) error {
 	tx, err := t.db.BeginTx(ctx, nil)
 	if err != nil {
 		return errPSTStore
 	}
 	defer tx.Rollback()
-	box := t.account + ":" + f.remote
-	res, err := tx.ExecContext(ctx, `UPDATE messages SET folder=?,remote_mailbox_id=?,remote_uid=?
- WHERE id=? AND account_id=? AND ((folder=? AND remote_uid=0) OR (remote_mailbox_id=? AND remote_uid=?))
- AND EXISTS(SELECT 1 FROM remote_mailboxes WHERE id=? AND uid_validity=? AND local_folder=?)
- AND NOT EXISTS(SELECT 1 FROM messages WHERE id<>? AND account_id=? AND remote_mailbox_id=? AND remote_uid=?)`,
-		f.cloud, box, uid, m.id, t.account, f.id, box, uid, box, validity, f.cloud, m.id, t.account, box, uid)
+	res, err := tx.ExecContext(ctx, `UPDATE pst_messages SET pending_box=?,folder_id=? WHERE message_id=? AND (?='' OR job_id=?) AND pending_box=?
+ AND EXISTS(SELECT 1 FROM messages m WHERE id=? AND account_id=? AND folder=? AND raw_blob_sha256=? AND is_unread=? AND is_starred=? AND `+pendingImport+`)`,
+		t.account+":"+f.remote, f.id, m.id, t.job, t.job, m.pending, m.id, t.account, f.id, m.sha, m.unread, m.starred)
 	if err != nil {
 		return errPSTStore
 	}
 	if n, _ := res.RowsAffected(); n != 1 {
-		return errors.New("远端邮件已关联其他记录或目录已变更")
+		return errImportChanged
 	}
-	if _, err = tx.ExecContext(ctx, `UPDATE pst_messages SET pending_box='' WHERE message_id=?`, m.id); err != nil {
+	if _, err = tx.ExecContext(ctx, `UPDATE messages SET rfc_message_id=? WHERE id=? AND rfc_message_id=''`, m.rfc, m.id); err != nil {
+		return errPSTStore
+	}
+	return tx.Commit()
+}
+
+func (t *pstTransfer) bind(ctx context.Context, m pstMessage, f pstFolder, uid imap.UID, validity uint32, existing bool) error {
+	var body *receivedBody
+	if existing {
+		var err error
+		body, err = t.existingOriginal(ctx, m, uid)
+		if err != nil {
+			return err
+		}
+	}
+	tx, err := t.db.BeginTx(ctx, nil)
+	if err != nil {
+		return errPSTStore
+	}
+	defer tx.Rollback()
+	if body != nil {
+		in := IngestInput{AccountID: t.account, AccountEmail: t.email, Folder: f.id, RemoteMailboxID: t.account + ":" + f.remote, profileDir: t.profileDir}
+		ok, err := body.matchOriginal(tx, in, m.id)
+		if err != nil {
+			return errPSTStore
+		}
+		if !ok {
+			// 普通收信可能已核对正文和附件并绑定同一 UID，完整副本沿用本机原件指纹。
+			var bound bool
+			if err = tx.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM messages WHERE id=? AND account_id=?
+ AND folder=? AND remote_mailbox_id=? AND remote_uid=? AND rfc_message_id=? AND raw_blob_sha256 IN (?,?))`,
+				m.id, t.account, f.cloud, t.account+":"+f.remote, uid, m.rfc, m.sha, body.SHA).Scan(&bound); err != nil {
+				return errPSTStore
+			}
+			if !bound {
+				return errImportConflict
+			}
+		}
+	}
+	if err = bindImportTx(tx, t.account, m.id, f, uid, validity); err != nil {
+		return err
+	}
+	if err = m.queueChangedFlags(tx); err != nil {
 		return errPSTStore
 	}
 	if err = tx.Commit(); err != nil {
@@ -96,34 +113,52 @@ func (t *pstTransfer) bind(ctx context.Context, m pstMessage, f pstFolder, uid i
 	return nil
 }
 
-func bindPendingPST(db *sql.DB, in IngestInput, rfc string) (string, error) {
-	if in.RemoteMailboxID == "" || !strings.HasPrefix(in.Folder, "imap:") {
-		return "", nil
-	}
-	var id string
-	var validity uint32
-	var folder pstFolder
-	err := db.QueryRow(`SELECT m.id,b.uid_validity,p.folder_id FROM pst_messages p JOIN messages m ON m.id=p.message_id
- JOIN remote_mailboxes b ON b.id=p.pending_box AND b.account_id=m.account_id
- WHERE p.pending_box<>'' AND p.pending_box=? AND m.account_id=? AND m.rfc_message_id=? AND m.folder=p.folder_id AND m.remote_uid=0 AND b.local_folder=? LIMIT 1`,
-		in.RemoteMailboxID, in.AccountID, rfc, in.Folder).Scan(&id, &validity, &folder.id)
-	if err == sql.ErrNoRows {
-		return "", nil
-	}
+func bindImportTx(tx *sql.Tx, account, id string, f pstFolder, uid imap.UID, validity uint32) error {
+	box := account + ":" + f.remote
+	res, err := tx.Exec(`UPDATE messages SET folder=?,remote_mailbox_id=?,remote_uid=?
+ WHERE id=? AND account_id=? AND ((folder=? AND remote_uid=0 AND remote_mailbox_id='' AND remote_msg_id='') OR (folder=? AND remote_mailbox_id=? AND remote_uid=?))
+ AND EXISTS(SELECT 1 FROM remote_mailboxes WHERE id=? AND uid_validity=? AND local_folder=?)
+ AND NOT EXISTS(SELECT 1 FROM messages WHERE id<>? AND account_id=? AND remote_mailbox_id=? AND remote_uid=?)`,
+		f.cloud, box, uid, id, account, f.id, f.cloud, box, uid, box, validity, f.cloud, id, account, box, uid)
 	if err != nil {
-		return "", err
+		return errPSTStore
 	}
-	if in.expectedUIDValidity != nil && validity != *in.expectedUIDValidity {
-		return "", errBackfillMailboxChanged
+	if n, _ := res.RowsAffected(); n != 1 {
+		return errImportConflict
 	}
-	folder.cloud = in.Folder
-	folder.remote = strings.TrimPrefix(in.RemoteMailboxID, in.AccountID+":")
-	transfer := pstTransfer{db: db, account: in.AccountID}
-	if err = transfer.bind(context.Background(), pstMessage{id: id}, folder, imap.UID(in.RemoteUID), validity); err != nil {
-		return "", err
+	if _, err = tx.Exec(`UPDATE pst_messages SET pending_box='',folder_id=? WHERE message_id=?`, f.cloud, id); err != nil {
+		return errPSTStore
 	}
-	if in.onUpdated != nil {
-		in.onUpdated(id)
+	if f.id != f.cloud && (f.id == "spam" || f.id == "trash" || f.cloud == "spam" || f.cloud == "trash") {
+		var thread string
+		if err = tx.QueryRow("SELECT thread_id FROM messages WHERE id=?", id).Scan(&thread); err != nil || mailproto.RefreshThreadStats(tx, thread) != nil {
+			return errPSTStore
+		}
 	}
-	return id, nil
+	return nil
+}
+
+// APPEND 等待响应期间允许继续阅读和标星。拿到 UID 后补写这段时间产生的变化。
+func (m pstMessage) queueChangedFlags(tx *sql.Tx) error {
+	var unread, starred bool
+	if err := tx.QueryRow(`SELECT is_unread,is_starred FROM messages WHERE id=?`, m.id).Scan(&unread, &starred); err != nil {
+		return err
+	}
+	if unread != m.unread {
+		op := "mark_read"
+		if unread {
+			op = "mark_unread"
+		}
+		if err := enqueueMessageOps(tx, []string{m.id}, op, ""); err != nil {
+			return err
+		}
+	}
+	if starred != m.starred {
+		op := "unstar"
+		if starred {
+			op = "star"
+		}
+		return enqueueMessageOps(tx, []string{m.id}, op, "")
+	}
+	return nil
 }

@@ -93,9 +93,19 @@ func RunNow(ctx context.Context, db *sql.DB, id string, revision int, now int64)
 		return err
 	}
 	defer tx.Rollback()
+	if err = runNow(ctx, tx, id, revision, now); err != nil {
+		return err
+	}
+	return tx.Commit()
+}
+
+func runNow(ctx context.Context, tx *sql.Tx, id string, revision int, now int64) error {
 	t, err := loadTask(tx, id)
 	if err != nil {
 		return err
+	}
+	if t.Archived {
+		return invalid("请先恢复已归档的任务")
 	}
 	if t.Workflow != nil {
 		if t.Workflow.Event != "schedule" || t.ProposedBy != "" || t.Revision != revision {
@@ -111,13 +121,10 @@ func RunNow(ctx context.Context, db *sql.DB, id string, revision int, now int64)
 		if err = scheduledMail(tx, t, "manual:"+rand.Text(), now); err != nil {
 			return err
 		}
-		return tx.Commit()
+		return nil
 	}
 	err = checkChanged(tx.ExecContext(ctx, `INSERT INTO agent_automation_runs(task_id,trigger_key,queued_at)
  SELECT id,'manual:'||lower(hex(randomblob(16))),? FROM agent_automations WHERE id=? AND revision=? AND proposed_by='' AND cadence<>'mail'
  AND NOT EXISTS (SELECT 1 FROM agent_automation_runs WHERE task_id=? AND (status IN ('queued','running','waiting_input','waiting_permission') OR EXISTS(SELECT 1 FROM omni_runs o WHERE o.id=agent_automation_runs.turn_id AND o.status='interrupted')))`, now, id, revision, id))
-	if err != nil {
-		return err
-	}
-	return tx.Commit()
+	return err
 }

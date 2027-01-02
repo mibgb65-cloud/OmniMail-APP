@@ -13,6 +13,7 @@ import (
 	"unicode"
 
 	gomail "github.com/emersion/go-message/mail"
+	"omnimail/internal/mailfolders/importpath"
 	"omnimail/internal/mailproto"
 )
 
@@ -21,6 +22,11 @@ func (p *fields) build(ctx context.Context, item *Item, hasAttachments bool, max
 	content := mailproto.BuildMessageInput{BodyText: p.text(0x1000), BodyHTML: p.html()}
 	if p.err != nil {
 		return p.err
+	}
+	if hdr.Get("Message-ID") == "" && importpath.OutlookSyncLog(item.Path) && content.BodyText == "" && content.BodyHTML == "" && !hasAttachments {
+		// Outlook 的本机同步日志用富文本记事，没有可投递的邮件编号。
+		item.Skip = true
+		return nil
 	}
 	if content.BodyText == "" && content.BodyHTML == "" {
 		body, err := p.richText()
@@ -33,13 +39,25 @@ func (p *fields) build(ctx context.Context, item *Item, hasAttachments bool, max
 		}
 	}
 	if hasAttachments {
-		if err := p.attachments(ctx, &content); err != nil {
+		if err := p.attachments(ctx, &content, item); err != nil {
 			return err
 		}
 	}
-	item.Key = fingerprint(hdr, content)
-	if hdr.Get("Message-ID") == "" {
-		hdr.SetMessageID("pst." + item.Key + "@omnimail.invalid")
+	return item.encode(hdr, content, p.embeddedKeys, maxBytes)
+}
+
+func (item *Item) encode(hdr gomail.Header, content mailproto.BuildMessageInput, embedded map[int]string, maxBytes int64) error {
+	if item.Incomplete && content.BodyText == "" && content.BodyHTML == "" && len(content.Attachments)+len(content.InlineImages) == 0 {
+		return errors.New("无法读取 Outlook 邮件中的附件")
+	}
+	// 先按原始字段计算指纹，旧版保存的同一封邮件也能在复导时识别。
+	item.Key = fingerprint(hdr, content, embedded)
+	id := mailproto.ArchiveMessageID(hdr.Get("Message-ID"))
+	if id == "" {
+		id = "pst." + item.Key + "@omnimail.invalid"
+	}
+	if hdr.Get("Message-ID") != "<"+id+">" {
+		hdr.SetMessageID(id)
 	}
 	raw, err := mailproto.BuildArchivedMIME(hdr, content)
 	if err != nil {
@@ -53,7 +71,7 @@ func (p *fields) build(ctx context.Context, item *Item, hasAttachments bool, max
 }
 
 // MIME 边界是随机的，使用转换前的字段建立稳定指纹，补传时仅认领同一来源的邮件。
-func fingerprint(h gomail.Header, content mailproto.BuildMessageInput) string {
+func fingerprint(h gomail.Header, content mailproto.BuildMessageInput, embedded map[int]string) string {
 	digest := sha256.New()
 	add := func(s string) { fmt.Fprintf(digest, "%d:", len(s)); io.WriteString(digest, s) }
 	for _, key := range []string{"Message-ID", "Date", "From", "To", "Cc", "Reply-To", "Subject", "References", "In-Reply-To"} {
@@ -61,9 +79,13 @@ func fingerprint(h gomail.Header, content mailproto.BuildMessageInput) string {
 	}
 	add(content.BodyText)
 	add(content.BodyHTML)
-	for _, att := range content.Attachments {
+	for i, att := range content.Attachments {
 		add(att.Filename)
 		add(att.MimeType)
+		if key := embedded[i]; key != "" {
+			add("eml:" + key)
+			continue
+		}
 		sum := sha256.Sum256(att.Data)
 		digest.Write(sum[:])
 	}

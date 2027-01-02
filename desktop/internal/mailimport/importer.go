@@ -8,21 +8,29 @@ import (
 	"sync"
 	"time"
 
+	"omnimail/internal/mailproto"
 	"omnimail/internal/storage"
+	"omnimail/internal/syncer"
 )
 
 type rawWorkItem struct {
-	pst         *pstSource
-	sourceLabel string
-	raw         []byte
-	modTime     time.Time
-	subdir      string
-	fileDone    bool
-	fileBytes   int64
-	readErr     error
+	parsed       *mailproto.ParsedEmail
+	preParsed    bool
+	archiveLabel string
+	missingID    string
+	flags        localFlags
+	pst          *pstSource
+	sourceLabel  string
+	raw          []byte
+	modTime      time.Time
+	subdir       string
+	fileDone     bool
+	fileBytes    int64
+	readErr      error
 }
 
 type preparedWork struct {
+	missingID   string
 	sourceLabel string
 	msg         preparedMessage
 	fileDone    bool
@@ -31,6 +39,11 @@ type preparedWork struct {
 }
 
 type RunDeps struct {
+	fox             *foxReader
+	openOriginals   func(ctx context.Context, account, email string) *syncer.ImportReader
+	missing         *missingCopies
+	archiveName     string
+	previous        *accountIndex
 	UploadPST       PSTUpload
 	DB              *sql.DB
 	Blobs           *storage.BlobStore
@@ -60,14 +73,21 @@ func RunImport(ctx context.Context, jobID string, req ImportRequest, deps RunDep
 	}
 	snap.TotalFiles = summary.TotalFiles
 	snap.TotalBytes = summary.TotalBytes
+	return runFiles(ctx, snap, req, deps, files, summary.PSTCount)
+}
+
+func runFiles(ctx context.Context, snap JobSnapshot, req ImportRequest, deps RunDeps, files []DiscoveredFile, pstCount int) JobSnapshot {
 	if len(files) == 0 {
-		return finalizeSnapshot(snap, StatusFailed, "所选路径中未找到 .eml、.mbox 或 .pst 邮件文件", deps.OnProgress)
+		return finalizeSnapshot(snap, StatusFailed, "在所选位置找不到可导入的邮件文件", deps.OnProgress)
 	}
 
-	if req.UploadPST && (summary.PSTCount == 0 || deps.UploadPST == nil || !canUploadPST(deps.DB, snap.AccountID)) {
+	if req.UploadPST && (pstCount == 0 || deps.UploadPST == nil || !canUploadPST(deps.DB, snap.AccountID)) {
 		return finalizeSnapshot(snap, StatusFailed, "请选择 PST 文件和 IMAP 邮箱后再上传", deps.OnProgress)
 	}
-	dedup, err := loadDedupIndex(deps.DB, snap.AccountID, req.SkipDuplicates || req.UploadPST)
+	dedup, err := deps.dedupFor(ctx, snap.AccountID, req.SkipDuplicates || req.UploadPST)
+	if ctx.Err() != nil {
+		return finalizeSnapshot(snap, StatusCancelled, "", deps.OnProgress)
+	}
 	if err != nil {
 		return finalizeSnapshot(snap, StatusFailed, "准备导入记录失败，请重试", deps.OnProgress)
 	}
@@ -81,6 +101,7 @@ func RunImport(ctx context.Context, jobID string, req ImportRequest, deps RunDep
 		baseLabels = append(baseLabels, cleanTag)
 	}
 	opts := prepareOptions{
+		keepFolders:      req.KeepFolders,
 		accountID:        snap.AccountID,
 		accountEmail:     deps.AccountEmail,
 		phishingEnabled:  deps.PhishingEnabled,
@@ -101,38 +122,23 @@ func RunImport(ctx context.Context, jobID string, req ImportRequest, deps RunDep
 		batchSize = DefaultBatchSize
 	}
 
-	runCtx, runCancel := context.WithCancel(ctx)
-	defer runCancel()
-
-	// 解析器空闲时才接收下一份原件，避免多封大附件排队占用内存。
-	workCh := make(chan rawWorkItem)
-	prepCh := make(chan preparedWork, workerCount)
-
-	var prodWG sync.WaitGroup
-	prodWG.Add(1)
-	go func() {
-		defer prodWG.Done()
-		defer close(workCh)
-		produceSourceItems(runCtx, files, workCh)
-	}()
-
-	var workerWG sync.WaitGroup
-	for i := 0; i < workerCount; i++ {
-		workerWG.Add(1)
-		go runPrepareWorker(runCtx, workCh, prepCh, deps.Blobs, dedup, opts, &workerWG)
+	if deps.fox == nil {
+		deps.fox = &foxReader{}
+	}
+	defer deps.fox.close()
+	writer, closeWriter := newImportWriter(ctx, deps.DB)
+	defer closeWriter()
+	for _, group := range originalFirst(files) {
+		if ctx.Err() != nil || snap.Status != StatusRunning {
+			break
+		}
+		runGroup(ctx, &snap, req, deps, group, workerCount, batchSize, opts, dedup, labels, writer)
+	}
+	if ctx.Err() == nil && snap.Status == StatusRunning {
+		deps.fox.recover(ctx, &snap, deps, dedup, labels, opts)
 	}
 
-	go func() {
-		workerWG.Wait()
-		close(prepCh)
-	}()
-
-	consumePreparedStream(runCtx, runCancel, &snap, prepCh, batchSize, req.MarkAsRead, dedup, labels, deps)
-	runCancel()
-	prodWG.Wait()
-	workerWG.Wait()
-
-	if ctx.Err() == nil && req.UploadPST && snap.Status == StatusRunning && snap.PSTFolders > 0 {
+	if ctx.Err() == nil && req.UploadPST && snap.Status == StatusRunning && (snap.PSTFolders > 0 || snap.ImportedCount+snap.SkippedDuplicate > 0) {
 		uploadPST(ctx, &snap, deps)
 	}
 	if ctx.Err() != nil && snap.Status == StatusRunning {
@@ -144,53 +150,33 @@ func RunImport(ctx context.Context, jobID string, req ImportRequest, deps RunDep
 	return finalizeSnapshot(snap, snap.Status, snap.ErrorMessage, deps.OnProgress)
 }
 
-func runPrepareWorker(
-	ctx context.Context,
-	workCh <-chan rawWorkItem,
-	prepCh chan<- preparedWork,
-	blobs *storage.BlobStore,
-	dedup *dedupIndex,
-	opts prepareOptions,
-	wg *sync.WaitGroup,
-) {
-	defer wg.Done()
-	for item := range workCh {
-		if ctx.Err() != nil {
-			return
-		}
-		var out preparedWork
-		switch {
-		case item.pst != nil && (item.pst.folder || item.pst.skip):
-			out.msg.sourceLabel = item.sourceLabel
-		case item.readErr != nil:
-			out = preparedWork{
-				msg:       preparedMessage{sourceLabel: item.sourceLabel, err: item.readErr},
-				fileDone:  item.fileDone,
-				fileBytes: item.fileBytes,
-			}
-		case item.raw == nil && item.fileDone:
-			out = preparedWork{
-				sourceLabel: item.sourceLabel,
-				fileDone:    true,
-				fileBytes:   item.fileBytes,
-				markerOnly:  true,
-			}
-		default:
-			pm := prepareRawMessage(blobs, dedup, opts, item.sourceLabel, item.raw, item.modTime, item.subdir)
-			out = preparedWork{
-				msg:       pm,
-				fileDone:  item.fileDone,
-				fileBytes: item.fileBytes,
-			}
-		}
-		out.msg.pst = item.pst
-		if item.pst != nil && !item.pst.received.IsZero() {
-			out.msg.recvMs = item.pst.received.UnixMilli()
-		}
-		select {
-		case prepCh <- out:
-		case <-ctx.Done():
-			return
-		}
+func runGroup(ctx context.Context, snap *JobSnapshot, req ImportRequest, deps RunDeps, files []DiscoveredFile,
+	workerCount, batchSize int, opts prepareOptions, dedup *dedupIndex, labels *labelResolver, writer txStarter) {
+	runCtx, runCancel := context.WithCancel(ctx)
+	defer runCancel()
+
+	// 解析器空闲时才接收下一份原件，避免多封大附件排队占用内存。
+	workCh := make(chan rawWorkItem)
+	prepCh := make(chan preparedWork, workerCount)
+
+	var prodWG sync.WaitGroup
+	prodWG.Go(func() {
+		defer close(workCh)
+		produceSourceItems(runCtx, files, workCh, deps.fox, workerCount)
+	})
+
+	var workerWG sync.WaitGroup
+	for range workerCount {
+		workerWG.Go(func() { runPrepareWorker(runCtx, workCh, prepCh, deps.Blobs, dedup, opts) })
 	}
+
+	go func() {
+		workerWG.Wait()
+		close(prepCh)
+	}()
+
+	consumePreparedStream(runCtx, runCancel, snap, prepCh, writer, batchSize, req.MarkAsRead, dedup, labels, deps)
+	runCancel()
+	prodWG.Wait()
+	workerWG.Wait()
 }

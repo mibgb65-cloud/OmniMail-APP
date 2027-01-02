@@ -2,7 +2,11 @@ import { useState } from "react";
 import { useI18n } from "../../i18n";
 import { parseBackendError } from "../../services/errorParser";
 import { useApp } from "../../state/AppContext";
-import { folderName, folderPath } from "../../state/cloudFolders";
+import {
+  folderAccountName,
+  folderName,
+  folderPath,
+} from "../../state/cloudFolders";
 import { ModalShell } from "../common/ModalShell";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
@@ -17,8 +21,14 @@ export function ManageFolderModal({
 }) {
   const { workspace, mailStore, toastStore } = useApp();
   const { t } = useI18n();
+  const [localOnly] = useState(() =>
+    Boolean(workspace.folders.find((row) => row.id === folderId)?.localOnly),
+  );
   const f = workspace.folders.find(
-    (row) => row.id === folderId && row.selectable,
+    (row) =>
+      row.id === folderId &&
+      row.selectable &&
+      Boolean(row.localOnly) === localOnly,
   );
   const [value, setValue] = useState(f ? folderName(f) : "");
   const [busy, setBusy] = useState(false);
@@ -35,7 +45,7 @@ export function ManageFolderModal({
     workspace.folders.some(
       (other) =>
         other.accountId === f.accountId &&
-        other.present &&
+        (other.present || other.localOnly) &&
         other.id !== f.id &&
         other.path.toLowerCase() ===
           (f.path.slice(0, -folderName(f).length) + name).toLowerCase(),
@@ -82,7 +92,7 @@ export function ManageFolderModal({
   return (
     <ModalShell
       heading={t(remove ? "folders.remove" : "folders.rename")}
-      subtitle={account?.email}
+      subtitle={account && folderAccountName(account)}
       maxWidth={420}
       onClose={() => {
         if (!busy) close();
@@ -114,7 +124,12 @@ export function ManageFolderModal({
         {f &&
           (remove ? (
             <p className="filing-summary">
-              {t("folders.confirmRemove", { path: folderPath(f) })}
+              {t(
+                f.localOnly
+                  ? "folders.confirmRemoveLocal"
+                  : "folders.confirmRemove",
+                { path: folderPath(f) },
+              )}
             </p>
           ) : (
             <div className="folder-name">

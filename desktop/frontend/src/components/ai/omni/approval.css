@@ -1,4 +1,10 @@
-.agent-composer-left > .truncate:has(+ .omni-approval-trigger) {
+.agent-model-controls {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+.agent-model-controls > .truncate {
   min-width: 0;
   color: var(--text-secondary);
 }
@@ -87,9 +93,30 @@
     padding-inline: 4px;
     gap: 3px;
   }
-  .agent-composer-bar[data-running="true"]
-    .agent-composer-left:has(.omni-approval-trigger)
-    > .truncate {
-    display: none;
+}
+/* 窄栏将模型和思考强度排在同一行，为上传、执行模式和发送留出空间。 */
+@container agent-pane (max-width: 435px) {
+  .agent-composer-bar:has(.omni-approval-trigger) {
+    display: grid;
+    grid-template-columns: auto auto minmax(0, 1fr) auto;
+    gap: 4px;
+  }
+  .agent-composer-left:has(.omni-approval-trigger) {
+    display: contents;
+  }
+  .agent-composer-left:has(.omni-approval-trigger) .agent-model-controls {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    justify-content: space-between;
+  }
+  .omni-approval-trigger {
+    justify-self: start;
+  }
+}
+@container agent-pane (max-width: 335px) {
+  .agent-composer-bar[data-running="true"]:has(.omni-approval-trigger)
+    .agent-composer-actions {
+    grid-column: 1 / -1;
+    justify-self: end;
   }
 }

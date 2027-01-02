@@ -4,8 +4,9 @@ import { WorkflowActions } from "./WorkflowActions";
 import { WorkflowFilters } from "./WorkflowFilters";
 import { AgentFields } from "./AgentFields";
 import { RunOptions } from "./RunOptions";
-import { editable, changeEvent, scopeOf, type Workflow } from "./workflow";
-import { canEditAccounts } from "./events";
+import { selectedEvent } from "./selectedEvent";
+import { editable, type Workflow } from "./workflow";
+import { canTrial, canEditAccounts } from "./events";
 import { Label } from "../../ui/label";
 import { useRef, useState } from "react";
 import { useI18n } from "../../../i18n";
@@ -13,16 +14,17 @@ import { Button } from "../../ui/button";
 import { Input } from "../../ui/input";
 import { AutomationReview } from "./AutomationReview";
 import { TimeTrigger } from "./TriggerFields";
-import { newTask, validateTask, type Task } from "./tasks";
+import { validateTask, type Task } from "./tasks";
 
 type Props = {
   choices: Task[];
+  manage?: (task: Task, op: string) => Promise<void>;
   original?: Task;
   initial: Task;
   busy: boolean;
   error: string;
   cancel: () => void;
-  save: (task: Task) => void;
+  save: (task: Task, trial?: boolean) => void;
   remove: (task: Task) => void;
 };
 
@@ -35,6 +37,7 @@ export function TaskEditor({
   cancel,
   save,
   remove,
+  manage,
 }: Props) {
   const { t } = useI18n();
   const [task, setTask] = useState<Task>(() => editable(initial));
@@ -50,31 +53,8 @@ export function TaskEditor({
   function change(update: Partial<Workflow>) {
     patch({ workflow: { ...w, ...update } });
   }
-  function select(event: string) {
-    if (w.event === event) return;
-    const defaults = newTask();
-    previous.current.set(scopeOf(w), w);
-    const workflow = changeEvent(w, event);
-    const source = previous.current.get(scopeOf(workflow));
-    if (
-      source &&
-      scopeOf(workflow) !== scopeOf(w) &&
-      (event !== "schedule" || workflow.filterMail)
-    ) {
-      const restored = changeEvent(source, event);
-      workflow.mode = restored.mode;
-      workflow.conditions = restored.conditions;
-      workflow.exclude = restored.exclude;
-      workflow.view = restored.view;
-      workflow.skipAutomatic = restored.skipAutomatic;
-    }
-    patch({
-      workflow,
-      cadence: event === "schedule" ? "daily" : "event",
-      localTime: task.localTime || defaults.localTime,
-      localDate: task.localDate || defaults.localDate,
-    });
-  }
+  const select = (event: string) =>
+    patch(selectedEvent(w, task, previous.current, event));
   const stale = Boolean(task.edit && original?.revision !== task.edit.revision);
   const discard = t(
     task.proposedBy ? "automation.discard" : "automation.remove",
@@ -86,21 +66,22 @@ export function TaskEditor({
       : task.id
         ? t("common.save")
         : t("automation.saveEnable");
-  const submit = () => {
+  const submit = (trial = false) => {
     const issue = validateTask(task);
     setValidation(issue);
     if (!issue && !stale)
-      save({
-        ...task,
-        engine: agent ? task.engine : "codex",
-        prompt: agent ? task.prompt : "",
-      });
+      save(
+        {
+          ...task,
+          engine: agent ? task.engine : "codex",
+          options: agent ? task.options : undefined,
+          prompt: agent ? task.prompt : "",
+        },
+        trial,
+      );
   };
   return (
     <section className="settings-card automation-editor">
-      <h3 className="settings-section-title">
-        {t("settings.automationTaskHeading")}
-      </h3>
       {task.proposedBy && (
         <AutomationReview task={task} {...{ original, choices, stale }} />
       )}
@@ -164,6 +145,16 @@ export function TaskEditor({
         </div>
       ) : (
         <div className="settings-actions settings-save-bar">
+          {manage && task.id && !task.proposedBy && (
+            <Button
+              variant="ghost"
+              size="sm"
+              disabled={busy}
+              onClick={() => void manage(initial, "archive")}
+            >
+              {t("automation.archiveTask")}
+            </Button>
+          )}
           {task.id && (
             <Button
               size="sm"
@@ -173,6 +164,17 @@ export function TaskEditor({
               onClick={() => setRemoving(true)}
             >
               {discard}
+            </Button>
+          )}
+          {!task.edit && (!task.id || task.proposedBy) && canTrial(w) && (
+            <Button
+              size="sm"
+              variant="secondary"
+              disabled={busy}
+              title={t("automation.trialNote")}
+              onClick={() => submit(true)}
+            >
+              {t("automation.saveTrial")}
             </Button>
           )}
           <Button size="sm" variant="ghost" disabled={busy} onClick={cancel}>
@@ -186,7 +188,7 @@ export function TaskEditor({
               !task.name.trim() ||
               Boolean(agent && !task.prompt.trim())
             }
-            onClick={submit}
+            onClick={() => submit()}
           >
             {busy ? t("automation.saving") : action}
           </Button>

@@ -148,7 +148,7 @@ func backfillContactAccountIMAP(
 				}
 				// 定向补齐只幂等入库，不推进 oldest_uid，防止全量回填跳过中间邮件。
 				_, created, ingErr := IngestMessage(sess.DB, sess.Blobs, hooks, IngestInput{
-					Source: IngestSourceBackfill, AccountID: accDTO.ID, AccountEmail: accDTO.Email,
+					Source: IngestSourceBackfill, AccountID: accDTO.ID, AccountEmail: accDTO.Email, profileDir: sess.ProfileDir,
 					RemoteMailboxID: mb.ID, RemoteUID: uint32(fm.UID), Folder: mb.LocalFolder,
 					IsUnread: !slices.Contains(fm.Flags, imap.FlagSeen), IsStarred: slices.Contains(fm.Flags, imap.FlagFlagged),
 					ReceivedAt: fm.InternalDate, RawBytes: fm.raw, Parsed: fm.parsed, SizeBytes: fm.RFC822Size, expectedUIDValidity: &mb.UIDValidity,

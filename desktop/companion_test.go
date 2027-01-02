@@ -18,6 +18,9 @@ func TestAgentCompanionWindow(t *testing.T) {
 	if opts.BackgroundType != application.BackgroundTypeTransparent || opts.Width != companionIcon || opts.Height != companionIcon {
 		t.Fatal("收起后应为透明图标窗口")
 	}
+	if opts.Mac.Backdrop != application.MacBackdropTransparent || opts.Mac.CornerType != application.MacWindowCornerTypeSquare || !opts.Mac.DisableShadow {
+		t.Fatal("macOS 协作窗应使用透明面板并关闭原生圆角窗框和阴影")
+	}
 }
 
 func TestAgentCompanionBounds(t *testing.T) {

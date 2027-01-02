@@ -140,6 +140,6 @@ func (routeHistoryToArchive) BeforeMessageInsert(*sql.Tx, string, string, *mailp
 	return PreIngestDecision{OverrideFolder: "archive"}
 }
 
-func (routeHistoryToArchive) AfterMessageCommit(*sql.DB, string, string, string, string,
+func (routeHistoryToArchive) AfterMessageCommit(*sql.DB, string, string, string, IngestFolders,
 	*mailproto.ParsedEmail, bool, bool, IngestSource, bool) {
 }

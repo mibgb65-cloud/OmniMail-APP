@@ -14,6 +14,7 @@ import { ModalShell } from "../common/ModalShell";
 import { PortalModalLayer } from "../common/PortalModalLayer";
 import { CalendarEventFields } from "./CalendarEventFields";
 import { useCalendarConflictCheck } from "./useCalendarConflictCheck";
+import "./calendar-form-rows.css";
 
 export function CalendarNoteModal({
   note,
@@ -177,6 +178,7 @@ export function CalendarNoteModal({
           >
             <CalendarEventFields
               event={current}
+              rowLayout
               autoFocusTitle
               onSubmitTitle={() => save(current)}
               onChange={(next) => {

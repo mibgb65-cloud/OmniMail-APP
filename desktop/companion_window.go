@@ -40,8 +40,11 @@ func companionOptions(r application.Rect) application.WebviewWindowOptions {
 			WindowDidMoveDebounceMS:           180,
 		},
 		Mac: application.MacWindow{
-			WindowClass:        application.MacWindowClassPanel,
-			Backdrop:           application.MacBackdropTransparent,
+			WindowClass: application.MacWindowClassPanel,
+			Backdrop:    application.MacBackdropTransparent,
+			// 默认圆角会保留 AppKit 窗框。使用无装饰透明面板，由页面绘制圆形按钮。
+			CornerType:         application.MacWindowCornerTypeSquare,
+			DisableShadow:      true,
 			CollectionBehavior: application.MacWindowCollectionBehaviorCanJoinAllSpaces | application.MacWindowCollectionBehaviorFullScreenAuxiliary,
 			PanelPreferences:   application.MacPanelPreferences{FloatingPanel: true, NonActivating: true, BecomesKeyOnlyIfNeeded: true},
 		},

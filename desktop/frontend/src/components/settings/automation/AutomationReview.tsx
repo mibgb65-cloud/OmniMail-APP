@@ -98,9 +98,21 @@ export function AutomationReview({
       [
         t("omni.engine"),
         w.actions?.some((a) => a.type === "agent")
-          ? item.engine === "omni"
-            ? "Omni AI"
-            : "Codex"
+          ? [
+              item.engine || "codex",
+              item.options?.provider,
+              item.options?.model || t("automation.current"),
+              item.options?.effort,
+              t(
+                item.options?.access === "read"
+                  ? "automation.autoRead"
+                  : item.options?.access === "write"
+                    ? "automation.autoWrite"
+                    : "automation.legacyAccess",
+              ),
+            ]
+              .filter(Boolean)
+              .join(" · ")
           : "",
       ],
       [t("automation.prompt"), item.prompt],

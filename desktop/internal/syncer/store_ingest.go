@@ -8,7 +8,6 @@ import (
 
 	"omnimail/internal/mailproto"
 	"omnimail/internal/mailsignal"
-	"omnimail/internal/security"
 	"omnimail/internal/storage"
 )
 
@@ -30,6 +29,7 @@ type IngestInput struct {
 	Parsed              *mailproto.ParsedEmail
 	onUpdated           func(string)
 	onCreated           func(string)
+	profileDir          string
 	expectedUIDValidity *uint32
 }
 
@@ -50,27 +50,12 @@ func IngestMessage(db *sql.DB, blobs *storage.BlobStore, hooks PipelineHooks, in
 		return existingID, false, lookupErr
 	}
 
-	var rawSHA string
-	if blobs != nil && len(in.RawBytes) > 0 {
-		rawSHA, _ = blobs.PutRawEML(in.RawBytes)
-	}
-	if in.SizeBytes <= 0 {
-		in.SizeBytes = int64(len(in.RawBytes))
-	}
-
 	msgID = deriveMessageID(in.AccountID, in.RemoteMailboxID, in.RemoteUID, rfcClean)
-	attRows, attNames, cidMap := prepareAttachmentRows(blobs, msgID, in.Parsed.BodyHTML, in.Parsed.Attachments)
+	body := prepareReceivedBody(blobs, msgID, in)
 	nowMs := time.Now().UnixMilli()
-
-	sanitizedHTML, hasRemoteImg := security.SanitizeMailHTML(in.Parsed.BodyHTML, cidMap)
-	if sanitizedHTML == "" && in.Parsed.BodyText != "" {
-		sanitizedHTML = security.PlainTextToHTML(in.Parsed.BodyText)
-	}
-	snippet := mailproto.MakeSnippet(in.Parsed.BodyText, in.Parsed.BodyHTML, 140)
 	recvMs, sentMs := normalizeMessageTimes(in.ReceivedAt, in.Parsed.SentAt)
-	digest := mailsignal.ComputeDigest(in.Parsed.Sender.Email, snippet, in.Parsed.RawHeaders, in.Parsed.BodyText, sanitizedHTML)
 
-	tx, existingID, err := beginIngestTx(db, in, rfcClean, sanitizedHTML, attRows, attNames, nowMs)
+	tx, existingID, err := beginIngestTx(db, in, rfcClean, body.HTML, body.parts, body.names, nowMs)
 	if err != nil || existingID != "" {
 		return existingID, false, err
 	}
@@ -84,7 +69,18 @@ func IngestMessage(db *sql.DB, blobs *storage.BlobStore, hooks PipelineHooks, in
 			return "", false, errBackfillMailboxChanged
 		}
 	}
-	tid, err := resolveIngestThread(tx, in, rfcClean, recvMs, snippet)
+	if id, err := matchReceivedImport(tx, blobs, in, rfcClean, body); err != nil {
+		return "", false, err
+	} else if id != "" {
+		if err = tx.Commit(); err != nil {
+			return "", false, err
+		}
+		if in.onUpdated != nil {
+			in.onUpdated(id)
+		}
+		return id, false, nil
+	}
+	tid, err := resolveIngestThread(tx, in, rfcClean, recvMs, body.Snippet)
 	if err != nil {
 		_ = tx.Rollback()
 		return "", false, err
@@ -135,9 +131,9 @@ func IngestMessage(db *sql.DB, blobs *storage.BlobStore, hooks PipelineHooks, in
 		msgID, in.AccountID, tid, in.RemoteMailboxID, in.RemoteUID, rfcClean,
 		strings.Trim(in.Parsed.InReplyTo, "<>"), string(refsJ), finalFolder,
 		in.Parsed.Sender.Name, in.Parsed.Sender.Email, string(toJ), string(ccJ), string(bccJ),
-		in.Parsed.Subject, snippet, in.Parsed.BodyText, sanitizedHTML,
-		rawSHA, in.Parsed.RawHeaders, sentMs, recvMs, unreadInt, starInt, boolToInt(len(attNames) > 0),
-		boolToInt(hasRemoteImg), decision.SecurityJSON, decision.MeetingJSON, in.SizeBytes,
+		in.Parsed.Subject, body.Snippet, in.Parsed.BodyText, body.HTML,
+		body.SHA, in.Parsed.RawHeaders, sentMs, recvMs, unreadInt, starInt, boolToInt(body.HasAttachments),
+		boolToInt(body.HasRemoteImages), decision.SecurityJSON, decision.MeetingJSON, body.Size,
 		in.RemoteMsgID, in.RemoteBlobID, in.RemoteThreadID,
 	)
 	if err != nil {
@@ -148,10 +144,10 @@ func IngestMessage(db *sql.DB, blobs *storage.BlobStore, hooks PipelineHooks, in
 	if err := applyIngestRules(tx, in, msgID, decision, nowMs, workflowFolder != finalFolder); err != nil {
 		return "", false, err
 	}
-	if err = insertIngestedLabels(tx, in, msgID, attRows, attNames, decision, nowMs, explicitIncrement); err != nil {
+	if err = insertIngestedLabels(tx, in, msgID, body.parts, body.names, decision, nowMs, explicitIncrement); err != nil {
 		return "", false, err
 	}
-	if err := storage.SaveChatDigest(tx, msgID, digest.IsAutomated, digest.ChatPreview, digest.RichLayout, mailsignal.DigestVersion); err != nil {
+	if err := storage.SaveChatDigest(tx, msgID, body.Digest.IsAutomated, body.Digest.ChatPreview, body.Digest.RichLayout, mailsignal.DigestVersion); err != nil {
 		return "", false, err
 	}
 	if in.RemoteMsgID != "" {
@@ -178,7 +174,8 @@ func IngestMessage(db *sql.DB, blobs *storage.BlobStore, hooks PipelineHooks, in
 		in.onCreated(finalFolder)
 	}
 	if hooks != nil {
-		hooks.AfterMessageCommit(db, in.AccountID, in.AccountEmail, msgID, workflowFolder, in.Parsed, true, unreadInt != 0, in.Source, decision.SuppressNotify)
+		folders := IngestFolders{Original: in.Folder, Workflow: workflowFolder, Final: finalFolder}
+		hooks.AfterMessageCommit(db, in.AccountID, in.AccountEmail, msgID, folders, in.Parsed, true, unreadInt != 0, in.Source, decision.SuppressNotify)
 	}
 	return msgID, true, nil
 }

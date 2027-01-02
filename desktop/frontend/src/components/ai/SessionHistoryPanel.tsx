@@ -6,6 +6,8 @@ import { Input } from "../ui/input";
 
 export function SessionHistoryPanel({
   archived,
+  tasks,
+  onSelectTasks,
   hasArchive,
   query,
   setQuery,
@@ -13,6 +15,8 @@ export function SessionHistoryPanel({
   children,
 }: {
   archived: boolean;
+  tasks: boolean;
+  onSelectTasks: (active: boolean) => void;
   hasArchive: boolean;
   query: string;
   setQuery: (value: string) => void;
@@ -20,17 +24,37 @@ export function SessionHistoryPanel({
   children: ReactNode;
 }) {
   const { t } = useI18n();
+  const placeholder = t(tasks ? "automation.searchTasks" : "codexUi.search");
   const search = useRef<HTMLInputElement>(null);
   useEffect(() => {
     search.current?.focus({ preventScroll: true });
-  }, [archived]);
+  }, [archived, tasks]);
   return (
     <>
       <div className="agent-session-pop-head">
-        <strong>
-          {t(archived ? "codexUi.archived" : "codexUi.sessionHistoryTitle")}
-        </strong>
-        {hasArchive && (
+        {archived ? (
+          <strong>{t("codexUi.archived")}</strong>
+        ) : (
+          <div className="task-history-mode">
+            <Button
+              variant="ghost"
+              size="sm"
+              aria-pressed={!tasks}
+              onClick={() => onSelectTasks(false)}
+            >
+              {t("codexUi.sessionHistoryTitle")}
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              aria-pressed={tasks}
+              onClick={() => onSelectTasks(true)}
+            >
+              {t("automation.title")}
+            </Button>
+          </div>
+        )}
+        {hasArchive && !tasks && (
           <Button
             variant="plain"
             className="agent-session-archive-filter"
@@ -50,8 +74,8 @@ export function SessionHistoryPanel({
           className="agent-session-search"
           type="search"
           autoComplete="off"
-          placeholder={t("codexUi.search")}
-          aria-label={t("codexUi.search")}
+          placeholder={placeholder}
+          aria-label={placeholder}
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           onKeyDown={(event) => {
@@ -60,7 +84,7 @@ export function SessionHistoryPanel({
               event.currentTarget
                 .closest(".agent-session-popover")
                 ?.querySelector<HTMLButtonElement>(
-                  ".agent-session-item:not(:disabled),.agent-session-restore:not(:disabled)",
+                  ".agent-session-item:not(:disabled),.agent-session-restore:not(:disabled),.task-heading",
                 )
                 ?.focus();
             }

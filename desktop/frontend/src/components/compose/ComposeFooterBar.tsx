@@ -52,11 +52,10 @@ export function ComposeHeader({
         >
           <Button
             variant="icon"
-            style={{ width: 28, height: 28 }}
             aria-label={t("compose.closeComposeAria")}
             onClick={onMinimize}
           >
-            <Icon name="x" size={14} />
+            <Icon name="x" size={15} />
           </Button>
         </Tooltip>
       </div>

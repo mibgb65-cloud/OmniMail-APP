@@ -133,6 +133,9 @@ func TestIncrementalUIDNextShortCircuitSkipsEmptyFetch(t *testing.T) {
 	if err != nil || len(added2) != 0 || hits.Load() != 0 {
 		t.Fatalf("UIDNext 短路未生效: added=%d hits=%d err=%v", len(added2), hits.Load(), err)
 	}
+	if discoveryUIDNext(2, 3, &imap.SelectData{NumMessages: 3, UIDNext: 3}) != 0 || discoveryUIDNext(99, 2, &imap.SelectData{NumMessages: 3, UIDNext: 100}) != 0 {
+		t.Fatal("远端数量与 UIDNEXT 矛盾时应通过 SEARCH 获取新 UID")
+	}
 	if !shouldSkipIncrementalDiscovery(100, 101) || shouldSkipIncrementalDiscovery(100, 102) {
 		t.Fatalf("UIDNext 短路边界判断错误")
 	}

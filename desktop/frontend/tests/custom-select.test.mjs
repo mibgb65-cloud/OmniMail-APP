@@ -75,7 +75,7 @@ test("邮箱账户下拉选择器统一接入 showSublabelInTrigger 与 resolveS
     "src/components/settings/AutoReplyTab.tsx",
     "src/components/overlays/AdvancedSearchModal.tsx",
     "src/components/folders/RuleAccountSelect.tsx",
-    "src/components/folders/CreateFolderModal.tsx",
+    "src/components/folders/FolderLocation.tsx",
   ];
 
   for (const rel of targets) {

@@ -122,7 +122,7 @@ export function DateTimePicker({
               </strong>
               <div className="row" style={{ gap: 4 }}>
                 <Button
-                  variant="iconOutline"
+                  variant="icon"
                   style={{ width: 24, height: 24 }}
                   onClick={() => shiftMonth(-1)}
                   aria-label={t("common.prevMonth")}
@@ -130,7 +130,7 @@ export function DateTimePicker({
                   <Icon name="chevronLeft" size={12} />
                 </Button>
                 <Button
-                  variant="iconOutline"
+                  variant="icon"
                   style={{ width: 24, height: 24 }}
                   onClick={() => shiftMonth(1)}
                   aria-label={t("common.nextMonth")}

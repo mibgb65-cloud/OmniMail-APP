@@ -102,7 +102,11 @@ func (m *Manager) toolCreateDraft(gctx *GuardContext, raw json.RawMessage) (tool
 		created.Body = in.Body + created.Body
 	}
 	created.BodyHTML = outbox.AgentBodyHTML(created.Body)
-	created, err = outbox.SaveClientDraft(gctx.Session.DB, created, gctx.Client.automated)
+	if gctx.Client.automated && gctx.InternalLease != nil {
+		created, err = outbox.SaveAutomationDraft(gctx.Session.DB, created, gctx.InternalLease.AgentTurnID)
+	} else {
+		created, err = outbox.SaveClientDraft(gctx.Session.DB, created, gctx.Client.automated)
+	}
 	if err != nil {
 		return toolOutcome{}, err
 	}

@@ -39,6 +39,7 @@ export const mapSession = (raw: AgentSessionDTO): AgentSession => ({
   id: raw.id,
   engine: (raw.engine as AgentEngineId) || "codex",
   archived: raw.archived,
+  ...(raw.automationId ? { automationId: raw.automationId } : {}),
   title: raw.title,
   remoteSessionId: raw.remoteSessionId,
   kbDir: raw.kbDir,

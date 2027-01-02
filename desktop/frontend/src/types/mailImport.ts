@@ -1,6 +1,24 @@
 export type MailImportStatus =
   "idle" | "scanning" | "running" | "completed" | "cancelled" | "failed";
 
+export interface MailImportSourceResult {
+  name: string;
+  client: string;
+  archiveName?: string;
+  accountId: string;
+  status: MailImportStatus;
+  imported: number;
+  updated?: number;
+  recovered?: number;
+  recoveryInterrupted?: boolean;
+  skipped: number;
+  failed: number;
+  missingBody?: number;
+  unavailable?: number;
+  incomplete?: number;
+  textOnly?: number;
+}
+
 export interface MailImportScanSummary {
   rootPaths: string[];
   emlCount: number;
@@ -19,6 +37,7 @@ export interface MailImportRequest {
   paths: string[];
   markAsRead: boolean;
   uploadPst: boolean;
+  keepFolders?: boolean;
   skipDuplicates: boolean;
   mapSubdirsToLabels: boolean;
   tagLabelName?: string;
@@ -30,6 +49,18 @@ export interface MailImportFailedItem {
 }
 
 export interface MailImportJobState {
+  profileId?: string;
+  syncOnly?: boolean;
+  syncSourceJob?: string;
+  syncDestination?: string;
+  uploadSkipped?: number;
+  awaitingFolders?: boolean;
+  excludedCount?: number;
+  missingBodyCount?: number;
+  unavailableCount?: number;
+  incompleteCount?: number;
+  textOnlyCount?: number;
+  sources?: MailImportSourceResult[];
   jobId: string;
   status: MailImportStatus;
   accountId: string;
@@ -38,6 +69,10 @@ export interface MailImportJobState {
   processedFiles: number;
   discoveredMails: number;
   importedCount: number;
+  updatedCount?: number;
+  recoveryDone?: number;
+  recoveryTotal?: number;
+  recoveredCount?: number;
   skippedDuplicate: number;
   failedCount: number;
   uploadRequested: boolean;
@@ -83,63 +118,10 @@ export const IDLE_MAIL_IMPORT_STATE: MailImportJobState = {
   startedAtMs: 0,
 };
 
-const VALID_STATUS = new Set<MailImportStatus>([
-  "idle",
-  "scanning",
-  "running",
-  "completed",
-  "cancelled",
-  "failed",
-]);
-
-export function isMailImportProgressPayload(
-  raw: unknown,
-): raw is MailImportJobState {
-  if (!raw || typeof raw !== "object") return false;
-  const r = raw as Record<string, unknown>;
-  return (
-    typeof r.status === "string" &&
-    VALID_STATUS.has(r.status as MailImportStatus) &&
-    typeof r.importedCount === "number"
-  );
-}
+export { isMailImportProgressPayload } from "./mailImportPayload.ts";
 
 export function isMailImportActive(status?: MailImportStatus): boolean {
   return status === "scanning" || status === "running";
 }
 
-export function computeMailImportPercent(state: MailImportJobState): number {
-  if (state.status === "completed") return 100;
-  const limit = state.uploadRequested ? 50 : 100;
-  if (
-    state.uploading ||
-    (state.uploadRequested &&
-      state.processedFiles === state.totalFiles &&
-      state.totalFiles > 0)
-  ) {
-    const done = state.uploadedCount + state.alreadyRemote;
-    return Math.min(
-      99,
-      50 + Math.round((50 * done) / Math.max(1, state.uploadTotal)),
-    );
-  }
-  if (state.totalBytes > 0 && state.processedBytes > 0) {
-    return Math.min(
-      99,
-      Math.max(
-        1,
-        Math.round((state.processedBytes / state.totalBytes) * limit),
-      ),
-    );
-  }
-  if (state.totalFiles > 0 && state.processedFiles > 0) {
-    return Math.min(
-      99,
-      Math.max(
-        1,
-        Math.round((state.processedFiles / state.totalFiles) * limit),
-      ),
-    );
-  }
-  return state.status === "running" ? 5 : 0;
-}
+export { computeMailImportPercent } from "./mailImportPercent.ts";

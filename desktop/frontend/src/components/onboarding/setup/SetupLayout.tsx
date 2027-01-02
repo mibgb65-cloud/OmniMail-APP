@@ -19,12 +19,13 @@ export {
 } from "./SetupStageContext";
 export { SetupIntro, SetupPanel, type SetupPanelProps } from "./SetupStepPanes";
 
-export type Step = 1 | 2 | 3;
+export type Step = 1 | 2 | 3 | 4;
 
 const STEP_ITEMS = [
   { step: 1 as Step, key: "onboarding.welcome" },
   { step: 2 as Step, key: "onboarding.mailStep" },
-  { step: 3 as Step, key: "onboarding.aiStep" },
+  { step: 3 as Step, key: "onboarding.importStep" },
+  { step: 4 as Step, key: "onboarding.aiStep" },
 ] as const;
 
 interface ThumbRect {

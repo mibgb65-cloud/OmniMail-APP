@@ -42,18 +42,13 @@ func findExistingIngestedMessage(db *sql.DB, in IngestInput, rfcClean string) (s
 	}
 	// 本地已发送记录和服务器未返回 COPYUID 的移动记录在首次发现目标 UID 时复用原邮件。
 	if in.RemoteUID > 0 && in.RemoteMailboxID != "" {
-		if rfcClean != "" {
-			if id, err := bindPendingPST(db, in, rfcClean); err != nil || id != "" {
-				return id, err
-			}
-		}
-		boundID, err := pendingIMAPMessage(db, in, rfcClean)
+		boundID, err := pendingOrRewrittenMessage(db, in, rfcClean)
 		if err != nil {
 			return "", err
 		}
 		if boundID != "" {
-			query := `UPDATE messages SET remote_mailbox_id=?, remote_uid=? WHERE id=? AND remote_uid=0`
-			args := []any{in.RemoteMailboxID, in.RemoteUID, boundID}
+			query := `UPDATE messages SET remote_mailbox_id=?, remote_uid=?,rfc_message_id=? WHERE id=? AND remote_uid=0`
+			args := []any{in.RemoteMailboxID, in.RemoteUID, rfcClean, boundID}
 			if in.expectedUIDValidity != nil {
 				query += ` AND EXISTS(SELECT 1 FROM remote_mailboxes WHERE id=? AND uid_validity=?)`
 				args = append(args, in.RemoteMailboxID, *in.expectedUIDValidity)

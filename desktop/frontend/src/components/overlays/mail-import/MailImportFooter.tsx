@@ -3,7 +3,9 @@ import { useI18n } from "../../../i18n";
 
 export function MailImportFooter({
   showProgress,
+  destinations,
   uploadPst,
+  syncOnly,
   active,
   canStart,
   onStart,
@@ -13,13 +15,15 @@ export function MailImportFooter({
   onDone,
 }: {
   showProgress: boolean;
+  destinations?: number;
   uploadPst: boolean;
+  syncOnly?: boolean;
   active: boolean;
   canStart: boolean;
   onStart: () => void;
   onBackground: () => void;
   onStop: () => void;
-  onNewImport: () => void;
+  onNewImport?: () => void;
   onDone: () => void;
 }) {
   const { t } = useI18n();
@@ -27,14 +31,22 @@ export function MailImportFooter({
     return (
       <>
         <span className="text-xs text-muted">
-          {t(
-            uploadPst
-              ? "mailImport.footerUploadHint"
-              : "mailImport.footerIdleHint",
-          )}
+          {destinations
+            ? t("mailImport.destinationCount", { count: destinations })
+            : t(
+                uploadPst
+                  ? "mailImport.footerUploadHint"
+                  : "mailImport.footerIdleHint",
+              )}
         </span>
         <Button disabled={!canStart} onClick={onStart}>
-          {t(uploadPst ? "mailImport.uploadStart" : "mailImport.startBtn")}
+          {t(
+            destinations != null
+              ? "mailImport.directStart"
+              : uploadPst
+                ? "mailImport.uploadStart"
+                : "mailImport.startBtn",
+          )}
         </Button>
       </>
     );
@@ -46,16 +58,18 @@ export function MailImportFooter({
           {t("mailImport.backgroundBtn")}
         </Button>
         <Button variant="destructive" onClick={onStop}>
-          {t("mailImport.stopBtn")}
+          {t(syncOnly ? "mailImport.syncStop" : "mailImport.stopBtn")}
         </Button>
       </>
     );
   }
   return (
     <>
-      <Button variant="secondary" onClick={onNewImport}>
-        {t("mailImport.newImportBtn")}
-      </Button>
+      {onNewImport && (
+        <Button variant="secondary" onClick={onNewImport}>
+          {t("mailImport.newImportBtn")}
+        </Button>
+      )}
       <Button onClick={onDone}>{t("mailImport.closeBtn")}</Button>
     </>
   );

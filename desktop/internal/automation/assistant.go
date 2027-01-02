@@ -53,8 +53,17 @@ func (c Change) Validate() error {
 		return invalid("请用 JSON 对象填写要设置的字段")
 	}
 	for key, v := range fields {
-		if !oneOf(key, "name", "engine", "prompt", "cadence", "localTime", "localDate", "weekday", "workflow") || v.Kind() == jsontext.KindNull {
+		if !oneOf(key, "name", "engine", "options", "operation", "runId", "prompt", "cadence", "localTime", "localDate", "weekday", "workflow") || v.Kind() == jsontext.KindNull {
 			return invalid("只可设置任务名称、引擎、要求、时间和工作流")
+		}
+	}
+	if fields["operation"] != nil || fields["runId"] != nil {
+		var op struct {
+			Operation string `json:"operation"`
+			RunID     int64  `json:"runId"`
+		}
+		if c.TaskID == "" || json.Unmarshal([]byte(c.Changes), &op, json.RejectUnknownMembers(true)) != nil || !validCommand(op.Operation, op.RunID) {
+			return invalid("请单独提交管理操作并核对运行编号")
 		}
 	}
 	if c.TaskID == "" && fields["workflow"] == nil {
@@ -73,7 +82,7 @@ func PrepareChange(ctx context.Context, db *sql.DB, c Change, engine string, now
 		return Task{}, err
 	}
 	defer tx.Rollback()
-	t := Task{Engine: engine}
+	t := Task{Engine: engine, Options: &Options{Access: "read"}}
 	if c.TaskID != "" {
 		source, err := loadTask(tx, c.TaskID)
 		if err != nil || source.Revision != c.Revision || source.ProposedBy != "" {
@@ -86,10 +95,14 @@ func PrepareChange(ctx context.Context, db *sql.DB, c Change, engine string, now
 	if err = json.Unmarshal([]byte(c.Changes), &t, json.RejectUnknownMembers(true)); err != nil || t.Workflow == nil {
 		return Task{}, invalid("配置格式有误，请核对字段名称和类型，条件值使用字符串")
 	}
+	if t.Archived && t.Operation != "restore" {
+		return Task{}, invalid("请先恢复任务")
+	}
+	t.Archived = false
 	if err = t.normalize(now); err != nil {
 		return Task{}, err
 	}
-	if t.Cadence == "once" && (t.Edit == nil || t.Edit.Enabled) {
+	if t.Operation == "" && t.Cadence == "once" && (t.Edit == nil || t.Edit.Enabled) {
 		if next, err := t.next(now); err != nil || next.IsZero() {
 			return Task{}, invalid("请选择将来的运行时间")
 		}
@@ -117,6 +130,9 @@ func (t Task) checkSuggestion(tx *sql.Tx) error {
 		t.ID = t.Edit.ID
 	}
 	t.Enabled = true
+	if t.Operation != "" {
+		return nil
+	}
 	return t.checkReferences(tx)
 }
 

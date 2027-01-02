@@ -45,6 +45,8 @@ func NewMailPipelineCoordinator(mgr *profilemgr.Manager, sched *outbox.Scheduler
 }
 
 type NotifyMailEvent struct {
+	FiledTo, Language                                         string
+	InAppOnly                                                 bool
 	ProfileID, MailID, AccountID, AccountTag, Sender, Subject string
 	Otp                                                       *otp.MailOtpDTO
 	ShowOtpCode, AutoCopied                                   bool
@@ -136,7 +138,8 @@ func (p *MailPipelineCoordinator) BeforeMessageInsert(
 
 func (p *MailPipelineCoordinator) AfterMessageCommit(
 	db *sql.DB,
-	accountID, accountEmail, msgID, finalFolder string,
+	accountID, accountEmail, msgID string,
+	folders syncer.IngestFolders,
 	parsed *mailproto.ParsedEmail,
 	isNew, finalUnread bool,
 	source syncer.IngestSource,
@@ -145,20 +148,28 @@ func (p *MailPipelineCoordinator) AfterMessageCommit(
 	if parsed == nil {
 		return
 	}
-	if isNew && parsed.RawICS != "" && finalFolder != "spam" && finalFolder != "trash" && finalFolder != "drafts" {
+	eligible := folders.Workflow != "spam" && folders.Workflow != "trash" && folders.Workflow != "drafts"
+	if isNew && parsed.RawICS != "" && eligible {
 		p.commitCalendarMessage(db, accountID, accountEmail, msgID, parsed.Sender.Email, source == syncer.IngestSourceIncremental)
 	}
-	contacts.ExtractForAutomation(db, accountID, accountEmail, parsed, isNew && source == syncer.IngestSourceIncremental && finalFolder != "spam" && finalFolder != "trash" && finalFolder != "drafts")
+	contacts.ExtractForAutomation(db, accountID, accountEmail, parsed, isNew && source == syncer.IngestSourceIncremental && eligible)
 
-	if !isNew || source != syncer.IngestSourceIncremental || finalFolder != "inbox" {
+	if !isNew || source != syncer.IngestSourceIncremental || folders.Original != "inbox" || !eligible {
 		return
 	}
 	sess, err := p.mgr.ActiveSession()
 	if err != nil || sess.DB != db {
 		return
 	}
-	rules.MaybeSendAutoReply(sess, p.sched, accountID, accountEmail, parsed, finalFolder)
-	if !suppressNotify {
+	if folders.Workflow == "inbox" {
+		rules.MaybeSendAutoReply(sess, p.sched, accountID, accountEmail, parsed, folders.Workflow)
+	}
+	if suppressNotify {
+		return
+	}
+	if folders.Final == "inbox" {
 		p.dispatchIncoming(sess, accountID, msgID, parsed, finalUnread)
+	} else if finalUnread {
+		p.notifyFiled(sess, accountID, folders.Final, []string{msgID})
 	}
 }

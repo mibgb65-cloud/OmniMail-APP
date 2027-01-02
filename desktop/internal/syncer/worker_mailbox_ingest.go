@@ -162,7 +162,7 @@ func ingestOrdinaryIMAPBodies(db *sql.DB, blobs *storage.BlobStore, hooks Pipeli
 			continue
 		}
 		mid, created, err := IngestMessage(db, blobs, hooks, IngestInput{
-			Source: source, AccountID: acc.ID, AccountEmail: acc.Email, RemoteMailboxID: mbID,
+			Source: source, AccountID: acc.ID, AccountEmail: acc.Email, RemoteMailboxID: mbID, profileDir: opts.ProfileDir,
 			RemoteUID: uint32(fm.UID), Folder: mb.LocalFolder, IsUnread: !slices.Contains(fm.Flags, imap.FlagSeen),
 			IsStarred: slices.Contains(fm.Flags, imap.FlagFlagged), ReceivedAt: fm.InternalDate,
 			RawBytes: fm.raw, Parsed: fm.parsed, SizeBytes: fm.RFC822Size, expectedUIDValidity: opts.ExpectedUIDValidity,

@@ -33,6 +33,7 @@ import { DesktopExtrasModal } from "./DesktopExtrasModal";
 import { ExternalLinkConfirmModal } from "./ExternalLinkConfirmModal";
 import { ImageLightboxModal } from "./lightbox/ImageLightboxModal";
 import { LabelManageModal } from "./LabelManageModal";
+import { FolderSyncModal } from "./mail-import/sync/FolderSyncModal";
 import { MailImportModal } from "./mail-import/MailImportModal";
 import { MailSourceModal, PrintExportModal } from "./MailMetaModals";
 import { MoveFolderModal } from "./MoveFolderModal";
@@ -138,6 +139,8 @@ function renderModal(ov: ActiveOverlay, closing: boolean) {
       return <DiagnosticsModal accountId={ov.accountId} />;
     case "backup-migration":
       return <BackupMigrationModal />;
+    case "sync-folder":
+      return <FolderSyncModal key={ov.folderId} {...ov} />;
     case "mail-import":
       return <MailImportModal initialAccountId={ov.accountId} />;
     case "data-dir-migrate":

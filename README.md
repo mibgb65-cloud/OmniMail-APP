@@ -126,7 +126,7 @@ cd OmniMail-APP
 
 task setup   # Install locked Go modules and frontend dependencies
 task dev     # Launch desktop app with Vite hot reload
-task build   # Build development binary (desktop/bin/omnimail)
+task build   # Build development binary (Windows outputs desktop/bin/omnimail-dev.exe)
 task verify  # Run bindings, format, lint, typecheck, tests, vet, and build
 ```
 

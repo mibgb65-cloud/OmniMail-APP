@@ -1,6 +1,9 @@
 package mcpserver
 
-import "encoding/json"
+import (
+	"encoding/json"
+	"omnimail/internal/config"
+)
 
 type toolRoute struct {
 	internalOnly bool
@@ -70,6 +73,9 @@ func canCallRoute(client ClientKeyDTO, r toolRoute) bool {
 
 // 后台执行保留读取、邮件整理、待办标记、草稿和审批入口，避免抢占工作台、撤销已有操作或修改全局业务设置。
 func blockedInBackground(client ClientKeyDTO, name string) bool {
+	if client.automated && client.taskAccess != "" {
+		return !config.TaskToolAllowed(client.taskAccess, name)
+	}
 	switch name {
 	case "ui_navigate", "ui_open_compose_prefill", "ui_highlight_messages", "open_draft_in_app",
 		"delete_draft", "cancel_outbox_job", "propose_automation", "run_automation",

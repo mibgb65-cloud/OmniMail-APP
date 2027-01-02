@@ -43,6 +43,22 @@
 .compose-link-field .input {
   height: 30px;
   font-size: 12px;
+  border: 0;
+  border-bottom: 1px solid var(--border-hairline);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.compose-link-field .input:enabled:hover {
+  border-bottom-color: var(--border-default);
+}
+
+.compose-link-field .input:is(:focus):enabled {
+  border-color: transparent;
+  border-bottom-color: var(--border-selected);
+  box-shadow: 0 1px 0 0 var(--border-selected);
+  background: transparent;
 }
 
 .compose-link-error {

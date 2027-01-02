@@ -46,14 +46,15 @@
 }
 
 .sig-rich-box {
-  border: 1px solid var(--border-control);
+  border: 1px solid var(--border-hairline);
   border-radius: var(--radius-control);
-  background: var(--bg-sheet);
+  background: var(--bg-surface);
   overflow: visible;
   transition: border-color 0.14s ease;
 }
 
 .sig-rich-box:focus-within {
+  background: var(--bg-popover);
   border-color: var(--border-selected);
   box-shadow: 0 0 0 2px var(--focus-ring);
 }

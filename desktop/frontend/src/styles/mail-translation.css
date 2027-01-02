@@ -123,7 +123,7 @@
   z-index: 54;
   min-height: 0;
   overflow: hidden;
-  background: var(--bg-card);
+  background: var(--bg-popover);
   border: 1px solid var(--border-popover);
   border-radius: var(--radius-popover);
   box-shadow: var(--shadow-popover);

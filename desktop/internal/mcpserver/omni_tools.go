@@ -61,11 +61,15 @@ func (m *Manager) PrepareOmniTool(ctx context.Context, sess *profilemgr.Session,
 		return op, omniagent.ErrScope
 	}
 	client := internalAgentClient("", "Omni AI", "generic", time.Now().UnixMilli())
+	client.automated, client.taskAccess = call.TaskAccess != "", call.TaskAccess
+	if blockedInBackground(client, call.Name) {
+		return op, omniagent.ErrScope
+	}
 	route, ok := m.toolRoutes()[call.Name]
 	if !ok || !canCallRoute(client, route) {
 		return op, omniagent.ErrScope
 	}
-	lease := &ephemeralLease{ProfileID: sess.Meta.ID, EngineName: "omni", PinnedWorkspace: &snap}
+	lease := &ephemeralLease{ProfileID: sess.Meta.ID, EngineName: "omni", AgentTurnID: call.TurnID, PinnedWorkspace: &snap}
 	g := &GuardContext{projectMaterial: ai.RedactOutgoingPrompt, Ctx: ctx, Session: sess, Client: client, EffectiveClientName: client.Name, InternalLease: lease}
 	if call.Name == "list_drafts" {
 		g.omniDraftVersions = make(map[string]string)

@@ -78,6 +78,7 @@ func discoverAgyModels(ctx context.Context, resolvedBin string, env []string) (s
 	mCtx, cancel := context.WithTimeout(ctx, 4*time.Second)
 	defer cancel()
 	cmd := BuildCommand(mCtx, resolvedBin, "models")
+	cmd.WaitDelay = 2 * time.Second
 	cmd.Env = env
 	var outBuf bytes.Buffer
 	cmd.Stdout = &outBuf

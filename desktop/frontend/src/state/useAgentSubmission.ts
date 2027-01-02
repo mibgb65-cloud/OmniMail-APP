@@ -31,24 +31,39 @@ export function submissionOptions(
   };
 }
 
-// 仅在当前解锁周期记住各会话的选择。新会话首次提交后再关联后端分配的编号。
-function useOmniApproval(profile: string, session: string) {
+// 工作空间偏好只由用户主动选择更新。切回旧会话时，保留本次解锁期间该会话的选择。
+function useOmniApproval(
+  profile: string,
+  session: string,
+  preference: ApprovalPreference,
+  active: () => boolean,
+) {
+  const [saving, setSaving] = useState(false);
   const [owner, setOwner] = useState(profile);
   const [modes, setModes] = useState<Record<string, OmniApprovalMode>>({});
   if (owner !== profile) {
     setOwner(profile);
+    setSaving(false);
     setModes({});
   }
-  const set = (mode: OmniApprovalMode) =>
-    setModes((prev) => ({ ...prev, [session]: mode }));
+  const mode = modes[session] ?? (preference.auto ? "auto" : "manual");
+  const set = async (choice: OmniApprovalMode) => {
+    if (!active() || saving) return;
+    setSaving(true);
+    const saved = await preference.save(choice === "auto");
+    if (!active()) return;
+    setSaving(false);
+    if (saved || choice === "manual") {
+      setModes((prev) => ({ ...prev, [session]: choice }));
+    }
+  };
   const bind = useCallback((id: string, submitted?: OmniApprovalMode) => {
     setModes((prev) => {
       const { "": selected, ...other } = prev;
-      if (!selected) return prev;
-      return { ...other, [id]: submitted ?? "manual" };
+      return { ...other, [id]: submitted ?? selected ?? "manual" };
     });
   }, []);
-  return { approval: { mode: modes[session] ?? "manual", set }, bind };
+  return { approval: { mode, saving, set }, bind };
 }
 
 export function runningRefFor(
@@ -78,10 +93,16 @@ export function useRunningTurn(turns: Turns, omniSession: string) {
   ] as const;
 }
 
+interface ApprovalPreference {
+  auto?: boolean;
+  save: (auto: boolean) => Promise<boolean>;
+}
+
 export function useAgentSubmission(
   owner: { profile: string },
   session: string,
   clearTurnPermissions: (id: string) => void,
+  preference: ApprovalPreference,
 ) {
   // 解锁同一工作空间后编号相同。按本次解锁的对象身份隔离尚未返回的请求。
   const ownerRef = useRef(owner);
@@ -103,7 +124,12 @@ export function useAgentSubmission(
     [clearTurnPermissions],
   );
 
-  const { approval, bind } = useOmniApproval(owner.profile, session || "");
+  const { approval, bind } = useOmniApproval(
+    owner.profile,
+    session || "",
+    preference,
+    active,
+  );
   return { submissionRef, active, handleDone, approval, bind };
 }
 

@@ -47,16 +47,24 @@ export function useCloudFolders(profile: string, accounts: EmailAccount[]) {
   }, [desktop, key, profile, retry]);
   const folders = catalog.profile === profile ? catalog.rows : emptyRows;
   const createFolder = useCallback(
-    async (accountId: string, parentId: string, name: string) => {
+    async (
+      accountId: string,
+      parentId: string,
+      name: string,
+      localOnly = false,
+    ) => {
       const parent = folders.find((f) => f.id === parentId);
       const row = desktop
-        ? await MailService.CreateIMAPFolder(accountId, parentId, name)
+        ? localOnly
+          ? await MailService.CreateLocalMailFolder(accountId, parentId, name)
+          : await MailService.CreateIMAPFolder(accountId, parentId, name)
         : {
             accountId,
             id: "imap:" + crypto.randomUUID(),
             path: parent ? parent.path + parent.delimiter + name : name,
             delimiter: "/",
-            present: true,
+            present: !localOnly,
+            localOnly,
             selectable: true,
             canCreate: true,
           };
@@ -85,7 +93,14 @@ export function useCloudFolders(profile: string, accounts: EmailAccount[]) {
     remove: boolean,
   ) {
     if (desktop) {
-      if (remove)
+      if (folder.localOnly)
+        await MailService.ManageLocalMailFolder(
+          folder.accountId,
+          folder.id,
+          name,
+          remove,
+        );
+      else if (remove)
         await MailService.DeleteEmptyIMAPFolder(folder.accountId, folder.id);
       else
         await MailService.RenameIMAPFolder(folder.accountId, folder.id, name);
@@ -103,7 +118,7 @@ export function useCloudFolders(profile: string, accounts: EmailAccount[]) {
         .map((f) => {
           const child =
             folder.delimiter &&
-            !f.localOnly &&
+            f.localOnly === folder.localOnly &&
             f.path.startsWith(folder.path + folder.delimiter);
           if (
             f.accountId !== folder.accountId ||

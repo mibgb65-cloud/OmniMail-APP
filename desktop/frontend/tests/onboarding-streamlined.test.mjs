@@ -57,7 +57,7 @@ test("首次配置页已移除冗余工程路径条、营销卡片及与安装�
   assert.match(pickerSrc, /ob-lang-segment/);
 });
 
-test("首次配置先校验协议，再连接邮箱和启用 AI", () => {
+test("首次配置依次包含协议、邮箱、本机导入和 AI", () => {
   const screenSrc = readFileSync(
     path.join(rootDir, "src/components/onboarding/OnboardingScreen.tsx"),
     "utf8",
@@ -72,7 +72,7 @@ test("首次配置先校验协议，再连接邮箱和启用 AI", () => {
   assert.match(screenSrc, /<SetupProgress/);
   assert.match(mailStep, /type: "add-account"/);
   assert.match(mailStep, /<ManualImapInputs/);
-  assert.match(screenSrc, /<AiStep/);
+  assert.match(screenSrc, /<MailStep[\s\S]*?<ImportStep[\s\S]*?<AiStep/);
   assert.match(screenSrc, /setScreen\("mail"\)/);
   assert.match(screenSrc, /onAgree:/);
   const modalSrc = readFileSync(

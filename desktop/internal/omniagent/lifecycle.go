@@ -3,9 +3,6 @@ package omniagent
 import (
 	"context"
 	"time"
-
-	"omnimail/internal/ai"
-	"omnimail/internal/config"
 )
 
 func (rt Runtime) Interrupt(r *Run) error {
@@ -32,12 +29,14 @@ func (rt Runtime) Revoked(ctx context.Context) ([]string, error) {
 	if err = rows.Err(); err != nil {
 		return nil, err
 	}
-	s := config.LoadProfileSettings(rt.Session.ProfileDir)
-	cfg, err := ai.AgentProvider(rt.Session, s)
+
 	var invalid []string
 	for _, id := range ids {
 		r, e := Load(rt.Session.DB, id)
-		if e == nil && (err != nil || scope(s, cfg, r) != r.Scope) {
+		if e != nil {
+			continue
+		}
+		if _, _, err = rt.currentScope(r); err != nil {
 			invalid = append(invalid, id)
 		}
 	}

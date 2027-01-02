@@ -1,11 +1,16 @@
+import { importCount } from "../../../state/mailImportResult";
 import { Button } from "../../ui/button";
 import { useI18n, type TranslationKey } from "../../../i18n";
 import {
   computeMailImportPercent,
+  isMailImportActive,
   type MailImportJobState,
   type MailImportStatus,
 } from "../../../types/mailImport";
 import { Icon } from "../../common/Icon";
+import { ClientProgress } from "./clients/ClientProgress";
+import { SyncProgress } from "./sync/SyncProgress";
+import { SyncImports } from "./sync/SyncImports";
 
 const STATUS_LABEL_KEY: Record<MailImportStatus, TranslationKey> = {
   idle: "mailImport.statusScanning",
@@ -16,17 +21,44 @@ const STATUS_LABEL_KEY: Record<MailImportStatus, TranslationKey> = {
   failed: "mailImport.statusFailed",
 };
 
-export function MailImportProgressSection({
-  job,
-  onExportFailures,
-}: {
+interface ProgressProps {
   job: MailImportJobState;
   onExportFailures: () => void;
-}) {
+}
+export function MailImportProgressSection(props: ProgressProps) {
+  const { job } = props;
+  if (job.syncOnly) return <SyncProgress job={job} />;
+  return (
+    <>
+      <ImportProgress {...props} />
+      {!isMailImportActive(job.status) && (
+        <SyncImports
+          key={job.jobId}
+          jobId={job.jobId}
+          reviewAccount={job.awaitingFolders ? job.accountId : undefined}
+        />
+      )}
+    </>
+  );
+}
+
+function ImportProgress({ job, onExportFailures }: ProgressProps) {
   const { t } = useI18n();
   const pct = computeMailImportPercent(job);
   const failures = job.failures ?? [];
 
+  if (job.sources?.length) {
+    return <ClientProgress job={job} onExportFailures={onExportFailures} />;
+  }
+  const stats = [
+    ["mailImport.statImported", importCount(job.importedCount)],
+    ["mailImport.statSkipped", importCount(job.skippedDuplicate)],
+    ["mailImport.statFailed", importCount(job.failedCount)],
+    [
+      "mailImport.statFiles",
+      importCount(job.processedFiles) + "/" + importCount(job.totalFiles),
+    ],
+  ] as const;
   return (
     <div className="settings-card mail-import-section">
       <div className="row-between">
@@ -69,34 +101,33 @@ export function MailImportProgressSection({
       )}
 
       <div className="mail-import-stats-grid">
-        <div className="mail-import-stat-card">
-          <span className="text-xs text-muted">
-            {t("mailImport.statImported")}
-          </span>
-          <span className="mail-import-stat-value">{job.importedCount}</span>
-        </div>
-        <div className="mail-import-stat-card">
-          <span className="text-xs text-muted">
-            {t("mailImport.statSkipped")}
-          </span>
-          <span className="mail-import-stat-value">{job.skippedDuplicate}</span>
-        </div>
-        <div className="mail-import-stat-card">
-          <span className="text-xs text-muted">
-            {t("mailImport.statFailed")}
-          </span>
-          <span className="mail-import-stat-value">{job.failedCount}</span>
-        </div>
-        <div className="mail-import-stat-card">
-          <span className="text-xs text-muted">
-            {t("mailImport.statFiles")}
-          </span>
-          <span className="mail-import-stat-value">
-            {job.processedFiles}/{job.totalFiles}
-          </span>
-        </div>
+        {stats.map(([key, value]) => (
+          <div className="mail-import-stat-card" key={key}>
+            <span className="text-xs text-muted">{t(key)}</span>
+            <span className="mail-import-stat-value">{value}</span>
+          </div>
+        ))}
       </div>
 
+      {!!job.incompleteCount && (
+        <p className="client-note">
+          {t("mailImport.attachmentMissing", {
+            count: importCount(job.incompleteCount),
+          })}
+        </p>
+      )}
+      {!!job.updatedCount && (
+        <p className="client-note">
+          {t("mailImport.mailUpdated", {
+            count: importCount(job.updatedCount),
+          })}
+        </p>
+      )}
+      {!!job.excludedCount && (
+        <p className="client-note">
+          {t("mailImport.excluded", { count: importCount(job.excludedCount) })}
+        </p>
+      )}
       {job.pstFolders > 0 && (
         <div className="mail-import-summary-box" role="status">
           <span>
@@ -105,7 +136,7 @@ export function MailImportProgressSection({
               skipped: job.skippedNonMail,
             })}
           </span>
-          {job.uploadRequested && (
+          {job.uploadRequested && !job.awaitingFolders && (
             <>
               <span>
                 {t("mailImport.cloudResult", {

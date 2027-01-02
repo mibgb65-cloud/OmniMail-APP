@@ -77,10 +77,42 @@ func PlanChange(db *sql.DB, f Folder, boxes []mailproto.DiscoveredMailbox, name 
 	if exists {
 		return "", invalid("目标位置已存在同名文件夹或本地缓存")
 	}
+	if err == nil {
+		err = checkLocalCollision(db, f.AccountID, target, f.Delimiter)
+	}
 	return target, err
 }
 
+func slashPath(path, delimiter string) string {
+	if delimiter == "" {
+		return path
+	}
+	return strings.ReplaceAll(path, delimiter, "/")
+}
+
+func checkLocalCollision(db Queryer, account, target, delimiter string) error {
+	path := slashPath(target, delimiter)
+	var exists bool
+	err := db.QueryRow(`SELECT EXISTS(SELECT 1 FROM pst_folders WHERE account_id=? AND cloud_id='' AND
+ (path=? COLLATE NOCASE OR instr(lower(path),lower(?))=1))`, account, path, path+"/").Scan(&exists)
+	if exists {
+		return invalid("此位置已有本机文件夹，请先同步或更换名称")
+	}
+	return err
+}
+
 func checkEmpty(db Queryer, f Folder) error {
+	var children bool
+	prefix := slashPath(f.Path, f.Delimiter) + "/"
+	if err := db.QueryRow(`SELECT EXISTS(SELECT 1 FROM pst_folders WHERE account_id=? AND cloud_id='' AND instr(path,?)=1)
+ OR EXISTS(SELECT 1 FROM remote_mailboxes m JOIN imap_folders b ON b.mailbox_id=m.id
+ WHERE m.account_id=? AND b.present=1 AND instr(replace(m.remote_name,b.delimiter,'/'),?)=1)`, f.AccountID, prefix, f.AccountID, prefix).Scan(&children); err != nil {
+		return err
+	}
+	if children {
+		return invalid("请先处理子文件夹")
+	}
+
 	var messages, queue, rules bool
 	err := db.QueryRow(`SELECT EXISTS(SELECT 1 FROM messages WHERE account_id=? AND (folder=? OR remote_mailbox_id=?)),
  EXISTS(SELECT 1 FROM imap_op_queue WHERE account_id=? AND (target_folder=? OR remote_mailbox=?)),

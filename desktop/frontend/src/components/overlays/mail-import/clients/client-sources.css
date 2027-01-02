@@ -1,0 +1,99 @@
+.client-list,
+.client-results {
+  min-width: 0;
+}
+.client-source,
+.client-result {
+  border-block-start: 1px solid var(--border-hairline);
+  padding-block: 12px;
+}
+.client-source:last-child {
+  border-block-end: 1px solid var(--border-hairline);
+}
+.client-source .mail-import-archive-box {
+  margin-top: 10px;
+}
+.client-route {
+  display: grid;
+  align-items: center;
+  grid-template-columns: auto auto minmax(0, 1fr) auto minmax(0, 0.92fr);
+  gap: 10px;
+}
+.client-info {
+  min-width: 0;
+  flex: 1;
+  display: grid;
+  gap: 4px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--text-secondary);
+}
+.client-info strong {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--text-ink);
+}
+.client-source[data-checked="false"] .client-info strong {
+  color: var(--text-secondary);
+  font-weight: 500;
+}
+.client-source[data-missing="true"] .custom-select-trigger {
+  border-color: var(--status-warning);
+}
+.client-direction {
+  display: flex;
+  color: var(--text-muted);
+}
+.client-direction[data-match="true"],
+.client-result[data-status="completed"] > svg {
+  color: var(--status-success);
+}
+.client-bulk {
+  max-width: 100%;
+  margin-left: auto;
+}
+.client-bulk .custom-select-trigger {
+  background: var(--bg-subtle);
+  border-color: transparent;
+}
+.client-counts {
+  font-size: 12.5px;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 3px;
+  font-variant-numeric: tabular-nums;
+}
+.client-counts small {
+  color: var(--text-secondary);
+  font-size: 11px;
+}
+.client-result > svg {
+  color: var(--text-muted);
+}
+.client-result[data-status="failed"] > svg {
+  color: var(--status-danger);
+}
+.client-result[data-status="running"] > svg {
+  color: var(--brand-accent);
+}
+@container mail-clients (max-width: 390px) {
+  .client-route {
+    grid-template-columns: auto auto minmax(0, 1fr);
+    gap: 8px 10px;
+  }
+  .client-route .client-direction {
+    grid-column: 2;
+    justify-content: center;
+  }
+  .client-bulk {
+    margin-left: 0;
+  }
+}
+@container mail-clients (max-width: 380px) {
+  .client-route {
+    gap: 7px;
+  }
+  .client-import .mail-import-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

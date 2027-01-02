@@ -29,7 +29,6 @@ import { useViewportMode } from "./useViewportMode";
 import { useWorkspaceStore } from "./useWorkspaceStore";
 
 export type AppContextValue = ReturnType<typeof useAppController>;
-
 const AppContext = createContext<AppContextValue | null>(null);
 
 function useAppController() {
@@ -93,6 +92,7 @@ function useAppController() {
   const mailNavigation = useNotificationMailBridge(
     workspace,
     mailStore.notificationActions,
+    toastStore,
     setMailViewMode,
   );
   const replyReminders = useReplyReminders(

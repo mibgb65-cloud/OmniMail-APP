@@ -1,5 +1,14 @@
 package events
 
+const MailFiled = "omnimail:mail:filed"
+
+type MailFiledPayload struct {
+	OpenMailIntent
+	Count      int    `json:"count"`
+	AccountTag string `json:"accountTag"`
+	FolderName string `json:"folderName"`
+}
+
 // OpenMailIntent 仅传递本地不透明标识；不包含可显示的邮件信息。
 type OpenMailIntent struct {
 	ProfileID string `json:"profileId"`

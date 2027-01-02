@@ -1,40 +1,55 @@
 package mailimport
 
 import (
+	"context"
 	"database/sql"
-	"strings"
 	"time"
 
+	"omnimail/internal/accounts"
 	"omnimail/internal/apperr"
+	"omnimail/internal/mailfolders"
 	"omnimail/internal/mailproto"
 	"omnimail/internal/mailsignal"
 	"omnimail/internal/storage"
 )
 
 type batchCommitResult struct {
-	importedIDs []string
-	skipped     int
-	failures    []FailedItem
+	copies              []savedCopy
+	textOnly, updated   int
+	importedIDs         []string
+	skipped, incomplete int
+	failures            []FailedItem
 }
 
 func commitPreparedBatch(
-	db *sql.DB,
-	accountID string,
-	folder string,
+	ctx context.Context,
+	db txStarter,
+	snap *JobSnapshot,
 	markAsRead bool,
 	batch []preparedMessage,
 	dedup *dedupIndex,
 	labels *labelResolver,
+	archiveName string,
 ) (batchCommitResult, error) {
+	accountID := snap.AccountID
+	tree := &mailfolders.ImportTree{Account: accountID, Job: snap.JobID}
 	var out batchCommitResult
 	if len(batch) == 0 {
 		return out, nil
 	}
-	tx, err := db.Begin()
+	tx, err := db.BeginTx(ctx, nil)
 	if err != nil {
 		return out, err
 	}
 	defer tx.Rollback()
+	if mailfolders.IsCustom(snap.TargetFolder) {
+		if err = mailfolders.CheckImportTarget(tx, accountID, snap.TargetFolder); err != nil {
+			return out, err
+		}
+	}
+	if err := dedup.refresh(tx, accountID); err != nil {
+		return out, err
+	}
 
 	nowMs := time.Now().UnixMilli()
 	unreadInt := 1
@@ -42,18 +57,46 @@ func commitPreparedBatch(
 		unreadInt = 0
 	}
 	touchedThreads := make(map[string]struct{})
+	searchItems := make([]preparedMessage, 0, len(batch))
+	stagedRFC, stagedSHA := make(map[string]bool), make(map[string]bool)
 
 	for _, item := range batch {
 		if item.err != nil {
 			out.failures = append(out.failures, FailedItem{Source: item.sourceLabel, Reason: apperr.MessageOf(item.err, "解析或保存邮件失败")})
 			continue
 		}
-		target, unread := folder, unreadInt
-		if p := item.pst; p != nil {
-			target = p.id(accountID)
-			if err := p.recordFolder(tx, accountID); err != nil {
+		if archiveName != "" {
+			if err := accounts.EnsureImportArchive(tx, accountID, archiveName); err != nil {
 				return out, err
 			}
+			archiveName = ""
+		}
+		tree.Job = snap.JobID
+		if snap.UploadRequested && item.pst == nil {
+			tree.Job += "/local"
+		}
+		if item.isDuplicate || dedup.HasRFC(item.rfcClean) || dedup.HasSHA(item.rawSHA) || stagedRFC[normalizeRFCKey(item.rfcClean)] || stagedSHA[item.rawSHA] {
+			updated, err := item.matchExisting(tx, tree, snap, dedup)
+			if err != nil {
+				return out, err
+			}
+			if updated {
+				out.updated++
+				out.noteQuality(item)
+			} else {
+				out.skipped++
+			}
+			continue
+		}
+		target, err := item.destination(tx, tree, snap.TargetFolder)
+		if err != nil {
+			return out, err
+		}
+		unread := unreadInt
+		if item.flags.known && !item.flags.read {
+			unread = 1
+		}
+		if p := item.pst; p != nil {
 			if p.folder {
 				continue
 			}
@@ -61,48 +104,64 @@ func commitPreparedBatch(
 				unread = 0
 			}
 		}
-		if item.isDuplicate || dedup.CheckAndMark(item.rfcClean, item.rawSHA) {
-			if p := item.pst; p != nil {
-				if err := p.retry(tx, target); err != nil {
-					return out, err
-				}
-			}
-			out.skipped++
-			continue
+		// 单封保存失败时同步撤销新建的会话，后续来源可以继续重试该邮件。
+		if _, err = tx.Exec("SAVEPOINT import_message"); err != nil {
+			return out, err
 		}
-		tid, err := resolveImportedThread(tx, accountID, item)
+		tid, err := resolveImportedThread(tx, accountID, item, dedup.threadLookup())
+		if err == nil {
+			err = insertImportedRow(tx, accountID, tid, target, unread, item)
+		}
 		if err != nil {
-			out.failures = append(out.failures, FailedItem{Source: item.sourceLabel, Reason: "整理邮件对话失败"})
-			continue
-		}
-		if err := insertImportedRow(tx, accountID, tid, target, unread, item); err != nil {
+			if _, undo := tx.Exec("ROLLBACK TO import_message; RELEASE import_message"); undo != nil {
+				return out, undo
+			}
 			out.failures = append(out.failures, FailedItem{Source: item.sourceLabel, Reason: "保存邮件失败"})
 			continue
 		}
-		if p := item.pst; p != nil {
-			if _, err = tx.Exec(`INSERT INTO pst_messages(message_id,folder_id,fingerprint,job_id) VALUES(?,?,?,?)`, item.msgID, target, p.key, p.job); err != nil {
-				return out, err
-			}
+		if _, err = tx.Exec("RELEASE import_message"); err != nil {
+			return out, err
+		}
+		if err = item.record(tx, tree.Job, target); err != nil {
+			return out, err
+		}
+		if dedup != nil && dedup.enabled {
+			dedup.rememberThread(item.rfcClean, tid)
+			stagedRFC[normalizeRFCKey(item.rfcClean)] = item.rfcClean != ""
+			stagedSHA[item.rawSHA] = item.rawSHA != ""
 		}
 		labelIDs := labels.ResolveIDsInTx(tx, item.labelNames)
-		insertImportedAux(tx, item, labelIDs, nowMs)
+		if err := insertImportedAux(tx, item, labelIDs, nowMs); err != nil {
+			return out, err
+		}
 		if err := storage.SaveChatDigest(tx, item.msgID, item.digest.IsAutomated, item.digest.ChatPreview, item.digest.RichLayout, mailsignal.DigestVersion); err != nil {
 			return out, err
 		}
+		searchItems = append(searchItems, item)
 		touchedThreads[tid] = struct{}{}
 		out.importedIDs = append(out.importedIDs, item.msgID)
+		out.noteQuality(item)
 	}
 
+	if len(out.failures) == len(batch) {
+		return out, nil // 全部失败时随事务回滚自动创建的空归档。
+	}
+	if err := insertImportedSearch(tx, searchItems); err != nil {
+		return out, err
+	}
 	for tid := range touchedThreads {
-		_ = mailproto.RefreshThreadStats(tx, tid)
+		if err := mailproto.RefreshThreadStats(tx, tid); err != nil {
+			return out, err
+		}
 	}
 	if err := tx.Commit(); err != nil {
 		return out, err
 	}
+	dedup.recordCopies(out.copies)
 	return out, nil
 }
 
-func resolveImportedThread(tx *sql.Tx, accountID string, item preparedMessage) (string, error) {
+func resolveImportedThread(tx *sql.Tx, accountID string, item preparedMessage, threads map[string]string) (string, error) {
 	participants := make([]string, 0, len(item.parsed.To)+len(item.parsed.Cc))
 	for _, a := range item.parsed.To {
 		participants = append(participants, a.Email)
@@ -119,45 +178,6 @@ func resolveImportedThread(tx *sql.Tx, accountID string, item preparedMessage) (
 		SenderEmail:  item.parsed.Sender.Email,
 		Participants: participants,
 		ReceivedAtMs: item.recvMs,
+		ThreadByRFC:  threads,
 	}, item.snippet)
-}
-
-func insertImportedRow(tx *sql.Tx, accountID, threadID, folder string, unreadInt int, item preparedMessage) error {
-	hasAtt := 0
-	if len(item.attNames) > 0 {
-		hasAtt = 1
-	}
-	hasRemote := 0
-	if item.hasRemoteImg {
-		hasRemote = 1
-	}
-	_, err := tx.Exec(`
-		INSERT INTO messages (
-			id, account_id, thread_id, remote_mailbox_id, remote_uid, rfc_message_id, in_reply_to, references_json,
-			folder, sender_name, sender_email, to_json, cc_json, bcc_json, subject, snippet, body_text, body_html_sanitized,
-			raw_blob_sha256, raw_headers, sent_at, received_at, is_unread, is_starred, has_attachments,
-			has_remote_images, security_json, meeting_invite_json, size_bytes, remote_msg_id, remote_blob_id, remote_thread_id
-		) VALUES (?, ?, ?, '', 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, '', '', '')
-	`,
-		item.msgID, accountID, threadID, item.rfcClean, item.inReplyTo, item.refsJSON,
-		folder, item.parsed.Sender.Name, item.parsed.Sender.Email, item.toJSON, item.ccJSON, item.bccJSON,
-		item.parsed.Subject, item.snippet, item.parsed.BodyText, item.sanitized,
-		item.rawSHA, item.parsed.RawHeaders, item.sentMs, item.recvMs, unreadInt, hasAtt,
-		hasRemote, item.securityJSON, item.meetingJSON, item.sizeBytes,
-	)
-	return err
-}
-
-func insertImportedAux(tx *sql.Tx, item preparedMessage, labelIDs []string, nowMs int64) {
-	for _, ar := range item.attachments {
-		_, _ = tx.Exec(`
-			INSERT INTO attachments(id, message_id, part_id, filename, ext, mime_type, content_id, is_inline, size_bytes, kind, status, blob_sha256, local_path, preview_text, last_access_at, remote_blob_id)
-			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '')
-		`, ar.id, item.msgID, ar.partID, ar.fn, ar.ext, ar.mime, ar.cid, ar.inlineInt, ar.size, ar.kind, ar.status, ar.sha, ar.path, ar.prev, nowMs)
-	}
-	for _, lid := range labelIDs {
-		_, _ = tx.Exec(`INSERT OR IGNORE INTO message_labels(message_id, label_id) VALUES (?, ?)`, item.msgID, lid)
-	}
-	_, _ = tx.Exec(`INSERT INTO messages_fts(message_id, subject, sender_name, sender_email, body_text, attachment_names) VALUES (?, ?, ?, ?, ?, ?)`,
-		item.msgID, item.parsed.Subject, item.parsed.Sender.Name, item.parsed.Sender.Email, item.parsed.BodyText, strings.Join(item.attNames, " "))
 }

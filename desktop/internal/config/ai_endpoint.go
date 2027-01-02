@@ -33,6 +33,16 @@ var aiEndpoints = map[string]struct{ name, officialURL string }{
 	"custom":      {"自定义模型服务", ""},
 }
 
+func PresetProviders() []string {
+	var ids []string
+	for id, item := range aiEndpoints {
+		if item.officialURL != "" {
+			ids = append(ids, id)
+		}
+	}
+	return ids
+}
+
 func AiProviderName(provider string) string {
 	if endpoint, ok := aiEndpoints[strings.ToLower(strings.TrimSpace(provider))]; ok {
 		return endpoint.name

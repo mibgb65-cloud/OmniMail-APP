@@ -171,6 +171,10 @@ func (t mailTool) finish(c *ai.AgentCall, trace agentharness.ToolTraceItem, resu
 	}
 	c.Result = result
 	if trace.Status == "allowed" {
+		if c.Name == "read_automations" && dynamicInquiry(c.Args) {
+			t.WorkspaceReads.put(t.Session, r.ID, result)
+			r.lastRead.Workspace = true
+		}
 		r.rememberRead(c, first)
 	}
 	r.Progress.Tools++

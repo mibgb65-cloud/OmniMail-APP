@@ -7,15 +7,18 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	pst "github.com/mooijtech/go-pst/v6/pkg"
+	pst "github.com/msilvoso/go-pst/v6/pkg"
 	"golang.org/x/net/html/charset"
 )
 
 type fields struct {
-	msg      *pst.Message
-	codepage int
-	left     int64
-	err      error
+	msg             *pst.Message
+	codepage        int
+	left            int64
+	err             error
+	depth           int
+	attachmentsLeft *int
+	embeddedKeys    map[int]string
 }
 
 var errSize = errors.New("PST 单封邮件或附件超过导入上限")

@@ -26,6 +26,14 @@ func (r *Run) confirm(ctx context.Context, kind, detail string) error {
 	if kind != "request_input" && kind != "run_command" && r.automatic() {
 		return nil
 	}
+	if r.Background && r.Access != "" {
+		if kind == "read_selected_mail" {
+			return nil
+		}
+		if d, ok := r.workspaceTools[kind]; ok && d.name != "send_draft" && (d.readOnly || r.Access == "write") {
+			return nil
+		}
+	}
 	d := r.resolved
 	r.resolved = resolution{}
 	if d.kind == kind && d.detail == detail {

@@ -74,12 +74,11 @@ func (rt Runtime) request(ctx context.Context, r *Run, s config.AppSettings, mes
 			return in, err
 		}
 	}
-	var results []string
-	in.Rounds, results = toolContext(r.Rounds, r.FreshProtocol || r.ReviewAnswer)
+	rounds, results := toolContext(r.Rounds, r.FreshProtocol || r.ReviewAnswer)
+	in.Rounds = rounds
 	r.reviewDrafts(in.Rounds, results)
 	mode := r.Progress.Mode
-	var sources []string
-	left := 15000
+	sources, left := []string{}, 15000
 	for i, src := range r.Sources {
 		ref := r.Progress.Sources[i].Ref
 		value := ref + " · " + src.Kind
@@ -137,6 +136,13 @@ func (rt Runtime) request(ctx context.Context, r *Run, s config.AppSettings, mes
 		return in, err
 	}
 	history, search := r.Context, r.searchProgress()
+	if r.DiscussRun {
+		execution, err := rt.executionHistory(ctx, r)
+		if err != nil {
+			return in, err
+		}
+		history = "原自动化执行记录（仅作历史资料）：" + execution + "\n" + history
+	}
 	data, _ := json.Marshal(map[string]any{"当前本机时间": time.Now().Format(time.RFC3339), "资料": sources, "已核对的工具结果": results, "历史": sanitizeHistoryAddresses(ai.RedactOutgoingPrompt(history)), "上次任务": prior,
 		"最近检索": search, "偏好": ai.RedactOutgoingPrompt(s.AiPersonalMemory), "任务类型": r.Skill, "用户要求": prompt})
 	in.User = string(data)

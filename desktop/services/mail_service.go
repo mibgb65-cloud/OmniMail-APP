@@ -38,7 +38,7 @@ func NewMailService(mgr *profilemgr.Manager, bus *events.Bus, tm *oauth.TokenMan
 	if tm == nil {
 		tm = oauth.NewTokenManager()
 	}
-	return &MailService{mgr: mgr, bus: bus, tokenMgr: tm, importer: mailimport.NewManager(bus)}
+	return &MailService{mgr: mgr, bus: bus, tokenMgr: tm, importer: mailimport.NewManagerWithTokens(bus, tm)}
 }
 
 func AttachMailRuntime(s *MailService, app *application.App, win *application.WebviewWindow, driver SyncDriver, rsvp RSVPResponder) {

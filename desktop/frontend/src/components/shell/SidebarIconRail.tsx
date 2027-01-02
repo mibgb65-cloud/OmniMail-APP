@@ -10,6 +10,7 @@ import { Icon } from "../common/Icon";
 import { CalendarRailEntry } from "./CalendarRailEntry";
 import { Tooltip } from "../common/Tooltip";
 import { countForFolder, getMainFolders } from "./sidebarFolders";
+import { ArchiveUnreadDot, FolderListDot } from "../folders/FolderUnreadDot";
 export * from "./sidebarFolders";
 
 export function SidebarIconRail({ onContactView }: ContactsEntryProps) {
@@ -81,6 +82,7 @@ export function SidebarIconRail({ onContactView }: ContactsEntryProps) {
                   aria-label={item.label}
                 >
                   <Icon name={item.icon} size={15} />
+                  {item.id === "archive" && <ArchiveUnreadDot />}
                 </Button>
               </Tooltip>
 
@@ -116,6 +118,7 @@ export function SidebarIconRail({ onContactView }: ContactsEntryProps) {
             onClick={() => workspace.setOverlay({ type: "folders" })}
           >
             <Icon name="folder" size={15} />
+            <FolderListDot />
           </Button>
         </Tooltip>
         <SpamTrashFolders placement="archive" layout="rail" />

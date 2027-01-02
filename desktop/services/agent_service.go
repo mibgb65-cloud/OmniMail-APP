@@ -45,6 +45,7 @@ type AgentService struct {
 	omniReads       omniagent.WorkspaceReads
 	automationSync  SyncDriver
 	automationToast func(*profilemgr.Session, string, string, string)
+	filedMail       func(*profilemgr.Session, string, string, []string)
 	recoveredDB     *sql.DB
 	automationDB    *sql.DB
 	automationDone  chan struct{}
@@ -85,6 +86,9 @@ func NewAgentService(mgr *profilemgr.Manager, mcpMgr *mcpserver.Manager, bus *ev
 		traceBufs:     make(map[string][]agentharness.ToolTraceItem),
 		permWaiters:   make(map[string]*pendingPermWaiter),
 		sessionGrants: make(map[string]bool),
+	}
+	if mcpMgr != nil {
+		mcpMgr.AutomationCatalog = svc.automationCatalog
 	}
 	if bus != nil {
 		bus.Subscribe(svc.onBusEvent)

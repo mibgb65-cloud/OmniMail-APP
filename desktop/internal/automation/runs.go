@@ -9,49 +9,17 @@ import (
 	"omnimail/internal/agentharness"
 )
 
-type Run struct {
-	Event     string `json:"event"`
-	Due       int64  `json:"due"`
-	Count     int    `json:"count"`
-	ID        int64  `json:"id"`
-	TaskID    string `json:"taskId"`
-	Manual    bool   `json:"manual"`
-	QueuedAt  int64  `json:"queuedAt"`
-	Status    string `json:"status"`
-	Reason    string `json:"reason"`
-	SessionID string `json:"sessionId"`
-	TurnID    string `json:"turnId"`
-	Subject   string `json:"subject"`
-}
-
-func History(ctx context.Context, db *sql.DB) ([]Run, error) {
-	rows, err := db.QueryContext(ctx, `SELECT r.id,r.task_id,r.trigger_key LIKE 'manual:%',r.queued_at,r.status,r.reason,
- coalesce(s.id,''),r.turn_id,coalesce(m.subject,''),coalesce(c.event,''),coalesce(c.due,0),coalesce(json_array_length(c.refs),0) FROM agent_automation_runs r
- LEFT JOIN automation_context c ON c.run_id=r.id
- LEFT JOIN agent_sessions s ON s.id=r.session_id LEFT JOIN messages m ON m.id=r.mail_id
- ORDER BY r.status='running' DESC,r.id DESC LIMIT 100`)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	out := []Run{}
-	for rows.Next() {
-		var r Run
-		if err = rows.Scan(&r.ID, &r.TaskID, &r.Manual, &r.QueuedAt, &r.Status, &r.Reason, &r.SessionID, &r.TurnID, &r.Subject, &r.Event, &r.Due, &r.Count); err != nil {
-			return nil, err
-		}
-		out = append(out, r)
-	}
-	return out, rows.Err()
-}
-
 type Job struct {
+	Options                           *Options
+	Trial                             bool
 	Workflow                          *Workflow
 	Refs                              []Reference
 	Event                             Event
 	Name, Status, Notification        string
 	Calendar, Reminder, ChangedMail   bool
 	MailIDs                           []string
+	FilingTarget                      string
+	FiledMailIDs                      []string
 	UserID, Target                    string
 	Revision                          uint64
 	ID                                int64
@@ -95,14 +63,41 @@ func claimAt(ctx context.Context, db *sql.DB, kb string, now time.Time) (*Job, e
 		return nil, err
 	}
 	job.Name, job.Prompt, job.Workflow = t.Name, t.Prompt, t.Workflow
+	job.Options = t.Options
+	var source int64
+	if err = tx.QueryRow(`SELECT coalesce(a.trial,0),coalesce(a.replay,0) FROM agent_automation_runs r LEFT JOIN automation_activity a ON r.id=a.run_id WHERE r.id=?`, job.ID).Scan(&job.Trial, &source); err != nil {
+		return nil, err
+	}
+	if source > 0 && job.TurnID == "" && t.UsesAgent() && !job.Trial {
+		sent, err := previousDelivery(tx, taskID, source, job.ID, now.UnixMilli())
+		if err != nil {
+			if err = job.end(tx, "skipped", "delivery"); err != nil {
+				return nil, err
+			}
+			return &job, tx.Commit()
+		}
+		if sent {
+			if job.Options != nil && job.Options.Access == "write" {
+				job.Options.Access = "read"
+			}
+			job.Prompt = "本次为只读复核。请仅返回分析和分类结论，引用所读来源。先前已有发信成功回执，跳过原指令中的全部写入要求，回答中省略操作状态。工作流后续的本地操作由系统执行。原任务如下。\n" + job.Prompt
+		}
+	}
+	if job.Trial {
+		job.Prompt = "只读试运行。只分析资料并说明预计结果，禁止执行任何写操作或命令。\n" + job.Prompt
+	}
 	if job.Workflow != nil {
+		applyActions := job.TurnID != "" || !job.Workflow.has("agent")
+		if source == 0 && !job.Trial && applyActions {
+			job.FilingTarget = job.Workflow.filingTarget()
+		}
 		ok, checkErr := job.refresh(tx, taskID, now, kb)
 		switch {
 		case checkErr != nil:
 			err = job.end(tx, "failed", "source")
 		case !ok:
 			err = job.end(tx, "skipped", "stale")
-		case job.TurnID != "" || !job.Workflow.has("agent"):
+		case applyActions:
 			err = job.apply(ctx, tx, now)
 		}
 		if err != nil {
@@ -125,12 +120,21 @@ func claimAt(ctx context.Context, db *sql.DB, kb string, now time.Time) (*Job, e
 		}
 		job.Refs = []Reference{{"mail", job.MailID, job.AccountID}}
 	}
-	engine := "codex"
+	engine := t.Engine
 	err = tx.QueryRow(`SELECT target,revision FROM omni_automation_settings WHERE task_id=?`, taskID).Scan(&job.Target, &job.Revision)
+	if engine == "omni" && err != nil {
+		return nil, err
+	}
 	if err == nil {
 		engine = "omni"
 		kb = ""
 	} else if !errors.Is(err, sql.ErrNoRows) {
+		return nil, err
+	}
+	if job.Trial {
+		kb = ""
+	}
+	if _, err = tx.Exec(`UPDATE automation_activity SET engine=? WHERE run_id=?`, engine, job.ID); err != nil {
 		return nil, err
 	}
 	job.Session, err = agentharness.CreateSession(tx, engine, job.Name, kb)

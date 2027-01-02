@@ -134,6 +134,7 @@ func (m *Manager) IssueWorkspaceLease(sess *profilemgr.Session, engineName, agen
 		snapshot.References = append([]WorkspaceReference(nil), workspace.References...)
 		lease.PinnedWorkspace = &snapshot
 		lease.Client.automated = workspace.Automated
+		lease.Client.taskAccess = workspace.TaskAccess
 	}
 	lease.ctx, lease.cancel = context.WithCancel(sess.Ctx)
 	m.ephemeralKeys.Store(leaseID, lease)

@@ -7,47 +7,54 @@ import (
 	"path/filepath"
 	"time"
 
-	"omnimail/internal/mailfolders"
+	"omnimail/internal/apperr"
+	"omnimail/internal/mailfolders/importpath"
 	"omnimail/internal/mailimport/outlook"
 )
 
 type pstSource struct {
-	path, key, job     string
+	path, key          string
 	folder, skip, read bool
 	received           time.Time
 }
 
 func producePSTFile(ctx context.Context, f DiscoveredFile, out chan<- rawWorkItem) {
-	err := outlook.Walk(ctx, f.Path, MaxSingleMessageBytes, func(item outlook.Item) error {
+	seen := map[string]bool{}
+	visit := func(item outlook.Item) error {
 		source := item.Path
 		if item.Index > 0 {
 			source += fmt.Sprintf(" #%d", item.Index)
 		}
-		meta := &pstSource{path: item.Path, key: item.Key, folder: item.Folder, skip: item.Skip, read: item.Read, received: item.Received}
-		sendWork(ctx, out, rawWorkItem{sourceLabel: source, pst: meta, readErr: item.Err, raw: item.Raw, modTime: f.ModTime, subdir: f.SubdirName})
+		path := importpath.Outlook(item.Path)
+		if path == "" && !item.Folder {
+			// 存档根目录中的邮件使用收件箱，混合导入时不套用其他文件的目标。
+			path = "INBOX"
+		}
+		if item.Folder {
+			if importpath.OutlookContainer(path) || seen[path] {
+				return ctx.Err()
+			}
+			// OST 还包含视图、索引等空目录。只在读到邮件时建立自定义路径和父目录。
+			if f.Kind == SourceOST && importpath.Role(path) == "" {
+				return ctx.Err()
+			}
+			seen[path] = true
+		}
+		meta := &pstSource{path: path, key: item.Key, folder: item.Folder, skip: item.Skip, read: item.Read, received: item.Received}
+		sendWork(ctx, out, rawWorkItem{sourceLabel: source, pst: meta, readErr: item.Err, raw: item.Raw,
+			modTime: f.ModTime, subdir: f.SubdirName, flags: localFlags{incomplete: item.Incomplete}})
 		return ctx.Err()
-	})
+	}
+	file, err := f.Open()
+	if err != nil {
+		err = apperr.New(apperr.CodeInvalidInput, "Outlook 数据已变更或正在被独占使用")
+	} else {
+		defer file.Close()
+		err = outlook.WalkFile(ctx, file, MaxSingleMessageBytes, visit)
+	}
 	if ctx.Err() == nil {
 		sendWork(ctx, out, rawWorkItem{sourceLabel: filepath.Base(f.Path), fileDone: true, fileBytes: f.SizeBytes, readErr: err})
 	}
-}
-
-func (p *pstSource) id(account string) string { return mailfolders.ID(account, "\x00pst/"+p.path) }
-
-func (p *pstSource) recordFolder(tx *sql.Tx, account string) error {
-	// 多个解析 worker 可以先交付邮件，再交付目录标记。
-	_, err := tx.Exec(`INSERT INTO pst_folders(id,account_id,path,job_id) VALUES(?,?,?,?)
- ON CONFLICT(id) DO UPDATE SET job_id=excluded.job_id WHERE job_id<>excluded.job_id`, p.id(account), account, p.path, p.job)
-	return err
-}
-
-func (p *pstSource) retry(tx *sql.Tx, target string) error {
-	// 同一 Message-ID 也可能来自别的来源。只补传本次选中且仍留在原目录的同一份 PST 内容。
-	_, err := tx.Exec(`UPDATE pst_messages SET job_id=? WHERE message_id=(
- SELECT p.message_id FROM pst_messages p JOIN messages m ON m.id=p.message_id
- WHERE p.folder_id=? AND p.fingerprint=? AND m.folder=p.folder_id AND m.remote_uid=0
- ORDER BY p.message_id LIMIT 1)`, p.job, target, p.key)
-	return err
 }
 
 func canUploadPST(db *sql.DB, account string) bool {

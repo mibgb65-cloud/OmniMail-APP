@@ -1,0 +1,184 @@
+/* 新建本地日程弹窗：白纸行式表单，标签居左、控件靠右，用发丝线分隔各行 */
+.cal-fields-rows.cal-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.cal-fields-rows.cal-fields .cal-field-label,
+.cal-fields-rows.cal-fields .cal-duration-caption {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+/* 聚焦：行内控件以浅柔底与克制焦点环标明当前编辑位置 */
+.cal-fields-rows.cal-fields .cal-title-input:focus,
+.cal-fields-rows.cal-fields .cal-input-affix:focus-within,
+.cal-fields-rows.cal-fields .cal-field-row-top .fade-textarea:focus-within {
+  background: var(--bg-surface);
+  box-shadow: 0 0 0 2px var(--focus-ring);
+}
+
+/* 标题：整行大字输入，无框无底线 */
+.cal-fields-rows.cal-fields > .cal-title-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border-hairline);
+}
+.cal-fields-rows.cal-fields .cal-title-input {
+  height: 36px;
+  width: calc(100% + 12px);
+  margin: 0 -6px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  box-shadow: none;
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 600;
+}
+.cal-fields-rows.cal-fields .cal-title-input::placeholder {
+  font-weight: 500;
+}
+
+/* 时间组：抬头 + 三行（开始 / 结束 / 时长） */
+.cal-fields-rows.cal-fields .cal-schedule-box {
+  gap: 0;
+  margin-bottom: 6px;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  border-bottom: 1px solid var(--border-hairline);
+}
+.cal-fields-rows.cal-fields .cal-schedule-head {
+  padding: 11px 0 5px;
+}
+.cal-fields-rows.cal-fields .cal-zone-pill {
+  height: auto;
+  padding: 0;
+}
+.cal-fields-rows.cal-fields .cal-schedule-pickers {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+.cal-fields-rows.cal-fields .cal-field-group,
+.cal-fields-rows.cal-fields > .cal-field-row,
+.cal-fields-rows.cal-fields .cal-duration-bar {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 3px 0;
+}
+.cal-fields-rows.cal-fields .cal-field-group + .cal-field-group,
+.cal-fields-rows.cal-fields > .cal-field-row + .cal-field-row,
+.cal-fields-rows.cal-fields .cal-duration-bar {
+  border-top: 1px solid var(--border-hairline);
+}
+.cal-fields-rows.cal-fields .cal-field-group > .cal-field-label,
+.cal-fields-rows.cal-fields .cal-duration-caption,
+.cal-fields-rows.cal-fields > .cal-field-row > :first-child {
+  flex: 0 0 84px;
+  min-width: 0;
+}
+.cal-fields-rows.cal-fields .cal-duration-bar {
+  flex-wrap: wrap;
+}
+.cal-fields-rows.cal-fields .cal-duration-chips {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+}
+.cal-fields-rows.cal-fields .dt-picker-trigger {
+  flex: 1;
+  min-width: 0;
+  width: auto;
+  height: 36px;
+  margin-right: -4px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--text-ink);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 500;
+}
+.cal-fields-rows.cal-fields .dt-picker-trigger > svg {
+  color: var(--text-muted);
+}
+.cal-fields-rows.cal-fields .dt-picker-trigger:hover:enabled {
+  border: 0;
+  background: var(--control-hover);
+  box-shadow: none;
+}
+.cal-fields-rows.cal-fields
+  .dt-picker-trigger:is(:focus-visible, [data-open="true"]):enabled {
+  border: 0;
+  background: var(--bg-surface);
+  box-shadow: 0 0 0 2px var(--focus-ring);
+}
+
+/* 详情行：地点 / 视频会议链接 / 说明 */
+.cal-fields-rows.cal-fields > .cal-field-row > .cal-row {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+}
+.cal-fields-rows.cal-fields .cal-input-affix,
+.cal-fields-rows.cal-fields .cal-field-row-top > .fade-textarea {
+  flex: 1;
+  min-width: 0;
+  margin-inline: -8px;
+  padding-inline: 8px;
+  border-radius: 8px;
+}
+.cal-fields-rows.cal-fields .cal-input-affix {
+  position: static;
+  height: 36px;
+  gap: 7px;
+}
+.cal-fields-rows.cal-fields .cal-input-icon {
+  position: static;
+  flex-shrink: 0;
+}
+.cal-fields-rows.cal-fields .cal-input-affix input:not([type="checkbox"]) {
+  flex: 1;
+  min-width: 0;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.cal-fields-rows.cal-fields .cal-input-affix input:focus,
+.cal-fields-rows.cal-fields .cal-field-row-top textarea:focus {
+  box-shadow: none;
+}
+.cal-fields-rows.cal-fields > .cal-field-row-top {
+  align-items: flex-start;
+  padding-top: 10px;
+}
+.cal-fields-rows.cal-fields > .cal-field-row-top > .cal-field-label {
+  padding-top: 8px;
+}
+.cal-fields-rows.cal-fields .cal-field-row-top textarea {
+  display: block;
+  height: 52px;
+  min-height: 52px;
+  width: 100%;
+  padding: 6px 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  resize: none;
+  line-height: 1.55;
+}

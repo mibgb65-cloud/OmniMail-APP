@@ -32,10 +32,12 @@ macOS 上同样使用上表的 `task build` / `task verify`；外壳由 `desktop
 ```powershell
 task setup       # 安装锁定的 Go 模块与前端依赖
 task dev         # 启动原生桌面窗口与 Vite 热更新，Ctrl+C 停止
-task build       # 单独构建开发版 EXE（desktop/bin/omnimail.exe），不启动窗口
+task build       # 单独构建开发版 EXE（desktop/bin/omnimail-dev.exe），不启动窗口
 task run         # 运行已构建的开发版 EXE
 task verify      # 执行格式检查、Lint、TypeScript 检查、前端构建、前端与 Go 单测、go vet 与编译
 ```
+
+Windows 开发构建使用独立进程名 `omnimail-dev.exe` 和主窗口标题 `OmniMail · 开发版`，便于与安装版及后台桥接进程区分。两者共用单实例保护，启动开发窗口前请先退出已有主窗口。
 
 ## Windows x64 生产发版与三轨版本号体系
 

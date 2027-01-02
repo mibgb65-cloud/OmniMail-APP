@@ -16,13 +16,7 @@ const options = [
   { mode: "auto", label: "omni.automatic", hint: "omni.automaticHint" },
 ] as const;
 
-export function OmniApprovalPicker({
-  model,
-  disabled,
-}: {
-  model: string;
-  disabled: boolean;
-}) {
+export function OmniApprovalPicker({ disabled }: { disabled: boolean }) {
   const { t } = useI18n();
   const { agentStore } = useApp();
   const { mode, set } = agentStore.approval;
@@ -42,9 +36,6 @@ export function OmniApprovalPicker({
   const label = t(auto ? "omni.automatic" : "omni.manual");
   return (
     <>
-      <span className="text-xs truncate" title={model}>
-        {model}
-      </span>
       <Button
         ref={trigger}
         variant="plain"
@@ -113,7 +104,7 @@ export function OmniApprovalPicker({
                 aria-checked={item.mode === mode}
                 tabIndex={-1}
                 onClick={() => {
-                  set(item.mode);
+                  void set(item.mode);
                   close();
                   trigger.current?.focus({ preventScroll: true });
                 }}

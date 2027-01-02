@@ -41,11 +41,14 @@ export function useFiling() {
     }
     try {
       await mailStore.moveToFolder(ids, target);
+      if (isCloudId(target) || isCloudId(mailStore.activeFolder))
+        workspace.reloadFolders();
       toastStore.pushToast({
         tone: "success",
-        title: target.startsWith("imap:")
-          ? t("folders.moveQueued", { name })
-          : t("toasts.movedMailsToFolder", { folder: name, count: ids.length }),
+        title: t("toasts.movedMailsToFolder", {
+          folder: name,
+          count: ids.length,
+        }),
       });
       return true;
     } catch (e) {
